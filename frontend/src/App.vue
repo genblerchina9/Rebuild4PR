@@ -1,0 +1,80 @@
+<template>
+  <div id="app">
+    <router-view />
+  </div>
+</template>
+
+<script setup>
+import { onMounted } from 'vue'
+import { useSettingsStore } from '@/stores/settings'
+import { useUserStore } from '@/stores/user'
+
+const settingsStore = useSettingsStore()
+const userStore = useUserStore()
+
+// 初始化主题
+const initTheme = () => {
+  const savedTheme = settingsStore.theme
+  if (savedTheme) {
+    document.documentElement.setAttribute('data-theme', savedTheme)
+  }
+}
+
+// 应用初始化
+onMounted(() => {
+  initTheme()
+})
+</script>
+
+<style lang="scss">
+@use "@/assets/styles/variables.scss" as *;
+#app {
+  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-size: 14px;
+  color: #333;
+  background-color: #f5f5f5;
+}
+
+// Element Plus 主题覆盖
+.el-button--primary {
+  --el-button-bg-color: #409eff;
+  --el-button-border-color: #409eff;
+}
+
+.el-menu--horizontal {
+  border-bottom: none !important;
+}
+
+// 自定义滚动条
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+</style>

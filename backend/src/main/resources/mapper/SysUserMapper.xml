@@ -1,0 +1,246 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysUserMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.SysUser">
+        <id column="id" property="id" />
+        <result column="username" property="username" />
+        <result column="password" property="password" />
+        <result column="realname" property="realname" />
+        <result column="email" property="email" />
+        <result column="phone" property="phone" />
+        <result column="sex" property="sex" />
+        <result column="avatar" property="avatar" />
+        <result column="dept_id" property="deptId" />
+        <result column="org_id" property="orgId" />
+        <result column="org_path" property="orgPath" />
+        <result column="org_level" property="orgLevel" />
+        <result column="status" property="status" />
+        <result column="deleted" property="deleted" />
+        <result column="login_ip" property="loginIp" />
+        <result column="login_date" property="loginDate" />
+        <result column="create_by" property="createBy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="update_time" property="updateTime" />
+        <result column="remark" property="remark" />
+    </resultMap>
+
+    <!-- 带关联信息的查询映射结果 -->
+    <resultMap id="UserWithDeptResultMap" type="com.mallmanagesystem.entity.SysUser" extends="BaseResultMap">
+        <association property="dept" javaType="com.mallmanagesystem.entity.SysDept">
+            <id column="dept_id" property="id" />
+            <result column="dept_name" property="deptName" />
+            <result column="dept_code" property="deptCode" />
+            <result column="parent_id" property="parentId" />
+        </association>
+        <collection property="roles" javaType="list" ofType="com.mallmanagesystem.entity.SysRole">
+            <id column="role_id" property="id" />
+            <result column="role_name" property="roleName" />
+            <result column="role_key" property="roleKey" />
+            <result column="role_sort" property="roleSort" />
+            <result column="status" property="status" />
+        </collection>
+    </resultMap>
+
+    <!-- 简化查询映射结果 -->
+    <resultMap id="SimpleResultMap" type="com.mallmanagesystem.entity.SysUser">
+        <id column="id" property="id" />
+        <result column="username" property="username" />
+        <result column="password" property="password" />
+        <result column="realname" property="realname" />
+        <result column="email" property="email" />
+        <result column="status" property="status" />
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, username, password, realname, email, phone, sex, avatar,
+        dept_id, org_id, org_path, org_level, status, deleted,
+        login_ip, login_date, create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 简化查询结果列 -->
+    <sql id="Simple_Column_List">
+        id, username, password, realname, email, status
+    </sql>
+
+    <!-- 根据用户名查询用户 -->
+    <select id="selectUserByUsername" parameterType="string" resultMap="SimpleResultMap">
+        SELECT
+            <include refid="Simple_Column_List"/>
+        FROM sys_user
+        WHERE username = #{username}
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据用户ID查询用户 -->
+    <select id="selectUserById" parameterType="long" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE id = #{userId}
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 分页查询用户列表（带关联信息） -->
+    <select id="selectUserPage" resultMap="UserWithDeptResultMap">
+        SELECT
+            u.<include refid="Base_Column_List"/>,
+            d.dept_name,
+            d.dept_code,
+            d.parent_id,
+            r.id as role_id,
+            r.role_name,
+            r.role_key,
+            r.role_sort,
+            r.status as role_status
+        FROM sys_user u
+        LEFT JOIN sys_dept d ON u.dept_id = d.id AND d.deleted = 0
+        LEFT JOIN sys_user_role ur ON u.id = ur.user_id
+        LEFT JOIN sys_role r ON ur.role_id = r.id AND r.deleted = 0
+        WHERE u.deleted = 0
+        <if test="username != null and username != ''">
+            AND u.username LIKE CONCAT('%', #{username}, '%')
+        </if>
+        <if test="status != null">
+            AND u.status = #{status}
+        </if>
+        <if test="deptId != null">
+            AND u.dept_id = #{deptId}
+        </if>
+        <if test="orgId != null">
+            AND u.org_id = #{orgId}
+        </if>
+        <if test="beginTime != null and beginTime != ''">
+            AND DATE_FORMAT(u.create_time, '%Y-%m-%d') &gt;= #{beginTime}
+        </if>
+        <if test="endTime != null and endTime != ''">
+            AND DATE_FORMAT(u.create_time, '%Y-%m-%d') &lt;= #{endTime}
+        </if>
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 根据用户ID查询用户权限 -->
+    <select id="selectPermissionsByUserId" parameterType="long" resultType="string">
+        SELECT DISTINCT
+            m.perms
+        FROM sys_menu m
+        LEFT JOIN sys_role_menu rm ON m.id = rm.menu_id
+        LEFT JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND m.deleted = 0
+          AND m.status = 1
+          AND m.perms IS NOT NULL
+          AND m.perms != ''
+    </select>
+
+    <!-- 根据用户ID查询用户角色 -->
+    <select id="selectRolesByUserId" parameterType="long" resultType="string">
+        SELECT DISTINCT
+            r.role_key
+        FROM sys_role r
+        LEFT JOIN sys_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND r.deleted = 0
+          AND r.status = 1
+    </select>
+
+    <!-- 根据用户ID查询用户角色ID列表 -->
+    <select id="selectRoleIdsByUserId" parameterType="long" resultType="long">
+        SELECT
+            ur.role_id
+        FROM sys_user_role ur
+        WHERE ur.user_id = #{userId}
+    </select>
+
+    <!-- 根据角色ID查询用户列表 -->
+    <select id="selectUsersByRoleId" parameterType="long" resultMap="BaseResultMap">
+        SELECT
+            u.<include refid="Base_Column_List"/>
+        FROM sys_user u
+        INNER JOIN sys_user_role ur ON u.id = ur.user_id
+        WHERE ur.role_id = #{roleId}
+          AND u.deleted = 0
+        ORDER BY u.create_time DESC
+    </select>
+
+    <!-- 检查用户名是否存在 -->
+    <select id="checkUsernameExists" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_user
+        WHERE username = #{username}
+          AND deleted = 0
+        <if test="excludeUserId != null">
+            AND id != #{excludeUserId}
+        </if>
+    </select>
+
+    <!-- 更新用户最后登录信息 -->
+    <update id="updateUserLoginInfo">
+        UPDATE sys_user
+        SET login_ip = #{loginIp},
+            login_date = NOW()
+        WHERE id = #{userId}
+    </update>
+
+    <!-- 重置用户密码 -->
+    <update id="resetPassword">
+        UPDATE sys_user
+        SET password = #{newPassword}
+        WHERE username = #{username}
+          AND deleted = 0
+    </update>
+
+    <!-- 批量更新用户状态 -->
+    <update id="batchUpdateStatus">
+        UPDATE sys_user
+        SET status = #{status}
+        WHERE id IN
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+          AND deleted = 0
+    </update>
+
+    <!-- 获取用户总数（按状态统计） -->
+    <select id="countUsersByStatus" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_user
+        WHERE status = #{status}
+          AND deleted = 0
+    </select>
+
+    <!-- 获取部门用户数量 -->
+    <select id="countUsersByDeptId" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_user
+        WHERE dept_id = #{deptId}
+          AND deleted = 0
+    </select>
+
+    <!-- 插入用户角色关联 -->
+    <insert id="insertUserRole">
+        INSERT INTO sys_user_role (user_id, role_id)
+        VALUES (#{userId}, #{roleId})
+    </insert>
+
+    <!-- 删除用户角色关联 -->
+    <delete id="deleteUserRoles">
+        DELETE FROM sys_user_role
+        WHERE user_id = #{userId}
+    </delete>
+
+    <!-- 批量插入用户角色关联 -->
+    <insert id="batchInsertUserRoles">
+        INSERT INTO sys_user_role (user_id, role_id)
+        VALUES
+        <foreach collection="roleIds" item="roleId" separator=",">
+            (#{userId}, #{roleId})
+        </foreach>
+    </insert>
+
+</mapper>

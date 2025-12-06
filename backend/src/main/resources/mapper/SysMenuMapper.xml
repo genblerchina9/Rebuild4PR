@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysMenuMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.SysMenu">
+        <id column="id" property="id"/>
+        <result column="menu_name" property="menuName"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="order_num" property="orderNum"/>
+        <result column="path" property="path"/>
+        <result column="component" property="component"/>
+        <result column="menu_type" property="menuType"/>
+        <result column="visible" property="visible"/>
+        <result column="status" property="status"/>
+        <result column="perms" property="perms"/>
+        <result column="icon" property="icon"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 根据用户ID查询菜单列表 -->
+    <select id="selectMenusByUserId" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_menu m
+        LEFT JOIN sys_role_menu rm ON m.id = rm.menu_id
+        LEFT JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        AND m.status = 1
+        ORDER BY m.parent_id, m.order_num
+    </select>
+
+    <!-- 根据角色ID查询菜单列表 -->
+    <select id="selectMenusByRoleId" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_menu m
+        LEFT JOIN sys_role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId}
+        AND m.status = 1
+        ORDER BY m.parent_id, m.order_num
+    </select>
+
+    <!-- 根据父菜单ID查询子菜单列表 -->
+    <select id="selectMenusByParentId" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_menu
+        WHERE parent_id = #{parentId}
+        AND status = 1
+        ORDER BY order_num
+    </select>
+
+    <!-- 查询所有正常状态的菜单 -->
+    <select id="selectAllNormalMenus" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_menu
+        WHERE status = 1
+        ORDER BY parent_id, order_num
+    </select>
+
+    <!-- 查询菜单树结构 -->
+    <select id="selectMenuTree" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_menu
+        WHERE status = 1
+        ORDER BY parent_id, order_num
+    </select>
+
+    <!-- 根据用户ID查询菜单树 -->
+    <select id="selectMenuTreeByUserId" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_menu m
+        LEFT JOIN sys_role_menu rm ON m.id = rm.menu_id
+        LEFT JOIN sys_user_role ur ON rm.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        AND m.status = 1
+        ORDER BY m.parent_id, m.order_num
+    </select>
+
+    <!-- 检查菜单名称是否唯一 -->
+    <select id="checkMenuNameUnique" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_menu
+        WHERE menu_name = #{menuName}
+        AND parent_id = #{parentId}
+        <if test="excludeMenuId != null">
+            AND id != #{excludeMenuId}
+        </if>
+    </select>
+
+    <!-- 检查是否存在子菜单 -->
+    <select id="hasChildByMenuId" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_menu
+        WHERE parent_id = #{menuId}
+        AND status = 1
+    </select>
+
+    <!-- 检查菜单是否被角色使用 -->
+    <select id="checkMenuExistRole" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_role_menu
+        WHERE menu_id = #{menuId}
+    </select>
+
+    <!-- 批量删除菜单 -->
+    <delete id="deleteMenusByIds">
+        DELETE FROM sys_menu
+        WHERE id IN
+        <foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+            #{menuId}
+        </foreach>
+    </delete>
+
+    <!-- 更新菜单状态 -->
+    <update id="updateMenuStatus">
+        UPDATE sys_menu
+        SET status = #{status}
+        WHERE id = #{menuId}
+    </update>
+
+</mapper>

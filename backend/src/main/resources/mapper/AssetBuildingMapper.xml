@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.AssetBuildingMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.AssetBuilding">
+        <id column="id" property="id"/>
+        <result column="building_name" property="buildingName"/>
+        <result column="building_code" property="buildingCode"/>
+        <result column="building_type" property="buildingType"/>
+        <result column="total_area" property="totalArea"/>
+        <result column="floor_count" property="floorCount"/>
+        <result column="address" property="address"/>
+        <result column="construction_year" property="constructionYear"/>
+        <result column="structure_type" property="structureType"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, building_name, building_code, building_type, total_area, floor_count, address,
+        construction_year, structure_type, sort_order, status, deleted, create_by, create_time,
+        update_by, update_time, remark
+    </sql>
+
+    <!-- 检查建筑物编码是否存在 -->
+    <select id="checkBuildingCodeExists" resultType="int">
+        SELECT COUNT(1)
+        FROM asset_building
+        WHERE building_code = #{buildingCode}
+        AND deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 获取建筑物列表（包含关联信息） -->
+    <select id="selectBuildingListWithInfo" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM asset_building
+        WHERE deleted = 0
+        ORDER BY sort_order ASC, create_time DESC
+    </select>
+
+    <!-- 根据ID获取建筑物详情（包含关联信息） -->
+    <select id="selectBuildingByIdWithInfo" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM asset_building
+        WHERE id = #{id}
+        AND deleted = 0
+    </select>
+
+    <!-- 检查建筑物名称是否存在 -->
+    <select id="checkBuildingNameExists" resultType="int">
+        SELECT COUNT(1)
+        FROM asset_building
+        WHERE building_name = #{buildingName}
+        AND deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+</mapper>

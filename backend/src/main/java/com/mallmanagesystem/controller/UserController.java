@@ -1,0 +1,392 @@
+package com.mallmanagesystem.controller;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.mallmanagesystem.common.PageResult;
+import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.PasswordResetRequest;
+import com.mallmanagesystem.dto.UserCreateRequest;
+import com.mallmanagesystem.dto.UserUpdateRequest;
+import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.SysUserMapper;
+import com.mallmanagesystem.service.IUserService;
+import com.mallmanagesystem.util.JwtUtil;
+import com.mallmanagesystem.util.PasswordValidator;
+import com.mallmanagesystem.util.PermissionUtils;
+import com.mallmanagesystem.annotation.RequirePermission;
+import com.mallmanagesystem.annotation.Log;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.validation.Valid;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+/**
+ * 用户控制器
+ *
+ * @author system
+ * @version 1.0.0
+ * @since 2025-10-26
+ */
+@Slf4j
+@RestController
+@RequestMapping("/user")
+@RequiredArgsConstructor
+public class UserController {
+
+    private final IUserService userService;
+    private final SysUserMapper userMapper;
+    private final JwtUtil jwtUtil;
+
+    /**
+     * 分页查询用户列表
+     */
+    @GetMapping("/list")
+    @PreAuthorize("hasAuthority('system:user:list')")
+    public Result<PageResult<SysUser>> list(@RequestParam Map<String, Object> params) {
+        try {
+            int pageNum = Integer.parseInt(params.getOrDefault("pageNum", "1").toString());
+            int pageSize = Integer.parseInt(params.getOrDefault("pageSize", "10").toString());
+
+            Page<SysUser> page = new Page<>(pageNum, pageSize);
+            LambdaQueryWrapper<SysUser> queryWrapper = new LambdaQueryWrapper<SysUser>();
+
+            Object usernameParam = params.get("username");
+            Object realnameParam = params.get("realname");
+            Object statusParam = params.get("status");
+
+            if (usernameParam != null) {
+                queryWrapper.like(SysUser::getUsername, usernameParam.toString());
+            }
+            if (realnameParam != null) {
+                queryWrapper.like(SysUser::getRealname, realnameParam.toString());
+            }
+            if (statusParam != null) {
+                queryWrapper.eq(SysUser::getStatus, Integer.parseInt(statusParam.toString()));
+            }
+
+            queryWrapper.orderByDesc(SysUser::getCreateTime);
+
+            IPage<SysUser> userPage = userService.page(page, queryWrapper);
+
+            PageResult<SysUser> pageResult = PageResult.of(userPage);
+
+            return Result.success(pageResult);
+        } catch (Exception e) {
+            log.error("获取用户列表失败", e);
+            return Result.error("获取用户列表失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 获取用户详情
+     */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('system:user:query')")
+    public Result<SysUser> getById(@PathVariable Long id) {
+        try {
+            SysUser user = userService.getById(id);
+            if (user == null) {
+                return Result.error("用户不存在");
+            }
+            return Result.success(user);
+        } catch (Exception e) {
+            log.error("获取用户详情失败", e);
+            return Result.error("获取用户详情失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 新增用户
+     */
+    @PostMapping("/add")
+    @PreAuthorize("hasAuthority('system:user:add')")
+    @RequirePermission(resource = "user", operation = "add")
+    public Result<Void> add(@Valid @RequestBody UserCreateRequest request) {
+        log.info("新增用户，用户名：{}", request.getUsername());
+
+        try {
+            // 检查用户名是否唯一
+            if (!userService.checkUsernameUnique(request.getUsername(), null)) {
+                return Result.error("用户名已存在");
+            }
+
+            // 创建用户对象
+            SysUser user = new SysUser();
+            user.setUsername(request.getUsername());
+            user.setRealname(request.getRealname());
+            user.setEmail(request.getEmail());
+            user.setPhone(request.getPhone());
+            user.setDeptId(request.getDeptId());
+            user.setStatus(request.getStatus() != null ? request.getStatus() : 1);
+
+            // 设置默认密码并加密
+            String defaultPassword = "123456"; // 从配置获取
+            userService.resetPassword(null, defaultPassword);
+            user.setPassword(defaultPassword);
+
+            boolean result = userService.save(user);
+            if (result) {
+                // 分配角色
+                if (request.getRoleIds() != null && request.getRoleIds().length > 0) {
+                    userService.assignUserRoles(user.getId(), request.getRoleIds());
+                }
+                log.info("新增用户成功，用户ID：{}", user.getId());
+                return Result.success();
+            } else {
+                return Result.error("新增用户失败");
+            }
+        } catch (Exception e) {
+            log.error("新增用户失败", e);
+            return Result.error("新增用户失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 修改用户
+     */
+    @PutMapping("/edit")
+    @PreAuthorize("hasAuthority('system:user:edit')")
+    @RequirePermission(resource = "user", operation = "edit")
+    public Result<Void> edit(@Valid @RequestBody UserUpdateRequest request) {
+        log.info("修改用户，用户ID：{}", request.getId());
+
+        try {
+            SysUser user = userService.getById(request.getId());
+            if (user == null) {
+                return Result.error("用户不存在");
+            }
+
+            // 检查用户名是否唯一（排除当前用户）
+            if (!userService.checkUsernameUnique(request.getUsername(), request.getId())) {
+                return Result.error("用户名已存在");
+            }
+
+            // 更新用户信息
+            user.setUsername(request.getUsername());
+            user.setRealname(request.getRealname());
+            user.setEmail(request.getEmail());
+            user.setPhone(request.getPhone());
+            user.setDeptId(request.getDeptId());
+            user.setStatus(request.getStatus());
+            user.setRemark(request.getRemark());
+
+            boolean result = userService.updateById(user);
+            if (result) {
+                // 更新角色分配
+                if (request.getRoleIds() != null) {
+                    userService.assignUserRoles(user.getId(), request.getRoleIds());
+                }
+                log.info("修改用户成功，用户ID：{}", user.getId());
+                return Result.success();
+            } else {
+                return Result.error("修改用户失败");
+            }
+        } catch (Exception e) {
+            log.error("修改用户失败", e);
+            return Result.error("修改用户失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 删除用户
+     */
+    @DeleteMapping("/remove/{ids}")
+    @PreAuthorize("hasAuthority('system:user:remove')")
+    @RequirePermission(resource = "user", operation = "remove")
+    public Result<Void> remove(@PathVariable Long[] ids) {
+        log.info("删除用户，用户ID：{}", Arrays.toString(ids));
+
+        try {
+            for (Long id : ids) {
+                if (id != null && id == 1L) { // admin-id
+                    return Result.error("不能删除系统管理员");
+                }
+            }
+
+            boolean result = userService.removeByIds(Arrays.asList(ids));
+            if (result) {
+                log.info("删除用户成功，用户ID：{}", Arrays.toString(ids));
+                return Result.success();
+            } else {
+                return Result.error("删除用户失败");
+            }
+        } catch (Exception e) {
+            log.error("删除用户失败", e);
+            return Result.error("删除用户失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 重置密码
+     */
+    @PutMapping("/reset-password")
+    @PreAuthorize("hasAuthority('system:user:resetPwd')")
+    @RequirePermission(resource = "user", operation = "reset_password")
+    public Result<Void> resetPassword(@RequestBody PasswordResetRequest request) {
+        log.info("重置用户密码，用户ID：{}", request.getUserId());
+
+        try {
+            if (request.getUserId() == null || request.getUserId() == 1L) { // admin-id
+                return Result.error("不能重置系统管理员密码");
+            }
+
+            // 验证新密码
+            PasswordValidator.ValidationResult validationResult = PasswordValidator.validatePassword(request.getNewPassword());
+            if (!validationResult.isSuccess()) {
+                return Result.error(validationResult.getMessage());
+            }
+
+            boolean result = userService.resetPassword(request.getUserId(), request.getNewPassword());
+            if (result) {
+                log.info("重置用户密码成功，用户ID：{}", request.getUserId());
+                return Result.success();
+            } else {
+                return Result.error("重置密码失败");
+            }
+        } catch (Exception e) {
+            log.error("重置用户密码失败", e);
+            return Result.error("重置密码失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 状态修改
+     */
+    @PutMapping("/{id}/status")
+    @PreAuthorize("hasAuthority('system:user:edit')")
+    public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status) {
+        log.info("修改用户状态，用户ID：{}，状态：{}", id, status);
+
+        try {
+            SysUser user = userService.getById(id);
+            if (user == null) {
+                return Result.error("用户不存在");
+            }
+
+            if (id == 1L) { // admin-id
+                return Result.error("不能修改系统管理员状态");
+            }
+
+            SysUser updateUser = new SysUser();
+            updateUser.setId(id);
+            updateUser.setStatus(status);
+
+            boolean result = userService.updateById(updateUser);
+            if (result) {
+                log.info("修改用户状态成功，用户ID：{}，新状态：{}", id, status);
+                return Result.success();
+            } else {
+                return Result.error("修改用户状态失败");
+            }
+        } catch (Exception e) {
+            log.error("修改用户状态失败", e);
+            return Result.error("修改用户状态失败");
+        }
+    }
+
+    /**
+     * 获取用户角色
+     */
+    @GetMapping("/{id}/roles")
+    @PreAuthorize("hasAuthority('system:user:query')")
+    public Result<List<Long>> getUserRoles(@PathVariable Long id) {
+        try {
+            List<Long> roleIds = userService.getUserRoleIds(id);
+            return Result.success(roleIds);
+        } catch (Exception e) {
+            log.error("获取用户角色失败", e);
+            return Result.error("获取用户角色失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 分配用户角色
+     */
+    @PostMapping("/{id}/roles")
+    @PreAuthorize("hasAuthority('system:user:edit')")
+    @RequirePermission(resource = "user", operation = "assign_roles")
+    public Result<Void> assignRoles(@PathVariable Long id, @RequestBody Long[] roleIds) {
+        log.info("分配用户角色，用户ID：{}，角色ID：{}", id, Arrays.toString(roleIds));
+
+        try {
+            boolean result = userService.assignUserRoles(id, roleIds);
+            if (result) {
+                log.info("分配用户角色成功，用户ID：{}", id);
+                return Result.success();
+            } else {
+                return Result.error("分配用户角色失败");
+            }
+        } catch (Exception e) {
+            log.error("分配用户角色失败", e);
+            return Result.error("分配用户角色失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据部门ID获取用户列表
+     */
+    @GetMapping("/dept/{deptId}")
+    @PreAuthorize("hasAuthority('system:user:list')")
+    public Result<List<SysUser>> getUsersByDeptId(@PathVariable Long deptId) {
+        try {
+            List<SysUser> users = userService.getUsersByDeptId(deptId);
+            return Result.success(users);
+        } catch (Exception e) {
+            log.error("获取部门用户失败", e);
+            return Result.error("获取部门用户失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据角色ID获取用户列表
+     */
+    @GetMapping("/role/{roleId}")
+    @PreAuthorize("hasAuthority('system:user:list')")
+    public Result<List<SysUser>> getUsersByRoleId(@PathVariable Long roleId) {
+        try {
+            List<SysUser> users = userService.getUsersByRoleId(roleId);
+            return Result.success(users);
+        } catch (Exception e) {
+            log.error("获取角色用户失败", e);
+            return Result.error("获取角色用户失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 检查用户名唯一性
+     */
+    @GetMapping("/check-username")
+    public Result<Boolean> checkUsernameUnique(@RequestParam String username,
+                                                    @RequestParam(required = false) Long excludeId) {
+        try {
+            boolean isUnique = userService.checkUsernameUnique(username, excludeId);
+            return Result.success(isUnique);
+        } catch (Exception e) {
+            log.error("检查用户名唯一性失败", e);
+            return Result.error("检查用户名唯一性失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 验证用户密码
+     */
+    @PostMapping("/validate-password")
+    public Result<Boolean> validatePassword(@RequestParam String password) {
+        try {
+            PasswordValidator.ValidationResult result = PasswordValidator.validatePassword(password);
+            return Result.success(result.isSuccess());
+        } catch (Exception e) {
+            log.error("验证密码失败", e);
+            return Result.error("验证密码失败：" + e.getMessage());
+        }
+    }
+}

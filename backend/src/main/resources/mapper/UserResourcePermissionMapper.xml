@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.UserResourcePermissionMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.UserResourcePermission">
+        <id column="id" property="id"/>
+        <result column="user_id" property="userId"/>
+        <result column="resource_type" property="resourceType"/>
+        <result column="resource_id" property="resourceId"/>
+        <result column="permission_type" property="permissionType"/>
+        <result column="granted_by" property="grantedBy"/>
+        <result column="granted_time" property="grantedTime"/>
+        <result column="expire_time" property="expireTime"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 完整结果映射（包含关联信息） -->
+    <resultMap id="FullResultMap" type="com.mallmanagesystem.entity.UserResourcePermission" extends="BaseResultMap">
+        <association property="user" javaType="com.mallmanagesystem.entity.SysUser">
+            <id column="u_id" property="id"/>
+            <result column="u_username" property="username"/>
+            <result column="u_realname" property="realname"/>
+            <result column="u_email" property="email"/>
+        </association>
+        <association property="grantedByUser" javaType="com.mallmanagesystem.entity.SysUser">
+            <id column="g_id" property="id"/>
+            <result column="g_username" property="username"/>
+            <result column="g_realname" property="realname"/>
+            <result column="g_email" property="email"/>
+        </association>
+    </resultMap>
+
+    <!-- 分页查询用户资源权限（包含关联信息） -->
+    <select id="selectPermissionPage" resultMap="FullResultMap">
+        SELECT
+            urp.*,
+            u.id as u_id, u.username as u_username, u.realname as u_realname, u.email as u_email,
+            g.id as g_id, g.username as g_username, g.realname as g_realname, g.email as g_email
+        FROM user_resource_permission urp
+        LEFT JOIN sys_user u ON urp.user_id = u.id
+        LEFT JOIN sys_user g ON urp.granted_by = g.id
+        WHERE 1=1
+        <if test="userId != null">
+            AND urp.user_id = #{userId}
+        </if>
+        <if test="resourceType != null and resourceType != ''">
+            AND urp.resource_type = #{resourceType}
+        </if>
+        <if test="resourceId != null">
+            AND urp.resource_id = #{resourceId}
+        </if>
+        <if test="permissionType != null and permissionType != ''">
+            AND urp.permission_type = #{permissionType}
+        </if>
+        <if test="status != null">
+            AND urp.status = #{status}
+        </if>
+        ORDER BY urp.create_time DESC
+    </select>
+
+    <!-- 根据用户ID查询资源权限列表 -->
+    <select id="selectByUserId" resultMap="BaseResultMap">
+        SELECT * FROM user_resource_permission
+        WHERE user_id = #{userId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据用户ID和资源类型查询权限列表 -->
+    <select id="selectByUserIdAndResourceType" resultMap="BaseResultMap">
+        SELECT * FROM user_resource_permission
+        WHERE user_id = #{userId} AND resource_type = #{resourceType}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据用户ID、资源类型和权限类型查询权限列表 -->
+    <select id="selectByUserIdAndResourceTypeAndPermissionType" resultMap="BaseResultMap">
+        SELECT * FROM user_resource_permission
+        WHERE user_id = #{userId}
+        AND resource_type = #{resourceType}
+        AND permission_type = #{permissionType}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据用户ID和资源ID查询权限列表 -->
+    <select id="selectByUserIdAndResourceId" resultMap="BaseResultMap">
+        SELECT * FROM user_resource_permission
+        WHERE user_id = #{userId} AND resource_id = #{resourceId}
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 检查用户是否对指定资源有指定权限 -->
+    <select id="checkUserPermission" resultType="int">
+        SELECT COUNT(1) FROM user_resource_permission
+        WHERE user_id = #{userId}
+        AND resource_type = #{resourceType}
+        AND resource_id = #{resourceId}
+        AND permission_type = #{permissionType}
+        AND status = 1
+        AND (expire_time IS NULL OR expire_time > NOW())
+    </select>
+
+    <!-- 批量删除用户资源权限 -->
+    <delete id="deleteByConditions">
+        DELETE FROM user_resource_permission
+        WHERE user_id = #{userId}
+        <if test="resourceType != null and resourceType != ''">
+            AND resource_type = #{resourceType}
+        </if>
+        <if test="resourceId != null">
+            AND resource_id = #{resourceId}
+        </if>
+    </delete>
+
+    <!-- 获取用户可访问的资源ID列表 -->
+    <select id="selectUserAccessibleResourceIds" resultType="java.lang.Long">
+        SELECT DISTINCT resource_id FROM user_resource_permission
+        WHERE user_id = #{userId}
+        AND resource_type = #{resourceType}
+        AND status = 1
+        AND (expire_time IS NULL OR expire_time > NOW())
+        <if test="permissionType != null and permissionType != ''">
+            AND permission_type = #{permissionType}
+        </if>
+    </select>
+
+    <!-- 统计用户资源权限数量 -->
+    <select id="countPermissions" resultType="int">
+        SELECT COUNT(1) FROM user_resource_permission
+        WHERE 1=1
+        <if test="userId != null">
+            AND user_id = #{userId}
+        </if>
+        <if test="resourceType != null and resourceType != ''">
+            AND resource_type = #{resourceType}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </select>
+
+</mapper>

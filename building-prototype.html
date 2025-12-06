@@ -1,0 +1,888 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>建筑物管理 - 商场管理系统</title>
+    <!-- Vue 3 CDN -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <!-- Element Plus CDN -->
+    <link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+    <script src="https://unpkg.com/element-plus/dist/index.full.js"></script>
+    <!-- Element Plus 图标 -->
+    <script src="https://unpkg.com/@element-plus/icons-vue/dist/index.iife.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f7fa;
+            color: #303133;
+        }
+
+        .app-container {
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            background: #fff;
+            padding: 16px 24px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            margin-bottom: 16px;
+        }
+
+        .page-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #303133;
+            margin-bottom: 8px;
+        }
+
+        .page-description {
+            color: #909399;
+            font-size: 14px;
+        }
+
+        .search-form {
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            margin-bottom: 16px;
+        }
+
+        .toolbar {
+            background: #fff;
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-container {
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .pagination-container {
+            background: #fff;
+            padding: 16px;
+            border-radius: 0 0 8px 8px;
+            box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+            margin-top: -1px;
+        }
+
+        .status-tag {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-active {
+            background: #f0f9ff;
+            color: #1890ff;
+            border: 1px solid #91d5ff;
+        }
+
+        .status-inactive {
+            background: #f5f5f5;
+            color: #8c8c8c;
+            border: 1px solid #d9d9d9;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .el-dropdown-link {
+            color: #606266;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .el-dropdown-link:hover {
+            color: #409eff;
+        }
+
+        .form-content {
+            padding: 20px;
+        }
+
+        .dialog-footer {
+            padding: 16px 20px;
+            border-top: 1px solid #ebeef5;
+            text-align: right;
+        }
+
+        .detail-content {
+            padding: 20px;
+        }
+
+        .mb8 {
+            margin-bottom: 8px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 12px;
+            }
+
+            .toolbar {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="app-container">
+            <!-- 页面头部 -->
+            <div class="page-header">
+                <h1 class="page-title">建筑物管理</h1>
+                <p class="page-description">管理商场内的所有建筑物信息，包括基本信息、状态管理和属性设置</p>
+            </div>
+
+            <!-- 搜索表单 -->
+            <div class="search-form" v-show="showSearch">
+                <el-form :model="queryParams" :inline="true" label-width="80px">
+                    <el-form-item label="关键字">
+                        <el-input
+                            v-model="queryParams.keyword"
+                            placeholder="请输入建筑物名称/编码/地址"
+                            clearable
+                            @keyup.enter="handleQuery"
+                            style="width: 300px"
+                        >
+                            <template #prefix>
+                                <el-icon><Search /></el-icon>
+                            </template>
+                        </el-input>
+                    </el-form-item>
+                    <el-form-item>
+                        <el-button type="primary" @click="handleQuery">
+                            <el-icon><Search /></el-icon>
+                            搜索
+                        </el-button>
+                        <el-button @click="resetQuery">
+                            <el-icon><Refresh /></el-icon>
+                            重置
+                        </el-button>
+                    </el-form-item>
+                </el-form>
+            </div>
+
+            <!-- 操作工具栏 -->
+            <div class="toolbar">
+                <div class="toolbar-left">
+                    <el-button type="primary" @click="handleAdd">
+                        <el-icon><Plus /></el-icon>
+                        新增建筑物
+                    </el-button>
+                    <el-button type="danger" :disabled="selectedRows.length === 0" @click="handleBatchDelete">
+                        <el-icon><Delete /></el-icon>
+                        批量删除
+                    </el-button>
+                </div>
+                <div class="toolbar-right">
+                    <el-button :icon="showSearch ? 'Hide' : 'View'" @click="showSearch = !showSearch">
+                        {{ showSearch ? '隐藏搜索' : '显示搜索' }}
+                    </el-button>
+                    <el-button @click="getList">
+                        <el-icon><Refresh /></el-icon>
+                        刷新
+                    </el-button>
+                </div>
+            </div>
+
+            <!-- 数据表格 -->
+            <div class="table-container">
+                <el-table
+                    v-loading="loading"
+                    :data="buildingList"
+                    @selection-change="handleSelectionChange"
+                    stripe
+                    border
+                    style="width: 100%"
+                >
+                    <el-table-column type="selection" width="55" align="center" />
+                    <el-table-column type="index" label="#" width="60" align="center" />
+                    <el-table-column label="建筑物名称" prop="buildingName" min-width="120" show-overflow-tooltip />
+                    <el-table-column label="建筑物编码" prop="buildingCode" width="120" align="center" />
+                    <el-table-column label="建筑物类型" prop="buildingType" width="100" align="center">
+                        <template #default="scope">
+                            <el-tag :type="getBuildingTypeTag(scope.row.buildingType)" size="small">
+                                {{ getBuildingTypeName(scope.row.buildingType) }}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="总面积(㎡)" prop="totalArea" width="120" align="right">
+                        <template #default="scope">
+                            {{ formatNumber(scope.row.totalArea) }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="楼层数" prop="floorCount" width="80" align="center" />
+                    <el-table-column label="地址" prop="address" min-width="150" show-overflow-tooltip />
+                    <el-table-column label="状态" prop="status" width="80" align="center">
+                        <template #default="scope">
+                            <span :class="scope.row.status === 1 ? 'status-tag status-active' : 'status-tag status-inactive'">
+                                {{ scope.row.status === 1 ? '启用' : '禁用' }}
+                            </span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="创建时间" prop="createTime" width="180" align="center">
+                        <template #default="scope">
+                            {{ formatDateTime(scope.row.createTime) }}
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="操作" width="200" align="center" fixed="right">
+                        <template #default="scope">
+                            <div class="action-buttons">
+                                <el-button type="text" size="small" @click="handleView(scope.row)">
+                                    <el-icon><View /></el-icon>
+                                    详情
+                                </el-button>
+                                <el-button type="text" size="small" @click="handleUpdate(scope.row)">
+                                    <el-icon><Edit /></el-icon>
+                                    修改
+                                </el-button>
+                                <el-button type="text" size="small" style="color: #f56c6c" @click="handleDelete(scope.row)">
+                                    <el-icon><Delete /></el-icon>
+                                    删除
+                                </el-button>
+                                <el-dropdown @command="(command) => handleCommand(command, scope.row)">
+                                    <span class="el-dropdown-link">
+                                        更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+                                    </span>
+                                    <template #dropdown>
+                                        <el-dropdown-menu>
+                                            <el-dropdown-item command="enable" v-if="scope.row.status === 0">
+                                                <el-icon><Check /></el-icon>
+                                                启用
+                                            </el-dropdown-item>
+                                            <el-dropdown-item command="disable" v-if="scope.row.status === 1">
+                                                <el-icon><Close /></el-icon>
+                                                禁用
+                                            </el-dropdown-item>
+                                        </el-dropdown-menu>
+                                    </template>
+                                </el-dropdown>
+                            </div>
+                        </template>
+                    </el-table-column>
+                </el-table>
+            </div>
+
+            <!-- 分页 -->
+            <div class="pagination-container">
+                <el-pagination
+                    v-show="total > 0"
+                    :current-page="queryParams.page"
+                    :page-size="queryParams.size"
+                    :page-sizes="[10, 20, 50, 100]"
+                    :total="total"
+                    layout="total, sizes, prev, pager, next, jumper"
+                    @size-change="handleSizeChange"
+                    @current-change="handleCurrentChange"
+                />
+            </div>
+
+            <!-- 新增/编辑对话框 -->
+            <el-dialog
+                :title="dialogTitle"
+                v-model="dialogVisible"
+                width="600px"
+                :before-close="handleDialogClose"
+                destroy-on-close
+            >
+                <el-form
+                    ref="buildingFormRef"
+                    :model="buildingForm"
+                    :rules="formRules"
+                    label-width="100px"
+                    class="form-content"
+                >
+                    <el-row :gutter="20">
+                        <el-col :span="12">
+                            <el-form-item label="建筑物名称" prop="buildingName">
+                                <el-input
+                                    v-model="buildingForm.buildingName"
+                                    placeholder="请输入建筑物名称"
+                                    clearable
+                                />
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="建筑物编码" prop="buildingCode">
+                                <el-input
+                                    v-model="buildingForm.buildingCode"
+                                    placeholder="请输入建筑物编码"
+                                    clearable
+                                />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    <el-row :gutter="20">
+                        <el-col :span="12">
+                            <el-form-item label="建筑物类型" prop="buildingType">
+                                <el-select v-model="buildingForm.buildingType" placeholder="请选择建筑物类型" style="width: 100%">
+                                    <el-option
+                                        v-for="item in buildingTypeOptions"
+                                        :key="item.value"
+                                        :label="item.label"
+                                        :value="item.value"
+                                    />
+                                </el-select>
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="楼层数" prop="floorCount">
+                                <el-input-number
+                                    v-model="buildingForm.floorCount"
+                                    :min="1"
+                                    :max="200"
+                                    controls-position="right"
+                                    style="width: 100%"
+                                />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    <el-row :gutter="20">
+                        <el-col :span="12">
+                            <el-form-item label="总面积(㎡)" prop="totalArea">
+                                <el-input-number
+                                    v-model="buildingForm.totalArea"
+                                    :min="0"
+                                    :precision="2"
+                                    controls-position="right"
+                                    style="width: 100%"
+                                />
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="建造年份" prop="constructionYear">
+                                <el-date-picker
+                                    v-model="buildingForm.constructionYear"
+                                    type="year"
+                                    placeholder="选择年份"
+                                    value-format="YYYY"
+                                    style="width: 100%"
+                                />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    <el-row :gutter="20">
+                        <el-col :span="12">
+                            <el-form-item label="结构类型" prop="structureType">
+                                <el-input
+                                    v-model="buildingForm.structureType"
+                                    placeholder="请输入结构类型"
+                                    clearable
+                                />
+                            </el-form-item>
+                        </el-col>
+                        <el-col :span="12">
+                            <el-form-item label="显示排序" prop="sortOrder">
+                                <el-input-number
+                                    v-model="buildingForm.sortOrder"
+                                    :min="0"
+                                    controls-position="right"
+                                    style="width: 100%"
+                                />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    <el-row>
+                        <el-col :span="24">
+                            <el-form-item label="地址" prop="address">
+                                <el-input
+                                    v-model="buildingForm.address"
+                                    type="textarea"
+                                    :rows="2"
+                                    placeholder="请输入地址"
+                                />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                    <el-row>
+                        <el-col :span="24">
+                            <el-form-item label="备注" prop="remark">
+                                <el-input
+                                    v-model="buildingForm.remark"
+                                    type="textarea"
+                                    :rows="3"
+                                    placeholder="请输入备注信息"
+                                />
+                            </el-form-item>
+                        </el-col>
+                    </el-row>
+                </el-form>
+                <template #footer>
+                    <div class="dialog-footer">
+                        <el-button @click="handleDialogClose">取 消</el-button>
+                        <el-button type="primary" @click="submitForm" :loading="submitting">确 定</el-button>
+                    </div>
+                </template>
+            </el-dialog>
+
+            <!-- 详情对话框 -->
+            <el-dialog
+                title="建筑物详情"
+                v-model="detailVisible"
+                width="700px"
+                destroy-on-close
+            >
+                <div class="detail-content">
+                    <el-descriptions :column="2" border>
+                        <el-descriptions-item label="建筑物名称">{{ buildingDetail.buildingName }}</el-descriptions-item>
+                        <el-descriptions-item label="建筑物编码">{{ buildingDetail.buildingCode }}</el-descriptions-item>
+                        <el-descriptions-item label="建筑物类型">
+                            <el-tag :type="getBuildingTypeTag(buildingDetail.buildingType)" size="small">
+                                {{ getBuildingTypeName(buildingDetail.buildingType) }}
+                            </el-tag>
+                        </el-descriptions-item>
+                        <el-descriptions-item label="总面积(㎡)">{{ formatNumber(buildingDetail.totalArea) }}</el-descriptions-item>
+                        <el-descriptions-item label="楼层数">{{ buildingDetail.floorCount }}</el-descriptions-item>
+                        <el-descriptions-item label="建造年份">{{ buildingDetail.constructionYear }}</el-descriptions-item>
+                        <el-descriptions-item label="结构类型">{{ buildingDetail.structureType || '-' }}</el-descriptions-item>
+                        <el-descriptions-item label="状态">
+                            <span :class="buildingDetail.status === 1 ? 'status-tag status-active' : 'status-tag status-inactive'">
+                                {{ buildingDetail.status === 1 ? '启用' : '禁用' }}
+                            </span>
+                        </el-descriptions-item>
+                        <el-descriptions-item label="显示排序">{{ buildingDetail.sortOrder || 0 }}</el-descriptions-item>
+                        <el-descriptions-item label="地址" :span="2">{{ buildingDetail.address || '-' }}</el-descriptions-item>
+                        <el-descriptions-item label="创建时间">{{ formatDateTime(buildingDetail.createTime) }}</el-descriptions-item>
+                        <el-descriptions-item label="更新时间">{{ formatDateTime(buildingDetail.updateTime) }}</el-descriptions-item>
+                        <el-descriptions-item label="备注" :span="2">{{ buildingDetail.remark || '-' }}</el-descriptions-item>
+                    </el-descriptions>
+                </div>
+                <template #footer>
+                    <div class="dialog-footer">
+                        <el-button @click="detailVisible = false">关 闭</el-button>
+                        <el-button type="primary" @click="handleUpdateFromDetail">编 辑</el-button>
+                    </div>
+                </template>
+            </el-dialog>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, reactive, onMounted } = Vue;
+        const { ElMessage, ElMessageBox } = ElementPlus;
+
+        createApp({
+            setup() {
+                // 响应式数据
+                const loading = ref(false);
+                const showSearch = ref(true);
+                const dialogVisible = ref(false);
+                const detailVisible = ref(false);
+                const submitting = ref(false);
+                const dialogTitle = ref('');
+                const selectedRows = ref([]);
+                const total = ref(0);
+
+                // 查询参数
+                const queryParams = reactive({
+                    page: 1,
+                    size: 10,
+                    keyword: ''
+                });
+
+                // 表单数据
+                const buildingForm = reactive({
+                    id: null,
+                    buildingName: '',
+                    buildingCode: '',
+                    buildingType: '',
+                    totalArea: null,
+                    floorCount: null,
+                    address: '',
+                    constructionYear: '',
+                    structureType: '',
+                    sortOrder: 0,
+                    status: 1,
+                    remark: ''
+                });
+
+                // 建筑物详情
+                const buildingDetail = reactive({});
+
+                // 表单验证规则
+                const formRules = {
+                    buildingName: [
+                        { required: true, message: '请输入建筑物名称', trigger: 'blur' },
+                        { min: 2, max: 50, message: '长度在 2 到 50 个字符', trigger: 'blur' }
+                    ],
+                    buildingCode: [
+                        { required: true, message: '请输入建筑物编码', trigger: 'blur' },
+                        { pattern: /^[A-Z0-9_]+$/, message: '只能包含大写字母、数字和下划线', trigger: 'blur' }
+                    ],
+                    buildingType: [
+                        { required: true, message: '请选择建筑物类型', trigger: 'change' }
+                    ],
+                    floorCount: [
+                        { required: true, message: '请输入楼层数', trigger: 'blur' },
+                        { type: 'number', min: 1, max: 200, message: '楼层数必须在 1-200 之间', trigger: 'blur' }
+                    ],
+                    totalArea: [
+                        { required: true, message: '请输入总面积', trigger: 'blur' },
+                        { type: 'number', min: 0, message: '总面积必须大于等于 0', trigger: 'blur' }
+                    ]
+                };
+
+                // 建筑物类型选项
+                const buildingTypeOptions = [
+                    { label: '商场', value: 'MALL' },
+                    { label: '写字楼', value: 'OFFICE' },
+                    { label: '住宅', value: 'RESIDENTIAL' },
+                    { label: '酒店', value: 'HOTEL' },
+                    { label: '其他', value: 'OTHER' }
+                ];
+
+                // 模拟数据
+                const buildingList = ref([
+                    {
+                        id: 1,
+                        buildingName: '万达广场A座',
+                        buildingCode: 'WANDA_A',
+                        buildingType: 'MALL',
+                        totalArea: 50000.00,
+                        floorCount: 6,
+                        address: '北京市朝阳区建国路88号',
+                        constructionYear: '2018',
+                        structureType: '钢筋混凝土结构',
+                        sortOrder: 1,
+                        status: 1,
+                        createTime: '2025-10-26 00:53:09',
+                        updateTime: '2025-10-26 00:53:09',
+                        remark: '主要商业综合体，包含购物、餐饮、娱乐等多种业态'
+                    },
+                    {
+                        id: 2,
+                        buildingName: '万达广场B座',
+                        buildingCode: 'WANDA_B',
+                        buildingType: 'OFFICE',
+                        totalArea: 30000.00,
+                        floorCount: 4,
+                        address: '北京市朝阳区建国路89号',
+                        constructionYear: '2019',
+                        structureType: '钢结构',
+                        sortOrder: 2,
+                        status: 1,
+                        createTime: '2025-10-26 00:53:09',
+                        updateTime: '2025-10-26 00:53:09',
+                        remark: '商务办公楼，主要提供办公空间和会议设施'
+                    },
+                    {
+                        id: 3,
+                        buildingName: '万达酒店',
+                        buildingCode: 'WANDA_HOTEL',
+                        buildingType: 'HOTEL',
+                        totalArea: 25000.00,
+                        floorCount: 8,
+                        address: '北京市朝阳区建国路90号',
+                        constructionYear: '2017',
+                        structureType: '钢筋混凝土结构',
+                        sortOrder: 3,
+                        status: 0,
+                        createTime: '2025-10-26 00:53:09',
+                        updateTime: '2025-10-26 00:53:09',
+                        remark: '五星级酒店，提供住宿、餐饮、会议等服务'
+                    },
+                    {
+                        id: 4,
+                        buildingName: '购物中心C区',
+                        buildingCode: 'SHOPPING_C',
+                        buildingType: 'MALL',
+                        totalArea: 45000.00,
+                        floorCount: 5,
+                        address: '北京市朝阳区建国路91号',
+                        constructionYear: '2020',
+                        structureType: '钢结构',
+                        sortOrder: 4,
+                        status: 1,
+                        createTime: '2025-10-26 00:53:09',
+                        updateTime: '2025-10-26 00:53:09',
+                        remark: '最新建成的购物中心，定位高端时尚消费'
+                    },
+                    {
+                        id: 5,
+                        buildingName: '商务公寓D座',
+                        buildingCode: 'APARTMENT_D',
+                        buildingType: 'RESIDENTIAL',
+                        totalArea: 20000.00,
+                        floorCount: 12,
+                        address: '北京市朝阳区建国路92号',
+                        constructionYear: '2021',
+                        structureType: '钢筋混凝土结构',
+                        sortOrder: 5,
+                        status: 1,
+                        createTime: '2025-10-26 00:53:09',
+                        updateTime: '2025-10-26 00:53:09',
+                        remark: '服务式公寓，提供短期和长期住宿服务'
+                    }
+                ]);
+
+                // 方法
+                const getList = () => {
+                    loading.value = true;
+                    // 模拟API调用
+                    setTimeout(() => {
+                        total.value = 5;
+                        loading.value = false;
+                    }, 500);
+                };
+
+                const handleQuery = () => {
+                    queryParams.page = 1;
+                    getList();
+                };
+
+                const resetQuery = () => {
+                    queryParams.keyword = '';
+                    handleQuery();
+                };
+
+                const handleSelectionChange = (selection) => {
+                    selectedRows.value = selection;
+                };
+
+                const handleAdd = () => {
+                    resetForm();
+                    dialogTitle.value = '新增建筑物';
+                    dialogVisible.value = true;
+                };
+
+                const handleUpdate = (row) => {
+                    Object.assign(buildingForm, row);
+                    dialogTitle.value = '修改建筑物';
+                    dialogVisible.value = true;
+                };
+
+                const handleView = (row) => {
+                    Object.assign(buildingDetail, row);
+                    detailVisible.value = true;
+                };
+
+                const handleUpdateFromDetail = () => {
+                    detailVisible.value = false;
+                    handleUpdate(buildingDetail);
+                };
+
+                const handleDelete = (row) => {
+                    ElMessageBox.confirm(
+                        `确认删除建筑物"${row.buildingName}"吗？`,
+                        '删除确认',
+                        {
+                            confirmButtonText: '确定',
+                            cancelButtonText: '取消',
+                            type: 'warning',
+                        }
+                    ).then(() => {
+                        const index = buildingList.value.findIndex(item => item.id === row.id);
+                        if (index > -1) {
+                            buildingList.value.splice(index, 1);
+                            ElMessage.success('删除成功');
+                            getList();
+                        }
+                    }).catch(() => {});
+                };
+
+                const handleBatchDelete = () => {
+                    if (selectedRows.value.length === 0) {
+                        ElMessage.warning('请选择要删除的数据');
+                        return;
+                    }
+
+                    ElMessageBox.confirm(
+                        `确认删除选中的 ${selectedRows.value.length} 条数据吗？`,
+                        '批量删除确认',
+                        {
+                            confirmButtonText: '确定',
+                            cancelButtonText: '取消',
+                            type: 'warning',
+                        }
+                    ).then(() => {
+                        const ids = selectedRows.value.map(row => row.id);
+                        buildingList.value = buildingList.value.filter(item => !ids.includes(item.id));
+                        selectedRows.value = [];
+                        ElMessage.success('批量删除成功');
+                        getList();
+                    }).catch(() => {});
+                };
+
+                const handleCommand = (command, row) => {
+                    if (command === 'enable') {
+                        row.status = 1;
+                        ElMessage.success('启用成功');
+                    } else if (command === 'disable') {
+                        row.status = 0;
+                        ElMessage.success('禁用成功');
+                    }
+                };
+
+                const handleDialogClose = () => {
+                    dialogVisible.value = false;
+                    resetForm();
+                };
+
+                const submitForm = () => {
+                    const formRef = document.querySelector('#app').__vue_app__.config.globalProperties.$refs.buildingFormRef;
+                    if (!formRef) {
+                        console.error('Form ref not found');
+                        return;
+                    }
+
+                    formRef.validate((valid) => {
+                        if (valid) {
+                            submitting.value = true;
+
+                            setTimeout(() => {
+                                if (buildingForm.id) {
+                                    // 修改
+                                    const index = buildingList.value.findIndex(item => item.id === buildingForm.id);
+                                    if (index > -1) {
+                                        Object.assign(buildingList.value[index], buildingForm);
+                                    }
+                                    ElMessage.success('修改成功');
+                                } else {
+                                    // 新增
+                                    const newBuilding = {
+                                        ...buildingForm,
+                                        id: Date.now(),
+                                        createTime: new Date().toLocaleString(),
+                                        updateTime: new Date().toLocaleString()
+                                    };
+                                    buildingList.value.unshift(newBuilding);
+                                    ElMessage.success('新增成功');
+                                }
+
+                                submitting.value = false;
+                                dialogVisible.value = false;
+                                resetForm();
+                                getList();
+                            }, 1000);
+                        }
+                    });
+                };
+
+                const resetForm = () => {
+                    Object.assign(buildingForm, {
+                        id: null,
+                        buildingName: '',
+                        buildingCode: '',
+                        buildingType: '',
+                        totalArea: null,
+                        floorCount: null,
+                        address: '',
+                        constructionYear: '',
+                        structureType: '',
+                        sortOrder: 0,
+                        status: 1,
+                        remark: ''
+                    });
+                };
+
+                const handleSizeChange = (val) => {
+                    queryParams.size = val;
+                    getList();
+                };
+
+                const handleCurrentChange = (val) => {
+                    queryParams.page = val;
+                    getList();
+                };
+
+                // 工具方法
+                const getBuildingTypeName = (type) => {
+                    const option = buildingTypeOptions.find(item => item.value === type);
+                    return option ? option.label : type;
+                };
+
+                const getBuildingTypeTag = (type) => {
+                    const tagMap = {
+                        'MALL': 'success',
+                        'OFFICE': 'primary',
+                        'RESIDENTIAL': 'warning',
+                        'HOTEL': 'danger',
+                        'OTHER': 'info'
+                    };
+                    return tagMap[type] || 'info';
+                };
+
+                const formatNumber = (num) => {
+                    return num ? num.toLocaleString() : '0';
+                };
+
+                const formatDateTime = (dateStr) => {
+                    if (!dateStr) return '-';
+                    return dateStr;
+                };
+
+                // 初始化
+                onMounted(() => {
+                    getList();
+                });
+
+                return {
+                    loading,
+                    showSearch,
+                    dialogVisible,
+                    detailVisible,
+                    submitting,
+                    dialogTitle,
+                    selectedRows,
+                    total,
+                    queryParams,
+                    buildingForm,
+                    buildingDetail,
+                    formRules,
+                    buildingTypeOptions,
+                    buildingList,
+                    getList,
+                    handleQuery,
+                    resetQuery,
+                    handleSelectionChange,
+                    handleAdd,
+                    handleUpdate,
+                    handleView,
+                    handleUpdateFromDetail,
+                    handleDelete,
+                    handleBatchDelete,
+                    handleCommand,
+                    handleDialogClose,
+                    submitForm,
+                    handleSizeChange,
+                    handleCurrentChange,
+                    getBuildingTypeName,
+                    getBuildingTypeTag,
+                    formatNumber,
+                    formatDateTime
+                };
+            }
+        }).use(ElementPlus).mount('#app');
+    </script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysRoleMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.SysRole">
+        <id column="id" property="id"/>
+        <result column="role_name" property="roleName"/>
+        <result column="role_key" property="roleKey"/>
+        <result column="role_sort" property="roleSort"/>
+        <result column="data_scope" property="dataScope"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, role_name, role_key, role_sort, data_scope, status, deleted, create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 根据用户ID查询角色列表 -->
+    <select id="selectRolesByUserId" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_role r
+        LEFT JOIN sys_user_role ur ON r.id = ur.role_id
+        WHERE ur.user_id = #{userId}
+        AND r.status = 1
+        AND r.deleted = 0
+        ORDER BY r.role_sort
+    </select>
+
+    <!-- 根据角色ID查询权限字符串列表 -->
+    <select id="selectPermissionsByRoleId" resultType="string">
+        SELECT DISTINCT
+            m.perms
+        FROM sys_menu m
+        LEFT JOIN sys_role_menu rm ON m.id = rm.menu_id
+        WHERE rm.role_id = #{roleId}
+        AND m.status = 0
+        AND m.perms IS NOT NULL
+        AND m.perms != ''
+        ORDER BY m.perms
+    </select>
+
+    <!-- 查询所有角色（包括禁用的） -->
+    <select id="selectAllNormalRoles" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_role
+        WHERE deleted = 0
+        ORDER BY role_sort
+    </select>
+
+    <!-- 根据角色名称查询角色 -->
+    <select id="selectRoleByName" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_role
+        WHERE role_name = #{roleName}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据角色键查询角色 -->
+    <select id="selectRoleByKey" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM sys_role
+        WHERE role_key = #{roleKey}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 检查角色名称是否唯一 -->
+    <select id="checkRoleNameUnique" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_role
+        WHERE role_name = #{roleName}
+        AND deleted = 0
+        <if test="excludeRoleId != null">
+            AND id != #{excludeRoleId}
+        </if>
+    </select>
+
+    <!-- 检查角色键是否唯一 -->
+    <select id="checkRoleKeyUnique" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_role
+        WHERE role_key = #{roleKey}
+        AND deleted = 0
+        <if test="excludeRoleId != null">
+            AND id != #{excludeRoleId}
+        </if>
+    </select>
+
+    <!-- 根据角色ID查询菜单ID列表 -->
+    <select id="selectMenuIdsByRoleId" resultType="long">
+        SELECT menu_id
+        FROM sys_role_menu
+        WHERE role_id = #{roleId}
+    </select>
+
+    <!-- 批量删除角色 -->
+    <delete id="deleteRolesByIds">
+        UPDATE sys_role
+        SET deleted = 1
+        WHERE id IN
+        <foreach collection="roleIds" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </delete>
+
+    <!-- 更新角色状态 -->
+    <update id="updateRoleStatus">
+        UPDATE sys_role
+        SET status = #{status}
+        WHERE id = #{roleId}
+    </update>
+
+    <!-- 分配角色菜单权限 -->
+    <insert id="insertRoleMenus">
+        INSERT INTO sys_role_menu (role_id, menu_id)
+        VALUES
+        <foreach collection="menuIds" item="menuId" separator=",">
+            (#{roleId}, #{menuId})
+        </foreach>
+    </insert>
+
+    <!-- 删除角色菜单权限 -->
+    <delete id="deleteRoleMenusByRoleId">
+        DELETE FROM sys_role_menu
+        WHERE role_id = #{roleId}
+    </delete>
+
+    <!-- 删除角色菜单权限（根据菜单ID） -->
+    <delete id="deleteRoleMenusByMenuId">
+        DELETE FROM sys_role_menu
+        WHERE menu_id = #{menuId}
+    </delete>
+
+    <!-- 批量删除角色菜单权限 -->
+    <delete id="deleteRoleMenusByMenuIds">
+        DELETE FROM sys_role_menu
+        WHERE menu_id IN
+        <foreach collection="menuIds" item="menuId" open="(" separator="," close=")">
+            #{menuId}
+        </foreach>
+    </delete>
+
+    <!-- ==================== 数据权限管理相关方法 ==================== -->
+
+    <!-- 查询角色的部门权限ID列表 -->
+    <select id="selectRoleDeptIds" resultType="long">
+        SELECT dept_id
+        FROM sys_role_dept
+        WHERE role_id = #{roleId}
+    </select>
+
+    <!-- 分配角色部门权限 -->
+    <insert id="insertRoleDeptPermissions">
+        INSERT INTO sys_role_dept (role_id, dept_id)
+        VALUES
+        <foreach collection="deptIds" item="deptId" separator=",">
+            (#{roleId}, #{deptId})
+        </foreach>
+    </insert>
+
+    <!-- 删除角色部门权限 -->
+    <delete id="deleteRoleDeptPermissions">
+        DELETE FROM sys_role_dept
+        WHERE role_id = #{roleId}
+    </delete>
+
+</mapper>

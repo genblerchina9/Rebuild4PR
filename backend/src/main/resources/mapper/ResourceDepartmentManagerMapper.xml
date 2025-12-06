@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ResourceDepartmentManagerMapper">
+
+    <!-- 资源管辖关系分页查询 -->
+    <select id="selectResourceDepartmentPage" resultType="com.mallmanagesystem.entity.ResourceDepartmentManager">
+        SELECT
+            rdm.id,
+            rdm.resource_type,
+            rdm.resource_id,
+            rdm.department_id,
+            rdm.manage_type,
+            rdm.permission_scope,
+            rdm.status,
+            rdm.create_time,
+            rdm.update_time,
+            rdm.create_by,
+            rdm.update_by,
+            rdm.deleted,
+            rdm.remark,
+            d.dept_name,
+            d.dept_code
+        FROM resource_department_manager rdm
+        LEFT JOIN sys_dept d ON rdm.department_id = d.id
+        WHERE rdm.deleted = 0
+        <if test="resourceType != null and resourceType != ''">
+            AND rdm.resource_type = #{resourceType}
+        </if>
+        <if test="resourceId != null">
+            AND rdm.resource_id = #{resourceId}
+        </if>
+        <if test="departmentId != null">
+            AND rdm.department_id = #{departmentId}
+        </if>
+        <if test="status != null">
+            AND rdm.status = #{status}
+        </if>
+        ORDER BY rdm.create_time DESC
+    </select>
+
+</mapper>

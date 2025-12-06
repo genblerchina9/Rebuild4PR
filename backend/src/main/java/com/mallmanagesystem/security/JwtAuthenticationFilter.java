@@ -1,0 +1,188 @@
+package com.mallmanagesystem.security;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mallmanagesystem.service.JwtService;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import javax.servlet.FilterChain;
+import javax.servlet.ServletException;
+import javax.servlet.http.HttpServletRequest;
+import javax.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
+import org.springframework.stereotype.Component;
+import org.springframework.util.StringUtils;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
+
+/**
+ * JWT认证过滤器
+ *
+ * @author system
+ * @version 1.0.0
+ * @since 2025-10-26
+ */
+@Slf4j
+@Component
+@RequiredArgsConstructor
+public class JwtAuthenticationFilter extends OncePerRequestFilter {
+
+    private final JwtService jwtService;
+    private final ObjectMapper objectMapper;
+
+    @Override
+    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
+                                  FilterChain filterChain) throws ServletException, IOException {
+
+        String method = request.getMethod();
+        String path = request.getRequestURI();
+        log.debug("JWT过滤器处理请求: {} {}", method, path);
+
+        try {
+            // 获取JWT token
+            String jwt = getJwtFromRequest(request);
+            log.debug("从请求中获取JWT token: {}", StringUtils.hasText(jwt) ? "存在" : "不存在");
+
+            if (StringUtils.hasText(jwt)) {
+                // 验证token并设置认证信息
+                if (jwtService.validateToken(jwt)) {
+                    Claims claims = jwtService.parseToken(jwt);
+
+                    String username = claims.get("username", String.class);
+                    Long userId = claims.get("userId", Long.class);
+                    log.debug("JWT解析成功: username={}, userId={}", username, userId);
+
+                    // 获取权限信息
+                    List<String> permissions = new ArrayList<>();
+
+                    // 从permissions字段获取权限
+                    Object permissionsObj = claims.get("permissions");
+                    log.debug("JWT permissions字段原始值: {}, 类型: {}", permissionsObj, permissionsObj != null ? permissionsObj.getClass().getSimpleName() : "null");
+
+                    if (permissionsObj instanceof List) {
+                        @SuppressWarnings("unchecked")
+                        List<String> permissionsList = (List<String>) permissionsObj;
+                        permissions.addAll(permissionsList);
+                        log.debug("从List格式解析到权限: {}", permissionsList);
+                    } else if (permissionsObj instanceof String) {
+                        // 如果是字符串，按逗号分割
+                        String permissionsStr = (String) permissionsObj;
+                        log.debug("JWT permissions字符串: [{}]", permissionsStr);
+                        if (!permissionsStr.trim().isEmpty()) {
+                            permissions = Arrays.asList(permissionsStr.split(","));
+                            log.debug("按逗号分割后权限: {}", permissions);
+                        }
+                    }
+
+                    // 也尝试从authorities字段获取权限（兼容性）
+                    // 只有在permissions为空时才使用authorities字段
+                    if (permissions.isEmpty()) {
+                        Object authoritiesObj = claims.get("authorities");
+                        log.debug("JWT authorities字段原始值: {}, 类型: {}", authoritiesObj, authoritiesObj != null ? authoritiesObj.getClass().getSimpleName() : "null");
+
+                        if (authoritiesObj instanceof List) {
+                            @SuppressWarnings("unchecked")
+                            List<String> authoritiesList = (List<String>) authoritiesObj;
+                            if (!authoritiesList.isEmpty()) {
+                                permissions = authoritiesList;
+                                log.debug("从authorities List格式解析到权限: {}", authoritiesList);
+                            }
+                        } else if (authoritiesObj instanceof String) {
+                            // 如果是字符串，按逗号分割
+                            String authoritiesStr = (String) authoritiesObj;
+                            log.debug("JWT authorities字符串: [{}]", authoritiesStr);
+                            if (!authoritiesStr.trim().isEmpty()) {
+                                permissions = Arrays.asList(authoritiesStr.split(","));
+                                log.debug("authorities按逗号分割后权限: {}", permissions);
+                            }
+                        }
+                    } else {
+                        log.debug("permissions字段已有权限，跳过authorities字段处理");
+                    }
+
+                    List<SimpleGrantedAuthority> grantedAuthorities = permissions.stream()
+                            .map(SimpleGrantedAuthority::new)
+                            .collect(Collectors.toList());
+
+                    // 创建认证对象
+                    UsernamePasswordAuthenticationToken authentication =
+                            new UsernamePasswordAuthenticationToken(username, null, grantedAuthorities);
+                    authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+                    // 设置到SecurityContext
+                    SecurityContextHolder.getContext().setAuthentication(authentication);
+
+                    log.info("JWT认证成功: username={}, userId={}, uri={}, 权限数量={}", username, userId, path, grantedAuthorities.size());
+                    log.debug("用户权限列表: {}", grantedAuthorities.stream().map(GrantedAuthority::getAuthority).collect(Collectors.joining(", ")));
+
+                    // 检查是否包含菜单权限
+                    boolean hasMenuPermission = grantedAuthorities.stream()
+                        .anyMatch(auth -> "system:menu:list".equals(auth.getAuthority()));
+                    log.debug("用户是否有system:menu:list权限: {}", hasMenuPermission);
+                } else {
+                    log.warn("JWT token验证失败: {}", path);
+                }
+            } else {
+                log.debug("请求未包含JWT token: {} {}", method, path);
+            }
+        } catch (JwtException ex) {
+            log.error("JWT token解析失败: {} - {}", path, ex.getMessage());
+            // 清除可能存在的认证信息
+            SecurityContextHolder.clearContext();
+        } catch (Exception ex) {
+            log.error("JWT认证过程中发生错误: {} - {}", path, ex.getMessage(), ex);
+            // 清除可能存在的认证信息
+            SecurityContextHolder.clearContext();
+        }
+
+        filterChain.doFilter(request, response);
+    }
+
+    /**
+     * 从请求中获取JWT token
+     */
+    private String getJwtFromRequest(HttpServletRequest request) {
+        String bearerToken = request.getHeader("Authorization");
+        if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
+            return bearerToken.substring(7);
+        }
+        return null;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
+        String path = request.getRequestURI();
+        // 添加调试日志
+        log.debug("JWT过滤器检查路径: {}", path);
+
+        // 跳过这些路径的JWT认证（考虑context-path）
+        boolean shouldSkip = path.startsWith("/api/auth/login") ||
+                           path.startsWith("/api/auth/validate") ||
+                           path.startsWith("/api/public/") ||
+                           path.equals("/api/health") ||
+                           path.startsWith("/api/actuator/") ||
+                           path.startsWith("/api/swagger-ui/") ||
+                           path.startsWith("/api/v3/api-docs/") ||
+                           path.startsWith("/api/webjars/") ||
+                           path.startsWith("/api/swagger-resources/") ||
+                           path.startsWith("/database-fix/") ||
+                           path.startsWith("/test/") ||
+                           path.startsWith("/simple/") ||
+                           path.startsWith("/rm-simple/") ||
+                           path.equals("/api/error");
+
+        log.debug("JWT过滤器是否跳过路径 {}: {}", path, shouldSkip);
+        return shouldSkip;
+    }
+}

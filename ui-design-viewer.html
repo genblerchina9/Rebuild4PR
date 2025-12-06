@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>购物中心运营管理系统 - UI设计图查看器</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* 侧边导航栏 */
+        .sidebar {
+            width: 300px;
+            background: #fff;
+            border-right: 1px solid #e1e5e9;
+            overflow-y: auto;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            background: #1976d2;
+            color: white;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 600;
+            border-bottom: 3px solid #1565c0;
+        }
+
+        .search-box {
+            padding: 15px;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+        }
+
+        .search-input:focus {
+            border-color: #1976d2;
+            box-shadow: 0 0 0 2px rgba(25, 118, 210, 0.2);
+        }
+
+        .nav-section {
+            padding: 10px 0;
+        }
+
+        .nav-title {
+            padding: 10px 15px;
+            font-weight: 600;
+            color: #666;
+            font-size: 12px;
+            text-transform: uppercase;
+            border-bottom: 1px solid #e1e5e9;
+        }
+
+        .nav-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .nav-item:hover {
+            background: #f8f9fa;
+            border-left-color: #42a5f5;
+        }
+
+        .nav-item.active {
+            background: #e3f2fd;
+            border-left-color: #1976d2;
+            color: #1976d2;
+            font-weight: 600;
+        }
+
+        .priority-badge {
+            background: #ff4757;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        /* 主内容区 */
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .toolbar {
+            height: 60px;
+            background: white;
+            border-bottom: 1px solid #e1e5e9;
+            display: flex;
+            align-items: center;
+            padding: 0 20px;
+            justify-content: space-between;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: #f8f9fa;
+            border-color: #1976d2;
+        }
+
+        .btn.primary {
+            background: #1976d2;
+            color: white;
+            border-color: #1976d2;
+        }
+
+        .btn.primary:hover {
+            background: #1565c0;
+        }
+
+        .content-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .chart-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .chart-description {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #1976d2;
+        }
+
+        .chart-description h3 {
+            color: #1976d2;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+
+        .chart-description p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .mermaid {
+            text-align: center;
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: fixed;
+                top: 0;
+                left: -100%;
+                z-index: 1000;
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-toggle {
+                display: block;
+                position: fixed;
+                top: 15px;
+                left: 15px;
+                z-index: 1001;
+                background: #1976d2;
+                color: white;
+                border: none;
+                border-radius: 6px;
+                padding: 8px 12px;
+                cursor: pointer;
+            }
+        }
+
+        @media (min-width: 769px) {
+            .mobile-menu-toggle {
+                display: none;
+            }
+        }
+
+        /* 主题切换 */
+        body.dark-mode {
+            background-color: #1a202c;
+            color: #e0e6ed;
+        }
+
+        body.dark-mode .sidebar {
+            background: #1e293b;
+            border-color: #2d3748;
+        }
+
+        body.dark-mode .toolbar {
+            background: #2d3748;
+            border-color: #4a5568;
+        }
+
+        body.dark-mode .content-area {
+            background: #1a202c;
+        }
+
+        body.dark-mode .chart-container {
+            background: #2d3748;
+        }
+
+        body.dark-mode .chart-description {
+            background: #2d3748;
+            color: #e0e6ed;
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+            font-size: 16px;
+            color: #666;
+        }
+
+        .loading::after {
+            content: "";
+            width: 20px;
+            height: 20px;
+            border: 2px solid #1976d2;
+            border-top: 2px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 图表样式增强 */
+        .enhanced-mermaid {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+            transform: scale(1);
+            transition: transform 0.3s ease;
+        }
+
+        .enhanced-mermaid:hover {
+            transform: scale(1.02);
+        }
+
+        /* 导航计数器 */
+        .nav-counter {
+            background: #42a5f5;
+            color: white;
+            border-radius: 10px;
+            padding: 2px 6px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 移动端菜单切换按钮 -->
+        <button class="mobile-menu-toggle" onclick="toggleSidebar()">☰</button>
+
+        <!-- 侧边导航栏 -->
+        <div class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                🏢 购物中心管理系统 UI设计
+            </div>
+
+            <div class="search-box">
+                <input type="text" class="search-input" placeholder="搜索设计图..." onkeyup="searchDiagrams(this.value)">
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">🎨 设计规范</div>
+                <div class="nav-item" onclick="loadDiagram('design-specs')">
+                    <span>UI设计规范</span>
+                    <span class="nav-counter">4</span>
+                </div>
+                <div class="nav-item" onclick="loadDiagram('layout-designs')">
+                    <span>页面布局设计</span>
+                    <span class="nav-counter">4</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">📐 页面线框图</div>
+                <div class="nav-item active" onclick="loadDiagram('login-page')">
+                    <span>登录页面</span>
+                    <span class="priority-badge">优先</span>
+                </div>
+                <div class="nav-item" onclick="loadDiagram('main-layout')">
+                    <span>主界面布局</span>
+                    <span class="priority-badge">优先</span>
+                </div>
+                <div class="nav-item" onclick="loadDiagram('list-pages')">
+                    <span>列表页面</span>
+                    <span class="nav-counter">1</span>
+                </div>
+                <div class="nav-item" onclick="loadDiagram('form-pages')">
+                    <span>表单页面</span>
+                    <span class="nav-counter">1</span>
+                </div>
+                <div class="nav-item" onclick="loadDiagram('detail-pages')">
+                    <span>详情页面</span>
+                    <span class="nav-counter">1</span>
+                </div>
+                <div class="nav-item" onclick="loadDiagram('chart-pages')">
+                    <span>数据可视化页面</span>
+                    <span class="nav-counter">1</span>
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-title">🧩 组件设计</div>
+                <div class="nav-item" onclick="loadDiagram('component-designs')">
+                    <span>组件设计规范</span>
+                    <span class="nav-counter">6</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-content">
+            <!-- 工具栏 -->
+            <div class="toolbar">
+                <div class="chart-title" id="chartTitle">🏢 购物中心管理系统 - UI设计图</div>
+                <div class="toolbar-actions">
+                    <button class="btn" onclick="toggleTheme()">🌓 主题</button>
+                    <button class="btn" onclick="toggleFullscreen()">⛶ 全屏</button>
+                    <button class="btn primary" onclick="exportChart()">💾 导出</button>
+                </div>
+            </div>
+
+            <!-- 内容区域 -->
+            <div class="content-area" id="contentArea">
+                <div class="loading">加载中...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mermaid.js -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+
+    <script>
+        // 设计图数据
+        const diagrams = {
+            'login-page': {
+                title: '登录页面线框图',
+                description: '购物中心运营管理系统登录页面布局设计',
+                mermaid: `graph TB
+                    subgraph "登录页面 Login Page"
+                        A[页面容器]
+                        B[登录卡片容器]
+                        C[系统Logo]
+                        D[登录表单]
+                        E[忘记密码链接]
+                        F[版权信息]
+                    end
+
+                    subgraph "登录表单组件"
+                        D1[用户名输入框]
+                        D2[密码输入框]
+                        D3[验证码输入框]
+                        D4[记住密码选项]
+                        D5[登录按钮]
+                    end
+
+                    A --> B
+                    B --> C
+                    B --> D
+                    D --> E
+                    B --> F
+                    D --> D1
+                    D --> D2
+                    D --> D3
+                    D --> D4
+                    D --> D5`
+            },
+            'main-layout': {
+                title: '主界面布局线框图',
+                description: '系统主界面整体布局和仪表盘设计',
+                mermaid: `graph TB
+                    subgraph "主界面布局 Main Layout"
+                        A[顶部导航栏 64px]
+                        B[侧边导航栏 240px]
+                        C[主内容区域]
+                        D[内容标题栏 60px]
+                        E[内容主体区]
+                        F[底部状态栏 32px]
+                    end
+
+                    subgraph "顶部导航栏"
+                        A1[左侧Logo区 200px]
+                        A2[中间面包屑 auto]
+                        A3[右侧功能区 400px]
+                    end
+
+                    subgraph "主内容区域"
+                        C1[仪表盘概览]
+                        C2[快速操作区域]
+                        C3[数据统计卡片]
+                        C4[图表展示区域]
+                    end
+
+                    A --> C
+                    B --> C
+                    C --> D
+                    D --> E
+                    E --> F`
+            },
+            'design-specs': {
+                title: 'UI设计规范',
+                description: '系统UI设计规范包括颜色、字体、间距等',
+                mermaid: `graph LR
+                    subgraph "设计规范 Design Specs"
+                        A[颜色系统]
+                        B[字体系统]
+                        C[间距系统]
+                        D[圆角系统]
+                        E[阴影系统]
+                        F[图标系统]
+                        G[动画系统]
+                    end
+
+                    subgraph "颜色系统 Colors"
+                        A1[主色调 #1976D2]
+                        A2[辅助色 #6C757D]
+                        A3[功能色 #28A745]
+                        A4[中色调 #333333]
+                    end`
+            },
+            'layout-designs': {
+                title: '页面布局设计',
+                description: '各类页面的布局结构和响应式设计',
+                mermaid: `graph TB
+                    subgraph "页面布局 Page Layouts"
+                        A[桌面端布局]
+                        B[平板端布局]
+                        C[移动端布局]
+                        D[响应式断点]
+                    end
+
+                    subgraph "桌面端布局 Desktop"
+                        A1[固定侧边栏]
+                        A2[主内容区]
+                        A3[顶部导航栏]
+                    end`
+            },
+            'component-designs': {
+                title: '组件设计规范',
+                description: 'UI组件设计规范和实现指导',
+                mermaid: `graph TB
+                    subgraph "组件设计 Component Design"
+                        A[基础组件]
+                        B[表单组件]
+                        C[数据展示组件]
+                        D[反馈组件]
+                        E[导航组件]
+                        F[图表组件]
+                    end
+
+                    subgraph "基础组件 Basic"
+                        A1[按钮组件]
+                        A2[输入框组件]
+                        A3[选择器组件]
+                    end`
+            }
+        };
+
+        let currentDiagram = 'login-page';
+        let mermaidConfig = {
+            startOnLoad: true,
+            theme: 'default',
+            securityLevel: 'loose',
+            themeCSS: `
+                .node rect, .node circle, .node ellipse {
+                    stroke: #333;
+                    fill: #fff;
+                    stroke-width: 2px;
+                }
+                .node text {
+                    fill: #333;
+                    font-size: 14px;
+                }
+                .edgePath {
+                    stroke: #666;
+                    stroke-width: 1.5px;
+                }
+                .edgeLabel {
+                    fill: #666;
+                    font-size: 12px;
+                }
+            `
+        };
+
+        // 初始化Mermaid
+        mermaid.initialize(mermaidConfig);
+
+        // 加载设计图
+        function loadDiagram(diagramId) {
+            if (!diagrams[diagramId]) return;
+
+            currentDiagram = diagramId;
+
+            // 更新导航状态
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.target.closest('.nav-item').classList.add('active');
+
+            // 更新标题
+            document.getElementById('chartTitle').textContent = diagrams[diagramId].title;
+
+            // 显示加载状态
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = '<div class="loading">加载中...</div>';
+
+            // 延迟显示内容，模拟加载效果
+            setTimeout(() => {
+                const diagram = diagrams[diagramId];
+                contentArea.innerHTML = `
+                    <div class="chart-container">
+                        <div class="mermaid">${diagram.mermaid}</div>
+                    </div>
+                    <div class="chart-description">
+                        <h3>${diagram.title}</h3>
+                        <p>${diagram.description}</p>
+                    </div>
+                `;
+
+                // 重新初始化Mermaid渲染
+                mermaid.init();
+            }, 500);
+        }
+
+        // 搜索功能
+        function searchDiagrams(keyword) {
+            if (!keyword) {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.style.display = 'flex';
+                });
+                return;
+            }
+
+            const lowerKeyword = keyword.toLowerCase();
+            document.querySelectorAll('.nav-item').forEach(item => {
+                const text = item.textContent.toLowerCase();
+                item.style.display = text.includes(lowerKeyword) ? 'flex' : 'none';
+            });
+        }
+
+        // 主题切换
+        let isDarkMode = false;
+        function toggleTheme() {
+            isDarkMode = !isDarkMode;
+            document.body.classList.toggle('dark-mode', isDarkMode);
+
+            mermaidConfig.theme = isDarkMode ? 'dark' : 'default';
+            mermaid.initialize(mermaidConfig);
+        }
+
+        // 全屏切换
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen();
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // 侧边栏切换（移动端）
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('open');
+        }
+
+        // 导出功能
+        function exportChart() {
+            const chartContainer = document.querySelector('.chart-container');
+            if (!chartContainer) return;
+
+            // 创建SVG导出
+            const svg = chartContainer.querySelector('svg');
+            if (svg) {
+                const svgData = new XMLSerializer().serializeToString(svg);
+                const blob = new Blob([svgData], {type: 'image/svg+xml'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = \`ui-design-\${currentDiagram}.svg\`;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        }
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', function() {
+            // 默认加载登录页面
+            loadDiagram('login-page');
+        });
+
+        // 监听键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            // Ctrl/Cmd + K 搜索
+            if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+                e.preventDefault();
+                document.querySelector('.search-input').focus();
+            }
+            // Ctrl/Cmd + F 全屏
+            if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                e.preventDefault();
+                toggleFullscreen();
+            }
+            // Ctrl/Cmd + T 主题切换
+            if ((e.ctrlKey || e.metaKey) && e.key === 't') {
+                e.preventDefault();
+                toggleTheme();
+            }
+        });
+    </script>
+</body>
+</html>

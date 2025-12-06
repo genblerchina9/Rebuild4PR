@@ -1,0 +1,117 @@
+package com.mallmanagesystem.dto;
+
+import com.mallmanagesystem.entity.SysOrganization;
+import lombok.Data;
+
+import java.util.List;
+
+/**
+ * 登录响应DTO
+ *
+ * @author system
+ * @version 1.0.0
+ * @since 2025-10-25
+ */
+@Data
+public class LoginResponse {
+
+    /**
+     * JWT Token
+     */
+    private String token;
+
+    /**
+     * 用户ID
+     */
+    private Long userId;
+
+    /**
+     * 用户名
+     */
+    private String username;
+
+    /**
+     * 真实姓名
+     */
+    private String realname;
+
+    /**
+     * 邮箱
+     */
+    private String email;
+
+    /**
+     * 头像
+     */
+    private String avatar;
+
+    /**
+     * 部门ID（保留兼容性）
+     */
+    private Long deptId;
+
+    /**
+     * 部门名称（保留兼容性）
+     */
+    private String deptName;
+
+    /**
+     * 当前登录组织信息
+     */
+    private SysOrganization currentOrg;
+
+    /**
+     * 用户可登录的组织列表
+     */
+    private List<SysOrganization> availableOrgs;
+
+    /**
+     * 组织ID
+     */
+    private Long orgId;
+
+    /**
+     * 组织代码
+     */
+    private String orgCode;
+
+    /**
+     * 组织名称
+     */
+    private String orgName;
+
+    /**
+     * 组织层级
+     */
+    private String orgLevel;
+
+    /**
+     * 组织路径
+     */
+    private String orgPath;
+
+    /**
+     * 角色列表
+     */
+    private String roles;
+
+    /**
+     * 权限列表
+     */
+    private String permissions;
+
+    /**
+     * 当前登录组织的权限列表
+     */
+    private String currentOrgPermissions;
+
+    /**
+     * 登录过期时间
+     */
+    private Long expiresIn;
+
+    /**
+     * Token类型
+     */
+    private String tokenType = "Bearer";
+}

@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.AssetFloorMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.AssetFloor">
+        <id column="id" property="id"/>
+        <result column="building_id" property="buildingId"/>
+        <result column="floor_name" property="floorName"/>
+        <result column="floor_code" property="floorCode"/>
+        <result column="floor_number" property="floorNumber"/>
+        <result column="total_area" property="totalArea"/>
+        <result column="rentable_area" property="rentableArea"/>
+        <result column="main_business_type" property="mainBusinessType"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 包含建筑物信息的查询映射结果 -->
+    <resultMap id="FloorWithBuildingResultMap" type="com.mallmanagesystem.entity.AssetFloor" extends="BaseResultMap">
+        <association property="building" javaType="com.mallmanagesystem.entity.AssetBuilding">
+            <id column="building_id" property="id"/>
+            <result column="building_name" property="buildingName"/>
+            <result column="building_code" property="buildingCode"/>
+            <result column="building_type" property="buildingType"/>
+        </association>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, building_id, floor_name, floor_code, floor_number, total_area, rentable_area,
+        main_business_type, sort_order, status, deleted, create_by, create_time,
+        update_by, update_time, remark
+    </sql>
+
+    <!-- 包含建筑物信息的查询列 -->
+    <sql id="Floor_With_Building_Column_List">
+        f.id, f.building_id, f.floor_name, f.floor_code, f.floor_number, f.total_area, f.rentable_area,
+        f.main_business_type, f.sort_order, f.status, f.deleted, f.create_by, f.create_time,
+        f.update_by, f.update_time, f.remark,
+        b.building_name, b.building_code, b.building_type
+    </sql>
+
+    <!-- 根据建筑物ID获取楼层列表 -->
+    <select id="selectFloorsByBuildingId" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM asset_floor
+        WHERE building_id = #{buildingId}
+        AND deleted = 0
+        ORDER BY floor_number ASC, sort_order ASC
+    </select>
+
+    <!-- 根据建筑物ID获取楼层数量 -->
+    <select id="countFloorsByBuildingId" resultType="int">
+        SELECT COUNT(1)
+        FROM asset_floor
+        WHERE building_id = #{buildingId}
+        AND deleted = 0
+    </select>
+
+    <!-- 检查楼层编码是否存在 -->
+    <select id="checkFloorCodeExists" resultType="int">
+        SELECT COUNT(1)
+        FROM asset_floor
+        WHERE floor_code = #{floorCode}
+        AND deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 获取楼层列表（包含建筑物信息） -->
+    <select id="selectFloorListWithBuilding" resultMap="FloorWithBuildingResultMap">
+        SELECT
+        <include refid="Floor_With_Building_Column_List"/>
+        FROM asset_floor f
+        LEFT JOIN asset_building b ON f.building_id = b.id
+        WHERE f.deleted = 0
+        AND b.deleted = 0
+        ORDER BY b.sort_order ASC, f.floor_number ASC, f.sort_order ASC
+    </select>
+
+</mapper>

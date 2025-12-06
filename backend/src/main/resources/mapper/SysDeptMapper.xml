@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysDeptMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.SysDept">
+        <id column="id" property="id"/>
+        <result column="parent_id" property="parentId"/>
+        <result column="dept_name" property="deptName"/>
+        <result column="dept_code" property="deptCode"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="leader" property="leader"/>
+        <result column="phone" property="phone"/>
+        <result column="email" property="email"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <!-- 通用查询结果列 -->
+    <sql id="Base_Column_List">
+        id, parent_id, dept_name, dept_code, sort_order, leader, phone, email, status, deleted, create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 根据父部门ID查询子部门列表 -->
+    <select id="selectChildrenByParentId" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_dept
+        WHERE parent_id = #{parentId}
+        AND deleted = 0
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 查询部门树形结构 -->
+    <select id="selectDeptTree" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_dept
+        WHERE deleted = 0
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 根据部门ID查询部门信息及其子部门 -->
+    <select id="selectDeptAndChildren" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_dept
+        WHERE (id = #{deptId} OR parent_id = #{deptId})
+        AND deleted = 0
+        ORDER BY sort_order ASC, id ASC
+    </select>
+
+    <!-- 查询是否存在子部门 -->
+    <select id="selectChildrenCount" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_dept
+        WHERE parent_id = #{deptId}
+        AND deleted = 0
+    </select>
+
+    <!-- 检查部门名称是否唯一 -->
+    <select id="checkDeptNameUnique" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_dept
+        WHERE dept_name = #{deptName}
+        AND parent_id = #{parentId}
+        AND deleted = 0
+        <if test="deptId != null">
+            AND id != #{deptId}
+        </if>
+    </select>
+
+    <!-- 检查部门编码是否唯一 -->
+    <select id="checkDeptCodeUnique" resultType="int">
+        SELECT COUNT(1)
+        FROM sys_dept
+        WHERE dept_code = #{deptCode}
+        AND deleted = 0
+        <if test="deptId != null">
+            AND id != #{deptId}
+        </if>
+    </select>
+
+    <!-- 根据角色ID查询部门列表 -->
+    <select id="selectDeptsByRoleId" resultMap="BaseResultMap">
+        SELECT DISTINCT
+        d.id, d.parent_id, d.dept_name, d.dept_code, d.sort_order, d.leader, d.phone, d.email, d.status, d.deleted, d.create_by, d.create_time, d.update_by, d.update_time, d.remark
+        FROM sys_dept d
+        INNER JOIN sys_role_dept rd ON d.id = rd.dept_id
+        WHERE rd.role_id = #{roleId}
+        AND d.deleted = 0
+        ORDER BY d.sort_order ASC, d.id ASC
+    </select>
+
+    <!-- 根据用户ID查询部门信息 -->
+    <select id="selectDeptByUserId" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM sys_dept d
+        INNER JOIN sys_user u ON u.dept_id = d.id
+        WHERE u.id = #{userId}
+        AND d.deleted = 0
+        LIMIT 1
+    </select>
+
+</mapper>

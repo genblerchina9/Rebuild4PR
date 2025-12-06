@@ -1,0 +1,258 @@
+package com.mallmanagesystem.controller;
+
+import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.LoginRequest;
+import com.mallmanagesystem.dto.LoginResponse;
+import com.mallmanagesystem.exception.BusinessException;
+import com.mallmanagesystem.service.ILoginService;
+import com.mallmanagesystem.util.JwtUtil;
+import com.mallmanagesystem.annotation.Log;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.util.StringUtils;
+import org.springframework.web.bind.annotation.*;
+
+import javax.servlet.http.HttpServletRequest;
+import javax.validation.Valid;
+
+/**
+ * 认证控制器
+ *
+ * @author system
+ * @version 1.0.0
+ * @since 2025-10-25
+ */
+@Slf4j
+@RestController
+@RequestMapping("/auth")
+@RequiredArgsConstructor
+public class AuthController {
+
+    private final ILoginService loginService;
+    private final JwtUtil jwtUtil;
+
+    /**
+     * 用户登录
+     */
+    @PostMapping("/login")
+    @Log(module = "认证管理", function = "用户认证", description = "用户登录", businessType = Log.BusinessType.LOGIN, saveResponseData = true)
+    public Result<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        log.info("用户登录尝试 - 用户名: {}, 客户端IP: {}", loginRequest.getUsername(), clientIp);
+
+        try {
+            // 额外的业务逻辑验证
+            if (!StringUtils.hasText(loginRequest.getUsername())) {
+                throw BusinessException.validateFailed("用户名不能为空");
+            }
+
+            if (!StringUtils.hasText(loginRequest.getPassword())) {
+                throw BusinessException.validateFailed("密码不能为空");
+            }
+
+            LoginResponse response = loginService.login(loginRequest);
+
+            log.info("用户登录成功 - 用户名: {}, 用户ID: {}, 客户端IP: {}",
+                loginRequest.getUsername(), response.getUserId(), clientIp);
+
+            return Result.success("登录成功", response);
+        } catch (BusinessException e) {
+            log.warn("用户登录失败 - 用户名: {}, 客户端IP: {}, 错误: {}",
+                loginRequest.getUsername(), clientIp, e.getMessage());
+            throw e; // 重新抛出业务异常，让全局处理器处理
+        } catch (Exception e) {
+            log.error("用户登录异常 - 用户名: {}, 客户端IP: {}",
+                loginRequest.getUsername(), clientIp, e);
+            throw new BusinessException("登录失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 用户登出
+     */
+    @PostMapping("/logout")
+    public Result<Void> logout(HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        String token = getTokenFromRequest(request);
+
+        try {
+            if (token != null) {
+                String username = jwtUtil.getUsernameFromToken(token);
+                log.info("用户登出 - 用户名: {}, 客户端IP: {}", username, clientIp);
+
+                // 实现Token黑名单机制（简化版本，使用Redis存储黑名单）
+                loginService.logout();
+            } else {
+                log.warn("用户登出尝试 - Token为空, 客户端IP: {}", clientIp);
+            }
+            return Result.success("登出成功");
+        } catch (Exception e) {
+            log.error("用户登出异常 - 客户端IP: {}", clientIp, e);
+            throw new BusinessException("登出失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 刷新Token
+     */
+    @PostMapping("/refresh")
+    public Result<String> refreshToken(HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        String token = getTokenFromRequest(request);
+
+        try {
+            if (token == null) {
+                log.warn("Token刷新失败 - Token为空, 客户端IP: {}", clientIp);
+                throw BusinessException.unauthorized("Token不存在");
+            }
+
+            String username = jwtUtil.getUsernameFromToken(token);
+            log.info("Token刷新尝试 - 用户名: {}, 客户端IP: {}", username, clientIp);
+
+            String newToken = loginService.refreshToken(token);
+
+            log.info("Token刷新成功 - 用户名: {}, 客户端IP: {}", username, clientIp);
+            return Result.success("Token刷新成功", newToken);
+        } catch (BusinessException e) {
+            log.warn("Token刷新失败 - 客户端IP: {}, 错误: {}", clientIp, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("Token刷新异常 - 客户端IP: {}", clientIp, e);
+            throw new BusinessException("Token刷新失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 验证Token有效性
+     */
+    @GetMapping("/validate")
+    public Result<Boolean> validateToken(HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        String token = getTokenFromRequest(request);
+
+        try {
+            if (token == null) {
+                log.debug("Token验证 - Token为空, 客户端IP: {}", clientIp);
+                return Result.success(false);
+            }
+
+            // 这里可以添加更复杂的Token验证逻辑
+            // 例如：检查Token是否在黑名单中
+            boolean isValid = !jwtUtil.isTokenExpired(token);
+
+            log.debug("Token验证结果 - 有效: {}, 客户端IP: {}", isValid, clientIp);
+            return Result.success(isValid);
+        } catch (Exception e) {
+            log.warn("Token验证异常 - 客户端IP: {}, 错误: {}", clientIp, e.getMessage());
+            return Result.success(false);
+        }
+    }
+
+    /**
+     * 获取当前用户信息
+     */
+    @GetMapping("/user-info")
+    public Result<LoginResponse> getUserInfo(HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        String token = getTokenFromRequest(request);
+
+        try {
+            if (token == null) {
+                log.warn("获取用户信息失败 - Token为空, 客户端IP: {}", clientIp);
+                throw BusinessException.unauthorized("Token不存在");
+            }
+
+            String username = jwtUtil.getUsernameFromToken(token);
+            Long userId = jwtUtil.getUserIdFromToken(token);
+
+            if (username == null || userId == null) {
+                log.warn("获取用户信息失败 - Token无效, 客户端IP: {}", clientIp);
+                throw BusinessException.unauthorized("Token无效");
+            }
+
+            // 构建并返回用户信息
+            LoginResponse userInfo = loginService.getUserInfo(username);
+
+            log.debug("获取用户信息成功 - 用户名: {}, 客户端IP: {}", username, clientIp);
+            return Result.success(userInfo);
+        } catch (BusinessException e) {
+            log.warn("获取用户信息失败 - 客户端IP: {}, 错误: {}", clientIp, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("获取用户信息异常 - 客户端IP: {}", clientIp, e);
+            throw new BusinessException("获取用户信息失败，请稍后重试");
+        }
+    }
+
+    /**
+     * 重置admin密码端点 - 重置admin用户密码为安全密码
+     */
+    @GetMapping("/public/reset-password")
+    public Result<String> resetPassword(HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+
+        try {
+            log.warn("admin密码重置操作 - 客户端IP: {}", clientIp);
+
+            if (loginService instanceof com.mallmanagesystem.service.impl.LoginServiceImpl) {
+                ((com.mallmanagesystem.service.impl.LoginServiceImpl) loginService).resetAdminPassword();
+                log.warn("admin密码重置成功 - 客户端IP: {}", clientIp);
+                return Result.success("密码重置成功，新密码为: Mall@2024");
+            }
+            throw new BusinessException("重置失败");
+        } catch (BusinessException e) {
+            log.error("admin密码重置失败 - 客户端IP: {}, 错误: {}", clientIp, e.getMessage());
+            throw e;
+        } catch (Exception e) {
+            log.error("admin密码重置异常 - 客户端IP: {}", clientIp, e);
+            throw new BusinessException("密码重置失败");
+        }
+    }
+
+    /**
+     * 简单测试端点
+     */
+    @GetMapping("/public/test")
+    public Result<String> test(HttpServletRequest request) {
+        String clientIp = getClientIp(request);
+        log.debug("API测试端点访问 - 客户端IP: {}", clientIp);
+        return Result.success("测试成功");
+    }
+
+    /**
+     * 从请求中获取Token
+     */
+    private String getTokenFromRequest(HttpServletRequest request) {
+        String authHeader = request.getHeader(jwtUtil.getHeader());
+        return jwtUtil.getTokenFromHeader(authHeader);
+    }
+
+    /**
+     * 获取客户端真实IP地址
+     */
+    private String getClientIp(HttpServletRequest request) {
+        String ip = request.getHeader("X-Forwarded-For");
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("Proxy-Client-IP");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("WL-Proxy-Client-IP");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("HTTP_CLIENT_IP");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getHeader("HTTP_X_FORWARDED_FOR");
+        }
+        if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+            ip = request.getRemoteAddr();
+        }
+
+        // 如果是多个代理的情况，第一个IP为客户端真实IP
+        if (ip != null && ip.contains(",")) {
+            ip = ip.split(",")[0].trim();
+        }
+
+        return ip;
+    }
+}
