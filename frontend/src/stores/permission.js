@@ -163,7 +163,10 @@ export const usePermissionStore = defineStore('permission', () => {
         'login/index': () => import('@/views/login/index.vue'),
 
         // 错误页面
-        'error/404': () => import('@/views/error/404.vue')
+        'error/404': () => import('@/views/error/404.vue'),
+
+        // 资产管理模块
+        'asset/index': () => import('@/views/asset/index.vue')
       }
 
       // 组件路径别名映射 - 处理数据库中可能存在的不同路径格式

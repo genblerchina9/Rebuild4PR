@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.workflow.mapper.WfApprovalRecordMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.workflow.entity.WfApprovalRecord">
+        <id column="id" property="id"/>
+        <result column="process_instance_id" property="processInstanceId"/>
+        <result column="task_id" property="taskId"/>
+        <result column="node_id" property="nodeId"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="business_type" property="businessType"/>
+        <result column="business_id" property="businessId"/>
+        <result column="operator_id" property="operatorId"/>
+        <result column="operator_name" property="operatorName"/>
+        <result column="operator_dept_id" property="operatorDeptId"/>
+        <result column="operator_dept_name" property="operatorDeptName"/>
+        <result column="action" property="action"/>
+        <result column="action_name" property="actionName"/>
+        <result column="comment" property="comment"/>
+        <result column="attachments" property="attachments"/>
+        <result column="target_user_id" property="targetUserId"/>
+        <result column="target_user_name" property="targetUserName"/>
+        <result column="form_data" property="formData"/>
+        <result column="variables" property="variables"/>
+        <result column="operate_time" property="operateTime"/>
+        <result column="duration" property="duration"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectByProcessInstanceId" resultMap="BaseResultMap">
+        SELECT * FROM wf_approval_record
+        WHERE process_instance_id = #{processInstanceId}
+        AND deleted = 0
+        ORDER BY operate_time ASC
+    </select>
+
+    <select id="selectByBusiness" resultMap="BaseResultMap">
+        SELECT * FROM wf_approval_record
+        WHERE business_type = #{businessType}
+        AND business_id = #{businessId}
+        AND deleted = 0
+        ORDER BY operate_time ASC
+    </select>
+
+    <select id="selectByTaskId" resultMap="BaseResultMap">
+        SELECT * FROM wf_approval_record
+        WHERE task_id = #{taskId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectLastByProcessInstanceId" resultMap="BaseResultMap">
+        SELECT * FROM wf_approval_record
+        WHERE process_instance_id = #{processInstanceId}
+        AND deleted = 0
+        ORDER BY operate_time DESC
+        LIMIT 1
+    </select>
+
+</mapper>

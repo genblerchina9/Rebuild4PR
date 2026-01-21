@@ -1,0 +1,162 @@
+package com.mallmanagesystem.entity;
+
+import com.baomidou.mybatisplus.annotation.*;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.io.Serializable;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/**
+ * 商户洽谈记录实体类
+ *
+ * @author system
+ * @version 1.0.0
+ * @since 2025-01-11
+ */
+@Data
+@EqualsAndHashCode(callSuper = false)
+@TableName("merchant_negotiation")
+public class MerchantNegotiation implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    /**
+     * 洽谈ID
+     */
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    private Long id;
+
+    /**
+     * 商户ID
+     */
+    @TableField("merchant_id")
+    private Long merchantId;
+
+    /**
+     * 关联任务ID
+     */
+    @TableField("task_id")
+    private Long taskId;
+
+    /**
+     * 洽谈日期
+     */
+    @TableField("negotiation_date")
+    private LocalDateTime negotiationDate;
+
+    /**
+     * 洽谈方式（VISIT拜访 PHONE电话 ONLINE线上）
+     */
+    @TableField("negotiation_type")
+    private String negotiationType;
+
+    /**
+     * 洽谈地点
+     */
+    @TableField("location")
+    private String location;
+
+    /**
+     * 参与人员（JSON格式）
+     */
+    @TableField("participants")
+    private String participants;
+
+    /**
+     * 洽谈内容
+     */
+    @TableField("negotiation_content")
+    private String negotiationContent;
+
+    /**
+     * 商户需求
+     */
+    @TableField("merchant_requirements")
+    private String merchantRequirements;
+
+    /**
+     * 我方提议
+     */
+    @TableField("proposed_solution")
+    private String proposedSolution;
+
+    /**
+     * 下一步计划
+     */
+    @TableField("next_steps")
+    private String nextSteps;
+
+    /**
+     * 洽谈结果（CONTINUE继续 NEGOTIATE洽谈 SIGN签约 TERMINATE终止）
+     */
+    @TableField("result")
+    private String result;
+
+    /**
+     * 成功概率（百分比）
+     */
+    @TableField("probability")
+    private Integer probability;
+
+    /**
+     * 洽谈负责人
+     */
+    @TableField("negotiator")
+    private String negotiator;
+
+    /**
+     * 跟进日期
+     */
+    @TableField("follow_up_date")
+    private LocalDate followUpDate;
+
+    /**
+     * 显示顺序
+     */
+    @TableField("sort_order")
+    private Integer sortOrder;
+
+    /**
+     * 状态：0停用 1正常
+     */
+    @TableField("status")
+    private Integer status;
+
+    /**
+     * 删除标志：0未删除 1已删除
+     */
+    @TableField(value = "deleted", fill = FieldFill.INSERT)
+    private Integer deleted;
+
+    /**
+     * 创建者
+     */
+    @TableField(value = "create_by", fill = FieldFill.INSERT)
+    private String createBy;
+
+    /**
+     * 创建时间
+     */
+    @TableField(value = "create_time", fill = FieldFill.INSERT)
+    private LocalDateTime createTime;
+
+    /**
+     * 更新者
+     */
+    @TableField(value = "update_by", fill = FieldFill.INSERT_UPDATE)
+    private String updateBy;
+
+    /**
+     * 更新时间
+     */
+    @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
+
+    /**
+     * 备注
+     */
+    @TableField("remark")
+    private String remark;
+}

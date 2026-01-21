@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.workflow.mapper.WfTaskMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.workflow.entity.WfTask">
+        <id column="id" property="id"/>
+        <result column="process_instance_id" property="processInstanceId"/>
+        <result column="process_definition_id" property="processDefinitionId"/>
+        <result column="node_id" property="nodeId"/>
+        <result column="task_name" property="taskName"/>
+        <result column="task_type" property="taskType"/>
+        <result column="business_type" property="businessType"/>
+        <result column="business_id" property="businessId"/>
+        <result column="business_title" property="businessTitle"/>
+        <result column="assignee_id" property="assigneeId"/>
+        <result column="assignee_name" property="assigneeName"/>
+        <result column="original_assignee_id" property="originalAssigneeId"/>
+        <result column="task_status" property="taskStatus"/>
+        <result column="action" property="action"/>
+        <result column="comment" property="comment"/>
+        <result column="form_data" property="formData"/>
+        <result column="receive_time" property="receiveTime"/>
+        <result column="complete_time" property="completeTime"/>
+        <result column="due_date" property="dueDate"/>
+        <result column="priority" property="priority"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectTodoPage" resultMap="BaseResultMap">
+        SELECT * FROM wf_task
+        WHERE assignee_id = #{assigneeId}
+        AND task_status = 'PENDING'
+        AND deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (business_title LIKE CONCAT('%', #{keyword}, '%')
+            OR task_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY priority DESC, receive_time DESC
+    </select>
+
+    <select id="selectDonePage" resultMap="BaseResultMap">
+        SELECT * FROM wf_task
+        WHERE assignee_id = #{assigneeId}
+        AND task_status IN ('COMPLETED', 'TRANSFERRED')
+        AND deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (business_title LIKE CONCAT('%', #{keyword}, '%')
+            OR task_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY complete_time DESC
+    </select>
+
+    <select id="selectByProcessInstanceId" resultMap="BaseResultMap">
+        SELECT * FROM wf_task
+        WHERE process_instance_id = #{processInstanceId}
+        AND deleted = 0
+        ORDER BY receive_time ASC
+    </select>
+
+    <select id="selectByProcessInstanceAndNodeId" resultMap="BaseResultMap">
+        SELECT * FROM wf_task
+        WHERE process_instance_id = #{processInstanceId}
+        AND node_id = #{nodeId}
+        AND deleted = 0
+        ORDER BY receive_time ASC
+    </select>
+
+    <select id="countTodoByAssignee" resultType="int">
+        SELECT COUNT(1) FROM wf_task
+        WHERE assignee_id = #{assigneeId}
+        AND task_status = 'PENDING'
+        AND deleted = 0
+    </select>
+
+    <select id="countTodoByBusinessType" resultType="java.util.Map">
+        SELECT business_type as businessType, COUNT(1) as count
+        FROM wf_task
+        WHERE assignee_id = #{assigneeId}
+        AND task_status = 'PENDING'
+        AND deleted = 0
+        GROUP BY business_type
+    </select>
+
+    <update id="cancelByProcessInstanceId">
+        UPDATE wf_task SET task_status = 'CANCELLED'
+        WHERE process_instance_id = #{processInstanceId}
+        AND task_status = 'PENDING'
+        AND deleted = 0
+    </update>
+
+</mapper>

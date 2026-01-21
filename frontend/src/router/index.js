@@ -100,26 +100,14 @@ export const asyncRoutes = [
   {
     path: '/asset',
     component: Layout,
-    redirect: '/asset/shop',
+    redirect: '/asset/index',
     meta: { title: '资产管理', icon: 'House' },
     children: [
       {
-        path: 'shop',
-        name: 'Shop',
-        component: () => import('@/views/asset/shop/index.vue'),
-        meta: { title: '铺位管理', icon: 'Shop' }
-      },
-      {
-        path: 'advertising',
-        name: 'Advertising',
-        component: () => import('@/views/asset/advertising/index.vue'),
-        meta: { title: '广告位管理', icon: 'VideoCamera' }
-      },
-      {
-        path: 'shared-space',
-        name: 'SharedSpace',
-        component: () => import('@/views/asset/shared-space/index.vue'),
-        meta: { title: '共享空间', icon: 'Place' }
+        path: 'index',
+        name: 'AssetManage',
+        component: () => import('@/views/asset/index.vue'),
+        meta: { title: '资产管理', icon: 'House' }
       }
     ]
   },

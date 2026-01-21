@@ -138,7 +138,8 @@ CREATE TABLE `merchant_policy` (
 
 -- 招商计划表
 DROP TABLE IF EXISTS `merchant_plan`;
-CREATE TABLE `id` bigint NOT NULL COMMENT '计划ID',
+CREATE TABLE `merchant_plan` (
+    `id` bigint NOT NULL COMMENT '计划ID',
     `plan_name` varchar(100) NOT NULL COMMENT '计划名称',
     `plan_type` varchar(20) DEFAULT 'ANNUAL' COMMENT '计划类型（ANNUAL年度 QUARTERLY季度 MONTHLY月度）',
     `target_start_date` date DEFAULT NULL COMMENT '目标开始日期',
@@ -201,7 +202,8 @@ CREATE TABLE `merchant_task` (
 
 -- 商户洽谈记录表
 DROP TABLE IF EXISTS `merchant_negotiation`;
-CREATE TABLE `id` bigint NOT NULL COMMENT '洽谈ID',
+CREATE TABLE `merchant_negotiation` (
+    `id` bigint NOT NULL COMMENT '洽谈ID',
     `merchant_id` bigint NOT NULL COMMENT '商户ID',
     `task_id` bigint DEFAULT NULL COMMENT '关联任务ID',
     `negotiation_date` datetime DEFAULT NULL COMMENT '洽谈日期',
@@ -231,7 +233,8 @@ CREATE TABLE `id` bigint NOT NULL COMMENT '洽谈ID',
 
 -- 意向管理表
 DROP TABLE IF EXISTS `merchant_intention`;
-CREATE TABLE `id` bigint NOT NULL COMMENT '意向ID',
+CREATE TABLE `merchant_intention` (
+    `id` bigint NOT NULL COMMENT '意向ID',
     `intention_no` varchar(30) NOT NULL COMMENT '意向书编号',
     `merchant_id` bigint NOT NULL COMMENT '商户ID',
     `asset_id` bigint NOT NULL COMMENT '资产ID',

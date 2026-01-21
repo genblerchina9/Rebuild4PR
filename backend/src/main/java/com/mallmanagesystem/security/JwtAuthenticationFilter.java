@@ -115,9 +115,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             .map(SimpleGrantedAuthority::new)
                             .collect(Collectors.toList());
 
+                    // 创建LoginUser对象
+                    LoginUser loginUser = new LoginUser(userId, username, grantedAuthorities);
+
                     // 创建认证对象
                     UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(username, null, grantedAuthorities);
+                            new UsernamePasswordAuthenticationToken(loginUser, null, grantedAuthorities);
                     authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
                     // 设置到SecurityContext

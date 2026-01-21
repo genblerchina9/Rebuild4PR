@@ -1,0 +1,50 @@
+import request from '@/utils/request'
+
+/**
+ * 获取楼层内所有资产的可视化数据
+ * @param {number} floorId 楼层ID
+ * @param {string} assetTypes 资产类型筛选，逗号分隔（可选）
+ * @returns {Promise} 资产可视化数据列表
+ */
+export function getFloorAssets(floorId, assetTypes) {
+  return request({
+    url: `/asset/visualization/floor/${floorId}`,
+    method: 'get',
+    params: assetTypes ? { assetTypes } : {}
+  })
+}
+
+/**
+ * 批量更新资产位置
+ * @param {Array} positions 位置更新数组 [{id, assetType, position: {x, y, width, height}}]
+ * @returns {Promise} 更新结果
+ */
+export function batchUpdatePositions(positions) {
+  return request({
+    url: '/asset/visualization/positions',
+    method: 'put',
+    data: { positions }
+  })
+}
+
+/**
+ * 获取资产类型配置
+ * @returns {Promise} 资产类型配置列表
+ */
+export function getAssetTypes() {
+  return request({
+    url: '/asset/visualization/asset-types',
+    method: 'get'
+  })
+}
+
+/**
+ * 获取状态颜色配置
+ * @returns {Promise} 状态颜色配置
+ */
+export function getStatusColors() {
+  return request({
+    url: '/asset/visualization/status-colors',
+    method: 'get'
+  })
+}

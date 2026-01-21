@@ -1,0 +1,370 @@
+<template>
+  <div class="asset-visual-panel">
+    <!-- 面板头部 -->
+    <div class="panel-header">
+      <div class="header-left">
+        <h4 class="panel-title">资产可视化</h4>
+        <el-tag v-if="floorId" size="small" type="info">
+          已选择楼层
+        </el-tag>
+      </div>
+      <div class="header-right">
+        <el-button icon="Refresh" circle size="small" @click="refresh" />
+      </div>
+    </div>
+
+    <!-- 统计信息 -->
+    <div class="statistics-bar" v-if="statistics">
+      <div class="stat-item" v-for="(stat, key) in statisticsDisplay" :key="key">
+        <span class="stat-value" :style="{ color: stat.color }">{{ stat.value }}</span>
+        <span class="stat-label">{{ stat.label }}</span>
+      </div>
+    </div>
+
+    <!-- 可视化内容 -->
+    <div class="visual-content">
+      <div v-if="!floorId" class="empty-placeholder">
+        <el-empty description="请先选择楼层" />
+      </div>
+      <div v-else-if="loading" class="loading-placeholder">
+        <el-icon class="is-loading" :size="40"><Loading /></el-icon>
+        <p>加载中...</p>
+      </div>
+      <AssetVisual
+        v-else
+        ref="assetVisualRef"
+        :floor-id="floorId"
+        :assets="assets"
+        @asset-select="handleAssetSelect"
+        @asset-edit="handleAssetEdit"
+        @asset-delete="handleAssetDelete"
+        @asset-create="handleAssetCreate"
+        @refresh="refresh"
+      />
+    </div>
+
+    <!-- 广告位表单 -->
+    <AdvertisingForm
+      ref="advertisingFormRef"
+      @success="handleFormSuccess"
+    />
+
+    <!-- 共享空间表单 -->
+    <SharedSpaceForm
+      ref="sharedSpaceFormRef"
+      @success="handleFormSuccess"
+    />
+
+    <!-- 仓库表单 -->
+    <WarehouseForm
+      ref="warehouseFormRef"
+      @success="handleFormSuccess"
+    />
+  </div>
+</template>
+
+<script setup name="AssetVisualPanel">
+import { ref, computed, watch, onMounted } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Loading } from '@element-plus/icons-vue'
+import AssetVisual from './AssetVisual.vue'
+import AdvertisingForm from './AdvertisingForm.vue'
+import SharedSpaceForm from './SharedSpaceForm.vue'
+import WarehouseForm from './WarehouseForm.vue'
+import { getFloorAssets } from '@/api/asset/visualization'
+import { deleteShop } from '@/api/asset/shop'
+import { deleteAdvertising } from '@/api/asset/advertising'
+import { deleteSharedSpace } from '@/api/asset/sharedSpace'
+import { deleteWarehouse } from '@/api/asset/warehouse'
+import { ASSET_STATUS } from '@/config/assetTypes'
+
+const props = defineProps({
+  buildingId: {
+    type: Number,
+    default: null
+  },
+  floorId: {
+    type: Number,
+    default: null
+  }
+})
+
+const emit = defineEmits(['shop-add', 'shop-edit', 'shop-delete'])
+
+// 引用
+const assetVisualRef = ref(null)
+const advertisingFormRef = ref(null)
+const sharedSpaceFormRef = ref(null)
+const warehouseFormRef = ref(null)
+
+// 状态
+const loading = ref(false)
+const assets = ref([])
+
+// 统计数据
+const statistics = computed(() => {
+  const stats = {
+    total: assets.value.length,
+    shop: 0,
+    advertising: 0,
+    sharedSpace: 0,
+    warehouse: 0,
+    available: 0,
+    rented: 0
+  }
+
+  assets.value.forEach(asset => {
+    switch (asset.assetType) {
+      case 'SHOP':
+        stats.shop++
+        break
+      case 'ADVERTISING':
+        stats.advertising++
+        break
+      case 'SHARED_SPACE':
+        stats.sharedSpace++
+        break
+      case 'WAREHOUSE':
+        stats.warehouse++
+        break
+    }
+
+    if (asset.status === 'AVAILABLE') {
+      stats.available++
+    } else if (asset.status === 'RENTED') {
+      stats.rented++
+    }
+  })
+
+  return stats
+})
+
+const statisticsDisplay = computed(() => {
+  return {
+    total: { label: '总资产', value: statistics.value.total, color: '#303133' },
+    shop: { label: '铺位', value: statistics.value.shop, color: '#409EFF' },
+    advertising: { label: '广告位', value: statistics.value.advertising, color: '#E91E63' },
+    sharedSpace: { label: '共享空间', value: statistics.value.sharedSpace, color: '#9C27B0' },
+    warehouse: { label: '仓库', value: statistics.value.warehouse, color: '#795548' },
+    available: { label: '可租', value: statistics.value.available, color: ASSET_STATUS.AVAILABLE.color },
+    rented: { label: '已租', value: statistics.value.rented, color: ASSET_STATUS.RENTED.color }
+  }
+})
+
+// 加载资产数据
+async function loadAssets() {
+  if (!props.floorId) {
+    assets.value = []
+    return
+  }
+
+  loading.value = true
+  try {
+    const res = await getFloorAssets(props.floorId)
+    if (res.code === 200) {
+      assets.value = res.data || []
+    } else {
+      throw new Error(res.message || '加载失败')
+    }
+  } catch (error) {
+    console.error('加载资产数据失败', error)
+    ElMessage.error('加载资产数据失败')
+    assets.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+// 刷新
+function refresh() {
+  loadAssets()
+}
+
+// 处理资产选择
+function handleAssetSelect(asset) {
+  // 可以在这里处理选择事件
+}
+
+// 处理资产编辑
+function handleAssetEdit(asset) {
+  switch (asset.assetType) {
+    case 'SHOP':
+      emit('shop-edit', { id: asset.id })
+      break
+    case 'ADVERTISING':
+      advertisingFormRef.value?.open(asset.id, props.buildingId, props.floorId)
+      break
+    case 'SHARED_SPACE':
+      sharedSpaceFormRef.value?.open(asset.id, props.buildingId, props.floorId)
+      break
+    case 'WAREHOUSE':
+      warehouseFormRef.value?.open(asset.id, props.buildingId, props.floorId)
+      break
+  }
+}
+
+// 处理资产删除
+function handleAssetDelete(asset) {
+  const typeLabels = {
+    SHOP: '铺位',
+    ADVERTISING: '广告位',
+    SHARED_SPACE: '共享空间',
+    WAREHOUSE: '仓库'
+  }
+
+  ElMessageBox.confirm(
+    `确认删除${typeLabels[asset.assetType] || '资产'}"${asset.name || asset.code}"？`,
+    '删除确认',
+    {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    }
+  ).then(async () => {
+    try {
+      let res
+      switch (asset.assetType) {
+        case 'SHOP':
+          res = await deleteShop(asset.id)
+          emit('shop-delete', { id: asset.id })
+          break
+        case 'ADVERTISING':
+          res = await deleteAdvertising(asset.id)
+          break
+        case 'SHARED_SPACE':
+          res = await deleteSharedSpace(asset.id)
+          break
+        case 'WAREHOUSE':
+          res = await deleteWarehouse(asset.id)
+          break
+      }
+
+      if (res && res.code === 200) {
+        ElMessage.success('删除成功')
+        refresh()
+      } else {
+        throw new Error(res?.message || '删除失败')
+      }
+    } catch (error) {
+      console.error('删除资产失败', error)
+      ElMessage.error(error.message || '删除失败')
+    }
+  }).catch(() => {})
+}
+
+// 处理资产创建
+function handleAssetCreate(assetData) {
+  switch (assetData.assetType) {
+    case 'SHOP':
+      emit('shop-add', {
+        position: JSON.stringify(assetData.position)
+      })
+      break
+    case 'ADVERTISING':
+      advertisingFormRef.value?.open(null, props.buildingId, props.floorId, assetData.position)
+      break
+    case 'SHARED_SPACE':
+      sharedSpaceFormRef.value?.open(null, props.buildingId, props.floorId, assetData.position)
+      break
+    case 'WAREHOUSE':
+      warehouseFormRef.value?.open(null, props.buildingId, props.floorId, assetData.position)
+      break
+  }
+}
+
+// 表单成功回调
+function handleFormSuccess() {
+  refresh()
+}
+
+// 监听楼层变化
+watch(() => props.floorId, () => {
+  loadAssets()
+}, { immediate: true })
+
+// 暴露方法
+defineExpose({
+  refresh,
+  loadAssets
+})
+</script>
+
+<style scoped lang="scss">
+.asset-visual-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e4e7ed;
+    background: #fff;
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+
+      .panel-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: #303133;
+      }
+    }
+  }
+
+  .statistics-bar {
+    display: flex;
+    padding: 12px 16px;
+    background: #fafafa;
+    border-bottom: 1px solid #e4e7ed;
+    gap: 24px;
+    flex-wrap: wrap;
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 60px;
+
+      .stat-value {
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+
+      .stat-label {
+        font-size: 12px;
+        color: #909399;
+        margin-top: 4px;
+      }
+    }
+  }
+
+  .visual-content {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+
+    .empty-placeholder,
+    .loading-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #909399;
+
+      p {
+        margin-top: 12px;
+        font-size: 14px;
+      }
+    }
+  }
+}
+</style>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.workflow.mapper.WfNodeConfigMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.workflow.entity.WfNodeConfig">
+        <id column="id" property="id"/>
+        <result column="process_definition_id" property="processDefinitionId"/>
+        <result column="node_id" property="nodeId"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="node_type" property="nodeType"/>
+        <result column="assignee_type" property="assigneeType"/>
+        <result column="assignee_ids" property="assigneeIds"/>
+        <result column="assignee_names" property="assigneeNames"/>
+        <result column="multi_instance_type" property="multiInstanceType"/>
+        <result column="pass_ratio" property="passRatio"/>
+        <result column="timeout_hours" property="timeoutHours"/>
+        <result column="timeout_action" property="timeoutAction"/>
+        <result column="node_properties" property="nodeProperties"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectByProcessDefinitionId" resultMap="BaseResultMap">
+        SELECT * FROM wf_node_config
+        WHERE process_definition_id = #{processDefinitionId}
+        AND deleted = 0
+        ORDER BY sort_order ASC
+    </select>
+
+    <select id="selectByDefinitionAndNodeId" resultMap="BaseResultMap">
+        SELECT * FROM wf_node_config
+        WHERE process_definition_id = #{processDefinitionId}
+        AND node_id = #{nodeId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <update id="deleteByProcessDefinitionId">
+        UPDATE wf_node_config SET deleted = 1
+        WHERE process_definition_id = #{processDefinitionId}
+    </update>
+
+</mapper>

@@ -1,0 +1,205 @@
+<template>
+  <div class="app-container">
+    <!-- 搜索区域 -->
+    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
+      <el-form-item label="关键词" prop="keyword">
+        <el-input
+          v-model="queryParams.keyword"
+          placeholder="请输入业务标题/任务名称"
+          clearable
+          style="width: 240px"
+          @keyup.enter="handleQuery"
+        />
+      </el-form-item>
+      <el-form-item>
+        <el-button type="primary" @click="handleQuery">
+          <el-icon><Search /></el-icon>搜索
+        </el-button>
+        <el-button @click="resetQuery">
+          <el-icon><Refresh /></el-icon>重置
+        </el-button>
+      </el-form-item>
+    </el-form>
+
+    <!-- 工具栏 -->
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button type="info" plain @click="handleRefresh">
+          <el-icon><Refresh /></el-icon>刷新
+        </el-button>
+      </el-col>
+      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" />
+    </el-row>
+
+    <!-- 表格 -->
+    <el-table v-loading="loading" :data="taskList" @selection-change="handleSelectionChange">
+      <el-table-column type="selection" width="55" align="center" />
+      <el-table-column label="任务名称" prop="taskName" min-width="150" show-overflow-tooltip />
+      <el-table-column label="业务标题" prop="businessTitle" min-width="200" show-overflow-tooltip />
+      <el-table-column label="业务类型" prop="businessType" width="100" align="center">
+        <template #default="{ row }">
+          <el-tag>{{ getBusinessTypeName(row.businessType) }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" prop="taskStatus" width="100" align="center">
+        <template #default="{ row }">
+          <el-tag :type="getStatusType(row.taskStatus)">
+            {{ getStatusName(row.taskStatus) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="接收时间" prop="receiveTime" width="180" align="center">
+        <template #default="{ row }">
+          {{ parseTime(row.receiveTime) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="200" align="center" fixed="right">
+        <template #default="{ row }">
+          <el-button type="primary" link @click="handleApproval(row)">
+            审批
+          </el-button>
+          <el-button type="warning" link @click="handleTransfer(row)">
+            转办
+          </el-button>
+          <el-button type="info" link @click="handleDetail(row)">
+            详情
+          </el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 分页 -->
+    <pagination
+      v-show="total > 0"
+      :total="total"
+      v-model:page="queryParams.page"
+      v-model:limit="queryParams.size"
+      @pagination="getList"
+    />
+
+    <!-- 审批弹窗 -->
+    <ApprovalForm
+      v-model="approvalVisible"
+      :task-id="currentTask?.id"
+      :task-name="currentTask?.taskName"
+      @success="getList"
+    />
+
+    <!-- 转办弹窗 -->
+    <TransferDialog
+      v-model="transferVisible"
+      :task-id="currentTask?.id"
+      type="transfer"
+      @success="getList"
+    />
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted } from 'vue'
+import { Search, Refresh } from '@element-plus/icons-vue'
+import { getTodoPage } from '@/api/workflow/task'
+import { parseTime } from '@/utils'
+import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
+import TransferDialog from '@/components/workflow/TransferDialog.vue'
+
+const loading = ref(false)
+const showSearch = ref(true)
+const total = ref(0)
+const taskList = ref([])
+const selectedIds = ref([])
+const currentTask = ref(null)
+const approvalVisible = ref(false)
+const transferVisible = ref(false)
+
+const queryParams = ref({
+  page: 1,
+  size: 20,
+  keyword: ''
+})
+
+const getList = async () => {
+  loading.value = true
+  try {
+    const res = await getTodoPage(queryParams.value)
+    taskList.value = res.data?.records || []
+    total.value = res.data?.total || 0
+  } catch (error) {
+    console.error('获取待办任务列表失败', error)
+  } finally {
+    loading.value = false
+  }
+}
+
+const handleQuery = () => {
+  queryParams.value.page = 1
+  getList()
+}
+
+const resetQuery = () => {
+  queryParams.value = {
+    page: 1,
+    size: 20,
+    keyword: ''
+  }
+  getList()
+}
+
+const handleRefresh = () => {
+  getList()
+}
+
+const handleSelectionChange = (selection) => {
+  selectedIds.value = selection.map(item => item.id)
+}
+
+const handleApproval = (row) => {
+  currentTask.value = row
+  approvalVisible.value = true
+}
+
+const handleTransfer = (row) => {
+  currentTask.value = row
+  transferVisible.value = true
+}
+
+const handleDetail = (row) => {
+  // TODO: 跳转到业务详情页或流程详情页
+  console.log('查看详情', row)
+}
+
+const getBusinessTypeName = (type) => {
+  const typeMap = {
+    'CONTRACT': '合同',
+    'MERCHANT': '招商',
+    'OTHER': '其他'
+  }
+  return typeMap[type] || type
+}
+
+const getStatusType = (status) => {
+  const typeMap = {
+    'PENDING': 'warning',
+    'CLAIMED': 'primary'
+  }
+  return typeMap[status] || ''
+}
+
+const getStatusName = (status) => {
+  const statusMap = {
+    'PENDING': '待处理',
+    'CLAIMED': '已签收'
+  }
+  return statusMap[status] || status
+}
+
+onMounted(() => {
+  getList()
+})
+</script>
+
+<style scoped>
+.mb8 {
+  margin-bottom: 8px;
+}
+</style>

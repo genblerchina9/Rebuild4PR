@@ -12,6 +12,9 @@ import '@/styles/element-plus-fixes.css'
 // 权限控制
 import './permission'
 
+// 自定义指令
+import directives from '@/directives'
+
 const app = createApp(App)
 
 // 注册Element Plus图标
@@ -30,5 +33,6 @@ app.use(router)
 app.use(ElementPlus, {
   locale: zhCn,
 })
+app.use(directives)
 
 app.mount('#app')

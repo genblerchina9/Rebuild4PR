@@ -88,7 +88,6 @@
             <version>${mybatis-plus.version}</version>
         </dependency>
 
-  
         <!-- JWT 相关依赖 -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
