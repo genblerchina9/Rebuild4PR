@@ -60,9 +60,15 @@ public class LoginServiceImpl implements ILoginService {
             }
 
             // 4. 校验密码
-            log.info("校验密码: 输入密码={}, 数据库密码={}", loginRequest.getPassword(), user.getPassword());
-            boolean passwordMatches = passwordEncoder.matches(loginRequest.getPassword(), user.getPassword());
-            log.info("密码匹配结果: {}", passwordMatches);
+            log.info("校验密码: 用户名={}", loginRequest.getUsername());
+            boolean passwordMatches;
+            try {
+                passwordMatches = passwordEncoder.matches(loginRequest.getPassword(), user.getPassword());
+                log.info("密码匹配结果: {}", passwordMatches);
+            } catch (Exception e) {
+                log.error("密码验证异常: {}", e.getMessage(), e);
+                throw new BusinessException("用户名或密码错误");
+            }
             if (!passwordMatches) {
                 throw new BusinessException("用户名或密码错误");
             }

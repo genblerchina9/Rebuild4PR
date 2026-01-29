@@ -2,6 +2,7 @@ package com.mallmanagesystem.workflow.controller;
 
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.workflow.dto.GraphDataUpdateDTO;
 import com.mallmanagesystem.workflow.dto.ProcessDefinitionDTO;
 import com.mallmanagesystem.workflow.entity.WfProcessDefinition;
 import com.mallmanagesystem.workflow.service.IWfProcessDefinitionService;
@@ -125,6 +126,25 @@ public class ProcessDefinitionController {
             }
         } catch (Exception e) {
             log.error("更新流程定义失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 更新流程图数据
+     */
+    @PutMapping("/graph")
+    @PreAuthorize("hasAuthority('workflow:definition:update')")
+    public Result<Void> updateGraphData(@Valid @RequestBody GraphDataUpdateDTO dto) {
+        try {
+            boolean result = processDefinitionService.updateGraphData(dto.getId(), dto.getGraphData());
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("更新流程图失败");
+            }
+        } catch (Exception e) {
+            log.error("更新流程图失败", e);
             return Result.error(e.getMessage());
         }
     }

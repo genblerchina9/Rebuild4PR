@@ -17,6 +17,7 @@ import com.mallmanagesystem.workflow.service.IWfProcessInstanceService;
 import com.mallmanagesystem.workflow.service.IWfTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -42,11 +43,21 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
 
     private final WfTaskMapper taskMapper;
 
-    @Lazy
-    private final IWfProcessInstanceService processInstanceService;
+    private IWfProcessInstanceService processInstanceService;
 
+    private IWfApprovalRecordService approvalRecordService;
+
+    @Autowired
     @Lazy
-    private final IWfApprovalRecordService approvalRecordService;
+    public void setProcessInstanceService(IWfProcessInstanceService processInstanceService) {
+        this.processInstanceService = processInstanceService;
+    }
+
+    @Autowired
+    @Lazy
+    public void setApprovalRecordService(IWfApprovalRecordService approvalRecordService) {
+        this.approvalRecordService = approvalRecordService;
+    }
 
     @Override
     public PageResult<WfTask> getMyTodoPage(Long userId, TaskQueryDTO query) {

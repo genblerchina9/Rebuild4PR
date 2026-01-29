@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="formMode === 'add' ? '新增部门' : '编辑部门'"
+    :title="mode === 'add' ? '新增部门' : '编辑部门'"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
@@ -125,7 +125,7 @@
       <div class="dialog-footer">
         <el-button @click="handleClose">取消</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          {{ formMode === 'add' ? '创建' : '更新' }}
+          {{ mode === 'add' ? '创建' : '更新' }}
         </el-button>
       </div>
     </template>

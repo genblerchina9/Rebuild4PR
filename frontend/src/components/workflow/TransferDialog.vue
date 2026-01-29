@@ -53,6 +53,7 @@
 import { ref, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import { transferTask, delegateTask } from '@/api/workflow/task'
+import { userApi } from '@/api/system/user'
 
 const props = defineProps({
   modelValue: {
@@ -107,19 +108,18 @@ watch(() => props.modelValue, (val) => {
 })
 
 const searchUsers = async (query) => {
-  if (query) {
+  if (query && query.length >= 1) {
     searchLoading.value = true
     try {
-      // TODO: 调用用户搜索接口
-      // const res = await searchUser({ keyword: query })
-      // userList.value = res.data || []
-      // 临时模拟数据
-      userList.value = [
-        { id: 1, username: 'admin', nickname: '管理员', deptName: '系统管理部' },
-        { id: 2, username: 'user1', nickname: '用户1', deptName: '业务部' }
-      ]
+      const res = await userApi.getUserList({
+        keyword: query,
+        pageNum: 1,
+        pageSize: 20
+      })
+      userList.value = res.data?.records || res.data || []
     } catch (error) {
       console.error('搜索用户失败', error)
+      userList.value = []
     } finally {
       searchLoading.value = false
     }

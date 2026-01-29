@@ -28,7 +28,6 @@
           <el-icon><Refresh /></el-icon>刷新
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" />
     </el-row>
 
     <!-- 表格 -->
@@ -69,13 +68,17 @@
     </el-table>
 
     <!-- 分页 -->
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.page"
-      v-model:limit="queryParams.size"
-      @pagination="getList"
-    />
+    <div class="pagination-container" v-show="total > 0">
+      <el-pagination
+        v-model:current-page="queryParams.page"
+        v-model:page-size="queryParams.size"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="getList"
+        @current-change="getList"
+      />
+    </div>
 
     <!-- 审批弹窗 -->
     <ApprovalForm
@@ -201,5 +204,11 @@ onMounted(() => {
 <style scoped>
 .mb8 {
   margin-bottom: 8px;
+}
+
+.pagination-container {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

@@ -1,5 +1,4 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { nextTick } from 'vue'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 import Layout from '@/layouts/index.vue'
@@ -207,22 +206,139 @@ export const asyncRoutes = [
       }
     ]
   },
+  {
+    path: '/workflow',
+    component: Layout,
+    redirect: '/workflow/todo',
+    meta: { title: '工作流程', icon: 'Finished' },
+    children: [
+      {
+        path: 'todo',
+        name: 'WorkflowTodo',
+        component: () => import('@/views/workflow/todo/index.vue'),
+        meta: { title: '待办任务', icon: 'Bell' }
+      },
+      {
+        path: 'done',
+        name: 'WorkflowDone',
+        component: () => import('@/views/workflow/done/index.vue'),
+        meta: { title: '已办任务', icon: 'Finished' }
+      },
+      {
+        path: 'initiated',
+        name: 'WorkflowInitiated',
+        component: () => import('@/views/workflow/initiated/index.vue'),
+        meta: { title: '我发起的', icon: 'Promotion' }
+      },
+      {
+        path: 'definition',
+        name: 'WorkflowDefinition',
+        component: () => import('@/views/workflow/definition/index.vue'),
+        meta: { title: '流程定义', icon: 'Setting' }
+      }
+    ]
+  },
+  {
+    path: '/mall',
+    component: Layout,
+    redirect: '/mall/overview',
+    meta: { title: '购物中心', icon: 'Shop' },
+    children: [
+      {
+        path: 'overview',
+        name: 'MallOverview',
+        component: () => import('@/views/mall/overview/index.vue'),
+        meta: { title: '中心概览', icon: 'House' }
+      },
+      {
+        path: 'floors',
+        name: 'MallFloors',
+        component: () => import('@/views/mall/floors/index.vue'),
+        meta: { title: '楼层管理', icon: 'OfficeBuilding' }
+      },
+      {
+        path: 'shops',
+        name: 'MallShops',
+        component: () => import('@/views/mall/shops/index.vue'),
+        meta: { title: '商铺管理', icon: 'Grid' }
+      }
+    ]
+  },
+  {
+    path: '/tenant',
+    component: Layout,
+    redirect: '/tenant/contracts',
+    meta: { title: '租户管理', icon: 'Avatar' },
+    children: [
+      {
+        path: 'contracts',
+        name: 'TenantContracts',
+        component: () => import('@/views/tenant/contracts/index.vue'),
+        meta: { title: '租户合同', icon: 'Document' }
+      },
+      {
+        path: 'payments',
+        name: 'TenantPayments',
+        component: () => import('@/views/tenant/payments/index.vue'),
+        meta: { title: '租户缴费', icon: 'Money' }
+      }
+    ]
+  },
+  {
+    path: '/marketing',
+    component: Layout,
+    redirect: '/marketing/campaigns',
+    meta: { title: '营销管理', icon: 'Promotion' },
+    children: [
+      {
+        path: 'campaigns',
+        name: 'MarketingCampaigns',
+        component: () => import('@/views/marketing/campaigns/index.vue'),
+        meta: { title: '营销活动', icon: 'Present' }
+      },
+      {
+        path: 'coupons',
+        name: 'MarketingCoupons',
+        component: () => import('@/views/marketing/coupons/index.vue'),
+        meta: { title: '优惠券管理', icon: 'Ticket' }
+      }
+    ]
+  },
+  {
+    path: '/reports',
+    component: Layout,
+    redirect: '/reports/sales',
+    meta: { title: '数据报表', icon: 'Histogram' },
+    children: [
+      {
+        path: 'sales',
+        name: 'ReportsSales',
+        component: () => import('@/views/reports/sales/index.vue'),
+        meta: { title: '销售报表', icon: 'TrendCharts' }
+      },
+      {
+        path: 'traffic',
+        name: 'ReportsTraffic',
+        component: () => import('@/views/reports/traffic/index.vue'),
+        meta: { title: '客流报表', icon: 'User' }
+      }
+    ]
+  },
   // 404页面必须放在最后
   { path: '/:pathMatch(.*)*', redirect: '/404', hidden: true }
 ]
 
+// 合并所有路由 - 静态路由 + 业务路由
+const allRoutes = [...constantRoutes, ...asyncRoutes]
+
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  routes: constantRoutes,
+  routes: allRoutes,
   scrollBehavior: () => ({ left: 0, top: 0 })
 })
 
-// 全局前置守卫
+// 全局前置守卫 - 简化版：路由已静态注册，只做权限检查
 router.beforeEach(async (to, from, next) => {
-  console.debug('=== Router guard start ===')
-  console.debug('Router guard - 目标路径:', to.path, to.name)
-  console.debug('Router guard - 来源路径:', from.path)
-
   const userStore = useUserStore()
   const permissionStore = usePermissionStore()
 
@@ -232,95 +348,50 @@ router.beforeEach(async (to, from, next) => {
   // 设置页面标题
   document.title = to.meta.title ? `${to.meta.title} - 购物中心运营管理系统` : '购物中心运营管理系统'
 
-  // 白名单路由
+  // 白名单路由 - 无需登录即可访问
   const whiteList = ['/login', '/404', '/401']
   if (whiteList.includes(to.path)) {
-    console.debug('Router guard - 白名单路由，直接通过:', to.path)
     next()
     return
   }
 
-  // 获取用户信息
+  // 检查是否有Token
   const hasToken = userStore.token
-  console.debug('Router guard - Token状态:', !!hasToken)
-
-  if (hasToken) {
-    if (to.path === '/login') {
-      console.debug('Router guard - 已登录用户访问登录页，重定向到首页')
-      next({ path: '/' })
-    } else {
-      try {
-        // 判断是否已获取用户信息
-        const hasRoles = userStore.roles && userStore.roles.length > 0
-        console.debug('Router guard - 用户角色状态:', hasRoles, userStore.roles)
-
-        if (hasRoles) {
-          console.debug('Router guard - 已有用户信息，直接通过')
-          next()
-        } else {
-          console.debug('Router guard - 需要获取用户信息')
-          // 获取用户信息
-          await userStore.getInfo()
-          console.debug('Router guard - 获取用户信息成功，角色:', userStore.roles, '权限:', userStore.permissions)
-
-          // 生成可访问的路由表
-          const accessRoutes = await permissionStore.generateRoutes(userStore.permissions)
-          console.debug('Router guard - 生成的路由数量:', accessRoutes.length)
-
-          // 检查路由是否已经添加，避免重复添加
-          const existingRouteNames = router.getRoutes().map(r => r.name)
-          const newRoutes = accessRoutes.filter(route =>
-            !existingRouteNames.includes(route.name) && route.name
-          )
-
-          if (newRoutes.length > 0) {
-            console.debug('Router guard - 添加新路由数量:', newRoutes.length)
-            // 动态添加可访问路由
-            newRoutes.forEach(route => {
-              console.debug('Router guard - 添加路由:', route.path, route.name)
-              try {
-                router.addRoute(route)
-              } catch (error) {
-                console.warn('Router guard - 添加路由失败:', route.path, error)
-              }
-            })
-          }
-
-          console.debug('Router guard - 路由添加完成，准备跳转到:', to.path)
-
-          // 使用nextTick确保路由注册完成后再跳转
-          await nextTick()
-
-          // 检查目标路由是否存在，如果不存在则跳转到首页
-          const hasRoute = router.hasRoute(to.name)
-          const matchedRoute = router.resolve(to.path)
-          console.debug('Router guard - 路由检查 - hasRoute:', hasRoute, 'matchedRoute.length:', matchedRoute.matched.length)
-
-          if (hasRoute || matchedRoute.matched.length > 0) {
-            console.debug('Router guard - 路由存在，跳转到目标页面:', to.path)
-            next({ ...to, replace: true })
-          } else {
-            console.warn('Router guard - 路由不存在，跳转到首页:', to.path, '-> /dashboard')
-            next({ path: '/dashboard', replace: true })
-          }
-        }
-      } catch (error) {
-        console.error('Router guard - 处理用户信息失败:', error)
-        // 移除token并跳转登录页
-        await userStore.resetToken()
-        permissionStore.resetPermission()
-        next(`/login?redirect=${to.path}`)
-        NProgress.done()
-      }
-    }
-  } else {
-    console.debug('Router guard - 无Token，跳转到登录页')
-    // 没有token
+  if (!hasToken) {
+    // 没有token，跳转登录页
     next(`/login?redirect=${to.path}`)
     NProgress.done()
+    return
   }
 
-  console.debug('=== Router guard end ===')
+  // 已登录用户访问登录页，重定向到首页
+  if (to.path === '/login') {
+    next({ path: '/' })
+    return
+  }
+
+  // 检查是否已获取用户信息
+  const hasRoles = userStore.roles && userStore.roles.length > 0
+  if (hasRoles) {
+    // 已有用户信息，直接放行
+    next()
+  } else {
+    try {
+      // 获取用户信息
+      await userStore.getInfo()
+      // 生成菜单数据（用于侧边栏显示，不再动态添加路由）
+      await permissionStore.generateRoutes(userStore.permissions)
+      // 重新导航以确保用户信息已加载
+      next({ ...to, replace: true })
+    } catch (error) {
+      console.error('获取用户信息失败:', error)
+      // 移除token并跳转登录页
+      await userStore.resetToken()
+      permissionStore.resetPermission()
+      next(`/login?redirect=${to.path}`)
+      NProgress.done()
+    }
+  }
 })
 
 // 全局后置钩子

@@ -112,6 +112,12 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/simple/**"),            // 简单测试接口
                     new AntPathRequestMatcher("/rm-simple/**"),         // 简化版资源管理接口（测试）
                     new AntPathRequestMatcher("/api/permission-matrix/**"), // 权限矩阵接口
+                    new AntPathRequestMatcher("/asset/**"),             // 资产管理接口（临时开放）
+                    new AntPathRequestMatcher("/menu/**"),              // 菜单接口（临时开放）
+                    new AntPathRequestMatcher("/user/**"),              // 用户接口（临时开放）
+                    new AntPathRequestMatcher("/role/**"),              // 角色接口（临时开放）
+                    new AntPathRequestMatcher("/dept/**"),              // 部门接口（临时开放）
+                    new AntPathRequestMatcher("/workflow/**"),          // 工作流接口（临时开放）
                     new AntPathRequestMatcher("/error")                 // 错误页面
                 ).permitAll()
                 // 其他所有请求都需要身份验证

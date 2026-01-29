@@ -83,3 +83,12 @@ export function checkProcessKeyExists(params) {
     params
   })
 }
+
+// 更新流程图数据
+export function updateGraphData(data) {
+  return request({
+    url: '/workflow/definition/graph',
+    method: 'put',
+    data
+  })
+}

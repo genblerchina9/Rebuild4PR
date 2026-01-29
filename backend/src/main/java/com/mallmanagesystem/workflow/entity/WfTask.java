@@ -1,6 +1,8 @@
 package com.mallmanagesystem.workflow.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -24,18 +26,21 @@ public class WfTask implements Serializable {
      * 任务ID
      */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /**
      * 流程实例ID
      */
     @TableField("process_instance_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long processInstanceId;
 
     /**
      * 流程定义ID
      */
     @TableField("process_definition_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long processDefinitionId;
 
     /**

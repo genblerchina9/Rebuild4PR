@@ -146,7 +146,7 @@
 
     <!-- 部门编辑对话框 -->
     <DeptForm
-      v-model:visible="deptDialogVisible"
+      v-model="deptDialogVisible"
       :dept="currentDept"
       :mode="formMode"
       @success="handleDeptFormSuccess"
@@ -154,14 +154,14 @@
 
     <!-- 负责人分配对话框 -->
     <LeaderAssign
-      v-model:visible="leaderDialogVisible"
+      v-model="leaderDialogVisible"
       :dept="currentDept"
       @success="handleLeaderAssignSuccess"
     />
 
     <!-- 部门用户查看对话框 -->
     <DeptUsers
-      v-model:visible="usersDialogVisible"
+      v-model="usersDialogVisible"
       :dept="currentDept"
     />
   </div>

@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 获取菜单列表
 export function getMenuList() {
   return request({
-    url: '/api/menu/list',
+    url: '/menu/list',
     method: 'get'
   })
 }
@@ -11,7 +11,7 @@ export function getMenuList() {
 // 获取菜单树结构
 export function getMenuTree() {
   return request({
-    url: '/api/menu/tree',
+    url: '/menu/tree',
     method: 'get'
   })
 }
@@ -19,7 +19,7 @@ export function getMenuTree() {
 // 根据用户ID获取菜单树
 export function getUserMenuTree(userId) {
   return request({
-    url: `/api/menu/user/${userId}`,
+    url: `/menu/user/${userId}`,
     method: 'get'
   })
 }
@@ -27,7 +27,7 @@ export function getUserMenuTree(userId) {
 // 获取菜单详情
 export function getMenuInfo(menuId) {
   return request({
-    url: `/api/menu/${menuId}`,
+    url: `/menu/${menuId}`,
     method: 'get'
   })
 }
@@ -35,7 +35,7 @@ export function getMenuInfo(menuId) {
 // 创建菜单
 export function createMenu(data) {
   return request({
-    url: '/api/menu',
+    url: '/menu',
     method: 'post',
     data
   })
@@ -44,7 +44,7 @@ export function createMenu(data) {
 // 更新菜单
 export function updateMenu(data) {
   return request({
-    url: '/api/menu',
+    url: '/menu',
     method: 'put',
     data
   })
@@ -53,7 +53,7 @@ export function updateMenu(data) {
 // 删除菜单
 export function deleteMenu(menuId) {
   return request({
-    url: `/api/menu/${menuId}`,
+    url: `/menu/${menuId}`,
     method: 'delete'
   })
 }
@@ -61,7 +61,7 @@ export function deleteMenu(menuId) {
 // 批量删除菜单
 export function deleteMenus(menuIds) {
   return request({
-    url: '/api/menu',
+    url: '/menu',
     method: 'delete',
     data: menuIds
   })
@@ -70,7 +70,7 @@ export function deleteMenus(menuIds) {
 // 更新菜单状态
 export function updateMenuStatus(menuId, status) {
   return request({
-    url: '/api/menu/status',
+    url: '/menu/status',
     method: 'put',
     params: { menuId, status }
   })
@@ -79,7 +79,7 @@ export function updateMenuStatus(menuId, status) {
 // 检查菜单名称唯一性
 export function checkMenuNameUnique(menuName, parentId, excludeMenuId) {
   return request({
-    url: '/api/menu/check-name-unique',
+    url: '/menu/check-name-unique',
     method: 'get',
     params: { menuName, parentId, excludeMenuId }
   })
@@ -88,7 +88,7 @@ export function checkMenuNameUnique(menuName, parentId, excludeMenuId) {
 // 根据角色ID获取菜单列表
 export function getMenusByRoleId(roleId) {
   return request({
-    url: `/api/menu/role/${roleId}`,
+    url: `/menu/role/${roleId}`,
     method: 'get'
   })
 }

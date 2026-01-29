@@ -3,7 +3,7 @@ import request from '@/utils/request'
 // 用户登录
 export function login(data) {
   return request({
-    url: '/api/auth/login',
+    url: '/auth/login',
     method: 'post',
     data
   })
@@ -12,7 +12,7 @@ export function login(data) {
 // 用户登出
 export function logout() {
   return request({
-    url: '/api/auth/logout',
+    url: '/auth/logout',
     method: 'post'
   })
 }
@@ -20,7 +20,7 @@ export function logout() {
 // 刷新Token
 export function refreshToken() {
   return request({
-    url: '/api/auth/refresh',
+    url: '/auth/refresh',
     method: 'post'
   })
 }
@@ -28,7 +28,7 @@ export function refreshToken() {
 // 验证Token
 export function validateToken() {
   return request({
-    url: '/api/auth/validate',
+    url: '/auth/validate',
     method: 'get'
   })
 }
@@ -36,7 +36,7 @@ export function validateToken() {
 // 获取当前用户信息
 export function getUserInfo() {
   return request({
-    url: '/api/auth/user-info',
+    url: '/auth/user-info',
     method: 'get'
   })
 }
@@ -44,7 +44,7 @@ export function getUserInfo() {
 // 获取验证码图片
 export function getCaptcha(uuid) {
   return request({
-    url: `/api/captcha?uuid=${uuid}`,
+    url: `/captcha?uuid=${uuid}`,
     method: 'get',
     responseType: 'blob'
   })

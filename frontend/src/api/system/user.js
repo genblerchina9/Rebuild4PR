@@ -7,7 +7,7 @@ export const userApi = {
   // 获取用户列表
   getUserList: (params) => {
     return request({
-      url: '/api/user/list',
+      url: '/user/list',
       method: 'get',
       params
     })
@@ -24,7 +24,7 @@ export const userApi = {
   // 创建用户
   createUser: (data) => {
     return request({
-      url: '/api/user/add',
+      url: '/user/add',
       method: 'post',
       data
     })
@@ -33,7 +33,7 @@ export const userApi = {
   // 更新用户
   updateUser: (data) => {
     return request({
-      url: '/api/user/edit',
+      url: '/user/edit',
       method: 'put',
       data
     })
@@ -50,7 +50,7 @@ export const userApi = {
   // 批量删除用户
   batchDeleteUsers: (ids) => {
     return request({
-      url: '/api/user/remove',
+      url: '/user/remove',
       method: 'delete',
       data: ids
     })
@@ -67,7 +67,7 @@ export const userApi = {
   // 重置用户密码
   resetPassword: (data) => {
     return request({
-      url: '/api/user/reset-password',
+      url: '/user/reset-password',
       method: 'put',
       data
     })
@@ -76,7 +76,7 @@ export const userApi = {
   // 检查用户名唯一性
   checkUsernameUnique: (username, excludeId) => {
     return request({
-      url: '/api/user/check-username',
+      url: '/user/check-username',
       method: 'get',
       params: {
         username,
@@ -105,7 +105,7 @@ export const userApi = {
   // 获取用户统计信息
   getUserStatistics: () => {
     return request({
-      url: '/api/user/statistics',
+      url: '/user/statistics',
       method: 'get'
     })
   },
@@ -121,7 +121,7 @@ export const userApi = {
   // 批量更新用户状态
   batchUpdateStatus: (userIds, status) => {
     return request({
-      url: '/api/user/batch-status',
+      url: '/user/batch-status',
       method: 'put',
       data: {
         userIds,
@@ -133,7 +133,7 @@ export const userApi = {
   // 检查密码强度
   checkPasswordStrength: (password) => {
     return request({
-      url: '/api/user/check-password-strength',
+      url: '/user/check-password-strength',
       method: 'post',
       params: {
         password
@@ -144,7 +144,7 @@ export const userApi = {
   // 导出用户
   exportUsers: (params) => {
     return request({
-      url: '/api/user/export',
+      url: '/user/export',
       method: 'post',
       data: params,
       responseType: 'blob'
@@ -154,7 +154,7 @@ export const userApi = {
   // 导入用户
   importUsers: (formData) => {
     return request({
-      url: '/api/user/import',
+      url: '/user/import',
       method: 'post',
       data: formData,
       headers: {
@@ -166,7 +166,7 @@ export const userApi = {
   // 下载导入模板
   downloadTemplate: () => {
     return request({
-      url: '/api/user/template',
+      url: '/user/template',
       method: 'get',
       responseType: 'blob'
     })
@@ -175,7 +175,7 @@ export const userApi = {
   // 确认导入
   confirmImport: (data) => {
     return request({
-      url: '/api/user/confirm-import',
+      url: '/user/confirm-import',
       method: 'post',
       data
     })
@@ -184,7 +184,7 @@ export const userApi = {
   // 导出用户（新的导出接口）
   exportUsersWithOptions: (params) => {
     return request({
-      url: '/api/user/export-with-options',
+      url: '/user/export-with-options',
       method: 'post',
       data: params
     })

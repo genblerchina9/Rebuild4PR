@@ -57,7 +57,8 @@
           <el-form-item label="节点名称">
             <el-input v-model="nodeProperties.name" @change="handlePropertyChange" />
           </el-form-item>
-          <template v-if="selectedNode.type === 'task'">
+          <!-- 审批节点属性 -->
+          <template v-if="selectedNode.properties?.nodeType === 'TASK' || selectedNode.type === 'rect'">
             <el-form-item label="审批人类型">
               <el-select v-model="nodeProperties.assigneeType" @change="handlePropertyChange" style="width: 100%">
                 <el-option label="指定用户" value="USER" />
@@ -66,12 +67,12 @@
                 <el-option label="发起人" value="INITIATOR" />
               </el-select>
             </el-form-item>
-            <el-form-item label="审批人" v-if="nodeProperties.assigneeType !== 'INITIATOR'">
-              <el-input v-model="nodeProperties.assigneeIds" @change="handlePropertyChange" placeholder="多个用逗号分隔" />
+            <el-form-item label="审批人ID" v-if="nodeProperties.assigneeType && nodeProperties.assigneeType !== 'INITIATOR'">
+              <el-input v-model="nodeProperties.assigneeIds" @change="handlePropertyChange" placeholder="多个ID用逗号分隔" />
             </el-form-item>
             <el-form-item label="多实例类型">
               <el-select v-model="nodeProperties.multiInstanceType" @change="handlePropertyChange" style="width: 100%">
-                <el-option label="无" value="" />
+                <el-option label="单人审批" value="" />
                 <el-option label="顺序审批" value="SEQUENTIAL" />
                 <el-option label="并行审批" value="PARALLEL" />
                 <el-option label="会签" value="COUNTERSIGN" />
@@ -81,9 +82,10 @@
               <el-input-number v-model="nodeProperties.passRatio" :min="1" :max="100" @change="handlePropertyChange" />%
             </el-form-item>
           </template>
-          <template v-if="selectedNode.type === 'condition'">
+          <!-- 条件节点属性 -->
+          <template v-if="selectedNode.properties?.nodeType === 'CONDITION' || selectedNode.type === 'diamond'">
             <el-form-item label="条件表达式">
-              <el-input v-model="nodeProperties.condition" type="textarea" :rows="3" @change="handlePropertyChange" placeholder="如: approved === true" />
+              <el-input v-model="nodeProperties.condition" type="textarea" :rows="3" @change="handlePropertyChange" placeholder="如: amount > 10000" />
             </el-form-item>
           </template>
         </el-form>
@@ -96,7 +98,7 @@
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import LogicFlow from '@logicflow/core'
 import { SelectionSelect, MiniMap } from '@logicflow/extension'
-import '@logicflow/core/dist/index.css'
+import '@logicflow/core/dist/style/index.css'
 import '@logicflow/extension/lib/style/index.css'
 import {
   ZoomIn, ZoomOut, FullScreen, Back, Right, Check,

@@ -107,4 +107,13 @@ public interface IWfProcessDefinitionService extends IService<WfProcessDefinitio
      * @return 是否存在
      */
     boolean checkProcessKeyExists(String processKey, Long excludeId);
+
+    /**
+     * 更新流程图数据
+     *
+     * @param id        流程定义ID
+     * @param graphData 流程图JSON数据
+     * @return 更新结果
+     */
+    boolean updateGraphData(Long id, String graphData);
 }

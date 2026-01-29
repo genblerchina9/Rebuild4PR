@@ -1,0 +1,11 @@
+{
+  "default": {
+    "host": "101.43.23.158",
+    "port": 15000,
+    "database": "mall_manage_system",
+    "user": "SYSTEM",
+    "password": "alayadata123",
+    "charset": "utf8mb4",
+    "connect_timeout": 30
+  }
+}

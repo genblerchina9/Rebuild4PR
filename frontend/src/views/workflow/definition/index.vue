@@ -37,7 +37,7 @@
     <!-- 工具栏 -->
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button type="primary" plain @click="handleAdd" v-hasPermi="['workflow:definition:create']">
+        <el-button type="primary" plain @click="handleAdd">
           <el-icon><Plus /></el-icon>新增
         </el-button>
       </el-col>
@@ -46,7 +46,6 @@
           <el-icon><Refresh /></el-icon>刷新
         </el-button>
       </el-col>
-      <right-toolbar v-model:showSearch="showSearch" @queryTable="getList" />
     </el-row>
 
     <!-- 表格 -->
@@ -84,27 +83,16 @@
       </el-table-column>
       <el-table-column label="操作" width="280" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button
-            type="primary"
-            link
-            @click="handleDesign(row)"
-            v-hasPermi="['workflow:definition:update']"
-          >
+          <el-button type="primary" link @click="handleDesign(row)">
             设计
           </el-button>
-          <el-button
-            type="primary"
-            link
-            @click="handleEdit(row)"
-            v-hasPermi="['workflow:definition:update']"
-          >
+          <el-button type="primary" link @click="handleEdit(row)">
             编辑
           </el-button>
           <el-button
             type="success"
             link
             @click="handleDeploy(row)"
-            v-hasPermi="['workflow:definition:deploy']"
             v-if="row.deployed !== 1"
           >
             发布
@@ -113,17 +101,11 @@
             type="warning"
             link
             @click="handleStatusChange(row)"
-            v-hasPermi="['workflow:definition:update']"
             v-if="row.deployed === 1"
           >
             {{ row.status === 1 ? '停用' : '启用' }}
           </el-button>
-          <el-button
-            type="danger"
-            link
-            @click="handleDelete(row)"
-            v-hasPermi="['workflow:definition:delete']"
-          >
+          <el-button type="danger" link @click="handleDelete(row)">
             删除
           </el-button>
         </template>
@@ -131,13 +113,17 @@
     </el-table>
 
     <!-- 分页 -->
-    <pagination
-      v-show="total > 0"
-      :total="total"
-      v-model:page="queryParams.page"
-      v-model:limit="queryParams.size"
-      @pagination="getList"
-    />
+    <div class="pagination-container" v-show="total > 0">
+      <el-pagination
+        v-model:current-page="queryParams.page"
+        v-model:page-size="queryParams.size"
+        :page-sizes="[10, 20, 50, 100]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="getList"
+        @current-change="getList"
+      />
+    </div>
 
     <!-- 新增/编辑基本信息弹窗 -->
     <el-dialog
@@ -229,6 +215,7 @@ import {
   getDefinitionById,
   createDefinition,
   updateDefinition,
+  updateGraphData,
   deleteDefinition,
   deployDefinition,
   updateDefinitionStatus
@@ -400,7 +387,7 @@ const handleSaveDesign = async () => {
     designSaveLoading.value = true
     const graphJson = processDesignerRef.value.getGraphJson()
 
-    await updateDefinition({
+    await updateGraphData({
       id: currentDefinitionId.value,
       graphData: graphJson
     })
@@ -495,5 +482,11 @@ onMounted(() => {
 
 .designer-wrapper {
   height: 70vh;
+}
+
+.pagination-container {
+  margin-top: 16px;
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

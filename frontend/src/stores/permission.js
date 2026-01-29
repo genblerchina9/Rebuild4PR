@@ -65,21 +65,10 @@ export const usePermissionStore = defineStore('permission', () => {
   }
 
   // 将后端菜单数据转换为Vue Router格式
-  const transformMenuToRoutes = (menuData, parentPath = '') => {
+  const transformMenuToRoutes = (menuData, parentPath = '', isChild = false) => {
     return menuData
       .filter(menu => menu.menuType !== 'F') // 过滤掉功能权限，只保留目录(M)和菜单(C)
       .map(menu => {
-        // 构建完整路径
-        let fullPath
-        if (menu.menuType === 'M') {
-          // 一级菜单
-          fullPath = `/${menu.path}`
-        } else {
-          // 子菜单，需要拼接父级路径
-          fullPath = parentPath ? `${parentPath}/${menu.path}` : `/${menu.path}`
-        }
-
-        // 构建基础路由
         // 图标映射：将后端图标名称映射到前端Element Plus图标
         const iconMap = {
           'system': 'Setting',
@@ -102,36 +91,62 @@ export const usePermissionStore = defineStore('permission', () => {
           'chart': 'TrendCharts',
           'dashboard': 'DataBoard',
           'grid': 'Grid',
-          'key': 'Key'
+          'key': 'Key',
+          'Tickets': 'Tickets',
+          'List': 'List',
+          'Finished': 'Finished',
+          'User': 'User',
+          'Setting': 'Setting'
         }
 
-  
+        // 构建路由路径
+        // 一级菜单(M)使用绝对路径，子菜单(C)使用相对路径
+        let routePath
+        let fullPath
+        if (menu.menuType === 'M') {
+          // 一级目录：使用绝对路径
+          routePath = `/${menu.path}`
+          fullPath = routePath
+        } else if (isChild) {
+          // 子菜单：使用相对路径
+          routePath = menu.path
+          fullPath = `${parentPath}/${menu.path}`
+        } else {
+          // 独立菜单：使用绝对路径
+          routePath = `/${menu.path}`
+          fullPath = routePath
+        }
+
         const route = {
-          path: fullPath,
-          name: menu.path.charAt(0).toUpperCase() + menu.path.slice(1).replace(/[^a-zA-Z0-9]/g, ''),
+          path: routePath,
+          name: menu.path.charAt(0).toUpperCase() + menu.path.slice(1).replace(/[^a-zA-Z0-9]/g, '') + '_' + menu.id,
           component: menu.menuType === 'M' ? Layout : loadView(menu.component),
           meta: {
             title: menu.menuName,
-            icon: iconMap[menu.icon] || menu.icon, // 使用映射后的图标，如果映射不存在则使用原名称
+            icon: iconMap[menu.icon] || menu.icon,
             id: menu.id,
             parentId: menu.parentId,
-            perms: menu.perms, // 添加权限信息到meta
-            menuType: menu.menuType // 添加菜单类型到meta，便于后续处理
+            perms: menu.perms,
+            menuType: menu.menuType,
+            fullPath: fullPath  // 存储完整路径用于菜单导航
           }
         }
 
-        // 处理子菜单（递归过滤功能权限）
+        // 处理子菜单
         if (menu.children && menu.children.length > 0) {
-          route.children = transformMenuToRoutes(menu.children, fullPath)
-          // 对于有子菜单的一级菜单，设置redirect指向第一个子菜单
-          if (menu.menuType === 'M' && route.children.length > 0) {
-            route.redirect = route.children[0].path
+          const childRoutes = transformMenuToRoutes(menu.children, fullPath, true)
+          if (childRoutes.length > 0) {
+            route.children = childRoutes
+            // 设置redirect指向第一个子菜单
+            if (menu.menuType === 'M') {
+              route.redirect = `${fullPath}/${childRoutes[0].path}`
+            }
           }
         }
 
         return route
       })
-      .filter(route => route !== null) // 过滤掉null路由
+      .filter(route => route !== null)
   }
 
   // 动态加载视图组件
@@ -166,97 +181,104 @@ export const usePermissionStore = defineStore('permission', () => {
         'error/404': () => import('@/views/error/404.vue'),
 
         // 资产管理模块
-        'asset/index': () => import('@/views/asset/index.vue')
+        'asset/index': () => import('@/views/asset/index.vue'),
+        'asset/building/index': () => import('@/views/asset/building/index.vue'),
+        'asset/archive/index': () => import('@/views/asset/archive/index.vue'),
+        'asset/advertising/index': () => import('@/views/asset/advertising/index.vue'),
+
+        // 招商管理模块
+        'merchant/brand/index': () => import('@/views/merchant/brand/index.vue'),
+        'merchant/info/index': () => import('@/views/merchant/info/index.vue'),
+        'merchant/policy/index': () => import('@/views/merchant/policy/index.vue'),
+        'merchant/negotiation/index': () => import('@/views/merchant/negotiation/index.vue'),
+        'merchant/intention/index': () => import('@/views/merchant/intention/index.vue'),
+        'merchant/plan/index': () => import('@/views/merchant/plan/index.vue'),
+        'merchant/task/index': () => import('@/views/merchant/task/index.vue'),
+
+        // 合同管理模块
+        'contract/rent/index': () => import('@/views/contract/rent/index.vue'),
+
+        // 营运管理模块
+        'operation/site/index': () => import('@/views/operation/site/index.vue'),
+
+        // 缴费管理模块
+        'payment/bill/index': () => import('@/views/payment/bill/index.vue'),
+
+        // 能源计量模块
+        'energy/device/index': () => import('@/views/energy/device/index.vue'),
+
+        // 报表模块
+        'report/dashboard/index': () => import('@/views/report/dashboard/index.vue'),
+        'reports/sales/index': () => import('@/views/reports/sales/index.vue'),
+        'reports/traffic/index': () => import('@/views/reports/traffic/index.vue'),
+
+        // 购物中心管理模块
+        'mall/overview/index': () => import('@/views/mall/overview/index.vue'),
+        'mall/floors/index': () => import('@/views/mall/floors/index.vue'),
+        'mall/shops/index': () => import('@/views/mall/shops/index.vue'),
+
+        // 租户管理模块
+        'tenant/contracts/index': () => import('@/views/tenant/contracts/index.vue'),
+        'tenant/payments/index': () => import('@/views/tenant/payments/index.vue'),
+
+        // 营销管理模块
+        'marketing/campaigns/index': () => import('@/views/marketing/campaigns/index.vue'),
+        'marketing/coupons/index': () => import('@/views/marketing/coupons/index.vue'),
+
+        // 工作流模块
+        'workflow/todo/index': () => import('@/views/workflow/todo/index.vue'),
+        'workflow/done/index': () => import('@/views/workflow/done/index.vue'),
+        'workflow/initiated/index': () => import('@/views/workflow/initiated/index.vue'),
+        'workflow/definition/index': () => import('@/views/workflow/definition/index.vue')
       }
 
-      // 组件路径别名映射 - 处理数据库中可能存在的不同路径格式
+      // 组件路径别名映射 - 仅处理短路径到完整路径的映射
       const componentAliasMap = {
-        // 系统管理别名
+        // 系统管理 - 短路径别名
         'user': 'system/user/index',
         'role': 'system/role/index',
         'menu': 'system/menu/index',
         'dept': 'system/dept/index',
-        'permission-matrix': 'system/permission-matrix/index',
-        'permission-assign': 'system/permission-assign/index',
-        'users': 'system/users/index',
-        'roles': 'system/roles/index',
         'logs': 'system/logs/index',
-
-        // 其他常见路径格式
         'system/user': 'system/user/index',
         'system/role': 'system/role/index',
         'system/menu': 'system/menu/index',
         'system/dept': 'system/dept/index',
-        'system/permission-matrix': 'system/permission-matrix/index',
-        'system/permission-assign': 'system/permission-assign/index',
-        'system/users': 'system/users/index',
-        'system/roles': 'system/roles/index',
         'system/logs': 'system/logs/index',
 
-        // 资产管理模块（可能存在于数据库但文件不存在）
-        'asset/shop/index': 'system/user/index',
-        'asset/advertising/index': 'system/role/index',
-        'asset/shared-space/index': 'system/menu/index',
-        'asset/shop': 'system/user/index',
-        'asset/advertising': 'system/role/index',
-        'asset/shared-space': 'system/menu/index',
-        'asset/archive/index': 'system/dept/index',
+        // 资产管理 - 短路径别名
+        'asset': 'asset/index',
+        'asset/overview': 'asset/index',
 
-        // 商户管理模块
-        'merchant/brand/index': 'system/user/index',
-        'merchant/info/index': 'system/role/index',
-        'merchant/policy/index': 'system/menu/index',
-        'merchant/negotiation/index': 'system/user/index',
-        'merchant/brand': 'system/user/index',
-        'merchant/info': 'system/role/index',
-        'merchant/policy': 'system/menu/index',
-        'merchant/negotiation': 'system/user/index',
+        // 招商管理 - 短路径别名
+        'merchant/brand': 'merchant/brand/index',
+        'merchant/info': 'merchant/info/index',
+        'merchant/policy': 'merchant/policy/index',
+        'merchant/negotiation': 'merchant/negotiation/index',
+        'merchant/intention': 'merchant/intention/index',
+        'merchant/plan': 'merchant/plan/index',
+        'merchant/task': 'merchant/task/index',
 
-        // 合同管理模块
-        'contract/rent/index': 'system/user/index',
-        'contract/rent': 'system/user/index',
+        // 合同管理 - 短路径别名
+        'contract/rent': 'contract/rent/index',
 
-        // 营运管理模块
-        'operation/site/index': 'system/user/index',
-        'operation/site': 'system/user/index',
+        // 营运管理 - 短路径别名
+        'operation/site': 'operation/site/index',
 
-        // 缴费管理模块
-        'payment/bill/index': 'system/user/index',
-        'payment/bill': 'system/user/index',
+        // 缴费管理 - 短路径别名
+        'payment/bill': 'payment/bill/index',
 
-        // 能源计量模块
-        'energy/device/index': 'system/user/index',
-        'energy/device': 'system/user/index',
+        // 能源计量 - 短路径别名
+        'energy/device': 'energy/device/index',
 
-        // 报表查询模块
-        'report/dashboard/index': 'system/user/index',
-        'report/dashboard': 'system/user/index',
+        // 报表查询 - 短路径别名
+        'report/dashboard': 'report/dashboard/index',
 
-        // 购物中心管理模块
-        'mall/overview/index': 'system/user/index',
-        'mall/floors/index': 'system/role/index',
-        'mall/shops/index': 'system/menu/index',
-        'mall/overview': 'system/user/index',
-        'mall/floors': 'system/role/index',
-        'mall/shops': 'system/menu/index',
-
-        // 租户管理模块
-        'tenant/contracts/index': 'system/user/index',
-        'tenant/payments/index': 'system/role/index',
-        'tenant/contracts': 'system/user/index',
-        'tenant/payments': 'system/role/index',
-
-        // 营销管理模块
-        'marketing/campaigns/index': 'system/user/index',
-        'marketing/coupons/index': 'system/role/index',
-        'marketing/campaigns': 'system/user/index',
-        'marketing/coupons': 'system/role/index',
-
-        // 报表分析模块
-        'reports/sales/index': 'system/user/index',
-        'reports/traffic/index': 'system/role/index',
-        'reports/sales': 'system/user/index',
-        'reports/traffic': 'system/role/index'
+        // 工作流 - 短路径别名
+        'workflow/todo': 'workflow/todo/index',
+        'workflow/done': 'workflow/done/index',
+        'workflow/initiated': 'workflow/initiated/index',
+        'workflow/definition': 'workflow/definition/index'
       }
 
       // 移除开头的斜杠

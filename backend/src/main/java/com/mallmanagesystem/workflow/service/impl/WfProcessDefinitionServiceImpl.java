@@ -44,7 +44,7 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
                                                                      String keyword, String businessType) {
         try {
             LambdaQueryWrapper<WfProcessDefinition> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(WfProcessDefinition::getDeleted, 0);
+            // 注意: @TableLogic 会自动添加 deleted = 0 条件，无需手动添加
 
             if (StringUtils.hasText(keyword)) {
                 queryWrapper.and(wrapper -> wrapper
@@ -64,7 +64,7 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
             IPage<WfProcessDefinition> pageInfo = new Page<>(page, size);
             pageInfo = this.page(pageInfo, queryWrapper);
 
-            return PageResult.of(pageInfo.getRecords(), pageInfo.getTotal(), page, size);
+            return PageResult.of(pageInfo);
         } catch (Exception e) {
             log.error("分页查询流程定义列表失败", e);
             throw BusinessException.systemError("查询流程定义列表失败");
@@ -75,8 +75,8 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
     public List<WfProcessDefinition> getAllActiveDefinitions() {
         try {
             LambdaQueryWrapper<WfProcessDefinition> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(WfProcessDefinition::getDeleted, 0)
-                    .eq(WfProcessDefinition::getStatus, 1)
+            // @TableLogic 会自动添加 deleted = 0 条件
+            queryWrapper.eq(WfProcessDefinition::getStatus, 1)
                     .orderByAsc(WfProcessDefinition::getSortOrder)
                     .orderByDesc(WfProcessDefinition::getCreateTime);
 
@@ -94,8 +94,9 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
                 throw BusinessException.badRequest("流程定义ID不能为空");
             }
 
+            // @TableLogic 会自动过滤已删除的记录
             WfProcessDefinition definition = this.getById(id);
-            if (definition == null || definition.getDeleted() == 1) {
+            if (definition == null) {
                 throw BusinessException.notFound("流程定义不存在");
             }
 
@@ -360,6 +361,34 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
         } catch (Exception e) {
             log.error("检查流程标识是否存在失败, processKey: {}, excludeId: {}", processKey, excludeId, e);
             return false;
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateGraphData(Long id, String graphData) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("流程定义ID不能为空");
+            }
+
+            WfProcessDefinition definition = getProcessDefinitionById(id);
+            if (definition == null) {
+                throw BusinessException.notFound("流程定义不存在");
+            }
+
+            // 如果已发布，不允许修改流程图
+            if (definition.getDeployed() == 1) {
+                throw BusinessException.badRequest("流程已发布，不允许修改流程图");
+            }
+
+            definition.setGraphData(graphData);
+            return this.updateById(definition);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("更新流程图数据失败, id: {}", id, e);
+            throw BusinessException.systemError("更新流程图数据失败");
         }
     }
 }

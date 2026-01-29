@@ -69,7 +69,7 @@
           <template #default="{ row }">
             <div class="menu-name-cell">
               <el-icon v-if="row.icon" class="menu-icon">
-                <component :is="row.icon" />
+                <component :is="getIconComponent(row.icon)" />
               </el-icon>
               <span>{{ row.menuName }}</span>
             </div>
@@ -285,8 +285,90 @@ import {
   Refresh,
   Search,
   RefreshLeft,
-  Menu
+  Menu,
+  Setting,
+  User,
+  UserFilled,
+  OfficeBuilding,
+  Document,
+  Grid,
+  Shop,
+  Money,
+  Promotion,
+  Bell,
+  Ticket,
+  TrendCharts,
+  Histogram,
+  DataBoard,
+  House,
+  Lock,
+  Edit,
+  VideoPlay,
+  Guide,
+  Monitor,
+  Key,
+  List,
+  Finished,
+  Tickets
 } from '@element-plus/icons-vue'
+
+// 图标映射表
+const iconComponents = {
+  'Setting': Setting,
+  'User': User,
+  'UserFilled': UserFilled,
+  'OfficeBuilding': OfficeBuilding,
+  'Document': Document,
+  'Grid': Grid,
+  'Shop': Shop,
+  'Money': Money,
+  'Promotion': Promotion,
+  'Bell': Bell,
+  'Ticket': Ticket,
+  'TrendCharts': TrendCharts,
+  'Histogram': Histogram,
+  'DataBoard': DataBoard,
+  'House': House,
+  'Lock': Lock,
+  'Menu': Menu,
+  'Edit': Edit,
+  'VideoPlay': VideoPlay,
+  'Guide': Guide,
+  'Monitor': Monitor,
+  'Key': Key,
+  'List': List,
+  'Finished': Finished,
+  'Tickets': Tickets,
+  'Plus': Plus,
+  'Refresh': Refresh,
+  'Search': Search,
+  // 后端图标名称映射
+  'system': Setting,
+  'user': UserFilled,
+  'peoples': User,
+  'tree-table': Menu,
+  'tree': OfficeBuilding,
+  'build': OfficeBuilding,
+  'list': Document,
+  'component': Grid,
+  'video': VideoPlay,
+  'example': Promotion,
+  'edit': Edit,
+  'people': User,
+  'guide': Guide,
+  'documentation': Document,
+  'form': Document,
+  'monitor': Monitor,
+  'money': Money,
+  'chart': Histogram,
+  'dashboard': DataBoard
+}
+
+// 获取图标组件
+const getIconComponent = (iconName) => {
+  if (!iconName) return null
+  return iconComponents[iconName] || Menu
+}
 import {
   getMenuTree,
   getMenuInfo,

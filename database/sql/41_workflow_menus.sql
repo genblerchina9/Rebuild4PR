@@ -8,58 +8,58 @@ USE mall_manage_system;
 SET @workflow_menu_id = 2000;
 
 -- 插入工作流一级菜单
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id, 0, '工作流程', 'workflow', NULL, NULL, 'M', 1, 1, 'Tickets', 80, 0, NOW(), NOW());
+(@workflow_menu_id, '工作流程', 0, 80, 'workflow', NULL, NULL, 1, 0, 'M', 0, 1, NULL, 'Tickets', 'admin', NOW(), '', NOW(), '工作流程管理');
 
 -- 待办任务菜单
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 1, @workflow_menu_id, '待办任务', 'todo', 'workflow/todo/index', 'workflow:task:list', 'C', 1, 1, 'List', 1, 0, NOW(), NOW());
+(@workflow_menu_id + 1, '待办任务', @workflow_menu_id, 1, 'todo', 'workflow/todo/index', NULL, 1, 0, 'C', 0, 1, 'workflow:task:list', 'List', 'admin', NOW(), '', NOW(), '待办任务列表');
 
 -- 待办任务按钮权限
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 10, @workflow_menu_id + 1, '查看', NULL, NULL, 'workflow:task:query', 'F', 1, 1, NULL, 1, 0, NOW(), NOW()),
-(@workflow_menu_id + 11, @workflow_menu_id + 1, '签收', NULL, NULL, 'workflow:task:claim', 'F', 1, 1, NULL, 2, 0, NOW(), NOW()),
-(@workflow_menu_id + 12, @workflow_menu_id + 1, '审批', NULL, NULL, 'workflow:task:complete', 'F', 1, 1, NULL, 3, 0, NOW(), NOW()),
-(@workflow_menu_id + 13, @workflow_menu_id + 1, '转办', NULL, NULL, 'workflow:task:transfer', 'F', 1, 1, NULL, 4, 0, NOW(), NOW()),
-(@workflow_menu_id + 14, @workflow_menu_id + 1, '委托', NULL, NULL, 'workflow:task:delegate', 'F', 1, 1, NULL, 5, 0, NOW(), NOW());
+(@workflow_menu_id + 10, '查看', @workflow_menu_id + 1, 1, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:task:query', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 11, '签收', @workflow_menu_id + 1, 2, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:task:claim', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 12, '审批', @workflow_menu_id + 1, 3, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:task:complete', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 13, '转办', @workflow_menu_id + 1, 4, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:task:transfer', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 14, '委托', @workflow_menu_id + 1, 5, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:task:delegate', '#', 'admin', NOW(), '', NOW(), '');
 
 -- 已办任务菜单
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 2, @workflow_menu_id, '已办任务', 'done', 'workflow/done/index', 'workflow:task:list', 'C', 1, 1, 'Finished', 2, 0, NOW(), NOW());
+(@workflow_menu_id + 2, '已办任务', @workflow_menu_id, 2, 'done', 'workflow/done/index', NULL, 1, 0, 'C', 0, 1, 'workflow:task:list', 'Finished', 'admin', NOW(), '', NOW(), '已办任务列表');
 
 -- 我发起的菜单
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 3, @workflow_menu_id, '我发起的', 'initiated', 'workflow/initiated/index', 'workflow:instance:list', 'C', 1, 1, 'User', 3, 0, NOW(), NOW());
+(@workflow_menu_id + 3, '我发起的', @workflow_menu_id, 3, 'initiated', 'workflow/initiated/index', NULL, 1, 0, 'C', 0, 1, 'workflow:instance:list', 'User', 'admin', NOW(), '', NOW(), '我发起的流程');
 
 -- 我发起的按钮权限
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 30, @workflow_menu_id + 3, '查看', NULL, NULL, 'workflow:instance:query', 'F', 1, 1, NULL, 1, 0, NOW(), NOW()),
-(@workflow_menu_id + 31, @workflow_menu_id + 3, '启动流程', NULL, NULL, 'workflow:instance:start', 'F', 1, 1, NULL, 2, 0, NOW(), NOW()),
-(@workflow_menu_id + 32, @workflow_menu_id + 3, '撤回', NULL, NULL, 'workflow:instance:withdraw', 'F', 1, 1, NULL, 3, 0, NOW(), NOW()),
-(@workflow_menu_id + 33, @workflow_menu_id + 3, '终止', NULL, NULL, 'workflow:instance:terminate', 'F', 1, 1, NULL, 4, 0, NOW(), NOW()),
-(@workflow_menu_id + 34, @workflow_menu_id + 3, '挂起', NULL, NULL, 'workflow:instance:suspend', 'F', 1, 1, NULL, 5, 0, NOW(), NOW()),
-(@workflow_menu_id + 35, @workflow_menu_id + 3, '激活', NULL, NULL, 'workflow:instance:activate', 'F', 1, 1, NULL, 6, 0, NOW(), NOW());
+(@workflow_menu_id + 30, '查看', @workflow_menu_id + 3, 1, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:instance:query', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 31, '启动流程', @workflow_menu_id + 3, 2, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:instance:start', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 32, '撤回', @workflow_menu_id + 3, 3, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:instance:withdraw', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 33, '终止', @workflow_menu_id + 3, 4, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:instance:terminate', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 34, '挂起', @workflow_menu_id + 3, 5, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:instance:suspend', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 35, '激活', @workflow_menu_id + 3, 6, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:instance:activate', '#', 'admin', NOW(), '', NOW(), '');
 
 -- 流程定义管理菜单
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 4, @workflow_menu_id, '流程定义', 'definition', 'workflow/definition/index', 'workflow:definition:list', 'C', 1, 1, 'Setting', 4, 0, NOW(), NOW());
+(@workflow_menu_id + 4, '流程定义', @workflow_menu_id, 4, 'definition', 'workflow/definition/index', NULL, 1, 0, 'C', 0, 1, 'workflow:definition:list', 'Setting', 'admin', NOW(), '', NOW(), '流程定义管理');
 
 -- 流程定义按钮权限
-INSERT INTO `sys_menu` (`id`, `parent_id`, `menu_name`, `path`, `component`, `perms`, `menu_type`, `visible`, `status`, `icon`, `sort_order`, `deleted`, `create_time`, `update_time`)
+INSERT INTO `sys_menu` (`id`, `menu_name`, `parent_id`, `order_num`, `path`, `component`, `query`, `is_frame`, `is_cache`, `menu_type`, `visible`, `status`, `perms`, `icon`, `create_by`, `create_time`, `update_by`, `update_time`, `remark`)
 VALUES
-(@workflow_menu_id + 40, @workflow_menu_id + 4, '查看', NULL, NULL, 'workflow:definition:query', 'F', 1, 1, NULL, 1, 0, NOW(), NOW()),
-(@workflow_menu_id + 41, @workflow_menu_id + 4, '新增', NULL, NULL, 'workflow:definition:create', 'F', 1, 1, NULL, 2, 0, NOW(), NOW()),
-(@workflow_menu_id + 42, @workflow_menu_id + 4, '修改', NULL, NULL, 'workflow:definition:update', 'F', 1, 1, NULL, 3, 0, NOW(), NOW()),
-(@workflow_menu_id + 43, @workflow_menu_id + 4, '删除', NULL, NULL, 'workflow:definition:delete', 'F', 1, 1, NULL, 4, 0, NOW(), NOW()),
-(@workflow_menu_id + 44, @workflow_menu_id + 4, '部署', NULL, NULL, 'workflow:definition:deploy', 'F', 1, 1, NULL, 5, 0, NOW(), NOW());
+(@workflow_menu_id + 40, '查看', @workflow_menu_id + 4, 1, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:definition:query', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 41, '新增', @workflow_menu_id + 4, 2, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:definition:create', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 42, '修改', @workflow_menu_id + 4, 3, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:definition:update', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 43, '删除', @workflow_menu_id + 4, 4, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:definition:delete', '#', 'admin', NOW(), '', NOW(), ''),
+(@workflow_menu_id + 44, '部署', @workflow_menu_id + 4, 5, '', NULL, NULL, 1, 0, 'F', 0, 1, 'workflow:definition:deploy', '#', 'admin', NOW(), '', NOW(), '');
 
 -- 为超级管理员角色分配工作流所有权限（假设管理员角色ID为1）
 INSERT INTO `sys_role_menu` (`role_id`, `menu_id`)
-SELECT 1, id FROM `sys_menu` WHERE id >= @workflow_menu_id AND id < @workflow_menu_id + 100 AND deleted = 0;
+SELECT 1, id FROM `sys_menu` WHERE id >= @workflow_menu_id AND id < @workflow_menu_id + 100;

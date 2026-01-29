@@ -19,6 +19,7 @@ import com.mallmanagesystem.workflow.service.IWfProcessInstanceService;
 import com.mallmanagesystem.workflow.service.IWfTaskService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -47,11 +48,21 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
     private final WorkflowEngine workflowEngine;
     private final BusinessCallbackHandler callbackHandler;
 
-    @Lazy
-    private final IWfTaskService taskService;
+    private IWfTaskService taskService;
 
+    private IWfApprovalRecordService approvalRecordService;
+
+    @Autowired
     @Lazy
-    private final IWfApprovalRecordService approvalRecordService;
+    public void setTaskService(IWfTaskService taskService) {
+        this.taskService = taskService;
+    }
+
+    @Autowired
+    @Lazy
+    public void setApprovalRecordService(IWfApprovalRecordService approvalRecordService) {
+        this.approvalRecordService = approvalRecordService;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)

@@ -1,6 +1,8 @@
 package com.mallmanagesystem.workflow.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -24,18 +26,21 @@ public class WfApprovalRecord implements Serializable {
      * 审批记录ID
      */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /**
      * 流程实例ID
      */
     @TableField("process_instance_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long processInstanceId;
 
     /**
      * 任务ID
      */
     @TableField("task_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long taskId;
 
     /**

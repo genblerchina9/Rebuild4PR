@@ -7,7 +7,7 @@ export const deptApi = {
   // 获取部门列表
   getDeptList: (params) => {
     return request({
-      url: '/api/dept/list',
+      url: '/dept/list',
       method: 'get',
       params
     })
@@ -16,7 +16,7 @@ export const deptApi = {
   // 获取部门树形结构
   getDeptTree: () => {
     return request({
-      url: '/api/dept/tree',
+      url: '/dept/tree',
       method: 'get'
     })
   },
@@ -32,7 +32,7 @@ export const deptApi = {
   // 创建部门
   createDept: (data) => {
     return request({
-      url: '/api/dept/create',
+      url: '/dept/create',
       method: 'post',
       data
     })
@@ -41,7 +41,7 @@ export const deptApi = {
   // 更新部门
   updateDept: (data) => {
     return request({
-      url: '/api/dept/update',
+      url: '/dept/update',
       method: 'put',
       data
     })
@@ -66,7 +66,7 @@ export const deptApi = {
   // 检查部门名称唯一性
   checkDeptNameUnique: (deptName, parentId, excludeId) => {
     return request({
-      url: '/api/dept/check-name',
+      url: '/dept/check-name',
       method: 'get',
       params: {
         deptName,
@@ -87,7 +87,7 @@ export const deptApi = {
   // 分配负责人
   assignLeader: (data) => {
     return request({
-      url: '/api/dept/assign-leader',
+      url: '/dept/assign-leader',
       method: 'post',
       data
     })

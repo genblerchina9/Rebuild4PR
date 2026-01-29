@@ -7,7 +7,7 @@ export const roleApi = {
   // 获取角色列表
   getRoleList: (params) => {
     return request({
-      url: '/api/role/list',
+      url: '/role/list',
       method: 'get',
       params
     })
@@ -24,7 +24,7 @@ export const roleApi = {
   // 创建角色
   createRole: (data) => {
     return request({
-      url: '/api/role/create',
+      url: '/role/create',
       method: 'post',
       data
     })
@@ -33,7 +33,7 @@ export const roleApi = {
   // 更新角色
   updateRole: (data) => {
     return request({
-      url: '/api/role/update',
+      url: '/role/update',
       method: 'put',
       data
     })
@@ -50,7 +50,7 @@ export const roleApi = {
   // 批量删除角色
   batchDeleteRoles: (ids) => {
     return request({
-      url: '/api/role/remove',
+      url: '/role/remove',
       method: 'delete',
       data: ids
     })
@@ -67,7 +67,7 @@ export const roleApi = {
   // 获取角色权限树
   getRolePermissionsTree: () => {
     return request({
-      url: '/api/role/permissions/tree',
+      url: '/role/permissions/tree',
       method: 'get'
     })
   },
@@ -84,7 +84,7 @@ export const roleApi = {
   // 检查角色名称唯一性
   checkRoleNameUnique: (roleName, excludeId) => {
     return request({
-      url: '/api/role/check-name',
+      url: '/role/check-name',
       method: 'get',
       params: {
         roleName,
@@ -121,7 +121,7 @@ export const roleApi = {
   // 导出角色
   exportRoles: (params) => {
     return request({
-      url: '/api/role/export',
+      url: '/role/export',
       method: 'post',
       data: params,
       responseType: 'blob'
@@ -139,7 +139,7 @@ export const roleApi = {
   // 分配角色数据权限
   assignRoleDataScope: (data) => {
     return request({
-      url: '/api/role/data-scope',
+      url: '/role/data-scope',
       method: 'post',
       data
     })
