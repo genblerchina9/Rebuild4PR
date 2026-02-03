@@ -10,14 +10,22 @@ import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.ILoginService;
 import com.mallmanagesystem.service.IOrganizationService;
+import com.mallmanagesystem.service.IRefreshTokenService;
+import com.mallmanagesystem.service.IRedisService;
 import com.mallmanagesystem.service.IUserLoginOrgService;
 import com.mallmanagesystem.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+
+import javax.servlet.http.HttpServletRequest;
+import java.time.Duration;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,6 +49,12 @@ public class LoginServiceImpl implements ILoginService {
     private final IOrganizationService organizationService;
     private final IUserLoginOrgService userLoginOrgService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    @Autowired
+    private IRefreshTokenService refreshTokenService;
+
+    @Autowired
+    private IRedisService redisService;
 
     @Override
     public LoginResponse login(LoginRequest loginRequest) {
@@ -102,11 +116,15 @@ public class LoginServiceImpl implements ILoginService {
             List<SysOrganization> availableOrgs = userAvailableOrgsResponse.getAvailableOrgs();
             SysOrganization defaultOrg = userAvailableOrgsResponse.getDefaultOrg();
 
-            // 11. 生成JWT Token (包含组织信息)
-            String token = jwtUtil.generateTokenWithOrg(user, loginOrg, roles, permissions, currentOrgPermissions);
+            // 11. 生成双Token
+            String accessToken = jwtUtil.generateTokenWithOrg(user, loginOrg, roles, permissions, currentOrgPermissions);
+            String deviceInfo = getDeviceInfo();
+            String loginIp = getClientIpAddress();
+            String refreshToken = refreshTokenService.generateRefreshToken(
+                user.getId(), user.getUsername(), deviceInfo, loginIp
+            );
 
             // 12. 更新用户最后登录信息
-            String loginIp = getClientIpAddress();
             sysUserMapper.updateUserLoginInfo(user.getId(), loginIp);
 
             // 13. 构建响应结果
@@ -123,8 +141,15 @@ public class LoginServiceImpl implements ILoginService {
                 response.setDeptName(user.getDept().getDeptName());
             }
 
-            // 设置Token
-            response.setToken(token);
+            // 设置Token（双Token）
+            response.setAccessToken(accessToken);
+            response.setRefreshToken(refreshToken);
+            response.setToken(accessToken); // 兼容旧版本
+
+            // 设置Token过期时间
+            response.setAccessTokenExpireTime(jwtUtil.getAccessTokenExpirationTimestamp());
+            response.setRefreshTokenExpireTime(jwtUtil.getRefreshTokenExpirationTimestamp());
+            response.setExpiresIn(jwtUtil.getAccessTokenExpiration()); // 兼容旧版本
 
             // 设置组织相关信息
             response.setCurrentOrg(loginOrg);
@@ -140,10 +165,9 @@ public class LoginServiceImpl implements ILoginService {
             response.setOrgLevel(loginOrg.getOrgLevel().toString());
             response.setOrgPath(loginOrg.getOrgPath());
 
-            response.setExpiresIn(jwtUtil.getTokenExpiration());
             response.setTokenType("Bearer");
 
-            log.info("用户多组织登录成功: username={}, userId={}, orgId={}, orgName={}",
+            log.info("用户多组织登录成功（双Token）: username={}, userId={}, orgId={}, orgName={}",
                 user.getUsername(), user.getId(), orgId, loginOrg.getOrgName());
             return response;
 
@@ -160,32 +184,85 @@ public class LoginServiceImpl implements ILoginService {
 
     @Override
     public void logout() {
-        // TODO: 实现Token黑名单机制，将Token加入黑名单
-        log.info("用户登出成功");
+        try {
+            // 1. 获取当前请求的Token
+            HttpServletRequest request = getCurrentRequest();
+            if (request != null) {
+                String authHeader = request.getHeader(jwtUtil.getHeader());
+                String accessToken = jwtUtil.getTokenFromHeader(authHeader);
+
+                if (accessToken != null) {
+                    Long userId = null;
+
+                    // 2. 尝试获取用户ID（Token可能已过期）
+                    try {
+                        userId = jwtUtil.getUserIdFromToken(accessToken);
+                    } catch (Exception e) {
+                        log.debug("登出时获取用户ID失败（Token可能已过期）: {}", e.getMessage());
+                    }
+
+                    // 3. 尝试将AccessToken加入黑名单（即使Token过期也尝试）
+                    try {
+                        Long remainingExpiration = jwtUtil.getRemainingExpiration(accessToken);
+                        if (remainingExpiration != null && remainingExpiration > 0) {
+                            redisService.addToBlacklist(accessToken, Duration.ofSeconds(remainingExpiration));
+                        }
+                    } catch (Exception e) {
+                        log.debug("登出时加入黑名单失败: {}", e.getMessage());
+                    }
+
+                    // 4. 撤销用户的RefreshToken（如果能获取到userId）
+                    if (userId != null) {
+                        try {
+                            refreshTokenService.revokeUserAllRefreshTokens(userId);
+                        } catch (Exception e) {
+                            log.debug("登出时撤销RefreshToken失败: {}", e.getMessage());
+                        }
+                    }
+
+                    log.info("用户登出成功, userId: {}", userId != null ? userId : "unknown");
+                } else {
+                    log.warn("登出时未找到Token");
+                }
+            }
+        } catch (Exception e) {
+            log.error("用户登出异常", e);
+        }
     }
 
     @Override
-    public String refreshToken(String token) {
+    public String refreshToken(String refreshToken) {
         try {
-            // 1. 验证Token有效性
-            String username = jwtUtil.getUsernameFromToken(token);
-            if (username == null) {
-                throw new BusinessException("Token无效");
+            // 1. 验证RefreshToken有效性
+            if (!refreshTokenService.validateRefreshToken(refreshToken)) {
+                throw new BusinessException("RefreshToken无效或已过期");
             }
 
-            // 2. 查询用户信息
+            // 2. 从RefreshToken中获取用户信息
+            String username = jwtUtil.getUsernameFromToken(refreshToken);
+            Long userId = jwtUtil.getUserIdFromToken(refreshToken);
+
+            if (username == null || userId == null) {
+                throw new BusinessException("RefreshToken解析失败");
+            }
+
+            // 3. 查询用户信息
             SysUser user = sysUserMapper.selectUserByUsername(username);
             if (user == null || user.getStatus() != 1) {
                 throw new BusinessException("用户不存在或已被禁用");
             }
 
-            // 3. 刷新Token
-            String newToken = jwtUtil.refreshToken(token);
-            log.info("Token刷新成功: username={}", username);
-            return newToken;
+            // 4. 生成新的AccessToken
+            String newAccessToken = jwtUtil.generateAccessToken(username, userId);
 
+            log.info("Token刷新成功: username={}, userId={}", username, userId);
+            return newAccessToken;
+
+        } catch (BusinessException e) {
+            log.warn("Token刷新失败: {}", e.getMessage());
+            throw e;
         } catch (Exception e) {
-            log.error("Token刷新失败", e);
+            log.error("Token刷新异常", e);
             throw new BusinessException("Token刷新失败");
         }
     }
@@ -206,8 +283,58 @@ public class LoginServiceImpl implements ILoginService {
      * 获取客户端IP地址
      */
     private String getClientIpAddress() {
-        // TODO: 实现获取真实客户端IP的逻辑
-        return "127.0.0.1";
+        try {
+            HttpServletRequest request = getCurrentRequest();
+            if (request == null) {
+                return "127.0.0.1";
+            }
+
+            String ip = request.getHeader("X-Forwarded-For");
+            if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+                ip = request.getHeader("Proxy-Client-IP");
+            }
+            if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+                ip = request.getHeader("WL-Proxy-Client-IP");
+            }
+            if (ip == null || ip.isEmpty() || "unknown".equalsIgnoreCase(ip)) {
+                ip = request.getRemoteAddr();
+            }
+            // 多个代理的情况，第一个IP为客户端真实IP
+            if (ip != null && ip.contains(",")) {
+                ip = ip.split(",")[0].trim();
+            }
+            return ip != null ? ip : "127.0.0.1";
+        } catch (Exception e) {
+            return "127.0.0.1";
+        }
+    }
+
+    /**
+     * 获取设备信息
+     */
+    private String getDeviceInfo() {
+        try {
+            HttpServletRequest request = getCurrentRequest();
+            if (request == null) {
+                return "Unknown";
+            }
+            String userAgent = request.getHeader("User-Agent");
+            return userAgent != null ? userAgent : "Unknown";
+        } catch (Exception e) {
+            return "Unknown";
+        }
+    }
+
+    /**
+     * 获取当前HTTP请求
+     */
+    private HttpServletRequest getCurrentRequest() {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            return attributes != null ? attributes.getRequest() : null;
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     /**

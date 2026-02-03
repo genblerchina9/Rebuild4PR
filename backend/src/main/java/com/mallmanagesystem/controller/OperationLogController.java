@@ -40,40 +40,42 @@ public class OperationLogController {
     @GetMapping("/page")
     @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
-    public PageResult<SysOperationLog> page(@RequestParam(defaultValue = "1") Integer pageNum,
+    public Result<Map<String, Object>> page(@RequestParam(defaultValue = "1") Integer pageNum,
                                           @RequestParam(defaultValue = "10") Integer pageSize,
                                           @RequestParam(required = false) String username,
+                                          @RequestParam(required = false) String operationType,
+                                          @RequestParam(required = false) String keyword,
                                           @RequestParam(required = false) String moduleName,
                                           @RequestParam(required = false) String functionName,
                                           @RequestParam(required = false) Integer status,
                                           @RequestParam(required = false) Integer businessType,
                                           @RequestParam(required = false) String operationIp,
-                                          @RequestParam(required = false) LocalDateTime beginTime,
-                                          @RequestParam(required = false) LocalDateTime endTime) {
+                                          @RequestParam(required = false) String beginTime,
+                                          @RequestParam(required = false) String endTime) {
         try {
             Map<String, Object> params = new HashMap<>();
             params.put("pageNum", pageNum);
             params.put("pageSize", pageSize);
             params.put("username", username);
+            params.put("operationType", operationType);
+            params.put("keyword", keyword);
             params.put("moduleName", moduleName);
             params.put("functionName", functionName);
             params.put("status", status);
             params.put("businessType", businessType);
             params.put("operationIp", operationIp);
-            params.put("beginTime", beginTime);
-            params.put("endTime", endTime);
+            if (beginTime != null && !beginTime.isEmpty()) {
+                params.put("beginTime", LocalDateTime.parse(beginTime.replace(" ", "T")));
+            }
+            if (endTime != null && !endTime.isEmpty()) {
+                params.put("endTime", LocalDateTime.parse(endTime.replace(" ", "T")));
+            }
 
             Map<String, Object> result = operationLogService.queryLogPage(params);
-
-            return PageResult.of(
-                (List<SysOperationLog>) result.get("rows"),
-                (Long) result.get("total"),
-                (Integer) result.get("pageSize"),
-                (Integer) result.get("pageNum")
-            );
+            return Result.success(result);
         } catch (Exception e) {
             log.error("分页查询操作日志失败", e);
-            return PageResult.empty();
+            return Result.error("查询操作日志失败：" + e.getMessage());
         }
     }
 

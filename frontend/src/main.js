@@ -35,4 +35,7 @@ app.use(ElementPlus, {
 })
 app.use(directives)
 
-app.mount('#app')
+// 等待路由初始导航完成（动态路由加载）后再挂载，避免 "No match found" 警告
+router.isReady().then(() => {
+  app.mount('#app')
+})

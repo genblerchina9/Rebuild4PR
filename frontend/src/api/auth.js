@@ -18,10 +18,11 @@ export function logout() {
 }
 
 // 刷新Token
-export function refreshToken() {
+export function refreshToken(refreshTokenValue) {
   return request({
     url: '/auth/refresh',
-    method: 'post'
+    method: 'post',
+    data: { refreshToken: refreshTokenValue }
   })
 }
 

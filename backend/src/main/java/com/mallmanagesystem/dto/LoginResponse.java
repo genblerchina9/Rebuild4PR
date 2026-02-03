@@ -16,9 +16,29 @@ import java.util.List;
 public class LoginResponse {
 
     /**
-     * JWT Token
+     * JWT Token（兼容字段，实际值为accessToken）
      */
     private String token;
+
+    /**
+     * AccessToken（访问令牌，有效期2小时）
+     */
+    private String accessToken;
+
+    /**
+     * RefreshToken（刷新令牌，有效期30天）
+     */
+    private String refreshToken;
+
+    /**
+     * AccessToken过期时间戳（秒）
+     */
+    private Long accessTokenExpireTime;
+
+    /**
+     * RefreshToken过期时间戳（秒）
+     */
+    private Long refreshTokenExpireTime;
 
     /**
      * 用户ID

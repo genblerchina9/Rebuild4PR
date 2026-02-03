@@ -53,11 +53,12 @@ public interface AssetShopMapper extends BaseMapper<AssetShop> {
     /**
      * 检查铺位编码是否存在
      *
-     * @param shopCode 铺位编码
+     * @param code 铺位编码
+     * @param floorId 楼层ID（可选）
      * @param excludeId 排除的ID
      * @return 存在数量
      */
-    int checkShopCodeExists(@Param("shopCode") String shopCode, @Param("excludeId") Long excludeId);
+    int checkShopCodeExists(@Param("code") String code, @Param("floorId") Long floorId, @Param("excludeId") Long excludeId);
 
     /**
      * 获取铺位列表（包含楼层和建筑物信息）

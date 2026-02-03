@@ -1,6 +1,7 @@
 import { ElMessage } from 'element-plus'
 
 const TOKEN_KEY = 'mall_token'
+const REFRESH_TOKEN_KEY = 'mall_refresh_token'
 const USER_KEY = 'mall_user'
 
 // Token相关操作
@@ -14,6 +15,19 @@ export const setToken = (token) => {
 
 export const removeToken = () => {
   localStorage.removeItem(TOKEN_KEY)
+}
+
+// RefreshToken相关操作
+export const getRefreshToken = () => {
+  return localStorage.getItem(REFRESH_TOKEN_KEY)
+}
+
+export const setRefreshToken = (token) => {
+  localStorage.setItem(REFRESH_TOKEN_KEY, token)
+}
+
+export const removeRefreshToken = () => {
+  localStorage.removeItem(REFRESH_TOKEN_KEY)
 }
 
 // 用户信息相关操作
@@ -119,6 +133,7 @@ export const isAuthenticated = () => {
 // 清除认证信息
 export const clearAuth = () => {
   removeToken()
+  removeRefreshToken()
   removeUser()
 }
 
@@ -304,6 +319,9 @@ export default {
   getToken,
   setToken,
   removeToken,
+  getRefreshToken,
+  setRefreshToken,
+  removeRefreshToken,
   getUser,
   setUser,
   removeUser,

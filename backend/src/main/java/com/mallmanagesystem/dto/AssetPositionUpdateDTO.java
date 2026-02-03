@@ -30,9 +30,9 @@ public class AssetPositionUpdateDTO implements Serializable {
         private static final long serialVersionUID = 1L;
 
         /**
-         * 资产ID
+         * 资产ID（接收字符串类型避免JavaScript精度丢失）
          */
-        private Long id;
+        private String id;
 
         /**
          * 资产类型
@@ -43,5 +43,19 @@ public class AssetPositionUpdateDTO implements Serializable {
          * 位置信息
          */
         private AssetVisualDTO.Position position;
+
+        /**
+         * 获取ID的Long值
+         */
+        public Long getIdAsLong() {
+            if (id == null || id.isEmpty()) {
+                return null;
+            }
+            try {
+                return Long.parseLong(id);
+            } catch (NumberFormatException e) {
+                return null;
+            }
+        }
     }
 }

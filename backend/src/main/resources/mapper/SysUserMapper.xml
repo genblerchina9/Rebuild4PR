@@ -138,6 +138,17 @@
           AND m.perms != ''
     </select>
 
+    <!-- 查询系统所有权限标识 -->
+    <select id="selectAllPermissions" resultType="string">
+        SELECT DISTINCT
+            m.perms
+        FROM sys_menu m
+        WHERE m.deleted = 0
+          AND m.status = 1
+          AND m.perms IS NOT NULL
+          AND m.perms != ''
+    </select>
+
     <!-- 根据用户ID查询用户角色 -->
     <select id="selectRolesByUserId" parameterType="long" resultType="string">
         SELECT DISTINCT

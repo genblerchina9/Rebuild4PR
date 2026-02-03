@@ -3,6 +3,7 @@ package com.mallmanagesystem.controller;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.LoginRequest;
 import com.mallmanagesystem.dto.LoginResponse;
+import com.mallmanagesystem.dto.RefreshTokenRequest;
 import com.mallmanagesystem.exception.BusinessException;
 import com.mallmanagesystem.service.ILoginService;
 import com.mallmanagesystem.util.JwtUtil;
@@ -14,6 +15,8 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * 认证控制器
@@ -71,14 +74,21 @@ public class AuthController {
      * 用户登出
      */
     @PostMapping("/logout")
+    @Log(module = "认证管理", function = "用户登出", description = "用户登出", businessType = Log.BusinessType.LOGOUT, operationType = "LOGOUT")
     public Result<Void> logout(HttpServletRequest request) {
         String clientIp = getClientIp(request);
         String token = getTokenFromRequest(request);
 
         try {
             if (token != null) {
-                String username = jwtUtil.getUsernameFromToken(token);
-                log.info("用户登出 - 用户名: {}, 客户端IP: {}", username, clientIp);
+                // 尝试获取用户名用于日志记录，Token过期也允许登出
+                String username = null;
+                try {
+                    username = jwtUtil.getUsernameFromToken(token);
+                } catch (Exception e) {
+                    log.debug("登出时Token解析失败（可能已过期）: {}", e.getMessage());
+                }
+                log.info("用户登出 - 用户名: {}, 客户端IP: {}", username != null ? username : "unknown", clientIp);
 
                 // 实现Token黑名单机制（简化版本，使用Redis存储黑名单）
                 loginService.logout();
@@ -88,31 +98,37 @@ public class AuthController {
             return Result.success("登出成功");
         } catch (Exception e) {
             log.error("用户登出异常 - 客户端IP: {}", clientIp, e);
-            throw new BusinessException("登出失败，请稍后重试");
+            // 即使登出过程出现异常，也返回成功，让前端清理本地状态
+            return Result.success("登出成功");
         }
     }
 
     /**
-     * 刷新Token
+     * 刷新AccessToken（使用RefreshToken）
      */
     @PostMapping("/refresh")
-    public Result<String> refreshToken(HttpServletRequest request) {
-        String clientIp = getClientIp(request);
-        String token = getTokenFromRequest(request);
+    public Result<Map<String, Object>> refreshToken(@Valid @RequestBody RefreshTokenRequest request, HttpServletRequest httpRequest) {
+        String clientIp = getClientIp(httpRequest);
 
         try {
-            if (token == null) {
-                log.warn("Token刷新失败 - Token为空, 客户端IP: {}", clientIp);
-                throw BusinessException.unauthorized("Token不存在");
+            String refreshToken = request.getRefreshToken();
+            if (!StringUtils.hasText(refreshToken)) {
+                log.warn("Token刷新失败 - RefreshToken为空, 客户端IP: {}", clientIp);
+                throw BusinessException.unauthorized("RefreshToken不存在");
             }
 
-            String username = jwtUtil.getUsernameFromToken(token);
-            log.info("Token刷新尝试 - 用户名: {}, 客户端IP: {}", username, clientIp);
+            // 使用RefreshToken刷新AccessToken
+            String newAccessToken = loginService.refreshToken(refreshToken);
 
-            String newToken = loginService.refreshToken(token);
+            // 构建响应
+            Map<String, Object> data = new HashMap<>();
+            data.put("accessToken", newAccessToken);
+            data.put("accessTokenExpireTime", jwtUtil.getAccessTokenExpirationTimestamp());
+            data.put("expiresIn", jwtUtil.getAccessTokenExpiration());
 
-            log.info("Token刷新成功 - 用户名: {}, 客户端IP: {}", username, clientIp);
-            return Result.success("Token刷新成功", newToken);
+            log.info("Token刷新成功 - 客户端IP: {}", clientIp);
+            return Result.success("Token刷新成功", data);
+
         } catch (BusinessException e) {
             log.warn("Token刷新失败 - 客户端IP: {}, 错误: {}", clientIp, e.getMessage());
             throw e;

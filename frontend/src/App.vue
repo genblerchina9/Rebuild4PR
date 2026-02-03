@@ -5,9 +5,10 @@
 </template>
 
 <script setup>
-import { onMounted } from 'vue'
+import { onMounted, onUnmounted, watch } from 'vue'
 import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
+import { menuWebSocket } from '@/utils/websocket'
 
 const settingsStore = useSettingsStore()
 const userStore = useUserStore()
@@ -20,9 +21,36 @@ const initTheme = () => {
   }
 }
 
+// 初始化WebSocket连接
+const initWebSocket = () => {
+  if (userStore.token) {
+    menuWebSocket.connect()
+  }
+}
+
+// 监听登录状态变化
+watch(
+  () => userStore.token,
+  (newToken, oldToken) => {
+    if (newToken && !oldToken) {
+      // 登录成功，建立WebSocket连接
+      menuWebSocket.connect()
+    } else if (!newToken && oldToken) {
+      // 退出登录，断开WebSocket连接
+      menuWebSocket.disconnect()
+    }
+  }
+)
+
 // 应用初始化
 onMounted(() => {
   initTheme()
+  initWebSocket()
+})
+
+// 应用卸载时断开WebSocket
+onUnmounted(() => {
+  menuWebSocket.disconnect()
 })
 </script>
 

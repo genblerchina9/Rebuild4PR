@@ -326,8 +326,19 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   if (lf) {
-    lf.destroy()
-    lf = null
+    try {
+      // 检查 destroy 方法是否存在
+      if (typeof lf.destroy === 'function') {
+        lf.destroy()
+      } else if (typeof lf.clear === 'function') {
+        // 某些版本可能使用 clear 方法
+        lf.clear()
+      }
+    } catch (error) {
+      console.warn('清理 LogicFlow 实例时出错:', error)
+    } finally {
+      lf = null
+    }
   }
 })
 </script>

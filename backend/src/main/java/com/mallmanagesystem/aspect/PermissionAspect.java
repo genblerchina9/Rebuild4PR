@@ -347,17 +347,17 @@ public class PermissionAspect {
     }
 
     /**
-     * 获取当前用户权限列表
+     * 获取当前用户权限列表（从SecurityContext读取）
      */
-    @SuppressWarnings("unchecked")
     private List<String> getCurrentPermissions() {
         try {
-            io.jsonwebtoken.Claims claims = getCurrentClaims();
-            if (claims != null) {
-                Object permissions = claims.get("permissions");
-                if (permissions instanceof List) {
-                    return (List<String>) permissions;
-                }
+            org.springframework.security.core.Authentication authentication =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getAuthorities() != null) {
+                return authentication.getAuthorities().stream()
+                        .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                        .filter(a -> !a.startsWith("ROLE_"))
+                        .collect(java.util.stream.Collectors.toList());
             }
             return java.util.Collections.emptyList();
         } catch (Exception e) {
@@ -367,17 +367,18 @@ public class PermissionAspect {
     }
 
     /**
-     * 获取当前用户角色列表
+     * 获取当前用户角色列表（从SecurityContext读取）
      */
-    @SuppressWarnings("unchecked")
     private List<String> getCurrentRoles() {
         try {
-            io.jsonwebtoken.Claims claims = getCurrentClaims();
-            if (claims != null) {
-                Object authorities = claims.get("authorities");
-                if (authorities instanceof List) {
-                    return (List<String>) authorities;
-                }
+            org.springframework.security.core.Authentication authentication =
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.getAuthorities() != null) {
+                return authentication.getAuthorities().stream()
+                        .map(org.springframework.security.core.GrantedAuthority::getAuthority)
+                        .filter(a -> a.startsWith("ROLE_"))
+                        .map(a -> a.substring(5))
+                        .collect(java.util.stream.Collectors.toList());
             }
             return java.util.Collections.emptyList();
         } catch (Exception e) {

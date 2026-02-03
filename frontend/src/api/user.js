@@ -20,7 +20,7 @@ export function getUserInfo(userId) {
 // 创建用户
 export function createUser(data) {
   return request({
-    url: '/user',
+    url: '/user/add',
     method: 'post',
     data
   })
@@ -29,7 +29,7 @@ export function createUser(data) {
 // 更新用户
 export function updateUser(data) {
   return request({
-    url: '/user',
+    url: '/user/edit',
     method: 'put',
     data
   })

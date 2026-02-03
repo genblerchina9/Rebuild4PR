@@ -1,11 +1,13 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.annotation.RequirePermission;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.MenuCreateRequest;
 import com.mallmanagesystem.entity.SysMenu;
 import com.mallmanagesystem.service.IMenuService;
 import com.mallmanagesystem.util.PermissionUtils;
+import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -65,6 +67,25 @@ public class MenuController {
     }
 
     /**
+     * 获取当前登录用户的菜单树（无需特殊权限，只需登录）
+     */
+    @GetMapping("/current")
+    public Result<List<SysMenu>> getCurrentUserMenuTree() {
+        try {
+            Long userId = SecurityUtils.getCurrentUserId();
+            if (userId == null) {
+                return Result.error(401, "用户未登录");
+            }
+            log.info("获取当前用户菜单树，用户ID：{}", userId);
+            List<SysMenu> menuTree = menuService.getMenuTreeByUserId(userId);
+            return Result.success(menuTree);
+        } catch (Exception e) {
+            log.error("获取当前用户菜单树失败", e);
+            return Result.error("获取菜单树失败：" + e.getMessage());
+        }
+    }
+
+    /**
      * 根据用户ID获取菜单树
      */
     @GetMapping("/user/{userId}")
@@ -105,6 +126,7 @@ public class MenuController {
     @PostMapping
     @RequirePermission(resource = "menu", operation = "add", permissions = {"system:menu:add"}, system = true)
     @PreAuthorize("hasAuthority('system:menu:add')")
+    @Log(module = "菜单管理", function = "创建菜单", description = "创建菜单", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<String> create(@Valid @RequestBody MenuCreateRequest request) {
         log.info("创建菜单，菜单名称：{}", request.getMenuName());
         try {
@@ -129,6 +151,7 @@ public class MenuController {
     @PutMapping
     @RequirePermission(resource = "menu", operation = "edit", permissions = {"system:menu:edit"}, system = true)
     @PreAuthorize("hasAuthority('system:menu:edit')")
+    @Log(module = "菜单管理", function = "更新菜单", description = "更新菜单", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<String> update(@Valid @RequestBody SysMenu menu) {
         log.info("更新菜单，菜单ID：{}", menu.getId());
         try {
@@ -150,6 +173,7 @@ public class MenuController {
     @DeleteMapping("/{menuId}")
     @RequirePermission(resource = "menu", operation = "delete", permissions = {"system:menu:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:menu:remove')")
+    @Log(module = "菜单管理", function = "删除菜单", description = "删除菜单", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<String> remove(@PathVariable Long menuId) {
         log.info("删除菜单，菜单ID：{}", menuId);
         try {

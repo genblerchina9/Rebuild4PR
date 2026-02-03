@@ -28,8 +28,11 @@ public class JwtUtil {
     @Value("${jwt.secret:mallManageSystemSecretKeyForJWT2025ThisIsASecureKeyLongEnoughForHMACSHA256AndHMACSHA512Algorithm}")
     private String secret;
 
-    @Value("${jwt.expiration:86400}")
-    private Long expiration;
+    @Value("${jwt.access-token-expiration:7200}")
+    private Long accessTokenExpiration; // AccessToken有效期（秒）
+
+    @Value("${jwt.refresh-token-expiration:2592000}")
+    private Long refreshTokenExpiration; // RefreshToken有效期（秒）
 
     @Value("${jwt.header:Authorization}")
     private String header;
@@ -45,21 +48,50 @@ public class JwtUtil {
     }
 
     /**
-     * 生成JWT Token
+     * 生成AccessToken（不包含权限信息）
+     *
+     * @param username 用户名
+     * @param userId   用户ID
+     * @return AccessToken
+     */
+    public String generateAccessToken(String username, Long userId) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", userId);
+        claims.put("username", username);
+        claims.put("tokenType", "access");
+        return generateToken(claims, accessTokenExpiration);
+    }
+
+    /**
+     * 生成RefreshToken
+     *
+     * @param username 用户名
+     * @param userId   用户ID
+     * @return RefreshToken
+     */
+    public String generateRefreshToken(String username, Long userId) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("userId", userId);
+        claims.put("username", username);
+        claims.put("tokenType", "refresh");
+        return generateToken(claims, refreshTokenExpiration);
+    }
+
+    /**
+     * 生成JWT Token（兼容旧版本）
      *
      * @param username 用户名
      * @param userId   用户ID
      * @return JWT Token
      */
+    @Deprecated
     public String generateToken(String username, Long userId) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", userId);
-        claims.put("username", username);
-        return generateToken(claims);
+        return generateAccessToken(username, userId);
     }
 
     /**
-     * 生成JWT Token (包含权限信息)
+     * 生成JWT Token (包含权限信息) - 已废弃，不再使用
+     * 权限信息应该从缓存实时查询，而不是存储在JWT中
      *
      * @param username    用户名
      * @param userId      用户ID
@@ -67,17 +99,15 @@ public class JwtUtil {
      * @param permissions 用户权限列表
      * @return JWT Token
      */
+    @Deprecated
     public String generateToken(String username, Long userId, List<String> roles, List<String> permissions) {
-        Map<String, Object> claims = new HashMap<>();
-        claims.put("userId", userId);
-        claims.put("username", username);
-        claims.put("authorities", roles);
-        claims.put("permissions", permissions);
-        return generateToken(claims);
+        // 不再将权限存储在JWT中，只生成基础AccessToken
+        return generateAccessToken(username, userId);
     }
 
     /**
-     * 生成JWT Token (包含组织和权限信息)
+     * 生成JWT Token (包含组织和权限信息) - 已废弃，不再使用
+     * 权限信息应该从缓存实时查询，而不是存储在JWT中
      *
      * @param user                用户信息
      * @param loginOrg            登录组织信息
@@ -86,46 +116,59 @@ public class JwtUtil {
      * @param currentOrgPermissions 当前组织权限范围
      * @return JWT Token
      */
+    @Deprecated
     public String generateTokenWithOrg(SysUser user, SysOrganization loginOrg,
                                       List<String> roles, List<String> permissions,
                                       List<String> currentOrgPermissions) {
+        // 不再将权限存储在JWT中，只生成基础AccessToken
+        // 组织信息可以保留（不敏感）
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("username", user.getUsername());
-        claims.put("authorities", roles);
-        claims.put("permissions", permissions);
+        claims.put("tokenType", "access");
 
-        // 组织信息
+        // 组织信息（保留）
         claims.put("orgId", loginOrg.getId());
         claims.put("orgName", loginOrg.getOrgName());
         claims.put("orgCode", loginOrg.getOrgCode());
         claims.put("orgLevel", loginOrg.getOrgLevel());
         claims.put("orgPath", loginOrg.getOrgPath());
 
-        // 当前组织权限范围
-        claims.put("currentOrgPermissions", currentOrgPermissions);
-
-        return generateToken(claims);
+        return generateToken(claims, accessTokenExpiration);
     }
 
     /**
      * 生成JWT Token
      *
-     * @param claims 载荷信息
+     * @param claims     载荷信息
+     * @param expiration 有效期（秒）
      * @return JWT Token
      */
-    public String generateToken(Map<String, Object> claims) {
+    public String generateToken(Map<String, Object> claims, Long expiration) {
         return Jwts.builder()
                 .setClaims(claims)
-                .setExpiration(generateExpirationDate())
+                .setExpiration(generateExpirationDate(expiration))
                 .signWith(getSecretKey(), SignatureAlgorithm.HS512)
                 .compact();
     }
 
     /**
-     * 生成过期时间
+     * 生成JWT Token（使用默认AccessToken有效期）
+     *
+     * @param claims 载荷信息
+     * @return JWT Token
      */
-    private Date generateExpirationDate() {
+    @Deprecated
+    public String generateToken(Map<String, Object> claims) {
+        return generateToken(claims, accessTokenExpiration);
+    }
+
+    /**
+     * 生成过期时间
+     *
+     * @param expiration 有效期（秒）
+     */
+    private Date generateExpirationDate(Long expiration) {
         return new Date(System.currentTimeMillis() + expiration * 1000);
     }
 
@@ -200,15 +243,51 @@ public class JwtUtil {
     }
 
     /**
-     * 刷新Token
+     * 刷新Token - 已废弃
+     * 新的刷新机制使用RefreshToken，由RefreshTokenService处理
      *
      * @param token 旧Token
      * @return 新Token
      */
+    @Deprecated
     public String refreshToken(String token) {
         Claims claims = getClaimsFromToken(token);
-        claims.put("created", new Date());
-        return generateToken(claims);
+        String username = claims.get("username", String.class);
+        Long userId = claims.get("userId", Long.class);
+        return generateAccessToken(username, userId);
+    }
+
+    /**
+     * 获取Token类型
+     *
+     * @param token JWT Token
+     * @return Token类型（access/refresh）
+     */
+    public String getTokenType(String token) {
+        Claims claims = getClaimsFromToken(token);
+        return claims.get("tokenType", String.class);
+    }
+
+    /**
+     * 验证是否为AccessToken
+     *
+     * @param token JWT Token
+     * @return 是否为AccessToken
+     */
+    public Boolean isAccessToken(String token) {
+        String tokenType = getTokenType(token);
+        return "access".equals(tokenType);
+    }
+
+    /**
+     * 验证是否为RefreshToken
+     *
+     * @param token JWT Token
+     * @return 是否为RefreshToken
+     */
+    public Boolean isRefreshToken(String token) {
+        String tokenType = getTokenType(token);
+        return "refresh".equals(tokenType);
     }
 
     /**
@@ -233,16 +312,51 @@ public class JwtUtil {
         return prefix;
     }
 
-    public Long getExpiration() {
-        return expiration;
+    /**
+     * 获取AccessToken有效期（秒）
+     */
+    public Long getAccessTokenExpiration() {
+        return accessTokenExpiration;
     }
 
     /**
-     * 获取Token过期时间戳
+     * 获取RefreshToken有效期（秒）
+     */
+    public Long getRefreshTokenExpiration() {
+        return refreshTokenExpiration;
+    }
+
+    /**
+     * 获取AccessToken过期时间戳
      *
      * @return 过期时间戳（秒）
      */
-    public Long getTokenExpiration() {
-        return System.currentTimeMillis() / 1000 + expiration;
+    public Long getAccessTokenExpirationTimestamp() {
+        return System.currentTimeMillis() / 1000 + accessTokenExpiration;
+    }
+
+    /**
+     * 获取RefreshToken过期时间戳
+     *
+     * @return 过期时间戳（秒）
+     */
+    public Long getRefreshTokenExpirationTimestamp() {
+        return System.currentTimeMillis() / 1000 + refreshTokenExpiration;
+    }
+
+    /**
+     * 计算Token剩余有效时间（秒）
+     *
+     * @param token JWT Token
+     * @return 剩余有效时间（秒），如果已过期返回0
+     */
+    public Long getRemainingExpiration(String token) {
+        try {
+            Date expiration = getExpirationDateFromToken(token);
+            long remaining = (expiration.getTime() - System.currentTimeMillis()) / 1000;
+            return Math.max(0, remaining);
+        } catch (Exception e) {
+            return 0L;
+        }
     }
 }

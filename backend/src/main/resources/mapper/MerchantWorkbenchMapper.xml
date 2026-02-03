@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantWorkbenchMapper">
+
+    <!-- =============================================== -->
+    <!-- 核心SQL：动态图层查询（根据layerType动态计算颜色） -->
+    <!-- =============================================== -->
+
+    <select id="selectFloorAssetsWithLayer" resultType="com.mallmanagesystem.vo.AssetLayerVO">
+        SELECT
+            a.id,
+            a.shop_name as name,
+            a.area,
+            a.position as positionData,
+            a.status,
+            a.business_type_id as businessTypeId,
+            bt.dict_label as businessTypeName,
+
+            <!-- 招商信息 -->
+            i.id as intentionId,
+            i.intention_status as intentionStatus,
+            i.merchant_id as merchantId,
+            m.merchant_name as merchantName,
+            b.brand_name as brandName,
+
+            <!-- 洽谈统计（通过意向关联商户，再统计洽谈） -->
+            COALESCE(n.negotiation_count, 0) as negotiationCount,
+
+            <!-- ========================================= -->
+            <!-- 图层颜色：动态计算（核心逻辑）            -->
+            <!-- ========================================= -->
+            <choose>
+                <!-- 图层1: 基础信息（按资产状态着色） -->
+                <when test="layerType == 'BASIC'">
+                    CASE a.status
+                        WHEN 'RENTED' THEN '#67C23A'
+                        WHEN 'RESERVED' THEN '#9B59B6'
+                        WHEN 'MAINTENANCE' THEN '#F56C6C'
+                        ELSE '#409EFF'
+                    END
+                </when>
+
+                <!-- 图层2: 招商规划（按业态着色） -->
+                <when test="layerType == 'PLANNING'">
+                    CASE bt.dict_value
+                        WHEN 'RETAIL' THEN '#409EFF'
+                        WHEN 'FOOD' THEN '#E6A23C'
+                        WHEN 'ENTERTAINMENT' THEN '#9B59B6'
+                        WHEN 'SERVICE' THEN '#67C23A'
+                        ELSE '#DCDFE6'
+                    END
+                </when>
+
+                <!-- 图层3: 招商进度（按意向状态和洽谈情况着色） -->
+                <when test="layerType == 'PROGRESS'">
+                    CASE
+                        WHEN i.intention_status = 'CONVERTED' THEN '#67C23A'
+                        WHEN i.intention_status = 'ACTIVE' THEN '#E6A23C'
+                        WHEN COALESCE(n.negotiation_count, 0) > 0 THEN '#F9C74F'
+                        ELSE '#409EFF'
+                    END
+                </when>
+
+                <!-- 图层4: 经营状况（预留，统一灰色） -->
+                <otherwise>
+                    '#DCDFE6'
+                </otherwise>
+            </choose>
+            as layerColor,
+
+            <!-- Tooltip悬浮提示内容 -->
+            CONCAT(
+                a.shop_name,
+                ' | ',
+                COALESCE(a.area, 0),
+                '㎡ | ',
+                CASE a.status
+                    WHEN 'RENTED' THEN '已出租'
+                    WHEN 'RESERVED' THEN '预留'
+                    WHEN 'MAINTENANCE' THEN '维修'
+                    ELSE '空置'
+                END,
+                CASE
+                    WHEN bt.dict_label IS NOT NULL THEN CONCAT(' | ', bt.dict_label)
+                    ELSE ''
+                END
+            ) as tooltip
+
+        FROM asset_shop a
+
+        <!-- 左连接：业态字典表（通过sys_dict和sys_dict_item关联） -->
+        LEFT JOIN sys_dict d
+            ON d.dict_type = 'business_type'
+            AND d.status = 1
+        LEFT JOIN sys_dict_item bt
+            ON bt.dict_id = d.id
+            AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
+            AND bt.status = 1
+
+        <!-- 左连接：意向表（只取有效意向） -->
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status IN ('ACTIVE', 'CONVERTED')
+
+        <!-- 左连接：商户信息表 -->
+        LEFT JOIN merchant_info m
+            ON i.merchant_id = m.id
+            AND m.deleted = 0
+
+        <!-- 左连接：品牌表 -->
+        LEFT JOIN merchant_brand b
+            ON m.brand_id = b.id
+            AND b.deleted = 0
+
+        <!-- 左连接：洽谈统计子查询（通过merchant_id统计） -->
+        LEFT JOIN (
+            SELECT
+                merchant_id,
+                COUNT(*) as negotiation_count
+            FROM merchant_negotiation
+            WHERE deleted = 0
+            GROUP BY merchant_id
+        ) n ON i.merchant_id = n.merchant_id
+
+        <!-- WHERE条件 -->
+        WHERE a.floor_id = #{floorId}
+          AND a.deleted = 0
+
+        <!-- 排序 -->
+        ORDER BY a.id
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 查询资产详细信息（含招商政策和意向）            -->
+    <!-- =============================================== -->
+
+    <select id="selectAssetDetailById" resultType="com.mallmanagesystem.vo.AssetMerchantDetailVO">
+        SELECT
+            <!-- 资产基本信息 -->
+            a.id,
+            a.shop_name as name,
+            a.area,
+            a.status,
+            a.business_type_id as businessTypeId,
+            bt.dict_label as businessTypeName,
+
+            <!-- 招商政策（取第一个有效政策） -->
+            p.id as policyId,
+            p.policy_name as policyName,
+            p.standard_rent as standardRent,
+            p.management_fee as managementFee,
+
+            <!-- 意向信息（取第一个有效意向） -->
+            i.id as intentionId,
+            i.intention_status as intentionStatus,
+            i.merchant_id as merchantId,
+            i.proposed_rent as proposedRent,
+
+            <!-- 洽谈统计（通过意向关联的商户统计） -->
+            (
+                SELECT COUNT(*)
+                FROM merchant_negotiation n
+                WHERE n.merchant_id = i.merchant_id
+                  AND n.deleted = 0
+            ) as negotiationCount
+
+        FROM asset_shop a
+
+        <!-- 左连接：业态字典表 -->
+        LEFT JOIN sys_dict d
+            ON d.dict_type = 'business_type'
+            AND d.status = 1
+        LEFT JOIN sys_dict_item bt
+            ON bt.dict_id = d.id
+            AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
+            AND bt.status = 1
+
+        <!-- 左连接：招商政策表 -->
+        LEFT JOIN merchant_policy p
+            ON a.business_type_id = p.business_type_id
+            AND p.status = 1
+            AND p.deleted = 0
+
+        <!-- 左连接：意向表 -->
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+
+        <!-- WHERE条件 -->
+        WHERE a.id = #{assetId}
+          AND a.deleted = 0
+
+        <!-- 只取第一条记录 -->
+        LIMIT 1
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 统计查询：招商进度分布                           -->
+    <!-- =============================================== -->
+
+    <select id="selectProgressDistribution" resultType="java.util.Map">
+        SELECT
+            CASE
+                WHEN i.intention_status = 'CONVERTED' THEN 'CONVERTED'
+                WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'
+                WHEN EXISTS (
+                    SELECT 1 FROM merchant_negotiation n
+                    WHERE n.merchant_id = i.merchant_id AND n.deleted = 0
+                ) THEN 'NEGOTIATING'
+                ELSE 'VACANT'
+            END as status,
+            COUNT(*) as count
+        FROM asset_shop a
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status IN ('ACTIVE', 'CONVERTED')
+        WHERE a.floor_id = #{floorId}
+          AND a.deleted = 0
+        GROUP BY
+            CASE
+                WHEN i.intention_status = 'CONVERTED' THEN 'CONVERTED'
+                WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'
+                WHEN EXISTS (
+                    SELECT 1 FROM merchant_negotiation n
+                    WHERE n.merchant_id = i.merchant_id AND n.deleted = 0
+                ) THEN 'NEGOTIATING'
+                ELSE 'VACANT'
+            END
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 统计查询：业态分布                               -->
+    <!-- =============================================== -->
+
+    <select id="selectBusinessTypeDistribution" resultType="java.util.Map">
+        SELECT
+            COALESCE(bt.dict_label, '未规划') as businessType,
+            COALESCE(bt.dict_value, 'NONE') as businessTypeCode,
+            COUNT(*) as count
+        FROM asset_shop a
+        LEFT JOIN sys_dict d
+            ON d.dict_type = 'business_type'
+            AND d.status = 1
+        LEFT JOIN sys_dict_item bt
+            ON bt.dict_id = d.id
+            AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
+            AND bt.status = 1
+        WHERE a.floor_id = #{floorId}
+          AND a.deleted = 0
+        GROUP BY bt.dict_label, bt.dict_value
+        ORDER BY count DESC
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 统计查询：面积统计                               -->
+    <!-- =============================================== -->
+
+    <select id="selectAreaStatistics" resultType="java.util.Map">
+        SELECT
+            COALESCE(SUM(a.area), 0) as totalArea,
+            COALESCE(SUM(CASE WHEN i.intention_status = 'CONVERTED' THEN a.area ELSE 0 END), 0) as rentedArea,
+            COALESCE(SUM(CASE WHEN i.intention_status IS NULL OR i.intention_status != 'CONVERTED' THEN a.area ELSE 0 END), 0) as vacantArea
+        FROM asset_shop a
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status = 'CONVERTED'
+        WHERE a.floor_id = #{floorId}
+          AND a.deleted = 0
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 统计查询：各楼层出租率                           -->
+    <!-- =============================================== -->
+
+    <select id="selectFloorLeaseRates" resultType="java.util.Map">
+        SELECT
+            f.floor_name as floorName,
+            f.id as floorId,
+            COALESCE(
+                ROUND(
+                    SUM(CASE WHEN i.intention_status = 'CONVERTED' THEN a.area ELSE 0 END)
+                    / NULLIF(SUM(a.area), 0) * 100,
+                    1
+                ),
+                0
+            ) as leaseRate
+        FROM asset_floor f
+        LEFT JOIN asset_shop a ON a.floor_id = f.id AND a.deleted = 0
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status = 'CONVERTED'
+        WHERE f.deleted = 0
+        GROUP BY f.id, f.floor_name
+        ORDER BY f.floor_name
+    </select>
+
+</mapper>

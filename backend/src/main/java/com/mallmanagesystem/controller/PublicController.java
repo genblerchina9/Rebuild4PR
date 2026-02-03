@@ -849,6 +849,154 @@ public class PublicController {
     }
 
     /**
+     * 补充缺失的菜单配置 - 将前端已有页面但数据库缺少的菜单添加进来
+     */
+    @PostMapping("/add-missing-menus")
+    public Result<String> addMissingMenus() {
+        try {
+            StringBuilder resultInfo = new StringBuilder();
+            int addedCount = 0;
+
+            String[] menuSqls = {
+                // ===== 系统管理(parent_id=1)下缺失的菜单 =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(6, '权限分配', 1, 5, 'permission-assign', 'system/permission-assign/index', 'C', 1, 1, 'system:permission:assign', 'Lock', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(7, '权限矩阵', 1, 6, 'permission-matrix', 'system/permission-matrix/index', 'C', 1, 1, 'system:permission:matrix', 'Grid', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(8, '系统日志', 1, 7, 'logs', 'system/logs/index', 'C', 1, 1, 'system:log:list', 'Document', 'admin', NOW())",
+
+                // ===== 资产管理(parent_id=10)下补充楼栋管理 =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(14, '楼栋管理', 10, 4, 'building', 'asset/building/index', 'C', 1, 1, 'asset:building:list', 'OfficeBuilding', 'admin', NOW())",
+
+                // ===== 商场管理(新模块) =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(70, '商场管理', 0, 8, 'mall', NULL, 'M', 1, 1, NULL, 'Shop', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(71, '商场概览', 70, 1, 'overview', 'mall/overview/index', 'C', 1, 1, 'mall:overview:list', 'DataAnalysis', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(72, '楼层管理', 70, 2, 'floors', 'mall/floors/index', 'C', 1, 1, 'mall:floor:list', 'Grid', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(73, '商铺管理', 70, 3, 'shops', 'mall/shops/index', 'C', 1, 1, 'mall:shop:list', 'House', 'admin', NOW())",
+
+                // ===== 租户管理(新模块) =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(80, '租户管理', 0, 9, 'tenant', NULL, 'M', 1, 1, NULL, 'UserFilled', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(81, '租户合同', 80, 1, 'contracts', 'tenant/contracts/index', 'C', 1, 1, 'tenant:contract:list', 'Document', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(82, '租户缴费', 80, 2, 'payments', 'tenant/payments/index', 'C', 1, 1, 'tenant:payment:list', 'Money', 'admin', NOW())",
+
+                // ===== 营销管理(新模块) =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(90, '营销管理', 0, 10, 'marketing', NULL, 'M', 1, 1, NULL, 'Promotion', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(91, '营销活动', 90, 1, 'campaigns', 'marketing/campaigns/index', 'C', 1, 1, 'marketing:campaign:list', 'Bell', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(92, '优惠券管理', 90, 2, 'coupons', 'marketing/coupons/index', 'C', 1, 1, 'marketing:coupon:list', 'Ticket', 'admin', NOW())",
+
+                // ===== 报表查询(parent_id=60)补充子菜单 =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(62, '销售报表', 60, 2, 'sales', 'reports/sales/index', 'C', 1, 1, 'report:sales:view', 'Histogram', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(63, '流量报表', 60, 3, 'traffic', 'reports/traffic/index', 'C', 1, 1, 'report:traffic:view', 'TrendCharts', 'admin', NOW())",
+
+                // ===== 能源管理(新模块) =====
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(100, '能源管理', 0, 11, 'energy', NULL, 'M', 1, 1, NULL, 'Histogram', 'admin', NOW())",
+
+                "INSERT IGNORE INTO sys_menu (id, menu_name, parent_id, order_num, path, component, menu_type, visible, status, perms, icon, create_by, create_time) VALUES " +
+                "(101, '设备管理', 100, 1, 'device', 'energy/device/index', 'C', 1, 1, 'energy:device:list', 'Monitor', 'admin', NOW())"
+            };
+
+            for (String sql : menuSqls) {
+                try {
+                    jdbcTemplate.execute(sql);
+                    addedCount++;
+                } catch (Exception e) {
+                    log.warn("添加菜单失败: {}", e.getMessage());
+                }
+            }
+            resultInfo.append("菜单添加完成，成功执行 ").append(addedCount).append(" 条\n");
+
+            // 为admin角色(role_id=1)分配新增菜单的权限
+            int[] newMenuIds = {6, 7, 8, 14, 70, 71, 72, 73, 80, 81, 82, 90, 91, 92, 62, 63, 100, 101};
+            int permCount = 0;
+            for (int menuId : newMenuIds) {
+                try {
+                    jdbcTemplate.execute("INSERT IGNORE INTO sys_role_menu (role_id, menu_id) VALUES (1, " + menuId + ")");
+                    permCount++;
+                } catch (Exception e) {
+                    log.warn("分配菜单权限失败: menuId={}, {}", menuId, e.getMessage());
+                }
+            }
+            resultInfo.append("为admin角色分配了 ").append(permCount).append(" 个菜单权限\n");
+
+            // 统计最终菜单数量
+            try {
+                Integer totalMenus = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM sys_menu WHERE menu_type IN ('M', 'C')", Integer.class);
+                resultInfo.append("当前目录/菜单总数: ").append(totalMenus).append("\n");
+            } catch (Exception e) {
+                log.warn("统计菜单数量失败: {}", e.getMessage());
+            }
+
+            resultInfo.append("请重新登录查看效果。");
+            return Result.success(resultInfo.toString());
+
+        } catch (Exception e) {
+            log.error("补充缺失菜单失败: {}", e.getMessage(), e);
+            return Result.error("补充菜单失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 修复菜单可见性 - 将所有目录和菜单类型的visible设置为1
+     */
+    @PostMapping("/fix-menu-visibility")
+    public Result<String> fixMenuVisibility() {
+        try {
+            StringBuilder resultInfo = new StringBuilder();
+
+            // 查询当前visible=0的M和C类型菜单数量
+            Integer hiddenCount = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sys_menu WHERE visible = 0 AND menu_type IN ('M', 'C')", Integer.class);
+            resultInfo.append("当前隐藏的目录/菜单数量: ").append(hiddenCount).append("\n");
+
+            // 将所有M和C类型菜单的visible设置为1
+            jdbcTemplate.execute("UPDATE sys_menu SET visible = 1 WHERE menu_type IN ('M', 'C') AND visible = 0");
+
+            // 验证更新结果
+            Integer remainingHidden = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sys_menu WHERE visible = 0 AND menu_type IN ('M', 'C')", Integer.class);
+            Integer totalVisible = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM sys_menu WHERE visible = 1 AND menu_type IN ('M', 'C')", Integer.class);
+
+            resultInfo.append("更新后仍隐藏的数量: ").append(remainingHidden).append("\n");
+            resultInfo.append("当前可见的目录/菜单总数: ").append(totalVisible).append("\n");
+            resultInfo.append("菜单可见性修复完成！请重新登录查看效果。");
+
+            log.info("菜单可见性修复完成: 修复了{}个菜单", hiddenCount);
+            return Result.success(resultInfo.toString());
+
+        } catch (Exception e) {
+            log.error("修复菜单可见性失败: {}", e.getMessage(), e);
+            return Result.error("修复失败: " + e.getMessage());
+        }
+    }
+
+    /**
      * 初始化权限矩阵表结构和数据
      */
     @PostMapping("/init-permission-matrix")

@@ -113,7 +113,7 @@
 
 <script setup name="ShopForm">
 import { ref, computed } from 'vue'
-import { getShopById, createShop, updateShop } from '@/api/asset/shop'
+import { getShopById, createShop, updateShop, checkShopCodeExists } from '@/api/asset/shop'
 
 const emit = defineEmits(['success'])
 
@@ -144,12 +144,35 @@ const formData = ref({
   remark: ''
 })
 
+// 自定义编码重复校验
+const validateShopCode = async (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('铺位编码不能为空'))
+    return
+  }
+  try {
+    const res = await checkShopCodeExists({
+      code: value,
+      floorId: floorId.value,
+      excludeId: shopId.value // 编辑时排除自身
+    })
+    if (res.code === 200 && res.data === true) {
+      callback(new Error('该编码已存在，请使用其他编码'))
+    } else {
+      callback()
+    }
+  } catch (error) {
+    callback()
+  }
+}
+
 const formRules = {
   shopName: [
     { required: true, message: '铺位名称不能为空', trigger: 'blur' }
   ],
   shopCode: [
-    { required: true, message: '铺位编码不能为空', trigger: 'blur' }
+    { required: true, message: '铺位编码不能为空', trigger: 'blur' },
+    { validator: validateShopCode, trigger: 'blur' }
   ],
   shopType: [
     { required: true, message: '铺位类型不能为空', trigger: 'change' }
@@ -163,7 +186,7 @@ const formRules = {
 }
 
 // 打开对话框
-function open(id, buildId, flId) {
+function open(id, buildId, flId, position) {
   shopId.value = id
   buildingId.value = buildId
   floorId.value = flId
@@ -175,6 +198,10 @@ function open(id, buildId, flId) {
     resetForm()
     formData.value.buildingId = buildId
     formData.value.floorId = flId
+    // 如果传入了位置信息（从画布绘制），则设置position字段
+    if (position) {
+      formData.value.position = JSON.stringify(position)
+    }
   }
 }
 

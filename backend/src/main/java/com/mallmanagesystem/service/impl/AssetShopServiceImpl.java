@@ -1,6 +1,7 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -153,7 +154,7 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             }
 
             // 检查铺位编码是否已存在
-            if (checkShopCodeExists(shop.getShopCode(), null)) {
+            if (checkShopCodeExists(shop.getShopCode(), shop.getFloorId(), null)) {
                 throw BusinessException.badRequest("铺位编码已存在");
             }
 
@@ -226,8 +227,9 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             }
 
             // 检查铺位编码是否已存在（排除当前铺位）
+            Long floorId = shop.getFloorId() != null ? shop.getFloorId() : existingShop.getFloorId();
             if (!Objects.equals(existingShop.getShopCode(), shop.getShopCode()) &&
-                checkShopCodeExists(shop.getShopCode(), shop.getId())) {
+                checkShopCodeExists(shop.getShopCode(), floorId, shop.getId())) {
                 throw BusinessException.badRequest("铺位编码已存在");
             }
 
@@ -261,10 +263,11 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             // TODO: 检查是否有关联的合同，如果有则不能删除
             // 这里暂时不做关联检查，实际项目中需要加上
 
-            // 逻辑删除
-            shop.setDeleted(1);
-            shop.setUpdateTime(LocalDateTime.now());
-            return this.updateById(shop);
+            // 逻辑删除 - 使用 LambdaUpdateWrapper 直接更新 deleted 字段
+            return this.update(new LambdaUpdateWrapper<AssetShop>()
+                    .eq(AssetShop::getId, id)
+                    .set(AssetShop::getDeleted, 1)
+                    .set(AssetShop::getUpdateTime, LocalDateTime.now()));
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -330,16 +333,16 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
     }
 
     @Override
-    public boolean checkShopCodeExists(String shopCode, Long excludeId) {
+    public boolean checkShopCodeExists(String code, Long floorId, Long excludeId) {
         try {
-            if (!StringUtils.hasText(shopCode)) {
+            if (!StringUtils.hasText(code)) {
                 return false;
             }
 
-            int count = assetShopMapper.checkShopCodeExists(shopCode, excludeId);
+            int count = assetShopMapper.checkShopCodeExists(code, floorId, excludeId);
             return count > 0;
         } catch (Exception e) {
-            log.error("检查铺位编码是否存在失败, shopCode: {}, excludeId: {}", shopCode, excludeId, e);
+            log.error("检查铺位编码是否存在失败, code: {}, floorId: {}, excludeId: {}", code, floorId, excludeId, e);
             return false;
         }
     }

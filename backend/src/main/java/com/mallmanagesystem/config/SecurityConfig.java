@@ -97,7 +97,7 @@ public class SecurityConfig {
             .and()
             // 请求授权配置
             .authorizeHttpRequests(authz -> authz
-                // 允许访问的端点
+                // 允许匿名访问的端点（仅保留必要接口）
                 .requestMatchers(
                     new AntPathRequestMatcher("/auth/**"),              // 认证相关接口
                     new AntPathRequestMatcher("/public/**"),            // 公开接口
@@ -107,20 +107,10 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/v3/api-docs/**"),       // API文档
                     new AntPathRequestMatcher("/webjars/**"),           // Swagger资源
                     new AntPathRequestMatcher("/swagger-resources/**"), // Swagger资源
-                    new AntPathRequestMatcher("/database-fix/**"),      // 数据库修复接口（临时）
-                    new AntPathRequestMatcher("/test/**"),              // 测试接口
-                    new AntPathRequestMatcher("/simple/**"),            // 简单测试接口
-                    new AntPathRequestMatcher("/rm-simple/**"),         // 简化版资源管理接口（测试）
-                    new AntPathRequestMatcher("/api/permission-matrix/**"), // 权限矩阵接口
-                    new AntPathRequestMatcher("/asset/**"),             // 资产管理接口（临时开放）
-                    new AntPathRequestMatcher("/menu/**"),              // 菜单接口（临时开放）
-                    new AntPathRequestMatcher("/user/**"),              // 用户接口（临时开放）
-                    new AntPathRequestMatcher("/role/**"),              // 角色接口（临时开放）
-                    new AntPathRequestMatcher("/dept/**"),              // 部门接口（临时开放）
-                    new AntPathRequestMatcher("/workflow/**"),          // 工作流接口（临时开放）
-                    new AntPathRequestMatcher("/error")                 // 错误页面
+                    new AntPathRequestMatcher("/error"),                // 错误页面
+                    new AntPathRequestMatcher("/ws/**")                 // WebSocket端点（Token通过Query参数验证）
                 ).permitAll()
-                // 其他所有请求都需要身份验证
+                // 其他所有请求都需要身份验证和授权
                 .anyRequest().authenticated()
             )
             // 添加JWT认证过滤器

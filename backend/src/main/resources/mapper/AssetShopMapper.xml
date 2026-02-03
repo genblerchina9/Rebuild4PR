@@ -100,8 +100,11 @@
     <select id="checkShopCodeExists" resultType="int">
         SELECT COUNT(1)
         FROM asset_shop
-        WHERE shop_code = #{shopCode}
+        WHERE shop_code = #{code}
         AND deleted = 0
+        <if test="floorId != null">
+            AND floor_id = #{floorId}
+        </if>
         <if test="excludeId != null">
             AND id != #{excludeId}
         </if>

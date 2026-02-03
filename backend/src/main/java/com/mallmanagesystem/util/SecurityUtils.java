@@ -1,5 +1,6 @@
 package com.mallmanagesystem.util;
 
+import com.mallmanagesystem.security.LoginUser;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -60,6 +61,9 @@ public class SecurityUtils {
                 }
             } else if (principal instanceof Number) {
                 return ((Number) principal).longValue();
+            } else if (principal instanceof LoginUser) {
+                // 直接从LoginUser获取userId
+                return ((LoginUser) principal).getUserId();
             } else if (principal instanceof UserDetails) {
                 // 如果是UserDetails，需要从其他方式获取用户ID
                 String username = ((UserDetails) principal).getUsername();

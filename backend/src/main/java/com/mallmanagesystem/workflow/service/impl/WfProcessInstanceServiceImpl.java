@@ -148,8 +148,18 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
                 this.updateById(instance);
             }
 
-            // 触发业务回调
-            callbackHandler.onProcessStart(dto.getBusinessType(), dto.getBusinessId(), instance.getId());
+            // 触发业务回调（使用增强方法传递完整上下文）
+            callbackHandler.onProcessStart(
+                    dto.getBusinessType(),
+                    dto.getBusinessId(),
+                    instance.getId(),
+                    instance.getBusinessTitle(),
+                    dto.getVariables(),
+                    definition.getId(),
+                    definition.getProcessKey(),
+                    initiatorId,
+                    initiatorName
+            );
 
             log.info("流程启动成功: processKey={}, businessType={}, businessId={}, instanceId={}",
                     dto.getProcessKey(), dto.getBusinessType(), dto.getBusinessId(), instance.getId());
@@ -418,6 +428,14 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void completeProcessInstance(Long processInstanceId, String result) {
+        completeProcessInstance(processInstanceId, result, null);
+    }
+
+    /**
+     * 完成流程实例（带审批意见）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void completeProcessInstance(Long processInstanceId, String result, String comment) {
         try {
             WfProcessInstance instance = getProcessInstanceById(processInstanceId);
             instance.setInstanceStatus("REJECTED".equals(result) ? "REJECTED" : "COMPLETED");
@@ -428,8 +446,31 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             }
             this.updateById(instance);
 
-            // 触发业务回调
-            callbackHandler.onProcessComplete(instance.getBusinessType(), instance.getBusinessId(), result);
+            // 解析流程变量
+            Map<String, Object> variables = null;
+            if (instance.getVariables() != null && !instance.getVariables().isEmpty()) {
+                try {
+                    variables = com.alibaba.fastjson.JSON.parseObject(instance.getVariables(),
+                            new com.alibaba.fastjson.TypeReference<Map<String, Object>>() {});
+                } catch (Exception e) {
+                    log.warn("解析流程变量失败: {}", e.getMessage());
+                }
+            }
+
+            // 触发业务回调（使用增强方法传递完整上下文）
+            callbackHandler.onProcessComplete(
+                    instance.getBusinessType(),
+                    instance.getBusinessId(),
+                    result,
+                    instance.getId(),
+                    instance.getBusinessTitle(),
+                    variables,
+                    comment,
+                    instance.getDuration()
+            );
+
+            log.info("流程实例完成: processInstanceId={}, businessType={}, businessId={}, result={}",
+                    processInstanceId, instance.getBusinessType(), instance.getBusinessId(), result);
         } catch (Exception e) {
             log.error("完成流程实例失败, processInstanceId: {}", processInstanceId, e);
             throw BusinessException.systemError("完成流程实例失败");
@@ -441,6 +482,15 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
      */
     @Transactional(rollbackFor = Exception.class)
     public void advanceProcess(Long processInstanceId, String currentNodeId, Map<String, Object> variables) {
+        advanceProcess(processInstanceId, currentNodeId, variables, null);
+    }
+
+    /**
+     * 推进流程到下一个节点（带审批意见）
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void advanceProcess(Long processInstanceId, String currentNodeId,
+                                Map<String, Object> variables, String comment) {
         try {
             WfProcessInstance instance = getProcessInstanceById(processInstanceId);
             WfProcessDefinition definition = processDefinitionService.getById(instance.getProcessDefinitionId());
@@ -454,8 +504,8 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             GraphNode nextNode = workflowEngine.getNextTaskNode(graphData, currentNodeId, variables);
 
             if (nextNode == null) {
-                // 流程结束
-                completeProcessInstance(processInstanceId, "APPROVED");
+                // 流程结束，传递最后的审批意见
+                completeProcessInstance(processInstanceId, "APPROVED", comment);
             } else {
                 // 创建下一个任务
                 createTaskForNode(nextNode, instance, definition);

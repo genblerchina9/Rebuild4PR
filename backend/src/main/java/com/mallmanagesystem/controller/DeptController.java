@@ -1,5 +1,6 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.annotation.RequirePermission;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.SysDept;
@@ -103,6 +104,7 @@ public class DeptController {
     @PostMapping("/create")
     @RequirePermission(resource = "dept", operation = "add", permissions = {"system:dept:add"}, system = true)
     @PreAuthorize("hasAuthority('system:dept:add')")
+    @Log(module = "部门管理", function = "新增部门", description = "新增部门", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<String> create(@Valid @RequestBody SysDept dept) {
         log.info("新增部门，部门信息：{}", dept);
 
@@ -136,6 +138,7 @@ public class DeptController {
     @PutMapping("/update")
     @RequirePermission(resource = "dept", operation = "edit", permissions = {"system:dept:edit"}, system = true)
     @PreAuthorize("hasAuthority('system:dept:edit')")
+    @Log(module = "部门管理", function = "修改部门", description = "修改部门信息", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<String> update(@Valid @RequestBody SysDept dept) {
         log.info("修改部门，部门信息：{}", dept);
 
@@ -169,6 +172,7 @@ public class DeptController {
     @DeleteMapping("/{deptId}")
     @RequirePermission(resource = "dept", operation = "delete", permissions = {"system:dept:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:dept:remove')")
+    @Log(module = "部门管理", function = "删除部门", description = "删除部门", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<String> delete(@PathVariable Long deptId) {
         log.info("删除部门，部门ID：{}", deptId);
         try {

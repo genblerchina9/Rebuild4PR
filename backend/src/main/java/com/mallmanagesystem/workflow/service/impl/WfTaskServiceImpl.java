@@ -11,6 +11,7 @@ import com.mallmanagesystem.workflow.dto.TaskTransferDTO;
 import com.mallmanagesystem.workflow.entity.WfApprovalRecord;
 import com.mallmanagesystem.workflow.entity.WfProcessInstance;
 import com.mallmanagesystem.workflow.entity.WfTask;
+import com.mallmanagesystem.workflow.handler.BusinessCallbackHandler;
 import com.mallmanagesystem.workflow.mapper.WfTaskMapper;
 import com.mallmanagesystem.workflow.service.IWfApprovalRecordService;
 import com.mallmanagesystem.workflow.service.IWfProcessInstanceService;
@@ -42,6 +43,7 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
         implements IWfTaskService {
 
     private final WfTaskMapper taskMapper;
+    private final BusinessCallbackHandler callbackHandler;
 
     private IWfProcessInstanceService processInstanceService;
 
@@ -177,6 +179,11 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
             record.setOperateTime(LocalDateTime.now());
             approvalRecordService.createRecord(record);
 
+            // 触发任务完成回调
+            if (task.getBusinessType() != null && task.getBusinessId() != null) {
+                callbackHandler.onTaskComplete(task.getBusinessType(), task.getBusinessId(), task, dto.getAction());
+            }
+
             // 处理流程推进
             handleProcessAdvancement(task, processInstance, dto);
 
@@ -192,7 +199,12 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
     private void handleProcessAdvancement(WfTask task, WfProcessInstance processInstance, TaskCompleteDTO dto) {
         // 如果是驳回操作，流程结束
         if ("REJECT".equals(dto.getAction())) {
-            processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED");
+            if (processInstanceService instanceof WfProcessInstanceServiceImpl) {
+                ((WfProcessInstanceServiceImpl) processInstanceService)
+                        .completeProcessInstance(processInstance.getId(), "REJECTED", dto.getComment());
+            } else {
+                processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED");
+            }
             return;
         }
 
@@ -204,12 +216,14 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
 
             boolean allCompleted = true;
             boolean hasReject = false;
+            String rejectComment = null;
             for (WfTask nodeTask : nodeTasks) {
                 if ("PENDING".equals(nodeTask.getTaskStatus())) {
                     allCompleted = false;
                 }
                 if ("REJECT".equals(nodeTask.getAction())) {
                     hasReject = true;
+                    rejectComment = nodeTask.getComment();
                 }
             }
 
@@ -220,7 +234,12 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
 
             if (hasReject) {
                 // 有人驳回，流程结束
-                processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED");
+                if (processInstanceService instanceof WfProcessInstanceServiceImpl) {
+                    ((WfProcessInstanceServiceImpl) processInstanceService)
+                            .completeProcessInstance(processInstance.getId(), "REJECTED", rejectComment);
+                } else {
+                    processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED");
+                }
                 return;
             }
         }
@@ -228,11 +247,12 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
         // 推进流程到下一个节点
         Map<String, Object> variables = dto.getVariables() != null ? dto.getVariables() : new HashMap<>();
         variables.put("approved", "APPROVE".equals(dto.getAction()));
+        variables.put("lastComment", dto.getComment());
 
-        // 调用流程推进
+        // 调用流程推进（传递审批意见）
         if (processInstanceService instanceof WfProcessInstanceServiceImpl) {
-            ((WfProcessInstanceServiceImpl) processInstanceService).advanceProcess(
-                    processInstance.getId(), task.getNodeId(), variables);
+            ((WfProcessInstanceServiceImpl) processInstanceService)
+                    .advanceProcess(processInstance.getId(), task.getNodeId(), variables, dto.getComment());
         }
     }
 
@@ -361,6 +381,23 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
                 throw BusinessException.badRequest("任务信息不能为空");
             }
             this.save(task);
+
+            // 触发任务创建事件和回调
+            if (task.getBusinessType() != null && task.getBusinessId() != null) {
+                callbackHandler.onTaskCreated(
+                        task.getBusinessType(),
+                        task.getBusinessId(),
+                        task.getProcessInstanceId(),
+                        null, // businessTitle - 可以从processInstance获取
+                        null, // variables
+                        task.getId(),
+                        task.getTaskName(),
+                        task.getNodeId(),
+                        task.getAssigneeId(),
+                        task.getAssigneeName()
+                );
+            }
+
             return task;
         } catch (BusinessException e) {
             throw e;

@@ -158,17 +158,23 @@ public class AssetVisualizationController {
 
             for (AssetPositionUpdateDTO.PositionItem item : updateDTO.getPositions()) {
                 try {
+                    Long id = item.getIdAsLong();
+                    if (id == null) {
+                        failCount++;
+                        errors.add(String.format("资产[%s:%s]ID无效", item.getAssetType(), item.getId()));
+                        continue;
+                    }
                     String positionJson = objectMapper.writeValueAsString(item.getPosition());
-                    boolean success = updateAssetPosition(item.getId(), item.getAssetType(), positionJson);
+                    boolean success = updateAssetPosition(id, item.getAssetType(), positionJson);
                     if (success) {
                         successCount++;
                     } else {
                         failCount++;
-                        errors.add(String.format("资产[%s:%d]更新失败", item.getAssetType(), item.getId()));
+                        errors.add(String.format("资产[%s:%s]更新失败", item.getAssetType(), item.getId()));
                     }
                 } catch (Exception e) {
                     failCount++;
-                    errors.add(String.format("资产[%s:%d]更新异常: %s", item.getAssetType(), item.getId(), e.getMessage()));
+                    errors.add(String.format("资产[%s:%s]更新异常: %s", item.getAssetType(), item.getId(), e.getMessage()));
                 }
             }
 

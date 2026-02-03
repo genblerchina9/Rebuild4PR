@@ -80,6 +80,13 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
     List<Long> selectRoleIdsByUserId(@Param("userId") Long userId);
 
     /**
+     * 查询系统所有权限标识（用于admin角色全权限加载）
+     *
+     * @return 所有权限标识列表
+     */
+    List<String> selectAllPermissions();
+
+    /**
      * 根据角色ID查询用户列表
      *
      * @param roleId 角色ID

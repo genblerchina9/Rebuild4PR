@@ -1,6 +1,7 @@
 package com.mallmanagesystem.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.JwtService;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
@@ -40,6 +41,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;
+    private final SysUserMapper sysUserMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -85,30 +87,70 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         }
                     }
 
-                    // 也尝试从authorities字段获取权限（兼容性）
-                    // 只有在permissions为空时才使用authorities字段
-                    if (permissions.isEmpty()) {
-                        Object authoritiesObj = claims.get("authorities");
-                        log.debug("JWT authorities字段原始值: {}, 类型: {}", authoritiesObj, authoritiesObj != null ? authoritiesObj.getClass().getSimpleName() : "null");
-
-                        if (authoritiesObj instanceof List) {
-                            @SuppressWarnings("unchecked")
-                            List<String> authoritiesList = (List<String>) authoritiesObj;
-                            if (!authoritiesList.isEmpty()) {
-                                permissions = authoritiesList;
-                                log.debug("从authorities List格式解析到权限: {}", authoritiesList);
-                            }
-                        } else if (authoritiesObj instanceof String) {
-                            // 如果是字符串，按逗号分割
-                            String authoritiesStr = (String) authoritiesObj;
-                            log.debug("JWT authorities字符串: [{}]", authoritiesStr);
-                            if (!authoritiesStr.trim().isEmpty()) {
-                                permissions = Arrays.asList(authoritiesStr.split(","));
-                                log.debug("authorities按逗号分割后权限: {}", permissions);
+                    // 始终从authorities字段加载角色（加ROLE_前缀），与permissions并存
+                    Object authoritiesObj = claims.get("authorities");
+                    if (authoritiesObj instanceof List) {
+                        @SuppressWarnings("unchecked")
+                        List<String> authoritiesList = (List<String>) authoritiesObj;
+                        for (String role : authoritiesList) {
+                            String roleAuthority = role.startsWith("ROLE_") ? role : "ROLE_" + role;
+                            if (!permissions.contains(roleAuthority)) {
+                                permissions.add(roleAuthority);
                             }
                         }
-                    } else {
-                        log.debug("permissions字段已有权限，跳过authorities字段处理");
+                        log.debug("从authorities字段加载角色: {}", authoritiesList);
+                    } else if (authoritiesObj instanceof String) {
+                        String authoritiesStr = (String) authoritiesObj;
+                        if (!authoritiesStr.trim().isEmpty()) {
+                            for (String role : authoritiesStr.split(",")) {
+                                String roleAuthority = role.startsWith("ROLE_") ? role : "ROLE_" + role;
+                                if (!permissions.contains(roleAuthority)) {
+                                    permissions.add(roleAuthority);
+                                }
+                            }
+                        }
+                    }
+
+                    // JWT中没有权限信息时，从数据库加载
+                    if (permissions.isEmpty() && userId != null) {
+                        log.debug("JWT中无权限信息，从数据库加载用户权限, userId={}", userId);
+                        try {
+                            List<String> dbPermissions = sysUserMapper.selectPermissionsByUserId(userId);
+                            List<String> dbRoles = sysUserMapper.selectRolesByUserId(userId);
+                            if (dbPermissions != null && !dbPermissions.isEmpty()) {
+                                permissions = new ArrayList<>(dbPermissions);
+                            }
+                            // 将角色也加入权限列表，以ROLE_前缀标识
+                            if (dbRoles != null && !dbRoles.isEmpty()) {
+                                for (String role : dbRoles) {
+                                    permissions.add("ROLE_" + role);
+                                }
+                            }
+                            log.info("从数据库加载权限成功: userId={}, 权限数={}, 角色数={}",
+                                    userId, dbPermissions != null ? dbPermissions.size() : 0,
+                                    dbRoles != null ? dbRoles.size() : 0);
+                        } catch (Exception e) {
+                            log.error("从数据库加载权限失败: userId={}", userId, e);
+                        }
+                    }
+
+                    // admin角色自动拥有所有权限，加载系统全部权限标识
+                    boolean isAdmin = permissions.stream()
+                            .anyMatch(p -> "ROLE_admin".equals(p) || "ROLE_ADMIN".equals(p));
+                    if (isAdmin) {
+                        try {
+                            List<String> allPermissions = sysUserMapper.selectAllPermissions();
+                            if (allPermissions != null) {
+                                for (String perm : allPermissions) {
+                                    if (!permissions.contains(perm)) {
+                                        permissions.add(perm);
+                                    }
+                                }
+                                log.info("admin角色加载全部权限: 共{}个", allPermissions.size());
+                            }
+                        } catch (Exception e) {
+                            log.error("admin角色加载全部权限失败", e);
+                        }
                     }
 
                     List<SimpleGrantedAuthority> grantedAuthorities = permissions.stream()

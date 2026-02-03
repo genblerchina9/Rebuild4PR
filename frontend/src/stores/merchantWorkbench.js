@@ -1,0 +1,330 @@
+import { defineStore } from 'pinia'
+import {
+  getFloorDataByLayer,
+  getAssetDetail,
+  getLifecycleData,
+  getFloorStatistics
+} from '@/api/merchant/workbench'
+import { LAYER_TYPES } from '@/config/merchantWorkbench'
+
+/**
+ * 招商工作台Store
+ */
+export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
+  state: () => ({
+    // 当前状态
+    currentFloorId: null,
+    currentLayerType: LAYER_TYPES.PROGRESS, // 默认招商进度图层
+    selectedAssetId: null,
+
+    // 数据缓存（内存缓存，非Redis）
+    floorAssets: [],        // 当前楼层资产列表（带layer_color）
+    statistics: {},         // 图层颜色统计数据
+    chartStatistics: null,  // 统计图表数据
+    assetDetail: null,      // 当前选中资产详情
+    lifecycleData: null,    // 生命周期数据
+
+    // 筛选条件
+    filters: {
+      searchKeyword: '',    // 资产名称搜索
+      businessType: '',     // 业态筛选
+      progressStatus: ''    // 进度状态筛选
+    },
+
+    // UI状态
+    loading: false,
+    detailLoading: false,
+    chartLoading: false,    // 统计图表加载状态
+    chartsCollapsed: false, // 统计图表折叠状态
+    fullscreen: false
+  }),
+
+  getters: {
+    /**
+     * 获取增强的资产列表（适配AssetVisual组件，应用筛选条件）
+     */
+    enhancedAssets: (state) => {
+      // 先应用筛选条件
+      let filteredAssets = state.floorAssets
+
+      // 资产名称搜索
+      if (state.filters.searchKeyword) {
+        const keyword = state.filters.searchKeyword.toLowerCase()
+        filteredAssets = filteredAssets.filter(asset =>
+          (asset.name || '').toLowerCase().includes(keyword) ||
+          (asset.code || '').toLowerCase().includes(keyword)
+        )
+      }
+
+      // 业态筛选
+      if (state.filters.businessType) {
+        filteredAssets = filteredAssets.filter(asset =>
+          asset.businessTypeCode === state.filters.businessType
+        )
+      }
+
+      // 进度状态筛选
+      if (state.filters.progressStatus) {
+        filteredAssets = filteredAssets.filter(asset =>
+          asset.intentionStatus === state.filters.progressStatus ||
+          // 特殊处理：待招商状态（无意向记录）
+          (state.filters.progressStatus === 'VACANT' && !asset.intentionStatus)
+        )
+      }
+
+      return filteredAssets.map(asset => {
+        // 解析position数据（可能是JSON字符串或对象）
+        let position = asset.positionData || asset.position
+        if (typeof position === 'string') {
+          try {
+            position = JSON.parse(position)
+          } catch (e) {
+            console.warn('解析position失败:', e)
+            position = null
+          }
+        }
+
+        return {
+          ...asset,
+          fill: asset.layerColor,  // 映射layerColor到fill属性
+          id: asset.id.toString(), // 确保ID是字符串
+          position: position,      // 确保position是对象
+          assetType: 'SHOP',       // 默认资产类型
+          code: asset.name || `SHOP-${asset.id}`, // 确保有code
+          tooltip: asset.tooltip   // 传递后端生成的tooltip
+        }
+      })
+    },
+
+    /**
+     * 判断是否已选中资产
+     */
+    hasSelectedAsset: (state) => {
+      return state.selectedAssetId !== null
+    },
+
+    /**
+     * 获取当前图层的图例项
+     */
+    currentLegendItems: (state) => {
+      if (!state.statistics || Object.keys(state.statistics).length === 0) {
+        return []
+      }
+
+      return Object.entries(state.statistics).map(([color, count]) => ({
+        color,
+        count
+      }))
+    }
+  },
+
+  actions: {
+    /**
+     * 切换图层（核心方法）
+     */
+    async switchLayer(layerType) {
+      console.log('[Store] 切换图层:', this.currentLayerType, '->', layerType)
+
+      if (this.currentLayerType === layerType && this.floorAssets.length > 0) {
+        console.log('[Store] 图层未改变且数据已存在，跳过加载')
+        return
+      }
+
+      this.currentLayerType = layerType
+      await this.loadFloorAssets()
+    },
+
+    /**
+     * 切换楼层
+     */
+    async switchFloor(floorId) {
+      if (this.currentFloorId === floorId && this.floorAssets.length > 0) {
+        console.log('楼层未改变且数据已存在，跳过加载')
+        return
+      }
+
+      this.currentFloorId = floorId
+      // 切换楼层时清空选中状态
+      this.clearSelection()
+      // 并行加载楼层数据和统计数据
+      await Promise.all([
+        this.loadFloorAssets(),
+        this.loadStatistics()
+      ])
+    },
+
+    /**
+     * 加载楼层资产数据
+     */
+    async loadFloorAssets() {
+      if (!this.currentFloorId) {
+        console.warn('[Store] 未设置楼层ID，跳过加载')
+        return
+      }
+
+      console.log('[Store] 开始加载楼层数据, floorId:', this.currentFloorId, 'layerType:', this.currentLayerType)
+      this.loading = true
+      try {
+        const response = await getFloorDataByLayer(
+          this.currentFloorId,
+          this.currentLayerType
+        )
+
+        console.log('[Store] API响应:', response)
+        console.log('[Store] response.data:', response.data)
+
+        this.floorAssets = response.data?.assets || []
+        this.statistics = response.data?.statistics || {}
+
+        console.log(`[Store] 加载楼层数据成功, 资产数: ${this.floorAssets.length}`)
+        console.log('[Store] 统计数据:', this.statistics)
+      } catch (error) {
+        console.error('[Store] 加载楼层数据失败:', error)
+        this.floorAssets = []
+        this.statistics = {}
+        throw error
+      } finally {
+        this.loading = false
+      }
+    },
+
+    /**
+     * 选中资产
+     */
+    async selectAsset(assetId) {
+      if (this.selectedAssetId === assetId && this.assetDetail) {
+        console.log('资产已选中且数据已存在，跳过加载')
+        return
+      }
+
+      this.selectedAssetId = assetId
+      this.detailLoading = true
+
+      try {
+        // 并行加载资产详情和生命周期数据
+        const [detailResponse, lifecycleResponse] = await Promise.all([
+          getAssetDetail(assetId),
+          getLifecycleData(assetId)
+        ])
+
+        this.assetDetail = detailResponse.data
+        this.lifecycleData = lifecycleResponse.data
+
+        console.log('加载资产详情成功, assetId:', assetId)
+      } catch (error) {
+        console.error('加载资产详情失败:', error)
+        this.assetDetail = null
+        this.lifecycleData = null
+        throw error
+      } finally {
+        this.detailLoading = false
+      }
+    },
+
+    /**
+     * 清空选中状态
+     */
+    clearSelection() {
+      this.selectedAssetId = null
+      this.assetDetail = null
+      this.lifecycleData = null
+    },
+
+    /**
+     * 加载统计图表数据
+     */
+    async loadStatistics() {
+      if (!this.currentFloorId) {
+        console.warn('[Store] 未设置楼层ID，跳过加载统计数据')
+        return
+      }
+
+      console.log('[Store] 开始加载统计数据, floorId:', this.currentFloorId)
+      this.chartLoading = true
+      try {
+        const response = await getFloorStatistics(this.currentFloorId)
+        this.chartStatistics = response.data
+        console.log('[Store] 加载统计数据成功:', this.chartStatistics)
+      } catch (error) {
+        console.error('[Store] 加载统计数据失败:', error)
+        this.chartStatistics = null
+      } finally {
+        this.chartLoading = false
+      }
+    },
+
+    /**
+     * 切换统计图表折叠状态
+     */
+    toggleChartsCollapsed() {
+      this.chartsCollapsed = !this.chartsCollapsed
+    },
+
+    /**
+     * 设置筛选条件
+     */
+    setFilter(filterName, value) {
+      if (this.filters.hasOwnProperty(filterName)) {
+        this.filters[filterName] = value
+        console.log('[Store] 设置筛选条件:', filterName, '=', value)
+      }
+    },
+
+    /**
+     * 清空所有筛选条件
+     */
+    clearFilters() {
+      this.filters = {
+        searchKeyword: '',
+        businessType: '',
+        progressStatus: ''
+      }
+      console.log('[Store] 清空筛选条件')
+    },
+
+    /**
+     * 刷新当前数据
+     */
+    async refresh() {
+      console.log('刷新工作台数据')
+      await this.loadFloorAssets()
+      await this.loadStatistics()
+
+      // 如果有选中的资产，也刷新详情
+      if (this.selectedAssetId) {
+        await this.selectAsset(this.selectedAssetId)
+      }
+    },
+
+    /**
+     * 切换全屏状态
+     */
+    toggleFullscreen() {
+      this.fullscreen = !this.fullscreen
+    },
+
+    /**
+     * 重置状态
+     */
+    reset() {
+      this.currentFloorId = null
+      this.currentLayerType = LAYER_TYPES.PROGRESS
+      this.selectedAssetId = null
+      this.floorAssets = []
+      this.statistics = {}
+      this.chartStatistics = null
+      this.assetDetail = null
+      this.lifecycleData = null
+      this.filters = {
+        searchKeyword: '',
+        businessType: '',
+        progressStatus: ''
+      }
+      this.loading = false
+      this.detailLoading = false
+      this.chartLoading = false
+      this.chartsCollapsed = false
+      this.fullscreen = false
+    }
+  }
+})

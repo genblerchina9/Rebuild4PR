@@ -86,11 +86,12 @@ public interface IAssetShopService extends IService<AssetShop> {
     /**
      * 检查铺位编码是否存在
      *
-     * @param shopCode  铺位编码
+     * @param code      铺位编码
+     * @param floorId   楼层ID（可选）
      * @param excludeId 排除的ID（用于更新时检查）
      * @return 是否存在
      */
-    boolean checkShopCodeExists(String shopCode, Long excludeId);
+    boolean checkShopCodeExists(String code, Long floorId, Long excludeId);
 
     /**
      * 根据楼层ID获取铺位列表

@@ -1,10 +1,11 @@
 import { defineStore } from 'pinia'
 import { login, logout, getUserInfo } from '@/api/auth'
-import { getToken, setToken as setAuthToken, removeToken } from '@/utils/auth'
+import { getToken, setToken as setAuthToken, removeToken, getRefreshToken, setRefreshToken, removeRefreshToken } from '@/utils/auth'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
     token: getToken(),
+    refreshToken: getRefreshToken(),
     id: '',
     username: '',
     realname: '',
@@ -76,10 +77,16 @@ export const useUserStore = defineStore('user', {
     async login(loginForm) {
       try {
         const { data } = await login(loginForm)
-        const { token } = data
+        const token = data.accessToken || data.token
+        const rtToken = data.refreshToken
 
         this.token = token
         setAuthToken(token)
+
+        if (rtToken) {
+          this.refreshToken = rtToken
+          setRefreshToken(rtToken)
+        }
 
         return Promise.resolve(data)
       } catch (error) {
@@ -203,10 +210,10 @@ export const useUserStore = defineStore('user', {
 
     // 登出
     async logout() {
-      try {
-        await logout()
-
+      // 无论后端调用是否成功，都清理本地状态
+      const clearLocalState = () => {
         this.token = ''
+        this.refreshToken = ''
         this.id = ''
         this.username = ''
         this.realname = ''
@@ -222,18 +229,26 @@ export const useUserStore = defineStore('user', {
         this.orgName = ''
         this.orgLevel = ''
         this.orgPath = ''
-
         removeToken()
-
-        return Promise.resolve()
-      } catch (error) {
-        return Promise.reject(error)
+        removeRefreshToken()
       }
+
+      try {
+        await logout()
+      } catch (error) {
+        // 即使后端登出失败，也清理本地状态（Token可能已过期）
+        console.warn('后端登出调用失败，继续清理本地状态:', error.message)
+      } finally {
+        clearLocalState()
+      }
+
+      return Promise.resolve()
     },
 
     // 重置token
     resetToken() {
       this.token = ''
+      this.refreshToken = ''
       this.id = ''
       this.username = ''
       this.realname = ''
@@ -250,6 +265,7 @@ export const useUserStore = defineStore('user', {
       this.orgLevel = ''
       this.orgPath = ''
       removeToken()
+      removeRefreshToken()
     },
 
     // 更新用户信息

@@ -8,10 +8,18 @@ export function getMenuList() {
   })
 }
 
-// 获取菜单树结构
+// 获取菜单树结构（需要管理员权限）
 export function getMenuTree() {
   return request({
     url: '/menu/tree',
+    method: 'get'
+  })
+}
+
+// 获取当前登录用户的菜单树（普通用户可用）
+export function getCurrentUserMenu() {
+  return request({
+    url: '/menu/current',
     method: 'get'
   })
 }

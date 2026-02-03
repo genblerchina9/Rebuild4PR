@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 import org.springframework.util.StringUtils;
 
+import com.mallmanagesystem.websocket.MenuWebSocketHandler;
+
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -28,6 +30,7 @@ import java.util.stream.Collectors;
 public class MenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> implements IMenuService {
 
     private final SysMenuMapper menuMapper;
+    private final MenuWebSocketHandler menuWebSocketHandler;
 
     @Override
     public List<SysMenu> getMenusByUserId(Long userId) {
@@ -173,7 +176,15 @@ public class MenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impleme
             // 保存菜单
             boolean result = save(menu);
 
-            log.info("创建菜单成功，菜单名称：{}", menu.getMenuName());
+            if (result) {
+                log.info("创建菜单成功，菜单名称：{}", menu.getMenuName());
+                // 触发WebSocket推送
+                try {
+                    menuWebSocketHandler.broadcastMenuUpdate(menu.getId(), "CREATE");
+                } catch (Exception e) {
+                    log.warn("WebSocket推送菜单创建通知失败，不影响业务操作", e);
+                }
+            }
             return result;
         } catch (Exception e) {
             log.error("创建菜单失败，菜单名称：{}", menu.getMenuName(), e);
@@ -208,7 +219,15 @@ public class MenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impleme
             // 更新菜单
             boolean result = updateById(menu);
 
-            log.info("更新菜单成功，菜单ID：{}", menu.getId());
+            if (result) {
+                log.info("更新菜单成功，菜单ID：{}", menu.getId());
+                // 触发WebSocket推送
+                try {
+                    menuWebSocketHandler.broadcastMenuUpdate(menu.getId(), "UPDATE");
+                } catch (Exception e) {
+                    log.warn("WebSocket推送菜单更新通知失败，不影响业务操作", e);
+                }
+            }
             return result;
         } catch (Exception e) {
             log.error("更新菜单失败，菜单ID：{}", menu.getId(), e);
@@ -243,6 +262,12 @@ public class MenuServiceImpl extends ServiceImpl<SysMenuMapper, SysMenu> impleme
 
             if (result) {
                 log.info("删除菜单成功，菜单ID：{}", menuId);
+                // 触发WebSocket推送
+                try {
+                    menuWebSocketHandler.broadcastMenuUpdate(menuId, "DELETE");
+                } catch (Exception e) {
+                    log.warn("WebSocket推送菜单删除通知失败，不影响业务操作", e);
+                }
             }
             return result;
         } catch (Exception e) {

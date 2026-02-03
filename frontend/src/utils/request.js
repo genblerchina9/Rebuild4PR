@@ -1,13 +1,34 @@
 import axios from 'axios'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { getToken } from '@/utils/auth'
+import { getToken, getRefreshToken, setToken } from '@/utils/auth'
+
+// 用于刷新token的独立axios实例（不经过拦截器，避免循环）
+function doRefreshToken(refreshToken) {
+  const baseURL = import.meta.env.VITE_API_BASE_URL
+  return axios.create({ baseURL, timeout: 10000 }).post('/auth/refresh', { refreshToken })
+}
 
 // 创建axios实例
 const service = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL, // api的base_url
   timeout: 10000 // 请求超时时间
 })
+
+// Token刷新状态控制
+let isRefreshing = false
+let pendingRequests = []
+
+// 执行排队中的请求
+function onRefreshed(newToken) {
+  pendingRequests.forEach(cb => cb(newToken))
+  pendingRequests = []
+}
+
+// 将请求加入等待队列
+function addPendingRequest(cb) {
+  pendingRequests.push(cb)
+}
 
 // request拦截器
 service.interceptors.request.use(
@@ -37,6 +58,23 @@ service.interceptors.request.use(
   }
 )
 
+// 消息去重：防止同一消息短时间内重复弹出
+let lastMessageInfo = { text: '', time: 0 }
+function showMessage(options) {
+  const now = Date.now()
+  const text = options.message || ''
+  // 同样的消息2秒内不重复弹出
+  if (text === lastMessageInfo.text && now - lastMessageInfo.time < 2000) {
+    return
+  }
+  lastMessageInfo = { text, time: now }
+  ElMessage({
+    ...options,
+    grouping: true,  // Element Plus 内置去重
+    duration: options.duration || 3000
+  })
+}
+
 // response 拦截器
 service.interceptors.response.use(
   response => {
@@ -44,27 +82,13 @@ service.interceptors.response.use(
 
     // 如果自定义code不是200，则判断为错误
     if (res.code !== 200) {
-      ElMessage({
-        message: res.message || '系统错误',
-        type: 'error',
-        duration: 5 * 1000
-      })
-
-      // 401: Token过期 或 403: 权限不足
+      // 401/403 交给 MessageBox 处理，不再弹 Message 避免重复
       if (res.code === 401 || res.code === 403) {
-        // 重新登录
-        ElMessageBox.confirm(
-          '登录状态已过期，您可以继续留在该页面，或者重新登录',
-          '系统提示',
-          {
-            confirmButtonText: '重新登录',
-            cancelButtonText: '取消',
-            type: 'warning'
-          }
-        ).then(() => {
-          const userStore = useUserStore()
-          userStore.resetToken()
-          location.reload()
+        handleLogout()
+      } else {
+        showMessage({
+          message: res.message || '系统错误',
+          type: 'error'
         })
       }
 
@@ -74,7 +98,60 @@ service.interceptors.response.use(
     }
   },
   error => {
-    console.log('err' + error) // for debug
+    const originalRequest = error.config
+
+    // 处理HTTP 401：尝试用refreshToken自动刷新
+    if (error.response && error.response.status === 401 && !originalRequest._isRetry) {
+      const rtToken = getRefreshToken()
+
+      if (rtToken) {
+        if (isRefreshing) {
+          // 已有刷新请求在进行中，将当前请求排队等待
+          return new Promise(resolve => {
+            addPendingRequest(newToken => {
+              originalRequest.headers['Authorization'] = 'Bearer ' + newToken
+              resolve(service(originalRequest))
+            })
+          })
+        }
+
+        isRefreshing = true
+        originalRequest._isRetry = true
+
+        return doRefreshToken(rtToken)
+          .then(response => {
+            const data = response.data?.data || response.data
+            const newAccessToken = data.accessToken
+
+            if (newAccessToken) {
+              setToken(newAccessToken)
+              const userStore = useUserStore()
+              userStore.token = newAccessToken
+              originalRequest.headers['Authorization'] = 'Bearer ' + newAccessToken
+              onRefreshed(newAccessToken)
+              return service(originalRequest)
+            } else {
+              handleLogout()
+              return Promise.reject(error)
+            }
+          })
+          .catch(() => {
+            handleLogout()
+            return Promise.reject(error)
+          })
+          .finally(() => {
+            isRefreshing = false
+          })
+      } else {
+        handleLogout()
+        return Promise.reject(error)
+      }
+    }
+
+    // 401 已在上面处理，不再重复弹消息
+    if (error.response && error.response.status === 401) {
+      return Promise.reject(error)
+    }
 
     let message = error.message
     if (error.response) {
@@ -82,23 +159,17 @@ service.interceptors.response.use(
         case 400:
           message = '请求参数错误'
           break
-        case 401:
-          message = '未授权，请登录'
-          break
         case 403:
           message = '拒绝访问'
           break
         case 404:
-          message = `请求地址出错: ${error.response.config.url}`
+          message = '请求地址出错'
           break
         case 408:
           message = '请求超时'
           break
         case 500:
           message = '服务器内部错误'
-          break
-        case 501:
-          message = '服务未实现'
           break
         case 502:
           message = '网关错误'
@@ -109,26 +180,46 @@ service.interceptors.response.use(
         case 504:
           message = '网关超时'
           break
-        case 505:
-          message = 'HTTP版本不受支持'
-          break
         default:
-          message = `连接出错: ${error.response.status}`
+          message = `连接出错(${error.response.status})`
       }
     } else if (error.code === 'ECONNABORTED') {
       message = '请求超时'
-    } else if (error.message.includes('Network Error')) {
+    } else if (error.message && error.message.includes('Network Error')) {
       message = '网络连接异常'
     }
 
-    ElMessage({
+    showMessage({
       message: message,
-      type: 'error',
-      duration: 5 * 1000
+      type: 'error'
     })
 
     return Promise.reject(error)
   }
 )
+
+// 统一处理登出跳转
+let isLoggingOut = false
+function handleLogout() {
+  if (isLoggingOut) return
+  isLoggingOut = true
+
+  const userStore = useUserStore()
+  userStore.resetToken()
+
+  ElMessageBox.confirm(
+    '登录状态已过期，请重新登录',
+    '系统提示',
+    {
+      confirmButtonText: '重新登录',
+      showCancelButton: false,
+      type: 'warning'
+    }
+  ).then(() => {
+    location.reload()
+  }).finally(() => {
+    isLoggingOut = false
+  })
+}
 
 export default service

@@ -1,5 +1,7 @@
 package com.mallmanagesystem.dto;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -20,8 +22,9 @@ public class AssetVisualDTO implements Serializable {
     private static final long serialVersionUID = 1L;
 
     /**
-     * 资产ID
+     * 资产ID（序列化为字符串避免JavaScript精度丢失）
      */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /**
@@ -91,6 +94,18 @@ public class AssetVisualDTO implements Serializable {
         private Double width;
         private Double height;
 
+        /**
+         * 形状类型（rect矩形 circle圆形 ellipse椭圆 triangle三角形 diamond菱形）
+         * 默认为 rect，用于向后兼容
+         */
+        private String shape;
+
+        /**
+         * 形状特定参数（JSON格式）
+         * 例如：圆形 {"radius": 40}, 椭圆 {"rx": 50, "ry": 30}
+         */
+        private Map<String, Object> shapeParams;
+
         public Position() {}
 
         public Position(Double x, Double y, Double width, Double height) {
@@ -98,6 +113,14 @@ public class AssetVisualDTO implements Serializable {
             this.y = y;
             this.width = width;
             this.height = height;
+            this.shape = "rect"; // 默认矩形
+        }
+
+        /**
+         * 获取形状类型，如果为空则返回默认值 "rect"（向后兼容）
+         */
+        public String getShape() {
+            return shape == null || shape.isEmpty() ? "rect" : shape;
         }
     }
 }

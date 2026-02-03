@@ -115,7 +115,8 @@ import { ElMessage } from 'element-plus'
 import {
   getWarehouseById,
   createWarehouse,
-  updateWarehouse
+  updateWarehouse,
+  checkWarehouseCodeExists
 } from '@/api/asset/warehouse'
 import { STORAGE_TYPES } from '@/config/assetTypes'
 
@@ -164,9 +165,32 @@ const hasFireProtection = computed({
   set: (val) => { formData.hasFireProtection = val ? 1 : 0 }
 })
 
+// 编码重复校验
+const validateCode = async (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请输入仓库编码'))
+    return
+  }
+  try {
+    const res = await checkWarehouseCodeExists({
+      code: value,
+      floorId: currentFloorId,
+      excludeId: formData.id
+    })
+    if (res.code === 200 && res.data === true) {
+      callback(new Error('该编码已存在，请使用其他编码'))
+    } else {
+      callback()
+    }
+  } catch (error) {
+    callback()
+  }
+}
+
 const rules = {
   warehouseCode: [
-    { required: true, message: '请输入仓库编码', trigger: 'blur' }
+    { required: true, message: '请输入仓库编码', trigger: 'blur' },
+    { validator: validateCode, trigger: 'blur' }
   ],
   warehouseName: [
     { required: true, message: '请输入仓库名称', trigger: 'blur' }

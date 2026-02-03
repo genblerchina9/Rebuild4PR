@@ -14,7 +14,7 @@
       </div>
     </div>
 
-    <!-- 三栏布局 -->
+    <!-- 两栏布局 -->
     <div class="asset-content">
       <!-- 左侧：建筑物树形导航 -->
       <div class="building-panel">
@@ -26,28 +26,20 @@
         />
       </div>
 
-      <!-- 中间：楼层面板 -->
-      <div class="floor-panel" v-show="selectedBuildingId">
-        <FloorPanel
-          ref="floorPanelRef"
+      <!-- 右侧：资产管理面板（包含楼层选择和资产可视化/列表） -->
+      <div class="asset-manage-panel-wrapper" v-show="selectedBuildingId">
+        <AssetManagePanel
+          ref="assetManagePanelRef"
           :building-id="selectedBuildingId"
-          @floor-select="handleFloorSelect"
           @floor-add="handleFloorAdd"
           @floor-edit="handleFloorEdit"
           @floor-delete="handleFloorDelete"
         />
       </div>
 
-      <!-- 右侧：统一资产可视化面板 -->
-      <div class="asset-visual-panel-wrapper" v-show="selectedFloorId">
-        <AssetVisualPanel
-          ref="assetVisualPanelRef"
-          :building-id="selectedBuildingId"
-          :floor-id="selectedFloorId"
-          @shop-add="handleShopAdd"
-          @shop-edit="handleShopEdit"
-          @shop-delete="handleShopDelete"
-        />
+      <!-- 未选择建筑物时的提示 -->
+      <div class="empty-panel" v-show="!selectedBuildingId">
+        <el-empty description="请先选择建筑物" />
       </div>
     </div>
 
@@ -62,48 +54,32 @@
       ref="floorFormRef"
       @success="handleFloorFormSuccess"
     />
-
-    <!-- 铺位表单对话框 -->
-    <ShopForm
-      ref="shopFormRef"
-      @success="handleShopFormSuccess"
-    />
   </div>
 </template>
 
 <script setup name="AssetManage">
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { deleteFloor as apiDeleteFloor } from '@/api/asset/floor'
 
 // 组件导入
 import BuildingPanel from './components/BuildingPanel.vue'
-import FloorPanel from './components/FloorPanel.vue'
-import AssetVisualPanel from './components/AssetVisualPanel.vue'
+import AssetManagePanel from './components/AssetManagePanel.vue'
 import BuildingForm from './components/BuildingForm.vue'
 import FloorForm from './components/FloorForm.vue'
-import ShopForm from './components/ShopForm.vue'
 
 // 引用
 const buildingPanelRef = ref(null)
-const floorPanelRef = ref(null)
-const assetVisualPanelRef = ref(null)
+const assetManagePanelRef = ref(null)
 const buildingFormRef = ref(null)
 const floorFormRef = ref(null)
-const shopFormRef = ref(null)
 
 // 状态
 const selectedBuildingId = ref(null)
-const selectedFloorId = ref(null)
 
 // 处理建筑物选择
 function handleBuildingSelect(building) {
   selectedBuildingId.value = building.id
-  selectedFloorId.value = null // 清空楼层选择
-}
-
-// 处理楼层选择
-function handleFloorSelect(floor) {
-  selectedFloorId.value = floor.id
 }
 
 // 新增建筑物
@@ -155,37 +131,19 @@ function handleFloorDelete(floor) {
       cancelButtonText: '取消',
       type: 'warning'
     }
-  ).then(() => {
-    floorPanelRef.value?.deleteFloor(floor.id)
-  }).catch(() => {})
-}
-
-// 新增铺位
-function handleShopAdd() {
-  if (!selectedFloorId.value) {
-    ElMessage.warning('请先选择楼层')
-    return
-  }
-  shopFormRef.value?.open(null, selectedBuildingId.value, selectedFloorId.value)
-}
-
-// 编辑铺位
-function handleShopEdit(shop) {
-  shopFormRef.value?.open(shop.id, selectedBuildingId.value, selectedFloorId.value)
-}
-
-// 删除铺位
-function handleShopDelete(shop) {
-  ElMessageBox.confirm(
-    `确认删除铺位"${shop.shopName}"？`,
-    '删除确认',
-    {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
+  ).then(async () => {
+    try {
+      const res = await apiDeleteFloor(floor.id)
+      if (res.code === 200) {
+        ElMessage.success('删除成功')
+        assetManagePanelRef.value?.refresh()
+      } else {
+        throw new Error(res.message || '删除失败')
+      }
+    } catch (error) {
+      console.error('删除楼层失败', error)
+      ElMessage.error(error.message || '删除失败')
     }
-  ).then(() => {
-    shopPanelRef.value?.deleteShop(shop.id)
   }).catch(() => {})
 }
 
@@ -196,19 +154,13 @@ function handleBuildingFormSuccess() {
 
 // 楼层表单成功回调
 function handleFloorFormSuccess() {
-  floorPanelRef.value?.refresh()
-}
-
-// 铺位表单成功回调
-function handleShopFormSuccess() {
-  assetVisualPanelRef.value?.refresh()
+  assetManagePanelRef.value?.refresh()
 }
 
 // 刷新全部
 function refreshAll() {
   buildingPanelRef.value?.refresh()
   selectedBuildingId.value = null
-  selectedFloorId.value = null
 }
 </script>
 
@@ -252,28 +204,30 @@ function refreshAll() {
 
     .building-panel {
       width: 280px;
+      flex-shrink: 0;
       background: #fff;
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
       overflow: hidden;
     }
 
-    .floor-panel {
+    .asset-manage-panel-wrapper {
       flex: 1;
-      min-width: 300px;
-      max-width: 500px;
+      min-width: 0;
       background: #fff;
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
       overflow: hidden;
     }
 
-    .asset-visual-panel-wrapper {
-      flex: 2;
+    .empty-panel {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
       background: #fff;
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-      overflow: hidden;
     }
   }
 }

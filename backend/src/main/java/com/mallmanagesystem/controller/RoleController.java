@@ -1,5 +1,6 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.annotation.RequirePermission;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.BatchPermissionDTO;
@@ -88,6 +89,7 @@ public class RoleController {
     @PostMapping("/{roleId}/permissions")
     @RequirePermission(resource = "role", operation = "edit", permissions = {"system:role:edit"})
     @PreAuthorize("hasAuthority('system:role:edit')")
+    @Log(module = "角色管理", function = "分配权限", description = "分配角色权限", businessType = Log.BusinessType.GRANT, operationType = "GRANT")
     public Result<String> assignPermissions(@PathVariable Long roleId,
                                            @RequestBody RolePermissionDTO rolePermissionDTO) {
         log.info("分配角色权限，角色ID：{}，权限ID列表：{}", roleId, rolePermissionDTO.getMenuIds());
@@ -146,6 +148,7 @@ public class RoleController {
     @PostMapping("/create")
     @RequirePermission(resource = "role", operation = "add", permissions = {"system:role:add"}, system = true)
     @PreAuthorize("hasAuthority('system:role:add')")
+    @Log(module = "角色管理", function = "创建角色", description = "创建角色", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<String> createRole(@Valid @RequestBody SysRole role) {
         log.info("创建角色，角色信息：{}", role);
 
@@ -182,6 +185,7 @@ public class RoleController {
     @PutMapping("/update")
     @RequirePermission(resource = "role", operation = "edit", permissions = {"system:role:edit"}, system = true)
     @PreAuthorize("hasAuthority('system:role:edit')")
+    @Log(module = "角色管理", function = "更新角色", description = "更新角色信息", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<String> updateRole(@Valid @RequestBody SysRole role) {
         log.info("更新角色，角色信息：{}", role);
 
@@ -238,6 +242,7 @@ public class RoleController {
     @DeleteMapping("/{roleId}")
     @RequirePermission(resource = "role", operation = "delete", permissions = {"system:role:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:role:remove')")
+    @Log(module = "角色管理", function = "删除角色", description = "删除角色", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<String> deleteRole(@PathVariable Long roleId) {
         log.info("删除角色，角色ID：{}", roleId);
         try {

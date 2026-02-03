@@ -110,6 +110,7 @@ public class UserController {
     @PostMapping("/add")
     @PreAuthorize("hasAuthority('system:user:add')")
     @RequirePermission(resource = "user", operation = "add")
+    @Log(module = "用户管理", function = "新增用户", description = "新增用户", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<Void> add(@Valid @RequestBody UserCreateRequest request) {
         log.info("新增用户，用户名：{}", request.getUsername());
 
@@ -156,6 +157,7 @@ public class UserController {
     @PutMapping("/edit")
     @PreAuthorize("hasAuthority('system:user:edit')")
     @RequirePermission(resource = "user", operation = "edit")
+    @Log(module = "用户管理", function = "修改用户", description = "修改用户信息", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> edit(@Valid @RequestBody UserUpdateRequest request) {
         log.info("修改用户，用户ID：{}", request.getId());
 
@@ -202,6 +204,7 @@ public class UserController {
     @DeleteMapping("/remove/{ids}")
     @PreAuthorize("hasAuthority('system:user:remove')")
     @RequirePermission(resource = "user", operation = "remove")
+    @Log(module = "用户管理", function = "删除用户", description = "删除用户", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<Void> remove(@PathVariable Long[] ids) {
         log.info("删除用户，用户ID：{}", Arrays.toString(ids));
 
@@ -231,6 +234,7 @@ public class UserController {
     @PutMapping("/reset-password")
     @PreAuthorize("hasAuthority('system:user:resetPwd')")
     @RequirePermission(resource = "user", operation = "reset_password")
+    @Log(module = "用户管理", function = "重置密码", description = "重置用户密码", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> resetPassword(@RequestBody PasswordResetRequest request) {
         log.info("重置用户密码，用户ID：{}", request.getUserId());
 
@@ -263,6 +267,7 @@ public class UserController {
      */
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('system:user:edit')")
+    @Log(module = "用户管理", function = "修改状态", description = "修改用户状态", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> changeStatus(@PathVariable Long id, @RequestParam Integer status) {
         log.info("修改用户状态，用户ID：{}，状态：{}", id, status);
 
@@ -314,6 +319,7 @@ public class UserController {
     @PostMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('system:user:edit')")
     @RequirePermission(resource = "user", operation = "assign_roles")
+    @Log(module = "用户管理", function = "分配角色", description = "分配用户角色", businessType = Log.BusinessType.GRANT, operationType = "GRANT")
     public Result<Void> assignRoles(@PathVariable Long id, @RequestBody Long[] roleIds) {
         log.info("分配用户角色，用户ID：{}，角色ID：{}", id, Arrays.toString(roleIds));
 

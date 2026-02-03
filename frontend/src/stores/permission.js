@@ -1,578 +1,235 @@
+/**
+ * 权限状态管理
+ * 负责动态路由生成、菜单管理、权限检查
+ *
+ * @author system
+ * @version 2.0.0 - 完全动态路由版本
+ */
+
 import { defineStore } from 'pinia'
-import { ref, h } from 'vue'
-import Layout from '@/layouts/index.vue'
-import { getMenuTree } from '@/api/menu'
+import { ref, computed } from 'vue'
+import { getCurrentUserMenu } from '@/api/menu'
+import { RouteBuilder } from '@/router/RouteBuilder'
+import { useUserStore } from '@/stores/user'
+
+/**
+ * 缓存键名
+ */
+const CACHE_KEY_MENU_TREE = 'cached_menu_tree'
+const CACHE_KEY_VERSION = 'menu_version'
 
 export const usePermissionStore = defineStore('permission', () => {
-  // 状态
+  // ============ 状态 ============
+
+  /** 当前用户的路由列表 */
   const routes = ref([])
+
+  /** 兼容旧代码的addRoutes */
   const addRoutes = ref([])
+
+  /** 菜单树（用于侧边栏显示） */
+  const menuTree = ref([])
+
+  /** 用户权限列表 */
   const permissions = ref([])
 
-  // 动态生成路由 - 使用后端菜单数据
-  const generateRoutes = async (userPermissions) => {
+  /** 路由是否已生成 */
+  const isRoutesGenerated = ref(false)
+
+  /** 菜单版本号（用于检测更新） */
+  const menuVersion = ref(0)
+
+  /** 路由加载中状态 */
+  const isLoading = ref(false)
+
+  // ============ 计算属性 ============
+
+  /** 是否有超级管理员权限 */
+  const isSuperAdmin = computed(() => {
+    return permissions.value.includes('*:*:*')
+  })
+
+  // ============ 核心方法 ============
+
+  /**
+   * 生成用户路由
+   * 从后端获取菜单树，转换为Vue Router路由配置
+   *
+   * @param {Array} userPermissions - 用户权限列表（兼容旧API）
+   * @returns {Promise<Array>} 生成的路由配置数组
+   */
+  async function generateRoutes(userPermissions) {
     console.debug('=== Permission store generateRoutes start ===')
-    console.debug('Permission store - 用户权限:', userPermissions)
+
+    if (isLoading.value) {
+      console.debug('路由正在生成中，跳过重复调用')
+      return routes.value
+    }
+
+    isLoading.value = true
 
     try {
-      console.debug('Permission store - 开始获取菜单数据')
-      // 从后端获取菜单数据
-      const { data } = await getMenuTree()
-      console.debug('Permission store - 菜单数据获取成功，数量:', data?.length || 0)
+      const userStore = useUserStore()
+      const token = userStore.token
 
-      // 将后端菜单数据转换为路由格式
-      const asyncRoutes = transformMenuToRoutes(data)
-      console.debug('Permission store - 菜单转路由完成，数量:', asyncRoutes.length)
-
-      let accessedRoutes
-      // 如果有超级管理员权限，返回所有路由
-      if (userPermissions.includes('*:*:*')) {
-        accessedRoutes = asyncRoutes
-        console.debug('Permission store - 超级管理员权限，返回所有路由')
+      // 保存用户权限
+      if (userPermissions) {
+        permissions.value = userPermissions
       } else {
-        // 根据权限过滤路由
-        accessedRoutes = filterAsyncRoutes(asyncRoutes, userPermissions)
-        console.debug('Permission store - 权限过滤完成，过滤后路由数量:', accessedRoutes.length)
+        permissions.value = userStore.permissions || []
       }
 
-      // 立即更新store状态，确保组件能及时获取到数据
-      addRoutes.value = accessedRoutes
+      // 检查token是否存在（getCurrentUserMenu基于token获取菜单）
+      if (!token) {
+        console.warn('Token不存在，尝试从缓存加载菜单')
+        // 尝试从缓存恢复
+        const cachedData = loadFromCache()
+        if (cachedData) {
+          routes.value = cachedData.routes
+          addRoutes.value = cachedData.routes
+          menuTree.value = cachedData.menuTree
+          isRoutesGenerated.value = true
+          return cachedData.routes
+        }
+        throw new Error('Token不存在，无法获取菜单')
+      }
+
+      console.log('[Permission] 获取当前用户菜单...')
+
+      // 1. 从后端获取当前用户菜单树（已按权限过滤），带重试
+      const response = await fetchMenuWithRetry()
+      console.log('[Permission] API响应:', response)
+      const { data } = response
+      console.log('[Permission] 菜单数据:', data)
+      console.log('[Permission] 菜单数量:', data?.length || 0)
+
+      // 2. 保存菜单树（供侧边栏使用）
+      menuTree.value = data || []
+
+      // 3. 使用RouteBuilder转换为路由配置
+      const routeBuilder = new RouteBuilder()
+      const dynamicRoutes = routeBuilder.buildRoutes(data)
+      console.log('[Permission] 路由构建完成，数量:', dynamicRoutes.length, dynamicRoutes)
+
+      // 4. 根据权限过滤（如果后端未过滤）
+      let accessedRoutes = dynamicRoutes
+      console.log('[Permission] 权限过滤检查 - isSuperAdmin:', isSuperAdmin.value, 'permissions长度:', permissions.value.length)
+      console.log('[Permission] 权限列表:', permissions.value)
+
+      if (!isSuperAdmin.value && permissions.value.length > 0) {
+        console.log('[Permission] 执行权限过滤...')
+        accessedRoutes = filterAsyncRoutes(dynamicRoutes, permissions.value)
+        console.log('[Permission] 权限过滤后路由数量:', accessedRoutes.length)
+      } else {
+        console.log('[Permission] 跳过权限过滤（超级管理员或无权限列表）')
+      }
+
+      // 5. 保存路由列表
+      console.log('[Permission] 保存路由到store，数量:', accessedRoutes.length)
       routes.value = accessedRoutes
-      permissions.value = userPermissions
+      addRoutes.value = accessedRoutes
+      isRoutesGenerated.value = true
+      console.log('[Permission] routes.value 保存后:', routes.value.length)
 
-      if (import.meta.env.DEV) {
-        console.debug('Permission store - 生成路由完成:', accessedRoutes.length, '个菜单项')
-        console.debug('Permission store - 路由详情:', accessedRoutes.map(r => ({ path: r.path, name: r.name, title: r.meta?.title })))
-      }
+      // 6. 更新版本号
+      menuVersion.value++
 
-      // 强制触发响应式更新
-      routes.value = [...routes.value]
-      addRoutes.value = [...addRoutes.value]
+      // 7. 缓存到localStorage
+      saveToCache(accessedRoutes, data)
 
-      console.debug('=== Permission store generateRoutes end ===')
+      console.log('[Permission] generateRoutes 返回:', accessedRoutes.length, '条路由')
       return accessedRoutes
-    } catch (error) {
-      console.error('获取菜单数据失败:', error)
 
-      // 即使失败也要更新状态，避免组件无限等待
-      addRoutes.value = []
+    } catch (error) {
+      console.error('生成路由失败:', error)
+
+      // 尝试从缓存恢复
+      const cachedData = loadFromCache()
+      if (cachedData) {
+        console.warn('使用缓存的路由数据')
+        routes.value = cachedData.routes
+        addRoutes.value = cachedData.routes
+        menuTree.value = cachedData.menuTree
+        isRoutesGenerated.value = true
+        return cachedData.routes
+      }
+
+      // 缓存也没有，设置空状态
       routes.value = []
-      permissions.value = userPermissions || []
+      addRoutes.value = []
+      menuTree.value = []
+      isRoutesGenerated.value = true // 标记为已生成，避免无限循环
 
-      console.debug('=== Permission store generateRoutes failed ===')
       return []
+
+    } finally {
+      isLoading.value = false
     }
   }
 
-  // 将后端菜单数据转换为Vue Router格式
-  const transformMenuToRoutes = (menuData, parentPath = '', isChild = false) => {
-    return menuData
-      .filter(menu => menu.menuType !== 'F') // 过滤掉功能权限，只保留目录(M)和菜单(C)
-      .map(menu => {
-        // 图标映射：将后端图标名称映射到前端Element Plus图标
-        const iconMap = {
-          'system': 'Setting',
-          'user': 'UserFilled',
-          'peoples': 'User',
-          'tree-table': 'Menu',
-          'tree': 'OfficeBuilding',
-          'build': 'OfficeBuilding',
-          'list': 'Document',
-          'component': 'Shop',
-          'video': 'VideoPlay',
-          'example': 'Promotion',
-          'edit': 'EditPen',
-          'people': 'User',
-          'guide': 'Guide',
-          'documentation': 'Document',
-          'form': 'Form',
-          'monitor': 'Monitor',
-          'money': 'Money',
-          'chart': 'TrendCharts',
-          'dashboard': 'DataBoard',
-          'grid': 'Grid',
-          'key': 'Key',
-          'Tickets': 'Tickets',
-          'List': 'List',
-          'Finished': 'Finished',
-          'User': 'User',
-          'Setting': 'Setting'
-        }
+  /**
+   * 重新加载路由（菜单更新后调用）
+   * 移除旧路由，重新生成并注册新路由
+   *
+   * @param {Object} router - Vue Router实例
+   */
+  async function reloadRoutes(router) {
+    console.debug('=== Permission store reloadRoutes start ===')
 
-        // 构建路由路径
-        // 一级菜单(M)使用绝对路径，子菜单(C)使用相对路径
-        let routePath
-        let fullPath
-        if (menu.menuType === 'M') {
-          // 一级目录：使用绝对路径
-          routePath = `/${menu.path}`
-          fullPath = routePath
-        } else if (isChild) {
-          // 子菜单：使用相对路径
-          routePath = menu.path
-          fullPath = `${parentPath}/${menu.path}`
-        } else {
-          // 独立菜单：使用绝对路径
-          routePath = `/${menu.path}`
-          fullPath = routePath
-        }
-
-        const route = {
-          path: routePath,
-          name: menu.path.charAt(0).toUpperCase() + menu.path.slice(1).replace(/[^a-zA-Z0-9]/g, '') + '_' + menu.id,
-          component: menu.menuType === 'M' ? Layout : loadView(menu.component),
-          meta: {
-            title: menu.menuName,
-            icon: iconMap[menu.icon] || menu.icon,
-            id: menu.id,
-            parentId: menu.parentId,
-            perms: menu.perms,
-            menuType: menu.menuType,
-            fullPath: fullPath  // 存储完整路径用于菜单导航
-          }
-        }
-
-        // 处理子菜单
-        if (menu.children && menu.children.length > 0) {
-          const childRoutes = transformMenuToRoutes(menu.children, fullPath, true)
-          if (childRoutes.length > 0) {
-            route.children = childRoutes
-            // 设置redirect指向第一个子菜单
-            if (menu.menuType === 'M') {
-              route.redirect = `${fullPath}/${childRoutes[0].path}`
-            }
-          }
-        }
-
-        return route
-      })
-      .filter(route => route !== null)
-  }
-
-  // 动态加载视图组件
-  const loadView = (component) => {
     try {
-      // 处理组件路径
-      if (!component) {
-        console.debug('loadView - 组件路径为空，使用Layout')
-        return Layout
-      }
-
-      console.debug('loadView - 处理组件路径:', component)
-
-      // 组件路径映射表 - 完整映射所有实际存在的组件
-      const componentMap = {
-        // 系统管理模块
-        'system/user/index': () => import('@/views/system/user/index.vue'),
-        'system/role/index': () => import('@/views/system/role/index.vue'),
-        'system/menu/index': () => import('@/views/system/menu/index.vue'),
-        'system/dept/index': () => import('@/views/system/dept/index.vue'),
-        'system/permission-matrix/index': () => import('@/views/system/permission-matrix/index.vue'),
-        'system/permission-assign/index': () => import('@/views/system/permission-assign/index.vue'),
-        'system/logs/index': () => import('@/views/system/logs/index.vue'),
-
-        // 首页模块
-        'dashboard/index': () => import('@/views/dashboard/index.vue'),
-
-        // 登录模块
-        'login/index': () => import('@/views/login/index.vue'),
-
-        // 错误页面
-        'error/404': () => import('@/views/error/404.vue'),
-
-        // 资产管理模块
-        'asset/index': () => import('@/views/asset/index.vue'),
-        'asset/building/index': () => import('@/views/asset/building/index.vue'),
-        'asset/archive/index': () => import('@/views/asset/archive/index.vue'),
-        'asset/advertising/index': () => import('@/views/asset/advertising/index.vue'),
-
-        // 招商管理模块
-        'merchant/brand/index': () => import('@/views/merchant/brand/index.vue'),
-        'merchant/info/index': () => import('@/views/merchant/info/index.vue'),
-        'merchant/policy/index': () => import('@/views/merchant/policy/index.vue'),
-        'merchant/negotiation/index': () => import('@/views/merchant/negotiation/index.vue'),
-        'merchant/intention/index': () => import('@/views/merchant/intention/index.vue'),
-        'merchant/plan/index': () => import('@/views/merchant/plan/index.vue'),
-        'merchant/task/index': () => import('@/views/merchant/task/index.vue'),
-
-        // 合同管理模块
-        'contract/rent/index': () => import('@/views/contract/rent/index.vue'),
-
-        // 营运管理模块
-        'operation/site/index': () => import('@/views/operation/site/index.vue'),
-
-        // 缴费管理模块
-        'payment/bill/index': () => import('@/views/payment/bill/index.vue'),
-
-        // 能源计量模块
-        'energy/device/index': () => import('@/views/energy/device/index.vue'),
-
-        // 报表模块
-        'report/dashboard/index': () => import('@/views/report/dashboard/index.vue'),
-        'reports/sales/index': () => import('@/views/reports/sales/index.vue'),
-        'reports/traffic/index': () => import('@/views/reports/traffic/index.vue'),
-
-        // 购物中心管理模块
-        'mall/overview/index': () => import('@/views/mall/overview/index.vue'),
-        'mall/floors/index': () => import('@/views/mall/floors/index.vue'),
-        'mall/shops/index': () => import('@/views/mall/shops/index.vue'),
-
-        // 租户管理模块
-        'tenant/contracts/index': () => import('@/views/tenant/contracts/index.vue'),
-        'tenant/payments/index': () => import('@/views/tenant/payments/index.vue'),
-
-        // 营销管理模块
-        'marketing/campaigns/index': () => import('@/views/marketing/campaigns/index.vue'),
-        'marketing/coupons/index': () => import('@/views/marketing/coupons/index.vue'),
-
-        // 工作流模块
-        'workflow/todo/index': () => import('@/views/workflow/todo/index.vue'),
-        'workflow/done/index': () => import('@/views/workflow/done/index.vue'),
-        'workflow/initiated/index': () => import('@/views/workflow/initiated/index.vue'),
-        'workflow/definition/index': () => import('@/views/workflow/definition/index.vue')
-      }
-
-      // 组件路径别名映射 - 仅处理短路径到完整路径的映射
-      const componentAliasMap = {
-        // 系统管理 - 短路径别名
-        'user': 'system/user/index',
-        'role': 'system/role/index',
-        'menu': 'system/menu/index',
-        'dept': 'system/dept/index',
-        'logs': 'system/logs/index',
-        'system/user': 'system/user/index',
-        'system/role': 'system/role/index',
-        'system/menu': 'system/menu/index',
-        'system/dept': 'system/dept/index',
-        'system/logs': 'system/logs/index',
-
-        // 资产管理 - 短路径别名
-        'asset': 'asset/index',
-        'asset/overview': 'asset/index',
-
-        // 招商管理 - 短路径别名
-        'merchant/brand': 'merchant/brand/index',
-        'merchant/info': 'merchant/info/index',
-        'merchant/policy': 'merchant/policy/index',
-        'merchant/negotiation': 'merchant/negotiation/index',
-        'merchant/intention': 'merchant/intention/index',
-        'merchant/plan': 'merchant/plan/index',
-        'merchant/task': 'merchant/task/index',
-
-        // 合同管理 - 短路径别名
-        'contract/rent': 'contract/rent/index',
-
-        // 营运管理 - 短路径别名
-        'operation/site': 'operation/site/index',
-
-        // 缴费管理 - 短路径别名
-        'payment/bill': 'payment/bill/index',
-
-        // 能源计量 - 短路径别名
-        'energy/device': 'energy/device/index',
-
-        // 报表查询 - 短路径别名
-        'report/dashboard': 'report/dashboard/index',
-
-        // 工作流 - 短路径别名
-        'workflow/todo': 'workflow/todo/index',
-        'workflow/done': 'workflow/done/index',
-        'workflow/initiated': 'workflow/initiated/index',
-        'workflow/definition': 'workflow/definition/index'
-      }
-
-      // 移除开头的斜杠
-      let componentPath = component.startsWith('/') ? component.slice(1) : component
-
-      // 首先检查直接映射
-      if (componentMap[componentPath]) {
-        console.debug('loadView - 直接映射成功:', componentPath, '-> 组件')
-        return componentMap[componentPath]
-      }
-
-      // 检查别名映射
-      if (componentAliasMap[componentPath]) {
-        const mappedPath = componentAliasMap[componentPath]
-        if (componentMap[mappedPath]) {
-          return componentMap[mappedPath]
+      // 1. 移除旧的动态路由
+      routes.value.forEach(route => {
+        if (route.name && router.hasRoute(route.name)) {
+          router.removeRoute(route.name)
+          console.debug('移除旧路由:', route.name)
         }
+      })
+
+      // 2. 重置状态
+      isRoutesGenerated.value = false
+      routes.value = []
+      addRoutes.value = []
+      menuTree.value = []
+
+      // 3. 重新生成路由
+      const newRoutes = await generateRoutes(permissions.value)
+
+      // 4. 添加新路由
+      newRoutes.forEach(route => {
+        router.addRoute(route)
+        console.debug('添加新路由:', route.name)
+      })
+
+      // 5. 检查当前页面是否仍然存在
+      const currentRoute = router.currentRoute.value
+      if (currentRoute.name && !router.hasRoute(currentRoute.name)) {
+        console.warn('当前页面已不存在，跳转到首页')
+        router.push('/dashboard')
       }
 
-      // 智能路径匹配 - 尝试不同的路径格式
-      const possiblePaths = [
-        componentPath,
-        componentPath + '/index',
-        'system/' + componentPath,
-        'system/' + componentPath + '/index',
-        componentPath.replace(/\/index$/, ''),
-        componentPath.replace(/\/[^\/]+$/, '/index')
-      ]
+      console.debug('=== Permission store reloadRoutes end ===')
+      return newRoutes
 
-      for (const path of possiblePaths) {
-        if (componentMap[path]) {
-          return componentMap[path]
-        }
-        if (componentAliasMap[path]) {
-          const mappedPath = componentAliasMap[path]
-          if (componentMap[mappedPath]) {
-            return componentMap[mappedPath]
-          }
-        }
-      }
-
-      // 如果都找不到，返回占位组件（仅在开发环境显示警告）
-      if (import.meta.env.DEV) {
-        console.warn('组件文件不存在，使用占位组件:', componentPath)
-      }
-      const title = componentPath.split('/').pop() || '页面'
-      const componentName = componentPath.replace(/\//g, '-').replace(/\/index$/, '') + '-placeholder'
-
-      return {
-        name: componentName,
-        render() {
-          return h('div', {
-            class: 'placeholder-component',
-            style: {
-              padding: '40px',
-              textAlign: 'center',
-              backgroundColor: '#f5f7fa',
-              borderRadius: '8px',
-              margin: '20px'
-            }
-          }, [
-            h('div', { class: 'content' }, [
-              h('h3', {
-                style: {
-                  fontSize: '18px',
-                  color: '#409EFF',
-                  marginBottom: '12px',
-                  fontWeight: '600'
-                }
-              }, `${title} 页面`),
-              h('p', {
-                style: {
-                  fontSize: '14px',
-                  color: '#909399',
-                  marginBottom: '16px'
-                }
-              }, '该功能正在开发中...'),
-              h('div', {
-                style: {
-                  fontSize: '12px',
-                  color: '#C0C4CC',
-                  backgroundColor: '#fff',
-                  padding: '8px 12px',
-                  borderRadius: '4px',
-                  border: '1px solid #EBEEF5'
-                }
-              }, `组件路径: ${componentPath}`)
-            ])
-          ])
-        }
-      }
     } catch (error) {
-      console.error('加载组件失败:', component, error)
-      // 返回错误组件
-      return {
-        name: 'error-component',
-        render() {
-          return h('div', {
-            class: 'error-component',
-            style: {
-              padding: '40px',
-              textAlign: 'center',
-              backgroundColor: '#fef0f0',
-              borderRadius: '8px',
-              margin: '20px',
-              border: '1px solid #fcdcdc'
-            }
-          }, [
-            h('div', { class: 'content' }, [
-              h('h3', {
-                style: {
-                  fontSize: '18px',
-                  color: '#f56c6c',
-                  marginBottom: '12px',
-                  fontWeight: '600'
-                }
-              }, '页面加载失败'),
-              h('p', {
-                style: {
-                  fontSize: '14px',
-                  color: '#909399',
-                  marginBottom: '16px'
-                }
-              }, '请稍后再试'),
-              h('div', {
-                style: {
-                  fontSize: '12px',
-                  color: '#C0C4CC',
-                  backgroundColor: '#fff',
-                  padding: '8px 12px',
-                  borderRadius: '4px',
-                  border: '1px solid #EBEEF5'
-                }
-              }, `组件: ${component}`)
-            ])
-          ])
-        }
-      }
+      console.error('重载路由失败:', error)
+      throw error
     }
   }
 
-  
-  // 获取所有异步路由
-  const getAsyncRoutes = () => {
-    return [
-      {
-        path: '/dashboard',
-        component: Layout,
-        children: [
-          {
-            path: '',
-            name: 'Dashboard',
-            component: () => import('@/views/dashboard/index.vue'),
-            meta: { title: '首页', icon: 'House', affix: true }
-          }
-        ]
-      },
-      {
-        path: '/mall',
-        component: Layout,
-        redirect: '/mall/overview',
-        meta: { title: '购物中心管理', icon: 'OfficeBuilding' },
-        children: [
-          {
-            path: 'overview',
-            name: 'MallOverview',
-            component: () => import('@/views/mall/overview/index.vue'),
-            meta: { title: '概览', icon: 'DataAnalysis' }
-          },
-          {
-            path: 'floors',
-            name: 'Floors',
-            component: () => import('@/views/mall/floors/index.vue'),
-            meta: { title: '楼层管理', icon: 'Grid' }
-          },
-          {
-            path: 'shops',
-            name: 'Shops',
-            component: () => import('@/views/mall/shops/index.vue'),
-            meta: { title: '商铺管理', icon: 'Shop' }
-          }
-        ]
-      },
-      {
-        path: '/tenant',
-        component: Layout,
-        redirect: '/tenant/contracts',
-        meta: { title: '租户管理', icon: 'User' },
-        children: [
-          {
-            path: 'contracts',
-            name: 'Contracts',
-            component: () => import('@/views/tenant/contracts/index.vue'),
-            meta: { title: '合同管理', icon: 'Document' }
-          },
-          {
-            path: 'payments',
-            name: 'Payments',
-            component: () => import('@/views/tenant/payments/index.vue'),
-            meta: { title: '缴费管理', icon: 'Money' }
-          }
-        ]
-      },
-      {
-        path: '/marketing',
-        component: Layout,
-        redirect: '/marketing/campaigns',
-        meta: { title: '营销管理', icon: 'Promotion' },
-        children: [
-          {
-            path: 'campaigns',
-            name: 'Campaigns',
-            component: () => import('@/views/marketing/campaigns/index.vue'),
-            meta: { title: '活动管理', icon: 'Bell' }
-          },
-          {
-            path: 'coupons',
-            name: 'Coupons',
-            component: () => import('@/views/marketing/coupons/index.vue'),
-            meta: { title: '优惠券管理', icon: 'Ticket' }
-          }
-        ]
-      },
-      {
-        path: '/reports',
-        component: Layout,
-        redirect: '/reports/sales',
-        meta: { title: '报表分析', icon: 'TrendCharts' },
-        children: [
-          {
-            path: 'sales',
-            name: 'SalesReports',
-            component: () => import('@/views/reports/sales/index.vue'),
-            meta: { title: '销售报表', icon: 'Histogram' }
-          },
-          {
-            path: 'traffic',
-            name: 'TrafficReports',
-            component: () => import('@/views/reports/traffic/index.vue'),
-            meta: { title: '客流统计', icon: 'UserFilled' }
-          }
-        ]
-      },
-      {
-        path: '/system',
-        component: Layout,
-        redirect: '/system/user',
-        meta: { title: '系统管理', icon: 'Setting' },
-        children: [
-          {
-            path: 'user',
-            name: 'User',
-            component: () => import('@/views/system/user/index.vue'),
-            meta: { title: '用户管理', icon: 'UserFilled' }
-          },
-          {
-            path: 'role',
-            name: 'Role',
-            component: () => import('@/views/system/role/index.vue'),
-            meta: { title: '角色管理', icon: 'Lock' }
-          },
-          {
-            path: 'menu',
-            name: 'Menu',
-            component: () => import('@/views/system/menu/index.vue'),
-            meta: { title: '菜单管理', icon: 'Menu' }
-          },
-          {
-            path: 'dept',
-            name: 'Dept',
-            component: () => import('@/views/system/dept/index.vue'),
-            meta: { title: '部门管理', icon: 'OfficeBuilding' }
-          },
-          {
-            path: 'logs',
-            name: 'Logs',
-            component: () => import('@/views/system/logs/index.vue'),
-            meta: { title: '操作日志', icon: 'Document' }
-          }
-        ]
-      }
-    ]
-  }
-
-  // 根据权限过滤路由
-  const filterAsyncRoutes = (routes, permissions) => {
+  /**
+   * 根据权限过滤路由
+   */
+  function filterAsyncRoutes(routeList, perms) {
     const res = []
 
-    routes.forEach(route => {
+    routeList.forEach(route => {
       const tmp = { ...route }
+      const allowed = hasPermission(perms, tmp)
+      console.log(`[Permission] 过滤路由: ${tmp.path} (${tmp.meta?.title}) -> ${allowed ? '通过' : '拒绝'}`)
 
-      if (hasPermission(permissions, tmp)) {
+      if (allowed) {
         if (tmp.children) {
-          tmp.children = filterAsyncRoutes(tmp.children, permissions)
+          tmp.children = filterAsyncRoutes(tmp.children, perms)
         }
         res.push(tmp)
       }
@@ -581,49 +238,229 @@ export const usePermissionStore = defineStore('permission', () => {
     return res
   }
 
-  // 判断是否有权限
-  const hasPermission = (permissions, route) => {
+  /**
+   * 判断是否有权限
+   */
+  function hasPermission(perms, route) {
     // 如果用户有超级管理员权限，直接返回true
-    if (permissions.includes('*:*:*')) {
+    if (perms.includes('*:*:*')) {
       return true
     }
 
     // 如果路由没有权限要求，直接返回true
-    if (!route.meta || (!route.meta.perms && !route.meta.roles)) {
+    // 注意：空数组也视为无权限要求
+    const routePerms = route.meta?.perms
+    const routeRoles = route.meta?.roles
+    const hasPermsRequirement = routePerms && routePerms.length > 0
+    const hasRolesRequirement = routeRoles && routeRoles.length > 0
+
+    if (!route.meta || (!hasPermsRequirement && !hasRolesRequirement)) {
       return true
     }
 
     // 检查权限字符串匹配
-    if (route.meta.perms) {
-      return permissions.includes(route.meta.perms)
+    if (hasPermsRequirement) {
+      if (Array.isArray(routePerms)) {
+        const result = routePerms.some(p => perms.includes(p))
+        if (!result) {
+          console.log(`[Permission] 权限不匹配: 路由需要`, routePerms, '用户有:', Array.from(perms).slice(0, 5), '...')
+        }
+        return result
+      }
+      return perms.includes(routePerms)
     }
 
     // 检查角色匹配（兼容旧版本）
-    if (route.meta.roles) {
-      return permissions.some(role => route.meta.roles.includes(role))
+    if (hasRolesRequirement) {
+      return perms.some(role => routeRoles.includes(role))
     }
 
     return true
   }
 
-  // 重置权限
-  const resetPermission = () => {
+  /**
+   * 重置权限状态
+   * 用于退出登录时清理状态
+   */
+  function resetPermission() {
     routes.value = []
     addRoutes.value = []
+    menuTree.value = []
     permissions.value = []
+    isRoutesGenerated.value = false
+    menuVersion.value = 0
+    isLoading.value = false
+
+    // 清除缓存
+    clearCache()
+
+    console.debug('Permission store - 权限状态已重置')
   }
 
-  // 判断是否有特定权限
-  const hasBtnPermission = (permission) => {
+  /**
+   * 检查是否有特定按钮权限
+   *
+   * @param {string} permission - 权限标识（如: system:user:add）
+   * @returns {boolean} 是否有权限
+   */
+  function hasBtnPermission(permission) {
+    // 超级管理员拥有所有权限
+    if (isSuperAdmin.value) {
+      return true
+    }
     return permissions.value.includes(permission)
   }
 
+  /**
+   * 检查是否有多个权限中的任意一个
+   *
+   * @param {Array<string>} permissionList - 权限标识数组
+   * @returns {boolean} 是否有任意一个权限
+   */
+  function hasAnyPermission(permissionList) {
+    if (!permissionList || permissionList.length === 0) {
+      return true
+    }
+    if (isSuperAdmin.value) {
+      return true
+    }
+    return permissionList.some(p => permissions.value.includes(p))
+  }
+
+  /**
+   * 检查是否有所有权限
+   *
+   * @param {Array<string>} permissionList - 权限标识数组
+   * @returns {boolean} 是否有所有权限
+   */
+  function hasAllPermissions(permissionList) {
+    if (!permissionList || permissionList.length === 0) {
+      return true
+    }
+    if (isSuperAdmin.value) {
+      return true
+    }
+    return permissionList.every(p => permissions.value.includes(p))
+  }
+
+  // ============ 带重试的菜单请求 ============
+
+  /**
+   * 获取菜单数据，超时自动重试（最多3次）
+   */
+  async function fetchMenuWithRetry(maxRetries = 3) {
+    let lastError = null
+    for (let i = 0; i < maxRetries; i++) {
+      try {
+        if (i > 0) {
+          console.log(`[Permission] 第${i + 1}次重试获取菜单...`)
+          // 重试前等待一段时间
+          await new Promise(resolve => setTimeout(resolve, 1000 * i))
+        }
+        const response = await getCurrentUserMenu()
+        return response
+      } catch (error) {
+        lastError = error
+        const isTimeout = error.code === 'ECONNABORTED' || (error.message && error.message.includes('timeout'))
+        const isNetworkError = error.message && error.message.includes('Network Error')
+        if (isTimeout || isNetworkError) {
+          console.warn(`[Permission] 菜单请求${isTimeout ? '超时' : '网络错误'}，将重试 (${i + 1}/${maxRetries})`)
+          continue
+        }
+        // 非超时/网络错误，直接抛出
+        throw error
+      }
+    }
+    throw lastError
+  }
+
+  // ============ 缓存相关方法 ============
+
+  /**
+   * 保存到缓存
+   */
+  function saveToCache(routeData, menuData) {
+    try {
+      // 菜单树可以序列化
+      localStorage.setItem(CACHE_KEY_MENU_TREE, JSON.stringify(menuData))
+      localStorage.setItem(CACHE_KEY_VERSION, String(menuVersion.value))
+      console.debug('菜单数据已缓存')
+    } catch (e) {
+      console.warn('缓存路由失败:', e)
+    }
+  }
+
+  /**
+   * 从缓存加载
+   */
+  function loadFromCache() {
+    try {
+      const menuData = localStorage.getItem(CACHE_KEY_MENU_TREE)
+      if (!menuData) {
+        return null
+      }
+
+      const parsedMenuTree = JSON.parse(menuData)
+
+      // 重新构建路由
+      const routeBuilder = new RouteBuilder()
+      const cachedRoutes = routeBuilder.buildRoutes(parsedMenuTree)
+
+      return {
+        routes: cachedRoutes,
+        menuTree: parsedMenuTree
+      }
+    } catch (e) {
+      console.warn('读取缓存失败:', e)
+      return null
+    }
+  }
+
+  /**
+   * 清除缓存
+   */
+  function clearCache() {
+    try {
+      localStorage.removeItem(CACHE_KEY_MENU_TREE)
+      localStorage.removeItem(CACHE_KEY_VERSION)
+    } catch (e) {
+      console.warn('清除缓存失败:', e)
+    }
+  }
+
+  /**
+   * 获取缓存的菜单版本号
+   */
+  function getCachedVersion() {
+    try {
+      return parseInt(localStorage.getItem(CACHE_KEY_VERSION) || '0', 10)
+    } catch (e) {
+      return 0
+    }
+  }
+
+  // ============ 导出 ============
+
   return {
+    // 状态
     routes,
     addRoutes,
+    menuTree,
     permissions,
+    isRoutesGenerated,
+    menuVersion,
+    isLoading,
+
+    // 计算属性
+    isSuperAdmin,
+
+    // 方法
     generateRoutes,
+    reloadRoutes,
     resetPermission,
-    hasBtnPermission
+    hasBtnPermission,
+    hasAnyPermission,
+    hasAllPermissions,
+    getCachedVersion
   }
 })

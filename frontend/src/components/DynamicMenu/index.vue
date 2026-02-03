@@ -27,7 +27,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { asyncRoutes } from '@/router'
+import { usePermissionStore } from '@/stores/permission'
 
 // 定义props
 const props = defineProps({
@@ -41,6 +41,9 @@ const props = defineProps({
     default: ''
   }
 })
+
+// 使用权限store获取动态路由
+const permissionStore = usePermissionStore()
 
 // 图标映射表
 const iconMap = {
@@ -121,12 +124,20 @@ const filterHiddenRoutes = (routes) => {
   return routes.filter(route => !route.hidden && !route.meta?.hidden)
 }
 
-// 如果没有传入菜单列表，则使用静态路由配置
+// 如果没有传入菜单列表，则使用permission store中的动态路由
 const menuList = computed(() => {
   if (props.menuList && props.menuList.length > 0) {
+    console.log('[DynamicMenu] 使用props.menuList:', props.menuList.length)
     return filterHiddenRoutes(props.menuList)
   }
-  return filterHiddenRoutes(asyncRoutes)
+  // 使用动态生成的路由列表
+  const storeRoutes = permissionStore.routes || []
+  const filtered = filterHiddenRoutes(storeRoutes)
+  console.log('[DynamicMenu] 使用permissionStore.routes:', storeRoutes.length, '过滤后:', filtered.length)
+  if (storeRoutes.length > 0 && filtered.length === 0) {
+    console.log('[DynamicMenu] 所有路由被过滤，原始数据:', storeRoutes.map(r => ({ path: r.path, hidden: r.hidden, metaHidden: r.meta?.hidden })))
+  }
+  return filtered
 })
 </script>
 

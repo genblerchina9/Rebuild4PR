@@ -105,7 +105,7 @@ public class AssetShopController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('asset:shop:delete')")
+    @PreAuthorize("hasAuthority('asset:shop:remove')")
     public Result<Void> deleteShop(@PathVariable @NotNull Long id) {
         try {
             boolean result = assetShopService.deleteShop(id);
@@ -121,7 +121,7 @@ public class AssetShopController {
     }
 
     @DeleteMapping("/batch")
-    @PreAuthorize("hasAuthority('asset:shop:delete')")
+    @PreAuthorize("hasAuthority('asset:shop:remove')")
     public Result<Void> deleteShops(@RequestBody List<Long> ids) {
         try {
             boolean result = assetShopService.deleteShops(ids);
@@ -157,13 +157,14 @@ public class AssetShopController {
     @GetMapping("/check-code")
     @PreAuthorize("hasAuthority('asset:shop:list')")
     public Result<Boolean> checkShopCodeExists(
-            @RequestParam @NotBlank String shopCode,
+            @RequestParam @NotBlank String code,
+            @RequestParam(required = false) Long floorId,
             @RequestParam(required = false) Long excludeId) {
         try {
-            boolean exists = assetShopService.checkShopCodeExists(shopCode, excludeId);
-            return Result.success(!exists);
+            boolean exists = assetShopService.checkShopCodeExists(code, floorId, excludeId);
+            return Result.success(exists);
         } catch (Exception e) {
-            log.error("检查铺位编码是否存在失败, shopCode: {}, excludeId: {}", shopCode, excludeId, e);
+            log.error("检查铺位编码是否存在失败, code: {}, floorId: {}, excludeId: {}", code, floorId, excludeId, e);
             return Result.error("检查铺位编码失败");
         }
     }

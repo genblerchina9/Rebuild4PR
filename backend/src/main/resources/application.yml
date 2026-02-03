@@ -65,20 +65,20 @@ spring:
         reset-enable: false
         disable-stat: false
 
-  
-  # Redis配置 - 已禁用
-  # redis:
-  #   host: localhost
-  #   port: 6379
-  #   password:
-  #   database: 0
-  #   timeout: 3000ms
-  #   lettuce:
-  #     pool:
-  #       max-active: 8
-  #       max-idle: 8
-  #       min-idle: 0
-  #       max-wait: -1ms
+
+  # Redis配置
+  redis:
+    host: 124.222.222.13
+    port: 6379
+    password: Alayadata
+    database: 0
+    timeout: 3000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+        max-wait: -1ms
 
   # Jackson配置
   jackson:
@@ -119,12 +119,14 @@ mybatis-plus:
 jwt:
   # JWT密钥
   secret: mallManageSystemSecretKeyForJWT2025ThisIsASecureKeyLongEnoughForHMACSHA256AndHMACSHA512Algorithm
-  # JWT有效期（单位：毫秒）
-  expiration: 86400000 # 24小时
+  # AccessToken有效期（单位：秒）
+  access-token-expiration: 7200 # 2小时
+  # RefreshToken有效期（单位：秒）
+  refresh-token-expiration: 2592000 # 30天
   # JWT请求头名称
   header: Authorization
   # JWT请求头前缀
-  prefix: Bearer
+  prefix: "Bearer "
 
 # 系统配置
 system:
@@ -189,9 +191,9 @@ logging:
 #     enable-open-api: true
 #     enable-group: true
 
-# 缓存配置
+  # 缓存配置
   cache:
-    type: simple # 使用简单的内存缓存，避免Redis依赖
+    type: redis # 使用Redis缓存
 
 # 管理端点配置
 management:
@@ -202,3 +204,18 @@ management:
   endpoint:
     health:
       show-details: always
+
+# 审计日志配置
+audit:
+  # 审计日志保留天数
+  log-retention-days: 90
+  # 是否记录请求参数
+  log-request-params: true
+  # 是否记录响应数据
+  log-response-data: false
+  # 异步线程池配置
+  async-executor:
+    core-pool-size: 2
+    max-pool-size: 5
+    queue-capacity: 100
+    thread-name-prefix: "audit-log-"

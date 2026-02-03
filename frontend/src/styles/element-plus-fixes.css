@@ -1,148 +1,181 @@
 /* Element Plus 全局样式修复 */
 
-/* MessageBox 定位修复 - 保留原有样式，只修复定位 */
-.el-message-box__wrapper {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  z-index: 3000 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  background-color: rgba(0, 0, 0, 0.5) !important;
-  /* 防止背景滚动和交互 */
-  overflow: hidden !important;
-  pointer-events: auto !important;
-}
-
-/* 确保MessageBox本身居中并保留完整样式 */
-.el-message-box {
-  position: fixed !important;
-  top: 50% !important;
-  left: 50% !important;
-  transform: translate(-50%, -50%) !important;
-  margin: 0 !important;
-  z-index: 3001 !important;
-  /* 确保弹窗不会被父容器的flex影响而变形 */
-  align-self: center !important;
-  justify-self: center !important;
-  /* 保留并恢复Element Plus的默认样式 */
-  background-color: var(--el-bg-color) !important;
-  border-radius: var(--el-border-radius-base) !important;
-  border: 1px solid var(--el-border-color-light) !important;
-  box-shadow: var(--el-box-shadow) !important;
-  padding: 15px 20px !important;
-  min-width: 380px !important;
-  font-size: 14px !important;
-  color: var(--el-text-color-primary) !important;
-}
-
-/* 确保弹窗内部元素样式正常 */
-.el-message-box__header {
-  padding: 15px 15px 10px !important;
-  text-align: center !important;
-}
-
-.el-message-box__title {
-  font-size: 18px !important;
-  font-weight: 500 !important;
-  color: var(--el-text-color-primary) !important;
-  line-height: 1.5 !important;
-}
-
-.el-message-box__content {
-  padding: 10px 15px !important;
-  color: var(--el-text-color-regular) !important;
-  font-size: 14px !important;
-  line-height: 1.5 !important;
-  text-align: center !important;
-}
-
-.el-message-box__btns {
-  padding: 15px 0 5px !important;
-  text-align: center !important;
-  display: flex !important;
-  justify-content: center !important;
-  gap: 10px !important;
-}
-
-.el-message-box__btns .el-button {
-  min-width: 80px !important;
-  padding: 9px 15px !important;
-  font-size: 14px !important;
-  border-radius: var(--el-border-radius-base) !important;
-}
-
-/* 确保body不会滚动 */
-body.el-popup-parent--hidden {
-  overflow: hidden !important;
-  width: calc(100% - 17px) !important; /* 防止滚动条消失导致页面跳动 */
-}
-
-/* MessageBox 本身不需要额外样式，使用Element Plus默认样式 */
-/* 只确保正确的z-index层级 */
-.el-message-box {
-  z-index: 3001 !important;
-}
-
-/* Message 修复 */
+/* ============ Message 消息提示 ============ */
+/* 不覆盖 position/top/transform，让 Element Plus 自动管理多条消息的堆叠偏移 */
 .el-message {
-  position: fixed !important;
-  top: 20px !important;
-  left: 50% !important;
-  transform: translateX(-50%) !important;
-  z-index: 3002 !important;
-  margin: 0 !important;
+  z-index: 9999 !important;
+  min-width: 300px;
+  max-width: 560px;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15) !important;
+  padding: 12px 20px !important;
+  word-break: break-word;
 }
 
-/* Notification 修复 */
+.el-message .el-message__content {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+
+.el-message .el-message__icon {
+  font-size: 18px !important;
+}
+
+.el-message--success {
+  border-left: 4px solid var(--el-color-success) !important;
+}
+
+.el-message--error {
+  border-left: 4px solid var(--el-color-danger) !important;
+}
+
+.el-message--warning {
+  border-left: 4px solid var(--el-color-warning) !important;
+}
+
+.el-message--info {
+  border-left: 4px solid var(--el-color-info) !important;
+}
+
+/* ============ Notification 通知 ============ */
 .el-notification {
-  z-index: 3002 !important;
+  z-index: 9999 !important;
+  border-radius: 8px !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15) !important;
 }
 
-/* Dialog 修复 */
-.el-dialog__wrapper {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  z-index: 2000 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  overflow: hidden !important;
-}
-
-.el-dialog {
-  z-index: 2001 !important;
-}
-
-/* Popover 修复 */
-.el-popper {
-  z-index: 2000 !important;
-}
-
-/* Dropdown 修复 */
-.el-dropdown-menu {
-  z-index: 2000 !important;
-}
-
-/* 防止多个MessageBox实例同时存在 */
-.el-message-box__wrapper:not(:last-of-type) {
-  display: none !important;
-}
-
-/* 确保遮罩层完全覆盖并阻止交互 */
+/* ============ 遮罩层（所有弹窗共用） ============ */
 .el-overlay {
   position: fixed !important;
   top: 0 !important;
   left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  z-index: 2999 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 9000 !important;
   background-color: rgba(0, 0, 0, 0.5) !important;
-  pointer-events: auto !important;
+  overflow: auto !important;
+}
+
+/* ============ MessageBox 确认弹窗 ============ */
+/* MessageBox 外层容器 —— 强制全屏 + flex 居中 */
+.el-overlay-message-box {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: auto !important;
+  text-align: center !important;
+}
+
+/* MessageBox 本体 */
+.el-message-box {
+  /* 居中定位：不使用 position:fixed，靠父容器 flex 居中 */
+  position: relative !important;
+  margin: 0 auto !important;
+  display: inline-block !important;
+  /* 白色实体背景，不透明 */
+  background-color: #ffffff !important;
+  /* 尺寸 */
+  width: 420px !important;
+  min-width: 340px !important;
+  max-width: 90vw !important;
+  /* 圆角和阴影 */
+  border-radius: 12px !important;
+  border: none !important;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2) !important;
+  /* 内边距 */
+  padding: 24px !important;
+  /* 文字 */
+  font-size: 14px !important;
+  color: #303133 !important;
+  text-align: left !important;
+  /* 防止溢出 */
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+/* 头部 */
+.el-message-box__header {
+  padding: 0 0 12px 0 !important;
+  display: flex !important;
+  align-items: center !important;
+}
+
+.el-message-box__headerbtn {
+  position: absolute !important;
+  top: 16px !important;
+  right: 16px !important;
+}
+
+.el-message-box__title {
+  font-size: 17px !important;
+  font-weight: 600 !important;
+  color: #303133 !important;
+  line-height: 1.4 !important;
+}
+
+/* 状态图标 */
+.el-message-box__status {
+  font-size: 24px !important;
+  margin-right: 10px !important;
+}
+
+/* 内容区 */
+.el-message-box__content {
+  padding: 8px 0 !important;
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+  color: #606266 !important;
+}
+
+.el-message-box__message p {
+  margin: 0 !important;
+  line-height: 1.6 !important;
+}
+
+/* 按钮区 */
+.el-message-box__btns {
+  padding: 16px 0 0 0 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+}
+
+.el-message-box__btns .el-button {
+  min-width: 76px !important;
+  border-radius: 6px !important;
+  padding: 8px 16px !important;
+  font-size: 14px !important;
+}
+
+/* 防止多个MessageBox实例同时存在 */
+.el-overlay-message-box ~ .el-overlay-message-box {
+  display: none !important;
+}
+
+/* ============ Dialog 对话框 ============ */
+/* Dialog 的遮罩层也用 flex 居中 */
+.el-overlay-dialog {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: auto !important;
+}
+
+.el-dialog {
+  margin: 0 auto !important;
+  background-color: #ffffff !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15) !important;
+}
+
+/* ============ 防止body滚动 ============ */
+body.el-popup-parent--hidden {
+  overflow: hidden !important;
 }

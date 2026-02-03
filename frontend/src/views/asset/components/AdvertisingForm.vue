@@ -114,7 +114,8 @@ import { ElMessage } from 'element-plus'
 import {
   getAdvertisingById,
   createAdvertising,
-  updateAdvertising
+  updateAdvertising,
+  checkAdvertisingCodeExists
 } from '@/api/asset/advertising'
 import { ADVERTISING_TYPES, DISPLAY_TYPES } from '@/config/assetTypes'
 
@@ -151,9 +152,32 @@ const defaultFormData = {
 
 const formData = reactive({ ...defaultFormData })
 
+// 编码重复校验
+const validateCode = async (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请输入广告位编码'))
+    return
+  }
+  try {
+    const res = await checkAdvertisingCodeExists({
+      code: value,
+      floorId: currentFloorId,
+      excludeId: formData.id
+    })
+    if (res.code === 200 && res.data === true) {
+      callback(new Error('该编码已存在，请使用其他编码'))
+    } else {
+      callback()
+    }
+  } catch (error) {
+    callback()
+  }
+}
+
 const rules = {
   advertisingCode: [
-    { required: true, message: '请输入广告位编码', trigger: 'blur' }
+    { required: true, message: '请输入广告位编码', trigger: 'blur' },
+    { validator: validateCode, trigger: 'blur' }
   ],
   advertisingName: [
     { required: true, message: '请输入广告位名称', trigger: 'blur' }

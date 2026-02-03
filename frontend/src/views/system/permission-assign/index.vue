@@ -569,7 +569,8 @@ const loadUsers = async () => {
   try {
     const response = await request.get('/user/list')
     if (response.code === 200) {
-      users.value = response.data
+      // /user/list返回分页对象PageResult，需要取records数组
+      users.value = Array.isArray(response.data) ? response.data : (response.data.records || [])
     }
   } catch (error) {
     ElMessage.error('加载用户列表失败')
