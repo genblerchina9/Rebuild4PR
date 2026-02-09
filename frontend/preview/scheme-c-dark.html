@@ -1,0 +1,1400 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>方案C - 科技深色风 | 小函设计预览</title>
+<style>
+/* ========== 字体引入 ========== */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+
+/* ========== 设计Token ========== */
+:root {
+  /* 主色 */
+  --primary: #06B6D4;
+  --primary-light: #22D3EE;
+  --primary-lighter: #67E8F9;
+  --primary-dark: #0891B2;
+  --primary-glow: rgba(6,182,212,0.3);
+  --secondary: #8B5CF6;
+  --secondary-light: #A78BFA;
+  --secondary-glow: rgba(139,92,246,0.3);
+
+  /* 功能色 */
+  --success: #10B981;
+  --warning: #F59E0B;
+  --danger: #EF4444;
+  --info: #64748B;
+
+  /* 深色文字 */
+  --text-primary: #F1F5F9;
+  --text-regular: #CBD5E1;
+  --text-secondary: #94A3B8;
+  --text-placeholder: #64748B;
+  --text-dark: #0F172A;
+
+  /* 深色背景 */
+  --bg-page: #0F172A;
+  --bg-card: #1E293B;
+  --bg-card-hover: #253449;
+  --bg-sidebar: #0F172A;
+  --bg-header: rgba(15,23,42,0.8);
+  --bg-input: #1E293B;
+  --bg-elevated: #334155;
+
+  /* 边框 */
+  --border-base: #334155;
+  --border-light: #1E293B;
+  --border-glow: rgba(6,182,212,0.2);
+
+  /* 圆角 */
+  --radius-sm: 6px;
+  --radius-base: 10px;
+  --radius-lg: 16px;
+
+  /* 阴影 */
+  --shadow-sm: 0 1px 3px rgba(0,0,0,0.3);
+  --shadow-base: 0 4px 12px rgba(0,0,0,0.4);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.4);
+  --shadow-glow-primary: 0 0 20px rgba(6,182,212,0.15);
+  --shadow-glow-secondary: 0 0 20px rgba(139,92,246,0.15);
+
+  /* 布局 */
+  --header-height: 56px;
+  --sidebar-width: 220px;
+
+  /* 字体 */
+  --font-sans: 'HarmonyOS Sans SC', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --font-number: 'JetBrains Mono', monospace;
+}
+
+/* ========== 基础重置 ========== */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 14px; }
+body {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-page);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--primary); text-decoration: none; }
+input, button, select, textarea { font-family: inherit; }
+
+/* ========== Tab 导航 ========== */
+.preview-tabs {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center;
+  background: rgba(15,23,42,0.95);
+  backdrop-filter: blur(12px);
+  padding: 0 24px;
+  height: 48px;
+  border-bottom: 1px solid var(--border-base);
+}
+.preview-tabs .scheme-label {
+  color: var(--primary);
+  font-weight: 600;
+  font-size: 15px;
+  margin-right: 32px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  text-shadow: 0 0 10px var(--primary-glow);
+}
+.preview-tabs button {
+  background: none; border: none; color: var(--text-secondary);
+  padding: 12px 20px; cursor: pointer; font-size: 13px;
+  font-weight: 500; transition: all .2s;
+  border-bottom: 2px solid transparent;
+  height: 48px;
+}
+.preview-tabs button:hover { color: var(--text-primary); }
+.preview-tabs button.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+}
+
+/* ========== 场景容器 ========== */
+.scene { display: none; padding-top: 48px; }
+.scene.active { display: block; }
+
+/* ========== 配色展示 ========== */
+.palette-section {
+  padding: 40px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+.palette-section h2 {
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 8px;
+  text-shadow: 0 0 20px var(--primary-glow);
+}
+.palette-section .subtitle {
+  color: var(--text-secondary);
+  margin-bottom: 32px;
+  font-size: 14px;
+}
+.color-group { margin-bottom: 32px; }
+.color-group h3 {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+.color-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.color-chip {
+  width: 120px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--border-base);
+}
+.color-chip .swatch { height: 64px; }
+.color-chip .label {
+  padding: 8px;
+  background: var(--bg-card);
+  font-size: 11px;
+}
+.color-chip .label .name { font-weight: 600; color: var(--text-primary); }
+.color-chip .label .hex { color: var(--text-secondary); font-family: var(--font-mono); font-size: 10px; }
+
+.font-showcase {
+  background: var(--bg-card);
+  border-radius: var(--radius-base);
+  padding: 32px;
+  border: 1px solid var(--border-base);
+  margin-top: 24px;
+}
+.font-showcase h3 {
+  font-size: 13px; font-weight: 600;
+  color: var(--text-secondary); text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 20px;
+}
+.font-sample { margin-bottom: 24px; }
+.font-sample .font-name {
+  font-size: 12px; color: var(--primary);
+  font-weight: 600; margin-bottom: 4px;
+  font-family: var(--font-mono);
+}
+.font-sample .font-demo-large {
+  font-size: 28px; font-weight: 600; color: var(--text-primary);
+  margin-bottom: 4px;
+}
+.font-sample .font-demo-body {
+  font-size: 14px; color: var(--text-regular); line-height: 1.8;
+}
+.font-sample.numbers .font-demo-large {
+  font-family: var(--font-mono);
+  color: var(--primary);
+  text-shadow: 0 0 20px var(--primary-glow);
+}
+
+.token-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+.token-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  border: 1px solid var(--border-base);
+}
+.token-card .token-label {
+  font-size: 11px; color: var(--text-secondary);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  margin-bottom: 8px; font-family: var(--font-mono);
+}
+.radius-demo {
+  width: 48px; height: 48px;
+  background: var(--primary);
+  box-shadow: var(--shadow-glow-primary);
+}
+.shadow-demo {
+  width: 100%; height: 48px;
+  background: var(--bg-card); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-base);
+}
+
+/* ========== 登录页 ========== */
+.login-page {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-page);
+  position: relative;
+  overflow: hidden;
+}
+/* 网格背景 */
+.login-page::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(6,182,212,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(6,182,212,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.login-page::after {
+  content: '';
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(6,182,212,0.08) 0%, rgba(139,92,246,0.04) 50%, transparent 70%);
+  pointer-events: none;
+}
+
+/* 毛玻璃卡片 */
+.login-card {
+  width: 420px;
+  background: rgba(30,41,59,0.8);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(6,182,212,0.15);
+  border-radius: var(--radius-lg);
+  padding: 48px 40px;
+  position: relative;
+  z-index: 1;
+  box-shadow: 0 0 40px rgba(6,182,212,0.06), 0 8px 32px rgba(0,0,0,0.3);
+}
+.login-card .brand {
+  text-align: center;
+  margin-bottom: 36px;
+}
+.login-card .brand-icon {
+  width: 64px; height: 64px;
+  background: rgba(6,182,212,0.1);
+  border: 1px solid rgba(6,182,212,0.25);
+  border-radius: var(--radius-base);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: var(--primary);
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-glow-primary);
+}
+.login-card .brand h1 {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+  letter-spacing: 2px;
+}
+.login-card .brand p {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  letter-spacing: 2px;
+}
+
+.form-group { margin-bottom: 18px; }
+.form-group label {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  letter-spacing: 0.5px;
+}
+.form-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--text-primary);
+  transition: all .2s;
+  outline: none;
+  background: var(--bg-input);
+}
+.form-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(6,182,212,0.12), var(--shadow-glow-primary);
+}
+.form-input::placeholder { color: var(--text-placeholder); }
+.form-row {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 24px;
+}
+.form-row label {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 13px; color: var(--text-secondary); cursor: pointer;
+}
+.form-row a { font-size: 13px; color: var(--primary); }
+
+.btn-primary {
+  width: 100%;
+  height: 46px;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .3s;
+  letter-spacing: 2px;
+  position: relative;
+  overflow: hidden;
+}
+.btn-primary:hover {
+  box-shadow: 0 0 20px var(--primary-glow), 0 0 40px var(--secondary-glow);
+  transform: translateY(-1px);
+}
+.btn-primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%);
+  opacity: 0;
+  transition: opacity .3s;
+}
+.btn-primary:hover::after { opacity: 1; }
+
+.login-footer {
+  text-align: center;
+  margin-top: 24px;
+  font-size: 11px;
+  color: var(--text-placeholder);
+  font-family: var(--font-mono);
+}
+
+/* ========== 主布局 ========== */
+.layout-page {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) 1fr;
+  grid-template-rows: var(--header-height) 1fr;
+  height: 100vh;
+  background: var(--bg-page);
+}
+
+/* 深色侧边栏 */
+.sidebar {
+  grid-row: 1 / -1;
+  background: var(--bg-sidebar);
+  border-right: 1px solid var(--border-base);
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-logo {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-base);
+}
+.sidebar-logo .logo-icon {
+  width: 34px; height: 34px;
+  background: rgba(6,182,212,0.1);
+  border: 1px solid rgba(6,182,212,0.2);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--primary);
+  font-size: 16px;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(6,182,212,0.1);
+}
+.sidebar-logo .logo-text {
+  color: var(--text-primary);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.sidebar-menu {
+  flex: 1;
+  padding: 8px 8px;
+  overflow-y: auto;
+}
+.menu-group-title {
+  padding: 16px 12px 6px;
+  font-size: 10px;
+  color: var(--text-placeholder);
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  font-family: var(--font-mono);
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  cursor: pointer;
+  transition: all .2s;
+  border-radius: var(--radius-sm);
+  margin-bottom: 1px;
+}
+.menu-item:hover {
+  color: var(--text-primary);
+  background: rgba(6,182,212,0.05);
+}
+.menu-item.active {
+  color: var(--primary);
+  background: rgba(6,182,212,0.08);
+  box-shadow: inset 0 0 0 1px rgba(6,182,212,0.12);
+  text-shadow: 0 0 10px var(--primary-glow);
+}
+
+/* 毛玻璃顶栏 */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  background: var(--bg-header);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border-base);
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.breadcrumb .sep { color: var(--border-base); }
+.breadcrumb .current { color: var(--primary); font-weight: 500; }
+.header-right {
+  display: flex; align-items: center; gap: 16px;
+}
+.org-badge {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 12px;
+  background: rgba(6,182,212,0.06);
+  border: 1px solid rgba(6,182,212,0.15);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  color: var(--primary);
+}
+.user-avatar {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  color: white;
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600;
+  box-shadow: 0 0 10px rgba(6,182,212,0.2);
+}
+
+/* 主内容 */
+.main-content {
+  padding: 20px;
+  overflow-y: auto;
+  background: var(--bg-page);
+}
+
+/* ========== Dashboard ========== */
+.stat-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.stat-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-base);
+  padding: 20px;
+  border: 1px solid var(--border-base);
+  transition: all .3s;
+  position: relative;
+  overflow: hidden;
+}
+.stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+.stat-card:nth-child(1)::before { background: linear-gradient(90deg, var(--primary), transparent); }
+.stat-card:nth-child(2)::before { background: linear-gradient(90deg, var(--secondary), transparent); }
+.stat-card:nth-child(3)::before { background: linear-gradient(90deg, var(--success), transparent); }
+.stat-card:nth-child(4)::before { background: linear-gradient(90deg, var(--warning), transparent); }
+
+.stat-card:hover {
+  border-color: rgba(6,182,212,0.2);
+  box-shadow: var(--shadow-glow-primary);
+}
+.stat-card .stat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.stat-card .stat-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.stat-card .stat-icon {
+  width: 40px; height: 40px;
+  border-radius: var(--radius-sm);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.stat-card .stat-value {
+  font-family: var(--font-number);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+.stat-card .stat-change {
+  font-size: 12px;
+  font-family: var(--font-mono);
+}
+.stat-change.up { color: var(--success); }
+.stat-change.down { color: var(--danger); }
+
+.stat-card:nth-child(1) .stat-icon { background: rgba(6,182,212,0.1); color: var(--primary); }
+.stat-card:nth-child(2) .stat-icon { background: rgba(139,92,246,0.1); color: var(--secondary); }
+.stat-card:nth-child(3) .stat-icon { background: rgba(16,185,129,0.1); color: var(--success); }
+.stat-card:nth-child(4) .stat-icon { background: rgba(245,158,11,0.1); color: var(--warning); }
+
+.stat-card:nth-child(1) .stat-value { color: var(--primary); text-shadow: 0 0 15px var(--primary-glow); }
+.stat-card:nth-child(2) .stat-value { color: var(--secondary-light); text-shadow: 0 0 15px var(--secondary-glow); }
+
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 16px;
+}
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-base);
+  border: 1px solid var(--border-base);
+}
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-base);
+}
+.card-header h3 {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.card-header .card-action {
+  font-size: 12px;
+  color: var(--primary);
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+.card-body { padding: 20px; }
+
+.chart-placeholder {
+  height: 200px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: flex-end;
+  padding: 0 8px 8px;
+  gap: 6px;
+  position: relative;
+}
+/* 水平参考线 */
+.chart-placeholder::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(6,182,212,0.04) 1px, transparent 1px);
+  background-size: 100% 40px;
+}
+.chart-bar {
+  flex: 1;
+  border-radius: 4px 4px 0 0;
+  min-height: 20px;
+  position: relative;
+  z-index: 1;
+}
+.chart-bar:nth-child(odd) {
+  background: linear-gradient(180deg, var(--primary) 0%, rgba(6,182,212,0.3) 100%);
+  box-shadow: 0 0 10px rgba(6,182,212,0.2);
+}
+.chart-bar:nth-child(even) {
+  background: linear-gradient(180deg, var(--secondary) 0%, rgba(139,92,246,0.3) 100%);
+  box-shadow: 0 0 10px rgba(139,92,246,0.2);
+}
+
+.activity-list { list-style: none; }
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-base);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+.activity-item:nth-child(1) .activity-dot { background: var(--primary); box-shadow: 0 0 6px var(--primary-glow); }
+.activity-item:nth-child(2) .activity-dot { background: var(--secondary); box-shadow: 0 0 6px var(--secondary-glow); }
+.activity-item:nth-child(3) .activity-dot { background: var(--success); }
+.activity-item:nth-child(4) .activity-dot { background: var(--warning); }
+.activity-text { font-size: 13px; color: var(--text-regular); line-height: 1.5; }
+.activity-time { font-size: 11px; color: var(--text-placeholder); margin-top: 2px; font-family: var(--font-mono); }
+
+/* ========== 列表页 ========== */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.page-header h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.toolbar .search-input {
+  width: 240px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  outline: none;
+  transition: all .2s;
+  background: var(--bg-input);
+  color: var(--text-primary);
+}
+.toolbar .search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(6,182,212,0.1), var(--shadow-glow-primary);
+}
+.toolbar .search-input::placeholder { color: var(--text-placeholder); }
+.toolbar select {
+  height: 36px;
+  padding: 0 28px 0 12px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  background: var(--bg-input);
+  color: var(--text-regular);
+  outline: none;
+  cursor: pointer;
+}
+.btn {
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all .2s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+}
+.btn-primary-sm {
+  background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+  color: white;
+}
+.btn-primary-sm:hover {
+  box-shadow: var(--shadow-glow-primary);
+}
+.btn-outline {
+  background: var(--bg-card);
+  color: var(--text-regular);
+  border: 1px solid var(--border-base);
+}
+.btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+
+.table-wrapper {
+  background: var(--bg-card);
+  border-radius: var(--radius-base);
+  border: 1px solid var(--border-base);
+  overflow: hidden;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+thead th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: rgba(15,23,42,0.5);
+  border-bottom: 1px solid var(--border-base);
+  font-family: var(--font-mono);
+}
+tbody td {
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--text-regular);
+  border-bottom: 1px solid var(--border-base);
+}
+tbody tr:hover {
+  background: rgba(6,182,212,0.03);
+}
+tbody tr:last-child td { border-bottom: none; }
+
+.tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid;
+}
+.tag-success { background: rgba(16,185,129,0.1); color: var(--success); border-color: rgba(16,185,129,0.2); }
+.tag-warning { background: rgba(245,158,11,0.1); color: var(--warning); border-color: rgba(245,158,11,0.2); }
+.tag-danger { background: rgba(239,68,68,0.1); color: var(--danger); border-color: rgba(239,68,68,0.2); }
+.tag-info { background: rgba(100,116,139,0.1); color: var(--info); border-color: rgba(100,116,139,0.2); }
+
+.table-actions a {
+  font-size: 13px;
+  color: var(--primary);
+  margin-right: 12px;
+  cursor: pointer;
+}
+.table-actions a.danger { color: var(--danger); }
+
+.pagination {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border-base);
+}
+.pagination .info { font-size: 12px; color: var(--text-secondary); }
+.page-btns { display: flex; gap: 4px; }
+.page-btn {
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-regular);
+  cursor: pointer;
+  background: var(--bg-card);
+}
+.page-btn.active {
+  background: var(--primary);
+  color: white;
+  border-color: var(--primary);
+  box-shadow: 0 0 8px var(--primary-glow);
+}
+.page-btn:hover:not(.active) {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ========== 对话框 ========== */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.6);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.dialog {
+  background: var(--bg-card);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  width: 540px;
+  box-shadow: 0 0 40px rgba(6,182,212,0.08), 0 16px 48px rgba(0,0,0,0.4);
+  animation: dialogIn .25s ease-out;
+}
+@keyframes dialogIn {
+  from { opacity: 0; transform: scale(0.95) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--border-base);
+}
+.dialog-header h3 {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.dialog-close {
+  width: 30px; height: 30px;
+  display: flex; align-items: center; justify-content: center;
+  border: none; background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+  font-size: 16px;
+}
+.dialog-close:hover { background: var(--border-base); color: var(--primary); }
+.dialog-body { padding: 20px 24px; }
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-base);
+}
+.dialog-footer .btn { height: 38px; padding: 0 24px; }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.form-grid .full { grid-column: 1 / -1; }
+
+.form-scene-bg {
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-page);
+  position: relative;
+}
+.form-scene-bg::before {
+  content: '背景：模拟页面内容';
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  color: var(--text-placeholder);
+}
+
+/* Lucide 图标 */
+.menu-item .icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; font-style: normal; }
+.menu-item .icon svg { width: 18px; height: 18px; stroke-width: 1.75; }
+.stat-icon svg { width: 20px; height: 20px; stroke-width: 1.75; }
+.logo-icon svg { width: 18px; height: 18px; stroke-width: 2; }
+.brand-icon svg { width: 28px; height: 28px; stroke-width: 1.5; }
+.org-badge svg { width: 14px; height: 14px; stroke-width: 2; vertical-align: -2px; margin-right: 2px; }
+</style>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+
+<!-- Tab Navigation -->
+<div class="preview-tabs">
+  <span class="scheme-label">C · 科技深色风</span>
+  <button class="active" onclick="showScene('palette')">配色 & 字体</button>
+  <button onclick="showScene('login')">登录页</button>
+  <button onclick="showScene('dashboard')">Dashboard</button>
+  <button onclick="showScene('list')">列表页</button>
+  <button onclick="showScene('form')">表单对话框</button>
+</div>
+
+<!-- ==================== 配色 & 字体 ==================== -->
+<div class="scene active" id="scene-palette">
+  <div class="palette-section">
+    <h2>方案C · 科技深色风</h2>
+    <p class="subtitle">科技感 · 数据面板风 — 荧光青 + 紫色辅助，深色底色 + 荧光发光效果</p>
+
+    <div class="color-group">
+      <h3>主色</h3>
+      <div class="color-row">
+        <div class="color-chip"><div class="swatch" style="background:#0891B2"></div><div class="label"><div class="name">Primary Dark</div><div class="hex">#0891B2</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#06B6D4"></div><div class="label"><div class="name">Primary</div><div class="hex">#06B6D4</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#22D3EE"></div><div class="label"><div class="name">Primary Light</div><div class="hex">#22D3EE</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#67E8F9"></div><div class="label"><div class="name">Primary Lighter</div><div class="hex">#67E8F9</div></div></div>
+      </div>
+    </div>
+    <div class="color-group">
+      <h3>辅助色</h3>
+      <div class="color-row">
+        <div class="color-chip"><div class="swatch" style="background:#7C3AED"></div><div class="label"><div class="name">Secondary Dark</div><div class="hex">#7C3AED</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#8B5CF6"></div><div class="label"><div class="name">Secondary</div><div class="hex">#8B5CF6</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#A78BFA"></div><div class="label"><div class="name">Secondary Light</div><div class="hex">#A78BFA</div></div></div>
+      </div>
+    </div>
+    <div class="color-group">
+      <h3>背景色</h3>
+      <div class="color-row">
+        <div class="color-chip"><div class="swatch" style="background:#0F172A"></div><div class="label"><div class="name">Page BG</div><div class="hex">#0F172A</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#1E293B"></div><div class="label"><div class="name">Card BG</div><div class="hex">#1E293B</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#334155"></div><div class="label"><div class="name">Elevated</div><div class="hex">#334155</div></div></div>
+      </div>
+    </div>
+    <div class="color-group">
+      <h3>功能色</h3>
+      <div class="color-row">
+        <div class="color-chip"><div class="swatch" style="background:#10B981"></div><div class="label"><div class="name">Success</div><div class="hex">#10B981</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#F59E0B"></div><div class="label"><div class="name">Warning</div><div class="hex">#F59E0B</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#EF4444"></div><div class="label"><div class="name">Danger</div><div class="hex">#EF4444</div></div></div>
+        <div class="color-chip"><div class="swatch" style="background:#64748B"></div><div class="label"><div class="name">Info</div><div class="hex">#64748B</div></div></div>
+      </div>
+    </div>
+
+    <div class="font-showcase">
+      <h3>字体</h3>
+      <div class="font-sample">
+        <div class="font-name">// HarmonyOS Sans SC — 正文 / 标题</div>
+        <div class="font-demo-large">小函 · 购物中心运营管理系统</div>
+        <div class="font-demo-body">鸿蒙字体提供清晰锐利的中文显示效果，非常适合深色主题下的信息密度展示。科技感十足，现代化数据驱动的管理平台。</div>
+      </div>
+      <div class="font-sample numbers">
+        <div class="font-name">// JetBrains Mono — 数字 / 代码 / 数据</div>
+        <div class="font-demo-large">¥ 1,234,567.89 &nbsp; 98.6% &nbsp; +12.3%</div>
+        <div class="font-demo-body" style="font-family:var(--font-mono);color:var(--primary)">0123456789 ABCDEF — JetBrains Mono 等宽字体，用于数据和编码展示</div>
+      </div>
+    </div>
+
+    <div style="margin-top:32px">
+      <h3 style="font-size:13px;font-weight:600;color:var(--text-secondary);text-transform:uppercase;letter-spacing:2px;margin-bottom:16px;font-family:var(--font-mono)">Design Tokens</h3>
+      <div class="token-grid">
+        <div class="token-card">
+          <div class="token-label">radius.sm</div>
+          <div class="token-demo" style="margin-bottom:8px"><div class="radius-demo" style="border-radius:6px"></div></div>
+          <code style="font-size:12px;color:var(--primary);font-family:var(--font-mono)">6px</code>
+        </div>
+        <div class="token-card">
+          <div class="token-label">radius.base</div>
+          <div class="token-demo" style="margin-bottom:8px"><div class="radius-demo" style="border-radius:10px"></div></div>
+          <code style="font-size:12px;color:var(--primary);font-family:var(--font-mono)">10px</code>
+        </div>
+        <div class="token-card">
+          <div class="token-label">radius.lg</div>
+          <div class="token-demo" style="margin-bottom:8px"><div class="radius-demo" style="border-radius:16px"></div></div>
+          <code style="font-size:12px;color:var(--primary);font-family:var(--font-mono)">16px</code>
+        </div>
+        <div class="token-card">
+          <div class="token-label">glow.primary</div>
+          <div class="token-demo" style="margin-bottom:8px"><div class="shadow-demo" style="box-shadow:var(--shadow-glow-primary);border-color:rgba(6,182,212,0.2)"></div></div>
+          <code style="font-size:12px;color:var(--primary);font-family:var(--font-mono)">cyan glow</code>
+        </div>
+        <div class="token-card">
+          <div class="token-label">glow.secondary</div>
+          <div class="token-demo" style="margin-bottom:8px"><div class="shadow-demo" style="box-shadow:var(--shadow-glow-secondary);border-color:rgba(139,92,246,0.2)"></div></div>
+          <code style="font-size:12px;color:var(--secondary);font-family:var(--font-mono)">purple glow</code>
+        </div>
+        <div class="token-card">
+          <div class="token-label">shadow.lg</div>
+          <div class="token-demo" style="margin-bottom:8px"><div class="shadow-demo" style="box-shadow:var(--shadow-lg)"></div></div>
+          <code style="font-size:12px;color:var(--text-secondary);font-family:var(--font-mono)">shadow-lg</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 登录页 ==================== -->
+<div class="scene" id="scene-login">
+  <div class="login-page">
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-icon"><i data-lucide="mail"></i></div>
+        <h1>小 函</h1>
+        <p>SHOPPING CENTER MANAGEMENT</p>
+      </div>
+      <div class="form-group">
+        <label>USER</label>
+        <input class="form-input" type="text" placeholder="请输入用户名" value="admin">
+      </div>
+      <div class="form-group">
+        <label>PASSWORD</label>
+        <input class="form-input" type="password" placeholder="请输入密码" value="••••••">
+      </div>
+      <div class="form-group">
+        <label>ORGANIZATION</label>
+        <select class="form-input" style="appearance:auto">
+          <option>购物中心总部</option>
+          <option>北京朝阳店</option>
+          <option>上海浦东店</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label><input type="checkbox" checked> 记住密码</label>
+        <a href="#">忘记密码？</a>
+      </div>
+      <button class="btn-primary">登 录</button>
+      <div class="login-footer">© 2025 XiaoHan System v1.0.0</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Dashboard ==================== -->
+<div class="scene" id="scene-dashboard">
+  <div class="layout-page">
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><i data-lucide="mail"></i></div>
+        <div class="logo-text">小函</div>
+      </div>
+      <nav class="sidebar-menu">
+        <div class="menu-group-title">Overview</div>
+        <div class="menu-item active"><span class="icon"><i data-lucide="layout-dashboard"></i></span> 工作台</div>
+        <div class="menu-group-title">Merchant</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="building-2"></i></span> 商户信息</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="file-text"></i></span> 招商政策</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="handshake"></i></span> 招商洽谈</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="file-check-2"></i></span> 招商合同</div>
+        <div class="menu-group-title">Assets</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="store"></i></span> 资产总览</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="map"></i></span> 资产地图</div>
+        <div class="menu-group-title">System</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="users"></i></span> 用户管理</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="landmark"></i></span> 组织管理</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="scroll-text"></i></span> 操作日志</div>
+      </nav>
+    </aside>
+
+    <header class="header">
+      <div class="breadcrumb">
+        <span>首页</span>
+        <span class="sep">/</span>
+        <span class="current">工作台</span>
+      </div>
+      <div class="header-right">
+        <div class="org-badge"><i data-lucide="building-2"></i> 购物中心总部</div>
+        <div class="user-avatar">管</div>
+      </div>
+    </header>
+
+    <div class="main-content">
+      <div class="stat-cards">
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-label">商户总数</div>
+            <div class="stat-icon"><i data-lucide="building-2"></i></div>
+          </div>
+          <div class="stat-value">1,286</div>
+          <div class="stat-change up">↑ 12.5%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-label">本月营收</div>
+            <div class="stat-icon"><i data-lucide="banknote"></i></div>
+          </div>
+          <div class="stat-value">¥3.2M</div>
+          <div class="stat-change up">↑ 8.3%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-label">出租率</div>
+            <div class="stat-icon"><i data-lucide="trending-up"></i></div>
+          </div>
+          <div class="stat-value">94.7%</div>
+          <div class="stat-change up">↑ 2.1%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-header">
+            <div class="stat-label">待办事项</div>
+            <div class="stat-icon"><i data-lucide="list-checks"></i></div>
+          </div>
+          <div class="stat-value">23</div>
+          <div class="stat-change down">↑ 5</div>
+        </div>
+      </div>
+
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-header">
+            <h3>营收趋势</h3>
+            <span class="card-action">view all →</span>
+          </div>
+          <div class="card-body">
+            <div class="chart-placeholder">
+              <div class="chart-bar" style="height:45%"></div>
+              <div class="chart-bar" style="height:62%"></div>
+              <div class="chart-bar" style="height:78%"></div>
+              <div class="chart-bar" style="height:55%"></div>
+              <div class="chart-bar" style="height:90%"></div>
+              <div class="chart-bar" style="height:72%"></div>
+              <div class="chart-bar" style="height:85%"></div>
+              <div class="chart-bar" style="height:68%"></div>
+              <div class="chart-bar" style="height:92%"></div>
+              <div class="chart-bar" style="height:76%"></div>
+              <div class="chart-bar" style="height:88%"></div>
+              <div class="chart-bar" style="height:95%"></div>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header">
+            <h3>最近动态</h3>
+            <span class="card-action">more →</span>
+          </div>
+          <div class="card-body">
+            <ul class="activity-list">
+              <li class="activity-item">
+                <span class="activity-dot"></span>
+                <div>
+                  <div class="activity-text">星巴克 (B1-012) 合同已签署</div>
+                  <div class="activity-time">10min ago</div>
+                </div>
+              </li>
+              <li class="activity-item">
+                <span class="activity-dot"></span>
+                <div>
+                  <div class="activity-text">优衣库 (F2-008) 提交入驻申请</div>
+                  <div class="activity-time">1h ago</div>
+                </div>
+              </li>
+              <li class="activity-item">
+                <span class="activity-dot"></span>
+                <div>
+                  <div class="activity-text">海底捞 (F3-001) 续约成功</div>
+                  <div class="activity-time">3h ago</div>
+                </div>
+              </li>
+              <li class="activity-item">
+                <span class="activity-dot"></span>
+                <div>
+                  <div class="activity-text">A区3楼铺位调整审核中</div>
+                  <div class="activity-time">yesterday 14:30</div>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 列表页 ==================== -->
+<div class="scene" id="scene-list">
+  <div class="layout-page">
+    <aside class="sidebar">
+      <div class="sidebar-logo">
+        <div class="logo-icon"><i data-lucide="mail"></i></div>
+        <div class="logo-text">小函</div>
+      </div>
+      <nav class="sidebar-menu">
+        <div class="menu-group-title">Overview</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="layout-dashboard"></i></span> 工作台</div>
+        <div class="menu-group-title">Merchant</div>
+        <div class="menu-item active"><span class="icon"><i data-lucide="building-2"></i></span> 商户信息</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="file-text"></i></span> 招商政策</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="handshake"></i></span> 招商洽谈</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="file-check-2"></i></span> 招商合同</div>
+        <div class="menu-group-title">Assets</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="store"></i></span> 资产总览</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="map"></i></span> 资产地图</div>
+        <div class="menu-group-title">System</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="users"></i></span> 用户管理</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="landmark"></i></span> 组织管理</div>
+        <div class="menu-item"><span class="icon"><i data-lucide="scroll-text"></i></span> 操作日志</div>
+      </nav>
+    </aside>
+    <header class="header">
+      <div class="breadcrumb">
+        <span>首页</span><span class="sep">/</span>
+        <span>招商管理</span><span class="sep">/</span>
+        <span class="current">商户信息</span>
+      </div>
+      <div class="header-right">
+        <div class="org-badge"><i data-lucide="building-2"></i> 购物中心总部</div>
+        <div class="user-avatar">管</div>
+      </div>
+    </header>
+    <div class="main-content">
+      <div class="page-header">
+        <h2>商户信息管理</h2>
+      </div>
+      <div class="toolbar">
+        <input class="search-input" placeholder="搜索商户名称…">
+        <select>
+          <option>全部状态</option>
+          <option>营业中</option>
+          <option>已退出</option>
+        </select>
+        <select>
+          <option>全部业态</option>
+          <option>餐饮</option>
+          <option>零售</option>
+          <option>服务</option>
+        </select>
+        <button class="btn btn-primary-sm">+ 新增商户</button>
+        <button class="btn btn-outline">导出</button>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>商户名称</th>
+              <th>联系人</th>
+              <th>业态</th>
+              <th>铺位</th>
+              <th>合同到期</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td style="font-weight:500;color:var(--text-primary)">星巴克咖啡</td>
+              <td>张经理</td>
+              <td>餐饮</td>
+              <td style="font-family:var(--font-mono);color:var(--primary)">B1-012</td>
+              <td style="font-family:var(--font-mono)">2025-12-31</td>
+              <td><span class="tag tag-success">营业中</span></td>
+              <td class="table-actions"><a>查看</a><a>编辑</a><a class="danger">删除</a></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;color:var(--text-primary)">优衣库</td>
+              <td>李总监</td>
+              <td>零售</td>
+              <td style="font-family:var(--font-mono);color:var(--primary)">F2-008</td>
+              <td style="font-family:var(--font-mono)">2026-06-30</td>
+              <td><span class="tag tag-success">营业中</span></td>
+              <td class="table-actions"><a>查看</a><a>编辑</a><a class="danger">删除</a></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;color:var(--text-primary)">海底捞</td>
+              <td>王店长</td>
+              <td>餐饮</td>
+              <td style="font-family:var(--font-mono);color:var(--primary)">F3-001</td>
+              <td style="font-family:var(--font-mono)">2025-03-15</td>
+              <td><span class="tag tag-warning">即将到期</span></td>
+              <td class="table-actions"><a>查看</a><a>编辑</a><a class="danger">删除</a></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;color:var(--text-primary)">Nike 旗舰店</td>
+              <td>赵经理</td>
+              <td>零售</td>
+              <td style="font-family:var(--font-mono);color:var(--primary)">F1-015</td>
+              <td style="font-family:var(--font-mono)">2025-09-30</td>
+              <td><span class="tag tag-success">营业中</span></td>
+              <td class="table-actions"><a>查看</a><a>编辑</a><a class="danger">删除</a></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;color:var(--text-primary)">万宁</td>
+              <td>陈主管</td>
+              <td>零售</td>
+              <td style="font-family:var(--font-mono);color:var(--primary)">B1-003</td>
+              <td style="font-family:var(--font-mono)">2024-12-31</td>
+              <td><span class="tag tag-danger">已退出</span></td>
+              <td class="table-actions"><a>查看</a><a>编辑</a><a class="danger">删除</a></td>
+            </tr>
+            <tr>
+              <td style="font-weight:500;color:var(--text-primary)">屈臣氏</td>
+              <td>周经理</td>
+              <td>服务</td>
+              <td style="font-family:var(--font-mono);color:var(--primary)">F1-022</td>
+              <td style="font-family:var(--font-mono)">2026-01-15</td>
+              <td><span class="tag tag-info">筹备中</span></td>
+              <td class="table-actions"><a>查看</a><a>编辑</a><a class="danger">删除</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="pagination">
+          <div class="info">共 128 条，每页 10 条</div>
+          <div class="page-btns">
+            <button class="page-btn">‹</button>
+            <button class="page-btn active">1</button>
+            <button class="page-btn">2</button>
+            <button class="page-btn">3</button>
+            <button class="page-btn">…</button>
+            <button class="page-btn">13</button>
+            <button class="page-btn">›</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 表单对话框 ==================== -->
+<div class="scene" id="scene-form">
+  <div class="form-scene-bg">
+    <div class="dialog">
+      <div class="dialog-header">
+        <h3>新增商户</h3>
+        <button class="dialog-close">×</button>
+      </div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="form-group">
+            <label>商户名称</label>
+            <input class="form-input" placeholder="请输入商户名称">
+          </div>
+          <div class="form-group">
+            <label>联系人</label>
+            <input class="form-input" placeholder="请输入联系人">
+          </div>
+          <div class="form-group">
+            <label>联系电话</label>
+            <input class="form-input" placeholder="请输入联系电话">
+          </div>
+          <div class="form-group">
+            <label>业态类型</label>
+            <select class="form-input" style="appearance:auto">
+              <option value="">请选择业态类型</option>
+              <option>餐饮</option>
+              <option>零售</option>
+              <option>服务</option>
+              <option>娱乐</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>意向铺位</label>
+            <select class="form-input" style="appearance:auto">
+              <option value="">请选择铺位</option>
+              <option>B1-012</option>
+              <option>F1-015</option>
+              <option>F2-008</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>品牌等级</label>
+            <select class="form-input" style="appearance:auto">
+              <option value="">请选择品牌等级</option>
+              <option>国际品牌</option>
+              <option>国内一线</option>
+              <option>区域品牌</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label>备注</label>
+            <textarea class="form-input" style="height:72px;resize:vertical;padding:10px 16px" placeholder="请输入备注信息"></textarea>
+          </div>
+        </div>
+      </div>
+      <div class="dialog-footer">
+        <button class="btn btn-outline">取 消</button>
+        <button class="btn btn-primary-sm">确 定</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showScene(name) {
+  document.querySelectorAll('.scene').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.preview-tabs button').forEach(b => b.classList.remove('active'));
+  document.getElementById('scene-' + name).classList.add('active');
+  event.target.classList.add('active');
+}
+lucide.createIcons();
+</script>
+</body>
+</html>

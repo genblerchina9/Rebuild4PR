@@ -18,16 +18,50 @@
           <el-form-item label="上级部门" prop="parentId">
             <el-tree-select
               v-model="formData.parentId"
-              :data="deptTreeOptions"
-              placeholder="选择上级部门（不选则为根部门）"
-              clearable
-              check-strictly
+              :data="deptTree"
               :render-after-expand="false"
-              :props="{ value: 'id', label: 'deptName', children: 'children' }"
+              :props="{
+                label: 'deptName',
+                children: 'children',
+                value: 'id'
+              }"
+              placeholder="选择上级部门（不选则为根部门）"
+              check-strictly
+              filterable
+              clearable
+              :teleported="false"
+              default-expand-all
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
+        <el-col :span="12">
+          <el-form-item label="所属组织" prop="orgId">
+            <el-select
+              v-model="formData.orgId"
+              placeholder="请选择所属组织"
+              filterable
+              :teleported="false"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="org in orgList"
+                :key="org.id"
+                :label="org.orgName"
+                :value="org.id"
+              >
+                <span>{{ org.orgName }}</span>
+                <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
+                  {{ org.orgLevel === 1 ? '总部' : '门店' }}
+                </el-tag>
+              </el-option>
+            </el-select>
+            <div class="form-tip">每个部门必须归属一个组织（总部或门店）</div>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="显示排序" prop="sortOrder">
             <el-input-number
@@ -39,6 +73,8 @@
               style="width: 100%"
             />
           </el-form-item>
+        </el-col>
+        <el-col :span="12">
         </el-col>
       </el-row>
 
@@ -133,9 +169,10 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, nextTick } from 'vue'
+import { ref, reactive, watch, nextTick, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
-import { deptApi } from '@/api/system/dept'
+import { getDeptTree, createDept, updateDept } from '@/api/dept'
+import { getOrgsForSelect } from '@/api/organization'
 
 const props = defineProps({
   modelValue: {
@@ -148,7 +185,7 @@ const props = defineProps({
   },
   mode: {
     type: String,
-    default: 'add' // 'add' | 'edit'
+    default: 'add'
   }
 })
 
@@ -156,12 +193,14 @@ const emit = defineEmits(['update:modelValue', 'success'])
 
 const formRef = ref()
 const submitLoading = ref(false)
-const deptTreeOptions = ref([])
+const deptTree = ref([])
+const orgList = ref([])
 
 // 表单数据
 const formData = reactive({
   id: null,
   parentId: null,
+  orgId: null,
   deptName: '',
   deptCode: '',
   sortOrder: 1,
@@ -174,6 +213,9 @@ const formData = reactive({
 
 // 表单验证规则
 const formRules = {
+  orgId: [
+    { required: true, message: '请选择所属组织', trigger: 'change' }
+  ],
   deptName: [
     { required: true, message: '请输入部门名称', trigger: 'blur' },
     { min: 2, max: 50, message: '部门名称长度在 2 到 50 个字符', trigger: 'blur' }
@@ -198,6 +240,7 @@ const resetForm = () => {
   Object.assign(formData, {
     id: null,
     parentId: null,
+    orgId: null,
     deptName: '',
     deptCode: '',
     sortOrder: 1,
@@ -212,22 +255,40 @@ const resetForm = () => {
   })
 }
 
-// 获取部门树
-const fetchDeptTree = async () => {
+// 加载部门树 - 与user/index.vue完全一致的方式
+const loadDeptTree = async () => {
   try {
-    const response = await deptApi.getDeptTree()
+    const response = await getDeptTree()
     if (response.code === 200) {
-      deptTreeOptions.value = response.data || []
-    } else {
-      ElMessage.error(response.message || '获取部门树失败')
+      deptTree.value = response.data || []
     }
   } catch (error) {
-    console.error('获取部门树失败:', error)
-    ElMessage.error('获取部门树失败')
+    console.error('加载部门树失败:', error)
   }
 }
 
-// 监听部门数据变化
+// 加载可选组织列表（总部 + 门店/项目）
+const loadOrgs = async () => {
+  try {
+    const response = await getOrgsForSelect()
+    if (response.code === 200) {
+      orgList.value = response.data || []
+    } else {
+      ElMessage.warning('组织列表加载失败')
+    }
+  } catch (error) {
+    console.error('[DeptForm] 加载组织列表异常:', error)
+    ElMessage.error('加载组织列表失败，请刷新页面重试')
+  }
+}
+
+// 组件挂载时立即加载
+onMounted(() => {
+  loadDeptTree()
+  loadOrgs()
+})
+
+// 监听部门数据变化（编辑模式填充表单）
 watch(
   () => props.dept,
   (dept) => {
@@ -240,12 +301,13 @@ watch(
   { immediate: true, deep: true }
 )
 
-// 监听对话框显示状态
+// 监听对话框打开，刷新数据
 watch(
   () => props.modelValue,
   (visible) => {
     if (visible) {
-      fetchDeptTree()
+      loadDeptTree()
+      loadOrgs()
       if (props.mode === 'add') {
         resetForm()
       }
@@ -265,9 +327,19 @@ const handleSubmit = async () => {
 
     submitLoading.value = true
 
+    // 提交数据时处理orgId
+    const submitData = {
+      ...formData,
+      orgId: formData.orgId ? Number(formData.orgId) : null,
+      phone: formData.phone || null,
+      email: formData.email || null,
+      leader: formData.leader || null,
+      remark: formData.remark || null
+    }
+
     const response = props.mode === 'add'
-      ? await deptApi.createDept(formData)
-      : await deptApi.updateDept(formData)
+      ? await createDept(submitData)
+      : await updateDept(submitData)
 
     if (response.code === 200) {
       ElMessage.success(props.mode === 'add' ? '新增成功' : '更新成功')
@@ -277,7 +349,9 @@ const handleSubmit = async () => {
     }
   } catch (error) {
     console.error('提交部门表单失败:', error)
-    ElMessage.error('操作失败')
+    if (error !== false) { // 不是验证失败
+      ElMessage.error('操作失败')
+    }
   } finally {
     submitLoading.value = false
   }

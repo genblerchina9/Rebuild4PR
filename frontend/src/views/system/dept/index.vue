@@ -30,6 +30,26 @@
           收起全部
         </el-button>
         <div class="search-box">
+          <el-select
+            v-model="filterOrgId"
+            placeholder="按组织筛选"
+            clearable
+            filterable
+            style="width: 180px;"
+            @change="handleOrgFilterChange"
+          >
+            <el-option
+              v-for="org in orgList"
+              :key="org.id"
+              :label="org.orgName"
+              :value="org.id"
+            >
+              <span>{{ org.orgName }}</span>
+              <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
+                {{ org.orgLevel === 1 ? '总部' : '门店' }}
+              </el-tag>
+            </el-option>
+          </el-select>
           <el-input
             v-model="searchKeyword"
             placeholder="搜索部门名称、编码或负责人"
@@ -55,41 +75,46 @@
       <el-table
         :data="filteredDeptList"
         v-loading="loading"
-        stripe
         row-key="id"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         ref="deptTable"
         :default-expand-all="expandAll"
         height="calc(100vh - 320px)"
+        class="dept-tree-table"
       >
-        <el-table-column prop="deptName" label="部门名称" width="220" show-overflow-tooltip>
+        <el-table-column prop="deptName" label="部门名称" min-width="260" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="dept-name-cell">
-              <el-icon v-if="row.level === 0" class="dept-icon root">
-                <OfficeBuilding />
+              <el-icon class="dept-icon" :class="getNodeClass(row)">
+                <OfficeBuilding v-if="isRootNode(row)" />
+                <FolderOpened v-else-if="row.children && row.children.length > 0" />
+                <Document v-else />
               </el-icon>
-              <el-icon v-else class="dept-icon child">
-                <Share />
-              </el-icon>
-              <span>{{ row.deptName }}</span>
-              <el-tag v-if="row.level === 0" type="warning" size="small">根节点</el-tag>
+              <span class="dept-name-text">{{ row.deptName }}</span>
+              <el-tag v-if="isRootNode(row)" type="warning" size="small" effect="light">根</el-tag>
+              <el-tag v-if="row.children && row.children.length > 0 && !isRootNode(row)" type="info" size="small" effect="light">{{ row.children.length }}</el-tag>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="deptCode" label="部门编码" width="120" show-overflow-tooltip />
-        <el-table-column prop="leader" label="负责人" width="120" show-overflow-tooltip>
+        <el-table-column prop="deptCode" label="编码" width="130" show-overflow-tooltip>
           <template #default="{ row }">
-            <div v-if="row.leader" class="leader-info">
-              <el-icon><User /></el-icon>
-              <span>{{ row.leader }}</span>
-            </div>
-            <el-text v-else type="info">未设置</el-text>
+            <el-text type="info" size="small">{{ row.deptCode || '-' }}</el-text>
           </template>
         </el-table-column>
-        <el-table-column prop="phone" label="联系电话" width="130" show-overflow-tooltip />
-        <el-table-column prop="email" label="邮箱" width="180" show-overflow-tooltip />
-        <el-table-column prop="sortOrder" label="排序" width="80" align="center" />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="orgId" label="所属组织" width="140" show-overflow-tooltip>
+          <template #default="{ row }">
+            <el-tag v-if="row.orgId" size="small" effect="plain">{{ getOrgName(row.orgId) }}</el-tag>
+            <el-text v-else type="info" size="small">未绑定</el-text>
+          </template>
+        </el-table-column>
+        <el-table-column prop="leader" label="负责人" width="100" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row.leader">{{ row.leader }}</span>
+            <el-text v-else type="info" size="small">-</el-text>
+          </template>
+        </el-table-column>
+        <el-table-column prop="sortOrder" label="排序" width="60" align="center" />
+        <el-table-column prop="status" label="状态" width="70" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -97,48 +122,40 @@
               :inactive-value="0"
               :disabled="!hasPermission('system:dept:edit')"
               @change="handleToggleStatus(row)"
+              inline-prompt
+              active-text="启"
+              inactive-text="停"
+              size="small"
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right" align="center">
           <template #default="{ row }">
             <el-button
+              link
               type="primary"
               size="small"
               @click="handleEdit(row)"
               v-if="hasPermission('system:dept:edit')"
-            >
-              <el-icon><Edit /></el-icon>
-              编辑
-            </el-button>
+            >编辑</el-button>
             <el-button
-              type="success"
-              size="small"
-              @click="handleAssignLeader(row)"
-              v-if="hasPermission('system:dept:leader')"
-            >
-              <el-icon><UserFilled /></el-icon>
-              指定负责人
-            </el-button>
-            <el-button
-              type="warning"
-              size="small"
-              @click="handleViewUsers(row)"
-              v-if="hasPermission('system:dept:user')"
-            >
-              <el-icon><Avatar /></el-icon>
-              部门用户
-            </el-button>
-            <el-button
+              link
               type="danger"
               size="small"
               @click="handleDelete(row)"
               v-if="hasPermission('system:dept:remove')"
-            >
-              <el-icon><Delete /></el-icon>
-              删除
-            </el-button>
+            >删除</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="primary" size="small">
+                更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="leader" :icon="UserFilled">指定负责人</el-dropdown-item>
+                  <el-dropdown-item command="users" :icon="Avatar">部门用户</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
@@ -176,14 +193,17 @@ import {
   Search,
   Refresh,
   OfficeBuilding,
-  Share,
+  FolderOpened,
+  Document,
   User,
   UserFilled,
   Avatar,
   Edit,
-  Delete
+  Delete,
+  ArrowDown
 } from '@element-plus/icons-vue'
 import { deptApi } from '@/api/system/dept'
+import { getOrgsForSelect } from '@/api/organization'
 import { useUserStore } from '@/stores/user'
 import DeptForm from './components/DeptForm.vue'
 import LeaderAssign from './components/LeaderAssign.vue'
@@ -197,6 +217,8 @@ const deptList = ref([])
 const searchKeyword = ref('')
 const expandAll = ref(false)
 const deptTable = ref(null)
+const filterOrgId = ref(null)
+const orgList = ref([])
 
 // 对话框状态
 const deptDialogVisible = ref(false)
@@ -210,6 +232,30 @@ const formMode = ref('add')
 // 权限检查
 const hasPermission = (permission) => {
   return userStore.hasPermission(permission)
+}
+
+// 判断是否为根节点
+const isRootNode = (row) => {
+  return !row.parentId || row.parentId === '0' || row.parentId === 0
+}
+
+// 获取节点样式类
+const getNodeClass = (row) => {
+  if (isRootNode(row)) return 'node-root'
+  if (row.children && row.children.length > 0) return 'node-branch'
+  return 'node-leaf'
+}
+
+// 更多操作下拉
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'leader':
+      handleAssignLeader(row)
+      break
+    case 'users':
+      handleViewUsers(row)
+      break
+  }
 }
 
 // 过滤后的部门列表
@@ -288,7 +334,9 @@ const handleSearch = () => {
 
 const handleReset = () => {
   searchKeyword.value = ''
+  filterOrgId.value = null
   expandAll.value = false
+  fetchDepts()
 }
 
 // 新增部门
@@ -378,11 +426,11 @@ const handleLeaderAssignSuccess = () => {
   fetchDepts()
 }
 
-// 获取部门列表
+// 获取部门列表（支持按组织过滤）
 const fetchDepts = async () => {
   loading.value = true
   try {
-    const response = await deptApi.getDeptTree()
+    const response = await deptApi.getDeptTree(filterOrgId.value || undefined)
     if (response.code === 200) {
       deptList.value = response.data || []
     } else {
@@ -396,9 +444,34 @@ const fetchDepts = async () => {
   }
 }
 
+// 加载可选组织列表
+const loadOrgs = async () => {
+  try {
+    const response = await getOrgsForSelect()
+    if (response.code === 200) {
+      orgList.value = response.data || []
+    }
+  } catch (error) {
+    console.error('加载组织列表失败:', error)
+  }
+}
+
+// 根据组织ID获取组织名称
+const getOrgName = (orgId) => {
+  if (!orgId) return '未绑定'
+  const org = orgList.value.find(o => String(o.id) === String(orgId))
+  return org ? org.orgName : `组织ID: ${orgId}`
+}
+
+// 组织筛选变更
+const handleOrgFilterChange = () => {
+  fetchDepts()
+}
+
 // 生命周期
 onMounted(() => {
   fetchDepts()
+  loadOrgs()
 })
 </script>
 
@@ -451,67 +524,88 @@ onMounted(() => {
   .dept-name-cell {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
 
     .dept-icon {
-      &.root {
-        color: #f59e0b;
+      font-size: 16px;
+      flex-shrink: 0;
+
+      &.node-root {
+        color: #e6a23c;
+        font-size: 18px;
       }
 
-      &.child {
-        color: #3b82f6;
+      &.node-branch {
+        color: #409eff;
+      }
+
+      &.node-leaf {
+        color: #909399;
       }
     }
-  }
 
-  .leader-info {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #1f2937;
+    .dept-name-text {
+      font-weight: 400;
+    }
   }
 }
 
-// 表格样式优化
-:deep(.el-table) {
-  .el-table__header-wrapper {
-    .el-table__header {
-      background-color: #fafafa;
-    }
+// 树形表格层级样式增强
+:deep(.dept-tree-table) {
+  .el-table__header-wrapper th {
+    background-color: #f5f7fa;
+    color: #606266;
+    font-weight: 600;
   }
 
+  // 行高优化
   .el-table__row {
-    &:hover {
-      background-color: #f5f7fa;
+    .el-table__cell .cell {
+      padding: 6px 0;
     }
   }
 
-  .el-table__cell {
-    .cell {
-      padding: 8px 0;
+  // 树形缩进增强 - 通过层级加深背景色
+  .el-table__row--level-0 {
+    font-weight: 500;
+    background-color: #fafbfc;
+
+    .dept-name-text {
+      font-weight: 600;
+      color: #303133;
     }
   }
-}
 
-// 按钮组样式优化
-:deep(.el-button--small) {
-  padding: 5px 8px;
-  font-size: 12px;
-}
-
-// 开关样式优化
-:deep(.el-switch) {
-  .el-switch__core {
-    border-color: #dcdfe6;
+  .el-table__row--level-1 {
+    .dept-name-text {
+      color: #606266;
+    }
   }
-}
 
-// 标签样式优化
-:deep(.el-tag) {
-  &.el-tag--small {
-    height: 20px;
-    line-height: 18px;
-    padding: 0 6px;
+  .el-table__row--level-2 {
+    .dept-name-text {
+      color: #909399;
+    }
+  }
+
+  // 展开箭头样式
+  .el-table__expand-icon {
+    margin-right: 4px;
+    color: #909399;
+    transition: transform 0.2s;
+
+    .el-icon {
+      font-size: 14px;
+    }
+  }
+
+  // 树形缩进线
+  .el-table__indent {
+    padding-left: 16px !important;
+  }
+
+  .el-table__placeholder {
+    width: 18px;
   }
 }
 </style>

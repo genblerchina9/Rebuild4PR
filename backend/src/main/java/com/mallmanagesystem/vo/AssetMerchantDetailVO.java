@@ -1,5 +1,7 @@
 package com.mallmanagesystem.vo;
 
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 
 import java.io.Serializable;
@@ -54,6 +56,7 @@ public class AssetMerchantDetailVO implements Serializable {
     /**
      * 政策ID
      */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long policyId;
 
     /**
@@ -76,6 +79,7 @@ public class AssetMerchantDetailVO implements Serializable {
     /**
      * 意向ID
      */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long intentionId;
 
     /**
@@ -86,12 +90,66 @@ public class AssetMerchantDetailVO implements Serializable {
     /**
      * 商户ID
      */
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long merchantId;
 
     /**
      * 拟议租金
      */
     private BigDecimal proposedRent;
+
+    /**
+     * 意向编号
+     */
+    private String intentionNo;
+
+    /**
+     * 意向金状态（UNPAID/PAID/REFUNDED）
+     */
+    private String intentionDepositStatus;
+
+    /**
+     * 已缴意向金金额
+     */
+    private BigDecimal depositPaidAmount;
+
+    /**
+     * 商户名称
+     */
+    private String merchantName;
+
+    /**
+     * 品牌名称
+     */
+    private String brandName;
+
+    // ========== 合同信息 ==========
+
+    /**
+     * 合同ID
+     */
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long contractId;
+
+    /**
+     * 合同编号
+     */
+    private String contractNo;
+
+    /**
+     * 合同状态
+     */
+    private String contractStatus;
+
+    /**
+     * 合同开始日期
+     */
+    private String contractStart;
+
+    /**
+     * 合同结束日期
+     */
+    private String contractEnd;
 
     // ========== 统计信息 ==========
 

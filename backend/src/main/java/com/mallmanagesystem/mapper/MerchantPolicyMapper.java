@@ -6,6 +6,7 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 招商政策Mapper接口
@@ -18,13 +19,14 @@ import java.util.List;
 public interface MerchantPolicyMapper extends BaseMapper<MerchantPolicy> {
 
     /**
-     * 检查政策名称是否存在
+     * 检查政策名称是否存在（同项目下不能有同名政策）
      *
      * @param policyName 政策名称
+     * @param orgId      项目ID
      * @param excludeId  排除的ID（用于更新时检查）
      * @return 存在数量
      */
-    int checkPolicyNameExists(@Param("policyName") String policyName, @Param("excludeId") Long excludeId);
+    int checkPolicyNameExists(@Param("policyName") String policyName, @Param("orgId") Long orgId, @Param("excludeId") Long excludeId);
 
     /**
      * 根据业态ID获取政策列表
@@ -40,4 +42,12 @@ public interface MerchantPolicyMapper extends BaseMapper<MerchantPolicy> {
      * @return 有效政策列表
      */
     List<MerchantPolicy> selectEffectivePolicies();
+
+    /**
+     * 查询可用资源列表（排除已绑定到当前大政策的）
+     *
+     * @param parentPolicyId 大政策ID
+     * @return 可用资源列表
+     */
+    List<Map<String, Object>> selectAvailableAssets(@Param("parentPolicyId") Long parentPolicyId);
 }

@@ -1,10 +1,14 @@
 package com.mallmanagesystem.service.impl;
 
+import com.mallmanagesystem.dto.MerchantEntryDTO;
+import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
 import com.mallmanagesystem.entity.MerchantIntention;
 import com.mallmanagesystem.enums.LifecycleStageEnum;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.mapper.MerchantWorkbenchMapper;
+import com.mallmanagesystem.service.IAssetShopService;
+import com.mallmanagesystem.service.IMerchantIntentionService;
 import com.mallmanagesystem.service.IMerchantWorkbenchService;
 import com.mallmanagesystem.vo.*;
 import com.mallmanagesystem.vo.MerchantStatisticsVO.DistributionItem;
@@ -35,6 +39,12 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
 
     @Autowired
     private MerchantIntentionMapper intentionMapper;
+
+    @Autowired
+    private IAssetShopService assetShopService;
+
+    @Autowired
+    private IMerchantIntentionService merchantIntentionService;
 
     /**
      * 获取楼层数据（核心方法）
@@ -253,12 +263,35 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         intention.setIntentionStatus("ACTIVE"); // 默认有效状态
         intention.setRemark(dto.getRemark());
 
+        // 映射前端表单补充字段
+        intention.setBrandId(dto.getBrandId());
+        intention.setSignCompany(dto.getSignCompany());
+        intention.setRentCalculation(dto.getRentCalculation() != null ? dto.getRentCalculation() : "FIXED");
+        intention.setCommissionRate(dto.getCommissionRate());
+        intention.setGuaranteedAmount(dto.getGuaranteedAmount());
+        intention.setManagementFee(dto.getManagementFee());
+        intention.setAnnualIncreaseRate(dto.getAnnualIncreaseRate());
+        intention.setBusinessPlan(dto.getBusinessPlan());
+        intention.setSpecialRequirements(dto.getSpecialRequirements());
+
+        // 意向金字段
+        intention.setIntentionDepositStatus(
+            dto.getIntentionDepositStatus() != null ? dto.getIntentionDepositStatus() : "UNPAID");
+        intention.setDepositPaidAmount(dto.getDepositPaidAmount());
+
         // 3. 插入数据库
         int result = intentionMapper.insert(intention);
 
         if (result <= 0) {
             log.error("创建意向失败, dto: {}", dto);
             throw new RuntimeException("创建意向失败");
+        }
+
+        // 4. 自动预定铺位: AVAILABLE → RESERVED
+        com.mallmanagesystem.entity.AssetShop shop = assetShopService.getShopById(dto.getAssetId());
+        if (shop != null && "AVAILABLE".equals(shop.getStatus())) {
+            assetShopService.updateShopStatus(dto.getAssetId(), "RESERVED");
+            log.info("铺位已自动预定, assetId: {}", dto.getAssetId());
         }
 
         log.info("创建意向成功, intentionNo: {}", intentionNo);
@@ -427,5 +460,52 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         }
 
         return rentedArea.divide(totalArea, 4, java.math.RoundingMode.HALF_UP);
+    }
+
+    /**
+     * 设置铺位关联政策
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void setAssetPolicy(Long assetId, Long policyId) {
+        log.info("设置铺位政策, assetId: {}, policyId: {}", assetId, policyId);
+        com.mallmanagesystem.entity.AssetShop shop = assetShopService.getShopById(assetId);
+        if (shop == null) {
+            throw new RuntimeException("铺位不存在");
+        }
+        shop.setPolicyId(policyId);
+        assetShopService.updateShop(shop);
+        log.info("设置铺位政策成功, assetId: {}, policyId: {}", assetId, policyId);
+    }
+
+    /**
+     * 商户进场（直接执行，不走工作流时调用）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void merchantEntry(MerchantEntryDTO dto) {
+        log.info("商户进场, assetId: {}", dto.getAssetId());
+        assetShopService.updateShopStatus(dto.getAssetId(), "RENTED");
+        log.info("商户进场成功, assetId: {}", dto.getAssetId());
+    }
+
+    /**
+     * 商户退场（直接执行，不走工作流时调用）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void merchantExit(MerchantExitDTO dto) {
+        log.info("商户退场, assetId: {}", dto.getAssetId());
+        // 1. 更新铺位状态为空置
+        assetShopService.updateShopStatus(dto.getAssetId(), "AVAILABLE");
+        // 2. 关闭该铺位的所有活跃意向
+        List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(dto.getAssetId());
+        for (MerchantIntention intention : intentions) {
+            if ("ACTIVE".equals(intention.getIntentionStatus()) ||
+                "CONVERTED".equals(intention.getIntentionStatus())) {
+                merchantIntentionService.updateIntentionStatus(intention.getId(), "CANCELLED");
+            }
+        }
+        log.info("商户退场成功, assetId: {}", dto.getAssetId());
     }
 }

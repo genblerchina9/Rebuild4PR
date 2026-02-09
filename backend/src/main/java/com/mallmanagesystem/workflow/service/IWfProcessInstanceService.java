@@ -105,6 +105,14 @@ public interface IWfProcessInstanceService extends IService<WfProcessInstance> {
     Map<String, Object> countByStatus(Long initiatorId);
 
     /**
+     * 根据业务ID检查是否有进行中的流程（不限业务类型）
+     *
+     * @param businessId 业务ID
+     * @return 是否有进行中的流程
+     */
+    boolean hasRunningProcessByBusinessId(Long businessId);
+
+    /**
      * 更新流程实例当前节点
      *
      * @param processInstanceId 流程实例ID

@@ -66,3 +66,43 @@ export function getFloorStatistics(floorId) {
     method: 'get'
   })
 }
+
+/**
+ * 设置铺位关联政策
+ * @param {number} assetId 资产ID
+ * @param {number} policyId 政策ID
+ * @returns {Promise} 操作结果
+ */
+export function setAssetPolicy(assetId, policyId) {
+  return request({
+    url: `/merchant/workbench/asset/${assetId}/policy`,
+    method: 'post',
+    params: { policyId }
+  })
+}
+
+/**
+ * 商户进场
+ * @param {Object} data { assetId, entryDate, remark }
+ * @returns {Promise} 操作结果
+ */
+export function merchantEntry(data) {
+  return request({
+    url: '/merchant/workbench/asset/enter',
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 商户退场
+ * @param {Object} data { assetId, exitDate, exitReason, remark }
+ * @returns {Promise} 操作结果
+ */
+export function merchantExit(data) {
+  return request({
+    url: '/merchant/workbench/asset/exit',
+    method: 'post',
+    data
+  })
+}

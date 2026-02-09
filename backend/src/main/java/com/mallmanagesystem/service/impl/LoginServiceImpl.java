@@ -108,6 +108,13 @@ public class LoginServiceImpl implements ILoginService {
             List<String> roles = sysUserMapper.selectRolesByUserId(user.getId());
             List<String> permissions = sysUserMapper.selectPermissionsByUserId(user.getId());
 
+            // admin角色拥有所有权限
+            if (roles.contains("admin")) {
+                if (!permissions.contains("*:*:*")) {
+                    permissions.add("*:*:*");
+                }
+            }
+
             // 9. 查询用户在当前组织的权限
             List<String> currentOrgPermissions = userLoginOrgService.getUserOrgPermissionScopes(user.getId(), orgId);
 
@@ -374,6 +381,13 @@ public class LoginServiceImpl implements ILoginService {
 
             // 查询用户权限
             List<String> permissions = sysUserMapper.selectPermissionsByUserId(user.getId());
+
+            // admin角色拥有所有权限
+            if (roles.contains("admin")) {
+                if (!permissions.contains("*:*:*")) {
+                    permissions.add("*:*:*");
+                }
+            }
 
             // 构建响应对象
             LoginResponse response = new LoginResponse();

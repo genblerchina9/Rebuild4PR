@@ -227,3 +227,235 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 -   记录问题详细信息
 -   询问并等待人工干预
 -   从中断点任务继续执行
+
+# 团队协作模式规范
+
+## 适用场景
+
+当任务复杂度高、需要多模块并行开发时，可使用多Agent团队协作模式。
+
+## 团队架构设计
+
+### 标准团队配置
+
+```
+Team: [项目名]-dev
+├── team-lead (当前用户)              # 协调者、任务分配
+├── backend-dev (general-purpose)     # 后端 API 开发
+├── frontend-dev (general-purpose)    # 前端界面开发
+└── api-tester (general-purpose)      # API 接口测试
+```
+
+### 成员职责定义模板
+
+**backend-dev（后端开发工程师）**
+- 创建 Controller、Service、Mapper 层
+- 实现 REST API 接口
+- 配置权限控制和安全机制
+- 使用工具：Read, Edit, Write, Grep, Glob, Bash, mysql-query
+
+**frontend-dev（前端开发工程师）**
+- 创建前端项目脚手架
+- 实现页面组件和布局
+- 实现路由守卫和状态管理
+- 使用工具：Read, Edit, Write, Grep, Glob, Bash
+
+**api-tester（API 测试工程师）**
+- 使用 curl 测试所有后端 API 接口
+- 验证请求/响应格式规范
+- 验证权限控制是否生效
+- 验证数据库操作正确性
+- 使用工具：Bash(curl), mysql-query, Read
+
+## 任务管理流程
+
+### 任务创建标准
+
+```javascript
+// 1. 创建团队
+TeamCreate({
+  team_name: "project-dev",
+  description: "项目开发团队"
+})
+
+// 2. 创建任务（必须包含详细描述）
+TaskCreate({
+  subject: "实现XXXService层",
+  description: `
+    ## 背景
+    XXX功能的核心业务逻辑层
+
+    ## 技术要求
+    - 使用 XXX 框架进行数据库操作
+    - 实现分页查询、创建、更新、删除功能
+    - 添加业务逻辑校验
+
+    ## 验收标准
+    - 所有方法有对应的单元测试
+    - API 接口测试通过
+    - 代码符合项目规范
+  `,
+  activeForm: "实现XXXService层"
+})
+
+// 3. 分配任务
+TaskUpdate({
+  taskId: "15",
+  owner: "backend-dev",
+  status: "in_progress"
+})
+
+// 4. 完成任务
+TaskUpdate({
+  taskId: "15",
+  status: "completed"
+})
+```
+
+### 任务粒度原则
+
+**最佳粒度**：
+- 一个任务对应一个完整的功能模块
+- 预计完成时间：30分钟 - 2小时
+- 可独立验证和测试
+
+**示例**：
+- ✅ 好的粒度：`"实现角色管理Service层"`、`"实现角色管理Controller层"`
+- ❌ 不好的粒度：`"实现角色管理"`（太大）、`"创建Role.java类"`（太小）
+
+## 协作最佳实践
+
+### 1. 任务分配指导
+
+**关键点**：
+- 在任务创建时明确指定 owner
+- 在 prompt 中详细说明职责边界
+- 使用 SendMessage 进行实时指导和纠正
+
+**职责边界说明模板**：
+```
+## 你的职责范围（仅限后端）：
+1. 在项目后端目录下创建 Controller、Service、Mapper
+2. 实现 REST API 接口
+3. 配置权限控制
+
+## 不属于你的职责：
+- 不要做前端页面开发（frontend-dev 负责）
+- 不要做 API 测试（api-tester 负责）
+```
+
+### 2. 标准化汇报格式
+
+Agent完成任务后应使用结构化格式汇报：
+
+```javascript
+SendMessage({
+  type: "message",
+  recipient: "team-lead",
+  content: `
+    ## ✅ T15 任务完成
+
+    ### 完成内容
+    - 创建 XXXService 接口
+    - 创建 XXXServiceImpl 实现类
+    - 实现 XXX CRUD 操作
+
+    ### 测试结果
+    - 所有接口测试通过
+    - API 文档已更新
+
+    ### 下一步
+    - 准备开始 T16（XXXController）
+  `
+})
+```
+
+### 3. Agent间通信模式
+
+- **异步通信优于同步等待**：分配任务后让Agent自主完成
+- **使用task notification跟踪进度**：监听系统消息，及时响应状态变更
+- **定期检查而非被动等待**：每完成一个任务后使用TaskList()检查整体进度
+
+## 技术协作要点
+
+### 前后端接口对齐
+
+1. **建立API规范文档**
+2. **后端先定义接口路径，前端按规范调用**
+3. **使用统一的baseURL配置**
+
+### 数据库字段映射
+
+1. **使用mysql-query skill先检查表结构**
+2. **根据实际表结构创建Entity**
+3. **使用@TableField注解处理字段映射**
+
+### 类型一致性
+
+| 数据库类型 | Java类型 | 示例 |
+|-----------|----------|------|
+| tinyint | Integer | 状态、类型 |
+| int/bigint | Long/Integer | ID、数量 |
+| varchar | String | 名称、编码 |
+| datetime | LocalDateTime | 时间 |
+
+## 调试与问题解决
+
+### 服务重启流程
+
+```javascript
+Bash({
+  command: "powershell -ExecutionPolicy Bypass -Command '& '.\restart-service.ps1' -Service backend",
+  run_in_background: true  // 关键：避免阻塞
+})
+```
+
+### 编译错误快速定位
+
+- 包导入错误：检查import语句
+- 类型不匹配：检查Entity和数据库字段映射
+- Lombok生成类问题：清理并重新编译
+
+## 代码开发规范
+
+### 后端开发
+1. 先定义VO/DTO，再实现Service
+2. 使用Lombok简化代码
+3. 统一异常处理（使用RuntimeException）
+4. 统一响应格式
+
+### 前端开发
+1. 先创建API封装，再实现页面
+2. 使用项目统一的组件库
+3. 统一样式风格（全局CSS变量）
+4. 路由懒加载优化性能
+
+### 测试驱动开发（TDD）
+
+```
+1. 编写测试用例（Red）
+   ↓
+2. 实现最小功能使测试通过（Green）
+   ↓
+3. 重构优化代码（Refactor）
+   ↓
+4. 提交代码（Commit）
+```
+
+**测试覆盖率要求**：
+- Service层：≥ 80%
+- Controller层：≥ 70%
+- 前端Store：≥ 75%
+
+## 经验教训
+
+### 沟通成本
+- Agent间的沟通比预期复杂，文字描述的歧义容易导致理解偏差
+- 改进：使用结构化的消息格式，提供代码示例而非仅文字描述
+
+### 工具选择
+| Agent类型 | 适用场景 | 工具权限 |
+|-----------|----------|----------|
+| general-purpose | 代码开发、API测试 | 全部工具 |
+| Explore | 代码探索、架构分析 | 只读工具 |
+| Plan | 方案设计、架构规划 | 只读工具 |

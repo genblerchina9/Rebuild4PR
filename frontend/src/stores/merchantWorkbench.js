@@ -5,6 +5,8 @@ import {
   getLifecycleData,
   getFloorStatistics
 } from '@/api/merchant/workbench'
+import { getNegotiationPage } from '@/api/merchant/negotiation'
+import { checkRunningProcess } from '@/api/workflow/instance'
 import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
 /**
@@ -23,6 +25,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     chartStatistics: null,  // 统计图表数据
     assetDetail: null,      // 当前选中资产详情
     lifecycleData: null,    // 生命周期数据
+    negotiationRecords: [], // 当前铺位最近洽谈记录
+    pendingApprovals: [],   // 当前铺位进行中的审批
 
     // 筛选条件
     filters: {
@@ -201,20 +205,30 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.detailLoading = true
 
       try {
-        // 并行加载资产详情和生命周期数据
-        const [detailResponse, lifecycleResponse] = await Promise.all([
+        // 并行加载资产详情、生命周期、洽谈记录、审批状态
+        const results = await Promise.allSettled([
           getAssetDetail(assetId),
-          getLifecycleData(assetId)
+          getLifecycleData(assetId),
+          getNegotiationPage({ assetId, page: 1, size: 3 }),
+          checkRunningProcess({ businessId: assetId })
         ])
 
-        this.assetDetail = detailResponse.data
-        this.lifecycleData = lifecycleResponse.data
+        this.assetDetail = results[0].status === 'fulfilled' ? results[0].value.data : null
+        this.lifecycleData = results[1].status === 'fulfilled' ? results[1].value.data : null
+        this.negotiationRecords = results[2].status === 'fulfilled'
+          ? (results[2].value.data?.records || results[2].value.data?.list || [])
+          : []
+        this.pendingApprovals = results[3].status === 'fulfilled' && results[3].value.data
+          ? (Array.isArray(results[3].value.data) ? results[3].value.data : [results[3].value.data])
+          : []
 
         console.log('加载资产详情成功, assetId:', assetId)
       } catch (error) {
         console.error('加载资产详情失败:', error)
         this.assetDetail = null
         this.lifecycleData = null
+        this.negotiationRecords = []
+        this.pendingApprovals = []
         throw error
       } finally {
         this.detailLoading = false
@@ -228,6 +242,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.selectedAssetId = null
       this.assetDetail = null
       this.lifecycleData = null
+      this.negotiationRecords = []
+      this.pendingApprovals = []
     },
 
     /**
@@ -290,9 +306,11 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       await this.loadFloorAssets()
       await this.loadStatistics()
 
-      // 如果有选中的资产，也刷新详情
+      // 如果有选中的资产，强制刷新详情（清空 assetDetail 以绕过缓存）
       if (this.selectedAssetId) {
-        await this.selectAsset(this.selectedAssetId)
+        const assetId = this.selectedAssetId
+        this.assetDetail = null
+        await this.selectAsset(assetId)
       }
     },
 
@@ -315,6 +333,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.chartStatistics = null
       this.assetDetail = null
       this.lifecycleData = null
+      this.negotiationRecords = []
+      this.pendingApprovals = []
       this.filters = {
         searchKeyword: '',
         businessType: '',

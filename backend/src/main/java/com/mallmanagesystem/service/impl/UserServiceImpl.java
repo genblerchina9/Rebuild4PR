@@ -4,15 +4,23 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.IUserService;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /**
- * 用户Service实现类（临时简化版本）
+ * 用户Service实现类
  */
 @Service
 public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> implements IUserService {
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Override
     public SysUser getByUsername(String username) {
@@ -20,13 +28,27 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
     }
 
     @Override
+    @Transactional
     public boolean createUser(SysUser user, Long[] roleIds) {
-        return save(user);
+        boolean saved = save(user);
+        if (saved && roleIds != null && roleIds.length > 0) {
+            assignUserRoles(user.getId(), roleIds);
+        }
+        return saved;
     }
 
     @Override
+    @Transactional
     public boolean updateUser(SysUser user, Long[] roleIds) {
-        return updateById(user);
+        boolean updated = updateById(user);
+        if (updated && roleIds != null) {
+            // 先删除旧角色,再分配新角色
+            baseMapper.deleteUserRoles(user.getId());
+            if (roleIds.length > 0) {
+                assignUserRoles(user.getId(), roleIds);
+            }
+        }
+        return updated;
     }
 
     @Override
@@ -49,8 +71,13 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
 
     @Override
     public boolean resetPassword(Long userId, String newPassword) {
-        // TODO: 实现密码重置逻辑
-        return true;
+        if (userId == null) {
+            return false;
+        }
+        SysUser user = new SysUser();
+        user.setId(userId);
+        user.setPassword(passwordEncoder.encode(newPassword));
+        return updateById(user);
     }
 
     @Override
@@ -63,14 +90,17 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
 
     @Override
     public List<Long> getUserRoleIds(Long userId) {
-        // TODO: 实现获取用户角色ID逻辑
-        return java.util.Collections.emptyList();
+        return baseMapper.selectRoleIdsByUserId(userId);
     }
 
     @Override
+    @Transactional
     public boolean assignUserRoles(Long userId, Long[] roleIds) {
-        // TODO: 实现分配用户角色逻辑
-        return true;
+        if (userId == null || roleIds == null || roleIds.length == 0) {
+            return false;
+        }
+        List<Long> roleIdList = Arrays.stream(roleIds).collect(Collectors.toList());
+        return baseMapper.batchInsertUserRoles(userId, roleIdList) > 0;
     }
 
     @Override
@@ -80,13 +110,12 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
 
     @Override
     public List<SysUser> getUsersByRoleId(Long roleId) {
-        // TODO: 实现根据角色ID获取用户列表逻辑
+        // TODO: 需要关联查询sys_user_role表
         return java.util.Collections.emptyList();
     }
 
     @Override
     public boolean validatePassword(SysUser user, String password) {
-        // TODO: 实现密码验证逻辑
-        return true;
+        return passwordEncoder.matches(password, user.getPassword());
     }
 }

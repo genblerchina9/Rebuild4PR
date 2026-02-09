@@ -76,4 +76,63 @@ public class QuickIntentionDTO implements Serializable {
      * 备注
      */
     private String remark;
+
+    // ========== 前端表单已有但 DTO 遗漏的字段 ==========
+
+    /**
+     * 品牌ID
+     */
+    private Long brandId;
+
+    /**
+     * 签约公司
+     */
+    private String signCompany;
+
+    /**
+     * 计租方式（FIXED/COMMISSION/GUARANTEED_HIGHER）
+     */
+    private String rentCalculation;
+
+    /**
+     * 扣点比例
+     */
+    private BigDecimal commissionRate;
+
+    /**
+     * 保底金额
+     */
+    private BigDecimal guaranteedAmount;
+
+    /**
+     * 物业管理费
+     */
+    private BigDecimal managementFee;
+
+    /**
+     * 年递增率
+     */
+    private BigDecimal annualIncreaseRate;
+
+    /**
+     * 经营计划
+     */
+    private String businessPlan;
+
+    /**
+     * 特殊要求
+     */
+    private String specialRequirements;
+
+    // ========== 意向金字段 ==========
+
+    /**
+     * 意向金状态（UNPAID/PAID/REFUNDED）
+     */
+    private String intentionDepositStatus;
+
+    /**
+     * 已缴意向金金额
+     */
+    private BigDecimal depositPaidAmount;
 }

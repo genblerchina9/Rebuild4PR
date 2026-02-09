@@ -1,6 +1,8 @@
 package com.mallmanagesystem.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -26,18 +28,28 @@ public class MerchantNegotiation implements Serializable {
      * 洽谈ID
      */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /**
      * 商户ID
      */
     @TableField("merchant_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long merchantId;
+
+    /**
+     * 关联铺位ID
+     */
+    @TableField("asset_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long assetId;
 
     /**
      * 关联任务ID
      */
     @TableField("task_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long taskId;
 
     /**
@@ -159,4 +171,10 @@ public class MerchantNegotiation implements Serializable {
      */
     @TableField("remark")
     private String remark;
+
+    /**
+     * 商户名称（非数据库字段，查询时填充）
+     */
+    @TableField(exist = false)
+    private String merchantName;
 }

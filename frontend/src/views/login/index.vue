@@ -270,12 +270,18 @@ const getCaptcha = () => {
 
 // 初始化组织列表
 const initOrganizations = () => {
-  // 只显示总部（Level 1）和门店/项目（Level 2）的组织，不允许登录到部门和团队
+  // 使用数据库中的真实组织数据
+  // 注意：这些是当前数据库中实际存在的组织ID
+  // 只显示总部（Level 1）和门店/项目（Level 2）的组织
   organizations.value = [
-    { id: 1, orgName: '总公司', orgLevelName: '总部' },
-    { id: 2, orgName: '北京分公司', orgLevelName: '门店/项目' },
-    { id: 3, orgName: '上海分公司', orgLevelName: '门店/项目' }
+    { id: 1, orgName: '购物中心总部', orgLevelName: '总部' },
+    { id: 1001, orgName: '北京朝阳店', orgLevelName: '门店/项目' },
+    { id: 1002, orgName: '上海浦东店', orgLevelName: '门店/项目' },
+    { id: 1003, orgName: '深圳南山店', orgLevelName: '门店/项目' },
+    { id: 1004, orgName: '广州天河店', orgLevelName: '门店/项目' },
+    { id: 1005, orgName: '成都春熙路店', orgLevelName: '门店/项目' }
   ]
+  console.log('[Login] 初始化组织列表:', organizations.value.length, '个')
 }
 
 // 初始化记住的用户名

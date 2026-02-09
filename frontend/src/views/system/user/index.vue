@@ -39,6 +39,14 @@
         <el-table-column type="selection" width="55" />
         <el-table-column prop="username" label="用户名" min-width="120" />
         <el-table-column prop="realname" label="姓名" min-width="100" />
+        <el-table-column prop="orgId" label="所属组织" min-width="120">
+          <template #default="{ row }">
+            <span v-if="row.orgId">
+              {{ getOrgName(row.orgId) }}
+            </span>
+            <el-text v-else type="info">未设置</el-text>
+          </template>
+        </el-table-column>
         <el-table-column prop="email" label="邮箱" min-width="180" />
         <el-table-column prop="phone" label="手机号" min-width="130" />
         <el-table-column prop="status" label="状态" width="80">
@@ -123,26 +131,59 @@
             <el-radio :label="0">女</el-radio>
           </el-radio-group>
         </el-form-item>
+        <el-form-item label="所属组织" prop="orgId">
+          <el-select
+            v-model="form.orgId"
+            placeholder="请选择所属组织"
+            filterable
+            :teleported="false"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="org in orgList"
+              :key="org.id"
+              :label="org.orgName"
+              :value="org.id"
+            >
+              <span>{{ org.orgName }}</span>
+              <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
+                {{ org.orgLevel === 1 ? '总部' : '门店' }}
+              </el-tag>
+            </el-option>
+          </el-select>
+          <div class="form-tip">请先选择所属组织，部门将自动过滤</div>
+        </el-form-item>
         <el-form-item label="部门" prop="deptId">
           <el-tree-select
             v-model="form.deptId"
-            :data="deptTree"
-            :props="{ label: 'deptName', value: 'id', children: 'children' }"
-            placeholder="请选择部门"
+            :data="filteredDeptTree"
+            :render-after-expand="false"
+            :props="{
+              label: 'deptName',
+              children: 'children',
+              value: 'id'
+            }"
+            placeholder="请先选择组织后再选部门"
             check-strictly
             filterable
+            clearable
+            :teleported="false"
+            :disabled="!form.orgId"
+            popper-class="user-dept-tree-popper"
             style="width: 100%"
           />
+          <div class="form-tip">选择组织后，仅显示该组织下的部门</div>
         </el-form-item>
         <el-form-item label="角色" prop="roleIds">
-          <el-select v-model="form.roleIds" multiple placeholder="请选择角色" style="width: 100%">
-            <el-option
+          <el-checkbox-group v-model="form.roleIds">
+            <el-checkbox
               v-for="role in roleList"
               :key="role.id"
-              :label="role.roleName"
-              :value="role.id"
-            />
-          </el-select>
+              :label="role.id"
+            >
+              {{ role.roleName }}
+            </el-checkbox>
+          </el-checkbox-group>
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
@@ -182,11 +223,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getUserList, createUser, updateUser, deleteUser, changeUserStatus, resetUserPassword, getUserRoles } from '@/api/user'
 import { getRoleList } from '@/api/role'
 import { getDeptTree } from '@/api/dept'
+import { getOrgsForSelect } from '@/api/organization'
 
 // 列表数据
 const loading = ref(false)
@@ -206,6 +248,7 @@ const formRef = ref()
 // 选项数据
 const deptTree = ref([])
 const roleList = ref([])
+const orgList = ref([])
 
 // 表单
 const initForm = () => ({
@@ -218,6 +261,7 @@ const initForm = () => ({
   email: '',
   gender: 1,
   deptId: null,
+  orgId: null,
   roleIds: [],
   status: 1,
   remark: ''
@@ -252,15 +296,53 @@ const formRules = reactive({
     { required: true, message: '请输入真实姓名', trigger: 'blur' },
     { min: 2, max: 10, message: '姓名长度在2-10个字符', trigger: 'blur' }
   ],
+  orgId: [
+    { required: true, message: '请选择所属组织', trigger: 'change' }
+  ],
   deptId: [
     { required: true, message: '请选择部门', trigger: 'change' }
   ],
   roleIds: [
-    { required: true, type: 'array', min: 1, message: '请至少选择一个角色', trigger: 'change' }
+    {
+      validator: (rule, value, callback) => {
+        if (!form.roleIds || form.roleIds.length === 0) {
+          callback(new Error('请至少选择一个角色'))
+        } else {
+          callback()
+        }
+      },
+      trigger: 'change'
+    }
   ],
   status: [
     { required: true, message: '请选择状态', trigger: 'change' }
   ]
+})
+
+// 组织对应的部门树
+const orgDeptTree = ref([])
+
+// 组织-部门级联逻辑：直接使用从后端按 orgId 加载的部门树
+const filteredDeptTree = computed(() => {
+  return orgDeptTree.value
+})
+
+// 监听组织变化，重新加载该组织的部门树并清空部门选择
+watch(() => form.orgId, async (newOrgId, oldOrgId) => {
+  if (newOrgId !== oldOrgId) {
+    form.deptId = null
+    orgDeptTree.value = []
+    if (newOrgId) {
+      try {
+        const response = await getDeptTree(newOrgId)
+        if (response.code === 200) {
+          orgDeptTree.value = response.data || []
+        }
+      } catch (error) {
+        console.error('[User] 加载组织部门树失败:', error)
+      }
+    }
+  }
 })
 
 // 重置密码
@@ -338,17 +420,87 @@ const loadRoleList = async () => {
   }
 }
 
+const loadOrgs = async () => {
+  try {
+    const response = await getOrgsForSelect()
+    if (response.code === 200) {
+      orgList.value = response.data || []
+    } else {
+      ElMessage.warning('组织列表加载失败')
+    }
+  } catch (error) {
+    console.error('[User] 加载组织列表异常:', error)
+    ElMessage.error('加载组织列表失败，请刷新页面重试')
+  }
+}
+
 // 新增
-const handleAdd = () => {
+const handleAdd = async () => {
+  console.log('[User] handleAdd 被调用')
   isEdit.value = false
-  Object.assign(form, initForm())
+
+  // 确保部门、角色和组织数据已加载
+  console.log('[User] 检查数据:', {
+    deptTree: deptTree.value?.length || 0,
+    roleList: roleList.value?.length || 0,
+    storeOrgList: orgList.value?.length || 0
+  })
+
+  if (!deptTree.value || deptTree.value.length === 0) {
+    console.log('[User] 部门树为空，重新加载')
+    await loadDeptTree()
+  }
+  if (!roleList.value || roleList.value.length === 0) {
+    console.log('[User] 角色列表为空，重新加载')
+    await loadRoleList()
+  }
+  if (!orgList.value || orgList.value.length === 0) {
+    console.log('[User] 组织列表为空，重新加载')
+    await loadOrgs()
+  }
+
+  console.log('[User] 最终storeOrgList数据:', JSON.stringify(orgList.value, null, 2))
+
+  // 保持数组引用不变,只清空内容
+  const newForm = initForm()
+  form.id = newForm.id
+  form.username = newForm.username
+  form.password = newForm.password
+  form.confirmPassword = newForm.confirmPassword
+  form.realname = newForm.realname
+  form.phone = newForm.phone
+  form.email = newForm.email
+  form.gender = newForm.gender
+  form.deptId = newForm.deptId
+  form.orgId = newForm.orgId
+  form.roleIds.length = 0 // 清空数组而不是替换引用
+  form.status = newForm.status
+  form.remark = newForm.remark
+
   dialogVisible.value = true
 }
 
 // 编辑
 const handleEdit = async (row) => {
   isEdit.value = true
-  Object.assign(form, initForm())
+
+  // 确保部门、角色和组织数据已加载
+  if (!deptTree.value || deptTree.value.length === 0) {
+    console.log('部门树为空，重新加载')
+    await loadDeptTree()
+  }
+  if (!roleList.value || roleList.value.length === 0) {
+    console.log('角色列表为空，重新加载')
+    await loadRoleList()
+  }
+  if (!orgList.value || orgList.value.length === 0) {
+    console.log('组织列表为空，重新加载')
+    await loadOrgs()
+  }
+
+  // 先清空数组
+  form.roleIds.length = 0
+
   form.id = row.id
   form.username = row.username
   form.realname = row.realname
@@ -356,17 +508,35 @@ const handleEdit = async (row) => {
   form.email = row.email || ''
   form.gender = row.gender
   form.deptId = row.deptId
+  form.orgId = row.orgId || null
   form.status = row.status
   form.remark = row.remark || ''
+  form.password = ''
+  form.confirmPassword = ''
+
   // 加载用户角色
   try {
     const res = await getUserRoles(row.id)
     if (res.code === 200) {
-      form.roleIds = res.data || []
+      const roles = res.data || []
+      roles.forEach(roleId => form.roleIds.push(roleId))
     }
   } catch (e) {
     console.error('获取用户角色失败', e)
   }
+
+  // 如果用户有所属组织，加载该组织的部门树
+  if (form.orgId) {
+    try {
+      const deptRes = await getDeptTree(form.orgId)
+      if (deptRes.code === 200) {
+        orgDeptTree.value = deptRes.data || []
+      }
+    } catch (e) {
+      console.error('加载组织部门树失败', e)
+    }
+  }
+
   dialogVisible.value = true
 }
 
@@ -383,13 +553,14 @@ const submitForm = async () => {
         id: form.id,
         username: form.username,
         realname: form.realname,
-        phone: form.phone,
-        email: form.email,
+        phone: form.phone || null,
+        email: form.email || null,
         gender: form.gender,
-        deptId: form.deptId,
+        deptId: Number(form.deptId),
+        orgId: form.orgId ? Number(form.orgId) : null,
         roleIds: form.roleIds,
         status: form.status,
-        remark: form.remark
+        remark: form.remark || null
       })
     } else {
       response = await createUser({
@@ -397,13 +568,14 @@ const submitForm = async () => {
         password: form.password,
         confirmPassword: form.confirmPassword,
         realname: form.realname,
-        phone: form.phone,
-        email: form.email,
+        phone: form.phone || null,
+        email: form.email || null,
         gender: form.gender,
-        deptId: form.deptId,
+        deptId: Number(form.deptId),
+        orgId: form.orgId ? Number(form.orgId) : null,
         roleIds: form.roleIds,
         status: form.status,
-        remark: form.remark
+        remark: form.remark || null
       })
     }
     if (response.code === 200) {
@@ -415,7 +587,8 @@ const submitForm = async () => {
     }
   } catch (error) {
     console.error('提交失败:', error)
-    ElMessage.error('操作失败')
+    const msg = error.response?.data?.message || error.message || '操作失败'
+    ElMessage.error(msg)
   } finally {
     submitting.value = false
   }
@@ -543,13 +716,37 @@ const handleCurrentChange = () => {
 
 const resetForm = () => {
   formRef.value?.resetFields()
-  Object.assign(form, initForm())
+  // 保持数组引用不变,只清空内容
+  const newForm = initForm()
+  form.id = newForm.id
+  form.username = newForm.username
+  form.password = newForm.password
+  form.confirmPassword = newForm.confirmPassword
+  form.realname = newForm.realname
+  form.phone = newForm.phone
+  form.email = newForm.email
+  form.gender = newForm.gender
+  form.deptId = newForm.deptId
+  form.orgId = newForm.orgId
+  form.roleIds.length = 0 // 清空数组而不是替换引用
+  form.status = newForm.status
+  form.remark = newForm.remark
+}
+
+// 根据组织ID获取组织名称
+const getOrgName = (orgId) => {
+  if (!orgId) return '未设置'
+  const org = orgList.value.find(o => String(o.id) === String(orgId))
+  return org ? org.orgName : `组织ID: ${orgId}`
 }
 
 onMounted(() => {
+  console.log('[User] 组件已挂载，开始加载数据...')
   fetchUsers()
   loadDeptTree()
   loadRoleList()
+  loadOrgs()
+  console.log('[User] 所有数据加载函数已调用')
 })
 </script>
 
@@ -598,6 +795,13 @@ onMounted(() => {
     display: flex;
     justify-content: flex-end;
     margin-top: 20px;
+  }
+
+  .form-tip {
+    font-size: 12px;
+    color: #909399;
+    margin-top: 4px;
+    line-height: 1.4;
   }
 }
 </style>

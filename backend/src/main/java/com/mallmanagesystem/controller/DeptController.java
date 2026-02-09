@@ -50,10 +50,15 @@ public class DeptController {
     @GetMapping("/tree")
     @RequirePermission(resource = "dept", operation = "view", permissions = {"system:dept:list"})
     @PreAuthorize("hasAuthority('system:dept:list')")
-    public Result<List<SysDept>> tree() {
-        log.info("获取部门树形结构");
+    public Result<List<SysDept>> tree(@RequestParam(required = false) Long orgId) {
+        log.info("获取部门树形结构, orgId={}", orgId);
         try {
-            List<SysDept> tree = deptService.listDeptTree();
+            List<SysDept> tree;
+            if (orgId != null) {
+                tree = deptService.listDeptTreeByOrgId(orgId);
+            } else {
+                tree = deptService.listDeptTree();
+            }
             return Result.success(tree);
         } catch (Exception e) {
             log.error("获取部门树形结构失败", e);

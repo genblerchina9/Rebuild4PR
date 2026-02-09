@@ -156,6 +156,20 @@
             i.intention_status as intentionStatus,
             i.merchant_id as merchantId,
             i.proposed_rent as proposedRent,
+            i.intention_no as intentionNo,
+            i.intention_deposit_status as intentionDepositStatus,
+            i.deposit_paid_amount as depositPaidAmount,
+
+            <!-- 商户名称和品牌名称 -->
+            mi.merchant_name as merchantName,
+            mb.brand_name as brandName,
+
+            <!-- 合同信息（取最新有效合同） -->
+            mc.id as contractId,
+            mc.contract_no as contractNo,
+            mc.contract_status as contractStatus,
+            mc.contract_start as contractStart,
+            mc.contract_end as contractEnd,
 
             <!-- 洽谈统计（通过意向关联的商户统计） -->
             (
@@ -176,9 +190,15 @@
             AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
             AND bt.status = 1
 
-        <!-- 左连接：招商政策表 -->
+        <!-- 左连接：招商政策表（优先显式关联，其次按资源政策asset_id兜底，最后按业态匹配） -->
         LEFT JOIN merchant_policy p
-            ON a.business_type_id = p.business_type_id
+            ON (
+                (a.policy_id IS NOT NULL AND p.id = a.policy_id)
+                OR
+                (a.policy_id IS NULL AND p.asset_id = a.id AND p.policy_level = 1 AND p.status = 1 AND p.deleted = 0)
+                OR
+                (a.policy_id IS NULL AND a.business_type_id IS NOT NULL AND a.business_type_id = p.business_type_id AND p.policy_level = 0)
+            )
             AND p.status = 1
             AND p.deleted = 0
 
@@ -186,6 +206,22 @@
         LEFT JOIN merchant_intention i
             ON a.id = i.asset_id
             AND i.deleted = 0
+
+        <!-- 左连接：商户信息表 -->
+        LEFT JOIN merchant_info mi
+            ON i.merchant_id = mi.id
+            AND mi.deleted = 0
+
+        <!-- 左连接：品牌表（通过商户关联） -->
+        LEFT JOIN merchant_brand mb
+            ON mi.brand_id = mb.id
+            AND mb.deleted = 0
+
+        <!-- 左连接：合同表（取该铺位最新有效合同） -->
+        LEFT JOIN merchant_contract mc
+            ON a.id = mc.asset_id
+            AND mc.deleted = 0
+            AND mc.contract_status IN ('DRAFT', 'PENDING', 'ACTIVE')
 
         <!-- WHERE条件 -->
         WHERE a.id = #{assetId}

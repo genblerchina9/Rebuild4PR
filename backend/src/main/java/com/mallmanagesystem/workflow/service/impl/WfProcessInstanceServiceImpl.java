@@ -230,6 +230,22 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
     }
 
     @Override
+    public boolean hasRunningProcessByBusinessId(Long businessId) {
+        try {
+            long count = this.count(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<WfProcessInstance>()
+                    .eq("business_id", businessId)
+                    .eq("instance_status", "RUNNING")
+                    .eq("deleted", 0)
+            );
+            return count > 0;
+        } catch (Exception e) {
+            log.error("根据业务ID检查进行中流程失败, businessId: {}", businessId, e);
+            return false;
+        }
+    }
+
+    @Override
     public ProcessProgressDTO getProcessProgress(Long processInstanceId) {
         try {
             WfProcessInstance instance = getProcessInstanceById(processInstanceId);

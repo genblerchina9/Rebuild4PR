@@ -6,7 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
+import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.entity.MerchantNegotiation;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.mapper.MerchantNegotiationMapper;
 import com.mallmanagesystem.service.IMerchantNegotiationService;
 import lombok.RequiredArgsConstructor;
@@ -17,9 +19,8 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 商户洽谈记录Service实现类
@@ -34,9 +35,10 @@ import java.util.Map;
 public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiationMapper, MerchantNegotiation> implements IMerchantNegotiationService {
 
     private final MerchantNegotiationMapper merchantNegotiationMapper;
+    private final MerchantInfoMapper merchantInfoMapper;
 
     @Override
-    public PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, String negotiationType, String result) {
+    public PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String negotiationType, String result) {
         try {
             LambdaQueryWrapper<MerchantNegotiation> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(MerchantNegotiation::getDeleted, 0);
@@ -53,6 +55,11 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
             // 商户ID过滤
             if (merchantId != null) {
                 queryWrapper.eq(MerchantNegotiation::getMerchantId, merchantId);
+            }
+
+            // 铺位ID过滤
+            if (assetId != null) {
+                queryWrapper.eq(MerchantNegotiation::getAssetId, assetId);
             }
 
             // 洽谈方式过滤
@@ -73,7 +80,22 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
             IPage<MerchantNegotiation> pageInfo = new Page<>(page, size);
             pageInfo = this.page(pageInfo, queryWrapper);
 
-            return PageResult.of(pageInfo.getRecords(), pageInfo.getTotal(), page, size);
+            // 补充商户名称
+            List<MerchantNegotiation> records = pageInfo.getRecords();
+            if (!records.isEmpty()) {
+                Set<Long> merchantIds = records.stream()
+                        .map(MerchantNegotiation::getMerchantId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+                if (!merchantIds.isEmpty()) {
+                    Map<Long, String> nameMap = merchantInfoMapper.selectBatchIds(merchantIds)
+                            .stream()
+                            .collect(Collectors.toMap(MerchantInfo::getId, MerchantInfo::getMerchantName, (a, b) -> a));
+                    records.forEach(r -> r.setMerchantName(nameMap.get(r.getMerchantId())));
+                }
+            }
+
+            return PageResult.of(records, pageInfo.getTotal(), page, size);
         } catch (Exception e) {
             log.error("分页查询洽谈记录列表失败", e);
             throw BusinessException.systemError("查询洽谈记录列表失败");
@@ -105,6 +127,14 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
             MerchantNegotiation negotiation = this.getById(id);
             if (negotiation == null || negotiation.getDeleted() == 1) {
                 throw BusinessException.notFound("洽谈记录不存在");
+            }
+
+            // 补充商户名称
+            if (negotiation.getMerchantId() != null) {
+                MerchantInfo merchant = merchantInfoMapper.selectById(negotiation.getMerchantId());
+                if (merchant != null) {
+                    negotiation.setMerchantName(merchant.getMerchantName());
+                }
             }
 
             return negotiation;
@@ -194,15 +224,13 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
             }
 
             // 检查洽谈记录是否存在
-            MerchantNegotiation negotiation = getNegotiationById(id);
+            MerchantNegotiation negotiation = this.getById(id);
             if (negotiation == null) {
                 throw BusinessException.notFound("洽谈记录不存在");
             }
 
-            // 逻辑删除
-            negotiation.setDeleted(1);
-            negotiation.setUpdateTime(LocalDateTime.now());
-            return this.updateById(negotiation);
+            // 使用 removeById 让 MyBatis-Plus 全局逻辑删除生效
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -219,13 +247,8 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                 throw BusinessException.badRequest("洽谈ID列表不能为空");
             }
 
-            boolean result = true;
-            for (Long id : ids) {
-                if (!deleteNegotiation(id)) {
-                    result = false;
-                }
-            }
-            return result;
+            // 使用 removeByIds 让 MyBatis-Plus 全局逻辑删除生效
+            return this.removeByIds(ids);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

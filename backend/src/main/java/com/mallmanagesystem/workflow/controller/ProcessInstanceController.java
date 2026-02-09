@@ -238,11 +238,16 @@ public class ProcessInstanceController {
     @GetMapping("/check-running")
     @PreAuthorize("hasAuthority('workflow:instance:query')")
     public Result<Boolean> checkRunningProcess(
-            @RequestParam String businessType,
+            @RequestParam(required = false) String businessType,
             @RequestParam Long businessId) {
         try {
-            WfProcessInstance instance = processInstanceService.getByBusiness(businessType, businessId);
-            boolean hasRunning = instance != null && "RUNNING".equals(instance.getInstanceStatus());
+            boolean hasRunning;
+            if (businessType != null && !businessType.isEmpty()) {
+                WfProcessInstance instance = processInstanceService.getByBusiness(businessType, businessId);
+                hasRunning = instance != null && "RUNNING".equals(instance.getInstanceStatus());
+            } else {
+                hasRunning = processInstanceService.hasRunningProcessByBusinessId(businessId);
+            }
             return Result.success(hasRunning);
         } catch (Exception e) {
             log.error("检查业务是否有进行中的流程失败", e);

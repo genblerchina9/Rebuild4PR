@@ -13,18 +13,19 @@ export const deptApi = {
     })
   },
 
-  // 获取部门树形结构
-  getDeptTree: () => {
+  // 获取部门树形结构（可按组织ID过滤）
+  getDeptTree: (orgId) => {
     return request({
       url: '/dept/tree',
-      method: 'get'
+      method: 'get',
+      params: orgId ? { orgId } : {}
     })
   },
 
   // 获取部门详情
   getDeptDetail: (id) => {
     return request({
-      url: `/api/dept/${id}`,
+      url: `/dept/${id}`,
       method: 'get'
     })
   },
@@ -50,7 +51,7 @@ export const deptApi = {
   // 删除部门
   deleteDept: (id) => {
     return request({
-      url: `/api/dept/remove/${id}`,
+      url: `/dept/${id}`,
       method: 'delete'
     })
   },
@@ -58,7 +59,7 @@ export const deptApi = {
   // 获取部门用户
   getDeptUsers: (deptId) => {
     return request({
-      url: `/api/user/dept/${deptId}`,
+      url: `/user/dept/${deptId}`,
       method: 'get'
     })
   },
@@ -79,7 +80,7 @@ export const deptApi = {
   // 更新部门状态
   updateDeptStatus: (id, status) => {
     return request({
-      url: `/api/dept/${id}/status/${status}`,
+      url: `/dept/${id}/status/${status}`,
       method: 'put'
     })
   },
@@ -96,7 +97,7 @@ export const deptApi = {
   // 获取负责人历史记录
   getLeaderHistory: (deptId) => {
     return request({
-      url: `/api/dept/${deptId}/leader-history`,
+      url: `/dept/${deptId}/leader-history`,
       method: 'get'
     })
   }

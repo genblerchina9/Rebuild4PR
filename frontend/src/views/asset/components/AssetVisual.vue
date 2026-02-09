@@ -235,6 +235,13 @@ const props = defineProps({
   showTypeFilter: {
     type: Boolean,
     default: true
+  },
+  /**
+   * 外部选中的资产ID，用于联动画布高亮
+   */
+  selectedAssetId: {
+    type: [String, Number],
+    default: null
   }
 })
 
@@ -259,6 +266,8 @@ const canvasObjects = ref(new Map()) // key: `${assetType}_${id}` -> fabric obje
 const selectedTypes = ref(['SHOP', 'ADVERTISING', 'SHARED_SPACE', 'WAREHOUSE'])
 const isFullscreen = ref(false)
 let canvas = null
+let previousSelectedObject = null
+let highlightRect = null  // 独立的高亮边框对象
 
 // 形状选项
 const shapeOptions = [
@@ -482,6 +491,7 @@ function setupCanvasEvents() {
   })
 
   canvas.on('selection:cleared', () => {
+    clearSelectionHighlight()
     selectedAsset.value = null
   })
 
@@ -818,8 +828,60 @@ function exitDrawMode() {
   }
 }
 
+function clearSelectionHighlight() {
+  // 移除独立高亮矩形
+  if (highlightRect && canvas) {
+    canvas.remove(highlightRect)
+    highlightRect = null
+  }
+  previousSelectedObject = null
+  canvas?.requestRenderAll()
+}
+
 function selectAssetObject(fabricObject) {
   if (!fabricObject || !fabricObject.assetData) return
+
+  // 同一对象重复选中时跳过
+  if (previousSelectedObject === fabricObject) {
+    selectedAsset.value = { ...fabricObject.assetData }
+    emit('asset-select', selectedAsset.value)
+    return
+  }
+
+  // 清除上一个高亮
+  clearSelectionHighlight()
+
+  // 创建独立的高亮边框矩形，叠加在选中对象上方
+  // 不修改 Group 内部子对象，避免 Fabric.js v7 Group 缓存刷新问题
+  const w = fabricObject.width * (fabricObject.scaleX || 1)
+  const h = fabricObject.height * (fabricObject.scaleY || 1)
+  const pad = 5
+
+  highlightRect = new fabric.Rect({
+    left: fabricObject.left,
+    top: fabricObject.top,
+    width: w + pad * 2,
+    height: h + pad * 2,
+    originX: 'center',
+    originY: 'center',
+    fill: 'transparent',
+    stroke: '#409EFF',
+    strokeWidth: 3,
+    rx: 6,
+    ry: 6,
+    selectable: false,
+    evented: false,
+    excludeFromExport: true,
+    objectCaching: false,
+    shadow: new fabric.Shadow({ color: 'rgba(64,158,255,0.6)', blur: 15 })
+  })
+
+  canvas.add(highlightRect)
+  canvas.bringObjectToFront(fabricObject)
+  canvas.bringObjectToFront(highlightRect)
+  canvas.requestRenderAll()
+
+  previousSelectedObject = fabricObject
   selectedAsset.value = { ...fabricObject.assetData }
   emit('asset-select', selectedAsset.value)
 }
@@ -960,6 +1022,10 @@ function renderAssets() {
 
   // 清除对齐辅助线
   clearAlignmentLines()
+
+  // 重置高亮状态（对象即将被销毁）
+  clearSelectionHighlight()
+  previousSelectedObject = null
 
   // 清除所有资产对象（包括可能不在 Map 中的对象）
   const allObjects = canvas.getObjects()
@@ -1268,6 +1334,22 @@ function getAssetTypeLabel(type) {
 watch(() => props.assets, () => {
   renderAssets()
 }, { deep: true })
+
+// 外部选中联动画布高亮
+watch(() => props.selectedAssetId, (newId) => {
+  if (!canvas || !newId) {
+    clearSelectionHighlight()
+    return
+  }
+  // 查找对应 fabric 对象并高亮
+  for (const [key, obj] of canvasObjects.value) {
+    if (String(obj.assetData?.id) === String(newId)) {
+      canvas.setActiveObject(obj)
+      selectAssetObject(obj)
+      return
+    }
+  }
+})
 
 // 编辑模式变化时只更新对象属性，不重新渲染（避免使用旧位置数据覆盖当前拖拽状态）
 // 对象属性更新已在 toggleEditMode() 中处理

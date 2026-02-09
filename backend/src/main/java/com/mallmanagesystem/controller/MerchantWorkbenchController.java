@@ -1,6 +1,8 @@
 package com.mallmanagesystem.controller;
 
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.MerchantEntryDTO;
+import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
 import com.mallmanagesystem.service.IMerchantWorkbenchService;
 import com.mallmanagesystem.vo.AssetLifecycleVO;
@@ -127,6 +129,66 @@ public class MerchantWorkbenchController {
         } catch (Exception e) {
             log.error("查询楼层统计数据失败, floorId: {}", floorId, e);
             return Result.error("查询统计数据失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 设置铺位关联政策
+     *
+     * @param assetId 资产ID
+     * @param policyId 政策ID
+     * @return 操作结果
+     */
+    @PostMapping("/asset/{assetId}/policy")
+    @PreAuthorize("hasAuthority('merchant:policy:add')")
+    public Result<Void> setAssetPolicy(
+            @PathVariable @NotNull Long assetId,
+            @RequestParam @NotNull Long policyId) {
+        try {
+            log.info("设置铺位政策, assetId: {}, policyId: {}", assetId, policyId);
+            workbenchService.setAssetPolicy(assetId, policyId);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("设置铺位政策失败, assetId: {}, policyId: {}", assetId, policyId, e);
+            return Result.error("设置政策失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 商户进场（直接执行，不走工作流时调用）
+     *
+     * @param dto 进场DTO
+     * @return 操作结果
+     */
+    @PostMapping("/asset/enter")
+    @PreAuthorize("hasAuthority('merchant:workbench:enter')")
+    public Result<Void> merchantEntry(@Valid @RequestBody MerchantEntryDTO dto) {
+        try {
+            log.info("商户进场, assetId: {}", dto.getAssetId());
+            workbenchService.merchantEntry(dto);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("商户进场失败, assetId: {}", dto.getAssetId(), e);
+            return Result.error("商户进场失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 商户退场（直接执行，不走工作流时调用）
+     *
+     * @param dto 退场DTO
+     * @return 操作结果
+     */
+    @PostMapping("/asset/exit")
+    @PreAuthorize("hasAuthority('merchant:workbench:exit')")
+    public Result<Void> merchantExit(@Valid @RequestBody MerchantExitDTO dto) {
+        try {
+            log.info("商户退场, assetId: {}", dto.getAssetId());
+            workbenchService.merchantExit(dto);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("商户退场失败, assetId: {}", dto.getAssetId(), e);
+            return Result.error("商户退场失败: " + e.getMessage());
         }
     }
 }

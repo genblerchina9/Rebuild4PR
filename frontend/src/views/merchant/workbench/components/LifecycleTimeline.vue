@@ -17,18 +17,22 @@
           </div>
           <p class="stage-desc">{{ stage.stageDescription }}</p>
 
-          <!-- 进行中阶段显示快捷操作 -->
+          <!-- 进行中阶段显示快捷操作（带权限和审批锁定检查） -->
           <div v-if="stage.status === 'IN_PROGRESS' && hasActions(stage)" class="stage-actions">
-            <el-button
-              v-for="action in getStageActions(stage.stageKey)"
-              :key="action.label"
-              :type="action.type"
-              :icon="action.icon"
-              size="small"
-              @click="handleAction(action)"
-            >
-              {{ action.label }}
-            </el-button>
+            <template v-for="action in getStageActions(stage.stageKey)" :key="action.label">
+              <el-button
+                v-if="!action.permission || userStore.hasPermission(action.permission)"
+                :type="action.type"
+                :icon="action.icon"
+                size="small"
+                :disabled="action.workflow && hasRunningApproval"
+                :title="action.workflow && hasRunningApproval ? '审批进行中，请等待审批结果' : ''"
+                @click="handleAction(action)"
+              >
+                {{ action.label }}
+                <el-tag v-if="action.workflow && hasRunningApproval" size="small" type="warning" style="margin-left: 4px; transform: scale(0.8);">审批中</el-tag>
+              </el-button>
+            </template>
           </div>
 
           <!-- 已完成阶段显示完成时间 -->
@@ -43,22 +47,30 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useUserStore } from '@/stores/user'
 import {
   getLifecycleStatusIcon,
   getLifecycleStatusColor,
   LIFECYCLE_STAGES
 } from '@/config/merchantWorkbench'
 
+const userStore = useUserStore()
+
 const props = defineProps({
   lifecycleData: {
     type: Object,
     default: null
+  },
+  pendingApprovals: {
+    type: Array,
+    default: () => []
   }
 })
 
 const emit = defineEmits(['action'])
 
 const stages = computed(() => props.lifecycleData?.stages || [])
+const hasRunningApproval = computed(() => props.pendingApprovals.length > 0)
 
 const getStageIcon = (status) => {
   return getLifecycleStatusIcon(status)
@@ -97,6 +109,7 @@ const getStageActions = (stageKey) => {
 }
 
 const handleAction = (action) => {
+  if (action.workflow && hasRunningApproval.value) return
   emit('action', action)
 }
 
@@ -134,6 +147,7 @@ const formatTime = (time) => {
     .stage-actions {
       display: flex;
       gap: 8px;
+      flex-wrap: wrap;
       margin-top: 12px;
     }
 

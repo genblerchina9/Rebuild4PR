@@ -1,6 +1,8 @@
 package com.mallmanagesystem.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -21,7 +23,8 @@ public class SysUser {
     /**
      * 用户ID
      */
-    @TableId(value = "id", type = IdType.AUTO)
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /**
@@ -70,6 +73,7 @@ public class SysUser {
      * 部门ID（保留兼容性，逐步迁移到org_id）
      */
     @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long deptId;
 
     /**

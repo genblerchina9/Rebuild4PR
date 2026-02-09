@@ -17,16 +17,19 @@ import java.util.Map;
 public interface IMerchantPolicyService extends IService<MerchantPolicy> {
 
     /**
-     * 分页查询招商政策列表
+     * 分页查询招商政策列表（支持大政策/资源政策）
      *
      * @param page          页码
      * @param size          每页大小
      * @param keyword       关键词搜索
      * @param policyType    政策类型
      * @param businessTypeId 业态ID
+     * @param assetTypeId   资源类型ID
+     * @param policyLevel   政策层级：0=大政策 1=资源政策
+     * @param year          年度
      * @return 分页结果
      */
-    PageResult<MerchantPolicy> getPolicyPage(Integer page, Integer size, String keyword, String policyType, Long businessTypeId);
+    PageResult<MerchantPolicy> getPolicyPage(Integer page, Integer size, String keyword, String policyType, Long businessTypeId, Long assetTypeId, Integer policyLevel, Integer year);
 
     /**
      * 获取所有招商政策列表
@@ -122,4 +125,47 @@ public interface IMerchantPolicyService extends IService<MerchantPolicy> {
      * @return 统计信息
      */
     Map<String, Object> getPolicyStatistics();
+
+    /**
+     * 获取当前组织下启用的大政策列表
+     *
+     * @return 启用的大政策列表
+     */
+    List<MerchantPolicy> getActivePolicies();
+
+    /**
+     * 查询大政策下的资源政策列表
+     *
+     * @param parentPolicyId 大政策ID
+     * @param keyword        关键词搜索
+     * @return 资源政策列表
+     */
+    List<MerchantPolicy> getAssetPolicies(Long parentPolicyId, String keyword);
+
+    /**
+     * 从大政策快照创建资源政策
+     *
+     * @param parentPolicyId 大政策ID
+     * @param assetId        资源ID
+     * @return 创建的资源政策
+     */
+    MerchantPolicy createAssetPolicy(Long parentPolicyId, Long assetId);
+
+    /**
+     * 批量为多个资源创建政策
+     *
+     * @param parentPolicyId 大政策ID
+     * @param assetIds       资源ID列表
+     * @return 创建数量
+     */
+    int batchCreateAssetPolicies(Long parentPolicyId, List<Long> assetIds);
+
+    /**
+     * 查询可用资源列表（排除已绑定的）
+     *
+     * @param parentPolicyId 大政策ID
+     * @param assetTypeId    资源类型ID
+     * @return 可用资源列表
+     */
+    List<Map<String, Object>> getAvailableAssets(Long parentPolicyId, Long assetTypeId);
 }

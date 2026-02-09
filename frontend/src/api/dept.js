@@ -13,10 +13,11 @@ export function getDeptList() {
 }
 
 // 获取部门树形结构
-export function getDeptTree() {
+export function getDeptTree(orgId) {
   return request({
     url: '/dept/tree',
-    method: 'get'
+    method: 'get',
+    params: orgId ? { orgId } : {}
   })
 }
 

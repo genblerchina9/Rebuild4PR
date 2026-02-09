@@ -54,6 +54,18 @@ public class MerchantIntention implements Serializable {
     private String assetType;
 
     /**
+     * 品牌ID
+     */
+    @TableField("brand_id")
+    private Long brandId;
+
+    /**
+     * 签约公司
+     */
+    @TableField("sign_company")
+    private String signCompany;
+
+    /**
      * 意向日期
      */
     @TableField("intention_date")
@@ -100,6 +112,48 @@ public class MerchantIntention implements Serializable {
      */
     @TableField("payment_method")
     private String paymentMethod;
+
+    /**
+     * 计租方式(FIXED/COMMISSION/GUARANTEED_HIGHER)
+     */
+    @TableField("rent_calculation")
+    private String rentCalculation;
+
+    /**
+     * 扣点比例%
+     */
+    @TableField("commission_rate")
+    private BigDecimal commissionRate;
+
+    /**
+     * 保底金额
+     */
+    @TableField("guaranteed_amount")
+    private BigDecimal guaranteedAmount;
+
+    /**
+     * 物业费
+     */
+    @TableField("management_fee")
+    private BigDecimal managementFee;
+
+    /**
+     * 年递增率%
+     */
+    @TableField("annual_increase_rate")
+    private BigDecimal annualIncreaseRate;
+
+    /**
+     * 意向金状态(UNPAID/PAID/REFUNDED)
+     */
+    @TableField("intention_deposit_status")
+    private String intentionDepositStatus;
+
+    /**
+     * 已缴意向金
+     */
+    @TableField("deposit_paid_amount")
+    private BigDecimal depositPaidAmount;
 
     /**
      * 经营计划

@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 
-// 获取招商政策分页列表
+// 获取招商政策分页列表（支持 policyLevel、year 参数）
 export function getPolicyPage(params) {
   return request({
     url: '/merchant/policy/page',
@@ -90,5 +90,43 @@ export function getActivePolicies() {
   return request({
     url: '/merchant/policy/active',
     method: 'get'
+  })
+}
+
+// ========== 资源政策相关 ==========
+
+// 查询大政策下的资源政策列表
+export function getAssetPolicies(parentId, params) {
+  return request({
+    url: `/merchant/policy/${parentId}/assets`,
+    method: 'get',
+    params
+  })
+}
+
+// 从大政策快照创建资源政策
+export function createAssetPolicy(parentId, assetId) {
+  return request({
+    url: `/merchant/policy/${parentId}/assets/create`,
+    method: 'post',
+    data: { assetId }
+  })
+}
+
+// 批量创建资源政策
+export function batchCreateAssetPolicies(parentId, assetIds) {
+  return request({
+    url: `/merchant/policy/${parentId}/assets/batch`,
+    method: 'post',
+    data: assetIds
+  })
+}
+
+// 查询可用资源列表（排除已绑定的）
+export function getAvailableAssets(parentId, params) {
+  return request({
+    url: `/merchant/policy/${parentId}/available-assets`,
+    method: 'get',
+    params
   })
 }

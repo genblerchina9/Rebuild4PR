@@ -107,6 +107,12 @@ public class AssetShop implements Serializable {
     private BigDecimal managementFee;
 
     /**
+     * 关联招商政策ID
+     */
+    @TableField("policy_id")
+    private Long policyId;
+
+    /**
      * 状态（AVAILABLE可租 RENTED已租 MAINTENANCE维护中 RESERVED预留）
      */
     @TableField("status")

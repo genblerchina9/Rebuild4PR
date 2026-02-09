@@ -27,18 +27,14 @@ export class RouteBuilder {
    */
   buildRoutes(menuTree) {
     if (!menuTree || !Array.isArray(menuTree) || menuTree.length === 0) {
-      console.debug('[RouteBuilder] 菜单树为空，返回空路由')
       return []
     }
-
-    console.debug('[RouteBuilder] 开始构建路由，菜单数量:', menuTree.length)
 
     const routes = menuTree
       .filter(menu => menu.menuType !== 'F') // 过滤按钮权限
       .map(menu => this.transformMenuItem(menu))
       .filter(route => route !== null)
 
-    console.debug('[RouteBuilder] 路由构建完成，路由数量:', routes.length)
     return routes
   }
 

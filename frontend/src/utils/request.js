@@ -34,11 +34,11 @@ function addPendingRequest(cb) {
 service.interceptors.request.use(
   config => {
     // 在发送请求之前做些什么
-    const userStore = useUserStore()
+    const token = getToken()
 
-    if (userStore.token) {
+    if (token) {
       // 让每个请求携带token-- ['X-Token']为自定义key 请根据实际情况自行修改
-      config.headers['Authorization'] = 'Bearer ' + getToken()
+      config.headers['Authorization'] = 'Bearer ' + token
     }
 
     // 添加时间戳防止缓存

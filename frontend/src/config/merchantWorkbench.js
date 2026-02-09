@@ -155,7 +155,9 @@ export const LIFECYCLE_STAGES = [
     icon: 'PieChart',
     description: '业态定位和招商策略',
     color: '#409EFF',
-    actions: []
+    actions: [
+      { label: '设置政策', action: 'SET_POLICY', type: 'primary', icon: 'Tickets', permission: 'merchant:policy:add' }
+    ]
   },
   {
     id: 3,
@@ -165,12 +167,8 @@ export const LIFECYCLE_STAGES = [
     description: '政策制定→计划→任务→洽谈→意向',
     color: '#E6A23C',
     actions: [
-      {
-        label: '创建意向',
-        permission: 'merchant:workbench:quick:intention',
-        type: 'primary',
-        icon: 'Plus'
-      }
+      { label: '新增洽谈', action: 'ADD_NEGOTIATION', type: 'default', icon: 'ChatDotRound', permission: 'merchant:negotiation:add' },
+      { label: '创建意向', action: 'CREATE_INTENTION', type: 'primary', icon: 'Plus', permission: 'merchant:intention:add' }
     ]
   },
   {
@@ -180,7 +178,12 @@ export const LIFECYCLE_STAGES = [
     icon: 'Document',
     description: '正式签约和入驻准备',
     color: '#67C23A',
-    actions: []
+    needWorkflow: true,
+    businessType: 'INTENTION_CONVERT',
+    actions: [
+      { label: '正式签约', action: 'SIGN_CONTRACT', type: 'primary', icon: 'Document', permission: 'merchant:contract:add' },
+      { label: '签约转化', action: 'CONVERT_CONTRACT', type: 'success', icon: 'Document', permission: 'merchant:intention:edit', workflow: true }
+    ]
   },
   {
     id: 5,
@@ -198,7 +201,10 @@ export const LIFECYCLE_STAGES = [
     icon: 'Monitor',
     description: '进场/装修/开业/日常运营',
     color: '#9B59B6',
-    actions: []
+    actions: [
+      { label: '商户进场', action: 'MERCHANT_ENTER', type: 'success', icon: 'Upload', permission: 'merchant:workbench:enter', workflow: true, businessType: 'MERCHANT_ENTRY' },
+      { label: '商户退场', action: 'MERCHANT_EXIT', type: 'danger', icon: 'Download', permission: 'merchant:workbench:exit', workflow: true, businessType: 'MERCHANT_EXIT' }
+    ]
   },
   {
     id: 7,
@@ -351,6 +357,95 @@ export function isValidLayerType(layerType) {
   return Object.values(LAYER_TYPES).includes(layerType)
 }
 
+// ==================== 右键菜单配置 ====================
+
+/**
+ * 右键上下文菜单项配置
+ * - permission: 权限标识，前端 v-hasPermi / 编程式检查
+ * - condition: 业务状态条件（noActiveIntention / hasActiveIntention / isConverted / isRented）
+ * - workflow: 标记该操作可能需要走审批流程
+ */
+export const CONTEXT_MENU_ITEMS = [
+  { label: '设置招商政策', action: 'SET_POLICY', icon: 'Tickets', permission: 'merchant:policy:add', group: 'policy' },
+  { label: '新增洽谈记录', action: 'ADD_NEGOTIATION', icon: 'ChatDotRound', permission: 'merchant:negotiation:add', group: 'negotiate' },
+  { label: '创建招商意向', action: 'CREATE_INTENTION', icon: 'Plus', permission: 'merchant:intention:add', group: 'intention', condition: 'noActiveIntention' },
+  { divider: true },
+  { label: '正式签约', action: 'SIGN_CONTRACT', icon: 'Document', permission: 'merchant:contract:add', group: 'convert', condition: 'hasActiveIntention' },
+  { label: '意向签约转化', action: 'CONVERT_CONTRACT', icon: 'Document', permission: 'merchant:intention:edit', group: 'convert', condition: 'hasActiveIntention', workflow: true },
+  { label: '取消意向', action: 'CANCEL_INTENTION', icon: 'Close', permission: 'merchant:intention:edit', group: 'convert', condition: 'hasActiveIntention' },
+  { label: '查看合同', action: 'VIEW_CONTRACT', icon: 'View', permission: 'merchant:contract:list', group: 'convert', condition: 'hasContract' },
+  { divider: true },
+  { label: '商户进场', action: 'MERCHANT_ENTER', icon: 'Upload', permission: 'merchant:workbench:enter', group: 'entry', condition: 'isConverted', workflow: true },
+  { label: '商户退场', action: 'MERCHANT_EXIT', icon: 'Download', permission: 'merchant:workbench:exit', group: 'entry', condition: 'isRented', workflow: true }
+]
+
+// ==================== 业务状态条件评估 ====================
+
+/**
+ * 评估菜单项的业务状态条件
+ * @param {string} condition 条件名称
+ * @param {Object} assetDetail 铺位详情数据
+ * @returns {boolean}
+ */
+export function evaluateCondition(condition, assetDetail) {
+  if (!condition) return true
+  const intentionStatus = assetDetail?.intentionStatus
+  const status = assetDetail?.status
+
+  switch (condition) {
+    case 'noActiveIntention':
+      return !intentionStatus || intentionStatus === 'EXPIRED' || intentionStatus === 'CANCELLED'
+    case 'hasActiveIntention':
+      return intentionStatus === 'ACTIVE'
+    case 'hasContract':
+      return !!assetDetail?.contractId
+    case 'isConverted':
+      return intentionStatus === 'CONVERTED' && status !== 'RENTED'
+    case 'isRented':
+      return status === 'RENTED'
+    default:
+      return true
+  }
+}
+
+/**
+ * 根据铺位状态 + 权限 + 审批状态 三重过滤，获取可用操作列表
+ * @param {Object} assetDetail 铺位详情
+ * @param {Array} pendingApprovals 进行中的审批列表
+ * @param {Function} hasPermission 权限检查函数 (permissionString) => boolean
+ * @returns {Array} 可用操作数组
+ */
+export function getAvailableActions(assetDetail, pendingApprovals = [], hasPermission = () => true) {
+  const hasRunningApproval = pendingApprovals.length > 0
+
+  return CONTEXT_MENU_ITEMS
+    .filter(item => {
+      // 分隔线保留
+      if (item.divider) return true
+      // 权限过滤
+      if (item.permission && !hasPermission(item.permission)) return false
+      // 业务状态过滤
+      if (!evaluateCondition(item.condition, assetDetail)) return false
+      return true
+    })
+    .map(item => {
+      if (item.divider) return item
+      // 审批锁定：有进行中审批时，workflow 操作禁用
+      const disabled = item.workflow && hasRunningApproval
+      return {
+        ...item,
+        disabled,
+        disabledTip: disabled ? '审批进行中，请等待审批结果' : ''
+      }
+    })
+    // 移除连续分隔线和首尾分隔线
+    .filter((item, index, arr) => {
+      if (!item.divider) return true
+      if (index === 0 || index === arr.length - 1) return false
+      return !arr[index - 1]?.divider
+    })
+}
+
 // ==================== 默认导出 ====================
 
 export default {
@@ -361,6 +456,7 @@ export default {
   LIFECYCLE_STATUS,
   LIFECYCLE_STATUS_ICONS,
   LIFECYCLE_STATUS_COLORS,
+  CONTEXT_MENU_ITEMS,
 
   // 工具函数
   getLayerConfig,
@@ -372,5 +468,7 @@ export default {
   getLifecycleStatusIcon,
   getLifecycleStatusColor,
   getLayerOptions,
-  isValidLayerType
+  isValidLayerType,
+  evaluateCondition,
+  getAvailableActions
 }

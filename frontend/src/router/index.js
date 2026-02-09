@@ -45,6 +45,19 @@ export const constantRoutes = [
     meta: { hidden: true }
   },
   {
+    path: '/merchant/policy/:parentId/assets',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: '',
+        name: 'AssetPolicyPage',
+        component: () => import('@/views/merchant/policy/assets.vue'),
+        meta: { title: '资源定价', hidden: true }
+      }
+    ]
+  },
+  {
     path: '/404',
     name: 'NotFound',
     component: () => import('@/views/error/404.vue'),
@@ -86,6 +99,7 @@ let dynamicRoutesAdded = false
  * 3. 页面标题设置
  */
 router.beforeEach(async (to, from, next) => {
+  console.log('[Router Guard] 导航:', from.path, '->', to.path, '已生成路由:', dynamicRoutesAdded)
   // 显示进度条
   NProgress.start()
 
@@ -151,6 +165,10 @@ router.beforeEach(async (to, from, next) => {
     accessRoutes.forEach(route => {
       router.addRoute(route)
       console.log('[Router] 添加路由:', route.path, route.name)
+      // 打印子路由信息
+      if (route.children && route.children.length > 0) {
+        console.log('[Router]   子路由:', route.children.map(c => ({ path: c.path, name: c.name, component: c.component?.name || 'async' })))
+      }
     })
 
     // 添加404通配路由（必须在最后添加）
@@ -166,8 +184,23 @@ router.beforeEach(async (to, from, next) => {
     console.log('[Router] 动态路由注册完成，数量:', accessRoutes.length)
     console.log('[Router] permissionStore.routes:', permissionStore.routes.length)
 
+    // 验证路由是否注册成功
+    const registeredRoutes = router.getRoutes()
+    console.log('[Router] 当前注册的所有路由数量:', registeredRoutes.length)
+    const systemRoute = registeredRoutes.find(r => r.name === 'System_1')
+    if (systemRoute) {
+      console.log('[Router] System路由已注册:', systemRoute.path)
+    }
+    const userRoute = registeredRoutes.find(r => r.path === '/system/user' || r.name?.includes('User'))
+    if (userRoute) {
+      console.log('[Router] User路由已注册:', userRoute.path, userRoute.name)
+    } else {
+      console.error('[Router] User路由未找到！')
+    }
+
     // 重新导航以确保动态路由已注册
     // 使用 replace 避免产生历史记录
+    console.log('[Router] 重新导航到:', to.path)
     next({ ...to, replace: true })
 
   } catch (error) {

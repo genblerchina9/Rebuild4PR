@@ -157,7 +157,7 @@
         <el-row>
           <el-col :span="12">
             <el-form-item label="商户等级" prop="merchantLevel">
-              <el-select v-model="form.merchantLevel" placeholder="请选择商户等级" style="width: 100%">
+              <el-select v-model="form.merchantLevel" placeholder="请选择商户等级" style="width: 100%" :teleported="false">
                 <el-option
                   v-for="dict in merchantLevelOptions"
                   :key="dict.value"
@@ -169,7 +169,7 @@
           </el-col>
           <el-col :span="12">
             <el-form-item label="所属行业" prop="industryId">
-              <el-select v-model="form.industryId" placeholder="请选择所属行业" style="width: 100%">
+              <el-select v-model="form.industryId" placeholder="请选择所属行业" style="width: 100%" :teleported="false">
                 <el-option
                   v-for="item in industryOptions"
                   :key="item.id"

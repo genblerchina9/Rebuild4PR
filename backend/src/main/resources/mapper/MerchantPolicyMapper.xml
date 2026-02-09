@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantPolicyMapper">
+
+    <!-- 检查政策名称是否存在（同项目下不能有同名政策） -->
+    <select id="checkPolicyNameExists" resultType="int">
+        SELECT COUNT(1) FROM merchant_policy
+        WHERE policy_name = #{policyName}
+        AND deleted = 0
+        <if test="orgId != null">
+            AND org_id = #{orgId}
+        </if>
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 根据业态ID获取政策列表 -->
+    <select id="selectPoliciesByBusinessTypeId" resultType="com.mallmanagesystem.entity.MerchantPolicy">
+        SELECT mp.*, bat.type_name AS asset_type_name
+        FROM merchant_policy mp
+        LEFT JOIN base_asset_type bat ON mp.asset_type_id = bat.id
+        WHERE mp.business_type_id = #{businessTypeId}
+        AND mp.deleted = 0
+        AND mp.status = 1
+        ORDER BY mp.sort_order ASC, mp.create_time DESC
+    </select>
+
+    <!-- 获取有效期内的政策列表 -->
+    <select id="selectEffectivePolicies" resultType="com.mallmanagesystem.entity.MerchantPolicy">
+        SELECT mp.*, bat.type_name AS asset_type_name
+        FROM merchant_policy mp
+        LEFT JOIN base_asset_type bat ON mp.asset_type_id = bat.id
+        WHERE mp.deleted = 0
+        AND mp.status = 1
+        AND (mp.effective_date IS NULL OR mp.effective_date &lt;= CURDATE())
+        AND (mp.expiry_date IS NULL OR mp.expiry_date &gt;= CURDATE())
+        ORDER BY mp.sort_order ASC, mp.create_time DESC
+    </select>
+
+    <!-- 查询可用资源（排除已绑定到当前大政策的铺位） -->
+    <select id="selectAvailableAssets" resultType="java.util.HashMap">
+        SELECT s.id, s.shop_code AS assetCode, s.shop_name AS assetName,
+               s.area, s.shop_type AS shopType, s.status,
+               s.standard_rent AS standardRent,
+               f.floor_name AS floorName, b.building_name AS buildingName
+        FROM asset_shop s
+        LEFT JOIN asset_floor f ON s.floor_id = f.id
+        LEFT JOIN asset_building b ON s.building_id = b.id
+        WHERE s.deleted = 0
+          AND s.id NOT IN (
+              SELECT asset_id FROM merchant_policy
+              WHERE parent_policy_id = #{parentPolicyId}
+                AND policy_level = 1
+                AND deleted = 0
+                AND asset_id IS NOT NULL
+          )
+        ORDER BY s.shop_code ASC
+    </select>
+
+</mapper>

@@ -1,12 +1,40 @@
 <template>
   <div class="app-container">
     <!-- 搜索条件 -->
-    <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
+    <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="90px">
+      <el-form-item label="年度" prop="year">
+        <el-date-picker
+          v-model="queryYear"
+          type="year"
+          placeholder="全部年度"
+          value-format="YYYY"
+          clearable
+          style="width: 130px"
+          @change="handleYearChange"
+        />
+      </el-form-item>
+      <el-form-item label="资源类型" prop="assetTypeId">
+        <el-select
+          v-model="queryParams.assetTypeId"
+          placeholder="全部"
+          clearable
+          style="width: 160px"
+          @change="handleQuery"
+        >
+          <el-option
+            v-for="item in assetTypeList"
+            :key="item.id"
+            :label="item.typeName"
+            :value="item.id"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item label="关键字" prop="keyword">
         <el-input
           v-model="queryParams.keyword"
-          placeholder="请输入政策名称/编码/联系人"
+          placeholder="请输入政策名称"
           clearable
+          style="width: 200px"
           @keyup.enter="handleQuery"
         />
       </el-form-item>
@@ -48,39 +76,28 @@
     <!-- 数据表格 -->
     <el-table v-loading="loading" :data="policyList" @selection-change="handleSelectionChange" border stripe>
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="政策名称" align="center" prop="policyName" />
-      <el-table-column label="政策编码" align="center" prop="policyCode" />
-      <el-table-column label="政策等级" align="center" prop="policyLevel">
+      <el-table-column label="政策名称" align="center" prop="policyName" min-width="180" show-overflow-tooltip />
+      <el-table-column label="年度" align="center" prop="year" width="80">
         <template #default="scope">
-          <el-tag :type="getPolicyLevelType(scope.row.policyLevel)">
-            {{ getPolicyLevelLabel(scope.row.policyLevel) }}
-          </el-tag>
+          {{ scope.row.year || '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="联系人" align="center" prop="contactPerson" />
-      <el-table-column label="联系电话" align="center" prop="contactPhone" />
-      <el-table-column label="首选" align="center" prop="isPreferred" width="80">
+      <el-table-column label="资源类型" align="center" prop="assetTypeName" width="110">
         <template #default="scope">
-          <el-tag :type="scope.row.isPreferred === 1 ? 'success' : 'info'" size="small">
-            {{ scope.row.isPreferred === 1 ? '是' : '否' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="备选" align="center" prop="isAlternative" width="80">
-        <template #default="scope">
-          <el-tag :type="scope.row.isAlternative === 1 ? 'warning' : 'info'" size="small">
-            {{ scope.row.isAlternative === 1 ? '是' : '否' }}
-          </el-tag>
+          <el-tag v-if="scope.row.assetTypeName" type="primary" size="small">{{ scope.row.assetTypeName }}</el-tag>
+          <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column label="状态" align="center" prop="status" width="80">
         <template #default="scope">
           <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ scope.row.status === 1 ? '启用' : '禁用' }}
+            {{ scope.row.status === 1 ? '启用' : '停用' }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="180">
+      <el-table-column label="生效日期" align="center" prop="effectiveDate" width="120" />
+      <el-table-column label="失效日期" align="center" prop="expiryDate" width="120" />
+      <el-table-column label="创建时间" align="center" prop="createTime" width="170">
         <template #default="scope">
           <span>{{ formatDateTime(scope.row.createTime) }}</span>
         </template>
@@ -103,11 +120,10 @@
           >修改</el-button>
           <el-button
             link
-            type="danger"
-            :icon="Delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['merchant:policy:remove']"
-          >删除</el-button>
+            type="warning"
+            @click="handleAssetPricing(scope.row)"
+            v-hasPermi="['merchant:policy:list']"
+          >资源政策</el-button>
           <el-dropdown @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['merchant:policy:edit']">
             <el-button link type="primary">
               更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
@@ -115,9 +131,8 @@
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item command="enable" v-if="scope.row.status === 0">启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1">禁用</el-dropdown-item>
-                <el-dropdown-item command="setPreferred" v-if="scope.row.isPreferred === 0">设为首选</el-dropdown-item>
-                <el-dropdown-item command="cancelPreferred" v-if="scope.row.isPreferred === 1">取消首选</el-dropdown-item>
+                <el-dropdown-item command="disable" v-if="scope.row.status === 1">停用</el-dropdown-item>
+                <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
@@ -139,269 +154,56 @@
       />
     </div>
 
-    <!-- 添加或修改政策对话框 -->
-    <el-dialog :title="title" v-model="open" width="700px" append-to-body destroy-on-close>
-      <el-form ref="policyRef" :model="form" :rules="rules" label-width="100px">
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="政策名称" prop="policyName">
-              <el-input v-model="form.policyName" placeholder="请输入政策名称" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="政策编码" prop="policyCode">
-              <el-input v-model="form.policyCode" placeholder="请输入政策编码" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="政策等级" prop="policyLevel">
-              <el-select v-model="form.policyLevel" placeholder="请选择政策等级" style="width: 100%">
-                <el-option
-                  v-for="dict in policyLevelOptions"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="所属行业" prop="industryId">
-              <el-select v-model="form.industryId" placeholder="请选择所属行业" style="width: 100%">
-                <el-option
-                  v-for="item in industryOptions"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="联系人" prop="contactPerson">
-              <el-input v-model="form.contactPerson" placeholder="请输入联系人" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="form.contactPhone" placeholder="请输入联系电话" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="联系邮箱" prop="contactEmail">
-              <el-input v-model="form.contactEmail" placeholder="请输入联系邮箱" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="创立年份" prop="foundingYear">
-              <el-input-number v-model="form.foundingYear" :min="1900" :max="2100" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="总部地址" prop="headquarters">
-              <el-input v-model="form.headquarters" placeholder="请输入总部地址" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="政策介绍" prop="policyDescription">
-              <el-input v-model="form.policyDescription" type="textarea" :rows="2" placeholder="请输入政策介绍" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="官网地址" prop="website">
-              <el-input v-model="form.website" placeholder="请输入官网地址" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="首选政策" prop="isPreferred">
-              <el-switch v-model="form.isPreferred" :active-value="1" :inactive-value="0" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="备选政策" prop="isAlternative">
-              <el-switch v-model="form.isAlternative" :active-value="1" :inactive-value="0" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="显示排序" prop="sortOrder">
-              <el-input-number v-model="form.sortOrder" :min="0" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-radio-group v-model="form.status">
-                <el-radio :value="1">启用</el-radio>
-                <el-radio :value="0">禁用</el-radio>
-              </el-radio-group>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <!-- 新增/修改弹窗 -->
+    <PolicyForm
+      v-model="formOpen"
+      :policyId="currentPolicyId"
+      @success="getList"
+    />
 
-    <!-- 政策详情对话框 -->
-    <el-dialog title="政策详情" v-model="detailOpen" width="700px" append-to-body>
-      <el-descriptions :column="2" border>
-        <el-descriptions-item label="政策名称">{{ form.policyName }}</el-descriptions-item>
-        <el-descriptions-item label="政策编码">{{ form.policyCode }}</el-descriptions-item>
-        <el-descriptions-item label="政策等级">
-          <el-tag :type="getPolicyLevelType(form.policyLevel)">
-            {{ getPolicyLevelLabel(form.policyLevel) }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="所属行业">{{ form.industryName }}</el-descriptions-item>
-        <el-descriptions-item label="联系人">{{ form.contactPerson }}</el-descriptions-item>
-        <el-descriptions-item label="联系电话">{{ form.contactPhone }}</el-descriptions-item>
-        <el-descriptions-item label="联系邮箱" :span="2">{{ form.contactEmail }}</el-descriptions-item>
-        <el-descriptions-item label="创立年份">{{ form.foundingYear }}</el-descriptions-item>
-        <el-descriptions-item label="总部地址" :span="2">{{ form.headquarters }}</el-descriptions-item>
-        <el-descriptions-item label="官网地址" :span="2">{{ form.website }}</el-descriptions-item>
-        <el-descriptions-item label="政策介绍" :span="2">{{ form.policyDescription }}</el-descriptions-item>
-        <el-descriptions-item label="首选政策">
-          <el-tag :type="form.isPreferred === 1 ? 'success' : 'info'">
-            {{ form.isPreferred === 1 ? '是' : '否' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="备选政策">
-          <el-tag :type="form.isAlternative === 1 ? 'warning' : 'info'">
-            {{ form.isAlternative === 1 ? '是' : '否' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="状态">
-          <el-tag :type="form.status === 1 ? 'success' : 'danger'">
-            {{ form.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatDateTime(form.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{ form.remark }}</el-descriptions-item>
-      </el-descriptions>
-    </el-dialog>
+    <!-- 详情弹窗 -->
+    <PolicyDetail
+      v-model="detailOpen"
+      :policyId="currentPolicyId"
+    />
   </div>
 </template>
 
 <script setup name="MerchantPolicy">
-import { ref, reactive, toRefs } from 'vue'
+import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown } from '@element-plus/icons-vue'
-import { getPolicyPage, getPolicyById, createPolicy, updatePolicy, deletePolicy, updatePolicyStatus } from "@/api/merchant/policy"
+import { getPolicyPage, deletePolicy, deletePolicies, updatePolicyStatus } from '@/api/merchant/policy'
+import { getAssetTypeList } from '@/api/base/assetType'
+import PolicyForm from './components/PolicyForm.vue'
+import PolicyDetail from './components/PolicyDetail.vue'
 
-// 表单引用
-const policyRef = ref(null)
+const router = useRouter()
+
 const queryFormRef = ref(null)
-
 const policyList = ref([])
-const open = ref(false)
-const detailOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
 const ids = ref([])
-const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
-const title = ref("")
+const formOpen = ref(false)
+const detailOpen = ref(false)
+const currentPolicyId = ref(null)
+const assetTypeList = ref([])
+const queryYear = ref(null)
 
-// 政策等级选项
-const policyLevelOptions = ref([
-  { label: "国际政策", value: "INTERNATIONAL", type: "danger" },
-  { label: "国内政策", value: "NATIONAL", type: "warning" },
-  { label: "普通政策", value: "ORDINARY", type: "info" }
-])
-
-// 行业选项
-const industryOptions = ref([
-  { id: 1, name: "餐饮" },
-  { id: 2, name: "零售" },
-  { id: 3, name: "娱乐" },
-  { id: 4, name: "服务" },
-  { id: 5, name: "儿童" },
-  { id: 6, name: "其他" }
-])
-
-// 初始表单数据
-const initFormData = () => ({
-  id: null,
-  policyName: null,
-  policyCode: null,
-  policyLevel: "ORDINARY",
-  policyLogo: null,
-  industryId: null,
-  policyDescription: null,
-  headquarters: null,
-  foundingYear: null,
-  contactPerson: null,
-  contactPhone: null,
-  contactEmail: null,
-  website: null,
-  cooperationCases: null,
-  isPreferred: 0,
-  isAlternative: 0,
-  sortOrder: 0,
-  status: 1,
-  remark: null,
-  industryName: null
+const queryParams = ref({
+  page: 1,
+  size: 10,
+  keyword: null,
+  policyType: null,
+  assetTypeId: null,
+  policyLevel: 0,
+  year: null
 })
 
-const data = reactive({
-  form: initFormData(),
-  queryParams: {
-    page: 1,
-    size: 10,
-    keyword: null
-  },
-  rules: {
-    policyName: [
-      { required: true, message: "政策名称不能为空", trigger: "blur" }
-    ],
-    policyCode: [
-      { required: true, message: "政策编码不能为空", trigger: "blur" }
-    ],
-    policyLevel: [
-      { required: true, message: "政策等级不能为空", trigger: "change" }
-    ],
-    industryId: [
-      { required: true, message: "所属行业不能为空", trigger: "change" }
-    ],
-    contactPhone: [
-      { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号码", trigger: "blur" }
-    ],
-    contactEmail: [
-      { type: "email", message: "请输入正确的邮箱地址", trigger: "blur" }
-    ]
-  }
-})
-
-const { queryParams, form, rules } = toRefs(data)
-
-// 格式化日期时间
 function formatDateTime(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
@@ -414,16 +216,21 @@ function formatDateTime(dateStr) {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 }
 
-// 获取政策等级标签
-function getPolicyLevelLabel(value) {
-  const option = policyLevelOptions.value.find(item => item.value === value)
-  return option ? option.label : value
+/** 年度变更 */
+function handleYearChange(val) {
+  queryParams.value.year = val ? parseInt(val) : null
+  handleQuery()
 }
 
-// 获取政策等级标签类型
-function getPolicyLevelType(value) {
-  const option = policyLevelOptions.value.find(item => item.value === value)
-  return option ? option.type : 'info'
+/** 加载资源类型列表 */
+async function loadAssetTypes() {
+  try {
+    const res = await getAssetTypeList()
+    assetTypeList.value = res.data || []
+  } catch (e) {
+    ElMessage.error('加载资源类型列表失败: ' + (e.message || '网络异常'))
+    console.error('加载资源类型列表失败', e)
+  }
 }
 
 /** 查询政策列表 */
@@ -438,159 +245,113 @@ function getList() {
   })
 }
 
-/** 取消按钮 */
-function cancel() {
-  open.value = false
-  reset()
-}
-
-/** 表单重置 */
-function reset() {
-  form.value = initFormData()
-  if (policyRef.value) {
-    policyRef.value.resetFields()
-  }
-}
-
-/** 搜索按钮操作 */
+/** 搜索 */
 function handleQuery() {
   queryParams.value.page = 1
   getList()
 }
 
-/** 重置按钮操作 */
+/** 重置 */
 function resetQuery() {
-  queryParams.value.keyword = null
-  queryParams.value.page = 1
+  queryYear.value = null
+  queryParams.value = {
+    page: 1,
+    size: 10,
+    keyword: null,
+    policyType: null,
+    assetTypeId: null,
+    policyLevel: 0,
+    year: null
+  }
   if (queryFormRef.value) {
     queryFormRef.value.resetFields()
   }
   getList()
 }
 
-/** 多选框选中数据 */
+/** 多选 */
 function handleSelectionChange(selection) {
   ids.value = selection.map(item => item.id)
-  single.value = selection.length !== 1
   multiple.value = !selection.length
 }
 
-/** 新增按钮操作 */
+/** 新增 */
 function handleAdd() {
-  reset()
-  open.value = true
-  title.value = "添加政策"
+  currentPolicyId.value = null
+  formOpen.value = true
 }
 
-/** 详情按钮操作 */
-function handleView(row) {
-  reset()
-  const _id = row.id
-  getPolicyById(_id).then(response => {
-    form.value = response.data
-    const industry = industryOptions.value.find(item => item.id === form.value.industryId)
-    form.value.industryName = industry ? industry.name : ''
-    detailOpen.value = true
-  })
-}
-
-/** 修改按钮操作 */
+/** 修改 */
 function handleUpdate(row) {
-  reset()
-  const _id = row.id
-  getPolicyById(_id).then(response => {
-    form.value = response.data
-    open.value = true
-    title.value = "修改政策"
-  })
+  currentPolicyId.value = row.id
+  formOpen.value = true
 }
 
-/** 提交按钮 */
-function submitForm() {
-  policyRef.value.validate(valid => {
-    if (valid) {
-      if (form.value.id != null) {
-        updatePolicy(form.value).then(() => {
-          ElMessage.success("修改成功")
-          open.value = false
-          getList()
-        })
-      } else {
-        createPolicy(form.value).then(() => {
-          ElMessage.success("新增成功")
-          open.value = false
-          getList()
-        })
-      }
-    }
-  })
+/** 详情 */
+function handleView(row) {
+  currentPolicyId.value = row.id
+  detailOpen.value = true
 }
 
-/** 删除按钮操作 */
+/** 资源定价 */
+function handleAssetPricing(row) {
+  router.push({ path: `/merchant/policy/${row.id}/assets` })
+}
+
+/** 删除 */
 function handleDelete(row) {
-  const _id = row.id
-  ElMessageBox.confirm('是否确认删除该政策？', '警告', {
+  ElMessageBox.confirm('是否确认删除该招商政策？删除后其下所有资源政策也将被删除。', '警告', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    return deletePolicy(_id)
+    return deletePolicy(row.id)
   }).then(() => {
     getList()
-    ElMessage.success("删除成功")
+    ElMessage.success('删除成功')
   }).catch(() => {})
 }
 
 /** 批量删除 */
 function handleBatchDelete() {
   if (ids.value.length === 0) {
-    ElMessage.warning("请选择要删除的数据")
+    ElMessage.warning('请选择要删除的数据')
     return
   }
-  ElMessageBox.confirm('是否确认删除选中的政策？', '警告', {
+  ElMessageBox.confirm(`是否确认删除选中的 ${ids.value.length} 条政策？`, '警告', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'warning'
   }).then(() => {
-    // 逐个删除
-    const promises = ids.value.map(id => deletePolicy(id))
-    return Promise.all(promises)
+    return deletePolicies(ids.value)
   }).then(() => {
     getList()
-    ElMessage.success("删除成功")
+    ElMessage.success('删除成功')
   }).catch(() => {})
 }
 
 /** 更多操作 */
 function handleCommand(command, row) {
-  const _id = row.id
   if (command === 'enable') {
-    updatePolicyStatus(_id, 1).then(() => {
-      ElMessage.success("启用成功")
+    updatePolicyStatus(row.id, 1).then(() => {
+      ElMessage.success('启用成功')
       getList()
     })
   } else if (command === 'disable') {
-    updatePolicyStatus(_id, 0).then(() => {
-      ElMessage.success("禁用成功")
+    updatePolicyStatus(row.id, 0).then(() => {
+      ElMessage.success('停用成功')
       getList()
     })
-  } else if (command === 'setPreferred') {
-    const policy = { ...row, isPreferred: 1 }
-    updatePolicy(policy).then(() => {
-      ElMessage.success("设置成功")
-      getList()
-    })
-  } else if (command === 'cancelPreferred') {
-    const policy = { ...row, isPreferred: 0 }
-    updatePolicy(policy).then(() => {
-      ElMessage.success("取消成功")
-      getList()
-    })
+  } else if (command === 'delete') {
+    handleDelete(row)
   }
 }
 
-// 初始化加载数据
-getList()
+// 初始化
+onMounted(() => {
+  loadAssetTypes()
+  getList()
+})
 </script>
 
 <style scoped>
@@ -604,8 +365,5 @@ getList()
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
-}
-.dialog-footer {
-  text-align: right;
 }
 </style>

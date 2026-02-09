@@ -19,6 +19,7 @@ import com.mallmanagesystem.annotation.Log;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 
@@ -45,6 +46,7 @@ public class UserController {
     private final IUserService userService;
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
+    private final PasswordEncoder passwordEncoder;
 
     /**
      * 分页查询用户列表
@@ -129,17 +131,11 @@ public class UserController {
             user.setDeptId(request.getDeptId());
             user.setStatus(request.getStatus() != null ? request.getStatus() : 1);
 
-            // 设置默认密码并加密
-            String defaultPassword = "123456"; // 从配置获取
-            userService.resetPassword(null, defaultPassword);
-            user.setPassword(defaultPassword);
+            // 使用请求中的密码并加密
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
 
-            boolean result = userService.save(user);
+            boolean result = userService.createUser(user, request.getRoleIds());
             if (result) {
-                // 分配角色
-                if (request.getRoleIds() != null && request.getRoleIds().length > 0) {
-                    userService.assignUserRoles(user.getId(), request.getRoleIds());
-                }
                 log.info("新增用户成功，用户ID：{}", user.getId());
                 return Result.success();
             } else {
@@ -181,12 +177,8 @@ public class UserController {
             user.setStatus(request.getStatus());
             user.setRemark(request.getRemark());
 
-            boolean result = userService.updateById(user);
+            boolean result = userService.updateUser(user, request.getRoleIds());
             if (result) {
-                // 更新角色分配
-                if (request.getRoleIds() != null) {
-                    userService.assignUserRoles(user.getId(), request.getRoleIds());
-                }
                 log.info("修改用户成功，用户ID：{}", user.getId());
                 return Result.success();
             } else {

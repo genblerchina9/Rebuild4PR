@@ -1,6 +1,8 @@
 package com.mallmanagesystem.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
@@ -27,6 +29,7 @@ public class MerchantInfo implements Serializable {
      * 商户ID
      */
     @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
     /**
@@ -40,6 +43,12 @@ public class MerchantInfo implements Serializable {
      */
     @TableField("merchant_name")
     private String merchantName;
+
+    /**
+     * 商户等级（INTERNATIONAL/NATIONAL/ORDINARY）
+     */
+    @TableField("merchant_level")
+    private String merchantLevel;
 
     /**
      * 商户类型（COMPANY公司 INDIVIDUAL个人 FRANCHISE加盟）
@@ -120,6 +129,30 @@ public class MerchantInfo implements Serializable {
     private String contactEmail;
 
     /**
+     * 成立年份
+     */
+    @TableField("founding_year")
+    private Integer foundingYear;
+
+    /**
+     * 总部地址
+     */
+    @TableField("headquarters")
+    private String headquarters;
+
+    /**
+     * 官方网站
+     */
+    @TableField("website")
+    private String website;
+
+    /**
+     * 商户简介
+     */
+    @TableField("merchant_description")
+    private String merchantDescription;
+
+    /**
      * 开户银行
      */
     @TableField("bank_name")
@@ -160,6 +193,18 @@ public class MerchantInfo implements Serializable {
      */
     @TableField("cooperation_history")
     private String cooperationHistory;
+
+    /**
+     * 优选商户（0否1是）
+     */
+    @TableField("is_preferred")
+    private Integer isPreferred;
+
+    /**
+     * 备选商户（0否1是）
+     */
+    @TableField("is_alternative")
+    private Integer isAlternative;
 
     /**
      * 显示顺序

@@ -1,5 +1,7 @@
 package com.mallmanagesystem.service;
 
+import com.mallmanagesystem.dto.MerchantEntryDTO;
+import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
 import com.mallmanagesystem.vo.AssetLifecycleVO;
 import com.mallmanagesystem.vo.AssetMerchantDetailVO;
@@ -54,4 +56,26 @@ public interface IMerchantWorkbenchService {
      * @return 统计数据VO
      */
     MerchantStatisticsVO getStatistics(Long floorId);
+
+    /**
+     * 设置铺位关联政策
+     *
+     * @param assetId 资产ID
+     * @param policyId 政策ID
+     */
+    void setAssetPolicy(Long assetId, Long policyId);
+
+    /**
+     * 商户进场
+     *
+     * @param dto 进场DTO
+     */
+    void merchantEntry(MerchantEntryDTO dto);
+
+    /**
+     * 商户退场
+     *
+     * @param dto 退场DTO
+     */
+    void merchantExit(MerchantExitDTO dto);
 }

@@ -38,10 +38,11 @@ public class MerchantNegotiationController {
             @RequestParam(defaultValue = "20") Integer size,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long merchantId,
+            @RequestParam(required = false) Long assetId,
             @RequestParam(required = false) String negotiationType,
             @RequestParam(required = false) String result) {
         try {
-            PageResult<MerchantNegotiation> pageResult = merchantNegotiationService.getNegotiationPage(page, size, keyword, merchantId, negotiationType, result);
+            PageResult<MerchantNegotiation> pageResult = merchantNegotiationService.getNegotiationPage(page, size, keyword, merchantId, assetId, negotiationType, result);
             return Result.success(pageResult);
         } catch (Exception e) {
             log.error("分页查询洽谈记录列表失败", e);
@@ -74,7 +75,7 @@ public class MerchantNegotiationController {
     }
 
     @PostMapping("/create")
-    @PreAuthorize("hasAuthority('merchant:negotiation:create')")
+    @PreAuthorize("hasAuthority('merchant:negotiation:add')")
     public Result<Void> createNegotiation(@Valid @RequestBody MerchantNegotiation negotiation) {
         try {
             boolean result = merchantNegotiationService.createNegotiation(negotiation);
@@ -90,7 +91,7 @@ public class MerchantNegotiationController {
     }
 
     @PutMapping("/update")
-    @PreAuthorize("hasAuthority('merchant:negotiation:update')")
+    @PreAuthorize("hasAuthority('merchant:negotiation:edit')")
     public Result<Void> updateNegotiation(@Valid @RequestBody MerchantNegotiation negotiation) {
         try {
             boolean result = merchantNegotiationService.updateNegotiation(negotiation);
@@ -106,7 +107,7 @@ public class MerchantNegotiationController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('merchant:negotiation:delete')")
+    @PreAuthorize("hasAuthority('merchant:negotiation:remove')")
     public Result<Void> deleteNegotiation(@PathVariable @NotNull Long id) {
         try {
             boolean result = merchantNegotiationService.deleteNegotiation(id);
@@ -122,7 +123,7 @@ public class MerchantNegotiationController {
     }
 
     @DeleteMapping("/batch")
-    @PreAuthorize("hasAuthority('merchant:negotiation:delete')")
+    @PreAuthorize("hasAuthority('merchant:negotiation:remove')")
     public Result<Void> deleteNegotiations(@RequestBody List<Long> ids) {
         try {
             boolean result = merchantNegotiationService.deleteNegotiations(ids);
@@ -138,7 +139,7 @@ public class MerchantNegotiationController {
     }
 
     @PutMapping("/{id}/status/{status}")
-    @PreAuthorize("hasAuthority('merchant:negotiation:update')")
+    @PreAuthorize("hasAuthority('merchant:negotiation:edit')")
     public Result<Void> updateNegotiationStatus(
             @PathVariable @NotNull Long id,
             @PathVariable @NotNull Integer status) {

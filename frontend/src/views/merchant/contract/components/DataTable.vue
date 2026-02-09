@@ -1,0 +1,156 @@
+<template>
+  <div class="contract-table">
+    <!-- 操作按钮 -->
+    <el-row :gutter="10" class="mb8">
+      <el-col :span="1.5">
+        <el-button
+          type="primary"
+          plain
+          :icon="Plus"
+          @click="emit('add')"
+          v-hasPermi="['merchant:contract:add']"
+        >新增合同</el-button>
+      </el-col>
+    </el-row>
+
+    <!-- 表格 -->
+    <el-table
+      v-loading="loading"
+      :data="tableData"
+      border
+      stripe
+      @row-click="(row) => emit('view', row)"
+      style="cursor: pointer"
+    >
+      <el-table-column label="合同编号" prop="contractNo" min-width="160" show-overflow-tooltip />
+      <el-table-column label="手工合同号" prop="manualContractNo" min-width="140" show-overflow-tooltip>
+        <template #default="{ row }">
+          {{ row.manualContractNo || '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />
+      <el-table-column label="铺位" prop="assetName" min-width="120" show-overflow-tooltip />
+      <el-table-column label="租赁面积" prop="leaseArea" width="110" align="right">
+        <template #default="{ row }">
+          {{ row.leaseArea ? `${row.leaseArea} ㎡` : '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="品牌" prop="brandName" width="110" show-overflow-tooltip>
+        <template #default="{ row }">
+          {{ row.brandName || '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="标准租金" prop="standardRent" width="120" align="right">
+        <template #default="{ row }">
+          {{ row.standardRent ? `${row.standardRent} 元` : '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="合同期限" min-width="200" align="center">
+        <template #default="{ row }">
+          <span v-if="row.contractStart && row.contractEnd">
+            {{ row.contractStart }} 至 {{ row.contractEnd }}
+          </span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" prop="contractStatus" width="100" align="center">
+        <template #default="{ row }">
+          <el-tag :type="getStatusType(row.contractStatus)" size="small">
+            {{ getStatusLabel(row.contractStatus) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="创建时间" prop="createTime" width="170" align="center">
+        <template #default="{ row }">
+          {{ formatDate(row.createTime) }}
+        </template>
+      </el-table-column>
+      <el-table-column label="操作" width="200" align="center" fixed="right">
+        <template #default="{ row }">
+          <el-button link type="primary" size="small" @click.stop="emit('view', row)">查看</el-button>
+          <el-button
+            link
+            type="primary"
+            size="small"
+            @click.stop="emit('edit', row)"
+            v-hasPermi="['merchant:contract:edit']"
+          >编辑</el-button>
+          <el-button
+            v-if="row.contractStatus === 'DRAFT'"
+            link
+            type="danger"
+            size="small"
+            @click.stop="emit('delete', row)"
+            v-hasPermi="['merchant:contract:delete']"
+          >删除</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
+
+    <!-- 分页 -->
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="currentPage"
+        v-model:page-size="pageSize"
+        :page-sizes="[10, 20, 50]"
+        :total="total"
+        layout="total, sizes, prev, pager, next, jumper"
+        @size-change="handleSizeChange"
+        @current-change="handleCurrentChange"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+import { Plus } from '@element-plus/icons-vue'
+
+const props = defineProps({
+  tableData: { type: Array, default: () => [] },
+  loading: { type: Boolean, default: false },
+  total: { type: Number, default: 0 }
+})
+
+const emit = defineEmits(['add', 'view', 'edit', 'delete', 'page-change'])
+
+const currentPage = ref(1)
+const pageSize = ref(20)
+
+const getStatusType = (status) => {
+  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', EXPIRED: '', TERMINATED: 'danger' }
+  return map[status] || 'info'
+}
+
+const getStatusLabel = (status) => {
+  const map = { DRAFT: '草稿', PENDING: '待审核', ACTIVE: '生效中', EXPIRED: '已到期', TERMINATED: '已终止' }
+  return map[status] || '未知'
+}
+
+const formatDate = (date) => {
+  if (!date) return '-'
+  return new Date(date).toLocaleString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+}
+
+const handleSizeChange = (val) => {
+  pageSize.value = val
+  currentPage.value = 1
+  emit('page-change', { page: 1, size: val })
+}
+
+const handleCurrentChange = (val) => {
+  currentPage.value = val
+  emit('page-change', { page: val, size: pageSize.value })
+}
+</script>
+
+<style scoped>
+.mb8 {
+  margin-bottom: 8px;
+}
+.pagination-container {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 0;
+}
+</style>

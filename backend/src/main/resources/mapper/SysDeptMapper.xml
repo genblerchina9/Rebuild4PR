@@ -12,6 +12,8 @@
         <result column="leader" property="leader"/>
         <result column="phone" property="phone"/>
         <result column="email" property="email"/>
+        <result column="dept_category" property="deptCategory"/>
+        <result column="org_id" property="orgId"/>
         <result column="status" property="status"/>
         <result column="deleted" property="deleted"/>
         <result column="create_by" property="createBy"/>
@@ -23,7 +25,7 @@
 
     <!-- 通用查询结果列 -->
     <sql id="Base_Column_List">
-        id, parent_id, dept_name, dept_code, sort_order, leader, phone, email, status, deleted, create_by, create_time, update_by, update_time, remark
+        id, parent_id, dept_name, dept_code, sort_order, leader, phone, email, dept_category, org_id, status, deleted, create_by, create_time, update_by, update_time, remark
     </sql>
 
     <!-- 根据父部门ID查询子部门列表 -->
@@ -89,7 +91,7 @@
     <!-- 根据角色ID查询部门列表 -->
     <select id="selectDeptsByRoleId" resultMap="BaseResultMap">
         SELECT DISTINCT
-        d.id, d.parent_id, d.dept_name, d.dept_code, d.sort_order, d.leader, d.phone, d.email, d.status, d.deleted, d.create_by, d.create_time, d.update_by, d.update_time, d.remark
+        d.id, d.parent_id, d.dept_name, d.dept_code, d.sort_order, d.leader, d.phone, d.email, d.dept_category, d.org_id, d.status, d.deleted, d.create_by, d.create_time, d.update_by, d.update_time, d.remark
         FROM sys_dept d
         INNER JOIN sys_role_dept rd ON d.id = rd.dept_id
         WHERE rd.role_id = #{roleId}

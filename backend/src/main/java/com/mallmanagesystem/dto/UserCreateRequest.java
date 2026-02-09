@@ -41,20 +41,20 @@ public class UserCreateRequest {
      */
     @NotBlank(message = "真实姓名不能为空")
     @Size(min = 2, max = 10, message = "真实姓名长度必须在2-10个字符之间")
-    @Pattern(regexp = "^[\u4e00-\u9fa5a-zA-Z]+$", message = "真实姓名只能包含中文和字母")
+    @Pattern(regexp = "^[\u4e00-\u9fa5a-zA-Z0-9·\\s]+$", message = "真实姓名只能包含中文、字母、数字和空格")
     private String realname;
 
     /**
      * 邮箱
      */
-    @Email(message = "邮箱格式不正确")
+    @Pattern(regexp = "^$|^[\\w.%+-]+@[\\w.-]+\\.[a-zA-Z]{2,}$", message = "邮箱格式不正确")
     @Size(max = 50, message = "邮箱长度不能超过50个字符")
     private String email;
 
     /**
      * 手机号
      */
-    @Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确")
+    @Pattern(regexp = "^$|^1[3-9]\\d{9}$", message = "手机号格式不正确")
     private String phone;
 
     /**

@@ -59,10 +59,7 @@ export const usePermissionStore = defineStore('permission', () => {
    * @returns {Promise<Array>} 生成的路由配置数组
    */
   async function generateRoutes(userPermissions) {
-    console.debug('=== Permission store generateRoutes start ===')
-
     if (isLoading.value) {
-      console.debug('路由正在生成中，跳过重复调用')
       return routes.value
     }
 
@@ -81,7 +78,6 @@ export const usePermissionStore = defineStore('permission', () => {
 
       // 检查token是否存在（getCurrentUserMenu基于token获取菜单）
       if (!token) {
-        console.warn('Token不存在，尝试从缓存加载菜单')
         // 尝试从缓存恢复
         const cachedData = loadFromCache()
         if (cachedData) {
@@ -94,14 +90,9 @@ export const usePermissionStore = defineStore('permission', () => {
         throw new Error('Token不存在，无法获取菜单')
       }
 
-      console.log('[Permission] 获取当前用户菜单...')
-
       // 1. 从后端获取当前用户菜单树（已按权限过滤），带重试
       const response = await fetchMenuWithRetry()
-      console.log('[Permission] API响应:', response)
       const { data } = response
-      console.log('[Permission] 菜单数据:', data)
-      console.log('[Permission] 菜单数量:', data?.length || 0)
 
       // 2. 保存菜单树（供侧边栏使用）
       menuTree.value = data || []
@@ -109,27 +100,18 @@ export const usePermissionStore = defineStore('permission', () => {
       // 3. 使用RouteBuilder转换为路由配置
       const routeBuilder = new RouteBuilder()
       const dynamicRoutes = routeBuilder.buildRoutes(data)
-      console.log('[Permission] 路由构建完成，数量:', dynamicRoutes.length, dynamicRoutes)
 
       // 4. 根据权限过滤（如果后端未过滤）
       let accessedRoutes = dynamicRoutes
-      console.log('[Permission] 权限过滤检查 - isSuperAdmin:', isSuperAdmin.value, 'permissions长度:', permissions.value.length)
-      console.log('[Permission] 权限列表:', permissions.value)
 
       if (!isSuperAdmin.value && permissions.value.length > 0) {
-        console.log('[Permission] 执行权限过滤...')
         accessedRoutes = filterAsyncRoutes(dynamicRoutes, permissions.value)
-        console.log('[Permission] 权限过滤后路由数量:', accessedRoutes.length)
-      } else {
-        console.log('[Permission] 跳过权限过滤（超级管理员或无权限列表）')
       }
 
       // 5. 保存路由列表
-      console.log('[Permission] 保存路由到store，数量:', accessedRoutes.length)
       routes.value = accessedRoutes
       addRoutes.value = accessedRoutes
       isRoutesGenerated.value = true
-      console.log('[Permission] routes.value 保存后:', routes.value.length)
 
       // 6. 更新版本号
       menuVersion.value++
@@ -137,7 +119,6 @@ export const usePermissionStore = defineStore('permission', () => {
       // 7. 缓存到localStorage
       saveToCache(accessedRoutes, data)
 
-      console.log('[Permission] generateRoutes 返回:', accessedRoutes.length, '条路由')
       return accessedRoutes
 
     } catch (error) {
@@ -146,7 +127,6 @@ export const usePermissionStore = defineStore('permission', () => {
       // 尝试从缓存恢复
       const cachedData = loadFromCache()
       if (cachedData) {
-        console.warn('使用缓存的路由数据')
         routes.value = cachedData.routes
         addRoutes.value = cachedData.routes
         menuTree.value = cachedData.menuTree
@@ -158,7 +138,7 @@ export const usePermissionStore = defineStore('permission', () => {
       routes.value = []
       addRoutes.value = []
       menuTree.value = []
-      isRoutesGenerated.value = true // 标记为已生成，避免无限循环
+      isRoutesGenerated.value = true
 
       return []
 
@@ -174,14 +154,11 @@ export const usePermissionStore = defineStore('permission', () => {
    * @param {Object} router - Vue Router实例
    */
   async function reloadRoutes(router) {
-    console.debug('=== Permission store reloadRoutes start ===')
-
     try {
       // 1. 移除旧的动态路由
       routes.value.forEach(route => {
         if (route.name && router.hasRoute(route.name)) {
           router.removeRoute(route.name)
-          console.debug('移除旧路由:', route.name)
         }
       })
 
@@ -197,17 +174,14 @@ export const usePermissionStore = defineStore('permission', () => {
       // 4. 添加新路由
       newRoutes.forEach(route => {
         router.addRoute(route)
-        console.debug('添加新路由:', route.name)
       })
 
       // 5. 检查当前页面是否仍然存在
       const currentRoute = router.currentRoute.value
       if (currentRoute.name && !router.hasRoute(currentRoute.name)) {
-        console.warn('当前页面已不存在，跳转到首页')
         router.push('/dashboard')
       }
 
-      console.debug('=== Permission store reloadRoutes end ===')
       return newRoutes
 
     } catch (error) {
@@ -225,7 +199,6 @@ export const usePermissionStore = defineStore('permission', () => {
     routeList.forEach(route => {
       const tmp = { ...route }
       const allowed = hasPermission(perms, tmp)
-      console.log(`[Permission] 过滤路由: ${tmp.path} (${tmp.meta?.title}) -> ${allowed ? '通过' : '拒绝'}`)
 
       if (allowed) {
         if (tmp.children) {
@@ -261,11 +234,7 @@ export const usePermissionStore = defineStore('permission', () => {
     // 检查权限字符串匹配
     if (hasPermsRequirement) {
       if (Array.isArray(routePerms)) {
-        const result = routePerms.some(p => perms.includes(p))
-        if (!result) {
-          console.log(`[Permission] 权限不匹配: 路由需要`, routePerms, '用户有:', Array.from(perms).slice(0, 5), '...')
-        }
-        return result
+        return routePerms.some(p => perms.includes(p))
       }
       return perms.includes(routePerms)
     }
@@ -293,8 +262,6 @@ export const usePermissionStore = defineStore('permission', () => {
 
     // 清除缓存
     clearCache()
-
-    console.debug('Permission store - 权限状态已重置')
   }
 
   /**
@@ -353,7 +320,6 @@ export const usePermissionStore = defineStore('permission', () => {
     for (let i = 0; i < maxRetries; i++) {
       try {
         if (i > 0) {
-          console.log(`[Permission] 第${i + 1}次重试获取菜单...`)
           // 重试前等待一段时间
           await new Promise(resolve => setTimeout(resolve, 1000 * i))
         }
@@ -364,7 +330,6 @@ export const usePermissionStore = defineStore('permission', () => {
         const isTimeout = error.code === 'ECONNABORTED' || (error.message && error.message.includes('timeout'))
         const isNetworkError = error.message && error.message.includes('Network Error')
         if (isTimeout || isNetworkError) {
-          console.warn(`[Permission] 菜单请求${isTimeout ? '超时' : '网络错误'}，将重试 (${i + 1}/${maxRetries})`)
           continue
         }
         // 非超时/网络错误，直接抛出
@@ -384,7 +349,6 @@ export const usePermissionStore = defineStore('permission', () => {
       // 菜单树可以序列化
       localStorage.setItem(CACHE_KEY_MENU_TREE, JSON.stringify(menuData))
       localStorage.setItem(CACHE_KEY_VERSION, String(menuVersion.value))
-      console.debug('菜单数据已缓存')
     } catch (e) {
       console.warn('缓存路由失败:', e)
     }

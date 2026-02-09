@@ -244,6 +244,23 @@ public class DeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impleme
     }
 
     @Override
+    public List<SysDept> listDeptTreeByOrgId(Long orgId) {
+        if (orgId == null) {
+            return listDeptTree();
+        }
+        LambdaQueryWrapper<SysDept> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(SysDept::getDeleted, 0)
+                   .eq(SysDept::getOrgId, orgId)
+                   .orderByAsc(SysDept::getSortOrder)
+                   .orderByAsc(SysDept::getId);
+        List<SysDept> depts = this.list(queryWrapper);
+        if (CollectionUtils.isEmpty(depts)) {
+            return new ArrayList<>();
+        }
+        return buildDeptTree(depts);
+    }
+
+    @Override
     public List<SysDept> buildDeptTree(List<SysDept> depts) {
         if (CollectionUtils.isEmpty(depts)) {
             return new ArrayList<>();
@@ -263,6 +280,9 @@ public class DeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impleme
                         parent.setChildren(new ArrayList<>());
                     }
                     parent.getChildren().add(dept);
+                } else {
+                    // 父部门不在结果集中，提升为根节点（用于按组织过滤等场景）
+                    returnList.add(dept);
                 }
             }
         }

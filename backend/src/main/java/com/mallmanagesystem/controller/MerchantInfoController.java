@@ -74,11 +74,11 @@ public class MerchantInfoController {
 
     @PostMapping("/create")
     @PreAuthorize("hasAuthority('merchant:info:create')")
-    public Result<Void> createMerchant(@Valid @RequestBody MerchantInfo merchant) {
+    public Result<MerchantInfo> createMerchant(@Valid @RequestBody MerchantInfo merchant) {
         try {
             boolean result = merchantInfoService.createMerchant(merchant);
             if (result) {
-                return Result.success();
+                return Result.success(merchant);
             } else {
                 return Result.error("创建商户失败");
             }

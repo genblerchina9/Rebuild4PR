@@ -1,0 +1,195 @@
+package com.mallmanagesystem.entity;
+
+import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
+/**
+ * 招商合同实体类
+ *
+ * @author system
+ * @since 2026-02-09
+ */
+@Data
+@EqualsAndHashCode(callSuper = false)
+@TableName("merchant_contract")
+public class MerchantContract implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
+
+    /** 合同编号(自动生成) */
+    @TableField("contract_no")
+    private String contractNo;
+
+    /** 手工合同号 */
+    @TableField("manual_contract_no")
+    private String manualContractNo;
+
+    // ========== 甲方信息 ==========
+
+    @TableField("org_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
+    @TableField("sign_person")
+    private String signPerson;
+
+    // ========== 乙方信息 ==========
+
+    @TableField("merchant_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long merchantId;
+
+    @TableField("brand_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long brandId;
+
+    @TableField("sign_company")
+    private String signCompany;
+
+    // ========== 商铺信息 ==========
+
+    @TableField("asset_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long assetId;
+
+    @TableField("lease_area")
+    private BigDecimal leaseArea;
+
+    // ========== 合同期限 ==========
+
+    @TableField("contract_start")
+    private LocalDate contractStart;
+
+    @TableField("contract_end")
+    private LocalDate contractEnd;
+
+    @TableField("renovation_start")
+    private LocalDate renovationStart;
+
+    @TableField("renovation_end")
+    private LocalDate renovationEnd;
+
+    @TableField("opening_date")
+    private LocalDate openingDate;
+
+    // ========== 租金条款 ==========
+
+    @TableField("rent_calculation")
+    private String rentCalculation;
+
+    @TableField("standard_rent")
+    private BigDecimal standardRent;
+
+    @TableField("commission_rate")
+    private BigDecimal commissionRate;
+
+    @TableField("guaranteed_amount")
+    private BigDecimal guaranteedAmount;
+
+    @TableField("management_fee")
+    private BigDecimal managementFee;
+
+    @TableField("promotion_fund")
+    private BigDecimal promotionFund;
+
+    // ========== 免租与递增 ==========
+
+    @TableField("rent_free_period")
+    private Integer rentFreePeriod;
+
+    @TableField("operation_free_period")
+    private Integer operationFreePeriod;
+
+    @TableField("annual_increase_rate")
+    private BigDecimal annualIncreaseRate;
+
+    @TableField("increase_cycle")
+    private Integer increaseCycle;
+
+    // ========== 保证金与付款 ==========
+
+    @TableField("deposit_amount")
+    private BigDecimal depositAmount;
+
+    @TableField("deposit_months")
+    private Integer depositMonths;
+
+    @TableField("payment_method")
+    private String paymentMethod;
+
+    // ========== 合同状态 ==========
+
+    @TableField("contract_status")
+    private String contractStatus;
+
+    // ========== 特殊约定 ==========
+
+    @TableField("special_terms")
+    private String specialTerms;
+
+    @TableField("remark")
+    private String remark;
+
+    // ========== 关联 ==========
+
+    @TableField("intention_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long intentionId;
+
+    @TableField("policy_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long policyId;
+
+    // ========== 审计字段 ==========
+
+    @TableField("status")
+    private Integer status;
+
+    @TableField(value = "deleted", fill = FieldFill.INSERT)
+    private Integer deleted;
+
+    @TableField(value = "create_by", fill = FieldFill.INSERT)
+    private String createBy;
+
+    @TableField(value = "create_time", fill = FieldFill.INSERT)
+    private LocalDateTime createTime;
+
+    @TableField(value = "update_by", fill = FieldFill.INSERT_UPDATE)
+    private String updateBy;
+
+    @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
+    private LocalDateTime updateTime;
+
+    // ========== 非数据库字段 ==========
+
+    @TableField(exist = false)
+    private String merchantName;
+
+    @TableField(exist = false)
+    private String brandName;
+
+    @TableField(exist = false)
+    private String assetName;
+
+    @TableField(exist = false)
+    private String orgName;
+
+    @TableField(exist = false)
+    private String deptName;
+}

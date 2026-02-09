@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantContractMapper">
+
+    <!-- 公共字段片段 -->
+    <sql id="contractDetailColumns">
+        c.id,
+        c.contract_no AS contractNo,
+        c.manual_contract_no AS manualContractNo,
+        c.org_id AS orgId,
+        o.org_name AS orgName,
+        c.dept_id AS deptId,
+        d.dept_name AS deptName,
+        c.sign_person AS signPerson,
+        c.merchant_id AS merchantId,
+        m.merchant_name AS merchantName,
+        c.brand_id AS brandId,
+        b.brand_name AS brandName,
+        c.sign_company AS signCompany,
+        c.asset_id AS assetId,
+        a.shop_name AS assetName,
+        c.lease_area AS leaseArea,
+        c.contract_start AS contractStart,
+        c.contract_end AS contractEnd,
+        c.renovation_start AS renovationStart,
+        c.renovation_end AS renovationEnd,
+        c.opening_date AS openingDate,
+        c.rent_calculation AS rentCalculation,
+        c.standard_rent AS standardRent,
+        c.commission_rate AS commissionRate,
+        c.guaranteed_amount AS guaranteedAmount,
+        c.management_fee AS managementFee,
+        c.promotion_fund AS promotionFund,
+        c.rent_free_period AS rentFreePeriod,
+        c.operation_free_period AS operationFreePeriod,
+        c.annual_increase_rate AS annualIncreaseRate,
+        c.increase_cycle AS increaseCycle,
+        c.deposit_amount AS depositAmount,
+        c.deposit_months AS depositMonths,
+        c.payment_method AS paymentMethod,
+        c.contract_status AS contractStatus,
+        c.special_terms AS specialTerms,
+        c.remark,
+        c.intention_id AS intentionId,
+        c.policy_id AS policyId,
+        p.policy_name AS policyName,
+        c.status,
+        c.create_by AS createBy,
+        c.create_time AS createTime,
+        c.update_by AS updateBy,
+        c.update_time AS updateTime
+    </sql>
+
+    <!-- 公共JOIN片段 -->
+    <sql id="contractJoins">
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN merchant_brand b ON c.brand_id = b.id AND b.deleted = 0
+        LEFT JOIN asset_shop a ON c.asset_id = a.id AND a.deleted = 0
+        LEFT JOIN sys_organization o ON c.org_id = o.id AND o.deleted = 0
+        LEFT JOIN sys_dept d ON c.dept_id = d.id AND d.del_flag = '0'
+        LEFT JOIN merchant_policy p ON c.policy_id = p.id AND p.deleted = 0
+    </sql>
+
+    <!-- 公共WHERE条件 -->
+    <sql id="contractWhere">
+        c.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (
+                c.contract_no LIKE CONCAT('%', #{keyword}, '%')
+                OR c.manual_contract_no LIKE CONCAT('%', #{keyword}, '%')
+                OR m.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+                OR a.shop_name LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        <if test="contractStatus != null and contractStatus != ''">
+            AND c.contract_status = #{contractStatus}
+        </if>
+        <if test="merchantId != null">
+            AND c.merchant_id = #{merchantId}
+        </if>
+    </sql>
+
+    <!-- 查询合同详情 -->
+    <select id="selectContractDetail" resultType="com.mallmanagesystem.vo.ContractDetailVO">
+        SELECT
+            <include refid="contractDetailColumns"/>
+        FROM merchant_contract c
+        <include refid="contractJoins"/>
+        WHERE c.id = #{id}
+          AND c.deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 分页查询合同列表 -->
+    <select id="selectContractPage" resultType="com.mallmanagesystem.vo.ContractDetailVO">
+        SELECT
+            <include refid="contractDetailColumns"/>
+        FROM merchant_contract c
+        <include refid="contractJoins"/>
+        WHERE <include refid="contractWhere"/>
+        ORDER BY c.create_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 查询合同总数 -->
+    <select id="selectContractCount" resultType="long">
+        SELECT COUNT(1)
+        FROM merchant_contract c
+        <include refid="contractJoins"/>
+        WHERE <include refid="contractWhere"/>
+    </select>
+
+    <!-- 检查合同编号是否已存在 -->
+    <select id="checkContractNoExists" resultType="int">
+        SELECT COUNT(1)
+        FROM merchant_contract
+        WHERE contract_no = #{contractNo}
+          AND deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 根据资产ID查询有效合同 -->
+    <select id="selectActiveContractByAssetId" resultType="com.mallmanagesystem.vo.ContractDetailVO">
+        SELECT
+            <include refid="contractDetailColumns"/>
+        FROM merchant_contract c
+        <include refid="contractJoins"/>
+        WHERE c.asset_id = #{assetId}
+          AND c.deleted = 0
+          AND c.contract_status IN ('DRAFT', 'PENDING', 'ACTIVE')
+        ORDER BY c.create_time DESC
+        LIMIT 1
+    </select>
+
+</mapper>

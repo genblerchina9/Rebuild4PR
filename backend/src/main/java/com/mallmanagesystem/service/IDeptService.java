@@ -136,6 +136,14 @@ public interface IDeptService {
     SysDept getDeptByUserId(Long userId);
 
     /**
+     * 根据组织ID查询部门树形结构
+     *
+     * @param orgId 组织ID
+     * @return 该组织下的部门树形结构
+     */
+    List<SysDept> listDeptTreeByOrgId(Long orgId);
+
+    /**
      * 构建部门树形结构
      *
      * @param depts 部门列表
