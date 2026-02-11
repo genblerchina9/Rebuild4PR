@@ -27,7 +27,7 @@
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="铺位类型" prop="shopType">
-            <el-select v-model="formData.shopType" placeholder="请选择铺位类型" style="width: 100%">
+            <el-select v-model="formData.shopType" placeholder="请选择铺位类型" style="width: 100%" :teleported="false">
               <el-option label="零售" value="RETAIL" />
               <el-option label="餐饮" value="FOOD" />
               <el-option label="娱乐" value="ENTERTAINMENT" />
@@ -37,7 +37,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%">
+            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
               <el-option label="可租" value="AVAILABLE" />
               <el-option label="已租" value="RENTED" />
               <el-option label="维修中" value="MAINTENANCE" />
@@ -156,7 +156,7 @@ const validateShopCode = async (rule, value, callback) => {
       floorId: floorId.value,
       excludeId: shopId.value // 编辑时排除自身
     })
-    if (res.code === 200 && res.data === true) {
+    if (res.code === 200 && res.data === false) {
       callback(new Error('该编码已存在，请使用其他编码'))
     } else {
       callback()
@@ -202,6 +202,7 @@ function open(id, buildId, flId, position) {
     if (position) {
       formData.value.position = JSON.stringify(position)
     }
+    formData.value.shopCode = `SP${Date.now()}`
   }
 }
 

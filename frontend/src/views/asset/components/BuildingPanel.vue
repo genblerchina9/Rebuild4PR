@@ -33,7 +33,7 @@
           @click="handleSelect(building)"
         >
           <div class="building-icon">
-            <el-icon><Office-building /></el-icon>
+            <el-icon><Building2 /></el-icon>
           </div>
           <div class="building-info">
             <div class="building-name">{{ building.buildingName }}</div>

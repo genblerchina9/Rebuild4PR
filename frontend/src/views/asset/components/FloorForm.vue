@@ -51,7 +51,7 @@
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="主要业态" prop="mainBusinessType">
-            <el-select v-model="formData.mainBusinessType" placeholder="请选择主要业态" style="width: 100%">
+            <el-select v-model="formData.mainBusinessType" placeholder="请选择主要业态" style="width: 100%" :teleported="false">
               <el-option label="零售" value="RETAIL" />
               <el-option label="餐饮" value="FOOD" />
               <el-option label="娱乐" value="ENTERTAINMENT" />

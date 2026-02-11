@@ -1,18 +1,21 @@
 <template>
-  <div class="permission-matrix-container">
-    <!-- 页面头部 -->
-    <el-card class="header-card">
-      <template #header>
-        <div class="card-header">
-          <span class="title">权限矩阵配置</span>
-          <el-button type="primary" @click="handleRefresh">
-            <el-icon><Refresh /></el-icon>
-            刷新
-          </el-button>
-        </div>
-      </template>
+  <div class="page-container">
+    <!-- 页面标题区 -->
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">权限矩阵配置</h1>
+        <p class="page-subtitle">配置用户或角色的数据访问权限矩阵</p>
+      </div>
+      <div class="page-actions">
+        <el-button @click="handleRefresh">
+          <Icon name="RefreshCw" :size="16" />
+          刷新
+        </el-button>
+      </div>
+    </div>
 
-      <!-- 配置选项 -->
+    <!-- 配置选项区 -->
+    <el-card class="config-card">
       <el-row :gutter="20" class="config-row">
         <el-col :span="6">
           <el-form-item label="资源类型">
@@ -27,9 +30,7 @@
                 :key="type.value"
                 :label="type.label"
                 :value="type.value">
-                <el-icon style="margin-right: 8px">
-                  <component :is="type.icon" />
-                </el-icon>
+                <Icon :name="type.icon" :size="16" style="margin-right: 8px" />
                 {{ type.label }}
               </el-option>
             </el-select>
@@ -63,10 +64,7 @@
                 :key="item.value"
                 :label="item.label"
                 :value="item.value">
-                <el-icon style="margin-right: 8px">
-                  <User v-if="selectedSubjectType === 'USER'" />
-                  <UserFilled v-else />
-                </el-icon>
+                <Icon :name="selectedSubjectType === 'USER' ? 'User' : 'Users'" :size="16" style="margin-right: 8px" />
                 {{ item.label }}
               </el-option>
             </el-select>
@@ -91,13 +89,13 @@
     <el-card v-if="permissionMatrixData.length > 0" class="matrix-card">
       <template #header>
         <div class="card-header">
-          <span class="title">
+          <span class="card-title">
             {{ selectedResourceTypeLabel }} - {{ selectedSubjectTypeLabel }}权限矩阵
           </span>
           <div class="header-actions">
             <el-button @click="handleResetPermission">重置权限</el-button>
-            <el-button type="success" @click="handleSavePermission" :loading="saving">
-              <el-icon><Check /></el-icon>
+            <el-button type="primary" @click="handleSavePermission" :loading="saving">
+              <Icon name="Check" :size="16" />
               保存权限配置
             </el-button>
           </div>
@@ -113,10 +111,10 @@
           :max-height="500">
           <el-table-column prop="operationName" label="操作类型" width="120" fixed="left">
             <template #default="{ row }">
-              <el-icon style="margin-right: 8px">
-                <component :is="row.operationIcon" />
-              </el-icon>
-              {{ row.operationName }}
+              <div class="operation-cell">
+                <Icon :name="row.operationIcon" :size="16" />
+                <span>{{ row.operationName }}</span>
+              </div>
             </template>
           </el-table-column>
 
@@ -127,10 +125,10 @@
             :width="150">
             <template #header>
               <div class="scope-header">
-                <el-icon><component :is="scope.icon" /></el-icon>
+                <Icon :name="scope.icon" :size="16" />
                 <span>{{ scope.label }}</span>
                 <el-tooltip :content="scope.description" placement="top">
-                  <el-icon class="info-icon"><InfoFilled /></el-icon>
+                  <Icon name="Info" :size="14" class="info-icon" />
                 </el-tooltip>
               </div>
             </template>
@@ -147,10 +145,10 @@
               <div v-if="row.permissions[scope.value] && scope.value === 2" class="custom-config">
                 <el-button
                   size="small"
-                  text
+                  link
                   type="primary"
                   @click="handleCustomConfig(row, scope.value)">
-                  <el-icon><Setting /></el-icon>
+                  <Icon name="Settings" :size="14" />
                   自定义配置
                 </el-button>
               </div>
@@ -163,7 +161,7 @@
     <!-- 权限预览区域 -->
     <el-card v-if="permissionMatrixData.length > 0" class="preview-card">
       <template #header>
-        <span class="title">权限预览</span>
+        <span class="card-title">权限预览</span>
       </template>
 
       <el-descriptions :column="3" border>
@@ -234,12 +232,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed, markRaw } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Refresh, Check, InfoFilled, Setting, User, UserFilled,
-  OfficeBuilding, House, Shop, Management
-} from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import * as permissionMatrixApi from '@/api/permissionMatrix'
 import request from '@/utils/request'
 
@@ -269,31 +264,31 @@ const permissionScopes = ref([
   {
     value: 1,
     label: '全部数据',
-    icon: markRaw('Monitor'),
+    icon: 'Monitor',
     description: '可以访问所有数据，不受限制'
   },
   {
     value: 2,
     label: '自定义数据',
-    icon: markRaw('Setting'),
+    icon: 'Settings',
     description: '根据自定义条件筛选数据'
   },
   {
     value: 3,
     label: '本部门数据',
-    icon: markRaw('OfficeBuilding'),
+    icon: 'Building2',
     description: '只能访问本部门的数据'
   },
   {
     value: 4,
     label: '本部门及以下',
-    icon: markRaw('Share'),
+    icon: 'GitBranch',
     description: '可以访问本部门及下级部门的数据'
   },
   {
     value: 5,
     label: '个人数据',
-    icon: markRaw('User'),
+    icon: 'User',
     description: '只能访问个人创建的数据'
   }
 ])
@@ -598,11 +593,11 @@ const getResourceTypeLabel = (type) => {
 
 const getResourceTypeIcon = (type) => {
   const icons = {
-    'DEPT': markRaw(OfficeBuilding),
-    'ASSET': markRaw(House),
-    'MERCHANT': markRaw(Shop)
+    'DEPT': 'Building2',
+    'ASSET': 'Home',
+    'MERCHANT': 'ShoppingBag'
   }
-  return icons[type] || markRaw(Management)
+  return icons[type] || 'Settings'
 }
 
 const getOperationLabel = (operation) => {
@@ -616,8 +611,13 @@ const getOperationLabel = (operation) => {
 }
 
 const getOperationIcon = (operation) => {
-  // 这里可以返回对应的图标组件名
-  return 'View' // 暂时返回默认图标
+  const icons = {
+    'READ': 'Eye',
+    'CREATE': 'PlusCircle',
+    'UPDATE': 'Edit',
+    'DELETE': 'Trash2'
+  }
+  return icons[operation] || 'Eye'
 }
 
 // 生命周期
@@ -627,13 +627,46 @@ onMounted(() => {
 })
 </script>
 
-<style scoped>
-.permission-matrix-container {
-  padding: 20px;
+<style lang="scss" scoped>
+.page-container {
+  padding: var(--content-padding);
 }
 
-.header-card {
-  margin-bottom: 20px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+}
+
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
+}
+
+.page-subtitle {
+  font-size: var(--font-size-secondary);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.page-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.config-card {
+  margin-bottom: var(--space-md);
+}
+
+.config-row {
+  margin-top: var(--space-md);
+}
+
+.matrix-card {
+  margin-bottom: var(--space-md);
 }
 
 .card-header {
@@ -642,52 +675,54 @@ onMounted(() => {
   align-items: center;
 }
 
-.card-header .title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #303133;
+.card-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
 }
 
-.config-row {
-  margin-top: 16px;
-}
-
-.matrix-card {
-  margin-bottom: 20px;
+.header-actions {
+  display: flex;
+  gap: var(--space-sm);
 }
 
 .matrix-table-container {
-  margin-top: 16px;
+  margin-top: var(--space-md);
+}
+
+.operation-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
 }
 
 .scope-header {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-}
+  gap: var(--space-xs);
 
-.scope-header .info-icon {
-  font-size: 14px;
-  color: #909399;
-  cursor: help;
+  .info-icon {
+    color: var(--text-secondary);
+    cursor: help;
+  }
 }
 
 .permission-text {
-  font-size: 12px;
-  color: #606266;
+  font-size: var(--font-size-secondary);
+  color: var(--text-regular);
 }
 
 .custom-config {
-  margin-top: 4px;
+  margin-top: var(--space-xs);
 }
 
 .preview-card {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-md);
 }
 
 .scope-tag {
-  margin-right: 8px;
+  margin-right: var(--space-sm);
 }
 
 .custom-config-content {
@@ -696,19 +731,19 @@ onMounted(() => {
 }
 
 .config-help {
-  margin-top: 16px;
-}
+  margin-top: var(--space-md);
 
-.config-help p {
-  margin: 4px 0;
-  font-size: 13px;
-  color: #606266;
+  p {
+    margin: 4px 0;
+    font-size: var(--font-size-secondary);
+    color: var(--text-regular);
+  }
 }
 
 /* 响应式设计 */
 @media (max-width: 1200px) {
-  .config-row .el-col {
-    margin-bottom: 16px;
+  .config-row :deep(.el-col) {
+    margin-bottom: var(--space-md);
   }
 }
 </style>

@@ -1,53 +1,56 @@
 <template>
-  <div class="organization-management">
+  <div class="page-container">
+    <!-- 页面标题区 -->
     <div class="page-header">
-      <h2>组织管理</h2>
-      <p>管理系统组织架构（总部、门店/项目）</p>
-    </div>
-
-    <div class="content-card">
-      <div class="toolbar">
+      <div>
+        <h1 class="page-title">组织管理</h1>
+        <p class="page-subtitle">管理系统组织架构（总部、门店/项目）</p>
+      </div>
+      <div class="page-actions">
         <el-button
           type="primary"
           @click="handleAdd"
           v-if="hasPermission('system:org:add')"
         >
-          <el-icon><Plus /></el-icon>
+          <Icon name="Plus" :size="16" />
           新增组织
         </el-button>
-        <el-button
-          type="success"
-          @click="handleExpandAll"
-        >
-          <el-icon><Plus /></el-icon>
-          展开全部
-        </el-button>
-        <el-button
-          type="info"
-          @click="handleCollapseAll"
-        >
-          <el-icon><Minus /></el-icon>
-          收起全部
-        </el-button>
-        <div class="search-box">
+      </div>
+    </div>
+
+    <!-- 搜索筛选区 -->
+    <el-card class="search-card">
+      <el-form :inline="true">
+        <el-form-item label="搜索">
           <el-input
             v-model="searchKeyword"
-            placeholder="搜索组织名称或编码"
+            placeholder="组织名称或编码"
             clearable
             @keyup.enter="handleSearch"
-            style="width: 200px;"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
+          />
+        </el-form-item>
+        <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+            <Icon name="Search" :size="16" />
             搜索
           </el-button>
-          <el-button @click="handleReset">
-            <el-icon><Refresh /></el-icon>
-            重置
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <!-- 数据表格 -->
+    <el-card class="table-card">
+      <div class="table-header">
+        <h3 class="table-title">组织列表</h3>
+        <div class="table-actions">
+          <el-button type="success" plain @click="handleExpandAll">
+            <Icon name="ChevronsDown" :size="14" />
+            展开全部
+          </el-button>
+          <el-button type="info" plain @click="handleCollapseAll">
+            <Icon name="ChevronsUp" :size="14" />
+            收起全部
           </el-button>
         </div>
       </div>
@@ -55,25 +58,21 @@
       <el-table
         :data="filteredOrgList"
         v-loading="loading"
-        stripe
         row-key="id"
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         ref="orgTable"
         :default-expand-all="expandAll"
-        height="calc(100vh - 320px)"
+        border
+        class="data-table"
       >
         <el-table-column prop="orgName" label="组织名称" width="250" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="org-name-cell">
-              <el-icon v-if="row.orgLevel === 1" class="org-icon headquarters">
-                <OfficeBuilding />
-              </el-icon>
-              <el-icon v-else-if="row.orgLevel === 2" class="org-icon store">
-                <Shop />
-              </el-icon>
-              <el-icon v-else class="org-icon dept">
-                <Share />
-              </el-icon>
+              <Icon
+                :name="getOrgIcon(row.orgLevel)"
+                :size="18"
+                :class="getOrgIconClass(row.orgLevel)"
+              />
               <span>{{ row.orgName }}</span>
               <el-tag v-if="row.orgLevel === 1" type="danger" size="small">总部</el-tag>
               <el-tag v-else-if="row.orgLevel === 2" type="success" size="small">门店</el-tag>
@@ -91,7 +90,7 @@
         <el-table-column prop="leader" label="负责人" width="120" show-overflow-tooltip>
           <template #default="{ row }">
             <div v-if="row.leader" class="leader-info">
-              <el-icon><User /></el-icon>
+              <Icon name="User" :size="14" />
               <span>{{ row.leader }}</span>
             </div>
             <el-text v-else type="info">未设置</el-text>
@@ -112,30 +111,30 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
             <el-button
+              link
               type="primary"
-              size="small"
               @click="handleEdit(row)"
               v-if="hasPermission('system:org:edit')"
             >
-              <el-icon><Edit /></el-icon>
+              <Icon name="Edit" :size="14" />
               编辑
             </el-button>
             <el-button
+              link
               type="danger"
-              size="small"
               @click="handleDelete(row)"
               v-if="hasPermission('system:org:remove') && !row.children?.length"
             >
-              <el-icon><Delete /></el-icon>
+              <Icon name="Trash2" :size="14" />
               删除
             </el-button>
           </template>
         </el-table-column>
       </el-table>
-    </div>
+    </el-card>
 
     <!-- 组织编辑对话框 -->
     <OrganizationForm
@@ -148,20 +147,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, computed } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Plus,
-  Minus,
-  Search,
-  Refresh,
-  OfficeBuilding,
-  Shop,
-  Share,
-  User,
-  Edit,
-  Delete
-} from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import {
   getOrganizationTree,
   deleteOrganization,
@@ -195,6 +183,28 @@ const orgLevelMap = {
   2: { name: '门店/项目', type: 'success' },
   3: { name: '部门', type: 'warning' },
   4: { name: '团队', type: 'info' }
+}
+
+// 获取组织图标
+const getOrgIcon = (level) => {
+  const iconMap = {
+    1: 'Building2',
+    2: 'ShoppingBag',
+    3: 'Building',
+    4: 'Users'
+  }
+  return iconMap[level] || 'Building'
+}
+
+// 获取组织图标样式类
+const getOrgIconClass = (level) => {
+  const classMap = {
+    1: 'headquarters',
+    2: 'store',
+    3: 'dept',
+    4: 'team'
+  }
+  return classMap[level] || ''
 }
 
 const getOrgLevelName = (level) => {
@@ -377,119 +387,99 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.organization-management {
-  padding: 20px;
-  min-height: calc(100vh - 84px);
+.page-container {
+  padding: var(--content-padding);
+}
 
-  .page-header {
-    margin-bottom: 20px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+}
 
-    h2 {
-      margin: 0 0 8px 0;
-      color: #303133;
-      font-size: 20px;
-      font-weight: 500;
-    }
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
+}
 
-    p {
-      margin: 0;
-      color: #909399;
-      font-size: 14px;
-    }
-  }
+.page-subtitle {
+  font-size: var(--font-size-secondary);
+  color: var(--text-secondary);
+  margin: 0;
+}
 
-  .content-card {
-    background: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-    min-height: calc(100vh - 200px);
-  }
+.page-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
 
-  .toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 16px;
+.search-card {
+  margin-bottom: var(--space-md);
+}
 
-    .search-box {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-  }
-
-  .org-name-cell {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-
-    .org-icon {
-      &.headquarters {
-        color: #f56c6c;
-      }
-
-      &.store {
-        color: #67c23a;
-      }
-
-      &.dept {
-        color: #e6a23c;
-      }
-    }
-  }
-
-  .leader-info {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #1f2937;
+.table-card {
+  :deep(.el-card__body) {
+    padding: 0;
   }
 }
 
-// 表格样式优化
-:deep(.el-table) {
-  .el-table__header-wrapper {
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.table-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.table-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.org-name-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+
+  .headquarters {
+    color: var(--danger);
+  }
+
+  .store {
+    color: var(--success);
+  }
+
+  .dept {
+    color: var(--warning);
+  }
+
+  .team {
+    color: var(--info);
+  }
+}
+
+.leader-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-regular);
+}
+
+.data-table {
+  :deep(.el-table__header-wrapper) {
     .el-table__header {
-      background-color: #fafafa;
+      background-color: var(--bg-page);
     }
-  }
-
-  .el-table__row {
-    &:hover {
-      background-color: #f5f7fa;
-    }
-  }
-
-  .el-table__cell {
-    .cell {
-      padding: 8px 0;
-    }
-  }
-}
-
-// 按钮组样式优化
-:deep(.el-button--small) {
-  padding: 5px 8px;
-  font-size: 12px;
-}
-
-// 开关样式优化
-:deep(.el-switch) {
-  .el-switch__core {
-    border-color: #dcdfe6;
-  }
-}
-
-// 标签样式优化
-:deep(.el-tag) {
-  &.el-tag--small {
-    height: 20px;
-    line-height: 18px;
-    padding: 0 6px;
   }
 }
 </style>

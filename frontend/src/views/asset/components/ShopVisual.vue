@@ -116,7 +116,7 @@ import { updateShop as apiUpdateShop } from '@/api/asset/shop'
 
 const props = defineProps({
   floorId: {
-    type: Number,
+    type: [String, Number],
     default: null
   },
   shops: {

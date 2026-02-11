@@ -2,77 +2,81 @@
   <div class="app-wrapper" :class="{ 'is-collapsed': isCollapsed }">
     <!-- 侧边栏 -->
     <div class="sidebar-container">
+      <!-- Logo区 -->
       <div class="sidebar-logo">
-        <div class="logo-left">
-          <img src="/logo.svg" alt="Logo" class="logo-img" v-if="!isCollapsed">
-          <img src="/logo.svg" alt="Logo" class="logo-img-collapsed" v-else>
-          <span class="logo-title" v-if="!isCollapsed">小函</span>
+        <div class="logo-content">
+          <div class="logo-icon">
+            <Icon name="Building2" :size="24" color="#C49A6C" />
+          </div>
+          <span class="logo-title" v-if="!isCollapsed">融商智管</span>
         </div>
-        <!-- 折叠按钮移至侧边栏区域 -->
-        <div class="collapse-btn" @click="toggleCollapse" v-if="!isCollapsed">
-          <el-icon><Fold /></el-icon>
-        </div>
-        <div class="collapse-btn" @click="toggleCollapse" v-else>
-          <el-icon><Expand /></el-icon>
+        <div class="collapse-btn" @click="toggleCollapse">
+          <Icon :name="isCollapsed ? 'ChevronRight' : 'ChevronLeft'" :size="18" />
         </div>
       </div>
 
+      <!-- 菜单区 -->
       <el-menu
         :default-active="activeMenu"
         class="sidebar-menu"
         :collapse="isCollapsed"
-        background-color="#304156"
-        text-color="#bfcbd9"
-        active-text-color="#409EFF"
+        :collapse-transition="false"
         router
       >
-        <!-- 菜单加载状态 -->
-        <div v-if="!shouldShowMenu" class="menu-loading">
-          <el-icon class="is-loading"><Loading /></el-icon>
+        <template v-if="shouldShowMenu">
+          <DynamicMenu />
+        </template>
+        <div v-else class="menu-loading">
+          <Icon name="Loader2" :size="20" class="is-loading" />
           <span>加载菜单中...</span>
         </div>
-        <!-- 动态菜单组件 -->
-        <DynamicMenu v-else />
       </el-menu>
     </div>
 
     <!-- 主内容区域 -->
     <div class="main-container">
-      <!-- 顶部面包屑导航 -->
-      <div class="breadcrumb-nav">
-        <el-breadcrumb separator="/" class="breadcrumb">
-          <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
-          <el-breadcrumb-item v-for="(item, index) in breadcrumbList" :key="index">
-            {{ item }}
-          </el-breadcrumb-item>
-        </el-breadcrumb>
+      <!-- 顶部导航栏 -->
+      <div class="navbar">
+        <!-- 左侧面包屑 -->
+        <div class="navbar-left">
+          <el-breadcrumb separator="/" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item v-for="(item, index) in breadcrumbList" :key="index">
+              {{ item }}
+            </el-breadcrumb-item>
+          </el-breadcrumb>
+        </div>
 
+        <!-- 右侧操作区 -->
         <div class="navbar-right">
-          <!-- 组织信息显示 -->
-          <div class="org-info" v-if="orgDisplayName">
-            <el-icon class="org-icon"><OfficeBuilding /></el-icon>
+          <!-- 组织徽章 -->
+          <div class="org-badge" v-if="orgDisplayName">
+            <Icon name="Building" :size="14" />
             <span class="org-name">{{ orgDisplayName }}</span>
           </div>
 
-          <el-dropdown trigger="click">
-            <div class="avatar-container">
-              <el-avatar :size="32" :src="userAvatar" />
+          <!-- 用户下拉菜单 -->
+          <el-dropdown trigger="click" @command="handleCommand">
+            <div class="user-dropdown">
+              <div class="user-avatar">
+                <Icon name="User" :size="16" />
+              </div>
               <span class="username">{{ username }}</span>
-              <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+              <Icon name="ChevronDown" :size="14" />
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item @click="handleProfile">
-                  <el-icon><User /></el-icon>
-                  个人中心
+                <el-dropdown-item command="profile">
+                  <Icon name="User" :size="16" />
+                  <span>个人中心</span>
                 </el-dropdown-item>
-                <el-dropdown-item @click="handleSettings">
-                  <el-icon><Setting /></el-icon>
-                  系统设置
+                <el-dropdown-item command="settings">
+                  <Icon name="Settings" :size="16" />
+                  <span>系统设置</span>
                 </el-dropdown-item>
-                <el-dropdown-item divided @click="handleLogout">
-                  <el-icon><SwitchButton /></el-icon>
-                  退出登录
+                <el-dropdown-item divided command="logout">
+                  <Icon name="LogOut" :size="16" />
+                  <span>退出登录</span>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -98,8 +102,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { usePermissionStore } from '@/stores/permission'
+import Icon from '@/components/Icon/index.vue'
 import DynamicMenu from '@/components/DynamicMenu/index.vue'
-import { Loading } from '@element-plus/icons-vue'
 
 // Store
 const userStore = useUserStore()
@@ -107,7 +111,6 @@ const permissionStore = usePermissionStore()
 
 // 响应式数据
 const isCollapsed = ref(false)
-const isLoading = ref(false) // 使用静态路由，无需加载
 
 // 路由相关
 const route = useRoute()
@@ -115,11 +118,8 @@ const router = useRouter()
 
 // 计算属性
 const username = computed(() => userStore.displayName || '管理员')
-const userAvatar = computed(() => userStore.avatar || '')
 const activeMenu = computed(() => route.path)
 const orgDisplayName = computed(() => userStore.orgDisplayName)
-
-// 菜单始终显示（使用静态路由）
 const shouldShowMenu = computed(() => true)
 
 const breadcrumbList = computed(() => {
@@ -132,12 +132,18 @@ const toggleCollapse = () => {
   isCollapsed.value = !isCollapsed.value
 }
 
-const handleProfile = () => {
-  router.push('/profile')
-}
-
-const handleSettings = () => {
-  router.push('/settings')
+const handleCommand = async (command) => {
+  switch (command) {
+    case 'profile':
+      router.push('/profile')
+      break
+    case 'settings':
+      router.push('/settings')
+      break
+    case 'logout':
+      await handleLogout()
+      break
+  }
 }
 
 const handleLogout = async () => {
@@ -152,13 +158,8 @@ const handleLogout = async () => {
       }
     )
 
-    // 调用user store的logout方法
     await userStore.logout()
-
-    // 清除权限信息
     permissionStore.resetPermission()
-
-    // 跳转到登录页
     router.push('/login')
   } catch (error) {
     if (error !== 'cancel') {
@@ -166,330 +167,200 @@ const handleLogout = async () => {
     }
   }
 }
-
 </script>
 
 <style lang="scss" scoped>
+/* ============================================
+   布局容器
+   ============================================ */
 .app-wrapper {
   display: grid;
-  grid-template-columns: $sidebar-width 1fr;
+  grid-template-columns: var(--sidebar-width) 1fr;
   height: 100vh;
   overflow: hidden;
-  transition: grid-template-columns 0.3s ease;
+  transition: grid-template-columns var(--transition-base);
 
   &.is-collapsed {
-    grid-template-columns: $sidebar-collapsed-width 1fr;
+    grid-template-columns: var(--sidebar-collapsed-width) 1fr;
   }
 }
 
+/* ============================================
+   侧边栏
+   ============================================ */
 .sidebar-container {
-  width: $sidebar-width;
   height: 100vh;
-  background-color: #304156;
+  background: var(--bg-sidebar);
   overflow: hidden;
   position: relative;
   z-index: 1000;
-  transition: width 0.3s ease;
-
-  .app-wrapper.is-collapsed & {
-    width: $sidebar-collapsed-width;
-  }
-}
-
-.sidebar-logo {
-  height: $header-height;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 16px;
-  background-color: #2b2f3a;
-  transition: all 0.3s ease;
-  overflow: hidden;
-  position: relative;
-
-  .logo-left {
-    display: flex;
-    align-items: center;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .logo-img {
-    width: 32px;
-    height: 32px;
-    margin-right: 12px;
-    flex-shrink: 0;
-    transition: margin 0.3s ease;
-  }
-
-  .logo-img-collapsed {
-    width: 32px;
-    height: 32px;
-    margin: 0 auto;
-    flex-shrink: 0;
-  }
-
-  .logo-title {
-    color: #fff;
-    font-size: 18px;
-    font-weight: 600;
-    white-space: nowrap;
-    opacity: 1;
-    transition: opacity 0.3s ease;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .collapse-btn {
-    font-size: 18px;
-    cursor: pointer;
-    color: #bfcbd9;
-    padding: 6px;
-    border-radius: 4px;
-    transition: all 0.3s ease;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 30px;
-    height: 30px;
-    flex-shrink: 0;
-    margin-left: 8px;
-
-    &:hover {
-      color: #409EFF;
-      background-color: rgba(255, 255, 255, 0.1);
-    }
-
-    &:active {
-      transform: scale(0.95);
-    }
-  }
-}
-
-.sidebar-menu {
-  border-right: none;
-  height: calc(100vh - #{$header-height});
-  overflow-y: auto;
-
-  &:not(.el-menu--collapse) {
-    width: $sidebar-width;
-  }
-}
-
-.main-container {
   display: flex;
   flex-direction: column;
-  position: relative;
-  min-width: 0;
-  overflow: hidden;
+  border-right: 1px solid var(--sidebar-divider);
 }
 
-.breadcrumb-nav {
-  height: $header-height;
-  min-height: $header-height;
+/* Logo区 */
+.sidebar-logo {
+  height: var(--header-height);
+  min-height: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  background-color: #fff;
-  box-shadow: 0 1px 4px rgba(0, 21, 41, 0.08);
-  position: relative;
-  z-index: 1001;
-  overflow: hidden;
+  background: var(--bg-sidebar);
+  border-bottom: 1px solid var(--sidebar-divider);
+  transition: all var(--transition-base);
   flex-shrink: 0;
-
-  .breadcrumb {
-    font-size: 14px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    flex: 1;
-    min-width: 0;
-  }
 }
 
-.navbar-right {
-  flex-shrink: 0;
+.logo-content {
   display: flex;
   align-items: center;
-  gap: 12px;
-
-  .org-info {
-    display: flex;
-    align-items: center;
-    padding: 6px 12px;
-    background-color: #f0f9ff;
-    border: 1px solid #bfdbfe;
-    border-radius: 6px;
-    transition: all 0.3s;
-
-    .org-icon {
-      font-size: 16px;
-      color: #3b82f6;
-      margin-right: 6px;
-      flex-shrink: 0;
-    }
-
-    .org-name {
-      font-size: 13px;
-      font-weight: 500;
-      color: #1d4ed8;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 180px;
-    }
-
-    &:hover {
-      background-color: #e0f2fe;
-      border-color: #93c5fd;
-    }
-  }
-
-  .avatar-container {
-    display: flex;
-    align-items: center;
-    cursor: pointer;
-    padding: 8px 12px;
-    border-radius: 4px;
-    transition: background-color 0.3s;
-    min-width: 0;
-
-    &:hover {
-      background-color: #f5f7fa;
-    }
-
-    .username {
-      margin: 0 8px;
-      font-size: 14px;
-      color: #606266;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 120px;
-    }
-  }
-}
-
-.app-main {
   flex: 1;
-  padding: 16px;
-  background-color: #f0f2f5;
+  min-width: 0;
+  gap: 12px;
+}
+
+.logo-icon {
+  width: 36px;
+  height: 36px;
+  background: rgba(196, 154, 108, 0.15);
+  border: 1px solid rgba(196, 154, 108, 0.3);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.logo-title {
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collapse-btn {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: var(--sidebar-text);
+  border-radius: var(--radius-sm);
+  transition: all var(--transition-base);
+  flex-shrink: 0;
+
+  &:hover {
+    color: var(--sidebar-text-hover);
+    background: var(--sidebar-bg-hover);
+  }
+}
+
+/* 菜单区 */
+.sidebar-menu {
+  flex: 1;
+  border-right: none;
   overflow-y: auto;
-}
+  overflow-x: hidden;
+  background: transparent;
 
-// 过渡动画
-.fade-transform-enter-active,
-.fade-transform-leave-active {
-  transition: all 0.3s ease;
-}
+  /* 滚动条样式 */
+  &::-webkit-scrollbar {
+    width: 4px;
+  }
 
-.fade-transform-enter-from {
-  opacity: 0;
-  transform: translateX(-30px);
-}
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
 
-.fade-transform-leave-to {
-  opacity: 0;
-  transform: translateX(30px);
-}
+  &::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
 
-// 响应式设计
-@media (max-width: 768px) {
-  .app-wrapper {
-    grid-template-columns: 1fr; /* 移动端只显示主内容 */
-
-    &.is-collapsed {
-      grid-template-columns: 1fr;
+    &:hover {
+      background: rgba(255, 255, 255, 0.2);
     }
   }
 
-  .sidebar-container {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: $sidebar-width !important;
-    z-index: 1020;
-    transform: translateX(-100%);
-    transition: transform 0.3s ease;
+  /* Element Plus 菜单样式覆盖 */
+  :deep(.el-menu-item),
+  :deep(.el-sub-menu__title) {
+    height: 44px;
+    line-height: 44px;
+    padding: 0 16px;
+    color: var(--sidebar-text);
+    font-size: var(--font-size-secondary);
+    transition: all var(--transition-base);
 
-    &:not(.is-collapsed) {
-      transform: translateX(0);
+    &:hover {
+      color: var(--sidebar-text-hover);
+      background: var(--sidebar-bg-hover);
     }
   }
 
-  .breadcrumb-nav {
-    padding-left: 8px;
-    padding-right: 8px;
-  }
+  :deep(.el-menu-item.is-active) {
+    color: var(--sidebar-text-active);
+    background: rgba(196, 154, 108, 0.1);
+    position: relative;
 
-  .app-main {
-    padding: 8px;
-  }
-
-  .sidebar-logo {
-    .logo-title {
-      display: none;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 24px;
+      background: var(--accent);
+      border-radius: 0 2px 2px 0;
     }
-
-    .collapse-btn {
-      margin-left: 4px;
-    }
   }
 
-  .breadcrumb {
-    display: none;
-  }
-
-  .navbar-right {
-    gap: 8px;
-
-    .org-info {
-      padding: 4px 8px;
-
-      .org-name {
-        max-width: 100px;
-        font-size: 12px;
-      }
-
-      .org-icon {
-        font-size: 14px;
-        margin-right: 4px;
+  :deep(.el-sub-menu) {
+    .el-sub-menu__title {
+      &:hover {
+        color: var(--sidebar-text-hover);
+        background: var(--sidebar-bg-hover);
       }
     }
 
-    .username {
-      display: none;
+    .el-menu {
+      background: rgba(0, 0, 0, 0.1);
+
+      .el-menu-item {
+        padding-left: 48px !important;
+        background: transparent;
+      }
     }
+  }
+
+  :deep(.el-icon) {
+    color: inherit;
   }
 }
 
-// 折叠菜单样式 - Element Plus 原生支持，只需简单调整
-.sidebar-menu.el-menu--collapse {
-  width: $sidebar-collapsed-width !important;
-}
-
-// 菜单加载状态样式
+/* 菜单加载状态 */
 .menu-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  color: #bfcbd9;
+  padding: 40px 20px;
+  color: var(--sidebar-text);
+  gap: 12px;
 
-  .el-icon {
-    font-size: 20px;
-    margin-bottom: 8px;
-
-    &.is-loading {
-      animation: rotate 1s linear infinite;
-    }
+  .is-loading {
+    animation: rotate 1s linear infinite;
   }
 
   span {
-    font-size: 14px;
-    opacity: 0.8;
+    font-size: var(--font-size-secondary);
+    opacity: 0.7;
   }
 }
 
@@ -502,4 +373,275 @@ const handleLogout = async () => {
   }
 }
 
+/* ============================================
+   主容器
+   ============================================ */
+.main-container {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--bg-page);
+}
+
+/* ============================================
+   顶部导航栏
+   ============================================ */
+.navbar {
+  height: var(--header-height);
+  min-height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 var(--content-padding);
+  background: var(--bg-header);
+  border-bottom: 1px solid var(--border-light);
+  position: relative;
+  z-index: 1001;
+  flex-shrink: 0;
+}
+
+.navbar-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.breadcrumb {
+  :deep(.el-breadcrumb__item) {
+    .el-breadcrumb__inner {
+      font-size: var(--font-size-secondary);
+      color: var(--text-secondary);
+      font-weight: 400;
+
+      &:hover {
+        color: var(--primary);
+      }
+
+      &.is-link {
+        color: var(--text-secondary);
+      }
+    }
+
+    &:last-child {
+      .el-breadcrumb__inner {
+        color: var(--text-regular);
+      }
+    }
+  }
+
+  :deep(.el-breadcrumb__separator) {
+    color: var(--text-placeholder);
+    margin: 0 8px;
+  }
+}
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+  margin-left: 16px;
+}
+
+/* 组织徽章 */
+.org-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: rgba(26, 54, 93, 0.06);
+  border: 1px solid rgba(26, 54, 93, 0.12);
+  border-radius: var(--radius-base);
+  transition: all var(--transition-base);
+
+  .org-name {
+    font-size: var(--font-size-secondary);
+    font-weight: 500;
+    color: var(--primary);
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  &:hover {
+    background: rgba(26, 54, 93, 0.1);
+    border-color: rgba(26, 54, 93, 0.2);
+  }
+}
+
+/* 用户下拉菜单 */
+.user-dropdown {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  border-radius: var(--radius-base);
+  transition: all var(--transition-base);
+
+  &:hover {
+    background: var(--bg-page);
+  }
+}
+
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  flex-shrink: 0;
+}
+
+.username {
+  font-size: var(--font-size-secondary);
+  color: var(--text-regular);
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 下拉菜单样式 */
+:deep(.el-dropdown-menu) {
+  padding: 8px 0;
+  border: 1px solid var(--border-light);
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-base);
+
+  .el-dropdown-menu__item {
+    padding: 8px 16px;
+    font-size: var(--font-size-secondary);
+    color: var(--text-regular);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    &:hover {
+      background: var(--bg-page);
+      color: var(--primary);
+    }
+
+    &.is-divided {
+      border-top: 1px solid var(--border-lighter);
+      margin-top: 4px;
+      padding-top: 12px;
+    }
+  }
+}
+
+/* ============================================
+   页面内容区
+   ============================================ */
+.app-main {
+  flex: 1;
+  padding: var(--content-padding);
+  overflow-y: auto;
+
+  /* 滚动条样式 */
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: var(--border-base);
+    border-radius: 3px;
+
+    &:hover {
+      background: var(--text-placeholder);
+    }
+  }
+}
+
+/* ============================================
+   过渡动画
+   ============================================ */
+.fade-transform-enter-active,
+.fade-transform-leave-active {
+  transition: all var(--transition-base);
+}
+
+.fade-transform-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+.fade-transform-leave-to {
+  opacity: 0;
+  transform: translateY(-10px);
+}
+
+/* ============================================
+   响应式设计
+   ============================================ */
+@media (max-width: 768px) {
+  .app-wrapper {
+    grid-template-columns: 1fr;
+
+    &.is-collapsed {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sidebar-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--sidebar-width) !important;
+    height: 100vh;
+    z-index: 1020;
+    transform: translateX(-100%);
+    transition: transform var(--transition-base);
+
+    &:not(.is-collapsed) {
+      transform: translateX(0);
+    }
+  }
+
+  .navbar {
+    padding: 0 12px;
+  }
+
+  .app-main {
+    padding: 12px;
+  }
+
+  .breadcrumb {
+    display: none;
+  }
+
+  .org-badge {
+    .org-name {
+      max-width: 80px;
+      font-size: 12px;
+    }
+  }
+
+  .username {
+    display: none;
+  }
+}
+
+/* 折叠状态样式调整 */
+.app-wrapper.is-collapsed {
+  .sidebar-logo {
+    .logo-title {
+      display: none;
+    }
+  }
+
+  .collapse-btn {
+    margin: 0 auto;
+  }
+}
 </style>

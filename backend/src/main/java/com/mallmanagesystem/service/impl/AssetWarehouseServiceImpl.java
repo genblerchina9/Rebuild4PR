@@ -245,9 +245,8 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
                 throw BusinessException.notFound("仓库不存在");
             }
 
-            warehouse.setDeleted(1);
-            warehouse.setUpdateTime(LocalDateTime.now());
-            return this.updateById(warehouse);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

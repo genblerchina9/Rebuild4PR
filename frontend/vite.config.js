@@ -43,12 +43,12 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: '0.0.0.0',
-      port: 3001,
+      port: 5001,
       open: true,
       cors: true,
       proxy: {
         '/api': {
-          target: 'http://localhost:8092',
+          target: 'http://localhost:9092',
           changeOrigin: true,
           ws: true
         }

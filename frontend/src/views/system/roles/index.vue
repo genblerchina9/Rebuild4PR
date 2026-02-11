@@ -1,72 +1,85 @@
 <template>
-  <div class="role-management">
+  <div class="page-container">
+    <!-- 页面标题区 -->
     <div class="page-header">
-      <h2>角色管理</h2>
-      <p>管理系统角色和权限配置</p>
-    </div>
-
-    <div class="content-card">
-      <div class="toolbar">
+      <div>
+        <h1 class="page-title">角色管理</h1>
+        <p class="page-subtitle">管理系统角色和权限配置</p>
+      </div>
+      <div class="page-actions">
         <el-button
           type="primary"
           @click="handleAdd"
           v-if="hasPermission('system:role:add')"
         >
-          <el-icon><Plus /></el-icon>
+          <Icon name="Plus" :size="16" />
           新增角色
         </el-button>
-        <el-button
-          type="danger"
-          @click="handleBatchDelete"
-          :disabled="!selectedRoles.length"
-          v-if="hasPermission('system:role:remove')"
-        >
-          <el-icon><Delete /></el-icon>
-          批量删除
-        </el-button>
-        <el-button
-          type="success"
-          @click="handleExport"
-          v-if="hasPermission('system:role:export')"
-        >
-          <el-icon><Download /></el-icon>
-          导出
-        </el-button>
-        <div class="search-box">
+      </div>
+    </div>
+
+    <!-- 搜索筛选区 -->
+    <el-card class="search-card">
+      <el-form :model="searchParams" :inline="true">
+        <el-form-item label="角色名称">
           <el-input
             v-model="searchParams.roleName"
-            placeholder="角色名称"
+            placeholder="请输入角色名称"
             clearable
             @keyup.enter="handleSearch"
-            style="width: 150px;"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
+          />
+        </el-form-item>
+        <el-form-item label="角色标识">
           <el-input
             v-model="searchParams.roleKey"
-            placeholder="角色标识"
+            placeholder="请输入角色标识"
             clearable
             @keyup.enter="handleSearch"
-            style="width: 150px;"
           />
+        </el-form-item>
+        <el-form-item label="状态">
           <el-select
             v-model="searchParams.status"
-            placeholder="状态"
+            placeholder="请选择状态"
             clearable
-            style="width: 100px;"
           >
-            <el-option label="正常" value="1" />
-            <el-option label="禁用" value="0" />
+            <el-option label="正常" :value="1" />
+            <el-option label="禁用" :value="0" />
           </el-select>
+        </el-form-item>
+        <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+            <Icon name="Search" :size="16" />
             搜索
           </el-button>
-          <el-button @click="handleReset">
-            <el-icon><Refresh /></el-icon>
-            重置
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <!-- 数据表格 -->
+    <el-card class="table-card">
+      <div class="table-header">
+        <h3 class="table-title">角色列表</h3>
+        <div class="table-actions">
+          <el-button
+            type="danger"
+            plain
+            @click="handleBatchDelete"
+            :disabled="!selectedRoles.length"
+            v-if="hasPermission('system:role:remove')"
+          >
+            <Icon name="Trash2" :size="14" />
+            批量删除
+          </el-button>
+          <el-button
+            type="success"
+            plain
+            @click="handleExport"
+            v-if="hasPermission('system:role:export')"
+          >
+            <Icon name="Download" :size="14" />
+            导出
           </el-button>
         </div>
       </div>
@@ -75,8 +88,8 @@
         :data="roleList"
         v-loading="loading"
         @selection-change="handleSelectionChange"
-        stripe
-        height="calc(100vh - 280px)"
+        border
+        class="data-table"
       >
         <el-table-column type="selection" width="55" />
         <el-table-column
@@ -108,46 +121,47 @@
         <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
             <el-button
+              link
               type="primary"
-              size="small"
               @click="handleEdit(row)"
               v-if="hasPermission('system:role:edit')"
             >
-              <el-icon><Edit /></el-icon>
+              <Icon name="Edit" :size="14" />
               编辑
             </el-button>
             <el-button
+              link
               type="success"
-              size="small"
               @click="handlePermissions(row)"
               v-if="hasPermission('system:role:permissions')"
             >
-              <el-icon><Key /></el-icon>
+              <Icon name="Key" :size="14" />
               权限
             </el-button>
             <el-button
-              type="info"
-              size="small"
+              link
+              type="primary"
               @click="handleDataScope(row)"
               v-if="hasPermission('system:role:dataScope')"
             >
-              <el-icon><Lock /></el-icon>
+              <Icon name="Lock" :size="14" />
               数据权限
             </el-button>
             <el-button
+              link
               type="danger"
-              size="small"
               @click="handleDelete(row)"
               v-if="hasPermission('system:role:remove')"
             >
-              <el-icon><Delete /></el-icon>
+              <Icon name="Trash2" :size="14" />
               删除
             </el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="pagination">
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
         <el-pagination
           v-model:current-page="searchParams.pageNum"
           v-model:page-size="searchParams.pageSize"
@@ -158,7 +172,7 @@
           @current-change="handleCurrentChange"
         />
       </div>
-    </div>
+    </el-card>
 
     <!-- 角色表单对话框 -->
     <RoleForm
@@ -187,16 +201,7 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
-import {
-  Plus,
-  Delete,
-  Edit,
-  Search,
-  Refresh,
-  Download,
-  Key,
-  Lock
-} from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { roleApi } from '@/api/system/role'
 import { useUserStore } from '@/stores/user'
 import RoleForm from './components/RoleForm.vue'
@@ -445,89 +450,77 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.role-management {
-  padding: 20px;
-  min-height: calc(100vh - 84px);
+.page-container {
+  padding: var(--content-padding);
+}
 
-  .page-header {
-    margin-bottom: 20px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+}
 
-    h2 {
-      margin: 0 0 8px 0;
-      color: #303133;
-      font-size: 20px;
-      font-weight: 500;
-    }
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
+}
 
-    p {
-      margin: 0;
-      color: #909399;
-      font-size: 14px;
-    }
-  }
+.page-subtitle {
+  font-size: var(--font-size-secondary);
+  color: var(--text-secondary);
+  margin: 0;
+}
 
-  .content-card {
-    background: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-    min-height: calc(100vh - 200px);
-  }
+.page-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
 
-  .toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 16px;
+.search-card {
+  margin-bottom: var(--space-md);
+}
 
-    .search-box {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-
-      .el-input {
-        width: 150px;
-      }
-    }
-  }
-
-  .pagination {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 20px;
-    padding-top: 16px;
-    border-top: 1px solid #ebeef5;
+.table-card {
+  :deep(.el-card__body) {
+    padding: 0;
   }
 }
 
-// 表格样式优化
-:deep(.el-table) {
-  .el-table__header-wrapper {
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.table-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.table-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.data-table {
+  :deep(.el-table__header-wrapper) {
     .el-table__header {
-      background-color: #fafafa;
-    }
-  }
-
-  .el-table__row {
-    &:hover {
-      background-color: #f5f7fa;
+      background-color: var(--bg-page);
     }
   }
 }
 
-// 按钮组样式优化
-:deep(.el-button--small) {
-  padding: 5px 8px;
-  font-size: 12px;
-}
-
-// 开关样式优化
-:deep(.el-switch) {
-  .el-switch__core {
-    border-color: #dcdfe6;
-  }
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--border-light);
 }
 </style>

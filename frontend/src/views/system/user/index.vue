@@ -1,85 +1,116 @@
 <template>
-  <div class="user-management">
+  <div class="page-container">
+    <!-- 页面标题区 -->
     <div class="page-header">
-      <h2>用户管理</h2>
-      <p>管理系统用户账户信息</p>
-    </div>
-
-    <div class="content-card">
-      <div class="toolbar">
+      <div>
+        <h1 class="page-title">用户管理</h1>
+        <p class="page-subtitle">管理系统用户账户信息</p>
+      </div>
+      <div class="page-actions">
         <el-button type="primary" @click="handleAdd">
-          <el-icon><Plus /></el-icon>
+          <Icon name="Plus" :size="16" />
           新增用户
         </el-button>
-        <el-button type="danger" @click="handleBatchDelete" :disabled="!selectedUsers.length">
-          <el-icon><Delete /></el-icon>
-          批量删除
-        </el-button>
-        <div class="search-box">
+      </div>
+    </div>
+
+    <!-- 搜索筛选区 -->
+    <el-card class="search-card">
+      <el-form :model="searchForm" :inline="true" class="search-form">
+        <el-form-item label="关键词">
           <el-input
             v-model="searchKeyword"
             placeholder="搜索用户名、姓名或邮箱"
             clearable
             @keyup.enter="handleSearch"
+            style="width: 280px"
           >
             <template #prefix>
-              <el-icon><Search /></el-icon>
+              <Icon name="Search" :size="16" />
             </template>
           </el-input>
-          <el-button type="primary" @click="handleSearch">搜索</el-button>
-        </div>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleSearch">
+            <Icon name="Search" :size="16" />
+            搜索
+          </el-button>
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <!-- 数据表格 -->
+    <el-card class="table-card">
+      <div class="table-header">
+        <h3 class="table-title">用户列表</h3>
+        <el-button
+          type="danger"
+          @click="handleBatchDelete"
+          :disabled="!selectedUsers.length"
+          plain
+        >
+          <Icon name="Trash2" :size="16" />
+          批量删除 <span v-if="selectedUsers.length">({{ selectedUsers.length }})</span>
+        </el-button>
       </div>
 
       <el-table
         :data="userList"
         v-loading="loading"
         @selection-change="handleSelectionChange"
-        stripe
+        border
+        class="data-table"
       >
-        <el-table-column type="selection" width="55" />
+        <el-table-column type="selection" width="50" />
         <el-table-column prop="username" label="用户名" min-width="120" />
         <el-table-column prop="realname" label="姓名" min-width="100" />
-        <el-table-column prop="orgId" label="所属组织" min-width="120">
+        <el-table-column prop="orgId" label="所属组织" min-width="150">
           <template #default="{ row }">
             <span v-if="row.orgId">
               {{ getOrgName(row.orgId) }}
             </span>
-            <el-text v-else type="info">未设置</el-text>
+            <el-tag v-else type="info" size="small">未设置</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="email" label="邮箱" min-width="180" />
         <el-table-column prop="phone" label="手机号" min-width="130" />
-        <el-table-column prop="status" label="状态" width="80">
+        <el-table-column prop="status" label="状态" width="80" align="center">
           <template #default="{ row }">
-            <el-tag :type="row.status === 1 ? 'success' : 'danger'">
+            <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
               {{ row.status === 1 ? '正常' : '禁用' }}
             </el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" min-width="180" />
-        <el-table-column label="操作" width="300" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleEdit(row)">
+            <el-button link type="primary" @click="handleEdit(row)">
+              <Icon name="Edit" :size="14" />
               编辑
             </el-button>
-            <el-button size="small" @click="handleResetPassword(row)">
+            <el-button link @click="handleResetPassword(row)">
+              <Icon name="Key" :size="14" />
               重置密码
             </el-button>
             <el-button
+              :link="true"
               :type="row.status === 1 ? 'warning' : 'success'"
-              size="small"
               @click="handleToggleStatus(row)"
             >
+              <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" />
               {{ row.status === 1 ? '禁用' : '启用' }}
             </el-button>
-            <el-button type="danger" size="small" @click="handleDelete(row)">
+            <el-button link type="danger" @click="handleDelete(row)">
+              <Icon name="Trash2" :size="14" />
               删除
             </el-button>
           </template>
         </el-table-column>
       </el-table>
 
-      <div class="pagination">
+      <!-- 分页 -->
+      <div class="pagination-wrapper">
         <el-pagination
           v-model:current-page="currentPage"
           v-model:page-size="pageSize"
@@ -90,7 +121,7 @@
           @current-change="handleCurrentChange"
         />
       </div>
-    </div>
+    </el-card>
 
     <!-- 新增/编辑用户对话框 -->
     <el-dialog
@@ -104,6 +135,7 @@
         :model="form"
         :rules="formRules"
         label-width="100px"
+        class="dialog-form"
       >
         <el-form-item label="用户名" prop="username">
           <el-input v-model="form.username" placeholder="请输入用户名" :disabled="isEdit" />
@@ -127,8 +159,8 @@
         </el-form-item>
         <el-form-item label="性别" prop="gender">
           <el-radio-group v-model="form.gender">
-            <el-radio :label="1">男</el-radio>
-            <el-radio :label="0">女</el-radio>
+            <el-radio :value="1">男</el-radio>
+            <el-radio :value="0">女</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="所属组织" prop="orgId">
@@ -136,6 +168,7 @@
             v-model="form.orgId"
             placeholder="请选择所属组织"
             filterable
+            clearable
             :teleported="false"
             style="width: 100%"
           >
@@ -146,7 +179,7 @@
               :value="org.id"
             >
               <span>{{ org.orgName }}</span>
-              <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
+              <el-tag :type="org.orgLevel === 1 ? 'warning' : 'success'" size="small" style="margin-left: 8px">
                 {{ org.orgLevel === 1 ? '总部' : '门店' }}
               </el-tag>
             </el-option>
@@ -169,7 +202,6 @@
             clearable
             :teleported="false"
             :disabled="!form.orgId"
-            popper-class="user-dept-tree-popper"
             style="width: 100%"
           />
           <div class="form-tip">选择组织后，仅显示该组织下的部门</div>
@@ -179,7 +211,7 @@
             <el-checkbox
               v-for="role in roleList"
               :key="role.id"
-              :label="role.id"
+              :value="role.id"
             >
               {{ role.roleName }}
             </el-checkbox>
@@ -187,8 +219,8 @@
         </el-form-item>
         <el-form-item label="状态" prop="status">
           <el-radio-group v-model="form.status">
-            <el-radio :label="1">正常</el-radio>
-            <el-radio :label="0">禁用</el-radio>
+            <el-radio :value="1">正常</el-radio>
+            <el-radio :value="0">禁用</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item label="备注" prop="remark">
@@ -197,7 +229,9 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitForm">确定</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">
+          确定
+        </el-button>
       </template>
     </el-dialog>
 
@@ -216,7 +250,9 @@
       </el-form>
       <template #footer>
         <el-button @click="resetPwdVisible = false">取消</el-button>
-        <el-button type="primary" :loading="submitting" @click="submitResetPassword">确定</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitResetPassword">
+          确定
+        </el-button>
       </template>
     </el-dialog>
   </div>
@@ -225,6 +261,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import Icon from '@/components/Icon/index.vue'
 import { getUserList, createUser, updateUser, deleteUser, changeUserStatus, resetUserPassword, getUserRoles } from '@/api/user'
 import { getRoleList } from '@/api/role'
 import { getDeptTree } from '@/api/dept'
@@ -238,6 +275,11 @@ const searchKeyword = ref('')
 const currentPage = ref(1)
 const pageSize = ref(20)
 const total = ref(0)
+
+// 搜索表单
+const searchForm = reactive({
+  keyword: ''
+})
 
 // 对话框
 const dialogVisible = ref(false)
@@ -440,28 +482,17 @@ const handleAdd = async () => {
   isEdit.value = false
 
   // 确保部门、角色和组织数据已加载
-  console.log('[User] 检查数据:', {
-    deptTree: deptTree.value?.length || 0,
-    roleList: roleList.value?.length || 0,
-    storeOrgList: orgList.value?.length || 0
-  })
-
   if (!deptTree.value || deptTree.value.length === 0) {
-    console.log('[User] 部门树为空，重新加载')
     await loadDeptTree()
   }
   if (!roleList.value || roleList.value.length === 0) {
-    console.log('[User] 角色列表为空，重新加载')
     await loadRoleList()
   }
   if (!orgList.value || orgList.value.length === 0) {
-    console.log('[User] 组织列表为空，重新加载')
     await loadOrgs()
   }
 
-  console.log('[User] 最终storeOrgList数据:', JSON.stringify(orgList.value, null, 2))
-
-  // 保持数组引用不变,只清空内容
+  // 重置表单
   const newForm = initForm()
   form.id = newForm.id
   form.username = newForm.username
@@ -473,7 +504,7 @@ const handleAdd = async () => {
   form.gender = newForm.gender
   form.deptId = newForm.deptId
   form.orgId = newForm.orgId
-  form.roleIds.length = 0 // 清空数组而不是替换引用
+  form.roleIds.length = 0
   form.status = newForm.status
   form.remark = newForm.remark
 
@@ -486,15 +517,12 @@ const handleEdit = async (row) => {
 
   // 确保部门、角色和组织数据已加载
   if (!deptTree.value || deptTree.value.length === 0) {
-    console.log('部门树为空，重新加载')
     await loadDeptTree()
   }
   if (!roleList.value || roleList.value.length === 0) {
-    console.log('角色列表为空，重新加载')
     await loadRoleList()
   }
   if (!orgList.value || orgList.value.length === 0) {
-    console.log('组织列表为空，重新加载')
     await loadOrgs()
   }
 
@@ -706,6 +734,12 @@ const handleSearch = () => {
   fetchUsers()
 }
 
+const handleReset = () => {
+  searchKeyword.value = ''
+  currentPage.value = 1
+  fetchUsers()
+}
+
 const handleSizeChange = () => {
   fetchUsers()
 }
@@ -716,7 +750,6 @@ const handleCurrentChange = () => {
 
 const resetForm = () => {
   formRef.value?.resetFields()
-  // 保持数组引用不变,只清空内容
   const newForm = initForm()
   form.id = newForm.id
   form.username = newForm.username
@@ -728,7 +761,7 @@ const resetForm = () => {
   form.gender = newForm.gender
   form.deptId = newForm.deptId
   form.orgId = newForm.orgId
-  form.roleIds.length = 0 // 清空数组而不是替换引用
+  form.roleIds.length = 0
   form.status = newForm.status
   form.remark = newForm.remark
 }
@@ -741,67 +774,95 @@ const getOrgName = (orgId) => {
 }
 
 onMounted(() => {
-  console.log('[User] 组件已挂载，开始加载数据...')
   fetchUsers()
   loadDeptTree()
   loadRoleList()
   loadOrgs()
-  console.log('[User] 所有数据加载函数已调用')
 })
 </script>
 
 <style lang="scss" scoped>
-.user-management {
-  padding: 20px;
+.page-container {
+  padding: var(--content-padding);
+}
 
-  .page-header {
-    margin-bottom: 20px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+}
 
-    h2 {
-      margin: 0 0 8px 0;
-      color: #303133;
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
+}
+
+.page-subtitle {
+  font-size: var(--font-size-base);
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.search-card {
+  margin-bottom: var(--space-md);
+}
+
+.search-form {
+  :deep(.el-form-item) {
+    margin-bottom: 0;
+  }
+}
+
+.table-card {
+  :deep(.el-card__body) {
+    padding: 0;
+  }
+}
+
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.table-title {
+  font-size: var(--font-size-card-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.data-table {
+  :deep(.el-table__header) {
+    th {
+      background: var(--bg-page);
     }
-
-    p {
-      margin: 0;
-      color: #909399;
-      font-size: 14px;
-    }
   }
+}
 
-  .content-card {
-    background: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-  }
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  padding: var(--space-md) var(--space-lg);
+  border-top: 1px solid var(--border-light);
+}
 
-  .toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 16px;
+.form-tip {
+  font-size: var(--font-size-small);
+  color: var(--text-secondary);
+  margin-top: var(--space-xs);
+  line-height: var(--line-height-text);
+}
 
-    .search-box {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-    }
-  }
-
-  .pagination {
-    display: flex;
-    justify-content: flex-end;
-    margin-top: 20px;
-  }
-
-  .form-tip {
-    font-size: 12px;
-    color: #909399;
-    margin-top: 4px;
-    line-height: 1.4;
+.dialog-form {
+  :deep(.el-form-item__label) {
+    color: var(--text-regular);
+    font-weight: var(--font-weight-normal);
   }
 }
 </style>

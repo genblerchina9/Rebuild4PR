@@ -217,10 +217,8 @@ public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, Mer
 
             // TODO: 检查是否有关联的合同、洽谈记录等数据
 
-            // 逻辑删除
-            merchant.setDeleted(1);
-            merchant.setUpdateTime(LocalDateTime.now());
-            return this.updateById(merchant);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

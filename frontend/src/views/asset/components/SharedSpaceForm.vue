@@ -29,7 +29,7 @@
       <el-row :gutter="16">
         <el-col :span="12">
           <el-form-item label="空间类型" prop="spaceType">
-            <el-select v-model="formData.spaceType" placeholder="请选择空间类型" style="width: 100%">
+            <el-select v-model="formData.spaceType" placeholder="请选择空间类型" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in spaceTypes"
                 :key="item.value"
@@ -41,7 +41,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%">
+            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
               <el-option label="可用" value="AVAILABLE" />
               <el-option label="已预留" value="RESERVED" />
               <el-option label="维护中" value="MAINTENANCE" />
@@ -155,11 +155,10 @@ const validateCode = async (rule, value, callback) => {
   }
   try {
     const res = await checkSharedSpaceCodeExists({
-      code: value,
-      floorId: currentFloorId,
+      spaceCode: value,
       excludeId: formData.id
     })
-    if (res.code === 200 && res.data === true) {
+    if (res.code === 200 && res.data === false) {
       callback(new Error('该编码已存在，请使用其他编码'))
     } else {
       callback()

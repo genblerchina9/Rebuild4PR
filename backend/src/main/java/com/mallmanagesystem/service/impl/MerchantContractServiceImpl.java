@@ -142,8 +142,8 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
             if (!"DRAFT".equals(contract.getContractStatus())) {
                 throw BusinessException.badRequest("仅草稿状态的合同可以删除");
             }
-            contract.setDeleted(1);
-            return this.updateById(contract);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

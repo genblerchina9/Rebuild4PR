@@ -91,29 +91,33 @@ export const LAYER_CONFIG = [
   {
     type: LAYER_TYPES.PROGRESS,
     label: '招商进度',
-    description: '显示招商执行进度（已签约/意向中/洽谈中/待招商）',
+    description: '显示招商执行进度（独立于铺位状态，跟踪招商业务流程）',
     permission: 'merchant:workbench:layer:progress',
     icon: 'Promotion',
+    // 招商进度与铺位状态是两条独立的状态线：
+    //   铺位状态：空置 / 预留 / 已出租 / 维修（物理状态）
+    //   招商进度：待招商 → 洽谈中 → 意向中 → 签约中 → 已签约 → 已入驻（业务流程）
+    // 地图图层使用以下4种颜色渲染，面板侧展示更细粒度的6种状态
     colors: {
       CONVERTED: {
         color: '#67C23A',
         label: '已签约',
-        description: '意向已转合同，完成签约'
+        description: '合同已签署生效（含已入驻）'
       },
       ACTIVE: {
         color: '#E6A23C',
         label: '意向中',
-        description: '存在有效意向'
+        description: '已达成招商意向，等待签约（含签约中）'
       },
       NEGOTIATING: {
         color: '#F9C74F',
         label: '洽谈中',
-        description: '有洽谈记录但未达成意向'
+        description: '有洽谈记录，正在与商户接触'
       },
       VACANT: {
-        color: '#409EFF',
+        color: '#909399',
         label: '待招商',
-        description: '无任何招商记录'
+        description: '无任何招商活动记录'
       }
     }
   },

@@ -27,7 +27,7 @@
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item label="建筑物类型" prop="buildingType">
-            <el-select v-model="formData.buildingType" placeholder="请选择建筑物类型" style="width: 100%">
+            <el-select v-model="formData.buildingType" placeholder="请选择建筑物类型" style="width: 100%" :teleported="false">
               <el-option label="商场" value="MALL" />
               <el-option label="写字楼" value="OFFICE" />
               <el-option label="住宅" value="RESIDENTIAL" />
@@ -56,6 +56,7 @@
               placeholder="选择年份"
               value-format="YYYY"
               style="width: 100%"
+              :teleported="false"
             />
           </el-form-item>
         </el-col>

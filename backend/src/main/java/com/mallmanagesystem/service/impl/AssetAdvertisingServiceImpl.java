@@ -239,9 +239,8 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
                 throw BusinessException.notFound("广告位不存在");
             }
 
-            advertising.setDeleted(1);
-            advertising.setUpdateTime(LocalDateTime.now());
-            return this.updateById(advertising);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

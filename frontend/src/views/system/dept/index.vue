@@ -1,41 +1,32 @@
 <template>
-  <div class="dept-management">
+  <div class="page-container">
+    <!-- 页面标题区 -->
     <div class="page-header">
-      <h2>部门管理</h2>
-      <p>管理系统组织架构和部门层级关系</p>
-    </div>
-
-    <div class="content-card">
-      <div class="toolbar">
+      <div>
+        <h1 class="page-title">部门管理</h1>
+        <p class="page-subtitle">管理系统组织架构和部门层级关系</p>
+      </div>
+      <div class="page-actions">
         <el-button
           type="primary"
           @click="handleAdd"
           v-if="hasPermission('system:dept:add')"
         >
-          <el-icon><Plus /></el-icon>
+          <Icon name="Plus" :size="16" />
           新增部门
         </el-button>
-        <el-button
-          type="success"
-          @click="handleExpandAll"
-        >
-          <el-icon><Plus /></el-icon>
-          展开全部
-        </el-button>
-        <el-button
-          type="info"
-          @click="handleCollapseAll"
-        >
-          <el-icon><Minus /></el-icon>
-          收起全部
-        </el-button>
-        <div class="search-box">
+      </div>
+    </div>
+
+    <!-- 搜索筛选区 -->
+    <el-card class="search-card">
+      <el-form :inline="true">
+        <el-form-item label="按组织筛选">
           <el-select
             v-model="filterOrgId"
-            placeholder="按组织筛选"
+            placeholder="请选择组织"
             clearable
             filterable
-            style="width: 180px;"
             @change="handleOrgFilterChange"
           >
             <el-option
@@ -50,24 +41,37 @@
               </el-tag>
             </el-option>
           </el-select>
+        </el-form-item>
+        <el-form-item label="搜索">
           <el-input
             v-model="searchKeyword"
-            placeholder="搜索部门名称、编码或负责人"
+            placeholder="部门名称、编码或负责人"
             clearable
             @keyup.enter="handleSearch"
-            style="width: 200px;"
-          >
-            <template #prefix>
-              <el-icon><Search /></el-icon>
-            </template>
-          </el-input>
+          />
+        </el-form-item>
+        <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+            <Icon name="Search" :size="16" />
             搜索
           </el-button>
-          <el-button @click="handleReset">
-            <el-icon><Refresh /></el-icon>
-            重置
+          <el-button @click="handleReset">重置</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+
+    <!-- 数据表格 -->
+    <el-card class="table-card">
+      <div class="table-header">
+        <h3 class="table-title">部门列表</h3>
+        <div class="table-actions">
+          <el-button type="success" plain @click="handleExpandAll">
+            <Icon name="ChevronsDown" :size="14" />
+            展开全部
+          </el-button>
+          <el-button type="info" plain @click="handleCollapseAll">
+            <Icon name="ChevronsUp" :size="14" />
+            收起全部
           </el-button>
         </div>
       </div>
@@ -79,17 +83,17 @@
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         ref="deptTable"
         :default-expand-all="expandAll"
-        height="calc(100vh - 320px)"
-        class="dept-tree-table"
+        border
+        class="data-table"
       >
         <el-table-column prop="deptName" label="部门名称" min-width="260" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="dept-name-cell">
-              <el-icon class="dept-icon" :class="getNodeClass(row)">
-                <OfficeBuilding v-if="isRootNode(row)" />
-                <FolderOpened v-else-if="row.children && row.children.length > 0" />
-                <Document v-else />
-              </el-icon>
+              <Icon
+                :name="getDeptIcon(row)"
+                :size="isRootNode(row) ? 18 : 16"
+                :class="getNodeClass(row)"
+              />
               <span class="dept-name-text">{{ row.deptName }}</span>
               <el-tag v-if="isRootNode(row)" type="warning" size="small" effect="light">根</el-tag>
               <el-tag v-if="row.children && row.children.length > 0 && !isRootNode(row)" type="info" size="small" effect="light">{{ row.children.length }}</el-tag>
@@ -134,32 +138,43 @@
             <el-button
               link
               type="primary"
-              size="small"
               @click="handleEdit(row)"
               v-if="hasPermission('system:dept:edit')"
-            >编辑</el-button>
+            >
+              <Icon name="Edit" :size="14" />
+              编辑
+            </el-button>
             <el-button
               link
               type="danger"
-              size="small"
               @click="handleDelete(row)"
               v-if="hasPermission('system:dept:remove')"
-            >删除</el-button>
+            >
+              <Icon name="Trash2" :size="14" />
+              删除
+            </el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="primary" size="small">
-                更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+              <el-button link type="primary">
+                更多
+                <Icon name="ChevronDown" :size="14" style="margin-left: 4px;" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="leader" :icon="UserFilled">指定负责人</el-dropdown-item>
-                  <el-dropdown-item command="users" :icon="Avatar">部门用户</el-dropdown-item>
+                  <el-dropdown-item command="leader">
+                    <Icon name="User" :size="14" style="margin-right: 8px;" />
+                    指定负责人
+                  </el-dropdown-item>
+                  <el-dropdown-item command="users">
+                    <Icon name="Users" :size="14" style="margin-right: 8px;" />
+                    部门用户
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
-    </div>
+    </el-card>
 
     <!-- 部门编辑对话框 -->
     <DeptForm
@@ -185,23 +200,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, computed } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Plus,
-  Minus,
-  Search,
-  Refresh,
-  OfficeBuilding,
-  FolderOpened,
-  Document,
-  User,
-  UserFilled,
-  Avatar,
-  Edit,
-  Delete,
-  ArrowDown
-} from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { deptApi } from '@/api/system/dept'
 import { getOrgsForSelect } from '@/api/organization'
 import { useUserStore } from '@/stores/user'
@@ -237,6 +238,13 @@ const hasPermission = (permission) => {
 // 判断是否为根节点
 const isRootNode = (row) => {
   return !row.parentId || row.parentId === '0' || row.parentId === 0
+}
+
+// 获取部门图标
+const getDeptIcon = (row) => {
+  if (isRootNode(row)) return 'Building2'
+  if (row.children && row.children.length > 0) return 'FolderOpen'
+  return 'File'
 }
 
 // 获取节点样式类
@@ -476,136 +484,92 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.dept-management {
-  padding: 20px;
-  min-height: calc(100vh - 84px);
+.page-container {
+  padding: var(--content-padding);
+}
 
-  .page-header {
-    margin-bottom: 20px;
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-lg);
+}
 
-    h2 {
-      margin: 0 0 8px 0;
-      color: #303133;
-      font-size: 20px;
-      font-weight: 500;
-    }
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
+}
 
-    p {
-      margin: 0;
-      color: #909399;
-      font-size: 14px;
-    }
-  }
+.page-subtitle {
+  font-size: var(--font-size-secondary);
+  color: var(--text-secondary);
+  margin: 0;
+}
 
-  .content-card {
-    background: #fff;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
-    min-height: calc(100vh - 200px);
-  }
+.page-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
 
-  .toolbar {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-    gap: 16px;
+.search-card {
+  margin-bottom: var(--space-md);
+}
 
-    .search-box {
-      display: flex;
-      gap: 8px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
-  }
-
-  .dept-name-cell {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-
-    .dept-icon {
-      font-size: 16px;
-      flex-shrink: 0;
-
-      &.node-root {
-        color: #e6a23c;
-        font-size: 18px;
-      }
-
-      &.node-branch {
-        color: #409eff;
-      }
-
-      &.node-leaf {
-        color: #909399;
-      }
-    }
-
-    .dept-name-text {
-      font-weight: 400;
-    }
+.table-card {
+  :deep(.el-card__body) {
+    padding: 0;
   }
 }
 
-// 树形表格层级样式增强
-:deep(.dept-tree-table) {
-  .el-table__header-wrapper th {
-    background-color: #f5f7fa;
-    color: #606266;
-    font-weight: 600;
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-light);
+}
+
+.table-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.table-actions {
+  display: flex;
+  gap: var(--space-xs);
+}
+
+.dept-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  .node-root {
+    color: var(--warning);
   }
 
-  // 行高优化
-  .el-table__row {
-    .el-table__cell .cell {
-      padding: 6px 0;
+  .node-branch {
+    color: var(--primary);
+  }
+
+  .node-leaf {
+    color: var(--text-secondary);
+  }
+
+  .dept-name-text {
+    font-weight: 400;
+  }
+}
+
+.data-table {
+  :deep(.el-table__header-wrapper) {
+    .el-table__header {
+      background-color: var(--bg-page);
     }
-  }
-
-  // 树形缩进增强 - 通过层级加深背景色
-  .el-table__row--level-0 {
-    font-weight: 500;
-    background-color: #fafbfc;
-
-    .dept-name-text {
-      font-weight: 600;
-      color: #303133;
-    }
-  }
-
-  .el-table__row--level-1 {
-    .dept-name-text {
-      color: #606266;
-    }
-  }
-
-  .el-table__row--level-2 {
-    .dept-name-text {
-      color: #909399;
-    }
-  }
-
-  // 展开箭头样式
-  .el-table__expand-icon {
-    margin-right: 4px;
-    color: #909399;
-    transition: transform 0.2s;
-
-    .el-icon {
-      font-size: 14px;
-    }
-  }
-
-  // 树形缩进线
-  .el-table__indent {
-    padding-left: 16px !important;
-  }
-
-  .el-table__placeholder {
-    width: 18px;
   }
 }
 </style>

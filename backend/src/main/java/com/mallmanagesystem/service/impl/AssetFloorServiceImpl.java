@@ -210,6 +210,9 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
             return result;
         } catch (BusinessException e) {
             throw e;
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            log.error("创建楼层失败: 编码重复", e);
+            throw BusinessException.badRequest("楼层编码已存在（可能被已删除的数据占用），请更换编码");
         } catch (Exception e) {
             log.error("创建楼层失败", e);
             throw BusinessException.systemError("创建楼层失败");
@@ -293,10 +296,8 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
 
             Long buildingId = floor.getBuildingId();
 
-            // 逻辑删除
-            floor.setDeleted(1);
-            floor.setUpdateTime(LocalDateTime.now());
-            boolean result = this.updateById(floor);
+            // 逻辑删除（使用 removeById，MyBatis-Plus 会自动转为 UPDATE SET deleted=1）
+            boolean result = this.removeById(id);
 
             // 更新建筑物的楼层数
             if (result) {

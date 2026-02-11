@@ -1,6 +1,6 @@
 # 应用配置
 server:
-  port: 8092
+  port: 9092
   servlet:
     context-path: /api
     encoding:

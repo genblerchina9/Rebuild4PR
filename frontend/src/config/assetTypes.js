@@ -56,6 +56,19 @@ export const ASSET_TYPES = {
       update: '/asset/warehouse/update',
       delete: '/asset/warehouse'
     }
+  },
+  PARKING: {
+    type: 'PARKING',
+    label: '车位',
+    color: '#607D8B',
+    shape: 'rect',
+    icon: 'Car',
+    api: {
+      list: '/asset/parking/list',
+      create: '/asset/parking/create',
+      update: '/asset/parking/update',
+      delete: '/asset/parking'
+    }
   }
 }
 
@@ -115,6 +128,14 @@ export const STORAGE_TYPES = {
   NORMAL: { value: 'NORMAL', label: '常温' },
   REFRIGERATED: { value: 'REFRIGERATED', label: '冷藏' },
   FROZEN: { value: 'FROZEN', label: '冷冻' }
+}
+
+// 车位类型
+export const PARKING_TYPES = {
+  NORMAL: { value: 'NORMAL', label: '普通' },
+  DISABLED: { value: 'DISABLED', label: '无障碍' },
+  VIP: { value: 'VIP', label: '贵宾' },
+  ELECTRIC: { value: 'ELECTRIC', label: '充电' }
 }
 
 // 铺位类型
@@ -208,6 +229,7 @@ export default {
   DISPLAY_TYPES,
   SHARED_SPACE_TYPES,
   STORAGE_TYPES,
+  PARKING_TYPES,
   SHOP_TYPES,
   getAssetTypeConfig,
   getStatusConfig,

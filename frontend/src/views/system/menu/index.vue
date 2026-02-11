@@ -1,27 +1,30 @@
 <template>
-  <div class="menu-management">
-    <!-- 页面标题和操作按钮 -->
+  <div class="page-container">
+    <!-- 页面标题区 -->
     <div class="page-header">
-      <div class="header-left">
-        <h2 class="page-title">菜单管理</h2>
-        <p class="page-description">管理系统菜单结构和权限配置</p>
+      <div>
+        <h1 class="page-title">菜单管理</h1>
+        <p class="page-subtitle">管理系统菜单结构和权限配置</p>
       </div>
-      <div class="header-right">
-        <el-button type="primary" @click="handleAdd" :icon="Plus">
+      <div class="page-actions">
+        <el-button type="primary" @click="handleAdd">
+          <Icon name="Plus" :size="16" />
           新增菜单
         </el-button>
         <el-button @click="handleExpandAll">
+          <Icon :name="isExpandAll ? 'ChevronsUp' : 'ChevronsDown'" :size="14" />
           {{ isExpandAll ? '收起全部' : '展开全部' }}
         </el-button>
-        <el-button @click="handleRefresh" :icon="Refresh">
+        <el-button @click="handleRefresh">
+          <Icon name="RefreshCw" :size="14" />
           刷新
         </el-button>
       </div>
     </div>
 
-    <!-- 搜索栏 -->
-    <div class="search-bar">
-      <el-form :model="searchForm" inline>
+    <!-- 搜索筛选区 -->
+    <el-card class="search-card">
+      <el-form :model="searchForm" :inline="true">
         <el-form-item label="菜单名称">
           <el-input
             v-model="searchForm.menuName"
@@ -44,18 +47,21 @@
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" @click="handleSearch" :icon="Search">
+          <el-button type="primary" @click="handleSearch">
+            <Icon name="Search" :size="16" />
             搜索
           </el-button>
-          <el-button @click="handleReset" :icon="RefreshLeft">
-            重置
-          </el-button>
+          <el-button @click="handleReset">重置</el-button>
         </el-form-item>
       </el-form>
-    </div>
+    </el-card>
 
-    <!-- 菜单表格 -->
-    <div class="table-container">
+    <!-- 数据表格 -->
+    <el-card class="table-card">
+      <div class="table-header">
+        <h3 class="table-title">菜单列表</h3>
+      </div>
+
       <el-table
         v-loading="loading"
         :data="menuList"
@@ -63,14 +69,12 @@
         :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
         :default-expand-all="isExpandAll"
         border
-        stripe
+        class="data-table"
       >
         <el-table-column prop="menuName" label="菜单名称" min-width="200">
           <template #default="{ row }">
             <div class="menu-name-cell">
-              <el-icon v-if="row.icon" class="menu-icon">
-                <component :is="getIconComponent(row.icon)" />
-              </el-icon>
+              <Icon v-if="row.icon" :name="getIconName(row.icon)" :size="16" class="menu-icon" />
               <span>{{ row.menuName }}</span>
             </div>
           </template>
@@ -78,10 +82,7 @@
 
         <el-table-column prop="menuType" label="菜单类型" width="100" align="center">
           <template #default="{ row }">
-            <el-tag
-              :type="getMenuTypeTagType(row.menuType)"
-              size="small"
-            >
+            <el-tag :type="getMenuTypeTagType(row.menuType)" size="small">
               {{ getMenuTypeText(row.menuType) }}
             </el-tag>
           </template>
@@ -111,34 +112,34 @@
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
             <el-button
-              type="primary"
               link
-              size="small"
+              type="primary"
               @click="handleAddChild(row)"
               v-if="row.menuType !== 'F'"
             >
+              <Icon name="Plus" :size="14" />
               新增
             </el-button>
             <el-button
-              type="primary"
               link
-              size="small"
+              type="primary"
               @click="handleEdit(row)"
             >
+              <Icon name="Edit" :size="14" />
               编辑
             </el-button>
             <el-button
-              type="danger"
               link
-              size="small"
+              type="danger"
               @click="handleDelete(row)"
             >
+              <Icon name="Trash2" :size="14" />
               删除
             </el-button>
           </template>
         </el-table-column>
       </el-table>
-    </div>
+    </el-card>
 
     <!-- 新增/编辑对话框 -->
     <el-dialog
@@ -173,9 +174,9 @@
           <el-col :span="12">
             <el-form-item label="菜单类型" prop="menuType">
               <el-radio-group v-model="menuForm.menuType">
-                <el-radio label="M">目录</el-radio>
-                <el-radio label="C">菜单</el-radio>
-                <el-radio label="F">按钮</el-radio>
+                <el-radio value="M">目录</el-radio>
+                <el-radio value="C">菜单</el-radio>
+                <el-radio value="F">按钮</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -214,10 +215,7 @@
             <el-form-item label="菜单图标">
               <el-input v-model="menuForm.icon" placeholder="请输入图标名称">
                 <template #prepend>
-                  <el-icon v-if="menuForm.icon">
-                    <component :is="menuForm.icon" />
-                  </el-icon>
-                  <el-icon v-else><Menu /></el-icon>
+                  <Icon :name="menuForm.icon || 'Menu'" :size="16" />
                 </template>
               </el-input>
             </el-form-item>
@@ -236,16 +234,16 @@
           <el-col :span="12">
             <el-form-item label="显示状态">
               <el-radio-group v-model="menuForm.visible">
-                <el-radio :label="0">显示</el-radio>
-                <el-radio :label="1">隐藏</el-radio>
+                <el-radio value="0">显示</el-radio>
+                <el-radio value="1">隐藏</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="菜单状态">
               <el-radio-group v-model="menuForm.status">
-                <el-radio :label="1">启用</el-radio>
-                <el-radio :label="0">禁用</el-radio>
+                <el-radio value="1">启用</el-radio>
+                <el-radio value="0">禁用</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -280,95 +278,7 @@
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  Plus,
-  Refresh,
-  Search,
-  RefreshLeft,
-  Menu,
-  Setting,
-  User,
-  UserFilled,
-  OfficeBuilding,
-  Document,
-  Grid,
-  Shop,
-  Money,
-  Promotion,
-  Bell,
-  Ticket,
-  TrendCharts,
-  Histogram,
-  DataBoard,
-  House,
-  Lock,
-  Edit,
-  VideoPlay,
-  Guide,
-  Monitor,
-  Key,
-  List,
-  Finished,
-  Tickets
-} from '@element-plus/icons-vue'
-
-// 图标映射表
-const iconComponents = {
-  'Setting': Setting,
-  'User': User,
-  'UserFilled': UserFilled,
-  'OfficeBuilding': OfficeBuilding,
-  'Document': Document,
-  'Grid': Grid,
-  'Shop': Shop,
-  'Money': Money,
-  'Promotion': Promotion,
-  'Bell': Bell,
-  'Ticket': Ticket,
-  'TrendCharts': TrendCharts,
-  'Histogram': Histogram,
-  'DataBoard': DataBoard,
-  'House': House,
-  'Lock': Lock,
-  'Menu': Menu,
-  'Edit': Edit,
-  'VideoPlay': VideoPlay,
-  'Guide': Guide,
-  'Monitor': Monitor,
-  'Key': Key,
-  'List': List,
-  'Finished': Finished,
-  'Tickets': Tickets,
-  'Plus': Plus,
-  'Refresh': Refresh,
-  'Search': Search,
-  // 后端图标名称映射
-  'system': Setting,
-  'user': UserFilled,
-  'peoples': User,
-  'tree-table': Menu,
-  'tree': OfficeBuilding,
-  'build': OfficeBuilding,
-  'list': Document,
-  'component': Grid,
-  'video': VideoPlay,
-  'example': Promotion,
-  'edit': Edit,
-  'people': User,
-  'guide': Guide,
-  'documentation': Document,
-  'form': Document,
-  'monitor': Monitor,
-  'money': Money,
-  'chart': Histogram,
-  'dashboard': DataBoard
-}
-
-// 获取图标组件
-const getIconComponent = (iconName) => {
-  if (!iconName) return null
-  return iconComponents[iconName] || Menu
-}
+import Icon from '@/components/Icon/index.vue'
 import {
   getMenuTree,
   getMenuInfo,
@@ -377,6 +287,64 @@ import {
   deleteMenu,
   updateMenuStatus
 } from '@/api/menu'
+
+// 图标名称映射（Element Plus -> Lucide）
+const iconNameMap = {
+  'Setting': 'Settings',
+  'User': 'User',
+  'UserFilled': 'User',
+  'OfficeBuilding': 'Building2',
+  'Document': 'FileText',
+  'Grid': 'Grid3x3',
+  'Shop': 'ShoppingBag',
+  'Money': 'DollarSign',
+  'Promotion': 'Megaphone',
+  'Bell': 'Bell',
+  'Ticket': 'Ticket',
+  'TrendCharts': 'TrendingUp',
+  'Histogram': 'BarChart3',
+  'DataBoard': 'LayoutDashboard',
+  'House': 'Home',
+  'Lock': 'Lock',
+  'Menu': 'Menu',
+  'Edit': 'Edit',
+  'VideoPlay': 'Play',
+  'Guide': 'Compass',
+  'Monitor': 'Monitor',
+  'Key': 'Key',
+  'List': 'List',
+  'Finished': 'CheckCircle2',
+  'Tickets': 'Tickets',
+  'Plus': 'Plus',
+  'Refresh': 'RefreshCw',
+  'Search': 'Search',
+  // 后端图标名称映射
+  'system': 'Settings',
+  'user': 'User',
+  'peoples': 'Users',
+  'tree-table': 'Table',
+  'tree': 'GitBranch',
+  'build': 'Building2',
+  'list': 'List',
+  'component': 'Package',
+  'video': 'Play',
+  'example': 'Code',
+  'edit': 'Edit',
+  'people': 'Users',
+  'guide': 'Compass',
+  'documentation': 'FileText',
+  'form': 'FileEdit',
+  'monitor': 'Monitor',
+  'money': 'DollarSign',
+  'chart': 'BarChart3',
+  'dashboard': 'LayoutDashboard'
+}
+
+// 获取图标名称
+const getIconName = (iconName) => {
+  if (!iconName) return 'Menu'
+  return iconNameMap[iconName] || 'Menu'
+}
 
 // 响应式数据
 const loading = ref(false)
@@ -606,65 +574,81 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-.menu-management {
-  padding: 20px;
+.page-container {
+  padding: var(--content-padding);
 }
 
 .page-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-lg);
+}
 
-  .header-left {
-    .page-title {
-      margin: 0 0 8px 0;
-      font-size: 24px;
-      font-weight: 600;
-      color: #303133;
-    }
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
+}
 
-    .page-description {
-      margin: 0;
-      color: #909399;
-      font-size: 14px;
-    }
-  }
+.page-subtitle {
+  font-size: var(--font-size-secondary);
+  color: var(--text-secondary);
+  margin: 0;
+}
 
-  .header-right {
-    display: flex;
-    gap: 12px;
+.page-actions {
+  display: flex;
+  gap: var(--space-sm);
+}
+
+.search-card {
+  margin-bottom: var(--space-md);
+}
+
+.table-card {
+  :deep(.el-card__body) {
+    padding: 0;
   }
 }
 
-.search-bar {
-  background: #fff;
-  padding: 20px;
-  border-radius: 4px;
-  margin-bottom: 20px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.table-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: var(--space-md) var(--space-lg);
+  border-bottom: 1px solid var(--border-light);
 }
 
-.table-container {
-  background: #fff;
-  border-radius: 4px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.table-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.data-table {
+  :deep(.el-table__header-wrapper) {
+    .el-table__header {
+      background-color: var(--bg-page);
+    }
+  }
 }
 
 .menu-name-cell {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-sm);
 
   .menu-icon {
-    font-size: 16px;
-    color: #409EFF;
+    color: var(--primary);
   }
 }
 
 .dialog-footer {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: var(--space-sm);
 }
 </style>

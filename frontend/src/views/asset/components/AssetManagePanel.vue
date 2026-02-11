@@ -7,7 +7,7 @@
       v-model="selectedFloorId"
       @add-floor="$emit('floor-add')"
       @edit-floor="$emit('floor-edit', $event)"
-      @delete-floor="$emit('floor-delete', $event)"
+      @delete-floor="handleFloorDeleteProxy"
     />
 
     <!-- 工具栏 -->
@@ -91,6 +91,7 @@
           @asset-edit="handleAssetEdit"
           @asset-delete="handleAssetDelete"
           @asset-create="handleAssetCreate"
+          @svg-parsed="handleSvgParsed"
           @refresh="loadAssets"
         />
         <AssetTable
@@ -126,6 +127,20 @@
       ref="warehouseFormRef"
       @success="handleFormSuccess"
     />
+
+    <!-- 车位表单 -->
+    <ParkingForm
+      ref="parkingFormRef"
+      @success="handleFormSuccess"
+    />
+
+    <!-- SVG导入对话框 -->
+    <SvgImportDialog
+      ref="svgImportDialogRef"
+      :floor-id="selectedFloorId"
+      :building-id="props.buildingId"
+      @confirm="handleSvgImportConfirm"
+    />
   </div>
 </template>
 
@@ -140,21 +155,30 @@ import ShopForm from './ShopForm.vue'
 import AdvertisingForm from './AdvertisingForm.vue'
 import SharedSpaceForm from './SharedSpaceForm.vue'
 import WarehouseForm from './WarehouseForm.vue'
-import { getFloorAssets } from '@/api/asset/visualization'
+import ParkingForm from './ParkingForm.vue'
+import SvgImportDialog from './SvgImportDialog.vue'
+import { getFloorAssets, batchCreateAssets } from '@/api/asset/visualization'
 import { deleteShop } from '@/api/asset/shop'
 import { deleteAdvertising } from '@/api/asset/advertising'
 import { deleteSharedSpace } from '@/api/asset/sharedSpace'
 import { deleteWarehouse } from '@/api/asset/warehouse'
+import { deleteParking } from '@/api/asset/parking'
 import { ASSET_TYPES, ASSET_STATUS } from '@/config/assetTypes'
 
 const props = defineProps({
   buildingId: {
-    type: Number,
+    type: [String, Number],
     default: null
   }
 })
 
 const emit = defineEmits(['floor-add', 'floor-edit', 'floor-delete'])
+
+// 楼层删除事件代理
+function handleFloorDeleteProxy(floor) {
+  console.log('[AssetManagePanel] floor-delete proxy, floor:', floor?.id, floor?.floorName)
+  emit('floor-delete', floor)
+}
 
 // 引用
 const floorTabSelectorRef = ref(null)
@@ -163,6 +187,8 @@ const shopFormRef = ref(null)
 const advertisingFormRef = ref(null)
 const sharedSpaceFormRef = ref(null)
 const warehouseFormRef = ref(null)
+const parkingFormRef = ref(null)
+const svgImportDialogRef = ref(null)
 
 // 状态
 const selectedFloorId = ref(null)
@@ -192,7 +218,8 @@ const typeStatistics = computed(() => {
     SHOP: { label: '铺位', count: 0, color: ASSET_TYPES.SHOP?.color || '#409EFF' },
     ADVERTISING: { label: '广告位', count: 0, color: ASSET_TYPES.ADVERTISING?.color || '#E91E63' },
     SHARED_SPACE: { label: '共享空间', count: 0, color: ASSET_TYPES.SHARED_SPACE?.color || '#9C27B0' },
-    WAREHOUSE: { label: '仓库', count: 0, color: ASSET_TYPES.WAREHOUSE?.color || '#795548' }
+    WAREHOUSE: { label: '仓库', count: 0, color: ASSET_TYPES.WAREHOUSE?.color || '#795548' },
+    PARKING: { label: '车位', count: 0, color: ASSET_TYPES.PARKING?.color || '#607D8B' }
   }
 
   assets.value.forEach(asset => {
@@ -254,6 +281,9 @@ function handleAddAsset(assetType) {
     case 'WAREHOUSE':
       warehouseFormRef.value?.open(null, props.buildingId, selectedFloorId.value)
       break
+    case 'PARKING':
+      parkingFormRef.value?.open(null, props.buildingId, selectedFloorId.value)
+      break
   }
 }
 
@@ -277,6 +307,9 @@ function handleAssetEdit(asset) {
     case 'WAREHOUSE':
       warehouseFormRef.value?.open(asset.id, props.buildingId, selectedFloorId.value)
       break
+    case 'PARKING':
+      parkingFormRef.value?.open(asset.id, props.buildingId, selectedFloorId.value)
+      break
   }
 }
 
@@ -295,7 +328,8 @@ async function handleAssetDelete(asset, onSuccess, onError) {
     SHOP: '铺位',
     ADVERTISING: '广告位',
     SHARED_SPACE: '共享空间',
-    WAREHOUSE: '仓库'
+    WAREHOUSE: '仓库',
+    PARKING: '车位'
   }
 
   // 设置删除中状态
@@ -336,6 +370,9 @@ async function handleAssetDelete(asset, onSuccess, onError) {
           break
         case 'WAREHOUSE':
           res = await deleteWarehouse(asset.id)
+          break
+        case 'PARKING':
+          res = await deleteParking(asset.id)
           break
       }
 
@@ -401,12 +438,75 @@ function handleAssetCreate(assetData) {
     case 'WAREHOUSE':
       warehouseFormRef.value?.open(null, props.buildingId, selectedFloorId.value, assetData.position)
       break
+    case 'PARKING':
+      parkingFormRef.value?.open(null, props.buildingId, selectedFloorId.value, assetData.position)
+      break
   }
 }
 
-// 表单成功回调
-function handleFormSuccess() {
-  loadAssets()
+// 表单成功回调（静默刷新，不设loading，避免AssetVisual组件被v-if销毁重建导致editMode丢失）
+async function handleFormSuccess() {
+  if (!selectedFloorId.value) return
+  try {
+    const res = await getFloorAssets(selectedFloorId.value)
+    if (res.code === 200) {
+      assets.value = res.data || []
+    }
+  } catch (error) {
+    console.error('刷新资产数据失败', error)
+  }
+}
+
+// SVG 解析完成 → 打开映射对话框
+function handleSvgParsed({ shapes, svgContent }) {
+  if (!shapes || shapes.length === 0) {
+    ElMessage.warning('SVG中未识别到有效形状')
+    return
+  }
+  svgImportDialogRef.value?.open(shapes, svgContent)
+}
+
+// SVG 导入确认 → 批量创建资产
+async function handleSvgImportConfirm(data) {
+  if (!data.shapes || data.shapes.length === 0) return
+  if (!selectedFloorId.value) {
+    ElMessage.error('请先选择楼层')
+    return
+  }
+
+  try {
+    const items = data.shapes.map(s => ({
+      assetType: s.assetType,
+      buildingId: props.buildingId,
+      floorId: selectedFloorId.value,
+      position: s.position,
+      name: s.name || null,
+      code: s.code || null
+    }))
+
+    const res = await batchCreateAssets(items)
+    if (res.code === 200) {
+      const result = res.data
+      ElMessage.success(`导入成功：创建 ${result.successCount} 个资产` +
+        (result.failCount > 0 ? `，${result.failCount} 个失败` : ''))
+
+      // 如果选择了同时设为底图
+      if (data.setAsBackground && data.svgContent) {
+        const blob = new Blob([data.svgContent], { type: 'image/svg+xml' })
+        const url = URL.createObjectURL(blob)
+        await assetVisualRef.value?.applyBackgroundImage(url)
+        URL.revokeObjectURL(url)
+      }
+
+      // 刷新画布
+      await handleFormSuccess()
+    } else {
+      ElMessage.error(res.message || '批量创建失败')
+    }
+  } catch (error) {
+    console.error('SVG导入创建资产失败', error)
+    ElMessage.error('导入失败: ' + (error.message || '未知错误'))
+  }
 }
 
 // 监听楼层变化

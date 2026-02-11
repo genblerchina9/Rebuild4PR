@@ -208,10 +208,8 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
             // TODO: 检查是否有关联的楼层、铺位等资产，如果有则不能删除
             // 这里暂时不做关联检查，实际项目中需要加上
 
-            // 逻辑删除
-            building.setDeleted(1);
-            building.setUpdateTime(LocalDateTime.now());
-            return this.updateById(building);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

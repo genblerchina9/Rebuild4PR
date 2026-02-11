@@ -235,10 +235,8 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
                 throw BusinessException.notFound("意向不存在");
             }
 
-            // 逻辑删除
-            intention.setDeleted(1);
-            intention.setUpdateTime(LocalDateTime.now());
-            return this.updateById(intention);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

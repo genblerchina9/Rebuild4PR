@@ -162,7 +162,7 @@ public class AssetShopController {
             @RequestParam(required = false) Long excludeId) {
         try {
             boolean exists = assetShopService.checkShopCodeExists(code, floorId, excludeId);
-            return Result.success(exists);
+            return Result.success(!exists);
         } catch (Exception e) {
             log.error("检查铺位编码是否存在失败, code: {}, floorId: {}, excludeId: {}", code, floorId, excludeId, e);
             return Result.error("检查铺位编码失败");

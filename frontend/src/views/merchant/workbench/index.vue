@@ -256,6 +256,14 @@ const handleAction = (actionObj) => {
         router.push({ path: '/contract/rent', query: { id: assetDetail.value.contractId } })
       }
       break
+    case 'VIEW_INTENTION_DETAIL':
+      if (assetDetail.value?.intentionId) {
+        router.push({ path: '/merchant/intention', query: { id: assetDetail.value.intentionId } })
+      }
+      break
+    case 'VIEW_NEGOTIATION_LIST':
+      router.push({ path: '/merchant/negotiation', query: { assetId: selectedAssetId.value } })
+      break
     case 'CANCEL_INTENTION':
       handleCancelIntention()
       break

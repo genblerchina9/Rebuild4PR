@@ -1,18 +1,22 @@
 <template>
-  <div class="permission-assign">
+  <div class="page-container">
+    <!-- 页面标题区 -->
     <div class="page-header">
-      <h2>权限分配</h2>
-      <p>管理部门资源管辖权限和用户资源权限</p>
+      <div>
+        <h1 class="page-title">权限分配</h1>
+        <p class="page-subtitle">管理部门资源管辖权限和用户资源权限</p>
+      </div>
     </div>
 
-    <div class="content-card">
+    <!-- 内容区域 -->
+    <el-card class="content-card">
       <!-- 标签页切换 -->
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
         <!-- 部门资源管辖权限 -->
         <el-tab-pane label="部门资源管辖" name="department">
           <div class="toolbar">
             <el-button type="primary" @click="handleAssignDepartment">
-              <el-icon><Plus /></el-icon>
+              <Icon name="Plus" :size="16" />
               分配管辖权限
             </el-button>
             <div class="search-box">
@@ -20,7 +24,7 @@
                 v-model="departmentSearch.resourceType"
                 placeholder="资源类型"
                 clearable
-                style="width: 150px; margin-right: 10px;"
+                @change="loadDepartmentManagers"
               >
                 <el-option
                   v-for="type in resourceTypes"
@@ -33,7 +37,7 @@
                 v-model="departmentSearch.departmentId"
                 placeholder="选择部门"
                 clearable
-                style="width: 200px; margin-right: 10px;"
+                @change="loadDepartmentManagers"
               >
                 <el-option
                   v-for="dept in departments"
@@ -42,11 +46,14 @@
                   :value="dept.id"
                 />
               </el-select>
-              <el-button type="primary" @click="loadDepartmentManagers">查询</el-button>
+              <el-button type="primary" @click="loadDepartmentManagers">
+                <Icon name="Search" :size="16" />
+                查询
+              </el-button>
             </div>
           </div>
 
-          <el-table :data="departmentManagers" v-loading="departmentLoading" stripe>
+          <el-table :data="departmentManagers" v-loading="departmentLoading" border class="data-table">
             <el-table-column prop="resourceType" label="资源类型" width="120">
               <template #default="{ row }">
                 <el-tag>{{ getResourceTypeName(row.resourceType) }}</el-tag>
@@ -76,24 +83,27 @@
             <el-table-column prop="createTime" label="创建时间" width="180" />
             <el-table-column label="操作" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button type="primary" size="small" @click="handleEditDepartment(row)">
+                <el-button link type="primary" @click="handleEditDepartment(row)">
+                  <Icon name="Edit" :size="14" />
                   编辑
                 </el-button>
                 <el-button
                   :type="row.status === 1 ? 'warning' : 'success'"
-                  size="small"
+                  link
                   @click="handleToggleDepartmentStatus(row)"
                 >
                   {{ row.status === 1 ? '禁用' : '启用' }}
                 </el-button>
-                <el-button type="danger" size="small" @click="handleDeleteDepartment(row)">
+                <el-button link type="danger" @click="handleDeleteDepartment(row)">
+                  <Icon name="Trash2" :size="14" />
                   删除
                 </el-button>
               </template>
             </el-table-column>
           </el-table>
 
-          <div class="pagination">
+          <!-- 分页 -->
+          <div class="pagination-wrapper">
             <el-pagination
               v-model:current-page="departmentPage.current"
               v-model:page-size="departmentPage.size"
@@ -110,7 +120,7 @@
         <el-tab-pane label="用户资源权限" name="user">
           <div class="toolbar">
             <el-button type="primary" @click="handleAssignUser">
-              <el-icon><Plus /></el-icon>
+              <Icon name="Plus" :size="16" />
               分配用户权限
             </el-button>
             <div class="search-box">
@@ -118,7 +128,7 @@
                 v-model="userSearch.resourceType"
                 placeholder="资源类型"
                 clearable
-                style="width: 150px; margin-right: 10px;"
+                @change="loadUserPermissions"
               >
                 <el-option
                   v-for="type in resourceTypes"
@@ -132,7 +142,7 @@
                 placeholder="选择用户"
                 clearable
                 filterable
-                style="width: 200px; margin-right: 10px;"
+                @change="loadUserPermissions"
               >
                 <el-option
                   v-for="user in users"
@@ -141,11 +151,14 @@
                   :value="user.id"
                 />
               </el-select>
-              <el-button type="primary" @click="loadUserPermissions">查询</el-button>
+              <el-button type="primary" @click="loadUserPermissions">
+                <Icon name="Search" :size="16" />
+                查询
+              </el-button>
             </div>
           </div>
 
-          <el-table :data="userPermissions" v-loading="userLoading" stripe>
+          <el-table :data="userPermissions" v-loading="userLoading" border class="data-table">
             <el-table-column prop="resourceType" label="资源类型" width="120">
               <template #default="{ row }">
                 <el-tag>{{ getResourceTypeName(row.resourceType) }}</el-tag>
@@ -174,24 +187,27 @@
             <el-table-column prop="createTime" label="创建时间" width="180" />
             <el-table-column label="操作" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button type="primary" size="small" @click="handleEditUser(row)">
+                <el-button link type="primary" @click="handleEditUser(row)">
+                  <Icon name="Edit" :size="14" />
                   编辑
                 </el-button>
                 <el-button
                   :type="row.status === 1 ? 'warning' : 'success'"
-                  size="small"
+                  link
                   @click="handleToggleUserStatus(row)"
                 >
                   {{ row.status === 1 ? '禁用' : '启用' }}
                 </el-button>
-                <el-button type="danger" size="small" @click="handleDeleteUser(row)">
+                <el-button link type="danger" @click="handleDeleteUser(row)">
+                  <Icon name="Trash2" :size="14" />
                   删除
                 </el-button>
               </template>
             </el-table-column>
           </el-table>
 
-          <div class="pagination">
+          <!-- 分页 -->
+          <div class="pagination-wrapper">
             <el-pagination
               v-model:current-page="userPage.current"
               v-model:page-size="userPage.size"
@@ -204,7 +220,7 @@
           </div>
         </el-tab-pane>
       </el-tabs>
-    </div>
+    </el-card>
 
     <!-- 部门管辖权限分配对话框 -->
     <el-dialog
@@ -391,7 +407,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import request from '@/utils/request'
 
 // 响应式数据
@@ -603,12 +619,6 @@ const loadUserPermissions = async () => {
   userLoading.value = true
   try {
     // TODO: 实现用户权限查询API
-    // const params = {
-    //   page: userPage.current,
-    //   size: userPage.size,
-    //   ...userSearch
-    // }
-    // const response = await request.get('/user-permissions', { params })
     userPermissions.value = []
     userPage.total = 0
   } catch (error) {
@@ -846,57 +856,61 @@ const handleDeleteUser = async (row) => {
 }
 </script>
 
-<style scoped>
-.permission-assign {
-  padding: 20px;
+<style lang="scss" scoped>
+.page-container {
+  padding: var(--content-padding);
 }
 
 .page-header {
-  margin-bottom: 20px;
+  margin-bottom: var(--space-lg);
 }
 
-.page-header h2 {
-  margin: 0 0 8px 0;
-  font-size: 24px;
-  color: #303133;
+.page-title {
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-primary);
+  margin: 0 0 var(--space-xs) 0;
 }
 
-.page-header p {
+.page-subtitle {
+  font-size: var(--font-size-secondary);
+  color: var(--text-secondary);
   margin: 0;
-  color: #606266;
-  font-size: 14px;
 }
 
 .content-card {
-  background: #fff;
-  border-radius: 4px;
-  padding: 20px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+  :deep(.el-card__body) {
+    padding: var(--space-lg);
+  }
 }
 
 .toolbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: var(--space-md);
+  flex-wrap: wrap;
+  gap: var(--space-md);
 }
 
 .search-box {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
 }
 
-.pagination {
-  margin-top: 20px;
-  text-align: right;
+.data-table {
+  :deep(.el-table__header-wrapper) {
+    .el-table__header {
+      background-color: var(--bg-page);
+    }
+  }
 }
 
-.el-form-item {
-  margin-bottom: 18px;
-}
-
-.el-tag {
-  font-size: 12px;
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: var(--space-md);
 }
 </style>

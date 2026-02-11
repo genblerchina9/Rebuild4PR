@@ -210,10 +210,8 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
 
             // TODO: 检查是否有关联的商户、合同等数据，如果有则不能删除
 
-            // 逻辑删除
-            brand.setDeleted(1);
-            brand.setUpdateTime(LocalDateTime.now());
-            return this.updateById(brand);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

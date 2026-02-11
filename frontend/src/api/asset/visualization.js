@@ -48,3 +48,16 @@ export function getStatusColors() {
     method: 'get'
   })
 }
+
+/**
+ * 批量创建资产（SVG导入用）
+ * @param {Array} items 资产创建项数组 [{assetType, buildingId, floorId, position, name?, code?}]
+ * @returns {Promise} 创建结果 {successCount, failCount, errors[], createdIds[]}
+ */
+export function batchCreateAssets(items) {
+  return request({
+    url: '/asset/visualization/batch-create',
+    method: 'post',
+    data: { items }
+  })
+}

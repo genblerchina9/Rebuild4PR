@@ -29,7 +29,7 @@
       <el-row :gutter="16">
         <el-col :span="12">
           <el-form-item label="存储类型" prop="storageType">
-            <el-select v-model="formData.storageType" placeholder="请选择存储类型" style="width: 100%">
+            <el-select v-model="formData.storageType" placeholder="请选择存储类型" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in storageTypes"
                 :key="item.value"
@@ -41,7 +41,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%">
+            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
               <el-option label="可用" value="AVAILABLE" />
               <el-option label="已租" value="RENTED" />
               <el-option label="维护中" value="MAINTENANCE" />
@@ -173,11 +173,10 @@ const validateCode = async (rule, value, callback) => {
   }
   try {
     const res = await checkWarehouseCodeExists({
-      code: value,
-      floorId: currentFloorId,
+      warehouseCode: value,
       excludeId: formData.id
     })
-    if (res.code === 200 && res.data === true) {
+    if (res.code === 200 && res.data === false) {
       callback(new Error('该编码已存在，请使用其他编码'))
     } else {
       callback()

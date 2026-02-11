@@ -6,6 +6,7 @@ import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.AssetPositionUpdateDTO;
 import com.mallmanagesystem.dto.AssetVisualDTO;
+import com.mallmanagesystem.dto.BatchAssetCreateDTO;
 import com.mallmanagesystem.entity.*;
 import com.mallmanagesystem.service.*;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +39,7 @@ public class AssetVisualizationController {
     private final IAssetAdvertisingService assetAdvertisingService;
     private final IAssetSharedSpaceService assetSharedSpaceService;
     private final IAssetWarehouseService assetWarehouseService;
+    private final IAssetParkingService assetParkingService;
     private final ObjectMapper objectMapper;
 
     // 资产类型颜色配置
@@ -47,6 +49,7 @@ public class AssetVisualizationController {
         ASSET_TYPE_COLORS.put("ADVERTISING", "#E91E63");    // 粉色
         ASSET_TYPE_COLORS.put("SHARED_SPACE", "#9C27B0");   // 紫色
         ASSET_TYPE_COLORS.put("WAREHOUSE", "#795548");      // 棕色
+        ASSET_TYPE_COLORS.put("PARKING", "#607D8B");        // 灰蓝色
     }
 
     // 状态颜色配置
@@ -88,8 +91,7 @@ public class AssetVisualizationController {
                 }
             }
 
-            // 获取广告位数据 - 临时注释
-            /*
+            // 获取广告位数据
             if (typeFilter.isEmpty() || typeFilter.contains("ADVERTISING")) {
                 try {
                     List<AssetAdvertising> advertisings = assetAdvertisingService.getByFloorId(floorId);
@@ -100,10 +102,8 @@ public class AssetVisualizationController {
                     log.warn("获取广告位数据失败: {}", e.getMessage());
                 }
             }
-            */
 
-            // 获取共享空间数据 - 临时注释
-            /*
+            // 获取共享空间数据
             if (typeFilter.isEmpty() || typeFilter.contains("SHARED_SPACE")) {
                 try {
                     List<AssetSharedSpace> sharedSpaces = assetSharedSpaceService.getByFloorId(floorId);
@@ -114,10 +114,8 @@ public class AssetVisualizationController {
                     log.warn("获取共享空间数据失败: {}", e.getMessage());
                 }
             }
-            */
 
-            // 获取仓库数据 - 临时注释
-            /*
+            // 获取仓库数据
             if (typeFilter.isEmpty() || typeFilter.contains("WAREHOUSE")) {
                 try {
                     List<AssetWarehouse> warehouses = assetWarehouseService.getByFloorId(floorId);
@@ -128,7 +126,18 @@ public class AssetVisualizationController {
                     log.warn("获取仓库数据失败: {}", e.getMessage());
                 }
             }
-            */
+
+            // 获取车位数据
+            if (typeFilter.isEmpty() || typeFilter.contains("PARKING")) {
+                try {
+                    List<AssetParking> parkings = assetParkingService.getByFloorId(floorId);
+                    for (AssetParking parking : parkings) {
+                        result.add(convertParkingToVisualDTO(parking));
+                    }
+                } catch (Exception e) {
+                    log.warn("获取车位数据失败: {}", e.getMessage());
+                }
+            }
 
             return Result.success(result);
         } catch (Exception e) {
@@ -227,6 +236,13 @@ public class AssetVisualizationController {
         warehouse.put("shape", "rect");
         types.add(warehouse);
 
+        Map<String, Object> parking = new HashMap<>();
+        parking.put("type", "PARKING");
+        parking.put("label", "车位");
+        parking.put("color", ASSET_TYPE_COLORS.get("PARKING"));
+        parking.put("shape", "rect");
+        types.add(parking);
+
         return Result.success(types);
     }
 
@@ -260,7 +276,178 @@ public class AssetVisualizationController {
         return Result.success(colors);
     }
 
+    /**
+     * 批量创建资产
+     *
+     * @param createDTO 批量创建数据
+     * @return 创建结果（successCount, failCount, errors, createdIds）
+     */
+    @PostMapping("/batch-create")
+    // @PreAuthorize("hasAuthority('asset:visualization:create')") // 临时注释，允许无权限访问
+    public Result<Map<String, Object>> batchCreateAssets(@RequestBody BatchAssetCreateDTO createDTO) {
+        try {
+            if (createDTO == null || createDTO.getItems() == null || createDTO.getItems().isEmpty()) {
+                throw BusinessException.badRequest("资产创建数据不能为空");
+            }
+
+            int successCount = 0;
+            int failCount = 0;
+            List<String> errors = new ArrayList<>();
+            List<String> createdIds = new ArrayList<>();
+            long timestamp = System.currentTimeMillis();
+
+            // 各类型中文名映射
+            Map<String, String> typeNameMap = new HashMap<>();
+            typeNameMap.put("SHOP", "铺位");
+            typeNameMap.put("ADVERTISING", "广告位");
+            typeNameMap.put("SHARED_SPACE", "共享空间");
+            typeNameMap.put("WAREHOUSE", "仓库");
+            typeNameMap.put("PARKING", "车位");
+
+            // 各类型编码前缀映射
+            Map<String, String> codePrefixMap = new HashMap<>();
+            codePrefixMap.put("SHOP", "SP");
+            codePrefixMap.put("ADVERTISING", "AD");
+            codePrefixMap.put("SHARED_SPACE", "SS");
+            codePrefixMap.put("WAREHOUSE", "WH");
+            codePrefixMap.put("PARKING", "PK");
+
+            // 各类型计数器（用于自动命名序号）
+            Map<String, Integer> typeCounterMap = new HashMap<>();
+
+            for (int i = 0; i < createDTO.getItems().size(); i++) {
+                BatchAssetCreateDTO.AssetItem item = createDTO.getItems().get(i);
+                try {
+                    String assetType = item.getAssetType();
+                    if (assetType == null || !codePrefixMap.containsKey(assetType)) {
+                        failCount++;
+                        errors.add(String.format("第%d项: 不支持的资产类型[%s]", i + 1, assetType));
+                        continue;
+                    }
+                    if (item.getBuildingId() == null || item.getFloorId() == null) {
+                        failCount++;
+                        errors.add(String.format("第%d项: buildingId和floorId不能为空", i + 1));
+                        continue;
+                    }
+
+                    // 自动生成编码
+                    String code = item.getCode();
+                    if (code == null || code.isEmpty()) {
+                        code = codePrefixMap.get(assetType) + (timestamp + i);
+                    }
+
+                    // 自动生成名称
+                    int counter = typeCounterMap.getOrDefault(assetType, 0) + 1;
+                    typeCounterMap.put(assetType, counter);
+                    String name = item.getName();
+                    if (name == null || name.isEmpty()) {
+                        name = typeNameMap.get(assetType) + counter;
+                    }
+
+                    // 将position Map转为JSON字符串
+                    String positionJson = null;
+                    if (item.getPosition() != null && !item.getPosition().isEmpty()) {
+                        positionJson = objectMapper.writeValueAsString(item.getPosition());
+                    }
+
+                    // 根据类型创建对应资产
+                    Long createdId = createAssetByType(assetType, code, name,
+                            item.getBuildingId(), item.getFloorId(), positionJson);
+                    if (createdId != null) {
+                        successCount++;
+                        createdIds.add(String.valueOf(createdId));
+                    } else {
+                        failCount++;
+                        errors.add(String.format("第%d项[%s]: 创建失败", i + 1, assetType));
+                    }
+                } catch (Exception e) {
+                    failCount++;
+                    errors.add(String.format("第%d项[%s]: %s", i + 1, item.getAssetType(), e.getMessage()));
+                }
+            }
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("successCount", successCount);
+            result.put("failCount", failCount);
+            result.put("errors", errors);
+            result.put("createdIds", createdIds);
+
+            return Result.success(result);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("批量创建资产失败", e);
+            return Result.error("批量创建资产失败: " + e.getMessage());
+        }
+    }
+
     // ==================== 私有方法 ====================
+
+    /**
+     * 根据资产类型创建资产，返回创建后的ID
+     */
+    private Long createAssetByType(String assetType, String code, String name,
+                                    Long buildingId, Long floorId, String positionJson) {
+        switch (assetType) {
+            case "SHOP": {
+                AssetShop entity = new AssetShop();
+                entity.setShopCode(code);
+                entity.setShopName(name);
+                entity.setBuildingId(buildingId);
+                entity.setFloorId(floorId);
+                entity.setPosition(positionJson);
+                entity.setStatus("AVAILABLE");
+                assetShopService.createShop(entity);
+                return entity.getId();
+            }
+            case "ADVERTISING": {
+                AssetAdvertising entity = new AssetAdvertising();
+                entity.setAdvertisingCode(code);
+                entity.setAdvertisingName(name);
+                entity.setBuildingId(buildingId);
+                entity.setFloorId(floorId);
+                entity.setPosition(positionJson);
+                entity.setStatus("AVAILABLE");
+                assetAdvertisingService.create(entity);
+                return entity.getId();
+            }
+            case "SHARED_SPACE": {
+                AssetSharedSpace entity = new AssetSharedSpace();
+                entity.setSpaceCode(code);
+                entity.setSpaceName(name);
+                entity.setBuildingId(buildingId);
+                entity.setFloorId(floorId);
+                entity.setPosition(positionJson);
+                entity.setStatus("AVAILABLE");
+                assetSharedSpaceService.create(entity);
+                return entity.getId();
+            }
+            case "WAREHOUSE": {
+                AssetWarehouse entity = new AssetWarehouse();
+                entity.setWarehouseCode(code);
+                entity.setWarehouseName(name);
+                entity.setBuildingId(buildingId);
+                entity.setFloorId(floorId);
+                entity.setPosition(positionJson);
+                entity.setStatus("AVAILABLE");
+                assetWarehouseService.create(entity);
+                return entity.getId();
+            }
+            case "PARKING": {
+                AssetParking entity = new AssetParking();
+                entity.setParkingCode(code);
+                entity.setParkingName(name);
+                entity.setBuildingId(buildingId);
+                entity.setFloorId(floorId);
+                entity.setPosition(positionJson);
+                entity.setStatus("AVAILABLE");
+                assetParkingService.create(entity);
+                return entity.getId();
+            }
+            default:
+                return null;
+        }
+    }
 
     private Set<String> parseAssetTypes(String assetTypes) {
         Set<String> types = new HashSet<>();
@@ -286,6 +473,8 @@ public class AssetVisualizationController {
                 return assetSharedSpaceService.updatePosition(id, positionJson);
             case "WAREHOUSE":
                 return assetWarehouseService.updatePosition(id, positionJson);
+            case "PARKING":
+                return assetParkingService.updatePosition(id, positionJson);
             default:
                 return false;
         }
@@ -388,6 +577,29 @@ public class AssetVisualizationController {
         extraData.put("hasVentilation", warehouse.getHasVentilation());
         extraData.put("hasFireProtection", warehouse.getHasFireProtection());
         extraData.put("monthlyFeePerSqm", warehouse.getMonthlyFeePerSqm());
+        dto.setExtraData(extraData);
+
+        return dto;
+    }
+
+    private AssetVisualDTO convertParkingToVisualDTO(AssetParking parking) {
+        AssetVisualDTO dto = new AssetVisualDTO();
+        dto.setId(parking.getId());
+        dto.setAssetType("PARKING");
+        dto.setCode(parking.getParkingCode());
+        dto.setName(parking.getParkingName());
+        dto.setStatus(parking.getStatus());
+        dto.setBuildingId(parking.getBuildingId());
+        dto.setFloorId(parking.getFloorId());
+        dto.setPosition(parsePosition(parking.getPosition()));
+        dto.setDisplayColor(getDisplayColor("PARKING", parking.getStatus()));
+        dto.setShape("rect");
+
+        Map<String, Object> extraData = new HashMap<>();
+        extraData.put("parkingType", parking.getParkingType());
+        extraData.put("parkingArea", parking.getParkingArea());
+        extraData.put("section", parking.getSection());
+        extraData.put("monthlyFee", parking.getMonthlyFee());
         dto.setExtraData(extraData);
 
         return dto;

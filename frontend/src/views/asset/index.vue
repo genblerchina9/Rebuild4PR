@@ -89,7 +89,7 @@ function handleAddBuilding() {
 
 // 编辑建筑物
 function handleBuildingEdit(building) {
-  buildingFormRef.value?.open(building.id)
+  buildingFormRef.value?.open(building?.id || null)
 }
 
 // 删除建筑物
@@ -122,9 +122,22 @@ function handleFloorEdit(floor) {
 }
 
 // 删除楼层
-function handleFloorDelete(floor) {
+async function handleFloorDelete(floor) {
+  console.log('[index] handleFloorDelete called, floor:', floor?.id, floor?.floorName)
+
+  // 如果在全屏模式，先退出全屏（否则 ElMessageBox 会被遮挡）
+  const wasFullscreen = !!document.fullscreenElement
+  let fullscreenElement = null
+  if (wasFullscreen) {
+    fullscreenElement = document.fullscreenElement
+    await document.exitFullscreen().catch(err => {
+      console.warn('退出全屏失败:', err)
+    })
+    await new Promise(resolve => setTimeout(resolve, 100))
+  }
+
   ElMessageBox.confirm(
-    `确认删除楼层"${floor.floorName}"？删除后将同时删除关联的所有铺位。`,
+    `确认删除楼层"${floor?.floorName}"？删除后将同时删除关联的所有铺位。`,
     '删除确认',
     {
       confirmButtonText: '确定',
@@ -133,6 +146,7 @@ function handleFloorDelete(floor) {
     }
   ).then(async () => {
     try {
+      console.log('[index] 正在调用删除API, floor.id:', floor?.id)
       const res = await apiDeleteFloor(floor.id)
       if (res.code === 200) {
         ElMessage.success('删除成功')
@@ -143,8 +157,16 @@ function handleFloorDelete(floor) {
     } catch (error) {
       console.error('删除楼层失败', error)
       ElMessage.error(error.message || '删除失败')
+    } finally {
+      if (wasFullscreen && fullscreenElement) {
+        await fullscreenElement.requestFullscreen().catch(() => {})
+      }
     }
-  }).catch(() => {})
+  }).catch(async () => {
+    if (wasFullscreen && fullscreenElement) {
+      await fullscreenElement.requestFullscreen().catch(() => {})
+    }
+  })
 }
 
 // 建筑物表单成功回调

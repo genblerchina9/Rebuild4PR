@@ -38,22 +38,26 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="250" fixed="right">
+        <el-table-column label="操作" width="280" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" size="small" @click="handleEdit(row)">
+            <el-button link type="primary" @click="handleEdit(row)">
+              <Icon name="Edit" :size="14" />
               编辑
             </el-button>
-            <el-button type="info" size="small" @click="handlePermissions(row)">
+            <el-button link type="primary" @click="handlePermissions(row)">
+              <Icon name="Key" :size="14" />
               权限配置
             </el-button>
             <el-button
+              link
               :type="row.status == 1 ? 'warning' : 'success'"
-              size="small"
               @click="handleToggleStatus(row)"
             >
+              <Icon :name="row.status == 1 ? 'Ban' : 'Check'" :size="14" />
               {{ row.status == 1 ? '禁用' : '启用' }}
             </el-button>
-            <el-button type="danger" size="small" @click="handleDelete(row)">
+            <el-button link type="danger" @click="handleDelete(row)">
+              <Icon name="Trash2" :size="14" />
               删除
             </el-button>
           </template>
@@ -267,6 +271,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import Icon from '@/components/Icon/index.vue'
 import {
   getRoleList,
   getRolePermissions,

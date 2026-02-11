@@ -82,7 +82,14 @@
             @click="importBackground"
             v-if="editMode"
           >
-            导入底图
+            导入底图/SVG
+          </el-button>
+          <el-button
+            icon="Trash2"
+            @click="clearBackground"
+            v-if="editMode && hasBackground"
+          >
+            清除底图
           </el-button>
         </template>
         <el-button
@@ -182,6 +189,9 @@
           <el-button type="primary" size="small" @click="handleEditAsset">
             {{ editMode ? '编辑详情' : '查看详情' }}
           </el-button>
+          <el-button v-if="editMode" type="success" size="small" @click="handleCopyAsset">
+            复制
+          </el-button>
         </el-form-item>
       </el-form>
     </div>
@@ -190,7 +200,7 @@
     <input
       ref="fileInput"
       type="file"
-      accept="image/*"
+      accept="image/*,.svg"
       style="display: none"
       @change="handleFileChange"
     />
@@ -206,7 +216,7 @@ import { batchUpdatePositions } from '@/api/asset/visualization'
 
 const props = defineProps({
   floorId: {
-    type: Number,
+    type: [String, Number],
     default: null
   },
   assets: {
@@ -245,7 +255,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['asset-select', 'asset-edit', 'asset-delete', 'asset-create', 'refresh'])
+const emit = defineEmits(['asset-select', 'asset-edit', 'asset-delete', 'asset-create', 'refresh', 'svg-parsed'])
 
 // 状态
 const canvasWrapper = ref(null)
@@ -263,7 +273,7 @@ const selectedAsset = ref(null)
 const isDeleting = ref(false) // 防止重复删除
 const zoomLevel = ref(1)
 const canvasObjects = ref(new Map()) // key: `${assetType}_${id}` -> fabric object
-const selectedTypes = ref(['SHOP', 'ADVERTISING', 'SHARED_SPACE', 'WAREHOUSE'])
+const selectedTypes = ref(Object.keys(ASSET_TYPES))
 const isFullscreen = ref(false)
 let canvas = null
 let previousSelectedObject = null
@@ -454,6 +464,13 @@ function setupCanvasEvents() {
       markPositionChanged(obj)
       // 强制重新渲染，解决拖拽时的视觉问题
       obj.setCoords()
+
+      // 同步高亮边框位置
+      if (highlightRect && previousSelectedObject === obj) {
+        highlightRect.set({ left: obj.left, top: obj.top })
+        highlightRect.setCoords()
+      }
+
       canvas.requestRenderAll()
     }
   })
@@ -467,6 +484,18 @@ function setupCanvasEvents() {
 
       markPositionChanged(obj)
       obj.setCoords()
+
+      // 同步高亮边框尺寸和位置
+      if (highlightRect && previousSelectedObject === obj) {
+        const bound = obj.getBoundingRect()
+        const zoom = canvas.getZoom()
+        highlightRect.set({
+          left: obj.left, top: obj.top,
+          width: bound.width / zoom, height: bound.height / zoom
+        })
+        highlightRect.setCoords()
+      }
+
       canvas.requestRenderAll()
     }
   })
@@ -558,6 +587,9 @@ const positionChanges = ref(new Map())
 // 平移相关状态
 const isPanning = ref(false)
 const lastPanPosition = ref({ x: 0, y: 0 })
+
+// 底图状态
+const hasBackground = ref(false)
 
 // Tooltip相关状态
 const tooltipVisible = ref(false)
@@ -853,27 +885,31 @@ function selectAssetObject(fabricObject) {
 
   // 创建独立的高亮边框矩形，叠加在选中对象上方
   // 不修改 Group 内部子对象，避免 Fabric.js v7 Group 缓存刷新问题
-  const w = fabricObject.width * (fabricObject.scaleX || 1)
-  const h = fabricObject.height * (fabricObject.scaleY || 1)
-  const pad = 5
+  const bound = fabricObject.getBoundingRect()
+  const zoom = canvas.getZoom()
+  const vpt = canvas.viewportTransform
+  // 将屏幕坐标反变换为画布坐标
+  const w = bound.width / zoom
+  const h = bound.height / zoom
 
   highlightRect = new fabric.Rect({
     left: fabricObject.left,
     top: fabricObject.top,
-    width: w + pad * 2,
-    height: h + pad * 2,
+    width: w,
+    height: h,
     originX: 'center',
     originY: 'center',
     fill: 'transparent',
-    stroke: '#409EFF',
+    stroke: '#FF4081',
     strokeWidth: 3,
+    strokeDashArray: [8, 4],
     rx: 6,
     ry: 6,
     selectable: false,
     evented: false,
     excludeFromExport: true,
     objectCaching: false,
-    shadow: new fabric.Shadow({ color: 'rgba(64,158,255,0.6)', blur: 15 })
+    shadow: new fabric.Shadow({ color: 'rgba(255, 64, 129, 0.5)', blur: 12 })
   })
 
   canvas.add(highlightRect)
@@ -1020,12 +1056,18 @@ function createAssetShape(shapeType, options) {
 function renderAssets() {
   if (!canvas) return
 
+  // 保存当前视口状态（缩放/平移），重绘后恢复
+  const savedTransform = canvas.viewportTransform ? [...canvas.viewportTransform] : null
+
   // 清除对齐辅助线
   clearAlignmentLines()
 
   // 重置高亮状态（对象即将被销毁）
   clearSelectionHighlight()
   previousSelectedObject = null
+
+  // 记录刷新前已有的资源key，用于识别新增资源
+  const previousKeys = new Set(canvasObjects.value.keys())
 
   // 清除所有资产对象（包括可能不在 Map 中的对象）
   const allObjects = canvas.getObjects()
@@ -1038,13 +1080,20 @@ function renderAssets() {
   canvasObjects.value.clear()
 
   filteredAssets.value.forEach(asset => {
-    const position = asset.position || { x: 100, y: 100, width: 80, height: 60 }
+    // 优先使用未保存的本地位置变化，避免刷新时资源跳回旧位置
+    const posKey = `${asset.assetType}_${asset.id}`
+    const pendingChange = positionChanges.value.get(posKey)
+    const position = pendingChange
+      ? { ...asset.position, ...pendingChange.position }
+      : (asset.position || { x: 100, y: 100, width: 80, height: 60 })
     const typeConfig = ASSET_TYPES[asset.assetType]
     // 优先使用传入的fill颜色（图层颜色），如果没有则使用状态颜色
     const fillColor = asset.fill || getStatusColor(asset.status)
     const rectWidth = position.width || 80
     const rectHeight = position.height || 60
-    const displayText = asset.code || asset.name || '-'
+    const codePart = asset.code || ''
+    const namePart = asset.name || ''
+    const displayText = codePart && namePart ? `${codePart}\n${namePart}` : (codePart || namePart || '-')
 
     // 获取形状类型（向后兼容，默认为矩形）
     const shapeType = position.shape || 'rect'
@@ -1066,6 +1115,7 @@ function renderAssets() {
       fontSize: 12,
       fontWeight: 'bold',
       fill: '#ffffff',
+      textAlign: 'center',
       originX: 'center',
       originY: 'center',
       selectable: false,
@@ -1096,12 +1146,52 @@ function renderAssets() {
 
     // 存储资产数据
     group.assetData = asset
-    canvas.add(group)
 
     const key = `${asset.assetType}_${asset.id}`
+
+    // 新增资源高亮：虚线边框 + 发光阴影，3秒后自动消除
+    const isNewAsset = previousKeys.size > 0 && !previousKeys.has(key)
+    if (isNewAsset) {
+      group.set({
+        shadow: new fabric.Shadow({ color: 'rgba(76, 175, 80, 0.7)', blur: 16, offsetX: 0, offsetY: 0 }),
+        strokeWidth: 0
+      })
+      // 给内部shape加虚线边框
+      const innerShape = group.getObjects()[0]
+      if (innerShape) {
+        innerShape.set({
+          stroke: '#4CAF50',
+          strokeWidth: 3,
+          strokeDashArray: [6, 3]
+        })
+      }
+      // 3秒后恢复正常样式
+      setTimeout(() => {
+        group.set({ shadow: null })
+        if (innerShape) {
+          const tc = ASSET_TYPES[asset.assetType]
+          innerShape.set({
+            stroke: tc ? tc.color : '#333',
+            strokeWidth: 2,
+            strokeDashArray: null
+          })
+        }
+        canvas?.requestRenderAll()
+      }, 3000)
+    }
+
+    canvas.add(group)
     canvasObjects.value.set(key, group)
   })
 
+  // 恢复视口状态（缩放/平移），保持编辑模式下的视图位置不变
+  if (savedTransform) {
+    canvas.setViewportTransform(savedTransform)
+  }
+  // 保持编辑模式下画布的选择状态
+  if (editMode.value) {
+    canvas.selection = !drawMode.value
+  }
   canvas.renderAll()
 }
 
@@ -1213,6 +1303,37 @@ function handleEditAsset() {
   }
 }
 
+function handleCopyAsset() {
+  if (!selectedAsset.value || !previousSelectedObject) return
+
+  const asset = selectedAsset.value
+  const obj = previousSelectedObject
+
+  // 计算偏移位置（向右下角偏移30像素）
+  const offsetX = 30
+  const offsetY = 30
+  const w = obj.width * (obj.scaleX || 1)
+  const h = obj.height * (obj.scaleY || 1)
+  const originLeft = obj.left - w / 2 // 反算左上角坐标（originX: 'center'）
+  const originTop = obj.top - h / 2
+
+  const position = {
+    x: originLeft + offsetX,
+    y: originTop + offsetY,
+    width: asset.position?.width || w,
+    height: asset.position?.height || h,
+    shape: asset.position?.shape || 'rect',
+    shapeParams: asset.position?.shapeParams
+  }
+
+  const newAsset = {
+    assetType: asset.assetType,
+    position: position
+  }
+
+  emit('asset-create', newAsset)
+}
+
 function handleTypeFilterChange() {
   renderAssets()
 }
@@ -1285,20 +1406,347 @@ function handleFileChange(e) {
   const file = e.target.files?.[0]
   if (!file) return
 
-  const reader = new FileReader()
-  reader.onload = async (event) => {
-    try {
-      const img = await fabric.Image.fromURL(event.target.result)
-      if (!canvas) return
-      img.scaleToWidth(canvas.width)
-      // Fabric.js v6+ 直接赋值 backgroundImage
-      canvas.backgroundImage = img
-      canvas.renderAll()
-    } catch (error) {
-      console.error('加载背景图失败', error)
+  // 检测是否为SVG文件
+  const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
+
+  if (isSvg) {
+    // SVG走解析流程
+    const textReader = new FileReader()
+    textReader.onload = (event) => {
+      try {
+        const svgContent = event.target.result
+        const shapes = parseSVGShapes(svgContent)
+        emit('svg-parsed', { shapes, svgContent })
+      } catch (error) {
+        console.error('SVG解析失败', error)
+      }
+    }
+    textReader.readAsText(file)
+  } else {
+    // 非SVG走原有底图流程
+    const reader = new FileReader()
+    reader.onload = async (event) => {
+      try {
+        const dataUrl = event.target.result
+        await applyBackgroundImage(dataUrl)
+        // 持久化到 localStorage（按楼层存储）
+        if (props.floorId) {
+          try {
+            localStorage.setItem(`floor_bg_${props.floorId}`, dataUrl)
+          } catch (storageErr) {
+            console.warn('底图过大，无法存入localStorage，仅在当前会话中保留', storageErr)
+          }
+        }
+      } catch (error) {
+        console.error('加载背景图失败', error)
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+  // 重置 input，允许重复选择同一文件
+  e.target.value = ''
+}
+
+/**
+ * 解析SVG内容，提取所有图形元素的几何和属性信息
+ * @param {string} svgContent SVG文件的文本内容
+ * @returns {Array} 解析后的形状数组
+ */
+function parseSVGShapes(svgContent) {
+  const parser = new DOMParser()
+  const doc = parser.parseFromString(svgContent, 'image/svg+xml')
+  const svgEl = doc.querySelector('svg')
+  if (!svgEl) return []
+
+  // 支持的图形元素选择器
+  const shapeSelectors = 'rect, circle, ellipse, polygon, path'
+  const elements = svgEl.querySelectorAll(shapeSelectors)
+  const shapes = []
+
+  elements.forEach((el, index) => {
+    const tagName = el.tagName.toLowerCase()
+
+    // 提取SVG属性
+    const dataType = el.getAttribute('data-type') || null
+    const dataName = el.getAttribute('data-name') || null
+    const dataCode = el.getAttribute('data-code') || null
+    const id = el.getAttribute('id') || null
+    const className = el.getAttribute('class') || null
+    const fillColor = el.getAttribute('fill') || null
+    const strokeColor = el.getAttribute('stroke') || null
+    const strokeWidth = parseFloat(el.getAttribute('stroke-width') || '0')
+
+    // 提取几何属性（根据元素类型）
+    let x = 0, y = 0, width = 0, height = 0
+    let shapeType = 'rect'
+
+    switch (tagName) {
+      case 'rect': {
+        x = parseFloat(el.getAttribute('x') || '0')
+        y = parseFloat(el.getAttribute('y') || '0')
+        width = parseFloat(el.getAttribute('width') || '0')
+        height = parseFloat(el.getAttribute('height') || '0')
+        shapeType = 'rect'
+        break
+      }
+      case 'circle': {
+        const cx = parseFloat(el.getAttribute('cx') || '0')
+        const cy = parseFloat(el.getAttribute('cy') || '0')
+        const r = parseFloat(el.getAttribute('r') || '0')
+        x = cx - r
+        y = cy - r
+        width = r * 2
+        height = r * 2
+        shapeType = 'circle'
+        break
+      }
+      case 'ellipse': {
+        const cx = parseFloat(el.getAttribute('cx') || '0')
+        const cy = parseFloat(el.getAttribute('cy') || '0')
+        const rx = parseFloat(el.getAttribute('rx') || '0')
+        const ry = parseFloat(el.getAttribute('ry') || '0')
+        x = cx - rx
+        y = cy - ry
+        width = rx * 2
+        height = ry * 2
+        shapeType = 'ellipse'
+        break
+      }
+      case 'polygon': {
+        const points = el.getAttribute('points')
+        if (points) {
+          const coords = points.trim().split(/[\s,]+/).map(Number)
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+          for (let i = 0; i < coords.length; i += 2) {
+            const px = coords[i]
+            const py = coords[i + 1]
+            if (px < minX) minX = px
+            if (py < minY) minY = py
+            if (px > maxX) maxX = px
+            if (py > maxY) maxY = py
+          }
+          x = minX
+          y = minY
+          width = maxX - minX
+          height = maxY - minY
+        }
+        shapeType = 'polygon'
+        break
+      }
+      case 'path': {
+        // 使用getBBox无法在DOMParser文档中使用，通过d属性简单估算
+        const d = el.getAttribute('d') || ''
+        const bbox = estimatePathBBox(d)
+        x = bbox.x
+        y = bbox.y
+        width = bbox.width
+        height = bbox.height
+        shapeType = 'path'
+        break
+      }
+    }
+
+    // 过滤规则：太小的形状、纯线条、text元素等
+    const area = width * height
+    if (area < 100) return // 面积小于100px^2
+    if (strokeWidth > 0 && (!fillColor || fillColor === 'none') && tagName !== 'path') return // 纯线条
+
+    // 推断资产类型
+    const inferredType = inferAssetType({ dataType, id, className, fillColor })
+
+    // 确定识别来源
+    let source = 'unknown'
+    if (dataType) source = 'data-type'
+    else if (id && inferredType) source = 'id'
+    else if (className && inferredType) source = 'class'
+    else if (fillColor && inferredType) source = 'color'
+
+    shapes.push({
+      index,
+      shape: shapeType,
+      x, y, width, height,
+      fillColor,
+      strokeColor,
+      dataType,
+      dataName,
+      dataCode,
+      id,
+      className,
+      inferredType,
+      source
+    })
+  })
+
+  return shapes
+}
+
+/**
+ * 简单估算path的边界框（从d属性中提取数值坐标）
+ * @param {string} d SVG path的d属性值
+ * @returns {{x: number, y: number, width: number, height: number}}
+ */
+function estimatePathBBox(d) {
+  // 提取所有数值（包括负数和小数）
+  const numbers = d.match(/-?[\d.]+/g)
+  if (!numbers || numbers.length < 2) return { x: 0, y: 0, width: 0, height: 0 }
+
+  let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+  // 简单取连续的x,y对
+  for (let i = 0; i < numbers.length - 1; i += 2) {
+    const px = parseFloat(numbers[i])
+    const py = parseFloat(numbers[i + 1])
+    if (!isNaN(px) && !isNaN(py)) {
+      if (px < minX) minX = px
+      if (py < minY) minY = py
+      if (px > maxX) maxX = px
+      if (py > maxY) maxY = py
     }
   }
-  reader.readAsDataURL(file)
+
+  if (minX === Infinity) return { x: 0, y: 0, width: 0, height: 0 }
+  return { x: minX, y: minY, width: maxX - minX, height: maxY - minY }
+}
+
+/**
+ * 推断SVG元素对应的资产类型
+ * 优先级：data-type > id前缀 > class > fill颜色
+ * @param {{dataType: string|null, id: string|null, className: string|null, fillColor: string|null}} attrs
+ * @returns {string|null} 匹配的ASSET_TYPES键，或null
+ */
+function inferAssetType(attrs) {
+  const typeKeys = Object.keys(ASSET_TYPES)
+
+  // 1. data-type 属性直接匹配
+  if (attrs.dataType) {
+    const upper = attrs.dataType.toUpperCase()
+    if (ASSET_TYPES[upper]) return upper
+  }
+
+  // 2. id 属性前缀匹配（按下划线分割取首段）
+  if (attrs.id) {
+    const prefix = attrs.id.split('_')[0].toUpperCase()
+    if (ASSET_TYPES[prefix]) return prefix
+  }
+
+  // 3. class 属性匹配
+  if (attrs.className) {
+    const classes = attrs.className.split(/\s+/)
+    for (const cls of classes) {
+      const upper = cls.toUpperCase()
+      if (ASSET_TYPES[upper]) return upper
+      // 也支持下划线连接形式，如 shared_space
+      const normalized = upper.replace(/-/g, '_')
+      if (ASSET_TYPES[normalized]) return normalized
+    }
+  }
+
+  // 4. fill 颜色兜底匹配
+  if (attrs.fillColor && attrs.fillColor !== 'none') {
+    const fillRGB = parseColor(attrs.fillColor)
+    if (fillRGB) {
+      let bestMatch = null
+      let bestDistance = Infinity
+      for (const key of typeKeys) {
+        const typeRGB = parseColor(ASSET_TYPES[key].color)
+        if (typeRGB) {
+          const dist = colorDistance(fillRGB, typeRGB)
+          if (dist < bestDistance) {
+            bestDistance = dist
+            bestMatch = key
+          }
+        }
+      }
+      // 色差容差30（每个通道）
+      if (bestMatch && bestDistance <= 30) return bestMatch
+    }
+  }
+
+  return null
+}
+
+/**
+ * 解析颜色字符串为RGB对象
+ * 支持 #hex、rgb()、常见颜色名
+ * @param {string} colorStr
+ * @returns {{r: number, g: number, b: number}|null}
+ */
+function parseColor(colorStr) {
+  if (!colorStr) return null
+  colorStr = colorStr.trim()
+
+  // #hex 格式
+  if (colorStr.startsWith('#')) {
+    let hex = colorStr.slice(1)
+    if (hex.length === 3) {
+      hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2]
+    }
+    if (hex.length === 6) {
+      return {
+        r: parseInt(hex.slice(0, 2), 16),
+        g: parseInt(hex.slice(2, 4), 16),
+        b: parseInt(hex.slice(4, 6), 16)
+      }
+    }
+  }
+
+  // rgb() 格式
+  const rgbMatch = colorStr.match(/rgb\s*\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)/)
+  if (rgbMatch) {
+    return {
+      r: parseInt(rgbMatch[1]),
+      g: parseInt(rgbMatch[2]),
+      b: parseInt(rgbMatch[3])
+    }
+  }
+
+  return null
+}
+
+/**
+ * 计算两个RGB颜色的最大通道差值
+ * @param {{r: number, g: number, b: number}} c1
+ * @param {{r: number, g: number, b: number}} c2
+ * @returns {number}
+ */
+function colorDistance(c1, c2) {
+  return Math.max(
+    Math.abs(c1.r - c2.r),
+    Math.abs(c1.g - c2.g),
+    Math.abs(c1.b - c2.b)
+  )
+}
+
+async function applyBackgroundImage(dataUrl) {
+  if (!canvas || !dataUrl) return
+  try {
+    const img = await fabric.Image.fromURL(dataUrl)
+    img.scaleToWidth(canvas.width)
+    canvas.backgroundImage = img
+    hasBackground.value = true
+    canvas.renderAll()
+  } catch (error) {
+    console.error('应用背景图失败', error)
+  }
+}
+
+function restoreBackgroundImage() {
+  if (!props.floorId) return
+  const dataUrl = localStorage.getItem(`floor_bg_${props.floorId}`)
+  if (dataUrl) {
+    applyBackgroundImage(dataUrl)
+  } else {
+    hasBackground.value = false
+  }
+}
+
+function clearBackground() {
+  if (!canvas) return
+  canvas.backgroundImage = null
+  hasBackground.value = false
+  canvas.renderAll()
+  if (props.floorId) {
+    localStorage.removeItem(`floor_bg_${props.floorId}`)
+  }
 }
 
 function handleResize() {
@@ -1324,6 +1772,11 @@ function handleKeyDown(e) {
     isDrawing.value = false
     exitDrawMode()
   }
+  // Ctrl+D 复制选中资源
+  if ((e.ctrlKey || e.metaKey) && e.key === 'd' && editMode.value && selectedAsset.value) {
+    e.preventDefault()
+    handleCopyAsset()
+  }
 }
 
 function getAssetTypeLabel(type) {
@@ -1334,6 +1787,14 @@ function getAssetTypeLabel(type) {
 watch(() => props.assets, () => {
   renderAssets()
 }, { deep: true })
+
+// 切换楼层时恢复该楼层的底图
+watch(() => props.floorId, () => {
+  if (canvas) {
+    canvas.backgroundImage = null
+    restoreBackgroundImage()
+  }
+})
 
 // 外部选中联动画布高亮
 watch(() => props.selectedAssetId, (newId) => {
@@ -1530,6 +1991,7 @@ function clearAlignmentLines() {
 onMounted(() => {
   nextTick(() => {
     initCanvas()
+    restoreBackgroundImage()
     renderAssets()
   })
 
@@ -1551,7 +2013,8 @@ onBeforeUnmount(() => {
 })
 
 defineExpose({
-  refresh: renderAssets
+  refresh: renderAssets,
+  applyBackgroundImage
 })
 </script>
 

@@ -1,50 +1,116 @@
+/**
+ * 小函系统 - 全局样式入口文件
+ *
+ * 导入顺序说明：
+ * 1. 主题变量 - 定义CSS变量和SCSS变量
+ * 2. Element Plus样式覆盖 - 使用主题变量覆盖组件样式
+ * 3. 全局样式 - 重置样式、基础样式、工具类
+ *
+ * @version 1.0.0
+ * @date 2026-02-09
+ */
+
+// ============================================
+// 1. 主题变量导入
+// ============================================
+
+// 导入商务精致风主题变量（包含CSS变量和SCSS变量）
+@use './theme.scss' as *;
+
+// 保留旧版变量以兼容现有代码（逐步迁移中）
 @use './variables.scss' as *;
 
+// ============================================
+// 2. 第三方组件样式覆盖
+// ============================================
+
+// 导入 Element Plus 商务精致风样式覆盖
+// 注意：Element Plus 默认样式已在 main.js 中导入
+@use './element-plus-override.scss';
+
+// ============================================
+// 3. 全局基础样式
+// ============================================
+
 // 重置样式
-* {
+*,
+*::before,
+*::after {
   margin: 0;
   padding: 0;
   box-sizing: border-box;
 }
 
-html, body {
+html {
   height: 100%;
-  font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '微软雅黑', Arial, sans-serif;
+  font-size: 14px; // 基准字号
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  height: 100%;
+  font-family: var(--font-family-base);
+  color: var(--text-regular);
+  background-color: var(--bg-page);
+  line-height: var(--line-height-base);
 }
 
 #app {
   height: 100%;
 }
 
-// 滚动条样式
+// 链接样式
+a {
+  color: var(--primary);
+  text-decoration: none;
+  transition: color var(--transition-base);
+
+  &:hover {
+    color: var(--primary-light);
+  }
+
+  &:active {
+    color: var(--primary);
+  }
+}
+
+// ============================================
+// 4. 滚动条样式（商务精致风）
+// ============================================
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f1f1;
+  background: var(--bg-page);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
+  background: var(--border-base);
   border-radius: 3px;
+  transition: background var(--transition-base);
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
+  background: var(--text-placeholder);
 }
 
-// 通用工具类
+// ============================================
+// 5. 布局工具类
+// ============================================
+
+// 清除浮动
 .clearfix::after {
   content: '';
   display: table;
   clear: both;
 }
 
+// 文字对齐
 .text-center {
   text-align: center;
 }
@@ -57,6 +123,11 @@ html, body {
   text-align: right;
 }
 
+.text-justify {
+  text-align: justify;
+}
+
+// 浮动
 .float-left {
   float: left;
 }
@@ -65,20 +136,41 @@ html, body {
   float: right;
 }
 
+// Flexbox 布局
 .flex {
   display: flex;
+}
+
+.flex-inline {
+  display: inline-flex;
 }
 
 .flex-column {
   flex-direction: column;
 }
 
+.flex-row {
+  flex-direction: row;
+}
+
 .flex-wrap {
   flex-wrap: wrap;
 }
 
+.flex-nowrap {
+  flex-wrap: nowrap;
+}
+
+.justify-start {
+  justify-content: flex-start;
+}
+
 .justify-center {
   justify-content: center;
+}
+
+.justify-end {
+  justify-content: flex-end;
 }
 
 .justify-between {
@@ -89,23 +181,38 @@ html, body {
   justify-content: space-around;
 }
 
-.align-center {
-  align-items: center;
-}
-
 .align-start {
   align-items: flex-start;
+}
+
+.align-center {
+  align-items: center;
 }
 
 .align-end {
   align-items: flex-end;
 }
 
+.align-stretch {
+  align-items: stretch;
+}
+
 .flex-1 {
   flex: 1;
 }
 
-// 间距工具类
+.flex-auto {
+  flex: auto;
+}
+
+.flex-none {
+  flex: none;
+}
+
+// ============================================
+// 6. 间距工具类（使用主题变量）
+// ============================================
+
 @for $i from 0 through 5 {
   .m-#{$i} {
     margin: #{$i * 8}px;
@@ -156,124 +263,451 @@ html, body {
   }
 }
 
-// 文字颜色工具类
+// ============================================
+// 7. 文字颜色工具类（使用主题变量）
+// ============================================
+
 .text-primary {
-  color: $text-primary;
+  color: var(--text-primary);
 }
 
 .text-regular {
-  color: $text-regular;
+  color: var(--text-regular);
 }
 
 .text-secondary {
-  color: $text-secondary;
+  color: var(--text-secondary);
 }
 
 .text-placeholder {
-  color: $text-placeholder;
+  color: var(--text-placeholder);
+}
+
+.text-inverse {
+  color: var(--text-inverse);
 }
 
 .text-success {
-  color: $success-color;
+  color: var(--success);
 }
 
 .text-warning {
-  color: $warning-color;
+  color: var(--warning);
 }
 
 .text-danger {
-  color: $danger-color;
+  color: var(--danger);
 }
 
 .text-info {
-  color: $info-color;
+  color: var(--info);
 }
 
-// 字体大小工具类
+.text-primary-color {
+  color: var(--primary);
+}
+
+.text-accent {
+  color: var(--accent);
+}
+
+// ============================================
+// 8. 字体大小工具类（使用主题变量）
+// ============================================
+
 .text-xs {
-  font-size: $font-size-extra-small;
+  font-size: var(--font-size-small);
 }
 
 .text-sm {
-  font-size: $font-size-small;
+  font-size: var(--font-size-secondary);
 }
 
 .text-base {
-  font-size: $font-size-base;
+  font-size: var(--font-size-base);
 }
 
 .text-lg {
-  font-size: $font-size-large;
+  font-size: var(--font-size-card-title);
 }
 
 .text-xl {
-  font-size: $font-size-extra-large;
+  font-size: var(--font-size-page-title);
 }
 
-// 边框工具类
+.text-stat {
+  font-size: var(--font-size-stat);
+  font-family: var(--font-family-number);
+  font-weight: var(--font-weight-bold);
+}
+
+// 字重
+.font-normal {
+  font-weight: var(--font-weight-normal);
+}
+
+.font-medium {
+  font-weight: var(--font-weight-medium);
+}
+
+.font-semibold {
+  font-weight: var(--font-weight-semibold);
+}
+
+.font-bold {
+  font-weight: var(--font-weight-bold);
+}
+
+// ============================================
+// 22. DIN数字字体样式类
+// ============================================
+
+// DIN字体基础类
+.font-din {
+  font-family: var(--font-family-number);
+}
+
+// 数字统计样式（大号、粗体、DIN字体）
+.font-din-stat {
+  font-family: var(--font-family-number);
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-stat);
+  letter-spacing: -0.02em;
+}
+
+// 数字样式（中号、常规DIN字体）
+.font-din-number {
+  font-family: var(--font-family-number);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+// DIN细体数字
+.font-din-light {
+  font-family: var(--font-family-number);
+  font-weight: 400;
+}
+
+// DIN粗体数字
+.font-din-heavy {
+  font-family: var(--font-family-number);
+  font-weight: 700;
+}
+
+// ============================================
+// 9. 边框工具类（使用主题变量）
+// ============================================
+
 .border {
-  border: 1px solid $border-base;
+  border: 1px solid var(--border-base);
+}
+
+.border-0 {
+  border: none;
 }
 
 .border-t {
-  border-top: 1px solid $border-base;
+  border-top: 1px solid var(--border-base);
 }
 
 .border-b {
-  border-bottom: 1px solid $border-base;
+  border-bottom: 1px solid var(--border-base);
 }
 
 .border-l {
-  border-left: 1px solid $border-base;
+  border-left: 1px solid var(--border-base);
 }
 
 .border-r {
-  border-right: 1px solid $border-base;
+  border-right: 1px solid var(--border-base);
 }
 
 .border-light {
-  border-color: $border-light;
+  border-color: var(--border-light);
 }
 
 .border-lighter {
-  border-color: $border-lighter;
+  border-color: var(--border-lighter);
 }
 
-// 圆角工具类
+// ============================================
+// 10. 圆角工具类（使用主题变量）
+// ============================================
+
 .rounded {
-  border-radius: $border-radius-base;
+  border-radius: var(--radius-sm);
 }
 
 .rounded-sm {
-  border-radius: $border-radius-small;
+  border-radius: 2px;
+}
+
+.rounded-base {
+  border-radius: var(--radius-base);
 }
 
 .rounded-lg {
-  border-radius: $border-radius-large;
+  border-radius: var(--radius-lg);
+}
+
+.rounded-xl {
+  border-radius: var(--radius-xl);
 }
 
 .rounded-full {
   border-radius: 50%;
 }
 
-// 阴影工具类
+// ============================================
+// 11. 阴影工具类（使用主题变量）
+// ============================================
+
 .shadow {
-  box-shadow: $box-shadow-base;
+  box-shadow: var(--shadow-base);
 }
 
-.shadow-light {
-  box-shadow: $box-shadow-light;
+.shadow-sm {
+  box-shadow: var(--shadow-sm);
 }
 
-.shadow-dark {
-  box-shadow: $box-shadow-dark;
+.shadow-lg {
+  box-shadow: var(--shadow-lg);
 }
 
-// 过渡工具类
+.shadow-xl {
+  box-shadow: var(--shadow-xl);
+}
+
+.shadow-none {
+  box-shadow: none;
+}
+
+// ============================================
+// 12. 背景色工具类（使用主题变量）
+// ============================================
+
+.bg-page {
+  background-color: var(--bg-page);
+}
+
+.bg-card {
+  background-color: var(--bg-card);
+}
+
+.bg-white {
+  background-color: #FFFFFF;
+}
+
+.bg-primary {
+  background-color: var(--primary);
+}
+
+.bg-success {
+  background-color: var(--success-alpha);
+}
+
+.bg-warning {
+  background-color: var(--warning-alpha);
+}
+
+.bg-danger {
+  background-color: var(--danger-alpha);
+}
+
+.bg-info {
+  background-color: var(--info-alpha);
+}
+
+// ============================================
+// 13. 过渡动画工具类（使用主题变量）
+// ============================================
+
 .transition {
-  transition: $transition-all;
+  transition: all var(--transition-base);
 }
 
-.transition-base {
-  transition: $transition-base;
+.transition-fast {
+  transition: all var(--transition-fast);
+}
+
+.transition-slow {
+  transition: all var(--transition-slow);
+}
+
+// ============================================
+// 14. 显示/隐藏工具类
+// ============================================
+
+.hidden {
+  display: none;
+}
+
+.invisible {
+  visibility: hidden;
+}
+
+.visible {
+  visibility: visible;
+}
+
+// ============================================
+// 15. 溢出处理工具类
+// ============================================
+
+.overflow-hidden {
+  overflow: hidden;
+}
+
+.overflow-auto {
+  overflow: auto;
+}
+
+.overflow-scroll {
+  overflow: scroll;
+}
+
+// 文本溢出省略
+.text-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.text-ellipsis-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.text-ellipsis-3 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ============================================
+// 16. 定位工具类
+// ============================================
+
+.relative {
+  position: relative;
+}
+
+.absolute {
+  position: absolute;
+}
+
+.fixed {
+  position: fixed;
+}
+
+.sticky {
+  position: sticky;
+}
+
+// ============================================
+// 17. 宽高工具类
+// ============================================
+
+.w-full {
+  width: 100%;
+}
+
+.h-full {
+  height: 100%;
+}
+
+.min-h-screen {
+  min-height: 100vh;
+}
+
+// ============================================
+// 18. 光标样式工具类
+// ============================================
+
+.cursor-pointer {
+  cursor: pointer;
+}
+
+.cursor-not-allowed {
+  cursor: not-allowed;
+}
+
+.cursor-default {
+  cursor: default;
+}
+
+// ============================================
+// 19. 用户选择工具类
+// ============================================
+
+.select-none {
+  user-select: none;
+}
+
+.select-text {
+  user-select: text;
+}
+
+.select-all {
+  user-select: all;
+}
+
+// ============================================
+// 20. 其他实用工具类
+// ============================================
+
+// 清除列表样式
+.list-none {
+  list-style: none;
+}
+
+// 移除链接下划线
+.no-underline {
+  text-decoration: none;
+}
+
+// 不透明度
+.opacity-0 {
+  opacity: 0;
+}
+
+.opacity-50 {
+  opacity: 0.5;
+}
+
+.opacity-100 {
+  opacity: 1;
+}
+
+// 点状前缀
+.dot-before {
+  position: relative;
+  padding-left: 12px;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background-color: var(--primary);
+  }
+}
+
+// ============================================
+// 21. 打印样式
+// ============================================
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }

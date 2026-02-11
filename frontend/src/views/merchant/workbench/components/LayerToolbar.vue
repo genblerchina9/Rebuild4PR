@@ -18,28 +18,6 @@
         </el-select>
       </div>
 
-      <div class="toolbar-center">
-        <!-- 图层Tab切换（移除@tab-change，只使用v-model避免重复调用） -->
-        <el-tabs
-          v-model="currentLayer"
-          class="layer-tabs"
-        >
-          <el-tab-pane
-            v-for="layer in visibleLayers"
-            :key="layer.value"
-            :label="layer.label"
-            :name="layer.value"
-          >
-            <template #label>
-              <span class="tab-label">
-                <el-icon><component :is="layer.icon" /></el-icon>
-                {{ layer.label }}
-              </span>
-            </template>
-          </el-tab-pane>
-        </el-tabs>
-      </div>
-
       <div class="toolbar-right">
         <!-- 筛选切换按钮 -->
         <el-button
@@ -138,24 +116,16 @@
 import { ref, computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
-import { getLayerOptions } from '@/config/merchantWorkbench'
-import { useUserStore } from '@/stores/user'
 import { Filter, Search } from '@element-plus/icons-vue'
 import { debounce } from 'lodash-es'
 
 const workbenchStore = useMerchantWorkbenchStore()
-const userStore = useUserStore()
 
-const { currentFloorId, currentLayerType, loading, fullscreen, filters } = storeToRefs(workbenchStore)
+const { currentFloorId, loading, fullscreen, filters } = storeToRefs(workbenchStore)
 
 const currentFloor = computed({
   get: () => currentFloorId.value,
   set: (val) => workbenchStore.switchFloor(val)
-})
-
-const currentLayer = computed({
-  get: () => currentLayerType.value,
-  set: (val) => workbenchStore.switchLayer(val)
 })
 
 // 筛选面板显示状态
@@ -209,12 +179,6 @@ const progressStatusOptions = ref([
   { value: 'NEGOTIATING', label: '洽谈中' },
   { value: 'VACANT', label: '待招商' }
 ])
-
-// 获取有权限的图层列表
-const visibleLayers = computed(() => {
-  const permissions = userStore.permissions
-  return getLayerOptions(permissions)
-})
 
 const handleFloorChange = (floorId) => {
   workbenchStore.switchFloor(floorId)
@@ -278,35 +242,12 @@ onMounted(() => {
       gap: 12px;
     }
 
-    .toolbar-center {
-      flex: 1;
-      display: flex;
-      justify-content: center;
-    }
   }
 
   .toolbar-filters {
     gap: 12px;
     padding-top: 0;
     border-top: 1px dashed #e4e7ed;
-  }
-
-  .layer-tabs {
-    :deep(.el-tabs__header) {
-      margin: 0;
-    }
-
-    :deep(.el-tabs__nav-wrap) {
-      &::after {
-        display: none;
-      }
-    }
-
-    .tab-label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
   }
 
   .filter-badge {

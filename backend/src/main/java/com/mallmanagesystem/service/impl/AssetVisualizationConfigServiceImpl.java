@@ -157,9 +157,8 @@ public class AssetVisualizationConfigServiceImpl extends ServiceImpl<AssetVisual
                 throw BusinessException.notFound("配置不存在");
             }
 
-            config.setDeleted(1);
-            config.setUpdateTime(LocalDateTime.now());
-            return this.updateById(config);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

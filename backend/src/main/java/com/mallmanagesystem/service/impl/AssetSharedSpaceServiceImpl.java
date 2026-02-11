@@ -239,9 +239,8 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
                 throw BusinessException.notFound("共享空间不存在");
             }
 
-            sharedSpace.setDeleted(1);
-            sharedSpace.setUpdateTime(LocalDateTime.now());
-            return this.updateById(sharedSpace);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

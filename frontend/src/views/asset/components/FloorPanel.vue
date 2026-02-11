@@ -62,7 +62,7 @@ import { getBuildingFloors, deleteFloor as apiDeleteFloor } from '@/api/asset/fl
 
 const props = defineProps({
   buildingId: {
-    type: Number,
+    type: [String, Number],
     default: null
   }
 })

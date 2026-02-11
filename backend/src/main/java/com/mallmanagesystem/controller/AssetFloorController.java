@@ -118,7 +118,7 @@ public class AssetFloorController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasAuthority('asset:floor:delete')")
+    @PreAuthorize("hasAuthority('asset:floor:remove')")
     public Result<Void> deleteFloor(@PathVariable @NotNull Long id) {
         try {
             boolean result = assetFloorService.deleteFloor(id);
@@ -134,7 +134,7 @@ public class AssetFloorController {
     }
 
     @DeleteMapping("/batch")
-    @PreAuthorize("hasAuthority('asset:floor:delete')")
+    @PreAuthorize("hasAuthority('asset:floor:remove')")
     public Result<Void> deleteFloors(@RequestBody List<Long> ids) {
         try {
             boolean result = assetFloorService.deleteFloors(ids);

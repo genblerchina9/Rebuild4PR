@@ -67,13 +67,19 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
         )
       }
 
-      // 进度状态筛选
+      // 进度状态筛选（招商进度独立于铺位状态）
       if (state.filters.progressStatus) {
-        filteredAssets = filteredAssets.filter(asset =>
-          asset.intentionStatus === state.filters.progressStatus ||
-          // 特殊处理：待招商状态（无意向记录）
-          (state.filters.progressStatus === 'VACANT' && !asset.intentionStatus)
-        )
+        filteredAssets = filteredAssets.filter(asset => {
+          const status = asset.progressStatus || asset.intentionStatus
+          switch (state.filters.progressStatus) {
+            case 'VACANT':
+              return !status || status === 'VACANT'
+            case 'NEGOTIATING':
+              return status === 'NEGOTIATING' || (!asset.intentionStatus && asset.negotiationCount > 0)
+            default:
+              return status === state.filters.progressStatus
+          }
+        })
       }
 
       return filteredAssets.map(asset => {

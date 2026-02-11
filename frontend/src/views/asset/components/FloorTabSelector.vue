@@ -26,7 +26,7 @@
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="edit" icon="Edit">编辑</el-dropdown-item>
-                    <el-dropdown-item command="delete" icon="Delete">删除</el-dropdown-item>
+                    <el-dropdown-item command="delete" icon="Trash2">删除</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -64,11 +64,11 @@ import { getBuildingFloors } from '@/api/asset/floor'
 
 const props = defineProps({
   buildingId: {
-    type: Number,
+    type: [String, Number],
     default: null
   },
   modelValue: {
-    type: Number,
+    type: [String, Number],
     default: null
   }
 })
@@ -123,6 +123,7 @@ function handleAddFloor() {
 }
 
 function handleCommand(command, floor) {
+  console.log('[FloorTabSelector] handleCommand:', command, 'floor:', floor?.id, floor?.floorName)
   if (command === 'edit') {
     emit('edit-floor', floor)
   } else if (command === 'delete') {

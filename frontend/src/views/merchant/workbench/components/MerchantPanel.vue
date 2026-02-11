@@ -16,273 +16,288 @@
         </el-alert>
       </div>
 
-      <!-- 资产基本信息 -->
+      <!-- 1. 基本信息（固定） -->
       <el-card class="info-card" shadow="never">
         <template #header>
-          <div class="card-header">
+          <div class="card-header" @click="toggleCard('basic')" style="cursor: pointer;">
             <el-icon><Document /></el-icon>
             <span>基本信息</span>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.basic }">
+              <ArrowUp />
+            </el-icon>
           </div>
         </template>
-        <el-descriptions :column="1" size="small" border>
-          <el-descriptions-item label="资产编码">
-            {{ assetDetail?.code || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="面积">
-            {{ assetDetail?.area ? `${assetDetail.area} ㎡` : '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="状态">
-            <el-tag :type="getStatusType(assetDetail?.status)" size="small">
-              {{ getStatusLabel(assetDetail?.status) }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="业态">
-            {{ assetDetail?.businessTypeName || '-' }}
-          </el-descriptions-item>
-        </el-descriptions>
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.basic">
+            <el-descriptions :column="1" size="small" border>
+              <el-descriptions-item label="资产编码">
+                {{ assetDetail?.code || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="面积">
+                {{ assetDetail?.area ? `${assetDetail.area} ㎡` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="铺位状态">
+                <el-tag :type="getStatusType(assetDetail?.status)" size="small">
+                  {{ getStatusLabel(assetDetail?.status) }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="招商进度">
+                <el-tag :type="merchantProgress.type" size="small">
+                  {{ merchantProgress.label }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="业态">
+                {{ assetDetail?.businessTypeName || '-' }}
+              </el-descriptions-item>
+            </el-descriptions>
+          </div>
+        </el-collapse-transition>
       </el-card>
 
-      <!-- 招商政策 -->
+      <!-- 2. 招商政策（固定） -->
       <el-card class="info-card" shadow="never">
         <template #header>
-          <div class="card-header">
+          <div class="card-header" @click="toggleCard('policy')" style="cursor: pointer;">
             <el-icon><Tickets /></el-icon>
             <span>招商政策</span>
-            <div class="card-actions" v-if="assetDetail?.policyId">
+            <div class="card-actions" @click.stop>
               <el-button
+                v-if="assetDetail?.policyId"
                 type="primary"
                 text
                 size="small"
                 @click="emitAction('VIEW_POLICY')"
               >
-                查看详情
+                详情
               </el-button>
               <el-button
-                v-if="userStore.hasPermission('merchant:policy:add')"
-                type="warning"
-                text
-                size="small"
-                @click="emitAction('EDIT_POLICY')"
-              >
-                修改政策
-              </el-button>
-            </div>
-            <el-button
-              v-else-if="userStore.hasPermission('merchant:policy:add')"
-              type="primary"
-              text
-              size="small"
-              @click="emitAction('SET_POLICY')"
-            >
-              设置政策
-            </el-button>
-          </div>
-        </template>
-        <template v-if="assetDetail?.policyId">
-          <el-descriptions :column="1" size="small" border>
-            <el-descriptions-item label="政策名称">
-              {{ assetDetail?.policyName || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="标准租金">
-              {{ assetDetail?.standardRent ? `${assetDetail.standardRent} 元/㎡/月` : '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="物业费">
-              {{ assetDetail?.managementFee ? `${assetDetail.managementFee} 元/㎡/月` : '-' }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </template>
-        <el-empty v-else description="暂无关联政策" :image-size="60" />
-      </el-card>
-
-      <!-- 意向信息 -->
-      <el-card class="info-card" shadow="never">
-        <template #header>
-          <div class="card-header">
-            <el-icon><UserFilled /></el-icon>
-            <span>意向信息</span>
-            <div class="card-actions">
-              <el-button
-                v-if="!assetDetail?.intentionId && userStore.hasPermission('merchant:intention:add')"
+                v-else-if="userStore.hasPermission('merchant:policy:add')"
                 type="primary"
                 text
                 size="small"
-                @click="emitAction('CREATE_INTENTION')"
+                @click="emitAction('SET_POLICY')"
               >
-                创建意向
+                设置
               </el-button>
-              <template v-if="assetDetail?.intentionStatus === 'ACTIVE'">
-                <el-button
-                  v-if="userStore.hasPermission('merchant:contract:add')"
-                  type="primary"
-                  text
-                  size="small"
-                  :disabled="pendingApprovals.length > 0"
-                  @click="emitAction('SIGN_CONTRACT')"
-                >
-                  正式签约
-                </el-button>
-                <el-button
-                  v-if="userStore.hasPermission('merchant:intention:edit')"
-                  type="success"
-                  text
-                  size="small"
-                  :disabled="pendingApprovals.length > 0"
-                  @click="emitAction('CONVERT_CONTRACT')"
-                >
-                  签约转化
-                </el-button>
-                <el-button
-                  v-if="userStore.hasPermission('merchant:intention:edit')"
-                  type="danger"
-                  text
-                  size="small"
-                  @click="emitAction('CANCEL_INTENTION')"
-                >
-                  取消意向
-                </el-button>
-              </template>
             </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.policy }">
+              <ArrowUp />
+            </el-icon>
           </div>
         </template>
-        <template v-if="assetDetail?.intentionId">
-          <el-descriptions :column="1" size="small" border>
-            <el-descriptions-item label="意向状态">
-              <el-tag :type="getIntentionStatusType(assetDetail?.intentionStatus)" size="small">
-                {{ getIntentionStatusLabel(assetDetail?.intentionStatus) }}
-              </el-tag>
-            </el-descriptions-item>
-            <el-descriptions-item label="商户">
-              {{ assetDetail?.merchantName || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="品牌">
-              {{ assetDetail?.brandName || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="拟议租金">
-              {{ assetDetail?.proposedRent ? `${assetDetail.proposedRent} 元/㎡/月` : '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="洽谈次数">
-              {{ assetDetail?.negotiationCount || 0 }} 次
-            </el-descriptions-item>
-            <el-descriptions-item label="意向编号">
-              {{ assetDetail?.intentionNo || '-' }}
-            </el-descriptions-item>
-            <el-descriptions-item label="意向金状态">
-              <el-tag v-if="assetDetail?.intentionDepositStatus"
-                :type="getDepositStatusType(assetDetail.intentionDepositStatus)" size="small">
-                {{ getDepositStatusLabel(assetDetail.intentionDepositStatus) }}
-              </el-tag>
-              <span v-else>-</span>
-            </el-descriptions-item>
-            <el-descriptions-item label="已缴意向金">
-              {{ assetDetail?.depositPaidAmount ? `${assetDetail.depositPaidAmount} 元` : '-' }}
-            </el-descriptions-item>
-          </el-descriptions>
-        </template>
-        <el-empty v-else description="暂无招商意向" :image-size="60" />
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.policy">
+            <template v-if="assetDetail?.policyId">
+              <el-descriptions :column="1" size="small" border>
+                <el-descriptions-item label="政策名称">
+                  {{ assetDetail?.policyName || '-' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="标准租金">
+                  {{ assetDetail?.standardRent ? `${assetDetail.standardRent} 元/㎡/月` : '-' }}
+                </el-descriptions-item>
+                <el-descriptions-item label="物业费">
+                  {{ assetDetail?.managementFee ? `${assetDetail.managementFee} 元/㎡/月` : '-' }}
+                </el-descriptions-item>
+              </el-descriptions>
+            </template>
+            <el-empty v-else description="暂无关联政策" :image-size="60" />
+          </div>
+        </el-collapse-transition>
       </el-card>
 
-      <!-- 合同信息 -->
-      <el-card v-if="assetDetail?.contractId" class="info-card" shadow="never">
+      <!-- 3. 动态业务卡片（根据状态三选一） -->
+
+      <!-- 3a. 合同信息卡片 -->
+      <el-card v-if="activeBusinessCard === 'CONTRACT'" class="info-card" shadow="never">
         <template #header>
-          <div class="card-header">
+          <div class="card-header" @click="toggleCard('business')" style="cursor: pointer;">
             <el-icon><Document /></el-icon>
             <span>合同信息</span>
-            <el-button
-              type="primary"
-              text
-              size="small"
-              @click="emitAction('VIEW_CONTRACT')"
-            >
-              查看合同
-            </el-button>
+            <div class="card-actions" @click.stop>
+              <el-button
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('VIEW_CONTRACT')"
+              >
+                详情
+              </el-button>
+            </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.business }">
+              <ArrowUp />
+            </el-icon>
           </div>
         </template>
-        <el-descriptions :column="1" size="small" border>
-          <el-descriptions-item label="合同编号">
-            {{ assetDetail?.contractNo || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item label="合同状态">
-            <el-tag :type="getContractStatusType(assetDetail?.contractStatus)" size="small">
-              {{ getContractStatusLabel(assetDetail?.contractStatus) }}
-            </el-tag>
-          </el-descriptions-item>
-          <el-descriptions-item label="合同期限">
-            <span v-if="assetDetail?.contractStart && assetDetail?.contractEnd">
-              {{ assetDetail.contractStart }} 至 {{ assetDetail.contractEnd }}
-            </span>
-            <span v-else>-</span>
-          </el-descriptions-item>
-        </el-descriptions>
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.business">
+            <el-descriptions :column="1" size="small" border>
+              <el-descriptions-item label="合同编号">
+                {{ assetDetail?.contractNo || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="合同状态">
+                <el-tag :type="getContractStatusType(assetDetail?.contractStatus)" size="small">
+                  {{ getContractStatusLabel(assetDetail?.contractStatus) }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="合同期限">
+                <span v-if="assetDetail?.contractStart && assetDetail?.contractEnd">
+                  {{ assetDetail.contractStart }} 至 {{ assetDetail.contractEnd }}
+                </span>
+                <span v-else>-</span>
+              </el-descriptions-item>
+            </el-descriptions>
+          </div>
+        </el-collapse-transition>
       </el-card>
 
-      <!-- 洽谈记录 -->
-      <el-card class="info-card" shadow="never">
+      <!-- 3b. 意向信息卡片 -->
+      <el-card v-else-if="activeBusinessCard === 'INTENTION'" class="info-card" shadow="never">
         <template #header>
-          <div class="card-header">
+          <div class="card-header" @click="toggleCard('business')" style="cursor: pointer;">
+            <el-icon><UserFilled /></el-icon>
+            <span>意向信息</span>
+            <div class="card-actions" @click.stop>
+              <el-button
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('VIEW_INTENTION_DETAIL')"
+              >
+                详情
+              </el-button>
+              <el-button
+                v-if="userStore.hasPermission('merchant:contract:add')"
+                type="primary"
+                text
+                size="small"
+                :disabled="pendingApprovals.length > 0"
+                @click="emitAction('SIGN_CONTRACT')"
+              >
+                签约
+              </el-button>
+              <el-button
+                v-if="userStore.hasPermission('merchant:intention:edit')"
+                type="success"
+                text
+                size="small"
+                :disabled="pendingApprovals.length > 0"
+                @click="emitAction('CONVERT_CONTRACT')"
+              >
+                转化
+              </el-button>
+              <el-button
+                v-if="userStore.hasPermission('merchant:intention:edit')"
+                type="danger"
+                text
+                size="small"
+                @click="emitAction('CANCEL_INTENTION')"
+              >
+                取消
+              </el-button>
+            </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.business }">
+              <ArrowUp />
+            </el-icon>
+          </div>
+        </template>
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.business">
+            <el-descriptions :column="1" size="small" border>
+              <el-descriptions-item label="意向状态">
+                <el-tag :type="getIntentionStatusType(assetDetail?.intentionStatus)" size="small">
+                  {{ getIntentionStatusLabel(assetDetail?.intentionStatus) }}
+                </el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item label="商户">
+                {{ assetDetail?.merchantName || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="品牌">
+                {{ assetDetail?.brandName || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item label="拟议租金">
+                {{ assetDetail?.proposedRent ? `${assetDetail.proposedRent} 元/㎡/月` : '-' }}
+              </el-descriptions-item>
+            </el-descriptions>
+          </div>
+        </el-collapse-transition>
+      </el-card>
+
+      <!-- 3c. 洽谈记录卡片（默认） -->
+      <el-card v-else class="info-card" shadow="never">
+        <template #header>
+          <div class="card-header" @click="toggleCard('business')" style="cursor: pointer;">
             <el-icon><ChatDotRound /></el-icon>
             <span>洽谈记录</span>
-            <el-button
-              v-if="userStore.hasPermission('merchant:negotiation:add')"
-              type="primary"
-              text
-              size="small"
-              @click="emitAction('ADD_NEGOTIATION')"
-            >
-              新增洽谈
-            </el-button>
-          </div>
-        </template>
-        <template v-if="negotiationRecords.length > 0">
-          <div class="negotiation-list">
-            <div
-              v-for="record in negotiationRecords"
-              :key="record.id"
-              class="negotiation-item"
-            >
-              <div class="negotiation-header">
-                <span class="negotiation-merchant">{{ record.merchantName || '未知商户' }}</span>
-                <div class="negotiation-header-right">
-                  <span class="negotiation-date">{{ formatDate(record.negotiationDate || record.createTime) }}</span>
-                  <el-button
-                    type="primary"
-                    text
-                    size="small"
-                    @click="emitAction('VIEW_NEGOTIATION', record)"
-                  >
-                    查看
-                  </el-button>
-                </div>
-              </div>
-              <div class="negotiation-content">{{ record.content || record.negotiationContent || '-' }}</div>
-              <el-tag size="small" :type="getNegotiationResultType(record.result || record.negotiationResult)">
-                {{ record.result || record.negotiationResult || '待跟进' }}
-              </el-tag>
+            <div class="card-actions" @click.stop>
+              <el-button
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('VIEW_NEGOTIATION_LIST')"
+              >
+                详情
+              </el-button>
+              <el-button
+                v-if="userStore.hasPermission('merchant:negotiation:add')"
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('ADD_NEGOTIATION')"
+              >
+                新增
+              </el-button>
             </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.business }">
+              <ArrowUp />
+            </el-icon>
           </div>
         </template>
-        <el-empty v-else description="暂无洽谈记录" :image-size="60" />
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.business">
+            <template v-if="latestNegotiation">
+              <div class="negotiation-summary">
+                <div class="negotiation-header">
+                  <span class="negotiation-merchant">{{ latestNegotiation.merchantName || '未知商户' }}</span>
+                  <span class="negotiation-date">{{ formatDate(latestNegotiation.negotiationDate || latestNegotiation.createTime) }}</span>
+                </div>
+                <el-tag size="small" :type="getNegotiationResultType(latestNegotiation.result || latestNegotiation.negotiationResult)">
+                  {{ latestNegotiation.result || latestNegotiation.negotiationResult || '待跟进' }}
+                </el-tag>
+              </div>
+            </template>
+            <el-empty v-else description="暂无洽谈记录" :image-size="60" />
+          </div>
+        </el-collapse-transition>
       </el-card>
 
-      <!-- 生命周期时间轴 -->
+      <!-- 4. 生命周期时间轴（固定，放最后） -->
       <el-card class="info-card lifecycle-card" shadow="never">
         <template #header>
-          <div class="card-header">
+          <div class="card-header" @click="toggleCard('lifecycle')" style="cursor: pointer;">
             <el-icon><Timer /></el-icon>
             <span>生命周期</span>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.lifecycle }">
+              <ArrowUp />
+            </el-icon>
           </div>
         </template>
-        <LifecycleTimeline
-          :lifecycle-data="lifecycleData"
-          :pending-approvals="pendingApprovals"
-          @action="handleLifecycleAction"
-        />
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.lifecycle">
+            <LifecycleTimeline
+              :lifecycle-data="lifecycleData"
+              :pending-approvals="pendingApprovals"
+              @action="handleLifecycleAction"
+            />
+          </div>
+        </el-collapse-transition>
       </el-card>
     </el-scrollbar>
   </div>
 </template>
 
 <script setup>
-import { Document, Tickets, UserFilled, Timer, ChatDotRound } from '@element-plus/icons-vue'
+import { ref, computed } from 'vue'
+import { Document, Tickets, UserFilled, Timer, ChatDotRound, ArrowUp } from '@element-plus/icons-vue'
 import { useUserStore } from '@/stores/user'
 import LifecycleTimeline from './LifecycleTimeline.vue'
 
@@ -313,7 +328,47 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'action'])
 
-// 状态映射
+// ==================== 卡片收起/展开 ====================
+const collapsedCards = ref({
+  basic: false,
+  policy: false,
+  business: false,
+  lifecycle: false
+})
+
+const toggleCard = (key) => {
+  collapsedCards.value[key] = !collapsedCards.value[key]
+}
+
+// ==================== 动态业务卡片 ====================
+const activeBusinessCard = computed(() => {
+  if (props.assetDetail?.contractId) return 'CONTRACT'
+  if (props.assetDetail?.intentionStatus === 'ACTIVE') return 'INTENTION'
+  return 'NEGOTIATION'
+})
+
+const latestNegotiation = computed(() => {
+  return props.negotiationRecords.length > 0 ? props.negotiationRecords[0] : null
+})
+
+// ==================== 招商进度（前端派生，独立于铺位状态） ====================
+const merchantProgress = computed(() => {
+  const detail = props.assetDetail
+  if (!detail) return { label: '未知', type: 'info' }
+
+  // 从最高级往低级判断
+  if (detail.status === 'RENTED') return { label: '已入驻', type: 'success' }
+  if (detail.contractId) {
+    if (['DRAFT', 'PENDING'].includes(detail.contractStatus)) return { label: '签约中', type: 'warning' }
+    return { label: '已签约', type: 'success' }
+  }
+  if (detail.intentionStatus === 'CONVERTED') return { label: '已签约', type: 'success' }
+  if (detail.intentionStatus === 'ACTIVE') return { label: '意向中', type: 'warning' }
+  if (props.negotiationRecords.length > 0 || detail.negotiationCount > 0) return { label: '洽谈中', type: '' }
+  return { label: '待招商', type: 'info' }
+})
+
+// ==================== 状态映射 ====================
 const getStatusType = (status) => {
   const map = {
     RENTED: 'success',
@@ -334,7 +389,6 @@ const getStatusLabel = (status) => {
   return map[status] || '未知'
 }
 
-// 意向状态映射
 const getIntentionStatusType = (status) => {
   const map = {
     CONVERTED: 'success',
@@ -355,11 +409,6 @@ const getIntentionStatusLabel = (status) => {
   return map[status] || '未知'
 }
 
-// 意向金状态映射
-const getDepositStatusType = (s) => ({ UNPAID: 'info', PAID: 'success', REFUNDED: 'warning' }[s] || 'info')
-const getDepositStatusLabel = (s) => ({ UNPAID: '未缴纳', PAID: '已缴纳', REFUNDED: '已退还' }[s] || '未知')
-
-// 合同状态映射
 const getContractStatusType = (status) => {
   const map = {
     DRAFT: 'info',
@@ -459,6 +508,18 @@ const handleLifecycleAction = (action) => {
         .card-actions {
           display: flex;
           gap: 4px;
+          margin-left: auto;
+        }
+
+        .collapse-arrow {
+          margin-left: 8px;
+          transition: transform 0.3s;
+          color: #909399;
+          flex-shrink: 0;
+
+          &.is-collapsed {
+            transform: rotate(180deg);
+          }
         }
       }
 
@@ -489,49 +550,22 @@ const handleLifecycleAction = (action) => {
   }
 }
 
-.negotiation-list {
-  .negotiation-item {
-    padding: 8px 0;
-    border-bottom: 1px solid #f0f0f0;
+.negotiation-summary {
+  .negotiation-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
 
-    &:last-child {
-      border-bottom: none;
-    }
-
-    .negotiation-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 4px;
-
-      .negotiation-merchant {
-        font-size: 13px;
-        font-weight: 600;
-        color: #303133;
-      }
-
-      .negotiation-header-right {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-
-      .negotiation-date {
-        font-size: 12px;
-        color: #909399;
-      }
-    }
-
-    .negotiation-content {
+    .negotiation-merchant {
       font-size: 13px;
-      color: #606266;
-      margin-bottom: 6px;
-      line-height: 1.5;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
+      font-weight: 600;
+      color: #303133;
+    }
+
+    .negotiation-date {
+      font-size: 12px;
+      color: #909399;
     }
   }
 }

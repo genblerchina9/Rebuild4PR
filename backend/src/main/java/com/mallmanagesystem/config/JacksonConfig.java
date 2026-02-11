@@ -1,6 +1,8 @@
 package com.mallmanagesystem.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.module.SimpleModule;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
@@ -17,7 +19,8 @@ import java.time.format.DateTimeFormatter;
 
 /**
  * Jackson 配置
- * 注意：ID字段的String序列化通过实体类上的 @JsonSerialize 注解单独配置
+ * - Long/long 类型全局序列化为 String，防止前端 JavaScript 雪花ID精度丢失
+ * - 日期时间格式化
  *
  * @author System
  * @version 1.0.0
@@ -32,6 +35,12 @@ public class JacksonConfig {
     @Primary
     public ObjectMapper objectMapper(Jackson2ObjectMapperBuilder builder) {
         ObjectMapper objectMapper = builder.createXmlMapper(false).build();
+
+        // Long/long 序列化为 String，防止前端 JS 雪花ID精度丢失
+        SimpleModule longModule = new SimpleModule();
+        longModule.addSerializer(Long.class, ToStringSerializer.instance);
+        longModule.addSerializer(Long.TYPE, ToStringSerializer.instance);
+        objectMapper.registerModule(longModule);
 
         // 配置日期时间格式
         JavaTimeModule javaTimeModule = new JavaTimeModule();

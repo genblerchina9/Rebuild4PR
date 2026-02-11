@@ -133,11 +133,11 @@ import ShopVisual from './ShopVisual.vue'
 
 const props = defineProps({
   buildingId: {
-    type: Number,
+    type: [String, Number],
     default: null
   },
   floorId: {
-    type: Number,
+    type: [String, Number],
     default: null
   }
 })

@@ -80,11 +80,11 @@ import { ASSET_STATUS } from '@/config/assetTypes'
 
 const props = defineProps({
   buildingId: {
-    type: Number,
+    type: [String, Number],
     default: null
   },
   floorId: {
-    type: Number,
+    type: [String, Number],
     default: null
   }
 })

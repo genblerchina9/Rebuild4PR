@@ -207,10 +207,8 @@ public class MerchantTaskServiceImpl extends ServiceImpl<MerchantTaskMapper, Mer
                 throw BusinessException.notFound("招商任务不存在");
             }
 
-            // 逻辑删除
-            task.setDeleted(1);
-            task.setUpdateTime(LocalDateTime.now());
-            return this.updateById(task);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

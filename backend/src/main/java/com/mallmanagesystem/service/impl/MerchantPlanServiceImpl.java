@@ -212,10 +212,8 @@ public class MerchantPlanServiceImpl extends ServiceImpl<MerchantPlanMapper, Mer
                 throw BusinessException.notFound("招商计划不存在");
             }
 
-            // 逻辑删除
-            plan.setDeleted(1);
-            plan.setUpdateTime(LocalDateTime.now());
-            return this.updateById(plan);
+            // 逻辑删除（使用removeById，MyBatis-Plus会自动处理逻辑删除字段）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
