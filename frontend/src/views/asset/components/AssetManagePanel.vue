@@ -5,6 +5,7 @@
       ref="floorTabSelectorRef"
       :building-id="buildingId"
       v-model="selectedFloorId"
+      :disabled="isVisualEditing"
       @add-floor="$emit('floor-add')"
       @edit-floor="$emit('floor-edit', $event)"
       @delete-floor="handleFloorDeleteProxy"
@@ -157,7 +158,7 @@ import SharedSpaceForm from './SharedSpaceForm.vue'
 import WarehouseForm from './WarehouseForm.vue'
 import ParkingForm from './ParkingForm.vue'
 import SvgImportDialog from './SvgImportDialog.vue'
-import { getFloorAssets, batchCreateAssets } from '@/api/asset/visualization'
+import { getFloorAssets, batchCreateAssets, clearFloorAssets } from '@/api/asset/visualization'
 import { deleteShop } from '@/api/asset/shop'
 import { deleteAdvertising } from '@/api/asset/advertising'
 import { deleteSharedSpace } from '@/api/asset/sharedSpace'
@@ -196,6 +197,11 @@ const viewMode = ref('visual')
 const loading = ref(false)
 const assets = ref([])
 const isDeletingAsset = ref(false) // 防止同时打开多个删除确认框
+
+// 可视化画布是否处于编辑模式（编辑时锁定楼层切换）
+const isVisualEditing = computed(() => {
+  return assetVisualRef.value?.editMode ?? false
+})
 
 // 资产类型选项
 const assetTypeOptions = computed(() => {
@@ -466,7 +472,7 @@ function handleSvgParsed({ shapes, svgContent }) {
   svgImportDialogRef.value?.open(shapes, svgContent)
 }
 
-// SVG 导入确认 → 批量创建资产
+// SVG 导入确认 → 清除现有资产 → 批量创建资产
 async function handleSvgImportConfirm(data) {
   if (!data.shapes || data.shapes.length === 0) return
   if (!selectedFloorId.value) {
@@ -475,13 +481,22 @@ async function handleSvgImportConfirm(data) {
   }
 
   try {
+    // 先清除该楼层现有资产
+    if (assets.value.length > 0) {
+      const clearRes = await clearFloorAssets(selectedFloorId.value)
+      if (clearRes.code === 200) {
+        ElMessage.info(`已清除楼层原有 ${clearRes.data.deletedCount} 个资产`)
+      }
+    }
+
     const items = data.shapes.map(s => ({
       assetType: s.assetType,
       buildingId: props.buildingId,
       floorId: selectedFloorId.value,
       position: s.position,
       name: s.name || null,
-      code: s.code || null
+      code: s.code || null,
+      area: s.area != null ? s.area : null
     }))
 
     const res = await batchCreateAssets(items)

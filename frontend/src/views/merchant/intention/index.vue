@@ -85,37 +85,19 @@
           <span>{{ formatDateTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="280" fixed="right">
+      <el-table-column label="操作" align="center" width="200" fixed="right">
         <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            :icon="View"
-            @click="handleView(scope.row)"
-            v-hasPermi="['merchant:intention:query']"
-          >详情</el-button>
-          <el-button
-            link
-            type="primary"
-            :icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['merchant:intention:edit']"
-          >修改</el-button>
-          <el-button
-            link
-            type="danger"
-            :icon="Delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['merchant:intention:remove']"
-          >删除</el-button>
-          <el-dropdown @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['merchant:intention:edit']">
-            <el-button link type="primary">
-              更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+          <el-button link type="primary" @click="handleView(scope.row)" v-hasPermi="['merchant:intention:query']">详情</el-button>
+          <el-button link type="primary" @click="handleUpdate(scope.row)" v-hasPermi="['merchant:intention:edit']">修改</el-button>
+          <el-dropdown @command="(command) => handleCommand(command, scope.row)">
+            <el-button link type="info">
+              <el-icon><MoreFilled /></el-icon>
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="enable" v-if="scope.row.status === 0">启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1">禁用</el-dropdown-item>
+                <el-dropdown-item command="delete" v-hasPermi="['merchant:intention:remove']">删除</el-dropdown-item>
+                <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>启用</el-dropdown-item>
+                <el-dropdown-item command="disable" v-if="scope.row.status === 1" divided>禁用</el-dropdown-item>
                 <el-dropdown-item command="setPreferred" v-if="scope.row.isPreferred === 0">设为首选</el-dropdown-item>
                 <el-dropdown-item command="cancelPreferred" v-if="scope.row.isPreferred === 1">取消首选</el-dropdown-item>
               </el-dropdown-menu>
@@ -311,7 +293,7 @@
 <script setup name="MerchantIntention">
 import { ref, reactive, toRefs } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown, MoreFilled } from '@element-plus/icons-vue'
 import { getIntentionPage, getIntentionById, createIntention, updateIntention, deleteIntention, updateIntentionStatus } from "@/api/merchant/intention"
 
 // 表单引用
@@ -564,7 +546,9 @@ function handleBatchDelete() {
 /** 更多操作 */
 function handleCommand(command, row) {
   const _id = row.id
-  if (command === 'enable') {
+  if (command === 'delete') {
+    handleDelete(row)
+  } else if (command === 'enable') {
     updateIntentionStatus(_id, 1).then(() => {
       ElMessage.success("启用成功")
       getList()

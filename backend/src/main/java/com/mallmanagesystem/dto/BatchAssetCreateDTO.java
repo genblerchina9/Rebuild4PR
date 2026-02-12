@@ -59,5 +59,10 @@ public class BatchAssetCreateDTO implements Serializable {
          * 资产编码（可选，不传则自动生成）
          */
         private String code;
+
+        /**
+         * 实际面积（㎡），从SVG的data-actual_area属性获取
+         */
+        private java.math.BigDecimal area;
     }
 }

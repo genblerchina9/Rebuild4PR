@@ -39,10 +39,13 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
     private final AssetFloorMapper assetFloorMapper;
 
     @Override
-    public PageResult<AssetBuilding> getBuildingPage(Integer page, Integer size, String keyword) {
+    public PageResult<AssetBuilding> getBuildingPage(Integer page, Integer size, String keyword, Long orgId) {
         try {
             LambdaQueryWrapper<AssetBuilding> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(AssetBuilding::getDeleted, 0);
+
+            // 组织过滤
+            queryWrapper.eq(orgId != null, AssetBuilding::getOrgId, orgId);
 
             // 关键词搜索
             if (StringUtils.hasText(keyword)) {
@@ -71,10 +74,11 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
     }
 
     @Override
-    public List<AssetBuilding> getAllBuildings() {
+    public List<AssetBuilding> getAllBuildings(Long orgId) {
         try {
             LambdaQueryWrapper<AssetBuilding> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(AssetBuilding::getDeleted, 0)
+                      .eq(orgId != null, AssetBuilding::getOrgId, orgId)
                       .orderByAsc(AssetBuilding::getSortOrder)
                       .orderByDesc(AssetBuilding::getCreateTime);
 

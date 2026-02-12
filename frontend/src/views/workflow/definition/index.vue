@@ -81,7 +81,7 @@
           {{ parseTime(row.createTime) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="280" align="center" fixed="right">
+      <el-table-column label="操作" width="200" align="center" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="handleDesign(row)">
             设计
@@ -89,25 +89,24 @@
           <el-button type="primary" link @click="handleEdit(row)">
             编辑
           </el-button>
-          <el-button
-            type="success"
-            link
-            @click="handleDeploy(row)"
-            v-if="row.deployed !== 1"
-          >
-            发布
-          </el-button>
-          <el-button
-            type="warning"
-            link
-            @click="handleStatusChange(row)"
-            v-if="row.deployed === 1"
-          >
-            {{ row.status === 1 ? '停用' : '启用' }}
-          </el-button>
-          <el-button type="danger" link @click="handleDelete(row)">
-            删除
-          </el-button>
+          <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+            <el-button link type="info">
+              <Icon name="MoreVertical" :size="14" />
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="deploy" v-if="row.deployed !== 1">
+                  发布
+                </el-dropdown-item>
+                <el-dropdown-item command="toggleStatus" v-if="row.deployed === 1">
+                  {{ row.status === 1 ? '停用' : '启用' }}
+                </el-dropdown-item>
+                <el-dropdown-item command="delete" divided>
+                  删除
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </template>
       </el-table-column>
     </el-table>
@@ -209,6 +208,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { Search, Refresh, Plus } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   getDefinitionPage,
@@ -404,6 +404,20 @@ const handleSaveDesign = async () => {
 // 设计器内部保存回调
 const handleDesignerSave = (graphJson) => {
   currentGraphData.value = graphJson
+}
+
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'deploy':
+      handleDeploy(row)
+      break
+    case 'toggleStatus':
+      handleStatusChange(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+  }
 }
 
 const handleDelete = (row) => {

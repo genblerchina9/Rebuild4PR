@@ -7,6 +7,8 @@ import {
 } from '@/api/merchant/workbench'
 import { getNegotiationPage } from '@/api/merchant/negotiation'
 import { checkRunningProcess } from '@/api/workflow/instance'
+import { getBuildingList } from '@/api/asset/building'
+import { getFloorsByBuildingId } from '@/api/asset/floor'
 import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
 /**
@@ -14,6 +16,11 @@ import { LAYER_TYPES } from '@/config/merchantWorkbench'
  */
 export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
   state: () => ({
+    // 楼栋楼层状态
+    currentBuildingId: null,
+    buildings: [],          // 楼栋列表
+    floors: [],             // 当前楼栋的楼层列表
+
     // 当前状态
     currentFloorId: null,
     currentLayerType: LAYER_TYPES.PROGRESS, // 默认招商进度图层
@@ -129,6 +136,54 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
   },
 
   actions: {
+    /**
+     * 加载楼栋列表
+     */
+    async loadBuildings(orgId) {
+      try {
+        const params = {}
+        if (orgId) {
+          params.orgId = orgId
+        }
+        const response = await getBuildingList(params)
+        this.buildings = response.data || []
+
+        // 自动选择第一个楼栋
+        if (this.buildings.length > 0 && !this.currentBuildingId) {
+          await this.switchBuilding(this.buildings[0].id)
+        }
+      } catch (error) {
+        console.error('[Store] 加载楼栋列表失败:', error)
+        this.buildings = []
+      }
+    },
+
+    /**
+     * 加载楼层列表
+     */
+    async loadFloors(buildingId) {
+      try {
+        const response = await getFloorsByBuildingId(buildingId)
+        this.floors = response.data || []
+      } catch (error) {
+        console.error('[Store] 加载楼层列表失败:', error)
+        this.floors = []
+      }
+    },
+
+    /**
+     * 切换楼栋
+     */
+    async switchBuilding(buildingId) {
+      this.currentBuildingId = buildingId
+      this.clearSelection()
+      await this.loadFloors(buildingId)
+      // 自动选择第一个楼层
+      if (this.floors.length > 0) {
+        await this.switchFloor(this.floors[0].id)
+      }
+    },
+
     /**
      * 切换图层（核心方法）
      */
@@ -331,6 +386,9 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
      * 重置状态
      */
     reset() {
+      this.currentBuildingId = null
+      this.buildings = []
+      this.floors = []
       this.currentFloorId = null
       this.currentLayerType = LAYER_TYPES.PROGRESS
       this.selectedAssetId = null

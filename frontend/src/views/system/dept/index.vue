@@ -133,30 +133,13 @@
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right" align="center">
+        <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              @click="handleEdit(row)"
-              v-if="hasPermission('system:dept:edit')"
-            >
-              <Icon name="Edit" :size="14" />
-              编辑
-            </el-button>
-            <el-button
-              link
-              type="danger"
-              @click="handleDelete(row)"
-              v-if="hasPermission('system:dept:remove')"
-            >
-              <Icon name="Trash2" :size="14" />
-              删除
-            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)" v-if="hasPermission('system:dept:edit')">编辑</el-button>
+            <el-button link type="danger" @click="handleDelete(row)" v-if="hasPermission('system:dept:remove')">删除</el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="primary">
-                更多
-                <Icon name="ChevronDown" :size="14" style="margin-left: 4px;" />
+              <el-button link type="info">
+                <Icon name="MoreVertical" :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>

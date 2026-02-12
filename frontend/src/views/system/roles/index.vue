@@ -118,44 +118,27 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              @click="handleEdit(row)"
-              v-if="hasPermission('system:role:edit')"
-            >
-              <Icon name="Edit" :size="14" />
-              编辑
-            </el-button>
-            <el-button
-              link
-              type="success"
-              @click="handlePermissions(row)"
-              v-if="hasPermission('system:role:permissions')"
-            >
-              <Icon name="Key" :size="14" />
-              权限
-            </el-button>
-            <el-button
-              link
-              type="primary"
-              @click="handleDataScope(row)"
-              v-if="hasPermission('system:role:dataScope')"
-            >
-              <Icon name="Lock" :size="14" />
-              数据权限
-            </el-button>
-            <el-button
-              link
-              type="danger"
-              @click="handleDelete(row)"
-              v-if="hasPermission('system:role:remove')"
-            >
-              <Icon name="Trash2" :size="14" />
-              删除
-            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)" v-if="hasPermission('system:role:edit')">编辑</el-button>
+            <el-button link type="danger" @click="handleDelete(row)" v-if="hasPermission('system:role:remove')">删除</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="info">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="permissions" v-if="hasPermission('system:role:permissions')">
+                    <Icon name="Key" :size="14" style="margin-right: 8px;" />
+                    权限
+                  </el-dropdown-item>
+                  <el-dropdown-item command="dataScope" v-if="hasPermission('system:role:dataScope')">
+                    <Icon name="Lock" :size="14" style="margin-right: 8px;" />
+                    数据权限
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
@@ -255,6 +238,17 @@ const fetchRoles = async () => {
 }
 
 // 搜索
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'permissions':
+      handlePermissions(row)
+      break
+    case 'dataScope':
+      handleDataScope(row)
+      break
+  }
+}
+
 const handleSearch = () => {
   searchParams.pageNum = 1
   fetchRoles()

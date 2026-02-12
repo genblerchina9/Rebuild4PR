@@ -48,7 +48,15 @@
     >
       <el-table-column prop="assetType" label="类型" width="100" align="center">
         <template #default="{ row }">
-          <el-tag :color="getTypeColor(row.assetType)" effect="dark" size="small">
+          <el-tag
+            size="small"
+            :style="{
+              backgroundColor: getTypeColor(row.assetType) + '1A',
+              borderColor: getTypeColor(row.assetType),
+              color: getTypeColor(row.assetType),
+              fontWeight: 600
+            }"
+          >
             {{ getTypeLabel(row.assetType) }}
           </el-tag>
         </template>

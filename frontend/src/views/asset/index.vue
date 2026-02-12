@@ -5,12 +5,12 @@
       <div class="header-left">
         <h3 class="page-title">资产管理</h3>
         <span class="page-subtitle">建筑物 · 楼层 · 多类型资产统一管理</span>
+        <OrgSelector v-model="selectedOrgId" @change="handleOrgChange" class="org-selector" />
       </div>
       <div class="header-right">
         <el-button type="primary" icon="Plus" @click="handleAddBuilding" v-hasPermi="['asset:building:create']">
           新增建筑物
         </el-button>
-        <el-button icon="Refresh" @click="refreshAll">刷新</el-button>
       </div>
     </div>
 
@@ -20,6 +20,7 @@
       <div class="building-panel">
         <BuildingPanel
           ref="buildingPanelRef"
+          :org-id="selectedOrgId"
           @building-select="handleBuildingSelect"
           @building-edit="handleBuildingEdit"
           @building-delete="handleBuildingDelete"
@@ -61,12 +62,16 @@
 import { ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { deleteFloor as apiDeleteFloor } from '@/api/asset/floor'
+import { useUserStore } from '@/stores/user'
 
 // 组件导入
 import BuildingPanel from './components/BuildingPanel.vue'
 import AssetManagePanel from './components/AssetManagePanel.vue'
 import BuildingForm from './components/BuildingForm.vue'
 import FloorForm from './components/FloorForm.vue'
+import OrgSelector from '@/components/OrgSelector/index.vue'
+
+const userStore = useUserStore()
 
 // 引用
 const buildingPanelRef = ref(null)
@@ -74,8 +79,16 @@ const assetManagePanelRef = ref(null)
 const buildingFormRef = ref(null)
 const floorFormRef = ref(null)
 
-// 状态
+// 状态 — 门店用户直接初始化orgId，避免先加载全量再过滤的竞态
+const selectedOrgId = ref(
+  String(userStore.orgLevel) === '2' ? userStore.orgId : null
+)
 const selectedBuildingId = ref(null)
+
+// 组织切换
+function handleOrgChange() {
+  selectedBuildingId.value = null
+}
 
 // 处理建筑物选择
 function handleBuildingSelect(building) {
@@ -202,6 +215,9 @@ function refreshAll() {
     border-bottom: 1px solid #e4e7ed;
 
     .header-left {
+      display: flex;
+      align-items: center;
+
       .page-title {
         margin: 0;
         font-size: 18px;
@@ -213,6 +229,10 @@ function refreshAll() {
         margin-left: 12px;
         font-size: 14px;
         color: #909399;
+      }
+
+      .org-selector {
+        margin-left: 16px;
       }
     }
   }

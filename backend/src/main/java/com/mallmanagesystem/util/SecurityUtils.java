@@ -159,6 +159,9 @@ public class SecurityUtils {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.isAuthenticated()) {
                 Object principal = authentication.getPrincipal();
+                if (principal instanceof LoginUser) {
+                    return ((LoginUser) principal).getOrgId();
+                }
                 if (principal instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> claims = (Map<String, Object>) principal;
@@ -253,6 +256,9 @@ public class SecurityUtils {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.isAuthenticated()) {
                 Object principal = authentication.getPrincipal();
+                if (principal instanceof LoginUser) {
+                    return ((LoginUser) principal).getOrgLevel();
+                }
                 if (principal instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> claims = (Map<String, Object>) principal;
@@ -275,6 +281,9 @@ public class SecurityUtils {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.isAuthenticated()) {
                 Object principal = authentication.getPrincipal();
+                if (principal instanceof LoginUser) {
+                    return ((LoginUser) principal).getOrgPath();
+                }
                 if (principal instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> claims = (Map<String, Object>) principal;
@@ -297,6 +306,9 @@ public class SecurityUtils {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.isAuthenticated()) {
                 Object principal = authentication.getPrincipal();
+                if (principal instanceof LoginUser) {
+                    return ((LoginUser) principal).getOrgName();
+                }
                 if (principal instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> claims = (Map<String, Object>) principal;
@@ -305,6 +317,31 @@ public class SecurityUtils {
             }
         } catch (Exception e) {
             log.error("获取当前用户组织名称失败: {}", e.getMessage(), e);
+        }
+        return null;
+    }
+
+    /**
+     * 获取当前用户组织编码
+     *
+     * @return 组织编码
+     */
+    public static String getCurrentOrgCode() {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.isAuthenticated()) {
+                Object principal = authentication.getPrincipal();
+                if (principal instanceof LoginUser) {
+                    return ((LoginUser) principal).getOrgCode();
+                }
+                if (principal instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> claims = (Map<String, Object>) principal;
+                    return extractStringFromClaims(claims, "orgCode");
+                }
+            }
+        } catch (Exception e) {
+            log.error("获取当前用户组织编码失败: {}", e.getMessage(), e);
         }
         return null;
     }

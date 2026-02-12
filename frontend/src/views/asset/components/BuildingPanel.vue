@@ -65,8 +65,15 @@
 </template>
 
 <script setup name="BuildingPanel">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { getBuildingList, deleteBuilding as apiDeleteBuilding } from '@/api/asset/building'
+
+const props = defineProps({
+  orgId: {
+    type: [String, Number],
+    default: null
+  }
+})
 
 const emit = defineEmits(['building-select', 'building-edit', 'building-delete'])
 
@@ -91,7 +98,11 @@ const filteredBuildings = computed(() => {
 // 加载建筑物列表
 function loadBuildings() {
   loading.value = true
-  getBuildingList()
+  const params = {}
+  if (props.orgId != null) {
+    params.orgId = props.orgId
+  }
+  getBuildingList(params)
     .then(response => {
       buildings.value = response.data || []
     })
@@ -100,6 +111,12 @@ function loadBuildings() {
       loading.value = false
     })
 }
+
+// 监听 orgId 变化（含初始值），重新加载并清空选中
+watch(() => props.orgId, () => {
+  selectedId.value = null
+  loadBuildings()
+}, { immediate: true })
 
 // 选择建筑物
 function handleSelect(building) {
@@ -147,9 +164,7 @@ defineExpose({
   deleteBuilding: handleDeleteBuilding
 })
 
-onMounted(() => {
-  loadBuildings()
-})
+// watch immediate 已在初始化时加载，无需 onMounted 重复加载
 </script>
 
 <style scoped lang="scss">

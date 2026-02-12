@@ -11,6 +11,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import com.mallmanagesystem.util.SecurityUtils;
+
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
@@ -38,9 +40,16 @@ public class AssetBuildingController {
     public Result<PageResult<AssetBuilding>> getBuildingPage(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) Long orgId) {
         try {
-            PageResult<AssetBuilding> result = assetBuildingService.getBuildingPage(page, size, keyword);
+            // 非总公司用户强制使用JWT中的orgId（安全兜底）
+            Long effectiveOrgId = orgId;
+            Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+            if (orgLevel != null && orgLevel != 1) {
+                effectiveOrgId = SecurityUtils.getCurrentOrgId();
+            }
+            PageResult<AssetBuilding> result = assetBuildingService.getBuildingPage(page, size, keyword, effectiveOrgId);
             return Result.success(result);
         } catch (Exception e) {
             log.error("分页查询建筑物列表失败", e);
@@ -50,9 +59,16 @@ public class AssetBuildingController {
 
     @GetMapping("/list")
     @PreAuthorize("hasAuthority('asset:building:list')")
-    public Result<List<AssetBuilding>> getAllBuildings() {
+    public Result<List<AssetBuilding>> getAllBuildings(
+            @RequestParam(required = false) Long orgId) {
         try {
-            List<AssetBuilding> buildings = assetBuildingService.getAllBuildings();
+            // 非总公司用户强制使用JWT中的orgId（安全兜底）
+            Long effectiveOrgId = orgId;
+            Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+            if (orgLevel != null && orgLevel != 1) {
+                effectiveOrgId = SecurityUtils.getCurrentOrgId();
+            }
+            List<AssetBuilding> buildings = assetBuildingService.getAllBuildings(effectiveOrgId);
             return Result.success(buildings);
         } catch (Exception e) {
             log.error("获取所有建筑物列表失败", e);
@@ -76,6 +92,10 @@ public class AssetBuildingController {
     @PreAuthorize("hasAuthority('asset:building:create')")
     public Result<Void> createBuilding(@Valid @RequestBody AssetBuilding building) {
         try {
+            // 自动填充当前用户的组织ID
+            if (building.getOrgId() == null) {
+                building.setOrgId(SecurityUtils.getCurrentOrgId());
+            }
             boolean result = assetBuildingService.createBuilding(building);
             if (result) {
                 return Result.success();

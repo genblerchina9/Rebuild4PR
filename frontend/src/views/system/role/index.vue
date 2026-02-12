@@ -38,28 +38,27 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="280" fixed="right">
+        <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">
-              <Icon name="Edit" :size="14" />
-              编辑
-            </el-button>
-            <el-button link type="primary" @click="handlePermissions(row)">
-              <Icon name="Key" :size="14" />
-              权限配置
-            </el-button>
-            <el-button
-              link
-              :type="row.status == 1 ? 'warning' : 'success'"
-              @click="handleToggleStatus(row)"
-            >
-              <Icon :name="row.status == 1 ? 'Ban' : 'Check'" :size="14" />
-              {{ row.status == 1 ? '禁用' : '启用' }}
-            </el-button>
-            <el-button link type="danger" @click="handleDelete(row)">
-              <Icon name="Trash2" :size="14" />
-              删除
-            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="info">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="permissions">
+                    <Icon name="Key" :size="14" style="margin-right: 8px;" />
+                    权限配置
+                  </el-dropdown-item>
+                  <el-dropdown-item :command="row.status == 1 ? 'disable' : 'enable'">
+                    <Icon :name="row.status == 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
+                    {{ row.status == 1 ? '禁用' : '启用' }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
@@ -917,6 +916,18 @@ const handleToggleStatus = async (row) => {
       console.error('切换角色状态失败:', error)
       ElMessage.error('操作失败')
     }
+  }
+}
+
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'permissions':
+      handlePermissions(row)
+      break
+    case 'disable':
+    case 'enable':
+      handleToggleStatus(row)
+      break
   }
 }
 

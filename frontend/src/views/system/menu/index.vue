@@ -111,31 +111,21 @@
 
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              @click="handleAddChild(row)"
-              v-if="row.menuType !== 'F'"
-            >
-              <Icon name="Plus" :size="14" />
-              新增
-            </el-button>
-            <el-button
-              link
-              type="primary"
-              @click="handleEdit(row)"
-            >
-              <Icon name="Edit" :size="14" />
-              编辑
-            </el-button>
-            <el-button
-              link
-              type="danger"
-              @click="handleDelete(row)"
-            >
-              <Icon name="Trash2" :size="14" />
-              删除
-            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-dropdown v-if="row.menuType !== 'F'" trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="info">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="addChild">
+                    <Icon name="Plus" :size="14" style="margin-right: 8px;" />
+                    新增子菜单
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
@@ -435,6 +425,14 @@ const loadMenuList = async () => {
     ElMessage.error('获取菜单列表失败')
   } finally {
     loading.value = false
+  }
+}
+
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'addChild':
+      handleAddChild(row)
+      break
   }
 }
 

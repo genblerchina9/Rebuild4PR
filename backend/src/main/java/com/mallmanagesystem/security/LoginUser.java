@@ -39,6 +39,31 @@ public class LoginUser implements UserDetails {
     private String deptName;
 
     /**
+     * 组织ID（登录时选择的组织）
+     */
+    private Long orgId;
+
+    /**
+     * 组织编码
+     */
+    private String orgCode;
+
+    /**
+     * 组织名称
+     */
+    private String orgName;
+
+    /**
+     * 组织层级
+     */
+    private Integer orgLevel;
+
+    /**
+     * 组织路径
+     */
+    private String orgPath;
+
+    /**
      * 权限列表
      */
     private List<? extends GrantedAuthority> authorities;

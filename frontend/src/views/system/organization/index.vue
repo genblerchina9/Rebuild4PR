@@ -113,24 +113,8 @@
         <el-table-column prop="createTime" label="创建时间" width="180" />
         <el-table-column label="操作" width="160" fixed="right">
           <template #default="{ row }">
-            <el-button
-              link
-              type="primary"
-              @click="handleEdit(row)"
-              v-if="hasPermission('system:org:edit')"
-            >
-              <Icon name="Edit" :size="14" />
-              编辑
-            </el-button>
-            <el-button
-              link
-              type="danger"
-              @click="handleDelete(row)"
-              v-if="hasPermission('system:org:remove') && !row.children?.length"
-            >
-              <Icon name="Trash2" :size="14" />
-              删除
-            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)" v-if="hasPermission('system:org:edit')">编辑</el-button>
+            <el-button link type="danger" @click="handleDelete(row)" v-if="hasPermission('system:org:remove') && !row.children?.length">删除</el-button>
           </template>
         </el-table-column>
       </el-table>

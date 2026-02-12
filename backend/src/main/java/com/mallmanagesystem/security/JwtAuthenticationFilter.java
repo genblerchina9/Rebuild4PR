@@ -157,8 +157,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                             .map(SimpleGrantedAuthority::new)
                             .collect(Collectors.toList());
 
-                    // 创建LoginUser对象
+                    // 创建LoginUser对象，包含JWT中的组织信息
                     LoginUser loginUser = new LoginUser(userId, username, grantedAuthorities);
+                    // 从JWT中提取组织信息
+                    Object orgIdObj = claims.get("orgId");
+                    if (orgIdObj != null) {
+                        loginUser.setOrgId(Long.valueOf(orgIdObj.toString()));
+                    }
+                    Object orgLevelObj = claims.get("orgLevel");
+                    if (orgLevelObj != null) {
+                        loginUser.setOrgLevel(Integer.valueOf(orgLevelObj.toString()));
+                    }
+                    Object orgNameObj = claims.get("orgName");
+                    if (orgNameObj != null) {
+                        loginUser.setOrgName(orgNameObj.toString());
+                    }
+                    Object orgCodeObj = claims.get("orgCode");
+                    if (orgCodeObj != null) {
+                        loginUser.setOrgCode(orgCodeObj.toString());
+                    }
+                    Object orgPathObj = claims.get("orgPath");
+                    if (orgPathObj != null) {
+                        loginUser.setOrgPath(orgPathObj.toString());
+                    }
 
                     // 创建认证对象
                     UsernamePasswordAuthenticationToken authentication =

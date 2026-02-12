@@ -14,6 +14,7 @@ import com.mallmanagesystem.service.IRefreshTokenService;
 import com.mallmanagesystem.service.IRedisService;
 import com.mallmanagesystem.service.IUserLoginOrgService;
 import com.mallmanagesystem.util.JwtUtil;
+import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -400,12 +401,22 @@ public class LoginServiceImpl implements ILoginService {
             response.setRoles(String.join(",", roles));
             response.setPermissions(String.join(",", permissions));
 
-            // 设置组织信息
-            response.setOrgId(user.getOrgId());
-            response.setOrgName(user.getOrganization() != null ? user.getOrganization().getOrgName() : "");
-            response.setOrgCode(user.getOrganization() != null ? user.getOrganization().getOrgCode() : "");
-            response.setOrgLevel(user.getOrgLevel() != null ? user.getOrgLevel().toString() : "");
-            response.setOrgPath(user.getOrgPath());
+            // 设置组织信息：优先使用JWT上下文（登录时选择的组织），降级使用数据库记录
+            Long jwtOrgId = SecurityUtils.getCurrentOrgId();
+            if (jwtOrgId != null) {
+                response.setOrgId(jwtOrgId);
+                response.setOrgName(SecurityUtils.getCurrentOrgName() != null ? SecurityUtils.getCurrentOrgName() : "");
+                response.setOrgCode(SecurityUtils.getCurrentOrgCode() != null ? SecurityUtils.getCurrentOrgCode() : "");
+                Integer jwtOrgLevel = SecurityUtils.getCurrentOrgLevel();
+                response.setOrgLevel(jwtOrgLevel != null ? jwtOrgLevel.toString() : "");
+                response.setOrgPath(SecurityUtils.getCurrentOrgPath() != null ? SecurityUtils.getCurrentOrgPath() : "");
+            } else {
+                response.setOrgId(user.getOrgId());
+                response.setOrgName(user.getOrganization() != null ? user.getOrganization().getOrgName() : "");
+                response.setOrgCode(user.getOrganization() != null ? user.getOrganization().getOrgCode() : "");
+                response.setOrgLevel(user.getOrgLevel() != null ? user.getOrgLevel().toString() : "");
+                response.setOrgPath(user.getOrgPath());
+            }
 
             log.info("获取用户信息成功 - 用户名: {}, 角色: {}, 权限数量: {}",
                     username, roles, permissions.size());

@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * 统一资产可视化控制器
@@ -352,7 +353,7 @@ public class AssetVisualizationController {
 
                     // 根据类型创建对应资产
                     Long createdId = createAssetByType(assetType, code, name,
-                            item.getBuildingId(), item.getFloorId(), positionJson);
+                            item.getBuildingId(), item.getFloorId(), positionJson, item.getArea());
                     if (createdId != null) {
                         successCount++;
                         createdIds.add(String.valueOf(createdId));
@@ -381,13 +382,73 @@ public class AssetVisualizationController {
         }
     }
 
+    /**
+     * 清除楼层内所有资产
+     *
+     * @param floorId 楼层ID
+     * @return 清除结果（deletedCount）
+     */
+    @DeleteMapping("/floor/{floorId}/clear")
+    public Result<Map<String, Object>> clearFloorAssets(@PathVariable @NotNull Long floorId) {
+        try {
+            int deletedCount = 0;
+
+            // 删除铺位
+            List<AssetShop> shops = assetShopService.getShopsByFloorId(floorId);
+            if (!shops.isEmpty()) {
+                List<Long> ids = shops.stream().map(AssetShop::getId).collect(Collectors.toList());
+                assetShopService.deleteShops(ids);
+                deletedCount += ids.size();
+            }
+
+            // 删除广告位
+            List<AssetAdvertising> advertisings = assetAdvertisingService.getByFloorId(floorId);
+            if (!advertisings.isEmpty()) {
+                List<Long> ids = advertisings.stream().map(AssetAdvertising::getId).collect(Collectors.toList());
+                assetAdvertisingService.deleteBatch(ids);
+                deletedCount += ids.size();
+            }
+
+            // 删除共享空间
+            List<AssetSharedSpace> sharedSpaces = assetSharedSpaceService.getByFloorId(floorId);
+            if (!sharedSpaces.isEmpty()) {
+                List<Long> ids = sharedSpaces.stream().map(AssetSharedSpace::getId).collect(Collectors.toList());
+                assetSharedSpaceService.deleteBatch(ids);
+                deletedCount += ids.size();
+            }
+
+            // 删除仓库
+            List<AssetWarehouse> warehouses = assetWarehouseService.getByFloorId(floorId);
+            if (!warehouses.isEmpty()) {
+                List<Long> ids = warehouses.stream().map(AssetWarehouse::getId).collect(Collectors.toList());
+                assetWarehouseService.deleteBatch(ids);
+                deletedCount += ids.size();
+            }
+
+            // 删除车位
+            List<AssetParking> parkings = assetParkingService.getByFloorId(floorId);
+            if (!parkings.isEmpty()) {
+                List<Long> ids = parkings.stream().map(AssetParking::getId).collect(Collectors.toList());
+                assetParkingService.deleteBatch(ids);
+                deletedCount += ids.size();
+            }
+
+            Map<String, Object> result = new HashMap<>();
+            result.put("deletedCount", deletedCount);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("清除楼层资产失败, floorId: {}", floorId, e);
+            return Result.error("清除楼层资产失败: " + e.getMessage());
+        }
+    }
+
     // ==================== 私有方法 ====================
 
     /**
      * 根据资产类型创建资产，返回创建后的ID
      */
     private Long createAssetByType(String assetType, String code, String name,
-                                    Long buildingId, Long floorId, String positionJson) {
+                                    Long buildingId, Long floorId, String positionJson, BigDecimal area) {
         switch (assetType) {
             case "SHOP": {
                 AssetShop entity = new AssetShop();
@@ -397,6 +458,8 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
+                entity.setArea(area);
+                entity.setRentableArea(area);
                 assetShopService.createShop(entity);
                 return entity.getId();
             }
@@ -408,6 +471,7 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
+                entity.setArea(area);
                 assetAdvertisingService.create(entity);
                 return entity.getId();
             }
@@ -419,6 +483,7 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
+                entity.setArea(area);
                 assetSharedSpaceService.create(entity);
                 return entity.getId();
             }
@@ -430,6 +495,8 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
+                entity.setTotalArea(area);
+                entity.setRentableArea(area);
                 assetWarehouseService.create(entity);
                 return entity.getId();
             }
@@ -441,6 +508,7 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
+                // 车位无面积字段，不处理area
                 assetParkingService.create(entity);
                 return entity.getId();
             }

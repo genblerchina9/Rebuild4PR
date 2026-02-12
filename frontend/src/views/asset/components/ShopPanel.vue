@@ -99,24 +99,8 @@
           <el-table-column label="位置" prop="position" show-overflow-tooltip />
           <el-table-column label="操作" width="160" fixed="right">
             <template #default="{ row }">
-              <el-button
-                link
-                type="primary"
-                icon="Edit"
-                @click="handleEdit(row)"
-                v-hasPermi="['asset:shop:update']"
-              >
-                编辑
-              </el-button>
-              <el-button
-                link
-                type="danger"
-                icon="Delete"
-                @click="handleDelete(row)"
-                v-hasPermi="['asset:shop:delete']"
-              >
-                删除
-              </el-button>
+              <el-button link type="primary" @click="handleEdit(row)" v-hasPermi="['asset:shop:update']">编辑</el-button>
+              <el-button link type="danger" @click="handleDelete(row)" v-hasPermi="['asset:shop:delete']">删除</el-button>
             </template>
           </el-table-column>
         </el-table>

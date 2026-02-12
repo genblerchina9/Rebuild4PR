@@ -64,6 +64,7 @@ declare module 'vue' {
     ElUpload: typeof import('element-plus/es')['ElUpload']
     Icon: typeof import('./src/components/Icon/index.vue')['default']
     IconTest: typeof import('./src/components/Icon/IconTest.vue')['default']
+    OrgSelector: typeof import('./src/components/OrgSelector/index.vue')['default']
     ProcessDesigner: typeof import('./src/components/workflow/ProcessDesigner.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']

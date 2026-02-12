@@ -61,3 +61,15 @@ export function batchCreateAssets(items) {
     data: { items }
   })
 }
+
+/**
+ * 清除楼层内所有资产
+ * @param {number} floorId 楼层ID
+ * @returns {Promise} 清除结果 {deletedCount}
+ */
+export function clearFloorAssets(floorId) {
+  return request({
+    url: `/asset/visualization/floor/${floorId}/clear`,
+    method: 'delete'
+  })
+}

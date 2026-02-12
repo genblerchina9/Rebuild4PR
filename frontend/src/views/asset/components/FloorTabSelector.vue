@@ -6,6 +6,7 @@
         v-model="activeFloorId"
         type="card"
         class="floor-tabs"
+        :class="{ 'floor-tabs--disabled': disabled }"
         @tab-change="handleTabChange"
       >
         <el-tab-pane
@@ -70,6 +71,10 @@ const props = defineProps({
   modelValue: {
     type: [String, Number],
     default: null
+  },
+  disabled: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -115,6 +120,7 @@ async function loadFloors() {
 }
 
 function handleTabChange(floorId) {
+  if (props.disabled) return
   emit('update:modelValue', floorId)
 }
 
@@ -160,6 +166,11 @@ defineExpose({
     align-items: center;
     flex: 1;
     overflow: hidden;
+  }
+
+  .floor-tabs--disabled {
+    pointer-events: none;
+    opacity: 0.6;
   }
 
   .floor-tabs {

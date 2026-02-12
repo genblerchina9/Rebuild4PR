@@ -66,22 +66,26 @@
           {{ row.endTime ? parseTime(row.endTime) : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="180" align="center" fixed="right">
+      <el-table-column label="操作" width="200" align="center" fixed="right">
         <template #default="{ row }">
           <el-button type="primary" link @click="handleProgress(row)">
             进度
           </el-button>
-          <el-button
-            type="danger"
-            link
-            @click="handleWithdraw(row)"
-            v-if="row.instanceStatus === 'RUNNING'"
-          >
-            撤回
-          </el-button>
           <el-button type="info" link @click="handleDetail(row)">
             详情
           </el-button>
+          <el-dropdown v-if="row.instanceStatus === 'RUNNING'" trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+            <el-button link type="info">
+              <Icon name="MoreVertical" :size="14" />
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="withdraw">
+                  撤回
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </template>
       </el-table-column>
     </el-table>
@@ -114,6 +118,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getMyInitiatedPage, withdrawProcess, getApprovalRecords } from '@/api/workflow/instance'
 import { parseTime } from '@/utils'
@@ -191,6 +196,12 @@ const handleWithdraw = (row) => {
       ElMessage.error(error.message || '撤回失败')
     }
   }).catch(() => {})
+}
+
+const handleCommand = (command, row) => {
+  if (command === 'withdraw') {
+    handleWithdraw(row)
+  }
 }
 
 const handleDetail = (row) => {

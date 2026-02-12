@@ -2,6 +2,21 @@
   <div class="layer-toolbar">
     <div class="toolbar-row toolbar-main">
       <div class="toolbar-left">
+        <!-- 楼栋选择 -->
+        <el-select
+          v-model="currentBuilding"
+          placeholder="选择楼栋"
+          @change="handleBuildingChange"
+          style="width: 160px"
+        >
+          <el-option
+            v-for="building in buildings"
+            :key="building.id"
+            :label="building.buildingName"
+            :value="building.id"
+          />
+        </el-select>
+
         <!-- 楼层选择 -->
         <el-select
           v-model="currentFloor"
@@ -10,9 +25,9 @@
           style="width: 140px"
         >
           <el-option
-            v-for="floor in floorOptions"
+            v-for="floor in floors"
             :key="floor.id"
-            :label="floor.name"
+            :label="floor.floorName"
             :value="floor.id"
           />
         </el-select>
@@ -116,12 +131,19 @@
 import { ref, computed, onMounted } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
+import { useUserStore } from '@/stores/user'
 import { Filter, Search } from '@element-plus/icons-vue'
 import { debounce } from 'lodash-es'
 
 const workbenchStore = useMerchantWorkbenchStore()
+const userStore = useUserStore()
 
-const { currentFloorId, loading, fullscreen, filters } = storeToRefs(workbenchStore)
+const { currentBuildingId, currentFloorId, buildings, floors, loading, fullscreen, filters } = storeToRefs(workbenchStore)
+
+const currentBuilding = computed({
+  get: () => currentBuildingId.value,
+  set: (val) => workbenchStore.switchBuilding(val)
+})
 
 const currentFloor = computed({
   get: () => currentFloorId.value,
@@ -156,13 +178,6 @@ const activeFilterCount = computed(() => {
   return count
 })
 
-// 楼层选项（模拟数据，实际应从API加载）
-const floorOptions = ref([
-  { id: 1, name: '1楼' },
-  { id: 2, name: '2楼' },
-  { id: 3, name: '3楼' }
-])
-
 // 业态选项
 const businessTypeOptions = ref([
   { value: 'RETAIL', label: '零售' },
@@ -179,6 +194,10 @@ const progressStatusOptions = ref([
   { value: 'NEGOTIATING', label: '洽谈中' },
   { value: 'VACANT', label: '待招商' }
 ])
+
+const handleBuildingChange = (buildingId) => {
+  workbenchStore.switchBuilding(buildingId)
+}
 
 const handleFloorChange = (floorId) => {
   workbenchStore.switchFloor(floorId)
@@ -214,10 +233,9 @@ const handleClearFilters = () => {
 }
 
 onMounted(() => {
-  // 默认加载第1楼
-  if (!currentFloor.value) {
-    currentFloor.value = 1
-  }
+  // 加载楼栋列表：门店用户按orgId过滤，总公司用户看全部
+  const orgId = String(userStore.orgLevel) !== '1' ? (userStore.orgId || null) : null
+  workbenchStore.loadBuildings(orgId)
 })
 </script>
 

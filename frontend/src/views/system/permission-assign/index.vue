@@ -83,21 +83,21 @@
             <el-table-column prop="createTime" label="创建时间" width="180" />
             <el-table-column label="操作" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" @click="handleEditDepartment(row)">
-                  <Icon name="Edit" :size="14" />
-                  编辑
-                </el-button>
-                <el-button
-                  :type="row.status === 1 ? 'warning' : 'success'"
-                  link
-                  @click="handleToggleDepartmentStatus(row)"
-                >
-                  {{ row.status === 1 ? '禁用' : '启用' }}
-                </el-button>
-                <el-button link type="danger" @click="handleDeleteDepartment(row)">
-                  <Icon name="Trash2" :size="14" />
-                  删除
-                </el-button>
+                <el-button link type="primary" @click="handleEditDepartment(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteDepartment(row)">删除</el-button>
+                <el-dropdown trigger="click" @command="(cmd) => handleDeptCommand(cmd, row)">
+                  <el-button link type="info">
+                    <Icon name="MoreVertical" :size="14" />
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                        <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
+                        {{ row.status === 1 ? '禁用' : '启用' }}
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
@@ -187,21 +187,21 @@
             <el-table-column prop="createTime" label="创建时间" width="180" />
             <el-table-column label="操作" width="200" fixed="right">
               <template #default="{ row }">
-                <el-button link type="primary" @click="handleEditUser(row)">
-                  <Icon name="Edit" :size="14" />
-                  编辑
-                </el-button>
-                <el-button
-                  :type="row.status === 1 ? 'warning' : 'success'"
-                  link
-                  @click="handleToggleUserStatus(row)"
-                >
-                  {{ row.status === 1 ? '禁用' : '启用' }}
-                </el-button>
-                <el-button link type="danger" @click="handleDeleteUser(row)">
-                  <Icon name="Trash2" :size="14" />
-                  删除
-                </el-button>
+                <el-button link type="primary" @click="handleEditUser(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteUser(row)">删除</el-button>
+                <el-dropdown trigger="click" @command="(cmd) => handleUserCommand(cmd, row)">
+                  <el-button link type="info">
+                    <Icon name="MoreVertical" :size="14" />
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                        <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
+                        {{ row.status === 1 ? '禁用' : '启用' }}
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
@@ -511,6 +511,18 @@ const userRules = {
   permissionType: [
     { required: true, message: '请选择权限类型', trigger: 'change' }
   ]
+}
+
+const handleDeptCommand = (command, row) => {
+  if (command === 'disable' || command === 'enable') {
+    handleToggleDepartmentStatus(row)
+  }
+}
+
+const handleUserCommand = (command, row) => {
+  if (command === 'disable' || command === 'enable') {
+    handleToggleUserStatus(row)
+  }
 }
 
 // 页面加载时初始化

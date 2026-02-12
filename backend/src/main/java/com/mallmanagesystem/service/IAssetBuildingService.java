@@ -23,16 +23,18 @@ public interface IAssetBuildingService extends IService<AssetBuilding> {
      * @param page    页码
      * @param size    每页大小
      * @param keyword 关键词搜索
+     * @param orgId   组织ID（可选，为null时不过滤）
      * @return 分页结果
      */
-    PageResult<AssetBuilding> getBuildingPage(Integer page, Integer size, String keyword);
+    PageResult<AssetBuilding> getBuildingPage(Integer page, Integer size, String keyword, Long orgId);
 
     /**
      * 获取所有建筑物列表
      *
+     * @param orgId 组织ID（可选，为null时不过滤）
      * @return 建筑物列表
      */
-    List<AssetBuilding> getAllBuildings();
+    List<AssetBuilding> getAllBuildings(Long orgId);
 
     /**
      * 根据ID获取建筑物详情

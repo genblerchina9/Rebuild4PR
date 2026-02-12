@@ -57,12 +57,21 @@
           <el-button type="primary" link @click="handleApproval(row)">
             审批
           </el-button>
-          <el-button type="warning" link @click="handleTransfer(row)">
-            转办
-          </el-button>
           <el-button type="info" link @click="handleDetail(row)">
             详情
           </el-button>
+          <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+            <el-button link type="info">
+              <Icon name="MoreVertical" :size="14" />
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="transfer">
+                  转办
+                </el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </template>
       </el-table-column>
     </el-table>
@@ -101,6 +110,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { Search, Refresh } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { getTodoPage } from '@/api/workflow/task'
 import { parseTime } from '@/utils'
 import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
@@ -164,6 +174,12 @@ const handleApproval = (row) => {
 const handleTransfer = (row) => {
   currentTask.value = row
   transferVisible.value = true
+}
+
+const handleCommand = (command, row) => {
+  if (command === 'transfer') {
+    handleTransfer(row)
+  }
 }
 
 const handleDetail = (row) => {

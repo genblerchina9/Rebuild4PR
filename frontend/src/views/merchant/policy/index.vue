@@ -102,36 +102,19 @@
           <span>{{ formatDateTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="280" fixed="right">
+      <el-table-column label="操作" align="center" width="200" fixed="right">
         <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            :icon="View"
-            @click="handleView(scope.row)"
-            v-hasPermi="['merchant:policy:query']"
-          >详情</el-button>
-          <el-button
-            link
-            type="primary"
-            :icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['merchant:policy:edit']"
-          >修改</el-button>
-          <el-button
-            link
-            type="warning"
-            @click="handleAssetPricing(scope.row)"
-            v-hasPermi="['merchant:policy:list']"
-          >资源政策</el-button>
-          <el-dropdown @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['merchant:policy:edit']">
-            <el-button link type="primary">
-              更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
+          <el-button link type="primary" @click="handleView(scope.row)" v-hasPermi="['merchant:policy:query']">详情</el-button>
+          <el-button link type="primary" @click="handleUpdate(scope.row)" v-hasPermi="['merchant:policy:edit']">修改</el-button>
+          <el-dropdown @command="(command) => handleCommand(command, scope.row)">
+            <el-button link type="info">
+              <el-icon><MoreFilled /></el-icon>
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="enable" v-if="scope.row.status === 0">启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1">停用</el-dropdown-item>
+                <el-dropdown-item command="assetPricing" v-hasPermi="['merchant:policy:list']">资源政策</el-dropdown-item>
+                <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>启用</el-dropdown-item>
+                <el-dropdown-item command="disable" v-if="scope.row.status === 1" divided>停用</el-dropdown-item>
                 <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -173,7 +156,7 @@
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown, MoreFilled } from '@element-plus/icons-vue'
 import { getPolicyPage, deletePolicy, deletePolicies, updatePolicyStatus } from '@/api/merchant/policy'
 import { getAssetTypeList } from '@/api/base/assetType'
 import PolicyForm from './components/PolicyForm.vue'
@@ -332,7 +315,9 @@ function handleBatchDelete() {
 
 /** 更多操作 */
 function handleCommand(command, row) {
-  if (command === 'enable') {
+  if (command === 'assetPricing') {
+    handleAssetPricing(row)
+  } else if (command === 'enable') {
     updatePolicyStatus(row.id, 1).then(() => {
       ElMessage.success('启用成功')
       getList()

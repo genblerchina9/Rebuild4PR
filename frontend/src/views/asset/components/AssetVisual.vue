@@ -81,18 +81,22 @@
             icon="Upload"
             @click="importBackground"
             v-if="editMode"
+            :disabled="isClearing"
           >
             导入底图/SVG
           </el-button>
           <el-button
             icon="Trash2"
-            @click="clearBackground"
-            v-if="editMode && hasBackground"
+            @click="handleClearFloor"
+            v-if="editMode"
+            :loading="isClearing"
+            :disabled="isClearing"
           >
-            清除底图
+            清除楼层
           </el-button>
         </template>
         <el-button
+          v-if="!readOnly"
           :icon="isFullscreen ? 'Close' : 'FullScreen'"
           @click="toggleFullscreen"
         >
@@ -209,10 +213,11 @@
 
 <script setup name="AssetVisual">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
 import * as fabric from 'fabric'
 import { ASSET_TYPES, ASSET_STATUS, getStatusColor, getAssetTypeColor } from '@/config/assetTypes'
-import { batchUpdatePositions } from '@/api/asset/visualization'
+import { batchUpdatePositions, clearFloorAssets } from '@/api/asset/visualization'
 
 const props = defineProps({
   floorId: {
@@ -271,6 +276,7 @@ const gridSize = ref(50) // 网格大小
 const snapThreshold = ref(10) // 吸附阈值（像素）
 const selectedAsset = ref(null)
 const isDeleting = ref(false) // 防止重复删除
+const isClearing = ref(false) // 清除楼层操作中
 const zoomLevel = ref(1)
 const canvasObjects = ref(new Map()) // key: `${assetType}_${id}` -> fabric object
 const selectedTypes = ref(Object.keys(ASSET_TYPES))
@@ -590,6 +596,7 @@ const lastPanPosition = ref({ x: 0, y: 0 })
 
 // 底图状态
 const hasBackground = ref(false)
+const pendingClearBgFloorId = ref(null)  // 记录待清除底图的楼层ID（延迟到退出编辑时持久化）
 
 // Tooltip相关状态
 const tooltipVisible = ref(false)
@@ -885,12 +892,9 @@ function selectAssetObject(fabricObject) {
 
   // 创建独立的高亮边框矩形，叠加在选中对象上方
   // 不修改 Group 内部子对象，避免 Fabric.js v7 Group 缓存刷新问题
-  const bound = fabricObject.getBoundingRect()
-  const zoom = canvas.getZoom()
-  const vpt = canvas.viewportTransform
-  // 将屏幕坐标反变换为画布坐标
-  const w = bound.width / zoom
-  const h = bound.height / zoom
+  // 直接使用 Group 的 width/height（不含 getBoundingRect 的 stroke 外扩）
+  const w = fabricObject.width * fabricObject.scaleX
+  const h = fabricObject.height * fabricObject.scaleY
 
   highlightRect = new fabric.Rect({
     left: fabricObject.left,
@@ -1203,6 +1207,11 @@ async function toggleEditMode() {
   // 退出编辑模式时保存未保存的位置更改
   if (wasEditMode && !editMode.value) {
     await savePositionChanges()
+    // 提交待清除的底图
+    if (pendingClearBgFloorId.value) {
+      localStorage.removeItem(`floor_bg_${pendingClearBgFloorId.value}`)
+      pendingClearBgFloorId.value = null
+    }
     // 清除对齐辅助线
     clearAlignmentLines()
     // 关闭网格吸附
@@ -1470,6 +1479,7 @@ function parseSVGShapes(svgContent) {
     const dataType = el.getAttribute('data-type') || null
     const dataName = el.getAttribute('data-name') || null
     const dataCode = el.getAttribute('data-code') || null
+    const actualArea = parseFloat(el.getAttribute('data-actual_area')) || null
     const id = el.getAttribute('id') || null
     const className = el.getAttribute('class') || null
     const fillColor = el.getAttribute('fill') || null
@@ -1570,6 +1580,7 @@ function parseSVGShapes(svgContent) {
       dataType,
       dataName,
       dataCode,
+      actualArea,
       id,
       className,
       inferredType,
@@ -1743,9 +1754,45 @@ function clearBackground() {
   if (!canvas) return
   canvas.backgroundImage = null
   hasBackground.value = false
+  pendingClearBgFloorId.value = props.floorId
   canvas.renderAll()
-  if (props.floorId) {
-    localStorage.removeItem(`floor_bg_${props.floorId}`)
+}
+
+async function handleClearFloor() {
+  if (!props.floorId) return
+  try {
+    await ElMessageBox.confirm(
+      '将清除当前楼层的所有资产和底图，此操作不可恢复，是否继续？',
+      '确认清除',
+      { type: 'warning', confirmButtonText: '确认清除', cancelButtonText: '取消' }
+    )
+  } catch {
+    return // 取消
+  }
+
+  isClearing.value = true
+  try {
+    const res = await clearFloorAssets(props.floorId)
+    if (res.code === 200) {
+      ElMessage.success(`已清除 ${res.data.deletedCount} 个资产`)
+    }
+    // 清除底图
+    if (canvas) {
+      canvas.backgroundImage = null
+      hasBackground.value = false
+      canvas.renderAll()
+    }
+    if (props.floorId) {
+      localStorage.removeItem(`floor_bg_${props.floorId}`)
+    }
+    pendingClearBgFloorId.value = null
+    // 通知父组件刷新
+    emit('refresh')
+  } catch (error) {
+    console.error('清除楼层失败', error)
+    ElMessage.error('清除失败: ' + (error.message || '未知错误'))
+  } finally {
+    isClearing.value = false
   }
 }
 
@@ -1788,7 +1835,7 @@ watch(() => props.assets, () => {
   renderAssets()
 }, { deep: true })
 
-// 切换楼层时恢复该楼层的底图
+// 切换楼层时恢复该楼层的底图（编辑模式下楼层切换已被锁定，此处仅处理非编辑态切换）
 watch(() => props.floorId, () => {
   if (canvas) {
     canvas.backgroundImage = null
@@ -2014,7 +2061,8 @@ onBeforeUnmount(() => {
 
 defineExpose({
   refresh: renderAssets,
-  applyBackgroundImage
+  applyBackgroundImage,
+  editMode
 })
 </script>
 

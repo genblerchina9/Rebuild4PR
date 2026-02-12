@@ -74,9 +74,18 @@
       </el-table-column>
       <el-table-column label="操作" align="center" width="200" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" :icon="View" @click="handleView(scope.row)" v-hasPermi="['merchant:negotiation:query']">详情</el-button>
-          <el-button link type="primary" :icon="Edit" @click="handleUpdate(scope.row)" v-hasPermi="['merchant:negotiation:edit']">修改</el-button>
-          <el-button link type="danger" :icon="Delete" @click="handleDelete(scope.row)" v-hasPermi="['merchant:negotiation:remove']">删除</el-button>
+          <el-button link type="primary" @click="handleView(scope.row)" v-hasPermi="['merchant:negotiation:query']">详情</el-button>
+          <el-button link type="primary" @click="handleUpdate(scope.row)" v-hasPermi="['merchant:negotiation:edit']">修改</el-button>
+          <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, scope.row)">
+            <el-button link type="info">
+              <el-icon><MoreFilled /></el-icon>
+            </el-button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="delete" v-hasPermi="['merchant:negotiation:remove']">删除</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </template>
       </el-table-column>
     </el-table>
@@ -236,7 +245,7 @@
 <script setup name="MerchantNegotiation">
 import { ref, reactive, toRefs } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Delete, Edit, View, MoreFilled } from '@element-plus/icons-vue'
 import {
   getNegotiationPage, getNegotiationById,
   createNegotiation, updateNegotiation,
@@ -395,6 +404,12 @@ function submitForm() {
       getList()
     })
   })
+}
+
+function handleCommand(command, row) {
+  if (command === 'delete') {
+    handleDelete(row)
+  }
 }
 
 function handleDelete(row) {

@@ -32,6 +32,12 @@
         >
           已忽略: {{ ignoredCount }}
         </span>
+        <span
+          v-if="totalArea > 0"
+          class="stats-tag stats-tag--area"
+        >
+          总面积: {{ totalArea.toFixed(2) }}㎡
+        </span>
       </div>
     </div>
 
@@ -128,6 +134,16 @@
                   <span v-if="item.dataCode" class="shape-detail" :title="'编码: ' + item.dataCode">
                     {{ item.dataCode }}
                   </span>
+                  <el-input-number
+                    v-model="item.actualArea"
+                    :min="0"
+                    :precision="2"
+                    :controls="false"
+                    size="small"
+                    placeholder="面积"
+                    class="area-input"
+                  />
+                  <span class="shape-detail shape-detail--area">㎡</span>
                   <span class="shape-detail shape-detail--source" :title="'识别依据: ' + sourceLabel(item.source)">
                     via {{ sourceLabel(item.source) }}
                   </span>
@@ -174,7 +190,7 @@
         </el-checkbox>
         <div class="footer-buttons">
           <el-button @click="handleClose">取消</el-button>
-          <el-button type="primary" @click="handleConfirm">
+          <el-button type="primary" @click="handleConfirm" :loading="importing" :disabled="importing">
             确认导入（{{ confirmCount }}项）
           </el-button>
         </div>
@@ -185,6 +201,7 @@
 
 <script setup name="SvgImportDialog">
 import { ref, computed, watch } from 'vue'
+import { ElMessageBox } from 'element-plus'
 import { ASSET_TYPES } from '@/config/assetTypes'
 
 const props = defineProps({
@@ -207,6 +224,7 @@ const svgContent = ref('')
 const setAsBackground = ref(false)
 const batchType = ref(null)
 const hoveredIndex = ref(-1)
+const importing = ref(false)
 
 // 资产类型选项
 const assetTypeOptions = computed(() => {
@@ -235,6 +253,13 @@ const ignoredCount = computed(() => {
 // 确认导入数量
 const confirmCount = computed(() => {
   return shapes.value.filter(s => s.selectedType && s.selectedType !== 'IGNORE').length
+})
+
+// 总面积（已匹配且有面积数据的形状）
+const totalArea = computed(() => {
+  return shapes.value
+    .filter(s => s.selectedType && s.selectedType !== 'IGNORE' && s.actualArea)
+    .reduce((sum, s) => sum + s.actualArea, 0)
 })
 
 // 按类型分组统计
@@ -335,7 +360,8 @@ const enhancedSvgContent = computed(() => {
       svgEl.appendChild(overlay)
 
       // 编号标签背景
-      const labelW = idx >= 9 ? 28 : 22
+      const baseW = idx >= 9 ? 28 : 22
+      const labelW = shape.actualArea ? baseW + String(shape.actualArea).length * 6 + 16 : baseW
       const labelH = 18
       const labelX = shape.x
       const labelY = shape.y - labelH - 2
@@ -360,7 +386,8 @@ const enhancedSvgContent = computed(() => {
       labelText.setAttribute('fill', '#ffffff')
       labelText.setAttribute('text-anchor', 'middle')
       labelText.setAttribute('pointer-events', 'none')
-      labelText.textContent = `#${idx + 1}`
+      const areaText = shape.actualArea ? ` ${shape.actualArea}㎡` : ''
+      labelText.textContent = `#${idx + 1}${areaText}`
       svgEl.appendChild(labelText)
     })
 
@@ -392,6 +419,7 @@ function open(parsedShapes, rawSvgContent) {
   setAsBackground.value = false
   batchType.value = null
   hoveredIndex.value = -1
+  importing.value = false
   dialogVisible.value = true
 }
 
@@ -418,7 +446,19 @@ function sourceLabel(source) {
 }
 
 // 确认导入
-function handleConfirm() {
+async function handleConfirm() {
+  if (importing.value) return
+  try {
+    await ElMessageBox.confirm(
+      `将导入 ${confirmCount.value} 个资产，当前楼层已有资产将被清除替换，是否继续？`,
+      '确认导入',
+      { type: 'warning', confirmButtonText: '确认导入', cancelButtonText: '取消' }
+    )
+  } catch {
+    return
+  }
+  importing.value = true
+
   const result = shapes.value
     .filter(s => s.selectedType && s.selectedType !== 'IGNORE')
     .map(s => ({
@@ -430,8 +470,9 @@ function handleConfirm() {
         height: s.height,
         shape: s.shape === 'polygon' || s.shape === 'path' ? 'rect' : s.shape
       },
-      name: s.dataName || null,
-      code: s.dataCode || null
+      name: s.dataName || s.id || null,
+      code: s.dataCode || null,
+      area: s.actualArea != null ? s.actualArea : null
     }))
 
   emit('confirm', {
@@ -446,6 +487,7 @@ function handleClose() {
   dialogVisible.value = false
   shapes.value = []
   svgContent.value = ''
+  importing.value = false
 }
 
 defineExpose({ open })
@@ -500,6 +542,12 @@ defineExpose({ open })
       background: #F5F5F5 !important;
       color: #757575 !important;
       border-color: #BDBDBD !important;
+    }
+
+    &--area {
+      background: #fdf6ec;
+      color: #e6a23c;
+      border-color: #e6a23c;
     }
   }
 }
@@ -709,6 +757,27 @@ defineExpose({ open })
     color: #C0C4CC;
     font-style: italic;
     max-width: none;
+  }
+
+  &--area {
+    color: #e6a23c;
+    font-weight: 500;
+  }
+}
+
+.area-input {
+  width: 70px;
+
+  :deep(.el-input__inner) {
+    text-align: right;
+    font-size: 11px;
+    padding: 0 4px;
+    height: 22px;
+    line-height: 22px;
+  }
+
+  :deep(.el-input__wrapper) {
+    padding: 0 4px;
   }
 }
 

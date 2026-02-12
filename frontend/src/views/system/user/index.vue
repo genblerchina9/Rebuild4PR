@@ -83,28 +83,27 @@
           </template>
         </el-table-column>
         <el-table-column prop="createTime" label="创建时间" min-width="180" />
-        <el-table-column label="操作" width="280" fixed="right" align="center">
+        <el-table-column label="操作" width="200" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">
-              <Icon name="Edit" :size="14" />
-              编辑
-            </el-button>
-            <el-button link @click="handleResetPassword(row)">
-              <Icon name="Key" :size="14" />
-              重置密码
-            </el-button>
-            <el-button
-              :link="true"
-              :type="row.status === 1 ? 'warning' : 'success'"
-              @click="handleToggleStatus(row)"
-            >
-              <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" />
-              {{ row.status === 1 ? '禁用' : '启用' }}
-            </el-button>
-            <el-button link type="danger" @click="handleDelete(row)">
-              <Icon name="Trash2" :size="14" />
-              删除
-            </el-button>
+            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
+            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="info">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="resetPassword">
+                    <Icon name="Key" :size="14" style="margin-right: 8px;" />
+                    重置密码
+                  </el-dropdown-item>
+                  <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                    <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
+                    {{ row.status === 1 ? '禁用' : '启用' }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
           </template>
         </el-table-column>
       </el-table>
@@ -738,6 +737,18 @@ const handleReset = () => {
   searchKeyword.value = ''
   currentPage.value = 1
   fetchUsers()
+}
+
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'resetPassword':
+      handleResetPassword(row)
+      break
+    case 'disable':
+    case 'enable':
+      handleToggleStatus(row)
+      break
+  }
 }
 
 const handleSizeChange = () => {

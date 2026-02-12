@@ -94,10 +94,14 @@ const iconComponent = computed(() => {
         }
       }),
     loadingComponent: {
-      template: '<span style="display:inline-block;width:20px;height:20px;background:#f5f5f5;border-radius:4px;"></span>'
+      render() {
+        return h('span', { style: 'display:inline-block;width:20px;height:20px;background:#f5f5f5;border-radius:4px;' })
+      }
     },
     errorComponent: {
-      template: '<span style="display:inline-block;width:20px;height:20px;background:#fee;border-radius:4px;">!</span>'
+      render() {
+        return h('span', { style: 'display:inline-block;width:20px;height:20px;background:#fee;border-radius:4px;' }, '!')
+      }
     }
   })
 
