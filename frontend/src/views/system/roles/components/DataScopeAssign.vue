@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="`配置数据权限 - ${role?.roleName}`"
+    :title="t('systemMgmt.role.dataPermission') + ' - ' + role?.roleName"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
@@ -9,10 +9,10 @@
     <div class="data-scope-content">
       <div class="role-info">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="角色名称">
+          <el-descriptions-item :label="t('systemMgmt.role.roleName')">
             {{ role?.roleName }}
           </el-descriptions-item>
-          <el-descriptions-item label="角色标识">
+          <el-descriptions-item :label="t('systemMgmt.role.roleKey')">
             {{ role?.roleKey }}
           </el-descriptions-item>
         </el-descriptions>
@@ -25,40 +25,40 @@
         label-width="120px"
         class="data-scope-form"
       >
-        <el-form-item label="数据权限" prop="dataScope">
+        <el-form-item :label="t('systemMgmt.role.dataPermission')" prop="dataScope">
           <el-radio-group v-model="formData.dataScope" @change="handleDataScopeChange">
-            <el-radio :label="1">全部数据权限</el-radio>
-            <el-radio :label="2">自定义数据权限</el-radio>
-            <el-radio :label="3">本部门数据权限</el-radio>
-            <el-radio :label="4">本部门及以下数据权限</el-radio>
-            <el-radio :label="5">仅本人数据权限</el-radio>
+            <el-radio :label="1">{{ t('systemMgmt.role.allDataScope') }}</el-radio>
+            <el-radio :label="2">{{ t('systemMgmt.role.customDataScope') }}</el-radio>
+            <el-radio :label="3">{{ t('systemMgmt.role.deptDataScope') }}</el-radio>
+            <el-radio :label="4">{{ t('systemMgmt.role.deptAndChildDataScope') }}</el-radio>
+            <el-radio :label="5">{{ t('systemMgmt.role.selfDataScope') }}</el-radio>
           </el-radio-group>
           <div class="data-scope-tips">
             <div v-if="formData.dataScope === 1" class="tip-item">
               <el-icon><InfoFilled /></el-icon>
-              全部数据权限：可以查看和操作所有数据
+              {{ t('systemMgmt.role.allDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 2" class="tip-item">
               <el-icon><InfoFilled /></el-icon>
-              自定义数据权限：只能查看和操作指定部门的数据
+              {{ t('systemMgmt.role.customDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 3" class="tip-item">
               <el-icon><InfoFilled /></el-icon>
-              本部门数据权限：只能查看和操作本部门的数据
+              {{ t('systemMgmt.role.deptDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 4" class="tip-item">
               <el-icon><InfoFilled /></el-icon>
-              本部门及以下数据权限：可以查看和操作本部门及子部门的数据
+              {{ t('systemMgmt.role.deptAndChildDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 5" class="tip-item">
               <el-icon><InfoFilled /></el-icon>
-              仅本人数据权限：只能查看和操作自己的数据
+              {{ t('systemMgmt.role.selfDataScopeDesc') }}
             </div>
           </div>
         </el-form-item>
 
         <el-form-item
-          label="权限部门"
+          :label="t('systemMgmt.role.customDeptPerm')"
           prop="deptIds"
           v-if="formData.dataScope === 2"
         >
@@ -69,14 +69,14 @@
             show-checkbox
             check-strictly
             :render-after-expand="false"
-            placeholder="请选择部门"
+            :placeholder="t('systemMgmt.role.selectDeptPlaceholder')"
             style="width: 100%"
             clearable
             :props="{ label: 'deptName', value: 'id', children: 'children' }"
           />
           <div class="dept-tips">
             <el-icon><InfoFilled /></el-icon>
-            选择该角色可以访问数据的部门范围
+            {{ t('systemMgmt.role.deptTip') }}
           </div>
         </el-form-item>
       </el-form>
@@ -84,9 +84,9 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          保存配置
+          {{ t('systemMgmt.role.saveConfig') }}
         </el-button>
       </div>
     </template>
@@ -94,11 +94,14 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { InfoFilled } from '@element-plus/icons-vue'
 import { roleApi } from '@/api/system/role'
 import { deptApi } from '@/api/system/dept'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -117,23 +120,21 @@ const formRef = ref()
 const submitLoading = ref(false)
 const deptTreeData = ref([])
 
-// 表单数据
 const formData = reactive({
   roleId: null,
   dataScope: 1,
   deptIds: []
 })
 
-// 表单验证规则
-const formRules = {
+const formRules = computed(() => ({
   dataScope: [
-    { required: true, message: '请选择数据权限', trigger: 'change' }
+    { required: true, message: t('systemMgmt.role.dataScopeRange'), trigger: 'change' }
   ],
   deptIds: [
     {
       validator: (rule, value, callback) => {
         if (formData.dataScope === 2 && (!value || value.length === 0)) {
-          callback(new Error('自定义数据权限必须选择部门'))
+          callback(new Error(t('systemMgmt.role.customDeptRequired')))
         } else {
           callback()
         }
@@ -141,31 +142,28 @@ const formRules = {
       trigger: 'change'
     }
   ]
-}
+}))
 
-// 获取部门树
 const fetchDeptTree = async () => {
   try {
     const response = await deptApi.getDeptTree()
     if (response.code === 200) {
       deptTreeData.value = response.data || []
     } else {
-      ElMessage.error(response.message || '获取部门树失败')
+      ElMessage.error(response.message || t('systemMgmt.role.fetchDeptTreeFailed'))
     }
   } catch (error) {
-    console.error('获取部门树失败:', error)
-    ElMessage.error('获取部门树失败')
+    console.error('Failed to fetch dept tree:', error)
+    ElMessage.error(t('systemMgmt.role.fetchDeptTreeFailed'))
   }
 }
 
-// 数据权限变化处理
 const handleDataScopeChange = (value) => {
   if (value !== 2) {
     formData.deptIds = []
   }
 }
 
-// 获取角色数据权限
 const fetchRoleDataScope = async () => {
   if (!props.role?.id) return
 
@@ -178,11 +176,10 @@ const fetchRoleDataScope = async () => {
       formData.deptIds = data.deptIds || []
     }
   } catch (error) {
-    console.error('获取角色数据权限失败:', error)
+    console.error('Failed to fetch role data scope:', error)
   }
 }
 
-// 监听对话框显示状态
 watch(
   () => props.modelValue,
   async (visible) => {
@@ -193,13 +190,11 @@ watch(
   }
 )
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
   resetForm()
 }
 
-// 重置表单
 const resetForm = () => {
   Object.assign(formData, {
     roleId: null,
@@ -209,7 +204,6 @@ const resetForm = () => {
   formRef.value?.clearValidate()
 }
 
-// 提交表单
 const handleSubmit = async () => {
   try {
     await formRef.value.validate()
@@ -224,14 +218,14 @@ const handleSubmit = async () => {
 
     const response = await roleApi.assignRoleDataScope(data)
     if (response.code === 200) {
-      ElMessage.success('数据权限配置保存成功')
+      ElMessage.success(t('systemMgmt.role.dataScopeSaveSuccess'))
       emit('success')
     } else {
-      ElMessage.error(response.message || '数据权限配置保存失败')
+      ElMessage.error(response.message || t('systemMgmt.role.dataScopeSaveFailed'))
     }
   } catch (error) {
-    console.error('保存角色数据权限失败:', error)
-    ElMessage.error('数据权限配置保存失败')
+    console.error('Failed to save role data scope:', error)
+    ElMessage.error(t('systemMgmt.role.dataScopeSaveFailed'))
   } finally {
     submitLoading.value = false
   }

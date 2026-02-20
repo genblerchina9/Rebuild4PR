@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    title="洽谈记录详情"
+    :title="t('merchant.dialogs.negotiationDetailTitle')"
     v-model="visible"
     width="700px"
     top="6vh"
@@ -13,34 +13,34 @@
         <!-- 基本信息 -->
         <el-card shadow="never" class="detail-card">
           <template #header>
-            <span class="group-title">基本信息</span>
+            <span class="group-title">{{ t('merchant.dialogs.detailBasicInfo') }}</span>
           </template>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label="商户">{{ detail.merchantName || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="洽谈方式">{{ getNegotiationTypeLabel(detail.negotiationType) }}</el-descriptions-item>
-            <el-descriptions-item label="洽谈日期">{{ formatDateTime(detail.negotiationDate) }}</el-descriptions-item>
-            <el-descriptions-item label="洽谈地点">{{ detail.location || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="洽谈负责人">{{ detail.negotiator || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="参与人员">{{ detail.participants || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.merchantLabel')">{{ detail.merchantName || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailNegotiationType')">{{ getNegotiationTypeLabel(detail.negotiationType) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailNegotiationDate')">{{ formatDateTime(detail.negotiationDate) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailLocation')">{{ detail.location || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailNegotiator')">{{ detail.negotiator || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailParticipants')">{{ detail.participants || '-' }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
 
         <!-- 洽谈内容 -->
         <el-card shadow="never" class="detail-card">
           <template #header>
-            <span class="group-title">洽谈内容</span>
+            <span class="group-title">{{ t('merchant.dialogs.detailContentSection') }}</span>
           </template>
           <el-descriptions :column="1" border>
-            <el-descriptions-item label="洽谈内容">
+            <el-descriptions-item :label="t('merchant.dialogs.negotiationContent')">
               <div class="text-content">{{ detail.negotiationContent || '-' }}</div>
             </el-descriptions-item>
-            <el-descriptions-item label="商户需求">
+            <el-descriptions-item :label="t('merchant.dialogs.detailMerchantRequirements')">
               <div class="text-content">{{ detail.merchantRequirements || '-' }}</div>
             </el-descriptions-item>
-            <el-descriptions-item label="我方提议">
+            <el-descriptions-item :label="t('merchant.dialogs.detailProposedSolution')">
               <div class="text-content">{{ detail.proposedSolution || '-' }}</div>
             </el-descriptions-item>
-            <el-descriptions-item label="下一步计划">
+            <el-descriptions-item :label="t('merchant.dialogs.detailNextSteps')">
               <div class="text-content">{{ detail.nextSteps || '-' }}</div>
             </el-descriptions-item>
           </el-descriptions>
@@ -49,35 +49,38 @@
         <!-- 洽谈结果 -->
         <el-card shadow="never" class="detail-card">
           <template #header>
-            <span class="group-title">洽谈结果</span>
+            <span class="group-title">{{ t('merchant.dialogs.detailResultSection') }}</span>
           </template>
           <el-descriptions :column="2" border>
-            <el-descriptions-item label="洽谈结果">
+            <el-descriptions-item :label="t('merchant.dialogs.negotiationResult')">
               <el-tag :type="getResultTagType(detail.result)" size="small">
                 {{ getResultLabel(detail.result) }}
               </el-tag>
             </el-descriptions-item>
-            <el-descriptions-item label="成功概率">
+            <el-descriptions-item :label="t('merchant.dialogs.detailProbability')">
               <span v-if="detail.probability != null">{{ detail.probability }}%</span>
               <span v-else>-</span>
             </el-descriptions-item>
-            <el-descriptions-item label="跟进日期">{{ detail.followUpDate || '-' }}</el-descriptions-item>
-            <el-descriptions-item label="备注">{{ detail.remark || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailFollowUpDate')">{{ detail.followUpDate || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('common.remark')">{{ detail.remark || '-' }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </div>
     </el-scrollbar>
 
     <template #footer>
-      <el-button @click="visible = false">关闭</el-button>
+      <el-button @click="visible = false">{{ t('common.close') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getNegotiationById } from '@/api/merchant/negotiation'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -106,7 +109,7 @@ async function loadDetail(id) {
     const res = await getNegotiationById(id)
     detail.value = res.data || {}
   } catch (e) {
-    ElMessage.error('加载洽谈记录详情失败')
+    ElMessage.error(t('merchant.dialogs.detailLoadFailed'))
     console.error(e)
   } finally {
     loading.value = false
@@ -114,12 +117,21 @@ async function loadDetail(id) {
 }
 
 function getNegotiationTypeLabel(val) {
-  const map = { VISIT: '现场拜访', PHONE: '电话沟通', ONLINE: '线上沟通' }
+  const map = {
+    VISIT: t('merchant.dialogs.detailTypeVisit'),
+    PHONE: t('merchant.dialogs.detailTypePhone'),
+    ONLINE: t('merchant.dialogs.detailTypeOnline')
+  }
   return map[val] || val || '-'
 }
 
 function getResultLabel(val) {
-  const map = { CONTINUE: '继续跟进', NEGOTIATE: '洽谈中', SIGN: '达成签约', TERMINATE: '终止' }
+  const map = {
+    CONTINUE: t('merchant.dialogs.detailResultContinue'),
+    NEGOTIATE: t('merchant.dialogs.detailResultNegotiate'),
+    SIGN: t('merchant.dialogs.detailResultSign'),
+    TERMINATE: t('merchant.dialogs.detailResultTerminate')
+  }
   return map[val] || val || '-'
 }
 

@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="isEdit ? '编辑广告位' : '新增广告位'"
+    :title="isEdit ? t('asset.advertising.editTitle') : t('asset.advertising.addTitle')"
     width="600px"
     destroy-on-close
     @close="handleClose"
@@ -15,37 +15,37 @@
     >
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="广告位编码" prop="advertisingCode">
-            <el-input v-model="formData.advertisingCode" placeholder="请输入广告位编码" />
+          <el-form-item :label="t('asset.advertising.code')" prop="advertisingCode">
+            <el-input v-model="formData.advertisingCode" :placeholder="t('asset.advertising.codePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="广告位名称" prop="advertisingName">
-            <el-input v-model="formData.advertisingName" placeholder="请输入广告位名称" />
+          <el-form-item :label="t('asset.advertising.name')" prop="advertisingName">
+            <el-input v-model="formData.advertisingName" :placeholder="t('asset.advertising.namePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="广告位类型" prop="advertisingType">
-            <el-select v-model="formData.advertisingType" placeholder="请选择广告位类型" style="width: 100%" :teleported="false">
+          <el-form-item :label="t('asset.advertising.type')" prop="advertisingType">
+            <el-select v-model="formData.advertisingType" :placeholder="t('asset.advertising.typePlaceholder')" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in advertisingTypes"
                 :key="item.value"
-                :label="item.label"
+                :label="t(item.label)"
                 :value="item.value"
               />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="展示形式" prop="displayType">
-            <el-select v-model="formData.displayType" placeholder="请选择展示形式" style="width: 100%" :teleported="false">
+          <el-form-item :label="t('asset.advertising.displayType')" prop="displayType">
+            <el-select v-model="formData.displayType" :placeholder="t('asset.advertising.displayTypePlaceholder')" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in displayTypes"
                 :key="item.value"
-                :label="item.label"
+                :label="t(item.label)"
                 :value="item.value"
               />
             </el-select>
@@ -55,17 +55,17 @@
 
       <el-row :gutter="16">
         <el-col :span="8">
-          <el-form-item label="宽度(米)" prop="width">
+          <el-form-item :label="t('asset.advertising.widthMeter')" prop="width">
             <el-input-number v-model="formData.width" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="8">
-          <el-form-item label="高度(米)" prop="height">
+          <el-form-item :label="t('asset.advertising.heightMeter')" prop="height">
             <el-input-number v-model="formData.height" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="8">
-          <el-form-item label="面积" prop="area">
+          <el-form-item :label="t('common.area')" prop="area">
             <el-input-number v-model="formData.area" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
@@ -73,36 +73,36 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="月费用" prop="monthlyFee">
+          <el-form-item :label="t('asset.advertising.monthlyFee')" prop="monthlyFee">
             <el-input-number v-model="formData.monthlyFee" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
-              <el-option label="可租" value="AVAILABLE" />
-              <el-option label="已租" value="RENTED" />
-              <el-option label="维修中" value="MAINTENANCE" />
-              <el-option label="预留" value="RESERVED" />
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('config.assetStatus.available')" value="AVAILABLE" />
+              <el-option :label="t('config.assetStatus.rented')" value="RENTED" />
+              <el-option :label="t('config.assetStatus.maintenance')" value="MAINTENANCE" />
+              <el-option :label="t('config.assetStatus.reserved')" value="RESERVED" />
             </el-select>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注"
+          :placeholder="t('asset.form.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -110,6 +110,7 @@
 
 <script setup name="AdvertisingForm">
 import { ref, reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   getAdvertisingById,
@@ -119,6 +120,7 @@ import {
 } from '@/api/asset/advertising'
 import { ADVERTISING_TYPES, DISPLAY_TYPES } from '@/config/assetTypes'
 
+const { t } = useI18n()
 const emit = defineEmits(['success'])
 
 const dialogVisible = ref(false)
@@ -155,7 +157,7 @@ const formData = reactive({ ...defaultFormData })
 // 编码重复校验
 const validateCode = async (rule, value, callback) => {
   if (!value) {
-    callback(new Error('请输入广告位编码'))
+    callback(new Error(t('asset.advertising.codeRequired')))
     return
   }
   try {
@@ -164,7 +166,7 @@ const validateCode = async (rule, value, callback) => {
       excludeId: formData.id
     })
     if (res.code === 200 && res.data === false) {
-      callback(new Error('该编码已存在，请使用其他编码'))
+      callback(new Error(t('asset.form.codeExists')))
     } else {
       callback()
     }
@@ -175,20 +177,20 @@ const validateCode = async (rule, value, callback) => {
 
 const rules = {
   advertisingCode: [
-    { required: true, message: '请输入广告位编码', trigger: 'blur' },
+    { required: true, message: t('asset.advertising.codeRequired'), trigger: 'blur' },
     { validator: validateCode, trigger: 'blur' }
   ],
   advertisingName: [
-    { required: true, message: '请输入广告位名称', trigger: 'blur' }
+    { required: true, message: t('asset.advertising.nameRequired'), trigger: 'blur' }
   ],
   advertisingType: [
-    { required: true, message: '请选择广告位类型', trigger: 'change' }
+    { required: true, message: t('asset.advertising.typeRequired'), trigger: 'change' }
   ],
   displayType: [
-    { required: true, message: '请选择展示形式', trigger: 'change' }
+    { required: true, message: t('asset.advertising.displayTypeRequired'), trigger: 'change' }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
   ]
 }
 
@@ -222,10 +224,10 @@ async function loadData(id) {
     if (res.code === 200 && res.data) {
       Object.assign(formData, res.data)
     } else {
-      throw new Error(res.message || '加载数据失败')
+      throw new Error(res.message || t('asset.form.loadFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '加载数据失败')
+    ElMessage.error(error.message || t('asset.form.loadFailed'))
     dialogVisible.value = false
   }
 }
@@ -258,14 +260,14 @@ async function handleSubmit() {
     }
 
     if (res.code === 200) {
-      ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
+      ElMessage.success(isEdit.value ? t('asset.form.updateSuccess') : t('asset.form.createSuccess'))
       dialogVisible.value = false
       emit('success')
     } else {
-      throw new Error(res.message || '操作失败')
+      throw new Error(res.message || t('common.operationFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || t('common.operationFailed'))
   } finally {
     submitting.value = false
   }

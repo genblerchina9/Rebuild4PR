@@ -1,5 +1,6 @@
 package com.mallmanagesystem.service;
 
+import com.mallmanagesystem.dto.BatchIntentionDTO;
 import com.mallmanagesystem.dto.MerchantEntryDTO;
 import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
@@ -50,6 +51,13 @@ public interface IMerchantWorkbenchService {
     void quickCreateIntention(QuickIntentionDTO dto);
 
     /**
+     * 批量创建意向（多铺位）
+     *
+     * @param dto 批量创建意向DTO
+     */
+    void batchCreateIntention(BatchIntentionDTO dto);
+
+    /**
      * 获取楼层统计数据
      *
      * @param floorId 楼层ID
@@ -64,6 +72,14 @@ public interface IMerchantWorkbenchService {
      * @param policyId 政策ID
      */
     void setAssetPolicy(Long assetId, Long policyId);
+
+    /**
+     * 设置铺位业态规划
+     *
+     * @param assetId 资产ID
+     * @param businessTypeId 业态类型ID（null或0表示清除）
+     */
+    void setAssetBusinessType(Long assetId, Long businessTypeId);
 
     /**
      * 商户进场

@@ -3,15 +3,19 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>广告位管理</span>
+          <span>{{ t('asset.advertisingList.title') }}</span>
         </div>
       </template>
-      <el-empty description="广告位管理功能开发中..." />
+      <el-empty :description="t('asset.advertisingList.developing')" />
     </el-card>
   </div>
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 defineOptions({
   name: 'AssetAdvertising'
 })

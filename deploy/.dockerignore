@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.git
+**/.idea
+**/.vscode
+**/target
+**/*.log
+**/logs
+**/.env
+**/.DS_Store
+**/exported_image.svg
+**/test-icons.html
+**/docs
+**/.claude

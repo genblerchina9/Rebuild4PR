@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="formMode === 'add' ? '新增用户' : '编辑用户'"
+    :title="formMode === 'add' ? t('systemMgmt.user.addUser') : t('systemMgmt.user.editUser')"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
@@ -15,38 +15,38 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="用户名" prop="username">
+          <el-form-item :label="t('systemMgmt.user.username')" prop="username">
             <el-input
               v-model="formData.username"
-              placeholder="请输入用户名"
+              :placeholder="t('systemMgmt.user.usernamePlaceholderInput')"
               :disabled="formMode === 'edit'"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="姓名" prop="realname">
-            <el-input v-model="formData.realname" placeholder="请输入姓名" />
+          <el-form-item :label="t('systemMgmt.user.realname')" prop="realname">
+            <el-input v-model="formData.realname" :placeholder="t('systemMgmt.user.realnamePlaceholderInput')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20" v-if="formMode === 'add'">
         <el-col :span="12">
-          <el-form-item label="密码" prop="password">
+          <el-form-item :label="t('systemMgmt.user.password')" prop="password">
             <el-input
               v-model="formData.password"
               type="password"
-              placeholder="请输入密码"
+              :placeholder="t('systemMgmt.user.passwordPlaceholder')"
               show-password
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="确认密码" prop="confirmPassword">
+          <el-form-item :label="t('systemMgmt.user.confirmPassword')" prop="confirmPassword">
             <el-input
               v-model="formData.confirmPassword"
               type="password"
-              placeholder="请再次输入密码"
+              :placeholder="t('systemMgmt.user.confirmPasswordPlaceholder')"
               show-password
             />
           </el-form-item>
@@ -55,24 +55,24 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="邮箱" prop="email">
-            <el-input v-model="formData.email" placeholder="请输入邮箱" />
+          <el-form-item :label="t('common.email')" prop="email">
+            <el-input v-model="formData.email" :placeholder="t('systemMgmt.user.emailPlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="手机号" prop="phone">
-            <el-input v-model="formData.phone" placeholder="请输入手机号" />
+          <el-form-item :label="t('common.phone')" prop="phone">
+            <el-input v-model="formData.phone" :placeholder="t('systemMgmt.user.phonePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="所属部门" prop="deptId">
+          <el-form-item :label="t('systemMgmt.user.dept')" prop="deptId">
             <el-tree-select
               v-model="formData.deptId"
               :data="deptOptions"
-              placeholder="请选择所属部门"
+              :placeholder="t('systemMgmt.user.deptPlaceholder')"
               clearable
               check-strictly
               :render-after-expand="false"
@@ -81,38 +81,38 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
+          <el-form-item :label="t('common.status')" prop="status">
             <el-radio-group v-model="formData.status">
-              <el-radio :label="1">正常</el-radio>
-              <el-radio :label="0">禁用</el-radio>
+              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :label="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="性别" prop="gender">
+      <el-form-item :label="t('systemMgmt.user.gender')" prop="gender">
         <el-radio-group v-model="formData.gender">
-          <el-radio :label="1">男</el-radio>
-          <el-radio :label="2">女</el-radio>
-          <el-radio :label="0">未知</el-radio>
+          <el-radio :label="1">{{ t('systemMgmt.user.male') }}</el-radio>
+          <el-radio :label="2">{{ t('systemMgmt.user.female') }}</el-radio>
+          <el-radio :label="0">{{ t('common.unknown') }}</el-radio>
         </el-radio-group>
       </el-form-item>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注信息"
+          :placeholder="t('systemMgmt.user.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          确定
+          {{ t('common.confirm') }}
         </el-button>
       </div>
     </template>
@@ -121,9 +121,12 @@
 
 <script setup>
 import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { userApi } from '@/api/system/user'
 import { deptApi } from '@/api/system/dept'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -136,7 +139,7 @@ const props = defineProps({
   },
   mode: {
     type: String,
-    default: 'add' // 'add' | 'edit'
+    default: 'add'
   }
 })
 
@@ -146,7 +149,6 @@ const formRef = ref()
 const submitLoading = ref(false)
 const deptOptions = ref([])
 
-// 表单数据
 const formData = reactive({
   id: null,
   username: '',
@@ -161,23 +163,20 @@ const formData = reactive({
   remark: ''
 })
 
-// 表单验证规则
-const formRules = {
+const formRules = computed(() => ({
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 2, max: 20, message: '用户名长度在 2 到 20 个字符', trigger: 'blur' },
-    { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.usernameRequired'), trigger: 'blur' },
+    { min: 2, max: 20, message: t('systemMgmt.user.usernameLength'), trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]+$/, message: t('systemMgmt.user.usernamePattern'), trigger: 'blur' }
   ],
   password: [
     {
       validator: (rule, value, callback) => {
         if (props.mode === 'add') {
           if (!value) {
-            callback(new Error('请输入密码'))
+            callback(new Error(t('systemMgmt.user.passwordRequired')))
           } else if (value.length < 8 || value.length > 32) {
-            callback(new Error('密码长度必须在8-32位之间'))
-          } else if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/.test(value)) {
-            callback(new Error('密码必须包含大小写字母、数字和特殊字符'))
+            callback(new Error(t('systemMgmt.user.passwordLength')))
           } else {
             callback()
           }
@@ -193,9 +192,9 @@ const formRules = {
       validator: (rule, value, callback) => {
         if (props.mode === 'add') {
           if (!value) {
-            callback(new Error('请确认密码'))
+            callback(new Error(t('systemMgmt.user.confirmPasswordRequired')))
           } else if (value !== formData.password) {
-            callback(new Error('两次输入密码不一致'))
+            callback(new Error(t('systemMgmt.user.passwordMismatch')))
           } else {
             callback()
           }
@@ -207,22 +206,21 @@ const formRules = {
     }
   ],
   realname: [
-    { required: true, message: '请输入姓名', trigger: 'blur' },
-    { min: 2, max: 20, message: '姓名长度在 2 到 20 个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.realnameRequired'), trigger: 'blur' },
+    { min: 2, max: 20, message: t('systemMgmt.user.realnameLength'), trigger: 'blur' }
   ],
   email: [
-    { required: true, message: '请输入邮箱', trigger: 'blur' },
-    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.emailPlaceholder'), trigger: 'blur' },
+    { type: 'email', message: t('systemMgmt.dept.emailPattern'), trigger: 'blur' }
   ],
   phone: [
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: t('systemMgmt.dept.phonePattern'), trigger: 'blur' }
   ],
   deptId: [
-    { required: true, message: '请选择所属部门', trigger: 'change' }
+    { required: true, message: t('systemMgmt.user.deptRequired'), trigger: 'change' }
   ]
-}
+}))
 
-// 获取部门列表
 const fetchDepts = async () => {
   try {
     const response = await deptApi.getDeptTree()
@@ -230,11 +228,10 @@ const fetchDepts = async () => {
       deptOptions.value = response.data || []
     }
   } catch (error) {
-    console.error('获取部门列表失败:', error)
+    console.error('Failed to fetch dept list:', error)
   }
 }
 
-// 重置表单
 const resetForm = () => {
   Object.assign(formData, {
     id: null,
@@ -254,7 +251,6 @@ const resetForm = () => {
   })
 }
 
-// 监听用户数据变化
 watch(
   () => props.user,
   (user) => {
@@ -267,7 +263,6 @@ watch(
   { immediate: true, deep: true }
 )
 
-// 监听对话框显示状态
 watch(
   () => props.modelValue,
   (visible) => {
@@ -280,12 +275,10 @@ watch(
   }
 )
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
 }
 
-// 提交表单
 const handleSubmit = async () => {
   try {
     await formRef.value.validate()
@@ -294,7 +287,6 @@ const handleSubmit = async () => {
 
     const data = { ...formData }
     if (props.mode === 'edit') {
-      // 编辑模式不传递密码相关字段
       delete data.password
       delete data.confirmPassword
     }
@@ -304,14 +296,14 @@ const handleSubmit = async () => {
       : await userApi.updateUser(data)
 
     if (response.code === 200) {
-      ElMessage.success(props.mode === 'add' ? '新增成功' : '更新成功')
+      ElMessage.success(props.mode === 'add' ? t('systemMgmt.user.addSuccess') : t('systemMgmt.user.editSuccess'))
       emit('success')
     } else {
-      ElMessage.error(response.message || '操作失败')
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    console.error('提交用户表单失败:', error)
-    ElMessage.error('操作失败')
+    console.error('Failed to submit user form:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     submitLoading.value = false
   }

@@ -3,21 +3,21 @@
     <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">菜单管理</h1>
-        <p class="page-subtitle">管理系统菜单结构和权限配置</p>
+        <h1 class="page-title">{{ t('systemMgmt.menu.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.menu.subtitle') }}</p>
       </div>
       <div class="page-actions">
         <el-button type="primary" @click="handleAdd">
           <Icon name="Plus" :size="16" />
-          新增菜单
+          {{ t('systemMgmt.menu.addMenu') }}
         </el-button>
         <el-button @click="handleExpandAll">
           <Icon :name="isExpandAll ? 'ChevronsUp' : 'ChevronsDown'" :size="14" />
-          {{ isExpandAll ? '收起全部' : '展开全部' }}
+          {{ isExpandAll ? t('systemMgmt.menu.collapseAll') : t('systemMgmt.menu.expandAll') }}
         </el-button>
         <el-button @click="handleRefresh">
           <Icon name="RefreshCw" :size="14" />
-          刷新
+          {{ t('common.refresh') }}
         </el-button>
       </div>
     </div>
@@ -25,33 +25,33 @@
     <!-- 搜索筛选区 -->
     <el-card class="search-card">
       <el-form :model="searchForm" :inline="true">
-        <el-form-item label="菜单名称">
+        <el-form-item :label="t('systemMgmt.menu.menuName')">
           <el-input
             v-model="searchForm.menuName"
-            placeholder="请输入菜单名称"
+            :placeholder="t('systemMgmt.menu.menuNamePlaceholder')"
             clearable
             @clear="handleSearch"
             @keyup.enter="handleSearch"
           />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item :label="t('common.status')">
           <el-select
             v-model="searchForm.status"
-            placeholder="菜单状态"
+            :placeholder="t('systemMgmt.menu.menuStatus')"
             clearable
             @clear="handleSearch"
             @change="handleSearch"
           >
-            <el-option label="启用" :value="1" />
-            <el-option label="禁用" :value="0" />
+            <el-option :label="t('systemMgmt.common.enable')" :value="1" />
+            <el-option :label="t('systemMgmt.common.disable')" :value="0" />
           </el-select>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
             <Icon name="Search" :size="16" />
-            搜索
+            {{ t('common.search') }}
           </el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -59,7 +59,7 @@
     <!-- 数据表格 -->
     <el-card class="table-card">
       <div class="table-header">
-        <h3 class="table-title">菜单列表</h3>
+        <h3 class="table-title">{{ t('systemMgmt.menu.menuList') }}</h3>
       </div>
 
       <el-table
@@ -71,7 +71,7 @@
         border
         class="data-table"
       >
-        <el-table-column prop="menuName" label="菜单名称" min-width="200">
+        <el-table-column prop="menuName" :label="t('systemMgmt.menu.menuName')" min-width="200">
           <template #default="{ row }">
             <div class="menu-name-cell">
               <Icon v-if="row.icon" :name="getIconName(row.icon)" :size="16" class="menu-icon" />
@@ -80,7 +80,7 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="menuType" label="菜单类型" width="100" align="center">
+        <el-table-column prop="menuType" :label="t('systemMgmt.menu.menuType')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="getMenuTypeTagType(row.menuType)" size="small">
               {{ getMenuTypeText(row.menuType) }}
@@ -88,15 +88,15 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="orderNum" label="排序" width="80" align="center" />
+        <el-table-column prop="orderNum" :label="t('systemMgmt.menu.orderNum')" width="80" align="center" sortable />
 
-        <el-table-column prop="path" label="路由地址" min-width="150" />
+        <el-table-column prop="path" :label="t('systemMgmt.menu.routePath')" min-width="150" show-overflow-tooltip />
 
-        <el-table-column prop="component" label="组件路径" min-width="150" />
+        <el-table-column prop="component" :label="t('systemMgmt.menu.component')" min-width="150" show-overflow-tooltip />
 
-        <el-table-column prop="perms" label="权限标识" min-width="150" />
+        <el-table-column prop="perms" :label="t('systemMgmt.menu.perms')" min-width="150" show-overflow-tooltip />
 
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="status" :label="t('common.status')" width="100" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -107,25 +107,30 @@
           </template>
         </el-table-column>
 
-        <el-table-column prop="createTime" label="创建时间" width="160" />
+        <el-table-column prop="createTime" :label="t('common.createTime')" width="160" sortable />
 
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
-            <el-dropdown v-if="row.menuType !== 'F'" trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="info">
-                <Icon name="MoreVertical" :size="14" />
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="addChild">
-                    <Icon name="Plus" :size="14" style="margin-right: 8px;" />
-                    新增子菜单
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="delete">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="row.menuType !== 'F'" command="addChild" divided>
+                      <Icon name="Plus" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.menu.addChildMenu') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -146,13 +151,13 @@
       >
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item label="上级菜单">
+            <el-form-item :label="t('systemMgmt.menu.parentMenu')">
               <el-tree-select
                 v-model="menuForm.parentId"
                 :data="menuTreeOptions"
                 :props="{ label: 'menuName', value: 'id' }"
                 value-key="id"
-                placeholder="选择上级菜单"
+                :placeholder="t('systemMgmt.menu.parentMenuPlaceholder')"
                 check-strictly
                 clearable
               />
@@ -162,29 +167,29 @@
 
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item label="菜单类型" prop="menuType">
+            <el-form-item :label="t('systemMgmt.menu.menuType')" prop="menuType">
               <el-radio-group v-model="menuForm.menuType">
-                <el-radio value="M">目录</el-radio>
-                <el-radio value="C">菜单</el-radio>
-                <el-radio value="F">按钮</el-radio>
+                <el-radio value="M">{{ t('systemMgmt.menu.typeDir') }}</el-radio>
+                <el-radio value="C">{{ t('systemMgmt.menu.typeMenu') }}</el-radio>
+                <el-radio value="F">{{ t('systemMgmt.menu.typeBtn') }}</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="菜单名称" prop="menuName">
-              <el-input v-model="menuForm.menuName" placeholder="请输入菜单名称" />
+            <el-form-item :label="t('systemMgmt.menu.menuName')" prop="menuName">
+              <el-input v-model="menuForm.menuName" :placeholder="t('systemMgmt.menu.menuNamePlaceholder')" />
             </el-form-item>
           </el-col>
         </el-row>
 
         <el-row :gutter="20" v-if="menuForm.menuType !== 'F'">
           <el-col :span="12">
-            <el-form-item label="路由地址" prop="path">
-              <el-input v-model="menuForm.path" placeholder="请输入路由地址" />
+            <el-form-item :label="t('systemMgmt.menu.routePath')" prop="path">
+              <el-input v-model="menuForm.path" :placeholder="t('systemMgmt.menu.routePathPlaceholder')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="显示排序" prop="orderNum">
+            <el-form-item :label="t('systemMgmt.menu.displayOrder')" prop="orderNum">
               <el-input-number
                 v-model="menuForm.orderNum"
                 :min="0"
@@ -197,13 +202,13 @@
 
         <el-row :gutter="20" v-if="menuForm.menuType === 'C'">
           <el-col :span="12">
-            <el-form-item label="组件路径" prop="component">
-              <el-input v-model="menuForm.component" placeholder="请输入组件路径" />
+            <el-form-item :label="t('systemMgmt.menu.component')" prop="component">
+              <el-input v-model="menuForm.component" :placeholder="t('systemMgmt.menu.componentPlaceholder')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="菜单图标">
-              <el-input v-model="menuForm.icon" placeholder="请输入图标名称">
+            <el-form-item :label="t('systemMgmt.menu.menuIcon')">
+              <el-input v-model="menuForm.icon" :placeholder="t('systemMgmt.menu.iconPlaceholder')">
                 <template #prepend>
                   <Icon :name="menuForm.icon || 'Menu'" :size="16" />
                 </template>
@@ -214,26 +219,26 @@
 
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item label="权限标识" prop="perms" v-if="menuForm.menuType !== 'M'">
-              <el-input v-model="menuForm.perms" placeholder="请输入权限标识，如：system:user:list" />
+            <el-form-item :label="t('systemMgmt.menu.perms')" prop="perms" v-if="menuForm.menuType !== 'M'">
+              <el-input v-model="menuForm.perms" :placeholder="t('systemMgmt.menu.permsPlaceholder')" />
             </el-form-item>
           </el-col>
         </el-row>
 
         <el-row :gutter="20" v-if="menuForm.menuType !== 'F'">
           <el-col :span="12">
-            <el-form-item label="显示状态">
+            <el-form-item :label="t('systemMgmt.menu.visibleStatus')">
               <el-radio-group v-model="menuForm.visible">
-                <el-radio value="0">显示</el-radio>
-                <el-radio value="1">隐藏</el-radio>
+                <el-radio :value="1">{{ t('systemMgmt.menu.show') }}</el-radio>
+                <el-radio :value="0">{{ t('systemMgmt.menu.hide') }}</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="菜单状态">
+            <el-form-item :label="t('systemMgmt.menu.menuStatus')">
               <el-radio-group v-model="menuForm.status">
-                <el-radio value="1">启用</el-radio>
-                <el-radio value="0">禁用</el-radio>
+                <el-radio :value="1">{{ t('systemMgmt.common.enable') }}</el-radio>
+                <el-radio :value="0">{{ t('systemMgmt.common.disable') }}</el-radio>
               </el-radio-group>
             </el-form-item>
           </el-col>
@@ -241,12 +246,12 @@
 
         <el-row :gutter="20">
           <el-col :span="24">
-            <el-form-item label="备注">
+            <el-form-item :label="t('common.remark')">
               <el-input
                 v-model="menuForm.remark"
                 type="textarea"
                 :rows="3"
-                placeholder="请输入备注信息"
+                :placeholder="t('systemMgmt.menu.remarkPlaceholder')"
               />
             </el-form-item>
           </el-col>
@@ -255,9 +260,9 @@
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="dialogVisible = false">取消</el-button>
+          <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-            确定
+            {{ t('common.confirm') }}
           </el-button>
         </div>
       </template>
@@ -267,6 +272,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import {
@@ -277,6 +283,8 @@ import {
   deleteMenu,
   updateMenuStatus
 } from '@/api/menu'
+
+const { t } = useI18n()
 
 // 图标名称映射（Element Plus -> Lucide）
 const iconNameMap = {
@@ -308,7 +316,6 @@ const iconNameMap = {
   'Plus': 'Plus',
   'Refresh': 'RefreshCw',
   'Search': 'Search',
-  // 后端图标名称映射
   'system': 'Settings',
   'user': 'User',
   'peoples': 'Users',
@@ -330,7 +337,6 @@ const iconNameMap = {
   'dashboard': 'LayoutDashboard'
 }
 
-// 获取图标名称
 const getIconName = (iconName) => {
   if (!iconName) return 'Menu'
   return iconNameMap[iconName] || 'Menu'
@@ -361,44 +367,43 @@ const menuForm = reactive({
   component: '',
   icon: '',
   perms: '',
-  visible: '0',
-  status: '1',
+  visible: 1,
+  status: 1,
   remark: ''
 })
 
-// 表单引用
 const menuFormRef = ref(null)
 
 // 表单验证规则
-const menuRules = {
+const menuRules = computed(() => ({
   menuName: [
-    { required: true, message: '请输入菜单名称', trigger: 'blur' },
-    { min: 2, max: 50, message: '长度在 2 到 50 个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.menu.menuNameRequired'), trigger: 'blur' },
+    { min: 2, max: 50, message: t('systemMgmt.menu.menuNameLength'), trigger: 'blur' }
   ],
   menuType: [
-    { required: true, message: '请选择菜单类型', trigger: 'change' }
+    { required: true, message: t('systemMgmt.menu.menuTypeRequired'), trigger: 'change' }
   ],
   orderNum: [
-    { required: true, message: '请输入显示排序', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.menu.orderNumRequired'), trigger: 'blur' }
   ],
   path: [
-    { required: true, message: '请输入路由地址', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.menu.routePathRequired'), trigger: 'blur' }
   ]
-}
+}))
 
 // 计算属性
 const dialogTitle = computed(() => {
-  return menuForm.id ? '编辑菜单' : '新增菜单'
+  return menuForm.id ? t('systemMgmt.menu.editMenu') : t('systemMgmt.menu.addMenu')
 })
 
 // 方法
 const getMenuTypeText = (type) => {
   const typeMap = {
-    'M': '目录',
-    'C': '菜单',
-    'F': '按钮'
+    'M': t('systemMgmt.menu.typeDir'),
+    'C': t('systemMgmt.menu.typeMenu'),
+    'F': t('systemMgmt.menu.typeBtn')
   }
-  return typeMap[type] || '未知'
+  return typeMap[type] || ''
 }
 
 const getMenuTypeTagType = (type) => {
@@ -416,13 +421,12 @@ const loadMenuList = async () => {
     const { data } = await getMenuTree()
     menuList.value = data || []
 
-    // 构建树形选择器选项
     menuTreeOptions.value = [
-      { id: 0, menuName: '主目录', children: data || [] }
+      { id: 0, menuName: t('systemMgmt.menu.mainDir'), children: data || [] }
     ]
   } catch (error) {
-    console.error('获取菜单列表失败:', error)
-    ElMessage.error('获取菜单列表失败')
+    console.error('loadMenuList failed:', error)
+    ElMessage.error(t('systemMgmt.menu.fetchFailed'))
   } finally {
     loading.value = false
   }
@@ -433,11 +437,13 @@ const handleCommand = (command, row) => {
     case 'addChild':
       handleAddChild(row)
       break
+    case 'delete':
+      handleDelete(row)
+      break
   }
 }
 
 const handleSearch = () => {
-  // TODO: 实现搜索逻辑
   loadMenuList()
 }
 
@@ -472,42 +478,39 @@ const handleEdit = async (row) => {
     Object.assign(menuForm, data)
     dialogVisible.value = true
   } catch (error) {
-    console.error('获取菜单信息失败:', error)
-    ElMessage.error('获取菜单信息失败')
+    console.error('getMenuInfo failed:', error)
+    ElMessage.error(t('systemMgmt.menu.fetchInfoFailed'))
   }
 }
 
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除菜单"${row.menuName}"吗？删除后不可恢复！`,
-    '警告',
+    t('systemMgmt.menu.deleteConfirm', { name: row.menuName }),
+    t('systemMgmt.menu.deleteWarning'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       await deleteMenu(row.id)
-      ElMessage.success('删除成功')
+      ElMessage.success(t('common.deleteSuccess'))
       loadMenuList()
     } catch (error) {
-      console.error('删除菜单失败:', error)
-      ElMessage.error('删除菜单失败')
+      console.error('deleteMenu failed:', error)
+      ElMessage.error(t('systemMgmt.menu.deleteFailed'))
     }
-  }).catch(() => {
-    // 用户取消删除
-  })
+  }).catch(() => {})
 }
 
 const handleStatusChange = async (row) => {
   try {
     await updateMenuStatus(row.id, row.status)
-    ElMessage.success('状态更新成功')
+    ElMessage.success(t('systemMgmt.menu.statusUpdateSuccess'))
   } catch (error) {
-    console.error('更新状态失败:', error)
-    ElMessage.error('更新状态失败')
-    // 恢复原状态
+    console.error('updateMenuStatus failed:', error)
+    ElMessage.error(t('systemMgmt.menu.statusUpdateFailed'))
     row.status = row.status === 1 ? 0 : 1
   }
 }
@@ -525,20 +528,20 @@ const handleSubmit = async () => {
 
     if (menuForm.id) {
       await updateMenu({ ...formData, id: menuForm.id })
-      ElMessage.success('更新成功')
+      ElMessage.success(t('systemMgmt.menu.updateSuccess'))
     } else {
       await createMenu(formData)
-      ElMessage.success('创建成功')
+      ElMessage.success(t('systemMgmt.menu.createSuccess'))
     }
 
     dialogVisible.value = false
     loadMenuList()
   } catch (error) {
     if (error.message) {
-      console.error('表单验证失败:', error)
+      console.error('Form validation failed:', error)
     } else {
-      console.error('提交失败:', error)
-      ElMessage.error('操作失败')
+      console.error('submitMenu failed:', error)
+      ElMessage.error(t('common.operationFailed'))
     }
   } finally {
     submitLoading.value = false
@@ -559,8 +562,8 @@ const resetForm = () => {
     component: '',
     icon: '',
     perms: '',
-    visible: '0',
-    status: '1',
+    visible: 1,
+    status: 1,
     remark: ''
   })
 }
@@ -642,6 +645,16 @@ onMounted(() => {
   .menu-icon {
     color: var(--primary);
   }
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 
 .dialog-footer {

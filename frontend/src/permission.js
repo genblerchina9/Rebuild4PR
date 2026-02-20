@@ -1,6 +1,7 @@
 import router from './router'
 import { useUserStore } from '@/stores/user'
 import { usePermissionStore } from '@/stores/permission'
+import i18n from '@/locales'
 import NProgress from 'nprogress'
 import 'nprogress/nprogress.css'
 
@@ -18,7 +19,10 @@ router.beforeEach(async (to, from, next) => {
   NProgress.start()
 
   // 设置页面标题
-  document.title = to.meta.title ? `${to.meta.title} - 购物中心运营管理系统` : '购物中心运营管理系统'
+  const { t } = i18n.global
+  const systemTitle = t('system.title')
+  const menuTitle = to.meta.title ? t(`menu.${to.meta.title}`, to.meta.title) : ''
+  document.title = menuTitle ? `${menuTitle} - ${systemTitle}` : systemTitle
 
   if (whiteList.includes(to.path)) {
     next()

@@ -1,40 +1,65 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="创建招商意向"
-    width="800px"
+    :title="t('merchant.dialogs.intentionFormTitle')"
+    width="700px"
+    top="5vh"
+    append-to-body
+    class="intention-form-dialog"
     @close="handleClose"
   >
-    <!-- 当前铺位信息 -->
-    <div class="asset-info-bar" v-if="assetDetail">
-      <span class="asset-info-label">当前铺位</span>
-      <el-divider direction="vertical" />
-      <span>{{ assetDetail.name || assetDetail.code || '-' }}</span>
-      <template v-if="assetDetail.area">
-        <el-divider direction="vertical" />
-        <span>{{ assetDetail.area }}㎡</span>
-      </template>
-      <template v-if="assetDetail.floorName">
-        <el-divider direction="vertical" />
-        <span>{{ assetDetail.floorName }}</span>
-      </template>
-    </div>
-
     <el-form
       ref="formRef"
       :model="formData"
       :rules="rules"
       label-width="100px"
     >
+      <!-- 铺位选择区域 -->
+      <div class="asset-select-section">
+        <div class="form-section-title" style="margin-top: 0;">{{ t('merchant.dialogs.selectShop') }}</div>
+        <el-form-item :label="t('merchant.dialogs.shopLabel')" prop="assetIds">
+          <el-select
+            v-model="formData.assetIds"
+            multiple
+            filterable
+            collapse-tags
+            collapse-tags-tooltip
+            :placeholder="t('merchant.dialogs.shopPlaceholder')"
+            :teleported="false"
+            style="width: 100%"
+          >
+            <el-option
+              v-for="shop in shopOptions"
+              :key="shop.id"
+              :label="`${shop.name || shop.code}${shop.area ? ' (' + shop.area + '㎡)' : ''}`"
+              :value="shop.id"
+              :disabled="shop.status === 'RENTED' || shop.status === 'MAINTENANCE'"
+            >
+              <div class="shop-option">
+                <span class="shop-status-dot" :style="{ background: shop.layerColor || '#DCDFE6' }"></span>
+                <span class="shop-option-name">{{ shop.name || shop.code }}</span>
+                <span class="shop-option-meta">
+                  {{ shop.area ? shop.area + '㎡' : '' }}
+                  <el-tag :type="getShopTagType(shop)" size="small">{{ getShopProgressLabel(shop) }}</el-tag>
+                </span>
+              </div>
+            </el-option>
+          </el-select>
+        </el-form-item>
+        <div class="asset-select-tip" v-if="formData.assetIds.length > 1">
+          {{ t('merchant.dialogs.batchTip', { count: formData.assetIds.length }) }}
+        </div>
+      </div>
+
       <!-- 分组1: 商户信息 -->
-      <div class="form-section-title">商户信息</div>
+      <div class="form-section-title">{{ t('merchant.dialogs.merchantInfo') }}</div>
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="商户" prop="merchantId">
+          <el-form-item :label="t('merchant.dialogs.merchantLabel')" prop="merchantId">
             <div style="display: flex; gap: 8px; width: 100%">
               <el-select
                 v-model="formData.merchantId"
-                placeholder="请选择商户"
+                :placeholder="t('merchant.dialogs.merchantPlaceholder')"
                 filterable
                 :teleported="false"
                 style="flex: 1"
@@ -57,10 +82,10 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="品牌">
+          <el-form-item :label="t('merchant.dialogs.brandLabel')">
             <el-select
               v-model="formData.brandId"
-              placeholder="请选择品牌"
+              :placeholder="t('merchant.dialogs.brandPlaceholder')"
               filterable
               clearable
               :teleported="false"
@@ -77,62 +102,62 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="签约公司">
-            <el-input v-model="formData.signCompany" placeholder="请输入签约公司名称" />
+          <el-form-item :label="t('merchant.dialogs.signCompanyLabel')">
+            <el-input v-model="formData.signCompany" :placeholder="t('merchant.dialogs.signCompanyPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <!-- 分组2: 租赁条款 -->
-      <div class="form-section-title">租赁条款</div>
+      <div class="form-section-title">{{ t('merchant.dialogs.leaseTerms') }}</div>
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="拟议租金" prop="proposedRent">
+          <el-form-item :label="t('merchant.dialogs.proposedRent')" prop="proposedRent">
             <el-input-number
               v-model="formData.proposedRent"
               :min="0"
               :precision="2"
               controls-position="right"
-              placeholder="元/㎡/月"
+              :placeholder="t('merchant.contract.unitYuanPerSqmMonth')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="计租方式">
-            <el-select v-model="formData.rentCalculation" placeholder="请选择" style="width: 100%" :teleported="false">
-              <el-option label="固定租金" value="FIXED" />
-              <el-option label="扣点" value="COMMISSION" />
-              <el-option label="保底取高" value="GUARANTEED_HIGHER" />
+          <el-form-item :label="t('merchant.dialogs.rentCalculation')">
+            <el-select v-model="formData.rentCalculation" :placeholder="t('common.selectPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('merchant.dialogs.rentFixed')" value="FIXED" />
+              <el-option :label="t('merchant.dialogs.rentCommission')" value="COMMISSION" />
+              <el-option :label="t('merchant.dialogs.rentGuaranteedHigher')" value="GUARANTEED_HIGHER" />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="拟议面积">
+          <el-form-item :label="t('merchant.dialogs.proposedArea')">
             <el-input-number
               v-model="formData.proposedArea"
               :min="0"
               :precision="2"
               controls-position="right"
-              placeholder="㎡"
+              :placeholder="t('merchant.contract.unitSqm')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="物业管理费">
+          <el-form-item :label="t('merchant.dialogs.managementFee')">
             <el-input-number
               v-model="formData.managementFee"
               :min="0"
               :precision="2"
               controls-position="right"
-              placeholder="元/㎡/月"
+              :placeholder="t('merchant.contract.unitYuanPerSqmMonth')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12" v-if="formData.rentCalculation === 'COMMISSION' || formData.rentCalculation === 'GUARANTEED_HIGHER'">
-          <el-form-item label="扣点比例">
+          <el-form-item :label="t('merchant.dialogs.commissionRate')">
             <el-input-number
               v-model="formData.commissionRate"
               :min="0"
@@ -145,13 +170,13 @@
           </el-form-item>
         </el-col>
         <el-col :span="12" v-if="formData.rentCalculation === 'GUARANTEED_HIGHER'">
-          <el-form-item label="保底金额">
+          <el-form-item :label="t('merchant.dialogs.guaranteedAmount')">
             <el-input-number
               v-model="formData.guaranteedAmount"
               :min="0"
               :precision="2"
               controls-position="right"
-              placeholder="元/月"
+              :placeholder="t('merchant.contract.unitYuanPerMonth')"
               style="width: 100%"
             />
           </el-form-item>
@@ -159,44 +184,44 @@
       </el-row>
 
       <!-- 分组3: 合同期限 -->
-      <div class="form-section-title">合同期限</div>
+      <div class="form-section-title">{{ t('merchant.dialogs.contractPeriod') }}</div>
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="开始日期" prop="proposedStartDate">
+          <el-form-item :label="t('merchant.dialogs.startDate')" prop="proposedStartDate">
             <el-date-picker
               v-model="formData.proposedStartDate"
               type="date"
-              placeholder="选择日期"
+              :placeholder="t('merchant.dialogs.selectDatePlaceholder')"
               :teleported="false"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="结束日期" prop="proposedEndDate">
+          <el-form-item :label="t('merchant.dialogs.endDate')" prop="proposedEndDate">
             <el-date-picker
               v-model="formData.proposedEndDate"
               type="date"
-              placeholder="选择日期"
+              :placeholder="t('merchant.dialogs.selectDatePlaceholder')"
               :teleported="false"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="免租期">
+          <el-form-item :label="t('merchant.dialogs.rentFreePeriod')">
             <el-input-number
               v-model="formData.rentFreePeriod"
               :min="0"
               :max="36"
               controls-position="right"
-              placeholder="月"
+              :placeholder="t('merchant.contract.unitMonth')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="年递增率">
+          <el-form-item :label="t('merchant.dialogs.annualIncreaseRate')">
             <el-input-number
               v-model="formData.annualIncreaseRate"
               :min="0"
@@ -211,46 +236,46 @@
       </el-row>
 
       <!-- 分组4: 费用信息 -->
-      <div class="form-section-title">费用信息</div>
+      <div class="form-section-title">{{ t('merchant.dialogs.feeInfo') }}</div>
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="保证金">
+          <el-form-item :label="t('merchant.dialogs.depositAmount')">
             <el-input-number
               v-model="formData.depositAmount"
               :min="0"
               :precision="2"
               controls-position="right"
-              placeholder="元"
+              :placeholder="t('merchant.contract.unitYuan')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="付款方式">
-            <el-select v-model="formData.paymentMethod" placeholder="请选择" style="width: 100%" :teleported="false">
-              <el-option label="月付" value="MONTHLY" />
-              <el-option label="季付" value="QUARTERLY" />
-              <el-option label="年付" value="YEARLY" />
+          <el-form-item :label="t('merchant.dialogs.paymentMethod')">
+            <el-select v-model="formData.paymentMethod" :placeholder="t('common.selectPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('merchant.dialogs.payMonthly')" value="MONTHLY" />
+              <el-option :label="t('merchant.dialogs.payQuarterly')" value="QUARTERLY" />
+              <el-option :label="t('merchant.dialogs.payYearly')" value="YEARLY" />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="意向金状态">
+          <el-form-item :label="t('merchant.dialogs.intentionDepositStatus')">
             <el-select v-model="formData.intentionDepositStatus" style="width: 100%" :teleported="false">
-              <el-option label="未缴纳" value="UNPAID" />
-              <el-option label="已缴纳" value="PAID" />
-              <el-option label="已退还" value="REFUNDED" />
+              <el-option :label="t('merchant.dialogs.depositUnpaid')" value="UNPAID" />
+              <el-option :label="t('merchant.dialogs.depositPaid')" value="PAID" />
+              <el-option :label="t('merchant.dialogs.depositRefunded')" value="REFUNDED" />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="已缴意向金">
+          <el-form-item :label="t('merchant.dialogs.depositPaidAmount')">
             <el-input-number
               v-model="formData.depositPaidAmount"
               :min="0"
               :precision="2"
               controls-position="right"
-              placeholder="元"
+              :placeholder="t('merchant.contract.unitYuan')"
               style="width: 100%"
               :disabled="formData.intentionDepositStatus === 'UNPAID'"
             />
@@ -259,37 +284,37 @@
       </el-row>
 
       <!-- 分组5: 其他 -->
-      <div class="form-section-title">其他</div>
-      <el-form-item label="经营计划">
+      <div class="form-section-title">{{ t('merchant.dialogs.otherInfo') }}</div>
+      <el-form-item :label="t('merchant.dialogs.businessPlanLabel')">
         <el-input
           v-model="formData.businessPlan"
           type="textarea"
           :rows="2"
-          placeholder="请输入经营计划"
+          :placeholder="t('merchant.dialogs.businessPlanPlaceholder')"
         />
       </el-form-item>
-      <el-form-item label="特殊要求">
+      <el-form-item :label="t('merchant.dialogs.specialRequirements')">
         <el-input
           v-model="formData.specialRequirements"
           type="textarea"
           :rows="2"
-          placeholder="请输入特殊要求"
+          :placeholder="t('merchant.dialogs.specialRequirementsPlaceholder')"
         />
       </el-form-item>
-      <el-form-item label="备注">
+      <el-form-item :label="t('common.remark')">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="2"
-          placeholder="请输入备注"
+          :placeholder="t('common.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -303,14 +328,19 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Plus } from '@element-plus/icons-vue'
-import { quickCreateIntention } from '@/api/merchant/workbench'
+import { quickCreateIntention, batchCreateIntention } from '@/api/merchant/workbench'
 import { getMerchantList } from '@/api/merchant/info'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
+import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import QuickMerchantDialog from './QuickMerchantDialog.vue'
 
+const { t } = useI18n()
+
 const userStore = useUserStore()
+const workbenchStore = useMerchantWorkbenchStore()
 
 const props = defineProps({
   modelValue: Boolean,
@@ -319,8 +349,6 @@ const props = defineProps({
     default: null
   }
 })
-
-const assetId = computed(() => props.assetDetail?.id)
 
 const emit = defineEmits(['update:modelValue', 'success'])
 
@@ -337,6 +365,9 @@ const merchantOptions = ref([])
 const brandOptions = ref([])
 const quickMerchantVisible = ref(false)
 
+// 直接复用工作台 store 已加载的当前楼层铺位数据
+const shopOptions = computed(() => workbenchStore.floorAssets || [])
+
 const handleMerchantCreated = (merchant) => {
   if (merchant) {
     merchantOptions.value.unshift(merchant)
@@ -345,6 +376,7 @@ const handleMerchantCreated = (merchant) => {
 }
 
 const formData = ref({
+  assetIds: [],
   merchantId: null,
   brandId: null,
   signCompany: '',
@@ -368,10 +400,11 @@ const formData = ref({
 })
 
 const rules = {
-  merchantId: [{ required: true, message: '请选择商户', trigger: 'change' }],
-  proposedRent: [{ required: true, message: '请输入拟议租金', trigger: 'blur' }],
-  proposedStartDate: [{ required: true, message: '请选择开始日期', trigger: 'change' }],
-  proposedEndDate: [{ required: true, message: '请选择结束日期', trigger: 'change' }]
+  assetIds: [{ required: true, type: 'array', min: 1, message: () => t('merchant.dialogs.shopRequired'), trigger: 'change' }],
+  merchantId: [{ required: true, message: () => t('merchant.dialogs.merchantRequired'), trigger: 'change' }],
+  proposedRent: [{ required: true, message: () => t('merchant.dialogs.proposedRentRequired'), trigger: 'blur' }],
+  proposedStartDate: [{ required: true, message: () => t('merchant.dialogs.startDateRequired'), trigger: 'change' }],
+  proposedEndDate: [{ required: true, message: () => t('merchant.dialogs.endDateRequired'), trigger: 'change' }]
 }
 
 const loadMerchants = async () => {
@@ -390,7 +423,7 @@ const loadBrands = async () => {
   loadingBrands.value = true
   try {
     const { default: request } = await import('@/utils/request')
-    const res = await request({ url: '/merchant/brand/list', method: 'get' })
+    const res = await request({ url: '/merchant/brand/scene/INTENTION', method: 'get' })
     brandOptions.value = res.data || []
   } catch (e) {
     console.error('加载品牌列表失败:', e)
@@ -398,6 +431,27 @@ const loadBrands = async () => {
   } finally {
     loadingBrands.value = false
   }
+}
+
+// 铺位招商进度标签（与 PROGRESS 图层管线一致）
+const getShopProgressLabel = (shop) => {
+  if (shop.status === 'RENTED') return t('merchant.dialogs.progressRented')
+  if (shop.intentionStatus === 'CONVERTED') return t('merchant.dialogs.progressSigned')
+  if (shop.intentionStatus === 'ACTIVE') return t('merchant.dialogs.progressIntention')
+  if (shop.negotiationCount > 0) return t('merchant.dialogs.progressNegotiating')
+  if (shop.status === 'RESERVED') return t('merchant.dialogs.progressReserved')
+  if (shop.status === 'MAINTENANCE') return t('merchant.dialogs.progressMaintenance')
+  return t('merchant.dialogs.progressVacant')
+}
+
+const getShopTagType = (shop) => {
+  if (shop.status === 'RENTED') return 'success'
+  if (shop.intentionStatus === 'CONVERTED') return 'primary'
+  if (shop.intentionStatus === 'ACTIVE') return 'warning'
+  if (shop.negotiationCount > 0) return 'warning'
+  if (shop.status === 'RESERVED') return 'info'
+  if (shop.status === 'MAINTENANCE') return 'danger'
+  return 'info'
 }
 
 const handleClose = () => {
@@ -410,17 +464,29 @@ const handleSubmit = async () => {
     await formRef.value.validate()
     submitting.value = true
 
-    await quickCreateIntention({
-      assetId: assetId.value,
-      ...formData.value
-    })
+    const { assetIds, ...restData } = formData.value
 
-    ElMessage.success('创建意向成功')
+    if (assetIds.length === 1) {
+      // 单铺位：走原接口
+      await quickCreateIntention({
+        assetId: assetIds[0],
+        ...restData
+      })
+    } else {
+      // 多铺位：走批量接口
+      await batchCreateIntention({
+        assetIds,
+        ...restData
+      })
+    }
+
+    const count = assetIds.length
+    ElMessage.success(count > 1 ? t('merchant.dialogs.intentionBatchCreateSuccess', { count }) : t('merchant.dialogs.intentionCreateSuccess'))
     emit('success')
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('创建意向失败')
+      ElMessage.error(t('merchant.dialogs.intentionCreateFailed'))
     }
   } finally {
     submitting.value = false
@@ -429,6 +495,7 @@ const handleSubmit = async () => {
 
 const resetForm = () => {
   formData.value = {
+    assetIds: [],
     merchantId: null,
     brandId: null,
     signCompany: '',
@@ -456,6 +523,24 @@ const resetForm = () => {
 watch(visible, (val) => {
   if (val) {
     resetForm()
+    const detail = props.assetDetail
+    if (detail) {
+      // 预选当前铺位
+      if (detail.id) {
+        formData.value.assetIds = [detail.id]
+      }
+      // 从政策继承租金、物业费等默认值（可修改）
+      if (detail.standardRent != null) {
+        formData.value.proposedRent = Number(detail.standardRent)
+      }
+      if (detail.managementFee != null) {
+        formData.value.managementFee = Number(detail.managementFee)
+      }
+      // 面积默认取铺位实际面积
+      if (detail.area != null) {
+        formData.value.proposedArea = Number(detail.area)
+      }
+    }
     loadMerchants()
     loadBrands()
   }
@@ -463,20 +548,48 @@ watch(visible, (val) => {
 </script>
 
 <style scoped lang="scss">
-.asset-info-bar {
+.asset-select-section {
+  margin-bottom: 8px;
+
+  .asset-select-tip {
+    padding: 6px 12px;
+    margin-top: 4px;
+    background: #fdf6ec;
+    border: 1px solid #faecd8;
+    border-radius: 4px;
+    font-size: 12px;
+    color: #e6a23c;
+  }
+}
+
+.shop-option {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 10px 16px;
-  background: #f0f9ff;
-  border: 1px solid #b3d8ff;
-  border-radius: 4px;
-  margin-bottom: 16px;
-  font-size: 13px;
-  color: #409eff;
+  width: 100%;
 
-  .asset-info-label {
-    font-weight: 600;
+  .shop-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-right: 8px;
+  }
+
+  .shop-option-name {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .shop-option-meta {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 8px;
+    color: #909399;
+    font-size: 12px;
   }
 }
 
@@ -491,5 +604,12 @@ watch(visible, (val) => {
   &:first-child {
     margin-top: 0;
   }
+}
+</style>
+
+<style lang="scss">
+.intention-form-dialog .el-dialog__body {
+  max-height: calc(90vh - 120px);
+  overflow-y: auto;
 }
 </style>

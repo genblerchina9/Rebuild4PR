@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.BasePaymentMethodMapper">
+
+    <resultMap id="BasePaymentMethodResult" type="com.mallmanagesystem.entity.BasePaymentMethod">
+        <id column="id" property="id"/>
+        <result column="method_code" property="methodCode"/>
+        <result column="method_name" property="methodName"/>
+        <result column="cycle_days" property="cycleDays"/>
+        <result column="cycle_type" property="cycleType"/>
+        <result column="default_bill_type" property="defaultBillType"/>
+        <result column="default_bill_day" property="defaultBillDay"/>
+        <result column="default_due_days" property="defaultDueDays"/>
+        <result column="late_fee_enabled" property="lateFeeEnabled"/>
+        <result column="late_fee_type" property="lateFeeType"/>
+        <result column="late_fee_value" property="lateFeeValue"/>
+        <result column="grace_days" property="graceDays"/>
+        <result column="is_system" property="isSystem"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <sql id="selectBasePaymentMethodVo">
+        select id, method_code, method_name, cycle_days, cycle_type, default_bill_type,
+               default_bill_day, default_due_days, late_fee_enabled, late_fee_type, late_fee_value,
+               grace_days, is_system, sort_order, status, deleted, create_by, create_time,
+               update_by, update_time, remark
+        from base_payment_method
+    </sql>
+
+</mapper>

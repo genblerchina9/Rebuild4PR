@@ -6,11 +6,14 @@ import request from '@/utils/request'
  * @param {string} assetTypes 资产类型筛选，逗号分隔（可选）
  * @returns {Promise} 资产可视化数据列表
  */
-export function getFloorAssets(floorId, assetTypes) {
+export function getFloorAssets(floorId, assetTypes, enrichPlacement) {
+  const params = {}
+  if (assetTypes) params.assetTypes = assetTypes
+  if (enrichPlacement) params.enrichPlacement = true
   return request({
     url: `/asset/visualization/floor/${floorId}`,
     method: 'get',
-    params: assetTypes ? { assetTypes } : {}
+    params
   })
 }
 

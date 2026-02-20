@@ -88,6 +88,11 @@ public class MerchantContract implements Serializable {
     @TableField("opening_date")
     private LocalDate openingDate;
 
+    // ========== 收款方式 ==========
+
+    @TableField("payment_collection_type")
+    private String paymentCollectionType;
+
     // ========== 租金条款 ==========
 
     @TableField("rent_calculation")
@@ -138,10 +143,23 @@ public class MerchantContract implements Serializable {
     @TableField("contract_status")
     private String contractStatus;
 
+    /** 审批状态：PENDING/APPROVED/REJECTED，NULL=未提交审批 */
+    @TableField("approval_status")
+    private String approvalStatus;
+
+    /** 关联的审批流程实例ID */
+    @TableField("approval_instance_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long approvalInstanceId;
+
     // ========== 特殊约定 ==========
 
     @TableField("special_terms")
     private String specialTerms;
+
+    /** 合同附件JSON */
+    @TableField("attachments")
+    private String attachments;
 
     @TableField("remark")
     private String remark;

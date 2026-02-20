@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.FloorBusinessRatioMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.FloorBusinessRatio">
+        <id column="id" property="id"/>
+        <result column="floor_id" property="floorId"/>
+        <result column="business_type_id" property="businessTypeId"/>
+        <result column="target_ratio" property="targetRatio"/>
+        <result column="min_ratio" property="minRatio"/>
+        <result column="max_ratio" property="maxRatio"/>
+        <result column="current_ratio" property="currentRatio"/>
+        <result column="target_area" property="targetArea"/>
+        <result column="current_area" property="currentArea"/>
+        <result column="target_count" property="targetCount"/>
+        <result column="current_count" property="currentCount"/>
+        <result column="year" property="year"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <resultMap id="ExtResultMap" type="com.mallmanagesystem.entity.FloorBusinessRatio" extends="BaseResultMap">
+        <result column="business_type_name" property="businessTypeName"/>
+        <result column="business_type_code" property="businessTypeCode"/>
+        <result column="business_type_color" property="businessTypeColor"/>
+        <result column="floor_name" property="floorName"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, floor_id, business_type_id, target_ratio, min_ratio, max_ratio, current_ratio,
+        target_area, current_area, target_count, current_count, year, status, deleted,
+        create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 根据楼层ID查询业态配比列表 -->
+    <select id="selectByFloorId" resultMap="ExtResultMap">
+        SELECT
+            fbr.*,
+            bt.type_name AS business_type_name,
+            bt.type_code AS business_type_code,
+            bt.color AS business_type_color,
+            f.floor_name
+        FROM floor_business_ratio fbr
+        LEFT JOIN base_business_type bt ON fbr.business_type_id = bt.id
+        LEFT JOIN asset_floor f ON fbr.floor_id = f.id
+        WHERE fbr.floor_id = #{floorId}
+          AND fbr.deleted = 0
+        <if test="year != null">
+            AND fbr.year = #{year}
+        </if>
+        ORDER BY bt.sort_order ASC, bt.id ASC
+    </select>
+
+    <!-- 根据楼层ID和业态类型ID查询配比 -->
+    <select id="selectByFloorAndType" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM floor_business_ratio
+        WHERE floor_id = #{floorId}
+          AND business_type_id = #{businessTypeId}
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 批量插入或更新 -->
+    <insert id="batchInsertOrUpdate" parameterType="java.util.List">
+        INSERT INTO floor_business_ratio (
+            id, floor_id, business_type_id, target_ratio, min_ratio, max_ratio,
+            target_area, target_count, year, status, deleted, create_by, create_time, remark
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.id}, #{item.floorId}, #{item.businessTypeId}, #{item.targetRatio},
+                #{item.minRatio}, #{item.maxRatio}, #{item.targetArea}, #{item.targetCount},
+                #{item.year}, #{item.status}, 0, #{item.createBy}, NOW(), #{item.remark}
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+            target_ratio = VALUES(target_ratio),
+            min_ratio = VALUES(min_ratio),
+            max_ratio = VALUES(max_ratio),
+            target_area = VALUES(target_area),
+            target_count = VALUES(target_count),
+            year = VALUES(year),
+            status = VALUES(status),
+            update_by = VALUES(create_by),
+            update_time = NOW(),
+            remark = VALUES(remark)
+    </insert>
+
+    <!-- 删除楼层所有配比 -->
+    <delete id="deleteByFloorId">
+        DELETE FROM floor_business_ratio
+        WHERE floor_id = #{floorId}
+    </delete>
+
+    <!-- 按业态统计楼层下已落位铺位面积和数量（基于 merchant_placement 实际落位数据） -->
+    <select id="selectShopStatsByFloor" resultType="java.util.Map">
+        SELECT
+            CASE WHEN bt.parent_id > 0 THEN bt.parent_id ELSE mp.business_type_id END AS businessTypeId,
+            COALESCE(SUM(s.area), 0) AS totalArea,
+            COUNT(DISTINCT mp.shop_id) AS totalCount
+        FROM merchant_placement mp
+        JOIN asset_shop s ON mp.shop_id = s.id AND s.deleted = 0
+        JOIN base_business_type bt ON mp.business_type_id = bt.id
+        WHERE mp.status = 'PLACED'
+            AND mp.deleted = 0
+            AND mp.placement_type = 'PRIMARY'
+            AND s.floor_id = #{floorId}
+        GROUP BY CASE WHEN bt.parent_id > 0 THEN bt.parent_id ELSE mp.business_type_id END
+    </select>
+
+    <!-- 获取楼层铺位总数和总面积 -->
+    <select id="selectFloorTotalStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalCount,
+            COALESCE(SUM(s.area), 0) AS totalArea
+        FROM asset_shop s
+        WHERE s.floor_id = #{floorId}
+          AND s.deleted = 0
+    </select>
+
+</mapper>

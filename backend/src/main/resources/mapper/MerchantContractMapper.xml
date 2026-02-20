@@ -25,6 +25,7 @@
         c.renovation_start AS renovationStart,
         c.renovation_end AS renovationEnd,
         c.opening_date AS openingDate,
+        c.payment_collection_type AS paymentCollectionType,
         c.rent_calculation AS rentCalculation,
         c.standard_rent AS standardRent,
         c.commission_rate AS commissionRate,

@@ -3,15 +3,19 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>资产档案</span>
+          <span>{{ t('asset.archive.title') }}</span>
         </div>
       </template>
-      <el-empty description="资产档案功能开发中..." />
+      <el-empty :description="t('asset.archive.developing')" />
     </el-card>
   </div>
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 defineOptions({
   name: 'AssetArchive'
 })

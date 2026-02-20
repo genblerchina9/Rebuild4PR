@@ -3,13 +3,13 @@
     <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">用户管理</h1>
-        <p class="page-subtitle">管理系统用户账户信息</p>
+        <h1 class="page-title">{{ t('systemMgmt.user.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.user.subtitle') }}</p>
       </div>
       <div class="page-actions">
         <el-button type="primary" @click="handleAdd">
           <Icon name="Plus" :size="16" />
-          新增用户
+          {{ t('systemMgmt.user.addUser') }}
         </el-button>
       </div>
     </div>
@@ -17,10 +17,10 @@
     <!-- 搜索筛选区 -->
     <el-card class="search-card">
       <el-form :model="searchForm" :inline="true" class="search-form">
-        <el-form-item label="关键词">
+        <el-form-item :label="t('systemMgmt.common.keyword')">
           <el-input
             v-model="searchKeyword"
-            placeholder="搜索用户名、姓名或邮箱"
+            :placeholder="t('systemMgmt.user.searchPlaceholder')"
             clearable
             @keyup.enter="handleSearch"
             style="width: 280px"
@@ -33,9 +33,9 @@
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
             <Icon name="Search" :size="16" />
-            搜索
+            {{ t('common.search') }}
           </el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -43,7 +43,7 @@
     <!-- 数据表格 -->
     <el-card class="table-card">
       <div class="table-header">
-        <h3 class="table-title">用户列表</h3>
+        <h3 class="table-title">{{ t('systemMgmt.user.userList') }}</h3>
         <el-button
           type="danger"
           @click="handleBatchDelete"
@@ -51,7 +51,7 @@
           plain
         >
           <Icon name="Trash2" :size="16" />
-          批量删除 <span v-if="selectedUsers.length">({{ selectedUsers.length }})</span>
+          {{ t('common.batchDelete') }} <span v-if="selectedUsers.length">({{ selectedUsers.length }})</span>
         </el-button>
       </div>
 
@@ -63,47 +63,52 @@
         class="data-table"
       >
         <el-table-column type="selection" width="50" />
-        <el-table-column prop="username" label="用户名" min-width="120" />
-        <el-table-column prop="realname" label="姓名" min-width="100" />
-        <el-table-column prop="orgId" label="所属组织" min-width="150">
+        <el-table-column prop="username" :label="t('systemMgmt.user.username')" min-width="120" sortable show-overflow-tooltip />
+        <el-table-column prop="realname" :label="t('systemMgmt.user.realname')" min-width="100" sortable show-overflow-tooltip />
+        <el-table-column prop="orgId" :label="t('systemMgmt.user.org')" min-width="150">
           <template #default="{ row }">
             <span v-if="row.orgId">
               {{ getOrgName(row.orgId) }}
             </span>
-            <el-tag v-else type="info" size="small">未设置</el-tag>
+            <el-tag v-else type="info" size="small">{{ t('systemMgmt.user.notSet') }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="email" label="邮箱" min-width="180" />
-        <el-table-column prop="phone" label="手机号" min-width="130" />
-        <el-table-column prop="status" label="状态" width="80" align="center">
+        <el-table-column prop="email" :label="t('common.email')" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="phone" :label="t('common.phone')" min-width="130" show-overflow-tooltip />
+        <el-table-column prop="status" :label="t('common.status')" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
-              {{ row.status === 1 ? '正常' : '禁用' }}
+              {{ row.status === 1 ? t('systemMgmt.common.statusNormal') : t('systemMgmt.common.statusDisabled') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" min-width="180" />
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column prop="createTime" :label="t('common.createTime')" min-width="180" sortable />
+        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
-            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="info">
-                <Icon name="MoreVertical" :size="14" />
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="resetPassword">
-                    <Icon name="Key" :size="14" style="margin-right: 8px;" />
-                    重置密码
-                  </el-dropdown-item>
-                  <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
-                    <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
-                    {{ row.status === 1 ? '禁用' : '启用' }}
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="resetPassword">
+                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.user.resetPassword') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                      <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 6px;" />
+                      {{ row.status === 1 ? t('systemMgmt.common.disable') : t('systemMgmt.common.enable') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -125,7 +130,7 @@
     <!-- 新增/编辑用户对话框 -->
     <el-dialog
       v-model="dialogVisible"
-      :title="isEdit ? '编辑用户' : '新增用户'"
+      :title="isEdit ? t('systemMgmt.user.editUser') : t('systemMgmt.user.addUser')"
       width="600px"
       @close="resetForm"
     >
@@ -136,36 +141,36 @@
         label-width="100px"
         class="dialog-form"
       >
-        <el-form-item label="用户名" prop="username">
-          <el-input v-model="form.username" placeholder="请输入用户名" :disabled="isEdit" />
+        <el-form-item :label="t('systemMgmt.user.username')" prop="username">
+          <el-input v-model="form.username" :placeholder="t('systemMgmt.user.usernamePlaceholderInput')" :disabled="isEdit" />
         </el-form-item>
         <template v-if="!isEdit">
-          <el-form-item label="密码" prop="password">
-            <el-input v-model="form.password" type="password" show-password placeholder="请输入密码" />
+          <el-form-item :label="t('systemMgmt.user.password')" prop="password">
+            <el-input v-model="form.password" type="password" show-password :placeholder="t('systemMgmt.user.passwordPlaceholder')" />
           </el-form-item>
-          <el-form-item label="确认密码" prop="confirmPassword">
-            <el-input v-model="form.confirmPassword" type="password" show-password placeholder="请再次输入密码" />
+          <el-form-item :label="t('systemMgmt.user.confirmPassword')" prop="confirmPassword">
+            <el-input v-model="form.confirmPassword" type="password" show-password :placeholder="t('systemMgmt.user.confirmPasswordPlaceholder')" />
           </el-form-item>
         </template>
-        <el-form-item label="姓名" prop="realname">
-          <el-input v-model="form.realname" placeholder="请输入真实姓名" />
+        <el-form-item :label="t('systemMgmt.user.realname')" prop="realname">
+          <el-input v-model="form.realname" :placeholder="t('systemMgmt.user.realnamePlaceholderInput')" />
         </el-form-item>
-        <el-form-item label="手机号" prop="phone">
-          <el-input v-model="form.phone" placeholder="请输入手机号" />
+        <el-form-item :label="t('common.phone')" prop="phone">
+          <el-input v-model="form.phone" :placeholder="t('systemMgmt.user.phonePlaceholder')" />
         </el-form-item>
-        <el-form-item label="邮箱" prop="email">
-          <el-input v-model="form.email" placeholder="请输入邮箱" />
+        <el-form-item :label="t('common.email')" prop="email">
+          <el-input v-model="form.email" :placeholder="t('systemMgmt.user.emailPlaceholder')" />
         </el-form-item>
-        <el-form-item label="性别" prop="gender">
+        <el-form-item :label="t('systemMgmt.user.gender')" prop="gender">
           <el-radio-group v-model="form.gender">
-            <el-radio :value="1">男</el-radio>
-            <el-radio :value="0">女</el-radio>
+            <el-radio :value="1">{{ t('systemMgmt.user.male') }}</el-radio>
+            <el-radio :value="0">{{ t('systemMgmt.user.female') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="所属组织" prop="orgId">
+        <el-form-item :label="t('systemMgmt.user.org')" prop="orgId">
           <el-select
             v-model="form.orgId"
-            placeholder="请选择所属组织"
+            :placeholder="t('systemMgmt.user.orgPlaceholder')"
             filterable
             clearable
             :teleported="false"
@@ -179,13 +184,13 @@
             >
               <span>{{ org.orgName }}</span>
               <el-tag :type="org.orgLevel === 1 ? 'warning' : 'success'" size="small" style="margin-left: 8px">
-                {{ org.orgLevel === 1 ? '总部' : '门店' }}
+                {{ org.orgLevel === 1 ? t('systemMgmt.user.headquarters') : t('systemMgmt.user.store') }}
               </el-tag>
             </el-option>
           </el-select>
-          <div class="form-tip">请先选择所属组织，部门将自动过滤</div>
+          <div class="form-tip">{{ t('systemMgmt.user.orgFilterTip') }}</div>
         </el-form-item>
-        <el-form-item label="部门" prop="deptId">
+        <el-form-item :label="t('systemMgmt.user.dept')" prop="deptId">
           <el-tree-select
             v-model="form.deptId"
             :data="filteredDeptTree"
@@ -195,7 +200,7 @@
               children: 'children',
               value: 'id'
             }"
-            placeholder="请先选择组织后再选部门"
+            :placeholder="t('systemMgmt.user.deptPlaceholder')"
             check-strictly
             filterable
             clearable
@@ -203,9 +208,9 @@
             :disabled="!form.orgId"
             style="width: 100%"
           />
-          <div class="form-tip">选择组织后，仅显示该组织下的部门</div>
+          <div class="form-tip">{{ t('systemMgmt.user.deptFilterTip') }}</div>
         </el-form-item>
-        <el-form-item label="角色" prop="roleIds">
+        <el-form-item :label="t('systemMgmt.user.role')" prop="roleIds">
           <el-checkbox-group v-model="form.roleIds">
             <el-checkbox
               v-for="role in roleList"
@@ -216,41 +221,41 @@
             </el-checkbox>
           </el-checkbox-group>
         </el-form-item>
-        <el-form-item label="状态" prop="status">
+        <el-form-item :label="t('common.status')" prop="status">
           <el-radio-group v-model="form.status">
-            <el-radio :value="1">正常</el-radio>
-            <el-radio :value="0">禁用</el-radio>
+            <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+            <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
-          <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="备注信息" />
+        <el-form-item :label="t('common.remark')" prop="remark">
+          <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('systemMgmt.user.remarkPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="submitting" @click="submitForm">
-          确定
+          {{ t('common.confirm') }}
         </el-button>
       </template>
     </el-dialog>
 
     <!-- 重置密码对话框 -->
-    <el-dialog v-model="resetPwdVisible" title="重置密码" width="420px">
+    <el-dialog v-model="resetPwdVisible" :title="t('systemMgmt.user.resetPassword')" width="420px">
       <el-form ref="resetPwdFormRef" :model="resetPwdForm" :rules="resetPwdRules" label-width="100px">
-        <el-form-item label="用户">
+        <el-form-item :label="t('systemMgmt.common.user')">
           <el-input :value="resetPwdForm.username" disabled />
         </el-form-item>
-        <el-form-item label="新密码" prop="newPassword">
-          <el-input v-model="resetPwdForm.newPassword" type="password" show-password placeholder="请输入新密码" />
+        <el-form-item :label="t('systemMgmt.user.newPassword')" prop="newPassword">
+          <el-input v-model="resetPwdForm.newPassword" type="password" show-password :placeholder="t('systemMgmt.user.newPasswordPlaceholder')" />
         </el-form-item>
-        <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input v-model="resetPwdForm.confirmPassword" type="password" show-password placeholder="请再次输入密码" />
+        <el-form-item :label="t('systemMgmt.user.confirmPassword')" prop="confirmPassword">
+          <el-input v-model="resetPwdForm.confirmPassword" type="password" show-password :placeholder="t('systemMgmt.user.confirmPasswordPlaceholder')" />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="resetPwdVisible = false">取消</el-button>
+        <el-button @click="resetPwdVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="submitting" @click="submitResetPassword">
-          确定
+          {{ t('common.confirm') }}
         </el-button>
       </template>
     </el-dialog>
@@ -259,12 +264,15 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { getUserList, createUser, updateUser, deleteUser, changeUserStatus, resetUserPassword, getUserRoles } from '@/api/user'
 import { getRoleList } from '@/api/role'
 import { getDeptTree } from '@/api/dept'
 import { getOrgsForSelect } from '@/api/organization'
+
+const { t } = useI18n()
 
 // 列表数据
 const loading = ref(false)
@@ -312,42 +320,42 @@ const form = reactive(initForm())
 // 密码确认校验
 const validateConfirmPassword = (rule, value, callback) => {
   if (value !== form.password) {
-    callback(new Error('两次输入的密码不一致'))
+    callback(new Error(t('systemMgmt.user.passwordMismatch')))
   } else {
     callback()
   }
 }
 
 // 表单校验规则
-const formRules = reactive({
+const formRules = computed(() => ({
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 3, max: 20, message: '用户名长度在3-20个字符', trigger: 'blur' },
-    { pattern: /^[a-zA-Z0-9_]+$/, message: '用户名只能包含字母、数字和下划线', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.usernameRequired'), trigger: 'blur' },
+    { min: 3, max: 20, message: t('systemMgmt.user.usernameLength'), trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]+$/, message: t('systemMgmt.user.usernamePattern'), trigger: 'blur' }
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 8, max: 32, message: '密码长度在8-32个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.passwordRequired'), trigger: 'blur' },
+    { min: 8, max: 32, message: t('systemMgmt.user.passwordLength'), trigger: 'blur' }
   ],
   confirmPassword: [
-    { required: true, message: '请再次输入密码', trigger: 'blur' },
+    { required: true, message: t('systemMgmt.user.confirmPasswordRequired'), trigger: 'blur' },
     { validator: validateConfirmPassword, trigger: 'blur' }
   ],
   realname: [
-    { required: true, message: '请输入真实姓名', trigger: 'blur' },
-    { min: 2, max: 10, message: '姓名长度在2-10个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.realnameRequired'), trigger: 'blur' },
+    { min: 2, max: 10, message: t('systemMgmt.user.realnameLength'), trigger: 'blur' }
   ],
   orgId: [
-    { required: true, message: '请选择所属组织', trigger: 'change' }
+    { required: true, message: t('systemMgmt.user.orgRequired'), trigger: 'change' }
   ],
   deptId: [
-    { required: true, message: '请选择部门', trigger: 'change' }
+    { required: true, message: t('systemMgmt.user.deptRequired'), trigger: 'change' }
   ],
   roleIds: [
     {
       validator: (rule, value, callback) => {
         if (!form.roleIds || form.roleIds.length === 0) {
-          callback(new Error('请至少选择一个角色'))
+          callback(new Error(t('systemMgmt.user.roleRequired')))
         } else {
           callback()
         }
@@ -356,9 +364,9 @@ const formRules = reactive({
     }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('systemMgmt.user.statusRequired'), trigger: 'change' }
   ]
-})
+}))
 
 // 组织对应的部门树
 const orgDeptTree = ref([])
@@ -380,7 +388,7 @@ watch(() => form.orgId, async (newOrgId, oldOrgId) => {
           orgDeptTree.value = response.data || []
         }
       } catch (error) {
-        console.error('[User] 加载组织部门树失败:', error)
+        console.error('[User] loadOrgDeptTree failed:', error)
       }
     }
   }
@@ -398,22 +406,22 @@ const resetPwdForm = reactive({
 
 const validateResetConfirm = (rule, value, callback) => {
   if (value !== resetPwdForm.newPassword) {
-    callback(new Error('两次输入的密码不一致'))
+    callback(new Error(t('systemMgmt.user.passwordMismatch')))
   } else {
     callback()
   }
 }
 
-const resetPwdRules = {
+const resetPwdRules = computed(() => ({
   newPassword: [
-    { required: true, message: '请输入新密码', trigger: 'blur' },
-    { min: 8, max: 32, message: '密码长度在8-32个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.user.newPasswordRequired'), trigger: 'blur' },
+    { min: 8, max: 32, message: t('systemMgmt.user.passwordLength'), trigger: 'blur' }
   ],
   confirmPassword: [
-    { required: true, message: '请再次输入密码', trigger: 'blur' },
+    { required: true, message: t('systemMgmt.user.confirmPasswordRequired'), trigger: 'blur' },
     { validator: validateResetConfirm, trigger: 'blur' }
   ]
-}
+}))
 
 // 加载数据
 const fetchUsers = async () => {
@@ -429,11 +437,11 @@ const fetchUsers = async () => {
       userList.value = response.data?.records || []
       total.value = response.data?.total || 0
     } else {
-      ElMessage.error(response.message || '获取用户列表失败')
+      ElMessage.error(response.message || t('systemMgmt.user.fetchFailed'))
     }
   } catch (error) {
-    console.error('获取用户列表失败:', error)
-    ElMessage.error('获取用户列表失败')
+    console.error('fetchUsers failed:', error)
+    ElMessage.error(t('systemMgmt.user.fetchFailed'))
   } finally {
     loading.value = false
   }
@@ -446,7 +454,7 @@ const loadDeptTree = async () => {
       deptTree.value = response.data || []
     }
   } catch (error) {
-    console.error('加载部门树失败:', error)
+    console.error('loadDeptTree failed:', error)
   }
 }
 
@@ -457,7 +465,7 @@ const loadRoleList = async () => {
       roleList.value = response.data?.records || response.data || []
     }
   } catch (error) {
-    console.error('加载角色列表失败:', error)
+    console.error('loadRoleList failed:', error)
   }
 }
 
@@ -467,11 +475,11 @@ const loadOrgs = async () => {
     if (response.code === 200) {
       orgList.value = response.data || []
     } else {
-      ElMessage.warning('组织列表加载失败')
+      ElMessage.warning(t('systemMgmt.user.orgLoadFailed'))
     }
   } catch (error) {
-    console.error('[User] 加载组织列表异常:', error)
-    ElMessage.error('加载组织列表失败，请刷新页面重试')
+    console.error('[User] loadOrgs failed:', error)
+    ElMessage.error(t('systemMgmt.user.orgLoadError'))
   }
 }
 
@@ -549,7 +557,7 @@ const handleEdit = async (row) => {
       roles.forEach(roleId => form.roleIds.push(roleId))
     }
   } catch (e) {
-    console.error('获取用户角色失败', e)
+    console.error('getUserRoles failed', e)
   }
 
   // 如果用户有所属组织，加载该组织的部门树
@@ -560,7 +568,7 @@ const handleEdit = async (row) => {
         orgDeptTree.value = deptRes.data || []
       }
     } catch (e) {
-      console.error('加载组织部门树失败', e)
+      console.error('loadOrgDeptTree failed', e)
     }
   }
 
@@ -606,15 +614,15 @@ const submitForm = async () => {
       })
     }
     if (response.code === 200) {
-      ElMessage.success(isEdit.value ? '编辑成功' : '新增成功')
+      ElMessage.success(isEdit.value ? t('systemMgmt.user.editSuccess') : t('systemMgmt.user.addSuccess'))
       dialogVisible.value = false
       fetchUsers()
     } else {
-      ElMessage.error(response.message || '操作失败')
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    console.error('提交失败:', error)
-    const msg = error.response?.data?.message || error.message || '操作失败'
+    console.error('submitForm failed:', error)
+    const msg = error.response?.data?.message || error.message || t('common.operationFailed')
     ElMessage.error(msg)
   } finally {
     submitting.value = false
@@ -641,14 +649,14 @@ const submitResetPassword = async () => {
       newPassword: resetPwdForm.newPassword
     })
     if (response.code === 200) {
-      ElMessage.success('密码重置成功')
+      ElMessage.success(t('systemMgmt.user.resetPasswordSuccess'))
       resetPwdVisible.value = false
     } else {
-      ElMessage.error(response.message || '重置密码失败')
+      ElMessage.error(response.message || t('systemMgmt.user.resetPasswordFailed'))
     }
   } catch (error) {
-    console.error('重置密码失败:', error)
-    ElMessage.error('重置密码失败')
+    console.error('resetPassword failed:', error)
+    ElMessage.error(t('systemMgmt.user.resetPasswordFailed'))
   } finally {
     submitting.value = false
   }
@@ -657,21 +665,21 @@ const submitResetPassword = async () => {
 // 删除
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除用户 "${row.realname || row.username}" 吗？`,
-    '删除确认',
-    { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    t('systemMgmt.user.deleteConfirm', { name: row.realname || row.username }),
+    t('common.deleteConfirm'),
+    { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
   ).then(async () => {
     try {
       const response = await deleteUser(row.id)
       if (response.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         fetchUsers()
       } else {
-        ElMessage.error(response.message || '删除失败')
+        ElMessage.error(response.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除用户失败:', error)
-      ElMessage.error('删除失败')
+      console.error('deleteUser failed:', error)
+      ElMessage.error(t('common.deleteFailed'))
     }
   }).catch(() => {})
 }
@@ -680,46 +688,46 @@ const handleDelete = (row) => {
 const handleBatchDelete = () => {
   const ids = selectedUsers.value.map(u => u.id)
   ElMessageBox.confirm(
-    `确定要删除选中的 ${ids.length} 个用户吗？`,
-    '批量删除确认',
-    { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    t('systemMgmt.user.batchDeleteConfirm', { count: ids.length }),
+    t('systemMgmt.user.batchDeleteTitle'),
+    { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
   ).then(async () => {
     try {
       const response = await deleteUser(ids.join(','))
       if (response.code === 200) {
-        ElMessage.success('批量删除成功')
+        ElMessage.success(t('systemMgmt.user.batchDeleteSuccess'))
         selectedUsers.value = []
         fetchUsers()
       } else {
-        ElMessage.error(response.message || '批量删除失败')
+        ElMessage.error(response.message || t('systemMgmt.user.batchDeleteFailed'))
       }
     } catch (error) {
-      console.error('批量删除失败:', error)
-      ElMessage.error('批量删除失败')
+      console.error('batchDeleteUsers failed:', error)
+      ElMessage.error(t('systemMgmt.user.batchDeleteFailed'))
     }
   }).catch(() => {})
 }
 
 // 状态切换
 const handleToggleStatus = (row) => {
-  const action = row.status === 1 ? '禁用' : '启用'
+  const action = row.status === 1 ? t('systemMgmt.common.disable') : t('systemMgmt.common.enable')
   const newStatus = row.status === 1 ? 0 : 1
   ElMessageBox.confirm(
-    `确定要${action}用户 "${row.realname || row.username}" 吗？`,
-    `${action}确认`,
-    { confirmButtonText: '确定', cancelButtonText: '取消', type: 'warning' }
+    t('systemMgmt.user.toggleStatusConfirm', { action, name: row.realname || row.username }),
+    t('systemMgmt.user.toggleStatusTitle', { action }),
+    { confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning' }
   ).then(async () => {
     try {
       const response = await changeUserStatus(row.id, newStatus)
       if (response.code === 200) {
         row.status = newStatus
-        ElMessage.success(`${action}成功`)
+        ElMessage.success(t('common.operationSuccess'))
       } else {
-        ElMessage.error(response.message || `${action}失败`)
+        ElMessage.error(response.message || t('common.operationFailed'))
       }
     } catch (error) {
-      console.error('修改用户状态失败:', error)
-      ElMessage.error(`${action}失败`)
+      console.error('changeUserStatus failed:', error)
+      ElMessage.error(t('common.operationFailed'))
     }
   }).catch(() => {})
 }
@@ -747,6 +755,9 @@ const handleCommand = (command, row) => {
     case 'disable':
     case 'enable':
       handleToggleStatus(row)
+      break
+    case 'delete':
+      handleDelete(row)
       break
   }
 }
@@ -779,9 +790,9 @@ const resetForm = () => {
 
 // 根据组织ID获取组织名称
 const getOrgName = (orgId) => {
-  if (!orgId) return '未设置'
+  if (!orgId) return t('systemMgmt.user.notSet')
   const org = orgList.value.find(o => String(o.id) === String(orgId))
-  return org ? org.orgName : `组织ID: ${orgId}`
+  return org ? org.orgName : `ID: ${orgId}`
 }
 
 onMounted(() => {
@@ -875,5 +886,15 @@ onMounted(() => {
     color: var(--text-regular);
     font-weight: var(--font-weight-normal);
   }
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

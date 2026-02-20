@@ -1,0 +1,22 @@
+/**
+ * 中文语言包 - 聚合所有模块
+ */
+import common from './common'
+import menu from './menu'
+import systemModule from './system'
+import merchant from './merchant'
+import asset from './asset'
+import workflow from './workflow'
+import operation from './operation'
+import config from './config'
+
+export default {
+  ...common,
+  ...menu,
+  ...systemModule,
+  ...merchant,
+  ...asset,
+  ...workflow,
+  ...operation,
+  ...config,
+}

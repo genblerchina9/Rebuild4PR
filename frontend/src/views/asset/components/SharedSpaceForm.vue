@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="isEdit ? '编辑共享空间' : '新增共享空间'"
+    :title="isEdit ? t('asset.sharedSpace.editTitle') : t('asset.sharedSpace.addTitle')"
     width="600px"
     destroy-on-close
     @close="handleClose"
@@ -15,36 +15,36 @@
     >
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="空间编码" prop="spaceCode">
-            <el-input v-model="formData.spaceCode" placeholder="请输入空间编码" />
+          <el-form-item :label="t('asset.sharedSpace.code')" prop="spaceCode">
+            <el-input v-model="formData.spaceCode" :placeholder="t('asset.sharedSpace.codePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="空间名称" prop="spaceName">
-            <el-input v-model="formData.spaceName" placeholder="请输入空间名称" />
+          <el-form-item :label="t('asset.sharedSpace.name')" prop="spaceName">
+            <el-input v-model="formData.spaceName" :placeholder="t('asset.sharedSpace.namePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="空间类型" prop="spaceType">
-            <el-select v-model="formData.spaceType" placeholder="请选择空间类型" style="width: 100%" :teleported="false">
+          <el-form-item :label="t('asset.sharedSpace.type')" prop="spaceType">
+            <el-select v-model="formData.spaceType" :placeholder="t('asset.sharedSpace.typePlaceholder')" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in spaceTypes"
                 :key="item.value"
-                :label="item.label"
+                :label="t(item.label)"
                 :value="item.value"
               />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
-              <el-option label="可用" value="AVAILABLE" />
-              <el-option label="已预留" value="RESERVED" />
-              <el-option label="维护中" value="MAINTENANCE" />
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.sharedSpace.statusAvailable')" value="AVAILABLE" />
+              <el-option :label="t('asset.sharedSpace.statusReserved')" value="RESERVED" />
+              <el-option :label="t('asset.sharedSpace.statusMaintenance')" value="MAINTENANCE" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -52,12 +52,12 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="面积(㎡)" prop="area">
+          <el-form-item :label="t('asset.sharedSpace.areaUnit')" prop="area">
             <el-input-number v-model="formData.area" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="容量(人)" prop="capacity">
+          <el-form-item :label="t('asset.sharedSpace.capacityUnit')" prop="capacity">
             <el-input-number v-model="formData.capacity" :min="0" style="width: 100%" />
           </el-form-item>
         </el-col>
@@ -65,40 +65,40 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="日费用" prop="dailyFee">
+          <el-form-item :label="t('asset.sharedSpace.dailyFee')" prop="dailyFee">
             <el-input-number v-model="formData.dailyFee" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="可用时段" prop="availableTime">
-            <el-input v-model="formData.availableTime" placeholder="如: 9:00-22:00" />
+          <el-form-item :label="t('asset.sharedSpace.availableTime')" prop="availableTime">
+            <el-input v-model="formData.availableTime" :placeholder="t('asset.sharedSpace.availableTimePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="使用限制" prop="usageRestrictions">
+      <el-form-item :label="t('asset.sharedSpace.usageRestrictions')" prop="usageRestrictions">
         <el-input
           v-model="formData.usageRestrictions"
           type="textarea"
           :rows="2"
-          placeholder="请输入使用限制说明"
+          :placeholder="t('asset.sharedSpace.usagePlaceholder')"
         />
       </el-form-item>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="2"
-          placeholder="请输入备注"
+          :placeholder="t('asset.form.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -106,6 +106,7 @@
 
 <script setup name="SharedSpaceForm">
 import { ref, reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   getSharedSpaceById,
@@ -115,6 +116,7 @@ import {
 } from '@/api/asset/sharedSpace'
 import { SHARED_SPACE_TYPES } from '@/config/assetTypes'
 
+const { t } = useI18n()
 const emit = defineEmits(['success'])
 
 const dialogVisible = ref(false)
@@ -150,7 +152,7 @@ const formData = reactive({ ...defaultFormData })
 // 编码重复校验
 const validateCode = async (rule, value, callback) => {
   if (!value) {
-    callback(new Error('请输入空间编码'))
+    callback(new Error(t('asset.sharedSpace.codeRequired')))
     return
   }
   try {
@@ -159,7 +161,7 @@ const validateCode = async (rule, value, callback) => {
       excludeId: formData.id
     })
     if (res.code === 200 && res.data === false) {
-      callback(new Error('该编码已存在，请使用其他编码'))
+      callback(new Error(t('asset.form.codeExists')))
     } else {
       callback()
     }
@@ -170,17 +172,17 @@ const validateCode = async (rule, value, callback) => {
 
 const rules = {
   spaceCode: [
-    { required: true, message: '请输入空间编码', trigger: 'blur' },
+    { required: true, message: t('asset.sharedSpace.codeRequired'), trigger: 'blur' },
     { validator: validateCode, trigger: 'blur' }
   ],
   spaceName: [
-    { required: true, message: '请输入空间名称', trigger: 'blur' }
+    { required: true, message: t('asset.sharedSpace.nameRequired'), trigger: 'blur' }
   ],
   spaceType: [
-    { required: true, message: '请选择空间类型', trigger: 'change' }
+    { required: true, message: t('asset.sharedSpace.typeRequired'), trigger: 'change' }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
   ]
 }
 
@@ -213,10 +215,10 @@ async function loadData(id) {
     if (res.code === 200 && res.data) {
       Object.assign(formData, res.data)
     } else {
-      throw new Error(res.message || '加载数据失败')
+      throw new Error(res.message || t('asset.form.loadFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '加载数据失败')
+    ElMessage.error(error.message || t('asset.form.loadFailed'))
     dialogVisible.value = false
   }
 }
@@ -249,14 +251,14 @@ async function handleSubmit() {
     }
 
     if (res.code === 200) {
-      ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
+      ElMessage.success(isEdit.value ? t('asset.form.updateSuccess') : t('asset.form.createSuccess'))
       dialogVisible.value = false
       emit('success')
     } else {
-      throw new Error(res.message || '操作失败')
+      throw new Error(res.message || t('common.operationFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || t('common.operationFailed'))
   } finally {
     submitting.value = false
   }

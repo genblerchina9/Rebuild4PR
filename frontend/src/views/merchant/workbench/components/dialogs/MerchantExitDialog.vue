@@ -1,8 +1,9 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="商户退场"
+    :title="t('merchant.dialogs.exitTitle')"
     width="500px"
+    append-to-body
     @close="handleClose"
   >
     <el-alert
@@ -12,7 +13,7 @@
       style="margin-bottom: 16px"
     >
       <template #title>
-        确认商户退场。{{ hasWorkflow ? '本操作需要审批，提交后将进入审批流程。' : '确认后铺位状态将变为空置，相关意向将被关闭。' }}
+        {{ hasWorkflow ? t('merchant.dialogs.exitAlertApproval') : t('merchant.dialogs.exitAlertDirect') }}
       </template>
     </el-alert>
 
@@ -22,43 +23,43 @@
       :rules="rules"
       label-width="100px"
     >
-      <el-form-item label="铺位">
+      <el-form-item :label="t('merchant.dialogs.shopLabel')">
         <span>{{ assetDetail?.name || assetDetail?.code || '-' }}</span>
       </el-form-item>
 
-      <el-form-item label="退场日期" prop="exitDate">
+      <el-form-item :label="t('merchant.dialogs.exitDate')" prop="exitDate">
         <el-date-picker
           v-model="formData.exitDate"
           type="date"
-          placeholder="选择日期"
+          :placeholder="t('merchant.dialogs.selectDatePlaceholder')"
           style="width: 100%"
         />
       </el-form-item>
 
-      <el-form-item label="退场原因" prop="exitReason">
-        <el-select v-model="formData.exitReason" placeholder="请选择" style="width: 100%">
-          <el-option label="合同到期" value="CONTRACT_EXPIRED" />
-          <el-option label="提前退租" value="EARLY_TERMINATION" />
-          <el-option label="违约退场" value="BREACH" />
-          <el-option label="协商退场" value="NEGOTIATED" />
-          <el-option label="其他" value="OTHER" />
+      <el-form-item :label="t('merchant.dialogs.exitReason')" prop="exitReason">
+        <el-select v-model="formData.exitReason" :placeholder="t('common.selectPlaceholder')" style="width: 100%">
+          <el-option :label="t('merchant.dialogs.exitReasonExpired')" value="CONTRACT_EXPIRED" />
+          <el-option :label="t('merchant.dialogs.exitReasonEarlyTermination')" value="EARLY_TERMINATION" />
+          <el-option :label="t('merchant.dialogs.exitReasonBreach')" value="BREACH" />
+          <el-option :label="t('merchant.dialogs.exitReasonNegotiated')" value="NEGOTIATED" />
+          <el-option :label="t('merchant.dialogs.exitReasonOther')" value="OTHER" />
         </el-select>
       </el-form-item>
 
-      <el-form-item label="备注">
+      <el-form-item :label="t('common.remark')">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注"
+          :placeholder="t('common.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="danger" :loading="submitting" @click="handleSubmit">
-        {{ hasWorkflow ? '提交审批' : '确认退场' }}
+        {{ hasWorkflow ? t('merchant.dialogs.submitApproval') : t('merchant.dialogs.confirmExit') }}
       </el-button>
     </template>
   </el-dialog>
@@ -66,9 +67,12 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { merchantExit } from '@/api/merchant/workbench'
 import { submitWithWorkflow } from '@/utils/workflowIntegration'
 import { ElMessage } from 'element-plus'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: Boolean,
@@ -93,8 +97,8 @@ const formData = ref({
 })
 
 const rules = {
-  exitDate: [{ required: true, message: '请选择退场日期', trigger: 'change' }],
-  exitReason: [{ required: true, message: '请选择退场原因', trigger: 'change' }]
+  exitDate: [{ required: true, message: () => t('merchant.dialogs.exitDateRequired'), trigger: 'change' }],
+  exitReason: [{ required: true, message: () => t('merchant.dialogs.exitReasonRequired'), trigger: 'change' }]
 }
 
 const handleClose = () => {
@@ -128,15 +132,15 @@ const handleSubmit = async () => {
     })
 
     if (result.needApproval) {
-      ElMessage.success('已提交审批，请等待审批结果')
+      ElMessage.success(t('merchant.dialogs.exitApprovalSubmitted'))
     } else {
-      ElMessage.success('商户退场成功')
+      ElMessage.success(t('merchant.dialogs.exitSuccess'))
     }
     emit('success')
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error(error.message || '操作失败')
+      ElMessage.error(error.message || t('merchant.dialogs.exitFailed'))
     }
   } finally {
     submitting.value = false

@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantPlacementMapper">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.MerchantPlacement">
+        <id column="id" property="id"/>
+        <result column="placement_no" property="placementNo"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="business_type_id" property="businessTypeId"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="placement_type" property="placementType"/>
+        <result column="priority" property="priority"/>
+        <result column="proposed_rent" property="proposedRent"/>
+        <result column="rent_calculation" property="rentCalculation"/>
+        <result column="commission_rate" property="commissionRate"/>
+        <result column="guaranteed_amount" property="guaranteedAmount"/>
+        <result column="intention_id" property="intentionId"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, placement_no, shop_id, brand_id, business_type_id, merchant_id,
+        placement_type, priority, proposed_rent, rent_calculation,
+        commission_rate, guaranteed_amount, intention_id, status,
+        remark, deleted, create_by, create_time, update_by, update_time
+    </sql>
+
+    <!-- 根据铺位ID查询已落位列表 -->
+    <select id="selectByShopId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_placement
+        WHERE shop_id = #{shopId}
+        AND status = 'PLACED'
+        AND deleted = 0
+        ORDER BY placement_type, priority DESC, create_time DESC
+    </select>
+
+    <!-- 根据铺位ID和落位类型查询落位列表 -->
+    <select id="selectByShopIdAndType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_placement
+        WHERE shop_id = #{shopId}
+        AND placement_type = #{placementType}
+        AND deleted = 0
+        ORDER BY priority DESC, create_time DESC
+    </select>
+
+    <!-- 根据品牌ID查询落位列表 -->
+    <select id="selectByBrandId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_placement
+        WHERE brand_id = #{brandId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据业态ID查询落位列表 -->
+    <select id="selectByBusinessTypeId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_placement
+        WHERE business_type_id = #{businessTypeId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据意向ID查询落位列表 -->
+    <select id="selectByIntentionId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_placement
+        WHERE intention_id = #{intentionId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据状态查询落位列表 -->
+    <select id="selectByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_placement
+        WHERE status = #{status}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 查询楼层落位概览统计 -->
+    <select id="selectFloorPlacementOverview" resultType="java.util.Map">
+        SELECT
+            COUNT(*) as totalShops,
+            SUM(CASE WHEN p.id IS NOT NULL AND p.status = 'PLACED' THEN 1 ELSE 0 END) as placedShops,
+            SUM(CASE WHEN p.id IS NOT NULL AND p.status = 'CONVERTED' THEN 1 ELSE 0 END) as convertedShops
+        FROM asset_shop a
+        LEFT JOIN merchant_placement p
+            ON a.id = p.shop_id
+            AND p.status IN ('PLACED', 'CONVERTED')
+            AND p.deleted = 0
+        WHERE a.deleted = 0
+        <if test="floorId != null">
+            AND a.floor_id = #{floorId}
+        </if>
+    </select>
+
+    <!-- 按业态统计落位情况 -->
+    <select id="selectPlacementByBusinessType" resultType="java.util.Map">
+        SELECT
+            COALESCE(bbt.type_name, bt.dict_label, '未规划') as businessTypeName,
+            COUNT(*) as total,
+            SUM(CASE WHEN p.id IS NOT NULL AND p.status = 'PLACED' THEN 1 ELSE 0 END) as placed
+        FROM asset_shop a
+
+        LEFT JOIN base_business_type bbt
+            ON a.business_type_id = bbt.id
+            AND bbt.deleted = 0
+
+        LEFT JOIN sys_dict d
+            ON d.dict_type = 'business_type'
+            AND d.status = 1
+        LEFT JOIN sys_dict_item bt
+            ON bt.dict_id = d.id
+            AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
+            AND bt.status = 1
+
+        LEFT JOIN merchant_placement p
+            ON a.id = p.shop_id
+            AND p.status = 'PLACED'
+            AND p.deleted = 0
+
+        WHERE a.deleted = 0
+        <if test="floorId != null">
+            AND a.floor_id = #{floorId}
+        </if>
+        GROUP BY COALESCE(bbt.type_name, bt.dict_label, '未规划')
+        ORDER BY total DESC
+    </select>
+
+    <!-- 批量更新落位状态 -->
+    <update id="batchUpdateStatus">
+        UPDATE merchant_placement
+        SET status = #{status},
+            update_time = NOW()
+        WHERE id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+    <!-- 根据意向ID更新落位状态 -->
+    <update id="updateStatusByIntentionId">
+        UPDATE merchant_placement
+        SET status = #{status},
+            update_time = NOW()
+        WHERE intention_id = #{intentionId}
+        AND deleted = 0
+    </update>
+
+    <!-- 检查铺位是否有指定类型的已落位记录 -->
+    <select id="countPlacedByShopIdAndType" resultType="int">
+        SELECT COUNT(*)
+        FROM merchant_placement
+        WHERE shop_id = #{shopId}
+        AND placement_type = #{placementType}
+        AND status = 'PLACED'
+        AND deleted = 0
+    </select>
+
+</mapper>

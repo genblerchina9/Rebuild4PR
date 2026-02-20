@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    title="SVG楼层图导入"
+    :title="t('asset.svgImport.title')"
     v-model="dialogVisible"
     width="1100px"
     :close-on-click-modal="false"
@@ -9,7 +9,7 @@
     <!-- 顶部统计 -->
     <div class="svg-import-stats">
       <div class="stats-summary">
-        识别到 <strong>{{ shapes.length }}</strong> 个形状
+        {{ t('asset.svgImport.shapesFound', { count: shapes.length }) }}
       </div>
       <div class="stats-breakdown">
         <span
@@ -24,19 +24,19 @@
           v-if="unmatchedCount > 0"
           class="stats-tag stats-tag--unmatched"
         >
-          未识别: {{ unmatchedCount }}
+          {{ t('asset.svgImport.unmatched') }}: {{ unmatchedCount }}
         </span>
         <span
           v-if="ignoredCount > 0"
           class="stats-tag stats-tag--ignored"
         >
-          已忽略: {{ ignoredCount }}
+          {{ t('asset.svgImport.ignored') }}: {{ ignoredCount }}
         </span>
         <span
           v-if="totalArea > 0"
           class="stats-tag stats-tag--area"
         >
-          总面积: {{ totalArea.toFixed(2) }}㎡
+          {{ t('asset.svgImport.totalArea') }}: {{ totalArea.toFixed(2) }}㎡
         </span>
       </div>
     </div>
@@ -45,8 +45,8 @@
       <!-- 左侧：SVG预览（带标注叠加） -->
       <div class="svg-preview-panel">
         <div class="preview-title">
-          预览
-          <span class="preview-hint">（编号与右侧列表对应，绿色=已匹配 橙色=待确认 灰色=忽略）</span>
+          {{ t('asset.svgImport.preview') }}
+          <span class="preview-hint">{{ t('asset.svgImport.previewHint') }}</span>
         </div>
         <div
           class="svg-preview-content"
@@ -57,13 +57,13 @@
       <!-- 右侧：形状列表 -->
       <div class="shape-list-panel">
         <div class="list-header">
-          <span class="list-title">形状列表（{{ shapes.length }}）</span>
+          <span class="list-title">{{ t('asset.svgImport.shapeList') }}（{{ shapes.length }}）</span>
           <!-- 批量操作 -->
           <div class="batch-action">
-            <span class="batch-label">未识别设为:</span>
+            <span class="batch-label">{{ t('asset.svgImport.setUnmatchedTo') }}</span>
             <el-select
               v-model="batchType"
-              placeholder="选择"
+              :placeholder="t('asset.svgImport.select')"
               size="small"
               style="width: 100px"
               :teleported="false"
@@ -75,7 +75,7 @@
                 :label="opt.label"
                 :value="opt.value"
               />
-              <el-option label="忽略" value="IGNORE" />
+              <el-option :label="t('asset.svgImport.ignore')" value="IGNORE" />
             </el-select>
           </div>
         </div>
@@ -107,7 +107,7 @@
                     {{ item.id }}
                   </span>
                   <span class="shape-id shape-id--empty" v-else>
-                    无ID
+                    {{ t('asset.svgImport.noId') }}
                   </span>
 
                   <!-- 匹配结果标签 -->
@@ -119,19 +119,19 @@
                     {{ getTypeLabel(item.selectedType) }}
                   </span>
                   <span v-else-if="item.selectedType === 'IGNORE'" class="match-badge match-badge--ignored">
-                    忽略
+                    {{ t('asset.svgImport.ignore') }}
                   </span>
                   <span v-else class="match-badge match-badge--unknown">
-                    待确认
+                    {{ t('asset.svgImport.pendingConfirm') }}
                   </span>
                 </div>
 
                 <!-- 第二行：名称、编码、识别依据 -->
                 <div class="shape-row-secondary">
-                  <span v-if="item.dataName" class="shape-detail" :title="'名称: ' + item.dataName">
+                  <span v-if="item.dataName" class="shape-detail" :title="t('asset.svgImport.nameLabel') + item.dataName">
                     {{ item.dataName }}
                   </span>
-                  <span v-if="item.dataCode" class="shape-detail" :title="'编码: ' + item.dataCode">
+                  <span v-if="item.dataCode" class="shape-detail" :title="t('asset.svgImport.codeLabel') + item.dataCode">
                     {{ item.dataCode }}
                   </span>
                   <el-input-number
@@ -140,11 +140,11 @@
                     :precision="2"
                     :controls="false"
                     size="small"
-                    placeholder="面积"
+                    :placeholder="t('asset.svgImport.areaPlaceholder')"
                     class="area-input"
                   />
                   <span class="shape-detail shape-detail--area">㎡</span>
-                  <span class="shape-detail shape-detail--source" :title="'识别依据: ' + sourceLabel(item.source)">
+                  <span class="shape-detail shape-detail--source" :title="sourceLabel(item.source)">
                     via {{ sourceLabel(item.source) }}
                   </span>
                   <!-- 原始色块 -->
@@ -152,7 +152,7 @@
                     v-if="item.fillColor && item.fillColor !== 'none'"
                     class="color-swatch"
                     :style="{ background: item.fillColor }"
-                    :title="'填充色: ' + item.fillColor"
+                    :title="item.fillColor"
                   ></span>
                 </div>
               </div>
@@ -160,7 +160,7 @@
               <!-- 类型选择 -->
               <el-select
                 v-model="item.selectedType"
-                placeholder="选择类型"
+                :placeholder="t('asset.svgImport.selectType')"
                 size="small"
                 class="type-select"
                 :teleported="false"
@@ -174,7 +174,7 @@
                   <span class="type-dot" :style="{ background: opt.color }"></span>
                   {{ opt.label }}
                 </el-option>
-                <el-option label="忽略" value="IGNORE" />
+                <el-option :label="t('asset.svgImport.ignore')" value="IGNORE" />
               </el-select>
             </div>
           </div>
@@ -186,12 +186,12 @@
     <template #footer>
       <div class="dialog-footer">
         <el-checkbox v-model="setAsBackground" class="bg-checkbox">
-          同时设为底图背景
+          {{ t('asset.svgImport.setAsBackground') }}
         </el-checkbox>
         <div class="footer-buttons">
-          <el-button @click="handleClose">取消</el-button>
+          <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
           <el-button type="primary" @click="handleConfirm" :loading="importing" :disabled="importing">
-            确认导入（{{ confirmCount }}项）
+            {{ t('asset.svgImport.confirmImport', { count: confirmCount }) }}
           </el-button>
         </div>
       </div>
@@ -201,7 +201,10 @@
 
 <script setup name="SvgImportDialog">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
+
+const { t } = useI18n()
 import { ASSET_TYPES } from '@/config/assetTypes'
 
 const props = defineProps({
@@ -230,7 +233,7 @@ const importing = ref(false)
 const assetTypeOptions = computed(() => {
   return Object.values(ASSET_TYPES).map(item => ({
     value: item.type,
-    label: item.label,
+    label: t(item.label),
     color: item.color
   }))
 })
@@ -272,7 +275,7 @@ const typeBreakdown = computed(() => {
   })
   return Object.entries(counts).map(([type, count]) => ({
     type,
-    label: ASSET_TYPES[type].label,
+    label: t(ASSET_TYPES[type].label),
     color: ASSET_TYPES[type].color,
     bgColor: ASSET_TYPES[type].color + '18',
     count
@@ -398,7 +401,8 @@ const enhancedSvgContent = computed(() => {
 })
 
 function getTypeLabel(type) {
-  return ASSET_TYPES[type]?.label || type
+  const config = ASSET_TYPES[type]
+  return config ? t(config.label) : type
 }
 
 function getTypeColor(type) {
@@ -436,13 +440,13 @@ function handleBatchSet(val) {
 // 识别来源标签文字
 function sourceLabel(source) {
   const map = {
-    'data-type': 'data-type属性',
-    'id': 'ID前缀',
-    'class': 'class属性',
-    'color': '填充颜色',
-    'unknown': '无法自动识别'
+    'data-type': t('asset.svgImport.sourceDataType'),
+    'id': t('asset.svgImport.sourceId'),
+    'class': t('asset.svgImport.sourceClass'),
+    'color': t('asset.svgImport.sourceColor'),
+    'unknown': t('asset.svgImport.sourceUnknown')
   }
-  return map[source] || '无法自动识别'
+  return map[source] || t('asset.svgImport.sourceUnknown')
 }
 
 // 确认导入
@@ -450,9 +454,9 @@ async function handleConfirm() {
   if (importing.value) return
   try {
     await ElMessageBox.confirm(
-      `将导入 ${confirmCount.value} 个资产，当前楼层已有资产将被清除替换，是否继续？`,
-      '确认导入',
-      { type: 'warning', confirmButtonText: '确认导入', cancelButtonText: '取消' }
+      t('asset.svgImport.confirmImportMsg', { count: confirmCount.value }),
+      t('asset.svgImport.confirmImportTitle'),
+      { type: 'warning', confirmButtonText: t('asset.svgImport.confirmImportBtn'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     return

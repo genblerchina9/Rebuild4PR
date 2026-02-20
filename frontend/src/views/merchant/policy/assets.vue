@@ -4,13 +4,13 @@
     <div class="policy-header">
       <el-page-header @back="goBack">
         <template #content>
-          <span class="header-title">资源政策</span>
-          <el-tag type="primary" size="large" style="margin-left: 12px">{{ parentPolicy.policyName || '加载中...' }}</el-tag>
+          <span class="header-title">{{ t('merchant.policy.assetPolicy') }}</span>
+          <el-tag type="primary" size="large" style="margin-left: 12px">{{ parentPolicy.policyName || t('common.loading') }}</el-tag>
           <span v-if="parentPolicy.standardRent != null" class="header-info">
-            基准租金: <strong>{{ parentPolicy.standardRent }}</strong> 元/㎡/月
+            {{ t('merchant.policy.baseRent') }}: <strong>{{ parentPolicy.standardRent }}</strong> {{ t('merchant.policy.unitYuanPerSqmMonth') }}
           </span>
           <span v-if="parentPolicy.year" class="header-info">
-            年度: {{ parentPolicy.year }}
+            {{ t('merchant.policy.year') }}: {{ parentPolicy.year }}
           </span>
         </template>
       </el-page-header>
@@ -21,36 +21,36 @@
       <el-form-item>
         <el-input
           v-model="keyword"
-          placeholder="搜索资源编号/名称"
+          :placeholder="t('merchant.policy.searchAssetPlaceholder')"
           clearable
           style="width: 220px"
           @keyup.enter="loadAssetPolicies"
         />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :icon="Search" @click="loadAssetPolicies">搜索</el-button>
+        <el-button type="primary" :icon="Search" @click="loadAssetPolicies">{{ t('common.search') }}</el-button>
       </el-form-item>
       <el-form-item>
-        <el-button type="success" :icon="Plus" @click="showAddDialog" v-hasPermi="['merchant:policy:add']">添加资源</el-button>
+        <el-button type="success" :icon="Plus" @click="showAddDialog" v-hasPermi="['merchant:policy:add']">{{ t('merchant.policy.addResource') }}</el-button>
       </el-form-item>
       <el-form-item>
-        <el-button type="warning" @click="showBatchDialog" v-hasPermi="['merchant:policy:add']">批量添加</el-button>
+        <el-button type="warning" @click="showBatchDialog" v-hasPermi="['merchant:policy:add']">{{ t('merchant.policy.batchAdd') }}</el-button>
       </el-form-item>
     </el-form>
 
     <!-- 资源政策列表 -->
     <el-table v-loading="loading" :data="assetPolicyList" border stripe>
-      <el-table-column label="资源编号" align="center" width="120">
+      <el-table-column :label="t('merchant.policy.assetCode')" align="center" width="120">
         <template #default="scope">
           {{ scope.row.assetInfo ? scope.row.assetInfo.split(' ')[0] : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="资源名称" align="center" min-width="120" show-overflow-tooltip>
+      <el-table-column :label="t('merchant.policy.assetName')" align="center" min-width="120" show-overflow-tooltip>
         <template #default="scope">
           {{ scope.row.assetInfo ? scope.row.assetInfo.split(' ').slice(1).join(' ') : scope.row.policyName }}
         </template>
       </el-table-column>
-      <el-table-column label="楼栋/楼层" align="center" width="150">
+      <el-table-column :label="t('merchant.policy.buildingFloor')" align="center" width="150">
         <template #default="scope">
           <span v-if="scope.row.assetBuildingName || scope.row.assetFloorName">
             {{ scope.row.assetBuildingName || '' }}{{ scope.row.assetBuildingName && scope.row.assetFloorName ? ' / ' : '' }}{{ scope.row.assetFloorName || '' }}
@@ -58,22 +58,22 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="面积(㎡)" align="center" width="100">
+      <el-table-column :label="t('merchant.policy.areaSqm')" align="center" width="100">
         <template #default="scope">
           {{ scope.row.assetArea != null ? scope.row.assetArea : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="铺位类型" align="center" width="100">
+      <el-table-column :label="t('merchant.policy.shopType')" align="center" width="100">
         <template #default="scope">
           {{ formatShopType(scope.row.assetShopType) }}
         </template>
       </el-table-column>
-      <el-table-column label="标准租金" align="center" prop="standardRent" width="110">
+      <el-table-column :label="t('merchant.policy.standardRent')" align="center" prop="standardRent" width="110">
         <template #default="scope">
           {{ scope.row.standardRent != null ? scope.row.standardRent : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="对比基准" align="center" width="110">
+      <el-table-column :label="t('merchant.policy.comparisonBase')" align="center" width="110">
         <template #default="scope">
           <span v-if="parentPolicy.standardRent != null && scope.row.standardRent != null">
             <span v-if="scope.row.standardRent > parentPolicy.standardRent" class="diff-up">
@@ -82,34 +82,51 @@
             <span v-else-if="scope.row.standardRent < parentPolicy.standardRent" class="diff-down">
               {{ (scope.row.standardRent - parentPolicy.standardRent).toFixed(2) }}
             </span>
-            <span v-else class="diff-same">-- 基准</span>
+            <span v-else class="diff-same">-- {{ t('merchant.policy.comparisonBaseline') }}</span>
           </span>
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="物业费" align="center" prop="managementFee" width="100">
+      <el-table-column :label="t('merchant.policy.managementFee')" align="center" prop="managementFee" width="100">
         <template #default="scope">
           {{ scope.row.managementFee != null ? scope.row.managementFee : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="状态" align="center" prop="status" width="80">
+      <el-table-column :label="t('common.status')" align="center" prop="status" width="80">
         <template #default="scope">
           <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ scope.row.status === 1 ? '启用' : '停用' }}
+            {{ scope.row.status === 1 ? t('merchant.policy.statusEnabled') : t('merchant.policy.statusDisabled') }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="200" fixed="right">
+      <el-table-column :label="t('common.operation')" align="center" width="100" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click="handleEdit(scope.row)" v-hasPermi="['merchant:policy:edit']">编辑</el-button>
-          <el-button link type="primary" @click="handleView(scope.row)" v-hasPermi="['merchant:policy:query']">详情</el-button>
-          <el-button link type="danger" @click="handleDeleteAsset(scope.row)" v-hasPermi="['merchant:policy:remove']">删除</el-button>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click="handleEdit(scope.row)" v-hasPermi="['merchant:policy:edit']">{{ t('common.edit') }}</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleAssetCommand(cmd, scope.row)">
+              <el-button link type="info" size="small" class="op-more">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="view" v-if="hasAnyPermission(['merchant:policy:query'])">
+                    <Icon name="Eye" :size="14" style="margin-right: 6px;" />
+                    {{ t('common.detail') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="delete" v-if="hasAnyPermission(['merchant:policy:remove'])" divided>
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
 
     <!-- 添加资源弹窗 -->
-    <el-dialog title="添加资源" v-model="addDialogVisible" width="800px" append-to-body>
+    <el-dialog :title="t('merchant.policy.addResourceDialog')" v-model="addDialogVisible" width="800px" append-to-body>
       <el-table
         v-loading="availableLoading"
         :data="availableAssets"
@@ -120,9 +137,9 @@
         max-height="400"
       >
         <el-table-column type="selection" width="55" align="center" />
-        <el-table-column label="资源编号" align="center" prop="assetCode" width="120" />
-        <el-table-column label="资源名称" align="center" prop="assetName" min-width="130" show-overflow-tooltip />
-        <el-table-column label="楼栋/楼层" align="center" width="150">
+        <el-table-column :label="t('merchant.policy.assetCode')" align="center" prop="assetCode" width="120" />
+        <el-table-column :label="t('merchant.policy.assetName')" align="center" prop="assetName" min-width="130" show-overflow-tooltip />
+        <el-table-column :label="t('merchant.policy.buildingFloor')" align="center" width="150">
           <template #default="scope">
             <span v-if="scope.row.buildingName || scope.row.floorName">
               {{ scope.row.buildingName || '' }}{{ scope.row.buildingName && scope.row.floorName ? ' / ' : '' }}{{ scope.row.floorName || '' }}
@@ -130,17 +147,17 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column label="面积(㎡)" align="center" prop="area" width="100" />
-        <el-table-column label="铺位类型" align="center" width="100">
+        <el-table-column :label="t('merchant.policy.areaSqm')" align="center" prop="area" width="100" />
+        <el-table-column :label="t('merchant.policy.shopType')" align="center" width="100">
           <template #default="scope">
             {{ formatShopType(scope.row.shopType) }}
           </template>
         </el-table-column>
       </el-table>
       <template #footer>
-        <el-button @click="addDialogVisible = false">取消</el-button>
+        <el-button @click="addDialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" :loading="addSubmitting" @click="handleAddAssets">
-          确认添加 ({{ selectedAssetIds.length }})
+          {{ t('merchant.policy.confirmAdd') }} ({{ selectedAssetIds.length }})
         </el-button>
       </template>
     </el-dialog>
@@ -163,6 +180,7 @@
 
 <script setup name="AssetPolicyPage">
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
@@ -176,16 +194,18 @@ import {
 } from '@/api/merchant/policy'
 import AssetPolicyForm from './components/AssetPolicyForm.vue'
 import PolicyDetail from './components/PolicyDetail.vue'
+import { hasAnyPermission } from '@/utils/auth'
 
-const SHOP_TYPE_MAP = {
-  RETAIL: '零售',
-  FOOD: '餐饮',
-  ENTERTAINMENT: '娱乐',
-  SERVICE: '服务'
-}
+const { t } = useI18n()
 
 function formatShopType(type) {
-  return type ? (SHOP_TYPE_MAP[type] || type) : '-'
+  const map = {
+    RETAIL: t('merchant.policy.shopTypeRetail'),
+    FOOD: t('merchant.policy.shopTypeFood'),
+    ENTERTAINMENT: t('merchant.policy.shopTypeEntertainment'),
+    SERVICE: t('merchant.policy.shopTypeService')
+  }
+  return type ? (map[type] || type) : '-'
 }
 
 const route = useRoute()
@@ -220,7 +240,7 @@ async function loadParentPolicy() {
     const res = await getPolicyById(parentId.value)
     parentPolicy.value = res.data || {}
   } catch (e) {
-    ElMessage.error('加载大政策信息失败')
+    ElMessage.error(t('merchant.policy.loadParentFailed'))
     console.error(e)
   }
 }
@@ -232,7 +252,7 @@ async function loadAssetPolicies() {
     const res = await getAssetPolicies(parentId.value, { keyword: keyword.value || undefined })
     assetPolicyList.value = res.data || []
   } catch (e) {
-    ElMessage.error('加载资源政策列表失败')
+    ElMessage.error(t('merchant.policy.loadAssetListFailed'))
     console.error(e)
   } finally {
     loading.value = false
@@ -248,7 +268,7 @@ async function showAddDialog() {
     const res = await getAvailableAssets(parentId.value)
     availableAssets.value = res.data || []
   } catch (e) {
-    ElMessage.error('加载可用资源列表失败')
+    ElMessage.error(t('merchant.policy.loadAvailableFailed'))
     console.error(e)
   } finally {
     availableLoading.value = false
@@ -268,7 +288,7 @@ function handleAssetSelectionChange(selection) {
 /** 确认添加资源 */
 async function handleAddAssets() {
   if (selectedAssetIds.value.length === 0) {
-    ElMessage.warning('请选择至少一个资源')
+    ElMessage.warning(t('merchant.policy.selectAtLeastOne'))
     return
   }
   addSubmitting.value = true
@@ -278,14 +298,23 @@ async function handleAddAssets() {
     } else {
       await batchCreateAssetPolicies(parentId.value, selectedAssetIds.value)
     }
-    ElMessage.success(`成功添加 ${selectedAssetIds.value.length} 个资源政策`)
+    ElMessage.success(t('merchant.policy.addResourceSuccess', { count: selectedAssetIds.value.length }))
     addDialogVisible.value = false
     loadAssetPolicies()
   } catch (e) {
-    ElMessage.error('添加资源政策失败')
+    ElMessage.error(t('merchant.policy.addResourceFailed'))
     console.error(e)
   } finally {
     addSubmitting.value = false
+  }
+}
+
+/** 操作列更多命令 */
+function handleAssetCommand(cmd, row) {
+  if (cmd === 'view') {
+    handleView(row)
+  } else if (cmd === 'delete') {
+    handleDeleteAsset(row)
   }
 }
 
@@ -304,9 +333,9 @@ function handleView(row) {
 /** 删除资源政策 */
 async function handleDeleteAsset(row) {
   try {
-    await ElMessageBox.confirm('是否确认删除该资源政策？', '警告', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+    await ElMessageBox.confirm(t('merchant.policy.deleteAssetConfirm'), t('common.warning'), {
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     })
   } catch {
@@ -314,10 +343,10 @@ async function handleDeleteAsset(row) {
   }
   try {
     await deletePolicy(row.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(t('common.deleteSuccess'))
     loadAssetPolicies()
   } catch (e) {
-    ElMessage.error('删除失败: ' + (e.message || '未知错误'))
+    ElMessage.error(t('common.deleteFailed') + ': ' + (e.message || ''))
     console.error('删除资源政策失败', e)
   }
 }
@@ -363,5 +392,13 @@ onMounted(() => {
 }
 .diff-same {
   color: #909399;
+}
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

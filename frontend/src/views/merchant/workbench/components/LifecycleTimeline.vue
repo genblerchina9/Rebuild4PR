@@ -26,18 +26,18 @@
                 :icon="action.icon"
                 size="small"
                 :disabled="action.workflow && hasRunningApproval"
-                :title="action.workflow && hasRunningApproval ? '审批进行中，请等待审批结果' : ''"
+                :title="action.workflow && hasRunningApproval ? t('merchant.workbench.lifecycleApprovalPending') : ''"
                 @click="handleAction(action)"
               >
                 {{ action.label }}
-                <el-tag v-if="action.workflow && hasRunningApproval" size="small" type="warning" style="margin-left: 4px; transform: scale(0.8);">审批中</el-tag>
+                <el-tag v-if="action.workflow && hasRunningApproval" size="small" type="warning" style="margin-left: 4px; transform: scale(0.8);">{{ t('common.pending') }}</el-tag>
               </el-button>
             </template>
           </div>
 
           <!-- 已完成阶段显示完成时间 -->
           <div v-if="stage.status === 'COMPLETED' && stage.completedTime" class="stage-time">
-            完成时间：{{ formatTime(stage.completedTime) }}
+            {{ t('merchant.workbench.lifecycleCompletionTime') }}{{ formatTime(stage.completedTime) }}
           </div>
         </div>
       </el-timeline-item>
@@ -47,7 +47,10 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
+
+const { t } = useI18n()
 import {
   getLifecycleStatusIcon,
   getLifecycleStatusColor,
@@ -91,11 +94,11 @@ const getStatusTagType = (status) => {
 
 const getStatusText = (status) => {
   const map = {
-    COMPLETED: '已完成',
-    IN_PROGRESS: '进行中',
-    PENDING: '待开始'
+    COMPLETED: t('merchant.workbench.lifecycleCompleted'),
+    IN_PROGRESS: t('merchant.workbench.lifecycleInProgress'),
+    PENDING: t('merchant.workbench.lifecyclePending')
   }
-  return map[status] || '未知'
+  return map[status] || t('common.unknown')
 }
 
 const hasActions = (stage) => {

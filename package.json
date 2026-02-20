@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "@vxe-ui/plugin-render-element": "^4.3.1",
+    "vue-print-next": "^1.1.6",
+    "vxe-pc-ui": "^4.12.36",
+    "vxe-table": "^4.17.48"
+  }
+}

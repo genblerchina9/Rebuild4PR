@@ -37,9 +37,12 @@ public class MerchantBrandController {
     public Result<PageResult<MerchantBrand>> getBrandPage(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
-            @RequestParam(required = false) String keyword) {
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String approvalStatus,
+            @RequestParam(required = false) String cooperationStatus) {
         try {
-            PageResult<MerchantBrand> result = merchantBrandService.getBrandPage(page, size, keyword);
+            PageResult<MerchantBrand> result = merchantBrandService
+                    .getBrandPage(page, size, keyword, approvalStatus, cooperationStatus);
             return Result.success(result);
         } catch (Exception e) {
             log.error("分页查询品牌列表失败", e);
@@ -236,6 +239,56 @@ public class MerchantBrandController {
         } catch (Exception e) {
             log.error("批量更新品牌状态失败", e);
             return Result.error("批量更新状态失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 根据业务场景获取可选品牌列表
+     * scene: PLANNING / INTENTION / CONTRACT / MERCHANT
+     */
+    @GetMapping("/scene/{scene}")
+    @PreAuthorize("hasAuthority('merchant:brand:list')")
+    public Result<List<MerchantBrand>> getBrandsByScene(@PathVariable String scene) {
+        try {
+            List<MerchantBrand> brands = merchantBrandService.getBrandsByScene(scene);
+            return Result.success(brands);
+        } catch (Exception e) {
+            log.error("根据业务场景获取品牌列表失败, scene: {}", scene, e);
+            return Result.error("获取品牌列表失败");
+        }
+    }
+
+    /**
+     * 更新品牌审核状态
+     */
+    @PutMapping("/{id}/approval/{approvalStatus}")
+    @PreAuthorize("hasAuthority('merchant:brand:update')")
+    public Result<Void> updateApprovalStatus(
+            @PathVariable @NotNull Long id,
+            @PathVariable String approvalStatus) {
+        try {
+            boolean result = merchantBrandService.updateApprovalStatus(id, approvalStatus);
+            return result ? Result.success() : Result.error("更新审核状态失败");
+        } catch (Exception e) {
+            log.error("更新品牌审核状态失败, id: {}, approvalStatus: {}", id, approvalStatus, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 更新品牌合作状态
+     */
+    @PutMapping("/{id}/cooperation/{cooperationStatus}")
+    @PreAuthorize("hasAuthority('merchant:brand:update')")
+    public Result<Void> updateCooperationStatus(
+            @PathVariable @NotNull Long id,
+            @PathVariable String cooperationStatus) {
+        try {
+            boolean result = merchantBrandService.updateCooperationStatus(id, cooperationStatus);
+            return result ? Result.success() : Result.error("更新合作状态失败");
+        } catch (Exception e) {
+            log.error("更新品牌合作状态失败, id: {}, cooperationStatus: {}", id, cooperationStatus, e);
+            return Result.error(e.getMessage());
         }
     }
 }

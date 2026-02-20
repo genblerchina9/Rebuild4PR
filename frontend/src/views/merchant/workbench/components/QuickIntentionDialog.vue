@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="快速创建意向"
+    :title="t('merchant.quickIntention.title')"
     width="600px"
     @close="handleClose"
   >
@@ -11,10 +11,10 @@
       :rules="rules"
       label-width="100px"
     >
-      <el-form-item label="商户" prop="merchantId">
+      <el-form-item :label="t('merchant.quickIntention.merchant')" prop="merchantId">
         <el-select
           v-model="formData.merchantId"
-          placeholder="请选择商户"
+          :placeholder="t('merchant.quickIntention.selectMerchant')"
           filterable
           style="width: 100%"
         >
@@ -27,7 +27,7 @@
         </el-select>
       </el-form-item>
 
-      <el-form-item label="拟议租金" prop="proposedRent">
+      <el-form-item :label="t('merchant.quickIntention.proposedRent')" prop="proposedRent">
         <el-input-number
           v-model="formData.proposedRent"
           :min="0"
@@ -37,29 +37,29 @@
         />
       </el-form-item>
 
-      <el-form-item label="意向日期">
+      <el-form-item :label="t('merchant.quickIntention.intentionDate')">
         <el-date-picker
           v-model="formData.intentionDate"
           type="date"
-          placeholder="选择日期"
+          :placeholder="t('merchant.quickIntention.selectDate')"
           style="width: 100%"
         />
       </el-form-item>
 
-      <el-form-item label="备注">
+      <el-form-item :label="t('merchant.quickIntention.remark')">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注"
+          :placeholder="t('merchant.quickIntention.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('merchant.quickIntention.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('merchant.quickIntention.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -67,8 +67,11 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { quickCreateIntention } from '@/api/merchant/workbench'
 import { ElMessage } from 'element-plus'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: Boolean,
@@ -93,8 +96,8 @@ const formData = ref({
 })
 
 const rules = {
-  merchantId: [{ required: true, message: '请选择商户', trigger: 'change' }],
-  proposedRent: [{ required: true, message: '请输入拟议租金', trigger: 'blur' }]
+  merchantId: [{ required: true, message: () => t('merchant.quickIntention.merchantRequired'), trigger: 'change' }],
+  proposedRent: [{ required: true, message: () => t('merchant.quickIntention.proposedRentRequired'), trigger: 'blur' }]
 }
 
 // 商户选项（模拟数据）
@@ -121,12 +124,12 @@ const handleSubmit = async () => {
 
     await quickCreateIntention(data)
 
-    ElMessage.success('创建意向成功')
+    ElMessage.success(t('merchant.quickIntention.createSuccess'))
     emit('success')
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('创建意向失败')
+      ElMessage.error(t('merchant.quickIntention.createFailed'))
     }
   } finally {
     submitting.value = false

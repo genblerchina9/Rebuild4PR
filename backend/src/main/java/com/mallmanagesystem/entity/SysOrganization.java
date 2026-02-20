@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -81,6 +82,18 @@ public class SysOrganization {
      */
     @TableField("contact_phone")
     private String contactPhone;
+
+    /**
+     * 项目总建筑面积（m²）
+     */
+    @TableField(value = "total_area", updateStrategy = FieldStrategy.IGNORED)
+    private BigDecimal totalArea;
+
+    /**
+     * 可租赁面积（m²），业态规划基准
+     */
+    @TableField(value = "rentable_area", updateStrategy = FieldStrategy.IGNORED)
+    private BigDecimal rentableArea;
 
     /**
      * 地址

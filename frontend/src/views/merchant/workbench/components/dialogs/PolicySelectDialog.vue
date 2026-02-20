@@ -1,8 +1,9 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="设置招商政策"
+    :title="t('merchant.dialogs.policySelectTitle')"
     width="600px"
+    append-to-body
     @close="handleClose"
   >
     <el-form
@@ -11,10 +12,10 @@
       :rules="rules"
       label-width="100px"
     >
-      <el-form-item label="选择政策" prop="policyId">
+      <el-form-item :label="t('merchant.dialogs.selectPolicy')" prop="policyId">
         <el-select
           v-model="formData.policyId"
-          placeholder="请选择招商政策"
+          :placeholder="t('merchant.dialogs.policySelectPlaceholder')"
           filterable
           style="width: 100%"
           :loading="loadingPolicies"
@@ -27,7 +28,7 @@
           >
             <span>{{ policy.policyName }}</span>
             <span style="float: right; color: #909399; font-size: 12px">
-              {{ policy.standardRent ? `${policy.standardRent}元/㎡/月` : '' }}
+              {{ policy.standardRent ? `${policy.standardRent}${t('merchant.policy.unitYuanPerSqmMonth')}` : '' }}
             </span>
           </el-option>
         </el-select>
@@ -35,9 +36,9 @@
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -45,9 +46,12 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getActivePolicies } from '@/api/merchant/policy'
 import { setAssetPolicy } from '@/api/merchant/workbench'
 import { ElMessage } from 'element-plus'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: Boolean,
@@ -71,7 +75,7 @@ const formData = ref({
 })
 
 const rules = {
-  policyId: [{ required: true, message: '请选择招商政策', trigger: 'change' }]
+  policyId: [{ required: true, message: () => t('merchant.dialogs.policyRequired'), trigger: 'change' }]
 }
 
 const loadPolicies = async () => {
@@ -97,12 +101,12 @@ const handleSubmit = async () => {
     await formRef.value.validate()
     submitting.value = true
     await setAssetPolicy(props.assetId, formData.value.policyId)
-    ElMessage.success('关联政策成功')
+    ElMessage.success(t('merchant.dialogs.policySetSuccess'))
     emit('success')
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('设置政策失败')
+      ElMessage.error(t('merchant.dialogs.policySetFailed'))
     }
   } finally {
     submitting.value = false

@@ -1,15 +1,15 @@
 <template>
   <div class="user-management">
     <div class="page-header">
-      <h2>用户管理</h2>
-      <p>管理系统用户账户信息</p>
+      <h2>{{ t('systemMgmt.user.title') }}</h2>
+      <p>{{ t('systemMgmt.user.subtitle') }}</p>
     </div>
 
     <div class="content-card">
       <div class="toolbar">
         <el-button type="primary" @click="handleAdd" v-if="hasPermission('system:user:add')">
           <el-icon><Plus /></el-icon>
-          新增用户
+          {{ t('systemMgmt.user.addUser') }}
         </el-button>
         <el-button
           type="danger"
@@ -18,20 +18,20 @@
           v-if="hasPermission('system:user:remove')"
         >
           <el-icon><Delete /></el-icon>
-          批量删除
+          {{ t('common.batchDelete') }}
         </el-button>
         <el-button type="success" @click="handleExport" v-if="hasPermission('system:user:export')">
           <el-icon><Download /></el-icon>
-          批量导出
+          {{ t('systemMgmt.user.batchExport') }}
         </el-button>
         <el-button type="info" @click="handleImport" v-if="hasPermission('system:user:import')">
           <el-icon><Upload /></el-icon>
-          批量导入
+          {{ t('systemMgmt.user.batchImport') }}
         </el-button>
         <div class="search-box">
           <el-input
             v-model="searchParams.username"
-            placeholder="用户名"
+            :placeholder="t('systemMgmt.user.usernamePlaceholder')"
             clearable
             @keyup.enter="handleSearch"
           >
@@ -41,27 +41,27 @@
           </el-input>
           <el-input
             v-model="searchParams.realname"
-            placeholder="姓名"
+            :placeholder="t('systemMgmt.user.realnamePlaceholder')"
             clearable
             @keyup.enter="handleSearch"
             style="width: 120px;"
           />
           <el-select
             v-model="searchParams.status"
-            placeholder="状态"
+            :placeholder="t('common.status')"
             clearable
             style="width: 100px;"
           >
-            <el-option label="正常" value="1" />
-            <el-option label="禁用" value="0" />
+            <el-option :label="t('systemMgmt.common.statusNormal')" value="1" />
+            <el-option :label="t('systemMgmt.common.statusDisabled')" value="0" />
           </el-select>
           <el-button type="primary" @click="handleSearch">
             <el-icon><Search /></el-icon>
-            搜索
+            {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">
             <el-icon><Refresh /></el-icon>
-            重置
+            {{ t('common.reset') }}
           </el-button>
         </div>
       </div>
@@ -74,12 +74,12 @@
         height="calc(100vh - 280px)"
       >
         <el-table-column type="selection" width="55" />
-        <el-table-column prop="username" label="用户名" width="120" show-overflow-tooltip />
-        <el-table-column prop="realname" label="姓名" width="120" show-overflow-tooltip />
-        <el-table-column prop="email" label="邮箱" width="180" show-overflow-tooltip />
-        <el-table-column prop="phone" label="手机号" width="120" />
-        <el-table-column prop="deptName" label="部门" width="120" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="username" :label="t('systemMgmt.user.username')" width="120" sortable show-overflow-tooltip />
+        <el-table-column prop="realname" :label="t('systemMgmt.user.realname')" width="120" sortable show-overflow-tooltip />
+        <el-table-column prop="email" :label="t('common.email')" width="180" show-overflow-tooltip />
+        <el-table-column prop="phone" :label="t('common.phone')" width="120" show-overflow-tooltip />
+        <el-table-column prop="deptName" :label="t('systemMgmt.user.deptName')" width="120" show-overflow-tooltip />
+        <el-table-column prop="status" :label="t('common.status')" width="100" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -90,45 +90,33 @@
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="240" fixed="right">
+        <el-table-column prop="createTime" :label="t('common.createTime')" width="180" sortable />
+        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button
-              type="primary"
-              size="small"
-              @click="handleEdit(row)"
-              v-if="hasPermission('system:user:edit')"
-            >
-              <el-icon><Edit /></el-icon>
-              编辑
-            </el-button>
-            <el-button
-              type="success"
-              size="small"
-              @click="handleAssignRoles(row)"
-              v-if="hasPermission('system:user:role')"
-            >
-              <el-icon><UserFilled /></el-icon>
-              角色
-            </el-button>
-            <el-button
-              type="warning"
-              size="small"
-              @click="handleResetPassword(row)"
-              v-if="hasPermission('system:user:resetPwd')"
-            >
-              <el-icon><Key /></el-icon>
-              重置密码
-            </el-button>
-            <el-button
-              type="danger"
-              size="small"
-              @click="handleDelete(row)"
-              v-if="hasPermission('system:user:remove')"
-            >
-              <el-icon><Delete /></el-icon>
-              删除
-            </el-button>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:user:edit')">{{ t('common.edit') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="assignRoles" v-if="hasPermission('system:user:role')">
+                      <Icon name="Users" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.user.roleAssign') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="resetPassword" v-if="hasPermission('system:user:resetPwd')">
+                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.user.resetPassword') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" v-if="hasPermission('system:user:remove')">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -146,7 +134,6 @@
       </div>
     </div>
 
-    <!-- 用户表单对话框 -->
     <UserForm
       v-model:visible="formDialogVisible"
       :user="currentUser"
@@ -154,20 +141,17 @@
       @success="handleFormSuccess"
     />
 
-    <!-- 角色分配对话框 -->
     <RoleAssign
       v-model:visible="roleDialogVisible"
       :user="currentUser"
       @success="handleRoleAssignSuccess"
     />
 
-    <!-- 批量导入对话框 -->
     <ImportDialog
       v-model:visible="importDialogVisible"
       @success="handleImportSuccess"
     />
 
-    <!-- 批量导出对话框 -->
     <ExportDialog
       v-model:visible="exportDialogVisible"
       :search-params="searchParams"
@@ -179,6 +163,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import { useRouter } from 'vue-router'
 import {
@@ -193,6 +178,7 @@ import {
   UserFilled,
   Key
 } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { userApi } from '@/api/system/user'
 import { useUserStore } from '@/stores/user'
 import UserForm from './components/UserForm.vue'
@@ -200,10 +186,10 @@ import RoleAssign from './components/RoleAssign.vue'
 import ImportDialog from './components/ImportDialog.vue'
 import ExportDialog from './components/ExportDialog.vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
 
-// 响应式数据
 const loading = ref(false)
 const userList = ref([])
 const selectedUsers = ref([])
@@ -216,7 +202,6 @@ const exportDialogVisible = ref(false)
 const currentUser = ref(null)
 const formMode = ref('add')
 
-// 搜索参数
 const searchParams = reactive({
   pageNum: 1,
   pageSize: 20,
@@ -225,12 +210,10 @@ const searchParams = reactive({
   status: ''
 })
 
-// 权限检查
 const hasPermission = (permission) => {
   return userStore.hasPermission(permission)
 }
 
-// 获取用户列表
 const fetchUsers = async () => {
   loading.value = true
   try {
@@ -238,20 +221,18 @@ const fetchUsers = async () => {
     if (response.code === 200) {
       userList.value = response.data.rows || []
       total.value = response.data.total || 0
-      // 同时获取总用户数用于导出
       await fetchTotalCount()
     } else {
-      ElMessage.error(response.message || '获取用户列表失败')
+      ElMessage.error(response.message || t('systemMgmt.user.fetchFailed'))
     }
   } catch (error) {
-    console.error('获取用户列表失败:', error)
-    ElMessage.error('获取用户列表失败')
+    console.error('Failed to fetch user list:', error)
+    ElMessage.error(t('systemMgmt.user.fetchFailed'))
   } finally {
     loading.value = false
   }
 }
 
-// 获取总用户数
 const fetchTotalCount = async () => {
   try {
     const response = await userApi.getUserList({ pageSize: 1 })
@@ -259,17 +240,15 @@ const fetchTotalCount = async () => {
       totalCount.value = response.data.total || 0
     }
   } catch (error) {
-    console.error('获取总用户数失败:', error)
+    console.error('Failed to fetch total count:', error)
   }
 }
 
-// 搜索
 const handleSearch = () => {
   searchParams.pageNum = 1
   fetchUsers()
 }
 
-// 重置搜索
 const handleReset = () => {
   searchParams.pageNum = 1
   searchParams.username = ''
@@ -278,169 +257,167 @@ const handleReset = () => {
   fetchUsers()
 }
 
-// 分页大小改变
 const handleSizeChange = (val) => {
   searchParams.pageSize = val
   fetchUsers()
 }
 
-// 当前页改变
 const handleCurrentChange = (val) => {
   searchParams.pageNum = val
   fetchUsers()
 }
 
-// 选择改变
 const handleSelectionChange = (selection) => {
   selectedUsers.value = selection
 }
 
-// 新增用户
 const handleAdd = () => {
   currentUser.value = null
   formMode.value = 'add'
   formDialogVisible.value = true
 }
 
-// 编辑用户
 const handleEdit = (row) => {
   currentUser.value = { ...row }
   formMode.value = 'edit'
   formDialogVisible.value = true
 }
 
-// 删除用户
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除用户 "${row.realname}" 吗？此操作不可恢复！`,
-    '删除确认',
+    t('systemMgmt.user.deleteConfirmIrreversible', { name: row.realname }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await userApi.deleteUser(row.id)
       if (response.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         fetchUsers()
       } else {
-        ElMessage.error(response.message || '删除失败')
+        ElMessage.error(response.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除用户失败:', error)
-      ElMessage.error('删除失败')
+      console.error('Failed to delete user:', error)
+      ElMessage.error(t('common.deleteFailed'))
     }
   })
 }
 
-// 批量删除用户
 const handleBatchDelete = () => {
   const userIds = selectedUsers.value.map(user => user.id)
   ElMessageBox.confirm(
-    `确定要删除选中的 ${userIds.length} 个用户吗？此操作不可恢复！`,
-    '批量删除确认',
+    t('systemMgmt.user.batchDeleteConfirmIrreversible', { count: userIds.length }),
+    t('systemMgmt.user.batchDeleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await userApi.batchDeleteUsers(userIds)
       if (response.code === 200) {
-        ElMessage.success('批量删除成功')
+        ElMessage.success(t('systemMgmt.user.batchDeleteSuccess'))
         selectedUsers.value = []
         fetchUsers()
       } else {
-        ElMessage.error(response.message || '批量删除失败')
+        ElMessage.error(response.message || t('systemMgmt.user.batchDeleteFailed'))
       }
     } catch (error) {
-      console.error('批量删除失败:', error)
-      ElMessage.error('批量删除失败')
+      console.error('Failed to batch delete:', error)
+      ElMessage.error(t('systemMgmt.user.batchDeleteFailed'))
     }
   })
 }
 
-// 切换用户状态
 const handleToggleStatus = async (row) => {
   const newStatus = row.status === 1 ? 0 : 1
-  const action = newStatus === 1 ? '启用' : '禁用'
+  const action = newStatus === 1 ? t('systemMgmt.common.enable') : t('systemMgmt.common.disable')
 
   try {
     const response = await userApi.updateUserStatus(row.id, newStatus)
     if (response.code === 200) {
-      ElMessage.success(`${action}成功`)
+      ElMessage.success(t('common.operationSuccess'))
       fetchUsers()
     } else {
-      // 恢复原状态
       row.status = newStatus === 1 ? 0 : 1
-      ElMessage.error(response.message || `${action}失败`)
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    // 恢复原状态
     row.status = newStatus === 1 ? 0 : 1
-    console.error(`${action}用户失败:`, error)
-    ElMessage.error(`${action}失败`)
+    console.error('Failed to toggle user status:', error)
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
-// 分配角色
 const handleAssignRoles = (row) => {
   currentUser.value = { ...row }
   roleDialogVisible.value = true
 }
 
-// 重置密码
 const handleResetPassword = (row) => {
   ElMessageBox.confirm(
-    `确定要重置用户 "${row.realname}" 的密码吗？新密码将被设置为系统默认密码。`,
-    '重置密码确认',
+    t('systemMgmt.user.resetPasswordConfirm', { name: row.realname }),
+    t('systemMgmt.user.resetPasswordTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await userApi.resetPassword({
         userId: row.id,
-        newPassword: 'Mall@2024' // 可以在后端配置默认密码
+        newPassword: 'Mall@2024'
       })
       if (response.code === 200) {
-        ElMessage.success('密码重置成功，新密码为: Mall@2024')
+        ElMessage.success(t('systemMgmt.user.resetPasswordSuccessWithPwd', { pwd: 'Mall@2024' }))
       } else {
-        ElMessage.error(response.message || '密码重置失败')
+        ElMessage.error(response.message || t('systemMgmt.user.resetPasswordFailed'))
       }
     } catch (error) {
-      console.error('重置密码失败:', error)
-      ElMessage.error('密码重置失败')
+      console.error('Failed to reset password:', error)
+      ElMessage.error(t('systemMgmt.user.resetPasswordFailed'))
     }
   })
 }
 
-// 批量导出用户
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'assignRoles':
+      handleAssignRoles(row)
+      break
+    case 'resetPassword':
+      handleResetPassword(row)
+      break
+    case 'delete':
+      handleDelete(row)
+      break
+  }
+}
+
 const handleExport = () => {
   exportDialogVisible.value = true
 }
 
-// 批量导入用户
 const handleImport = () => {
   importDialogVisible.value = true
 }
 
-// 导入成功回调
 const handleImportSuccess = () => {
   importDialogVisible.value = false
   fetchUsers()
 }
 
-// 原有的简单导出方法（保留作为备用）
 const exportUsers = async () => {
   const loading = ElLoading.service({
     lock: true,
-    text: '正在导出用户数据...',
+    text: t('systemMgmt.user.exportLoading'),
     background: 'rgba(0, 0, 0, 0.7)'
   })
 
@@ -450,41 +427,37 @@ const exportUsers = async () => {
     delete params.pageSize
 
     const response = await userApi.exportUsers(params)
-    // 处理文件下载 - 直接处理Blob响应
     const blob = new Blob([response], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     })
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `用户数据_${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.download = `user_data_${new Date().toISOString().slice(0, 10)}.xlsx`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
     window.URL.revokeObjectURL(url)
 
-    ElMessage.success('导出成功')
+    ElMessage.success(t('systemMgmt.user.exportSuccess'))
   } catch (error) {
-    console.error('导出用户失败:', error)
-    ElMessage.error('导出失败')
+    console.error('Failed to export users:', error)
+    ElMessage.error(t('systemMgmt.user.exportFailed'))
   } finally {
     loading.close()
   }
 }
 
-// 表单成功回调
 const handleFormSuccess = () => {
   formDialogVisible.value = false
   fetchUsers()
 }
 
-// 角色分配成功回调
 const handleRoleAssignSuccess = () => {
   roleDialogVisible.value = false
   fetchUsers()
 }
 
-// 生命周期
 onMounted(() => {
   fetchUsers()
 })
@@ -549,7 +522,6 @@ onMounted(() => {
   }
 }
 
-// 表格样式优化
 :deep(.el-table) {
   .el-table__header-wrapper {
     .el-table__header {
@@ -564,16 +536,24 @@ onMounted(() => {
   }
 }
 
-// 按钮组样式优化
 :deep(.el-button--small) {
   padding: 5px 8px;
   font-size: 12px;
 }
 
-// 开关样式优化
 :deep(.el-switch) {
   .el-switch__core {
     border-color: #dcdfe6;
   }
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

@@ -57,6 +57,9 @@ public class ContractDetailVO implements Serializable {
     private LocalDate renovationEnd;
     private LocalDate openingDate;
 
+    // 收款方式
+    private String paymentCollectionType;
+
     // 租金条款
     private String rentCalculation;
     private BigDecimal standardRent;

@@ -7,7 +7,7 @@
 export const ASSET_TYPES = {
   SHOP: {
     type: 'SHOP',
-    label: '铺位',
+    label: 'config.assetType.shop',
     color: '#409EFF',
     shape: 'rect',
     icon: 'Shop',
@@ -20,7 +20,7 @@ export const ASSET_TYPES = {
   },
   ADVERTISING: {
     type: 'ADVERTISING',
-    label: '广告位',
+    label: 'config.assetType.advertising',
     color: '#E91E63',
     shape: 'rect',
     icon: 'Picture',
@@ -33,7 +33,7 @@ export const ASSET_TYPES = {
   },
   SHARED_SPACE: {
     type: 'SHARED_SPACE',
-    label: '共享空间',
+    label: 'config.assetType.sharedSpace',
     color: '#9C27B0',
     shape: 'polygon',
     icon: 'OfficeBuilding',
@@ -46,7 +46,7 @@ export const ASSET_TYPES = {
   },
   WAREHOUSE: {
     type: 'WAREHOUSE',
-    label: '仓库',
+    label: 'config.assetType.warehouse',
     color: '#795548',
     shape: 'rect',
     icon: 'Box',
@@ -59,7 +59,7 @@ export const ASSET_TYPES = {
   },
   PARKING: {
     type: 'PARKING',
-    label: '车位',
+    label: 'config.assetType.parking',
     color: '#607D8B',
     shape: 'rect',
     icon: 'Car',
@@ -76,25 +76,25 @@ export const ASSET_TYPES = {
 export const ASSET_STATUS = {
   AVAILABLE: {
     value: 'AVAILABLE',
-    label: '可租',
+    label: 'config.assetStatus.available',
     color: '#10B981',
     bgColor: 'rgba(16, 185, 129, 0.1)'
   },
   RENTED: {
     value: 'RENTED',
-    label: '已租',
+    label: 'config.assetStatus.rented',
     color: '#3B82F6',
     bgColor: 'rgba(59, 130, 246, 0.1)'
   },
   MAINTENANCE: {
     value: 'MAINTENANCE',
-    label: '维修中',
+    label: 'config.assetStatus.maintenance',
     color: '#F59E0B',
     bgColor: 'rgba(245, 158, 11, 0.1)'
   },
   RESERVED: {
     value: 'RESERVED',
-    label: '预留',
+    label: 'config.assetStatus.reserved',
     color: '#8B5CF6',
     bgColor: 'rgba(139, 92, 246, 0.1)'
   }
@@ -102,48 +102,48 @@ export const ASSET_STATUS = {
 
 // 广告位类型
 export const ADVERTISING_TYPES = {
-  INDOOR: { value: 'INDOOR', label: '室内' },
-  OUTDOOR: { value: 'OUTDOOR', label: '室外' },
-  ELEVATOR: { value: 'ELEVATOR', label: '电梯' },
-  COMMON_AREA: { value: 'COMMON_AREA', label: '公共区域' }
+  INDOOR: { value: 'INDOOR', label: 'config.advertisingType.indoor' },
+  OUTDOOR: { value: 'OUTDOOR', label: 'config.advertisingType.outdoor' },
+  ELEVATOR: { value: 'ELEVATOR', label: 'config.advertisingType.elevator' },
+  COMMON_AREA: { value: 'COMMON_AREA', label: 'config.advertisingType.commonArea' }
 }
 
 // 广告位展示形式
 export const DISPLAY_TYPES = {
-  STATIC: { value: 'STATIC', label: '静态' },
-  DIGITAL: { value: 'DIGITAL', label: '数字' },
-  LED: { value: 'LED', label: 'LED屏' }
+  STATIC: { value: 'STATIC', label: 'config.displayType.static' },
+  DIGITAL: { value: 'DIGITAL', label: 'config.displayType.digital' },
+  LED: { value: 'LED', label: 'config.displayType.led' }
 }
 
 // 共享空间类型
 export const SHARED_SPACE_TYPES = {
-  ACTIVITY: { value: 'ACTIVITY', label: '活动区' },
-  EXHIBITION: { value: 'EXHIBITION', label: '展示区' },
-  CORRIDOR: { value: 'CORRIDOR', label: '连廊' },
-  OTHER: { value: 'OTHER', label: '其他' }
+  ACTIVITY: { value: 'ACTIVITY', label: 'config.sharedSpaceType.activity' },
+  EXHIBITION: { value: 'EXHIBITION', label: 'config.sharedSpaceType.exhibition' },
+  CORRIDOR: { value: 'CORRIDOR', label: 'config.sharedSpaceType.corridor' },
+  OTHER: { value: 'OTHER', label: 'config.sharedSpaceType.other' }
 }
 
 // 仓库存储类型
 export const STORAGE_TYPES = {
-  NORMAL: { value: 'NORMAL', label: '常温' },
-  REFRIGERATED: { value: 'REFRIGERATED', label: '冷藏' },
-  FROZEN: { value: 'FROZEN', label: '冷冻' }
+  NORMAL: { value: 'NORMAL', label: 'config.storageType.normal' },
+  REFRIGERATED: { value: 'REFRIGERATED', label: 'config.storageType.refrigerated' },
+  FROZEN: { value: 'FROZEN', label: 'config.storageType.frozen' }
 }
 
 // 车位类型
 export const PARKING_TYPES = {
-  NORMAL: { value: 'NORMAL', label: '普通' },
-  DISABLED: { value: 'DISABLED', label: '无障碍' },
-  VIP: { value: 'VIP', label: '贵宾' },
-  ELECTRIC: { value: 'ELECTRIC', label: '充电' }
+  NORMAL: { value: 'NORMAL', label: 'config.parkingType.normal' },
+  DISABLED: { value: 'DISABLED', label: 'config.parkingType.disabled' },
+  VIP: { value: 'VIP', label: 'config.parkingType.vip' },
+  ELECTRIC: { value: 'ELECTRIC', label: 'config.parkingType.electric' }
 }
 
 // 铺位类型
 export const SHOP_TYPES = {
-  RETAIL: { value: 'RETAIL', label: '零售' },
-  FOOD: { value: 'FOOD', label: '餐饮' },
-  ENTERTAINMENT: { value: 'ENTERTAINMENT', label: '娱乐' },
-  SERVICE: { value: 'SERVICE', label: '服务' }
+  RETAIL: { value: 'RETAIL', label: 'config.shopType.retail' },
+  FOOD: { value: 'FOOD', label: 'config.shopType.food' },
+  ENTERTAINMENT: { value: 'ENTERTAINMENT', label: 'config.shopType.entertainment' },
+  SERVICE: { value: 'SERVICE', label: 'config.shopType.service' }
 }
 
 /**

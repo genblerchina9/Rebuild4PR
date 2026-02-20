@@ -26,8 +26,8 @@
                 <el-icon class="more-icon" @click.stop><MoreFilled /></el-icon>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="edit" icon="Edit">编辑</el-dropdown-item>
-                    <el-dropdown-item command="delete" icon="Trash2">删除</el-dropdown-item>
+                    <el-dropdown-item command="edit" icon="Edit">{{ t('common.edit') }}</el-dropdown-item>
+                    <el-dropdown-item command="delete" icon="Trash2">{{ t('common.delete') }}</el-dropdown-item>
                   </el-dropdown-menu>
                 </template>
               </el-dropdown>
@@ -37,7 +37,7 @@
       </el-tabs>
 
       <div v-else-if="!loading" class="no-floors">
-        <span>暂无楼层</span>
+        <span>{{ t('asset.floor.noFloors') }}</span>
       </div>
 
       <el-button
@@ -48,7 +48,7 @@
         @click="handleAddFloor"
         v-hasPermi="['asset:floor:create']"
       >
-        新增楼层
+        {{ t('asset.floor.addFloor') }}
       </el-button>
     </div>
 
@@ -60,8 +60,11 @@
 
 <script setup name="FloorTabSelector">
 import { ref, watch, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { MoreFilled, Loading } from '@element-plus/icons-vue'
 import { getBuildingFloors } from '@/api/asset/floor'
+
+const { t } = useI18n()
 
 const props = defineProps({
   buildingId: {
@@ -112,7 +115,7 @@ async function loadFloors() {
       }
     }
   } catch (error) {
-    console.error('加载楼层失败', error)
+    console.error(t('asset.floor.loadFailed'), error)
     floors.value = []
   } finally {
     loading.value = false

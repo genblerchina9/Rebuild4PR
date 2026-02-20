@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ContractPaymentPlanMapper">
+
+    <resultMap id="ContractPaymentPlanResult" type="com.mallmanagesystem.entity.ContractPaymentPlan">
+        <id column="id" property="id"/>
+        <result column="bill_no" property="billNo"/>
+        <result column="fee_source" property="feeSource"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="contract_no" property="contractNo"/>
+        <result column="merchant_name" property="merchantName"/>
+        <result column="asset_name" property="assetName"/>
+        <result column="period_num" property="periodNum"/>
+        <result column="bill_date" property="billDate"/>
+        <result column="plan_date" property="planDate"/>
+        <result column="due_date" property="dueDate"/>
+        <result column="period_start" property="periodStart"/>
+        <result column="period_end" property="periodEnd"/>
+        <result column="plan_amount" property="planAmount"/>
+        <result column="paid_amount" property="paidAmount"/>
+        <result column="late_fee_amount" property="lateFeeAmount"/>
+        <result column="status" property="status"/>
+        <result column="overdue_days" property="overdueDays"/>
+        <result column="paid_time" property="paidTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <sql id="selectContractPaymentPlanVo">
+        select id, bill_no, fee_source, contract_id, contract_no, merchant_name, asset_name,
+               period_num, bill_date, plan_date, due_date,
+               period_start, period_end, plan_amount, paid_amount, late_fee_amount,
+               status, overdue_days, paid_time, deleted, create_by, create_time,
+               update_by, update_time, remark
+        from contract_payment_plan
+    </sql>
+
+</mapper>

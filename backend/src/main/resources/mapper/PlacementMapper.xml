@@ -1,0 +1,169 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.PlacementMapper">
+
+    <!-- =============================================== -->
+    <!-- 落位概览统计（铺位总数、已落位数量、落位率）     -->
+    <!-- =============================================== -->
+
+    <select id="selectPlacementOverview" resultType="java.util.Map">
+        SELECT
+            COUNT(*) as totalShops,
+            SUM(CASE WHEN i.id IS NOT NULL THEN 1 ELSE 0 END) as placedShops
+        FROM asset_shop a
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status IN ('ACTIVE', 'CONVERTED')
+        WHERE a.deleted = 0
+        <if test="floorId != null">
+            AND a.floor_id = #{floorId}
+        </if>
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 按业态统计落位情况                               -->
+    <!-- =============================================== -->
+
+    <select id="selectPlacementByBusinessType" resultType="java.util.Map">
+        SELECT
+            COALESCE(bbt.type_name, bt.dict_label, '未规划') as businessTypeName,
+            COUNT(*) as total,
+            SUM(CASE WHEN i.id IS NOT NULL THEN 1 ELSE 0 END) as placed
+        FROM asset_shop a
+
+        <!-- 优先使用 base_business_type 表，兜底用 sys_dict_item -->
+        LEFT JOIN base_business_type bbt
+            ON a.business_type_id = bbt.id
+            AND bbt.deleted = 0
+
+        LEFT JOIN sys_dict d
+            ON d.dict_type = 'business_type'
+            AND d.status = 1
+        LEFT JOIN sys_dict_item bt
+            ON bt.dict_id = d.id
+            AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
+            AND bt.status = 1
+
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status IN ('ACTIVE', 'CONVERTED')
+
+        WHERE a.deleted = 0
+        <if test="floorId != null">
+            AND a.floor_id = #{floorId}
+        </if>
+        GROUP BY COALESCE(bbt.type_name, bt.dict_label, '未规划')
+        ORDER BY total DESC
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 分页查询落位列表                                 -->
+    <!-- =============================================== -->
+
+    <sql id="placementListCondition">
+        FROM asset_shop a
+
+        <!-- 楼层信息 -->
+        LEFT JOIN asset_floor f
+            ON a.floor_id = f.id
+            AND f.deleted = 0
+
+        <!-- 业态名称（优先base_business_type，兜底sys_dict_item） -->
+        LEFT JOIN base_business_type bbt
+            ON a.business_type_id = bbt.id
+            AND bbt.deleted = 0
+
+        LEFT JOIN sys_dict sd
+            ON sd.dict_type = 'business_type'
+            AND sd.status = 1
+        LEFT JOIN sys_dict_item sdi
+            ON sdi.dict_id = sd.id
+            AND sdi.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
+            AND sdi.status = 1
+
+        <!-- 意向信息（只取有效意向） -->
+        LEFT JOIN merchant_intention i
+            ON a.id = i.asset_id
+            AND i.deleted = 0
+            AND i.intention_status IN ('ACTIVE', 'CONVERTED')
+
+        <!-- 品牌信息（通过意向关联） -->
+        LEFT JOIN merchant_brand b
+            ON i.brand_id = b.id
+            AND b.deleted = 0
+
+        <!-- 商户信息 -->
+        LEFT JOIN merchant_info m
+            ON i.merchant_id = m.id
+            AND m.deleted = 0
+
+        WHERE a.deleted = 0
+
+        <if test="floorId != null">
+            AND a.floor_id = #{floorId}
+        </if>
+
+        <if test="businessTypeName != null and businessTypeName != ''">
+            AND (
+                bbt.type_name LIKE CONCAT('%', #{businessTypeName}, '%')
+                OR sdi.dict_label LIKE CONCAT('%', #{businessTypeName}, '%')
+            )
+        </if>
+
+        <if test="placed != null">
+            <choose>
+                <when test="placed == true">
+                    AND i.id IS NOT NULL
+                </when>
+                <otherwise>
+                    AND i.id IS NULL
+                </otherwise>
+            </choose>
+        </if>
+
+        <if test="brandLevel != null and brandLevel != ''">
+            AND b.brand_level = #{brandLevel}
+        </if>
+
+        <if test="keyword != null and keyword != ''">
+            AND (
+                a.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                OR b.brand_name LIKE CONCAT('%', #{keyword}, '%')
+                OR m.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+    </sql>
+
+    <select id="selectPlacementList" resultType="com.mallmanagesystem.vo.PlacementListVO">
+        SELECT
+            a.id as shopId,
+            a.shop_name as shopName,
+            f.floor_name as floorName,
+            a.area,
+            COALESCE(bbt.type_name, sdi.dict_label) as businessTypeName,
+
+            i.id as intentionId,
+            i.intention_status as intentionStatus,
+            i.brand_id as brandId,
+            b.brand_name as brandName,
+            b.brand_level as brandLevel,
+            b.brand_type as brandType,
+            i.merchant_id as merchantId,
+            m.merchant_name as merchantName,
+            i.proposed_rent as proposedRent,
+
+            CASE WHEN i.id IS NOT NULL THEN TRUE ELSE FALSE END as placed
+
+        <include refid="placementListCondition"/>
+
+        ORDER BY a.floor_id, a.sort_order, a.id
+    </select>
+
+    <select id="countPlacementList" resultType="long">
+        SELECT COUNT(*)
+        <include refid="placementListCondition"/>
+    </select>
+
+</mapper>

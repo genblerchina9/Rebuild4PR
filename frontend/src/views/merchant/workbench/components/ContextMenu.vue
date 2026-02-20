@@ -22,11 +22,11 @@
           >
             <el-icon class="menu-icon"><component :is="item.icon" /></el-icon>
             <span class="menu-label">{{ item.label }}</span>
-            <el-tag v-if="item.disabled" size="small" type="warning" class="menu-tag">审批中</el-tag>
+            <el-tag v-if="item.disabled" size="small" type="warning" class="menu-tag">{{ t('merchant.workbench.approvalInProgress') }}</el-tag>
           </div>
         </template>
         <div v-if="filteredItems.length === 0" class="context-menu-empty">
-          暂无可用操作
+          {{ t('merchant.workbench.noAvailableActions') }}
         </div>
       </div>
     </div>
@@ -35,6 +35,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useUserStore } from '@/stores/user'
 import { getAvailableActions } from '@/config/merchantWorkbench'
 import {
@@ -48,6 +49,7 @@ const props = defineProps({
   pendingApprovals: { type: Array, default: () => [] }
 })
 
+const { t } = useI18n()
 const emit = defineEmits(['action', 'close'])
 
 const userStore = useUserStore()

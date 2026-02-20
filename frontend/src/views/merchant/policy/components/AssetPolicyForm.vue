@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="'编辑资源政策'"
+    :title="t('merchant.policy.assetPolicyTitle')"
     v-model="visible"
     width="1000px"
     top="4vh"
@@ -11,22 +11,22 @@
     <el-scrollbar max-height="78vh">
       <!-- 资源信息（只读） -->
       <div class="section-block info-block">
-        <div class="section-title">资源信息</div>
+        <div class="section-title">{{ t('merchant.policy.assetInfo') }}</div>
         <el-descriptions :column="3" border size="small" class="compact-desc">
-          <el-descriptions-item label="资源编号">{{ assetCode || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="资源名称">{{ assetName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="楼栋/楼层">
+          <el-descriptions-item :label="t('merchant.policy.assetCode')">{{ assetCode || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.assetName')">{{ assetName || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.buildingFloor')">
             <span v-if="form.assetBuildingName || form.assetFloorName">
               {{ form.assetBuildingName || '' }}{{ form.assetBuildingName && form.assetFloorName ? ' / ' : '' }}{{ form.assetFloorName || '' }}
             </span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="面积(㎡)">{{ form.assetArea != null ? form.assetArea : '-' }}</el-descriptions-item>
-          <el-descriptions-item label="铺位类型">{{ formatShopType(form.assetShopType) }}</el-descriptions-item>
-          <el-descriptions-item label="铺位状态">{{ formatAssetStatus(form.assetStatus) }}</el-descriptions-item>
-          <el-descriptions-item label="所属大政策">{{ parentPolicy.policyName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="基准租金">
-            {{ parentPolicy.standardRent != null ? parentPolicy.standardRent + ' 元/㎡/月' : '-' }}
+          <el-descriptions-item :label="t('merchant.policy.areaSqm')">{{ form.assetArea != null ? form.assetArea : '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.shopType')">{{ formatShopType(form.assetShopType) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.assetStatus')">{{ formatAssetStatus(form.assetStatus) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.parentPolicyLabel')">{{ parentPolicy.policyName || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.baseRent')">
+            {{ parentPolicy.standardRent != null ? parentPolicy.standardRent + ' ' + t('merchant.policy.unitYuanPerSqmMonth') : '-' }}
           </el-descriptions-item>
         </el-descriptions>
       </div>
@@ -34,68 +34,68 @@
       <el-form ref="formRef" :model="form" label-width="90px" :disabled="loading" class="compact-form">
         <!-- 租金策略 -->
         <div class="section-block">
-          <div class="section-title">租金策略</div>
+          <div class="section-title">{{ t('merchant.policy.rentStrategy') }}</div>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="计租方式" prop="rentCalculation">
-                <el-select v-model="form.rentCalculation" placeholder="请选择" clearable :teleported="false" style="width: 100%">
-                  <el-option label="固定租金" value="FIXED" />
-                  <el-option label="扣点" value="COMMISSION" />
-                  <el-option label="保底取高" value="GUARANTEED_HIGHER" />
-                  <el-option label="固定+超额" value="FIXED_PLUS_EXCESS" />
+              <el-form-item :label="t('merchant.policy.rentCalculation')" prop="rentCalculation">
+                <el-select v-model="form.rentCalculation" :placeholder="t('merchant.common.pleaseSelect')" clearable :teleported="false" style="width: 100%">
+                  <el-option :label="t('merchant.policy.rentFixed')" value="FIXED" />
+                  <el-option :label="t('merchant.policy.rentCommission')" value="COMMISSION" />
+                  <el-option :label="t('merchant.policy.rentGuaranteedHigher')" value="GUARANTEED_HIGHER" />
+                  <el-option :label="t('merchant.policy.rentFixedPlusExcess')" value="FIXED_PLUS_EXCESS" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="标准租金" prop="standardRent">
+              <el-form-item :label="t('merchant.policy.standardRent')" prop="standardRent">
                 <el-input-number v-model="form.standardRent" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/㎡/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="物业费" prop="managementFee">
+              <el-form-item :label="t('merchant.policy.managementFee')" prop="managementFee">
                 <el-input-number v-model="form.managementFee" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/㎡/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span>
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="最低租金" prop="minRent">
+              <el-form-item :label="t('merchant.policy.minRent')" prop="minRent">
                 <el-input-number v-model="form.minRent" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/㎡/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="最高租金" prop="maxRent">
+              <el-form-item :label="t('merchant.policy.maxRent')" prop="maxRent">
                 <el-input-number v-model="form.maxRent" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/㎡/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="推广基金" prop="promotionFund">
+              <el-form-item :label="t('merchant.policy.promotionFund')" prop="promotionFund">
                 <el-input-number v-model="form.promotionFund" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerMonth') }}</span>
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="扣点比例" prop="commissionRate">
+              <el-form-item :label="t('merchant.policy.commissionRate')" prop="commissionRate">
                 <el-input-number v-model="form.commissionRate" :min="0" :max="100" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">%</span>
+                <span class="field-unit">{{ t('merchant.policy.unitPercent') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="保底金额" prop="guaranteedAmount">
+              <el-form-item :label="t('merchant.policy.guaranteedAmount')" prop="guaranteedAmount">
                 <el-input-number v-model="form.guaranteedAmount" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="超额起算" prop="excessThreshold">
+              <el-form-item :label="t('merchant.policy.excessThreshold')" prop="excessThreshold">
                 <el-input-number v-model="form.excessThreshold" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元/月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuanPerMonth') }}</span>
               </el-form-item>
             </el-col>
           </el-row>
@@ -103,76 +103,76 @@
 
         <!-- 合同与优惠 -->
         <div class="section-block">
-          <div class="section-title">合同与优惠</div>
+          <div class="section-title">{{ t('merchant.policy.contractAndIncentive') }}</div>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="最短年限" prop="minLeaseYears">
+              <el-form-item :label="t('merchant.policy.minLeaseYears')" prop="minLeaseYears">
                 <el-input-number v-model="form.minLeaseYears" :min="1" :controls="false" placeholder="1" style="width: 100%" />
-                <span class="field-unit">年</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYear') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="最长年限" prop="maxLeaseYears">
+              <el-form-item :label="t('merchant.policy.maxLeaseYears')" prop="maxLeaseYears">
                 <el-input-number v-model="form.maxLeaseYears" :min="1" :controls="false" placeholder="10" style="width: 100%" />
-                <span class="field-unit">年</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYear') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="付款方式" prop="paymentMethod">
-                <el-select v-model="form.paymentMethod" placeholder="请选择" clearable :teleported="false" style="width: 100%">
-                  <el-option label="月付" value="MONTHLY" />
-                  <el-option label="季付" value="QUARTERLY" />
-                  <el-option label="半年付" value="SEMI_ANNUAL" />
-                  <el-option label="年付" value="YEARLY" />
+              <el-form-item :label="t('merchant.policy.paymentMethod')" prop="paymentMethod">
+                <el-select v-model="form.paymentMethod" :placeholder="t('merchant.common.pleaseSelect')" clearable :teleported="false" style="width: 100%">
+                  <el-option :label="t('merchant.policy.paymentMonthly')" value="MONTHLY" />
+                  <el-option :label="t('merchant.policy.paymentQuarterly')" value="QUARTERLY" />
+                  <el-option :label="t('merchant.policy.paymentSemiAnnual')" value="SEMI_ANNUAL" />
+                  <el-option :label="t('merchant.policy.paymentYearly')" value="YEARLY" />
                 </el-select>
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="保证金" prop="depositMonths">
+              <el-form-item :label="t('merchant.policy.depositMonths')" prop="depositMonths">
                 <el-input-number v-model="form.depositMonths" :min="0" :controls="false" placeholder="3" style="width: 100%" />
-                <span class="field-unit">月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="装修免租" prop="rentFreePeriod">
+              <el-form-item :label="t('merchant.policy.rentFree')" prop="rentFreePeriod">
                 <el-input-number v-model="form.rentFreePeriod" :min="0" :controls="false" placeholder="0" style="width: 100%" />
-                <span class="field-unit">月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="经营免租" prop="operationFreePeriod">
+              <el-form-item :label="t('merchant.policy.operationFree')" prop="operationFreePeriod">
                 <el-input-number v-model="form.operationFreePeriod" :min="0" :controls="false" placeholder="0" style="width: 100%" />
-                <span class="field-unit">月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span>
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="装修期" prop="decorationPeriod">
+              <el-form-item :label="t('merchant.policy.decorationPeriod')" prop="decorationPeriod">
                 <el-input-number v-model="form.decorationPeriod" :min="0" :controls="false" placeholder="0" style="width: 100%" />
-                <span class="field-unit">月</span>
+                <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="装修补贴" prop="decorationSubsidy">
+              <el-form-item :label="t('merchant.policy.decorationSubsidy')" prop="decorationSubsidy">
                 <el-input-number v-model="form.decorationSubsidy" :min="0" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">元</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYuan') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="8">
-              <el-form-item label="年递增率" prop="annualIncreaseRate">
+              <el-form-item :label="t('merchant.policy.annualIncreaseRate')" prop="annualIncreaseRate">
                 <el-input-number v-model="form.annualIncreaseRate" :min="0" :max="100" :precision="2" :controls="false" placeholder="0.00" style="width: 100%" />
-                <span class="field-unit">%</span>
+                <span class="field-unit">{{ t('merchant.policy.unitPercent') }}</span>
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="8">
-              <el-form-item label="递增周期" prop="increaseCycle">
+              <el-form-item :label="t('merchant.policy.increaseCycle')" prop="increaseCycle">
                 <el-input-number v-model="form.increaseCycle" :min="1" :controls="false" placeholder="1" style="width: 100%" />
-                <span class="field-unit">年</span>
+                <span class="field-unit">{{ t('merchant.policy.unitYear') }}</span>
               </el-form-item>
             </el-col>
           </el-row>
@@ -192,8 +192,8 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取 消</el-button>
-        <el-button type="primary" :loading="submitting" @click="handleSubmit">保 存</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="submitting" @click="handleSubmit">{{ t('common.save') }}</el-button>
       </div>
     </template>
   </el-dialog>
@@ -201,32 +201,33 @@
 
 <script setup>
 import { ref, computed, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import DynamicFieldGroup from './DynamicFieldGroup.vue'
 import { getFieldGroupsByKeys, getExtAttrFields } from '../config/fieldGroups.js'
 import { getAssetTypeList } from '@/api/base/assetType'
 import { updatePolicy, getPolicyById } from '@/api/merchant/policy'
 
-const SHOP_TYPE_MAP = {
-  RETAIL: '零售',
-  FOOD: '餐饮',
-  ENTERTAINMENT: '娱乐',
-  SERVICE: '服务'
-}
-
-const ASSET_STATUS_MAP = {
-  AVAILABLE: '可租',
-  RENTED: '已租',
-  MAINTENANCE: '维护中',
-  RESERVED: '预留'
-}
+const { t } = useI18n()
 
 function formatShopType(type) {
-  return type ? (SHOP_TYPE_MAP[type] || type) : '-'
+  const map = {
+    RETAIL: t('merchant.policy.shopTypeRetail'),
+    FOOD: t('merchant.policy.shopTypeFood'),
+    ENTERTAINMENT: t('merchant.policy.shopTypeEntertainment'),
+    SERVICE: t('merchant.policy.shopTypeService')
+  }
+  return type ? (map[type] || type) : '-'
 }
 
 function formatAssetStatus(status) {
-  return status ? (ASSET_STATUS_MAP[status] || status) : '-'
+  const map = {
+    AVAILABLE: t('merchant.policy.assetStatusAvailable'),
+    RENTED: t('merchant.policy.assetStatusRented'),
+    MAINTENANCE: t('merchant.policy.assetStatusMaintenance'),
+    RESERVED: t('merchant.policy.assetStatusReserved')
+  }
+  return status ? (map[status] || status) : '-'
 }
 
 const props = defineProps({
@@ -310,7 +311,7 @@ async function loadPolicyData(id) {
       currentAssetType.value = assetTypeList.value.find(t => t.id === data.assetTypeId) || null
     }
   } catch (e) {
-    ElMessage.error('加载政策详情失败')
+    ElMessage.error(t('merchant.policy.loadDetailFailed'))
     console.error(e)
   } finally {
     loading.value = false
@@ -319,14 +320,14 @@ async function loadPolicyData(id) {
 
 async function handleSubmit() {
   if (!formRef.value) {
-    ElMessage.warning('表单未就绪，请稍后重试')
+    ElMessage.warning(t('merchant.policy.formNotReady'))
     return
   }
 
   try {
     await formRef.value.validate()
   } catch {
-    ElMessage.warning('请检查表单必填项')
+    ElMessage.warning(t('merchant.policy.checkRequired'))
     return
   }
 
@@ -360,11 +361,11 @@ async function handleSubmit() {
     delete submitData.assetStatus
 
     await updatePolicy(submitData)
-    ElMessage.success('保存成功')
+    ElMessage.success(t('common.saveSuccess'))
     emit('success')
     handleClose()
   } catch (e) {
-    ElMessage.error('保存失败')
+    ElMessage.error(t('merchant.policy.saveFailed'))
     console.error(e)
   } finally {
     submitting.value = false

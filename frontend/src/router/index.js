@@ -12,6 +12,7 @@ import 'nprogress/nprogress.css'
 import Layout from '@/layouts/index.vue'
 import { useUserStore } from '@/stores/user'
 import { usePermissionStore } from '@/stores/permission'
+import i18n from '@/locales'
 
 // NProgress 配置
 NProgress.configure({ showSpinner: false })
@@ -54,6 +55,18 @@ export const constantRoutes = [
         name: 'AssetPolicyPage',
         component: () => import('@/views/merchant/policy/assets.vue'),
         meta: { title: '资源定价', hidden: true }
+      }
+    ]
+  },
+  {
+    path: '/redirect',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: '/redirect/:path(.*)',
+        component: () => import('@/views/redirect/index.vue'),
+        meta: { hidden: true }
       }
     ]
   },
@@ -104,9 +117,10 @@ router.beforeEach(async (to, from, next) => {
   NProgress.start()
 
   // 设置页面标题
-  document.title = to.meta.title
-    ? `${to.meta.title} - 购物中心运营管理系统`
-    : '购物中心运营管理系统'
+  const { t } = i18n.global
+  const systemTitle = t('system.title')
+  const menuTitle = to.meta.title ? t(`menu.${to.meta.title}`, to.meta.title) : ''
+  document.title = menuTitle ? `${menuTitle} - ${systemTitle}` : systemTitle
 
   const userStore = useUserStore()
   const permissionStore = usePermissionStore()

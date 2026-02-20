@@ -1,0 +1,80 @@
+<svg width="1200" height="800" xmlns="http://www.w3.org/2000/svg" id="structured_commercial_floor_1">
+    <!-- 标准样式定义，便于统一修改 -->
+    <style>
+        .floor-wall { stroke: #2c3e50; stroke-width: 4; fill: none; }
+        .shop { stroke: #34495e; stroke-width: 2; fill: #f8f9fa; cursor: pointer; }
+        .shop:hover { fill: #e3f2fd; }
+        .channel { fill: #f1f3f4; stroke: #dee2e6; stroke-width: 1; }
+        .elevator { fill: #d1c4e9; stroke: #2c3e50; stroke-width: 2; }
+        .escalator { fill: #ffccbc; stroke: #2c3e50; stroke-width: 2; }
+        .toilet { fill: #c8e6c9; stroke: #2c3e50; stroke-width: 2; }
+        .cashier { fill: #ffe0b2; stroke: #2c3e50; stroke-width: 2; }
+        .fire-exit { fill: #ffcdd2; stroke: #e53935; stroke-width: 2; }
+        .shop-text { font-size: 16px; fill: #212529; text-anchor: middle; font-family: "思源黑体", sans-serif; }
+        .label-text { font-size: 14px; fill: #495057; text-anchor: middle; font-family: "思源黑体", sans-serif; }
+    </style>
+
+    <!-- 楼层外框 -->
+    <rect id="floor_outline" x="50" y="50" width="1100" height="700" class="floor-wall" data-type="floor_outline" />
+    
+    <!-- 主通道（横向） -->
+    <rect id="main_channel" x="50" y="370" width="1100" height="80" class="channel" data-type="main_channel" />
+    <text x="600" y="412" class="label-text">主通道</text>
+
+    <!-- 次通道（纵向） -->
+    <rect id="sub_channel" x="550" y="50" width="80" height="700" class="channel" data-type="sub_channel" />
+    <text x="590" y="412" class="label-text">次通道</text>
+
+    <!-- ========== 西北区商铺 ========== -->
+    <rect id="shop_101" x="70" y="70" width="180" height="220" class="shop" data-type="shop" data-shop_no="101" data-actual_area="55.0" />
+    <text x="160" y="180" class="shop-text">101</text>
+    
+    <rect id="shop_102" x="260" y="70" width="180" height="220" class="shop" data-type="shop" data-shop_no="102" data-actual_area="55.0" />
+    <text x="350" y="180" class="shop-text">102</text>
+
+    <!-- ========== 东北区商铺 ========== -->
+    <rect id="shop_103" x="640" y="70" width="180" height="220" class="shop" data-type="shop" data-shop_no="103" data-actual_area="55.0" />
+    <text x="730" y="180" class="shop-text">103</text>
+    
+    <rect id="shop_104" x="830" y="70" width="180" height="220" class="shop" data-type="shop" data-shop_no="104" data-actual_area="55.0" />
+    <text x="920" y="180" class="shop-text">104</text>
+
+    <!-- ========== 西南区商铺 ========== -->
+    <rect id="shop_105" x="70" y="460" width="180" height="220" class="shop" data-type="shop" data-shop_no="105" data-actual_area="55.0" />
+    <text x="160" y="570" class="shop-text">105</text>
+    
+    <rect id="shop_106" x="260" y="460" width="180" height="220" class="shop" data-type="shop" data-shop_no="106" data-actual_area="55.0" />
+    <text x="350" y="570" class="shop-text">106</text>
+
+    <!-- ========== 东南区商铺 ========== -->
+    <rect id="shop_107" x="640" y="460" width="180" height="220" class="shop" data-type="shop" data-shop_no="107" data-actual_area="55.0" />
+    <text x="730" y="570" class="shop-text">107</text>
+    
+    <rect id="shop_108" x="830" y="460" width="180" height="220" class="shop" data-type="shop" data-shop_no="108" data-actual_area="55.0" />
+    <text x="920" y="570" class="shop-text">108</text>
+
+    <!-- ========== 中央功能区 ========== -->
+    <!-- 电梯 -->
+    <rect id="elevator_1" x="480" y="150" width="120" height="140" class="elevator" data-type="elevator" data-actual_area="16.8" />
+    <text x="540" y="225" class="label-text">直梯</text>
+    
+    <!-- 扶梯 -->
+    <rect id="escalator_1" x="480" y="320" width="120" height="100" class="escalator" data-type="escalator" data-actual_area="12.0" />
+    <text x="540" y="375" class="label-text">扶梯</text>
+    
+    <!-- 卫生间 -->
+    <rect id="toilet_1" x="480" y="450" width="120" height="140" class="toilet" data-type="toilet" data-actual_area="16.8" />
+    <text x="540" y="525" class="label-text">卫生间</text>
+
+    <!-- ========== 其他功能区 ========== -->
+    <!-- 收银台 -->
+    <rect id="cashier_1" x="1020" y="300" width="100" height="60" class="cashier" data-type="cashier" data-actual_area="6.0" />
+    <text x="1070" y="335" class="label-text">收银台</text>
+    
+    <!-- 消防通道 -->
+    <rect id="fire_exit_north" x="70" y="300" width="80" height="60" class="fire-exit" data-type="fire_exit" data-actual_area="4.8" />
+    <text x="110" y="335" class="label-text">消防</text>
+    
+    <rect id="fire_exit_south" x="70" y="600" width="80" height="60" class="fire-exit" data-type="fire_exit" data-actual_area="4.8" />
+    <text x="110" y="635" class="label-text">消防</text>
+</svg>

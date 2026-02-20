@@ -1,13 +1,14 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="新增洽谈记录"
+    :title="t('merchant.dialogs.negotiationFormTitle')"
     width="650px"
+    append-to-body
     @close="handleClose"
   >
     <!-- 当前铺位信息 -->
     <div class="asset-info-bar" v-if="assetDetail">
-      <span class="asset-info-label">当前铺位</span>
+      <span class="asset-info-label">{{ t('merchant.dialogs.currentShop') }}</span>
       <el-divider direction="vertical" />
       <span>{{ assetDetail.name || assetDetail.code || '-' }}</span>
       <template v-if="assetDetail.area">
@@ -26,11 +27,11 @@
       :rules="rules"
       label-width="100px"
     >
-      <el-form-item label="商户" prop="merchantId">
+      <el-form-item :label="t('merchant.dialogs.merchantLabel')" prop="merchantId">
         <div style="display: flex; gap: 8px; width: 100%">
           <el-select
             v-model="formData.merchantId"
-            placeholder="请选择商户"
+            :placeholder="t('merchant.dialogs.merchantPlaceholder')"
             filterable
             :teleported="false"
             style="flex: 1"
@@ -52,68 +53,68 @@
         </div>
       </el-form-item>
 
-      <el-form-item label="洽谈方式" prop="negotiationType">
-        <el-select v-model="formData.negotiationType" placeholder="请选择" style="width: 100%" :teleported="false">
-          <el-option label="电话" value="PHONE" />
-          <el-option label="面谈" value="FACE_TO_FACE" />
-          <el-option label="微信" value="WECHAT" />
-          <el-option label="邮件" value="EMAIL" />
-          <el-option label="其他" value="OTHER" />
+      <el-form-item :label="t('merchant.dialogs.negotiationType')" prop="negotiationType">
+        <el-select v-model="formData.negotiationType" :placeholder="t('common.selectPlaceholder')" style="width: 100%" :teleported="false">
+          <el-option :label="t('merchant.dialogs.negotiationTypePhone')" value="PHONE" />
+          <el-option :label="t('merchant.dialogs.negotiationTypeFace')" value="FACE_TO_FACE" />
+          <el-option :label="t('merchant.dialogs.negotiationTypeWechat')" value="WECHAT" />
+          <el-option :label="t('merchant.dialogs.negotiationTypeEmail')" value="EMAIL" />
+          <el-option :label="t('merchant.dialogs.negotiationTypeOther')" value="OTHER" />
         </el-select>
       </el-form-item>
 
-      <el-form-item label="洽谈日期" prop="negotiationDate">
+      <el-form-item :label="t('merchant.dialogs.negotiationDate')" prop="negotiationDate">
         <el-date-picker
           v-model="formData.negotiationDate"
           type="date"
-          placeholder="选择日期"
+          :placeholder="t('merchant.dialogs.selectDatePlaceholder')"
           :teleported="false"
           style="width: 100%"
         />
       </el-form-item>
 
-      <el-form-item label="洽谈内容" prop="negotiationContent">
+      <el-form-item :label="t('merchant.dialogs.negotiationContent')" prop="negotiationContent">
         <el-input
           v-model="formData.negotiationContent"
           type="textarea"
           :rows="4"
-          placeholder="请输入洽谈内容"
+          :placeholder="t('merchant.dialogs.negotiationContentPlaceholder')"
         />
       </el-form-item>
 
-      <el-form-item label="洽谈结果">
-        <el-select v-model="formData.negotiationResult" placeholder="请选择" style="width: 100%" :teleported="false">
-          <el-option label="待跟进" value="PENDING" />
-          <el-option label="有意向" value="INTERESTED" />
-          <el-option label="无意向" value="NOT_INTERESTED" />
-          <el-option label="已达成" value="REACHED" />
+      <el-form-item :label="t('merchant.dialogs.negotiationResult')">
+        <el-select v-model="formData.negotiationResult" :placeholder="t('common.selectPlaceholder')" style="width: 100%" :teleported="false">
+          <el-option :label="t('merchant.dialogs.resultPending')" value="PENDING" />
+          <el-option :label="t('merchant.dialogs.resultInterested')" value="INTERESTED" />
+          <el-option :label="t('merchant.dialogs.resultNotInterested')" value="NOT_INTERESTED" />
+          <el-option :label="t('merchant.dialogs.resultReached')" value="REACHED" />
         </el-select>
       </el-form-item>
 
-      <el-form-item label="下次跟进">
+      <el-form-item :label="t('merchant.dialogs.nextFollowDate')">
         <el-date-picker
           v-model="formData.nextFollowDate"
           type="date"
-          placeholder="选择日期"
+          :placeholder="t('merchant.dialogs.selectDatePlaceholder')"
           :teleported="false"
           style="width: 100%"
         />
       </el-form-item>
 
-      <el-form-item label="备注">
+      <el-form-item :label="t('common.remark')">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="2"
-          placeholder="请输入备注"
+          :placeholder="t('common.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -127,12 +128,15 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Plus } from '@element-plus/icons-vue'
 import { createNegotiation } from '@/api/merchant/negotiation'
 import { getMerchantList } from '@/api/merchant/info'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import QuickMerchantDialog from './QuickMerchantDialog.vue'
+
+const { t } = useI18n()
 
 const userStore = useUserStore()
 
@@ -177,10 +181,10 @@ const formData = ref({
 })
 
 const rules = {
-  merchantId: [{ required: true, message: '请选择商户', trigger: 'change' }],
-  negotiationType: [{ required: true, message: '请选择洽谈方式', trigger: 'change' }],
-  negotiationDate: [{ required: true, message: '请选择洽谈日期', trigger: 'change' }],
-  negotiationContent: [{ required: true, message: '请输入洽谈内容', trigger: 'blur' }]
+  merchantId: [{ required: true, message: () => t('merchant.dialogs.merchantRequired'), trigger: 'change' }],
+  negotiationType: [{ required: true, message: () => t('merchant.dialogs.negotiationTypeRequired'), trigger: 'change' }],
+  negotiationDate: [{ required: true, message: () => t('merchant.dialogs.negotiationDateRequired'), trigger: 'change' }],
+  negotiationContent: [{ required: true, message: () => t('merchant.dialogs.negotiationContentRequired'), trigger: 'blur' }]
 }
 
 const loadMerchants = async () => {
@@ -210,12 +214,12 @@ const handleSubmit = async () => {
       ...formData.value
     })
 
-    ElMessage.success('新增洽谈记录成功')
+    ElMessage.success(t('merchant.dialogs.negotiationCreateSuccess'))
     emit('success')
     handleClose()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('新增洽谈记录失败')
+      ElMessage.error(t('merchant.dialogs.negotiationCreateFailed'))
     }
   } finally {
     submitting.value = false

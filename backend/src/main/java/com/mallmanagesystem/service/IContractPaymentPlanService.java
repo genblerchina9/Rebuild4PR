@@ -1,0 +1,137 @@
+package com.mallmanagesystem.service;
+
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.IService;
+import com.mallmanagesystem.dto.ManualPlanDTO;
+import com.mallmanagesystem.dto.PaymentRegisterDTO;
+import com.mallmanagesystem.entity.ContractPaymentPlan;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 应收应付计划Service接口
+ *
+ * @author system
+ * @version 1.0.0
+ * @since 2026-02-16
+ */
+public interface IContractPaymentPlanService extends IService<ContractPaymentPlan> {
+
+    /**
+     * 根据合同ID获取计划列表
+     *
+     * @param contractId 合同ID
+     * @return 计划列表
+     */
+    List<ContractPaymentPlan> getByContractId(Long contractId);
+
+    /**
+     * 根据状态获取计划列表
+     *
+     * @param status 状态
+     * @return 计划列表
+     */
+    List<ContractPaymentPlan> getByStatus(String status);
+
+    /**
+     * 获取逾期计划列表
+     *
+     * @return 逾期计划列表
+     */
+    List<ContractPaymentPlan> getOverduePlans();
+
+    /**
+     * 生成收付计划
+     *
+     * @param contractId 合同ID
+     * @return 是否成功
+     */
+    boolean generatePaymentPlan(Long contractId);
+
+    /**
+     * 生成首期账单（合同生效时调用）
+     *
+     * @param contractId 合同ID
+     * @return 是否成功
+     */
+    boolean generateFirstPeriodPlan(Long contractId);
+
+    /**
+     * 手动生成账单
+     *
+     * @param dto 手动生成账单DTO
+     * @return 生成的账单
+     */
+    ContractPaymentPlan generateManualPlan(ManualPlanDTO dto);
+
+    /**
+     * 登记收款
+     *
+     * @param id          计划ID
+     * @param paidAmount  实收金额
+     * @param lateFeeAmount 滞纳金
+     * @return 是否成功
+     */
+    boolean registerPayment(Long id, BigDecimal paidAmount, BigDecimal lateFeeAmount);
+
+    /**
+     * 登记收款（使用DTO）
+     *
+     * @param dto 收款登记DTO
+     * @return 是否成功
+     */
+    boolean registerPayment(PaymentRegisterDTO dto);
+
+    /**
+     * 删除合同的收付计划
+     *
+     * @param contractId 合同ID
+     * @return 是否成功
+     */
+    boolean deleteByContractId(Long contractId);
+
+    /**
+     * 更新逾期状态
+     *
+     * @return 更新的记录数
+     */
+    int updateOverdueStatus();
+
+    /**
+     * 计算滞纳金
+     *
+     * @param plan 计划
+     * @return 滞纳金金额
+     */
+    BigDecimal calculateLateFee(ContractPaymentPlan plan);
+
+    /**
+     * 获取计划汇总
+     *
+     * @param contractId 合同ID
+     * @return 汇总数据
+     */
+    Map<String, Object> getPlanSummary(Long contractId);
+
+    /**
+     * 全局账单分页查询
+     *
+     * @param page         分页参数
+     * @param status       状态
+     * @param contractNo   合同编号
+     * @param merchantName 商户名称
+     * @param dueDateStart 应付日期开始
+     * @param dueDateEnd   应付日期结束
+     * @return 分页结果
+     */
+    Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, String dueDateStart, String dueDateEnd);
+
+    /**
+     * 获取全局逾期汇总
+     *
+     * @return 汇总数据
+     */
+    Map<String, Object> getGlobalOverdueSummary();
+}

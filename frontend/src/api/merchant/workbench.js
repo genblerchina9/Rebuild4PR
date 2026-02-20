@@ -56,6 +56,19 @@ export function quickCreateIntention(data) {
 }
 
 /**
+ * 批量创建意向（多铺位）
+ * @param {Object} data 意向数据（含 assetIds 数组）
+ * @returns {Promise} 创建结果
+ */
+export function batchCreateIntention(data) {
+  return request({
+    url: '/merchant/workbench/intention/batch',
+    method: 'post',
+    data
+  })
+}
+
+/**
  * 获取楼层统计数据
  * @param {number} floorId 楼层ID
  * @returns {Promise} 统计数据
@@ -78,6 +91,20 @@ export function setAssetPolicy(assetId, policyId) {
     url: `/merchant/workbench/asset/${assetId}/policy`,
     method: 'post',
     params: { policyId }
+  })
+}
+
+/**
+ * 设置铺位业态规划
+ * @param {number} assetId 资产ID
+ * @param {number} businessTypeId 业态类型ID
+ * @returns {Promise} 操作结果
+ */
+export function setAssetBusinessType(assetId, businessTypeId) {
+  return request({
+    url: `/merchant/workbench/asset/${assetId}/business-type`,
+    method: 'post',
+    params: { businessTypeId }
   })
 }
 

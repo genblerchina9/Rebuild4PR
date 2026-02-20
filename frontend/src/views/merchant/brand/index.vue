@@ -2,17 +2,40 @@
   <div class="app-container">
     <!-- 搜索条件 -->
     <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
-      <el-form-item label="关键字" prop="keyword">
+      <el-form-item :label="t('merchant.brand.keyword')" prop="keyword">
         <el-input
           v-model="queryParams.keyword"
-          placeholder="请输入品牌名称/编码/联系人"
+          :placeholder="t('merchant.brand.keywordPlaceholder')"
           clearable
           @keyup.enter="handleQuery"
         />
       </el-form-item>
+      <el-form-item :label="t('merchant.brand.brandType')" prop="brandType">
+        <el-select v-model="queryParams.brandType" :placeholder="t('common.all')" clearable style="width: 140px">
+          <el-option :label="t('merchant.brand.typeAnchor')" value="ANCHOR" />
+          <el-option :label="t('merchant.brand.typeSubAnchor')" value="SUB_ANCHOR" />
+          <el-option :label="t('merchant.brand.typeStandard')" value="STANDARD" />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('merchant.brand.approvalStatus')" prop="approvalStatus">
+        <el-select v-model="queryParams.approvalStatus" :placeholder="t('common.all')" clearable style="width: 120px">
+          <el-option :label="t('merchant.brand.approvalPending')" value="PENDING" />
+          <el-option :label="t('merchant.brand.approvalApproved')" value="APPROVED" />
+          <el-option :label="t('merchant.brand.approvalRejected')" value="REJECTED" />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('merchant.brand.cooperationStatus')" prop="cooperationStatus">
+        <el-select v-model="queryParams.cooperationStatus" :placeholder="t('common.all')" clearable style="width: 120px">
+          <el-option :label="t('merchant.brand.coopAvailable')" value="AVAILABLE" />
+          <el-option :label="t('merchant.brand.coopIntention')" value="INTENTION" />
+          <el-option :label="t('merchant.brand.coopCooperating')" value="COOPERATING" />
+          <el-option :label="t('merchant.brand.coopSuspended')" value="SUSPENDED" />
+          <el-option :label="t('merchant.brand.coopBlacklisted')" value="BLACKLISTED" />
+        </el-select>
+      </el-form-item>
       <el-form-item>
-        <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button type="primary" @click="handleQuery">{{ t('common.search') }}</el-button>
+        <el-button @click="resetQuery">{{ t('common.reset') }}</el-button>
       </el-form-item>
     </el-form>
 
@@ -22,87 +45,111 @@
         <el-button
           type="primary"
           plain
-          :icon="Plus"
           @click="handleAdd"
           v-hasPermi="['merchant:brand:add']"
-        >新增</el-button>
+        ><template #icon><Plus :size="14" /></template>{{ t('common.add') }}</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
           type="danger"
           plain
-          :icon="Delete"
           :disabled="multiple"
           @click="handleBatchDelete"
           v-hasPermi="['merchant:brand:remove']"
-        >删除</el-button>
+        ><template #icon><Trash2 :size="14" /></template>{{ t('common.delete') }}</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
-          :icon="showSearch ? 'View' : 'Hide'"
           @click="showSearch = !showSearch"
-        >{{ showSearch ? '隐藏搜索' : '显示搜索' }}</el-button>
+        ><template #icon><component :is="showSearch ? 'EyeOff' : 'Eye'" :size="14" /></template>{{ showSearch ? t('merchant.common.hideSearch') : t('merchant.common.showSearch') }}</el-button>
       </el-col>
     </el-row>
 
     <!-- 数据表格 -->
     <el-table v-loading="loading" :data="brandList" @selection-change="handleSelectionChange" border stripe>
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="品牌名称" align="center" prop="brandName" />
-      <el-table-column label="品牌编码" align="center" prop="brandCode" />
-      <el-table-column label="品牌等级" align="center" prop="brandLevel">
+      <el-table-column :label="t('merchant.brand.brandName')" align="center" prop="brandName" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.brand.brandCode')" align="center" prop="brandCode" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.brand.brandLevel')" align="center" prop="brandLevel" sortable>
         <template #default="scope">
           <el-tag :type="getBrandLevelType(scope.row.brandLevel)">
             {{ getBrandLevelLabel(scope.row.brandLevel) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="联系人" align="center" prop="contactPerson" />
-      <el-table-column label="联系电话" align="center" prop="contactPhone" />
-      <el-table-column label="首选" align="center" prop="isPreferred" width="80">
+      <el-table-column :label="t('merchant.brand.brandType')" align="center" prop="brandType" width="100" sortable>
+        <template #default="scope">
+          <el-tag v-if="scope.row.brandType" :type="getBrandTypeTagType(scope.row.brandType)" size="small">
+            {{ getBrandTypeLabel(scope.row.brandType) }}
+          </el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('merchant.brand.contactPerson')" align="center" prop="contactPerson" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.brand.contactPhone')" align="center" prop="contactPhone" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.brand.isPreferred')" align="center" prop="isPreferred" width="80">
         <template #default="scope">
           <el-tag :type="scope.row.isPreferred === 1 ? 'success' : 'info'" size="small">
-            {{ scope.row.isPreferred === 1 ? '是' : '否' }}
+            {{ scope.row.isPreferred === 1 ? t('common.yes') : t('common.no') }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="备选" align="center" prop="isAlternative" width="80">
+      <el-table-column :label="t('merchant.brand.isAlternative')" align="center" prop="isAlternative" width="80">
         <template #default="scope">
           <el-tag :type="scope.row.isAlternative === 1 ? 'warning' : 'info'" size="small">
-            {{ scope.row.isAlternative === 1 ? '是' : '否' }}
+            {{ scope.row.isAlternative === 1 ? t('common.yes') : t('common.no') }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="状态" align="center" prop="status" width="80">
+      <el-table-column :label="t('merchant.brand.approvalStatus')" align="center" prop="approvalStatus" width="90" sortable>
         <template #default="scope">
-          <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ scope.row.status === 1 ? '启用' : '禁用' }}
+          <el-tag :type="getApprovalTagType(scope.row.approvalStatus)" size="small">
+            {{ getApprovalLabel(scope.row.approvalStatus) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="180">
+      <el-table-column :label="t('merchant.brand.cooperationStatus')" align="center" prop="cooperationStatus" width="100" sortable>
+        <template #default="scope">
+          <el-tag :type="getCooperationTagType(scope.row.cooperationStatus)" size="small">
+            {{ getCooperationLabel(scope.row.cooperationStatus) }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('common.createTime')" align="center" prop="createTime" width="180" sortable>
         <template #default="scope">
           <span>{{ formatDateTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="200" fixed="right">
+      <el-table-column :label="t('common.operation')" align="center" width="120" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click="handleView(scope.row)" v-hasPermi="['merchant:brand:query']">详情</el-button>
-          <el-button link type="primary" @click="handleUpdate(scope.row)" v-hasPermi="['merchant:brand:edit']">修改</el-button>
-          <el-dropdown @command="(command) => handleCommand(command, scope.row)">
-            <el-button link type="info">
-              <el-icon><MoreFilled /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="delete" v-hasPermi="['merchant:brand:remove']">删除</el-dropdown-item>
-                <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1" divided>禁用</el-dropdown-item>
-                <el-dropdown-item command="setPreferred" v-if="scope.row.isPreferred === 0">设为首选</el-dropdown-item>
-                <el-dropdown-item command="cancelPreferred" v-if="scope.row.isPreferred === 1">取消首选</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:brand:query']">{{ t('common.detail') }}</el-button>
+            <el-dropdown trigger="click" @command="(command) => handleCommand(command, scope.row)">
+              <el-button link type="info" size="small" class="op-more">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="edit" v-if="permissionStore.hasAnyPermission(['merchant:brand:edit'])">
+                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="delete" v-if="permissionStore.hasBtnPermission('merchant:brand:remove')">
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="approve" v-if="scope.row.approvalStatus === 'PENDING'" divided>{{ t('merchant.brand.approvePass') }}</el-dropdown-item>
+                  <el-dropdown-item command="reject" v-if="scope.row.approvalStatus === 'PENDING'">{{ t('merchant.brand.approveReject') }}</el-dropdown-item>
+                  <el-dropdown-item command="suspend" v-if="scope.row.cooperationStatus === 'AVAILABLE' || scope.row.cooperationStatus === 'COOPERATING'" divided>{{ t('merchant.brand.suspendCooperation') }}</el-dropdown-item>
+                  <el-dropdown-item command="resume" v-if="scope.row.cooperationStatus === 'SUSPENDED'">{{ t('merchant.brand.resumeCooperation') }}</el-dropdown-item>
+                  <el-dropdown-item command="blacklist" v-if="scope.row.cooperationStatus !== 'BLACKLISTED'" divided>{{ t('merchant.brand.addToBlacklist') }}</el-dropdown-item>
+                  <el-dropdown-item command="unblacklist" v-if="scope.row.cooperationStatus === 'BLACKLISTED'">{{ t('merchant.brand.removeFromBlacklist') }}</el-dropdown-item>
+                  <el-dropdown-item command="setPreferred" v-if="scope.row.isPreferred === 0" divided>{{ t('merchant.brand.setPreferred') }}</el-dropdown-item>
+                  <el-dropdown-item command="cancelPreferred" v-if="scope.row.isPreferred === 1">{{ t('merchant.brand.cancelPreferred') }}</el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -122,24 +169,24 @@
     </div>
 
     <!-- 添加或修改品牌对话框 -->
-    <el-dialog :title="title" v-model="open" width="700px" append-to-body destroy-on-close>
+    <el-dialog :title="title" v-model="open" width="750px" append-to-body destroy-on-close top="5vh" :close-on-click-modal="false" class="brand-form-dialog">
       <el-form ref="brandRef" :model="form" :rules="rules" label-width="100px">
         <el-row>
           <el-col :span="12">
-            <el-form-item label="品牌名称" prop="brandName">
-              <el-input v-model="form.brandName" placeholder="请输入品牌名称" />
+            <el-form-item :label="t('merchant.brand.brandName')" prop="brandName">
+              <el-input v-model="form.brandName" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.brandName')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="品牌编码" prop="brandCode">
-              <el-input v-model="form.brandCode" placeholder="请输入品牌编码" />
+            <el-form-item :label="t('merchant.brand.brandCode')" prop="brandCode">
+              <el-input v-model="form.brandCode" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.brandCode')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="品牌等级" prop="brandLevel">
-              <el-select v-model="form.brandLevel" placeholder="请选择品牌等级" style="width: 100%">
+            <el-form-item :label="t('merchant.brand.brandLevel')" prop="brandLevel">
+              <el-select v-model="form.brandLevel" :placeholder="t('merchant.common.pleaseSelect') + t('merchant.brand.brandLevel')" style="width: 100%" :teleported="false">
                 <el-option
                   v-for="dict in brandLevelOptions"
                   :key="dict.value"
@@ -150,8 +197,8 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="所属行业" prop="industryId">
-              <el-select v-model="form.industryId" placeholder="请选择所属行业" style="width: 100%">
+            <el-form-item :label="t('merchant.brand.industry')" prop="industryId">
+              <el-select v-model="form.industryId" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
                 <el-option
                   v-for="item in industryOptions"
                   :key="item.id"
@@ -164,137 +211,232 @@
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="联系人" prop="contactPerson">
-              <el-input v-model="form.contactPerson" placeholder="请输入联系人" />
+            <el-form-item :label="t('merchant.brand.contactPerson')" prop="contactPerson">
+              <el-input v-model="form.contactPerson" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.contactPerson')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="form.contactPhone" placeholder="请输入联系电话" />
+            <el-form-item :label="t('merchant.brand.contactPhone')" prop="contactPhone">
+              <el-input v-model="form.contactPhone" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.contactPhone')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="联系邮箱" prop="contactEmail">
-              <el-input v-model="form.contactEmail" placeholder="请输入联系邮箱" />
+            <el-form-item :label="t('merchant.brand.contactEmail')" prop="contactEmail">
+              <el-input v-model="form.contactEmail" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.contactEmail')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="创立年份" prop="foundingYear">
+            <el-form-item :label="t('merchant.brand.foundingYear')" prop="foundingYear">
               <el-input-number v-model="form.foundingYear" :min="1900" :max="2100" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="总部地址" prop="headquarters">
-              <el-input v-model="form.headquarters" placeholder="请输入总部地址" />
+            <el-form-item :label="t('merchant.brand.headquarters')" prop="headquarters">
+              <el-input v-model="form.headquarters" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.headquarters')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="品牌介绍" prop="brandDescription">
-              <el-input v-model="form.brandDescription" type="textarea" :rows="2" placeholder="请输入品牌介绍" />
+            <el-form-item :label="t('merchant.brand.brandDescription')" prop="brandDescription">
+              <el-input v-model="form.brandDescription" type="textarea" :rows="2" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.brandDescription')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="官网地址" prop="website">
-              <el-input v-model="form.website" placeholder="请输入官网地址" />
+            <el-form-item :label="t('merchant.brand.website')" prop="website">
+              <el-input v-model="form.website" :placeholder="t('merchant.common.pleaseInput') + t('merchant.brand.website')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <!-- 合作案例 -->
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('merchant.brand.cooperationCases')" prop="cooperationCases">
+              <el-input v-model="form.cooperationCases" type="textarea" :rows="2" :placeholder="t('merchant.brand.cooperationCasesPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <!-- 经营条件 -->
+        <el-divider content-position="left">{{ t('merchant.brand.businessConditions') }}</el-divider>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.brandType')" prop="brandType">
+              <el-select v-model="form.brandType" :placeholder="t('merchant.common.pleaseSelect') + t('merchant.brand.brandType')" style="width: 100%" :teleported="false">
+                <el-option :label="t('merchant.brand.typeAnchor')" value="ANCHOR" />
+                <el-option :label="t('merchant.brand.typeSubAnchor')" value="SUB_ANCHOR" />
+                <el-option :label="t('merchant.brand.typeStandard')" value="STANDARD" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.rentTolerance')" prop="rentTolerance">
+              <el-input-number v-model="form.rentTolerance" :min="0" :precision="2" :controls="false" :placeholder="t('merchant.brand.rentToleranceUnit')" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="首选品牌" prop="isPreferred">
+            <el-form-item :label="t('merchant.brand.minArea')" prop="minArea">
+              <el-input-number v-model="form.minArea" :min="0" :precision="2" :controls="false" :placeholder="t('common.squareMeter')" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.maxArea')" prop="maxArea">
+              <el-input-number v-model="form.maxArea" :min="0" :precision="2" :controls="false" :placeholder="t('common.squareMeter')" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.needExhaust')" prop="needExhaust">
+              <el-switch v-model="form.needExhaust" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.needPower')" prop="needPower">
+              <el-switch v-model="form.needPower" :active-value="1" :inactive-value="0" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('merchant.brand.powerDemand')" prop="powerDemand">
+              <el-input v-model="form.powerDemand" :placeholder="t('merchant.brand.powerDemandPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-divider content-position="left">{{ t('merchant.brand.statusAndSettings') }}</el-divider>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.approvalStatus')" prop="approvalStatus">
+              <el-select v-model="form.approvalStatus" style="width: 100%" :teleported="false">
+                <el-option :label="t('merchant.brand.approvalPending')" value="PENDING" />
+                <el-option :label="t('merchant.brand.approvalApproved')" value="APPROVED" />
+                <el-option :label="t('merchant.brand.approvalRejected')" value="REJECTED" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.cooperationStatus')" prop="cooperationStatus">
+              <el-select v-model="form.cooperationStatus" style="width: 100%" :teleported="false">
+                <el-option :label="t('merchant.brand.coopAvailable')" value="AVAILABLE" />
+                <el-option :label="t('merchant.brand.coopIntention')" value="INTENTION" />
+                <el-option :label="t('merchant.brand.coopCooperating')" value="COOPERATING" />
+                <el-option :label="t('merchant.brand.coopSuspended')" value="SUSPENDED" />
+                <el-option :label="t('merchant.brand.coopBlacklisted')" value="BLACKLISTED" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.brand.preferredBrand')" prop="isPreferred">
               <el-switch v-model="form.isPreferred" :active-value="1" :inactive-value="0" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="备选品牌" prop="isAlternative">
+            <el-form-item :label="t('merchant.brand.alternativeBrand')" prop="isAlternative">
               <el-switch v-model="form.isAlternative" :active-value="1" :inactive-value="0" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="显示排序" prop="sortOrder">
+            <el-form-item :label="t('merchant.brand.sortOrder')" prop="sortOrder">
               <el-input-number v-model="form.sortOrder" :min="0" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-radio-group v-model="form.status">
-                <el-radio :value="1">启用</el-radio>
-                <el-radio :value="0">禁用</el-radio>
-              </el-radio-group>
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />
+            <el-form-item :label="t('common.remark')" prop="remark">
+              <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('merchant.common.pleaseInput') + t('common.remark')" />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
+          <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
+          <el-button @click="cancel">{{ t('common.cancel') }}</el-button>
         </div>
       </template>
     </el-dialog>
 
     <!-- 品牌详情对话框 -->
-    <el-dialog title="品牌详情" v-model="detailOpen" width="700px" append-to-body>
+    <el-dialog :title="t('merchant.brand.brandDetail')" v-model="detailOpen" width="700px" append-to-body>
       <el-descriptions :column="2" border>
-        <el-descriptions-item label="品牌名称">{{ form.brandName }}</el-descriptions-item>
-        <el-descriptions-item label="品牌编码">{{ form.brandCode }}</el-descriptions-item>
-        <el-descriptions-item label="品牌等级">
+        <el-descriptions-item :label="t('merchant.brand.brandName')">{{ form.brandName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.brandCode')">{{ form.brandCode }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.brandLevel')">
           <el-tag :type="getBrandLevelType(form.brandLevel)">
             {{ getBrandLevelLabel(form.brandLevel) }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="所属行业">{{ form.industryName }}</el-descriptions-item>
-        <el-descriptions-item label="联系人">{{ form.contactPerson }}</el-descriptions-item>
-        <el-descriptions-item label="联系电话">{{ form.contactPhone }}</el-descriptions-item>
-        <el-descriptions-item label="联系邮箱" :span="2">{{ form.contactEmail }}</el-descriptions-item>
-        <el-descriptions-item label="创立年份">{{ form.foundingYear }}</el-descriptions-item>
-        <el-descriptions-item label="总部地址" :span="2">{{ form.headquarters }}</el-descriptions-item>
-        <el-descriptions-item label="官网地址" :span="2">{{ form.website }}</el-descriptions-item>
-        <el-descriptions-item label="品牌介绍" :span="2">{{ form.brandDescription }}</el-descriptions-item>
-        <el-descriptions-item label="首选品牌">
+        <el-descriptions-item :label="t('merchant.brand.industry')">{{ form.industryName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.contactPerson')">{{ form.contactPerson }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.contactPhone')">{{ form.contactPhone }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.contactEmail')" :span="2">{{ form.contactEmail }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.foundingYear')">{{ form.foundingYear }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.headquarters')" :span="2">{{ form.headquarters }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.website')" :span="2">{{ form.website }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.brandDescription')" :span="2">{{ form.brandDescription }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.cooperationCases')" :span="2">{{ form.cooperationCases || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.brandType')">
+          <el-tag v-if="form.brandType" :type="getBrandTypeTagType(form.brandType)" size="small">
+            {{ getBrandTypeLabel(form.brandType) }}
+          </el-tag>
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.rentTolerance')">{{ form.rentTolerance != null ? `${form.rentTolerance} ${t('merchant.brand.rentToleranceUnit')}` : '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.areaRange')">{{ form.minArea != null || form.maxArea != null ? `${form.minArea || 0} ~ ${form.maxArea || 0} ${t('common.squareMeter')}` : '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.needExhaust')">{{ form.needExhaust === 1 ? t('common.yes') : t('common.no') }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.needPower')">{{ form.needPower === 1 ? t('common.yes') : t('common.no') }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.powerDemand')">{{ form.powerDemand || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.preferredBrand')">
           <el-tag :type="form.isPreferred === 1 ? 'success' : 'info'">
-            {{ form.isPreferred === 1 ? '是' : '否' }}
+            {{ form.isPreferred === 1 ? t('common.yes') : t('common.no') }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="备选品牌">
+        <el-descriptions-item :label="t('merchant.brand.alternativeBrand')">
           <el-tag :type="form.isAlternative === 1 ? 'warning' : 'info'">
-            {{ form.isAlternative === 1 ? '是' : '否' }}
+            {{ form.isAlternative === 1 ? t('common.yes') : t('common.no') }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="状态">
-          <el-tag :type="form.status === 1 ? 'success' : 'danger'">
-            {{ form.status === 1 ? '启用' : '禁用' }}
+        <el-descriptions-item :label="t('merchant.brand.approvalStatus')">
+          <el-tag :type="getApprovalTagType(form.approvalStatus)">
+            {{ getApprovalLabel(form.approvalStatus) }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatDateTime(form.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{ form.remark }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.brand.cooperationStatus')">
+          <el-tag :type="getCooperationTagType(form.cooperationStatus)">
+            {{ getCooperationLabel(form.cooperationStatus) }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(form.createTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('common.remark')" :span="2">{{ form.remark }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
   </div>
 </template>
 
 <script setup name="MerchantBrand">
-import { ref, reactive, toRefs } from 'vue'
+import { ref, reactive, toRefs, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown, MoreFilled } from '@element-plus/icons-vue'
-import { getBrandPage, getBrandById, createBrand, updateBrand, deleteBrand, updateBrandStatus } from "@/api/merchant/brand"
+import { usePermissionStore } from '@/stores/permission'
+import Icon from '@/components/Icon/index.vue'
+import { getBrandPage, getBrandById, createBrand, updateBrand, deleteBrand, updateApprovalStatus, updateCooperationStatus } from "@/api/merchant/brand"
+
+const { t } = useI18n()
+
+const permissionStore = usePermissionStore()
 
 // 表单引用
 const brandRef = ref(null)
@@ -312,20 +454,20 @@ const total = ref(0)
 const title = ref("")
 
 // 品牌等级选项
-const brandLevelOptions = ref([
-  { label: "国际品牌", value: "INTERNATIONAL", type: "danger" },
-  { label: "国内品牌", value: "NATIONAL", type: "warning" },
-  { label: "普通品牌", value: "ORDINARY", type: "info" }
+const brandLevelOptions = computed(() => [
+  { label: t('merchant.brand.levelInternational'), value: "INTERNATIONAL", type: "danger" },
+  { label: t('merchant.brand.levelNational'), value: "NATIONAL", type: "warning" },
+  { label: t('merchant.brand.levelOrdinary'), value: "ORDINARY", type: "info" }
 ])
 
 // 行业选项
-const industryOptions = ref([
-  { id: 1, name: "餐饮" },
-  { id: 2, name: "零售" },
-  { id: 3, name: "娱乐" },
-  { id: 4, name: "服务" },
-  { id: 5, name: "儿童" },
-  { id: 6, name: "其他" }
+const industryOptions = computed(() => [
+  { id: 1, name: t('merchant.industry.food') },
+  { id: 2, name: t('merchant.industry.retail') },
+  { id: 3, name: t('merchant.industry.entertainment') },
+  { id: 4, name: t('merchant.industry.service') },
+  { id: 5, name: t('merchant.industry.children') },
+  { id: 6, name: t('merchant.industry.other') }
 ])
 
 // 初始表单数据
@@ -344,6 +486,18 @@ const initFormData = () => ({
   contactEmail: null,
   website: null,
   cooperationCases: null,
+  // 经营条件
+  brandType: null,
+  minArea: null,
+  maxArea: null,
+  needExhaust: 0,
+  needPower: 0,
+  powerDemand: null,
+  rentTolerance: null,
+  // 状态
+  approvalStatus: 'APPROVED',
+  cooperationStatus: 'AVAILABLE',
+  // 其他
   isPreferred: 0,
   isAlternative: 0,
   sortOrder: 0,
@@ -357,26 +511,29 @@ const data = reactive({
   queryParams: {
     page: 1,
     size: 10,
-    keyword: null
+    keyword: null,
+    brandType: null,
+    approvalStatus: null,
+    cooperationStatus: null
   },
   rules: {
     brandName: [
-      { required: true, message: "品牌名称不能为空", trigger: "blur" }
+      { required: true, message: t('merchant.brand.brandNameRequired'), trigger: "blur" }
     ],
     brandCode: [
-      { required: true, message: "品牌编码不能为空", trigger: "blur" }
+      { required: true, message: t('merchant.brand.brandCodeRequired'), trigger: "blur" }
     ],
     brandLevel: [
-      { required: true, message: "品牌等级不能为空", trigger: "change" }
+      { required: true, message: t('merchant.brand.brandLevelRequired'), trigger: "change" }
     ],
     industryId: [
-      { required: true, message: "所属行业不能为空", trigger: "change" }
+      { required: true, message: t('merchant.brand.industryRequired'), trigger: "change" }
     ],
     contactPhone: [
-      { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号码", trigger: "blur" }
+      { pattern: /^1[3-9]\d{9}$/, message: t('merchant.brand.phoneInvalid'), trigger: "blur" }
     ],
     contactEmail: [
-      { type: "email", message: "请输入正确的邮箱地址", trigger: "blur" }
+      { type: "email", message: t('merchant.brand.emailInvalid'), trigger: "blur" }
     ]
   }
 })
@@ -408,12 +565,45 @@ function getBrandLevelType(value) {
   return option ? option.type : 'info'
 }
 
+// 品牌类型标签
+function getBrandTypeLabel(value) {
+  const map = { ANCHOR: t('merchant.brand.typeAnchor'), SUB_ANCHOR: t('merchant.brand.typeSubAnchor'), STANDARD: t('merchant.brand.typeStandard') }
+  return map[value] || value || '-'
+}
+
+function getBrandTypeTagType(value) {
+  const map = { ANCHOR: 'danger', SUB_ANCHOR: 'warning', STANDARD: 'info' }
+  return map[value] || 'info'
+}
+
+// 审核状态
+function getApprovalLabel(value) {
+  const map = { PENDING: t('merchant.brand.approvalPending'), APPROVED: t('merchant.brand.approvalApproved'), REJECTED: t('merchant.brand.approvalRejected') }
+  return map[value] || value || '-'
+}
+
+function getApprovalTagType(value) {
+  const map = { PENDING: 'warning', APPROVED: 'success', REJECTED: 'danger' }
+  return map[value] || 'info'
+}
+
+// 合作状态
+function getCooperationLabel(value) {
+  const map = { AVAILABLE: t('merchant.brand.coopAvailable'), INTENTION: t('merchant.brand.coopIntention'), COOPERATING: t('merchant.brand.coopCooperating'), SUSPENDED: t('merchant.brand.coopSuspended'), BLACKLISTED: t('merchant.brand.coopBlacklisted') }
+  return map[value] || value || '-'
+}
+
+function getCooperationTagType(value) {
+  const map = { AVAILABLE: 'success', INTENTION: 'primary', COOPERATING: '', SUSPENDED: 'warning', BLACKLISTED: 'danger' }
+  return map[value] || 'info'
+}
+
 /** 查询品牌列表 */
 function getList() {
   loading.value = true
   getBrandPage(queryParams.value).then(response => {
     brandList.value = response.data?.records || []
-    total.value = response.data?.total || 0
+    total.value = Number(response.data?.total) || 0
     loading.value = false
   }).catch(() => {
     loading.value = false
@@ -443,6 +633,9 @@ function handleQuery() {
 /** 重置按钮操作 */
 function resetQuery() {
   queryParams.value.keyword = null
+  queryParams.value.brandType = null
+  queryParams.value.approvalStatus = null
+  queryParams.value.cooperationStatus = null
   queryParams.value.page = 1
   if (queryFormRef.value) {
     queryFormRef.value.resetFields()
@@ -461,7 +654,7 @@ function handleSelectionChange(selection) {
 function handleAdd() {
   reset()
   open.value = true
-  title.value = "添加品牌"
+  title.value = t('merchant.brand.addBrand')
 }
 
 /** 详情按钮操作 */
@@ -483,7 +676,7 @@ function handleUpdate(row) {
   getBrandById(_id).then(response => {
     form.value = response.data
     open.value = true
-    title.value = "修改品牌"
+    title.value = t('merchant.brand.editBrand')
   })
 }
 
@@ -493,13 +686,13 @@ function submitForm() {
     if (valid) {
       if (form.value.id != null) {
         updateBrand(form.value).then(() => {
-          ElMessage.success("修改成功")
+          ElMessage.success(t('merchant.common.editSuccess'))
           open.value = false
           getList()
         })
       } else {
         createBrand(form.value).then(() => {
-          ElMessage.success("新增成功")
+          ElMessage.success(t('merchant.common.addSuccess'))
           open.value = false
           getList()
         })
@@ -511,27 +704,27 @@ function submitForm() {
 /** 删除按钮操作 */
 function handleDelete(row) {
   const _id = row.id
-  ElMessageBox.confirm('是否确认删除该品牌？', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
+  ElMessageBox.confirm(t('merchant.brand.deleteConfirm'), t('merchant.common.warning'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
     type: 'warning'
   }).then(() => {
     return deleteBrand(_id)
   }).then(() => {
     getList()
-    ElMessage.success("删除成功")
+    ElMessage.success(t('common.deleteSuccess'))
   }).catch(() => {})
 }
 
 /** 批量删除 */
 function handleBatchDelete() {
   if (ids.value.length === 0) {
-    ElMessage.warning("请选择要删除的数据")
+    ElMessage.warning(t('merchant.common.selectDataFirst'))
     return
   }
-  ElMessageBox.confirm('是否确认删除选中的品牌？', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
+  ElMessageBox.confirm(t('merchant.brand.batchDeleteConfirm'), t('merchant.common.warning'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
     type: 'warning'
   }).then(() => {
     // 逐个删除
@@ -539,35 +732,61 @@ function handleBatchDelete() {
     return Promise.all(promises)
   }).then(() => {
     getList()
-    ElMessage.success("删除成功")
+    ElMessage.success(t('common.deleteSuccess'))
   }).catch(() => {})
 }
 
 /** 更多操作 */
 function handleCommand(command, row) {
   const _id = row.id
-  if (command === 'delete') {
+  if (command === 'edit') {
+    handleUpdate(row)
+  } else if (command === 'delete') {
     handleDelete(row)
-  } else if (command === 'enable') {
-    updateBrandStatus(_id, 1).then(() => {
-      ElMessage.success("启用成功")
+  } else if (command === 'approve') {
+    updateApprovalStatus(_id, 'APPROVED').then(() => {
+      ElMessage.success(t('merchant.brand.approvedSuccess'))
       getList()
     })
-  } else if (command === 'disable') {
-    updateBrandStatus(_id, 0).then(() => {
-      ElMessage.success("禁用成功")
+  } else if (command === 'reject') {
+    updateApprovalStatus(_id, 'REJECTED').then(() => {
+      ElMessage.success(t('merchant.brand.rejectedSuccess'))
+      getList()
+    })
+  } else if (command === 'suspend') {
+    updateCooperationStatus(_id, 'SUSPENDED').then(() => {
+      ElMessage.success(t('merchant.brand.suspendedSuccess'))
+      getList()
+    })
+  } else if (command === 'resume') {
+    updateCooperationStatus(_id, 'AVAILABLE').then(() => {
+      ElMessage.success(t('merchant.brand.resumedSuccess'))
+      getList()
+    })
+  } else if (command === 'blacklist') {
+    ElMessageBox.confirm(t('merchant.brand.blacklistConfirm'), t('merchant.common.warning'), {
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+    }).then(() => {
+      return updateCooperationStatus(_id, 'BLACKLISTED')
+    }).then(() => {
+      ElMessage.success(t('merchant.brand.blacklistedSuccess'))
+      getList()
+    }).catch(() => {})
+  } else if (command === 'unblacklist') {
+    updateCooperationStatus(_id, 'AVAILABLE').then(() => {
+      ElMessage.success(t('merchant.brand.unblacklistedSuccess'))
       getList()
     })
   } else if (command === 'setPreferred') {
     const brand = { ...row, isPreferred: 1 }
     updateBrand(brand).then(() => {
-      ElMessage.success("设置成功")
+      ElMessage.success(t('merchant.common.setSuccess'))
       getList()
     })
   } else if (command === 'cancelPreferred') {
     const brand = { ...row, isPreferred: 0 }
     updateBrand(brand).then(() => {
-      ElMessage.success("取消成功")
+      ElMessage.success(t('merchant.common.cancelSuccess'))
       getList()
     })
   }
@@ -592,4 +811,20 @@ getList()
 .dialog-footer {
   text-align: right;
 }
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.op-more {
+  padding: 2px 4px !important;
+}
 </style>
+
+<style lang="scss">
+.brand-form-dialog .el-dialog__body {
+  max-height: calc(90vh - 120px);
+  overflow-y: auto;
+}
+</style>
+

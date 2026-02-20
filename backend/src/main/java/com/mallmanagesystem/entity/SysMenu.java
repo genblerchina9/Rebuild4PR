@@ -64,7 +64,7 @@ public class SysMenu {
     private String menuType;
 
     /**
-     * 菜单状态（0显示 1隐藏）
+     * 菜单显示状态（1显示 0隐藏）
      */
     @TableField("visible")
     private Integer visible;

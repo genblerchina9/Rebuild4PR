@@ -1,0 +1,39 @@
+# Docker 部署专用配置
+# 通过 SPRING_PROFILES_ACTIVE=docker 激活
+# 环境变量由 deploy/.env 注入
+
+server:
+  port: 9092
+
+spring:
+  datasource:
+    druid:
+      url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME:mall_manage_system}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true
+      username: ${DB_USERNAME}
+      password: ${DB_PASSWORD}
+      # Docker 环境下 Druid 监控放宽 IP 限制
+      stat-view-servlet:
+        allow: ""
+
+  redis:
+    host: ${REDIS_HOST}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD}
+    database: ${REDIS_DATABASE:0}
+
+# JWT
+jwt:
+  secret: ${JWT_SECRET:mallManageSystemSecretKeyForJWT2025ThisIsASecureKeyLongEnoughForHMACSHA256AndHMACSHA512Algorithm}
+
+# 文件上传路径（容器内路径）
+system:
+  upload-path: ${UPLOAD_PATH:/app/upload/}
+
+# 生产日志级别
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:info}
+    com.mallmanagesystem: ${LOG_LEVEL_APP:info}
+    org.springframework.security: warn
+  file:
+    name: /app/logs/mall-manage-system.log

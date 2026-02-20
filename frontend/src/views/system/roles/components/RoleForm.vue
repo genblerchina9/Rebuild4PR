@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="formMode === 'add' ? '新增角色' : '编辑角色'"
+    :title="formMode === 'add' ? t('systemMgmt.role.addRole') : t('systemMgmt.role.editRole')"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
@@ -15,18 +15,18 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="角色名称" prop="roleName">
+          <el-form-item :label="t('systemMgmt.role.roleName')" prop="roleName">
             <el-input
               v-model="formData.roleName"
-              placeholder="请输入角色名称"
+              :placeholder="t('systemMgmt.role.roleNamePlaceholder')"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="角色标识" prop="roleKey">
+          <el-form-item :label="t('systemMgmt.role.roleKey')" prop="roleKey">
             <el-input
               v-model="formData.roleKey"
-              placeholder="请输入角色标识"
+              :placeholder="t('systemMgmt.role.roleKeyPlaceholder')"
               :disabled="formMode === 'edit'"
             />
           </el-form-item>
@@ -35,41 +35,41 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="排序" prop="roleSort">
+          <el-form-item :label="t('systemMgmt.role.roleSort')" prop="roleSort">
             <el-input-number
               v-model="formData.roleSort"
               :min="0"
               :max="999"
-              placeholder="请输入排序"
+              :placeholder="t('systemMgmt.role.roleSortRequired')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
+          <el-form-item :label="t('common.status')" prop="status">
             <el-radio-group v-model="formData.status">
-              <el-radio :label="1">正常</el-radio>
-              <el-radio :label="0">禁用</el-radio>
+              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :label="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注信息"
+          :placeholder="t('systemMgmt.role.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          确定
+          {{ t('common.confirm') }}
         </el-button>
       </div>
     </template>
@@ -77,9 +77,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, nextTick } from 'vue'
+import { ref, reactive, computed, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { roleApi } from '@/api/system/role'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -92,7 +95,7 @@ const props = defineProps({
   },
   mode: {
     type: String,
-    default: 'add' // 'add' | 'edit'
+    default: 'add'
   }
 })
 
@@ -101,7 +104,6 @@ const emit = defineEmits(['update:modelValue', 'success'])
 const formRef = ref()
 const submitLoading = ref(false)
 
-// 表单数据
 const formData = reactive({
   id: null,
   roleName: '',
@@ -111,28 +113,27 @@ const formData = reactive({
   remark: ''
 })
 
-// 表单验证规则
-const formRules = {
+const formRules = computed(() => ({
   roleName: [
-    { required: true, message: '请输入角色名称', trigger: 'blur' },
-    { min: 2, max: 50, message: '角色名称长度在 2 到 50 个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.role.roleNameRequired'), trigger: 'blur' },
+    { min: 2, max: 50, message: t('systemMgmt.role.roleNameLength'), trigger: 'blur' }
   ],
   roleKey: [
-    { required: true, message: '请输入角色标识', trigger: 'blur' },
-    { min: 2, max: 50, message: '角色标识长度在 2 到 50 个字符', trigger: 'blur' },
-    { pattern: /^[a-zA-Z0-9_]+$/, message: '角色标识只能包含字母、数字和下划线', trigger: 'blur' },
+    { required: true, message: t('systemMgmt.role.roleKeyRequired'), trigger: 'blur' },
+    { min: 2, max: 50, message: t('systemMgmt.role.roleKeyLength'), trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]+$/, message: t('systemMgmt.role.roleKeyPattern'), trigger: 'blur' },
     {
       validator: async (rule, value, callback) => {
         if (value && props.mode === 'add') {
           try {
             const response = await roleApi.checkRoleNameUnique(value, props.role?.id)
             if (response.code === 200 && !response.data) {
-              callback(new Error('角色标识已存在'))
+              callback(new Error(t('systemMgmt.role.roleKeyExists')))
             } else {
               callback()
             }
           } catch (error) {
-            callback(new Error('验证角色标识失败'))
+            callback(new Error(t('systemMgmt.role.roleKeyCheckFailed')))
           }
         } else {
           callback()
@@ -142,12 +143,13 @@ const formRules = {
     }
   ],
   roleSort: [
-    { required: true, message: '请输入排序', trigger: 'blur' },
-    { type: 'number', min: 0, max: 999, message: '排序必须在 0 到 999 之间', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.role.roleSortRequired'), trigger: 'blur' },
+    { type: 'number', min: 0, max: 999, message: t('systemMgmt.role.roleSortRange'), trigger: 'blur' }
   ]
-}
+}))
 
-// 重置表单
+const formMode = computed(() => props.mode)
+
 const resetForm = () => {
   Object.assign(formData, {
     id: null,
@@ -162,7 +164,6 @@ const resetForm = () => {
   })
 }
 
-// 监听角色数据变化
 watch(
   () => props.role,
   (role) => {
@@ -175,7 +176,6 @@ watch(
   { immediate: true, deep: true }
 )
 
-// 监听对话框显示状态
 watch(
   () => props.modelValue,
   (visible) => {
@@ -185,12 +185,10 @@ watch(
   }
 )
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
 }
 
-// 提交表单
 const handleSubmit = async () => {
   try {
     await formRef.value.validate()
@@ -202,14 +200,14 @@ const handleSubmit = async () => {
       : await roleApi.updateRole(formData)
 
     if (response.code === 200) {
-      ElMessage.success(props.mode === 'add' ? '新增成功' : '更新成功')
+      ElMessage.success(props.mode === 'add' ? t('systemMgmt.role.roleCreateSuccess') : t('systemMgmt.role.roleUpdateSuccess'))
       emit('success')
     } else {
-      ElMessage.error(response.message || '操作失败')
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    console.error('提交角色表单失败:', error)
-    ElMessage.error('操作失败')
+    console.error('Failed to submit role form:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     submitLoading.value = false
   }

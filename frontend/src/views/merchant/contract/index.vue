@@ -21,7 +21,7 @@
         <template #header>
           <div class="card-header">
             <div class="header-left">
-              <el-button :icon="ArrowLeft" @click="handleBackToList">返回列表</el-button>
+              <el-button :icon="ArrowLeft" @click="handleBackToList">{{ t('merchant.contract.backToList') }}</el-button>
               <span class="contract-no" v-if="formData.contractNo">{{ formData.contractNo }}</span>
               <el-tag v-if="formData.contractStatus" :type="getStatusType(formData.contractStatus)" size="small">
                 {{ getStatusLabel(formData.contractStatus) }}
@@ -35,24 +35,24 @@
                   @click="isEditing = true"
                   v-if="formData.contractStatus === 'DRAFT'"
                   v-hasPermi="['merchant:contract:edit']"
-                >修改</el-button>
+                >{{ t('common.edit') }}</el-button>
                 <el-button
                   type="success"
                   @click="handleStatusChange('ACTIVE')"
                   v-if="formData.contractStatus === 'DRAFT' || formData.contractStatus === 'PENDING'"
                   v-hasPermi="['merchant:contract:status']"
-                >生效</el-button>
+                >{{ t('merchant.contract.activate') }}</el-button>
                 <el-button
                   type="danger"
                   @click="handleStatusChange('TERMINATED')"
                   v-if="formData.contractStatus === 'ACTIVE'"
                   v-hasPermi="['merchant:contract:status']"
-                >终止</el-button>
+                >{{ t('merchant.contract.terminate') }}</el-button>
               </template>
               <!-- 编辑模式 -->
               <template v-else>
-                <el-button @click="handleCancel">撤销</el-button>
-                <el-button type="primary" :loading="saving" @click="handleSave">保存</el-button>
+                <el-button @click="handleCancel">{{ t('merchant.contract.revoke') }}</el-button>
+                <el-button type="primary" :loading="saving" @click="handleSave">{{ t('common.save') }}</el-button>
               </template>
             </div>
           </div>
@@ -65,22 +65,48 @@
           label-width="100px"
         >
           <el-tabs v-model="activeTab">
-            <el-tab-pane label="基本信息" name="basic">
+            <el-tab-pane :label="t('merchant.contract.tabBasic')" name="basic">
               <BasicInfo
                 :form-data="formData"
                 :is-editing="isEditing"
                 :merchant-options="merchantOptions"
                 :brand-options="brandOptions"
                 :asset-options="assetOptions"
+                :dept-options="deptOptions"
+                :sign-person-options="signPersonOptions"
+                :sign-company-options="signCompanyOptions"
                 :loading-merchants="loadingMerchants"
                 :loading-brands="loadingBrands"
                 :loading-assets="loadingAssets"
+                :loading-depts="loadingDepts"
+                :loading-sign-persons="loadingSignPersons"
+                :loading-sign-companies="loadingSignCompanies"
               />
             </el-tab-pane>
-            <el-tab-pane label="租金条款" name="rent">
-              <RentTerms :form-data="formData" :is-editing="isEditing" />
+            <el-tab-pane :label="t('merchant.contract.tabRent')" name="rent">
+              <PeriodConfig
+                ref="periodConfigRef"
+                :contract-id="formData.id"
+                :form-data="formData"
+                :is-editing="isEditing"
+              />
             </el-tab-pane>
-            <el-tab-pane label="合同约定" name="terms">
+            <el-tab-pane :label="t('merchant.contract.monthlyFee.tabTitle')" name="monthlyFee">
+              <MonthlyFeeTable
+                ref="monthlyFeeRef"
+                :contract-id="formData.id"
+                :form-data="formData"
+                :periods="periodConfigRef?.periods || []"
+                :is-editing="isEditing"
+              />
+            </el-tab-pane>
+            <el-tab-pane :label="t('merchant.paymentPlan.title')" name="paymentPlan">
+              <PaymentPlanTable
+                ref="paymentPlanRef"
+                :contract-id="formData.id"
+              />
+            </el-tab-pane>
+            <el-tab-pane :label="t('merchant.contract.tabTerms')" name="terms">
               <ContractTerms :form-data="formData" :is-editing="isEditing" />
             </el-tab-pane>
           </el-tabs>
@@ -92,17 +118,24 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const { t } = useI18n()
 import { getContractPage, getContractDetail, createContract, updateContract, deleteContract, updateContractStatus } from '@/api/merchant/contract'
 import { getMerchantList } from '@/api/merchant/info'
 import { getShopList } from '@/api/asset/shop'
+import { getOrganizationList } from '@/api/organization'
+import { userApi } from '@/api/system/user'
 import SearchForm from './components/SearchForm.vue'
 import DataTable from './components/DataTable.vue'
 import BasicInfo from './components/BasicInfo.vue'
-import RentTerms from './components/RentTerms.vue'
 import ContractTerms from './components/ContractTerms.vue'
+import { PeriodConfig } from './components/period'
+import MonthlyFeeTable from './components/MonthlyFeeTable.vue'
+import PaymentPlanTable from './components/PaymentPlanTable.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -122,6 +155,8 @@ const queryParams = reactive({
 
 // ==================== 表单状态 ====================
 const formRef = ref()
+const periodConfigRef = ref()
+const monthlyFeeRef = ref()
 const activeTab = ref('basic')
 const isEditing = ref(false)
 const saving = ref(false)
@@ -130,9 +165,15 @@ const selectedId = ref(null)
 const merchantOptions = ref([])
 const brandOptions = ref([])
 const assetOptions = ref([])
+const deptOptions = ref([])
+const signPersonOptions = ref([])
+const signCompanyOptions = ref([])
 const loadingMerchants = ref(false)
 const loadingBrands = ref(false)
 const loadingAssets = ref(false)
+const loadingDepts = ref(false)
+const loadingSignPersons = ref(false)
+const loadingSignCompanies = ref(false)
 
 const defaultFormData = () => ({
   id: null,
@@ -142,10 +183,15 @@ const defaultFormData = () => ({
   deptId: null,
   deptName: '',
   signPerson: '',
+  signPersonId: null,
   merchantId: null,
   brandId: null,
+  brandIds: [],
+  mainBrandId: null,
   signCompany: '',
+  signCompanyIds: [],
   assetId: null,
+  assetIds: [],
   assetName: '',
   leaseArea: null,
   contractStart: null,
@@ -153,6 +199,7 @@ const defaultFormData = () => ({
   renovationStart: null,
   renovationEnd: null,
   openingDate: null,
+  paymentCollectionType: 'UNIFIED',
   rentCalculation: 'FIXED',
   standardRent: null,
   commissionRate: null,
@@ -168,6 +215,7 @@ const defaultFormData = () => ({
   paymentMethod: 'MONTHLY',
   contractStatus: 'DRAFT',
   specialTerms: '',
+  attachments: '[]',
   remark: '',
   intentionId: null,
   policyId: null
@@ -176,10 +224,20 @@ const defaultFormData = () => ({
 const formData = ref(defaultFormData())
 
 const formRules = reactive({
-  merchantId: [{ required: true, message: '请选择商户', trigger: 'change' }],
-  assetId: [{ required: true, message: '请选择铺位', trigger: 'change' }],
-  contractStart: [{ required: true, message: '请选择开始日期', trigger: 'change' }],
-  contractEnd: [{ required: true, message: '请选择结束日期', trigger: 'change' }]
+  merchantId: [{ required: true, message: () => t('merchant.contract.merchantRequired'), trigger: 'change' }],
+  assetIds: [{
+    required: true,
+    validator: (rule, value, callback) => {
+      if (!value || value.length === 0) {
+        callback(new Error(t('merchant.contract.shopRequired')))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'change'
+  }],
+  contractStart: [{ required: true, message: () => t('merchant.contract.startDateRequired'), trigger: 'change' }],
+  contractEnd: [{ required: true, message: () => t('merchant.contract.endDateRequired'), trigger: 'change' }]
 })
 
 // ==================== 状态映射 ====================
@@ -189,8 +247,14 @@ const getStatusType = (status) => {
 }
 
 const getStatusLabel = (status) => {
-  const map = { DRAFT: '草稿', PENDING: '待审核', ACTIVE: '生效中', EXPIRED: '已到期', TERMINATED: '已终止' }
-  return map[status] || '未知'
+  const map = {
+    DRAFT: t('merchant.contract.statusDraft'),
+    PENDING: t('merchant.contract.statusPending'),
+    ACTIVE: t('merchant.contract.statusActive'),
+    EXPIRED: t('merchant.contract.statusExpired'),
+    TERMINATED: t('merchant.contract.statusTerminated')
+  }
+  return map[status] || t('common.unknown')
 }
 
 // ==================== 列表操作 ====================
@@ -268,6 +332,48 @@ const loadAssets = async () => {
   }
 }
 
+const loadDepts = async () => {
+  loadingDepts.value = true
+  try {
+    const res = await getOrganizationList({ status: 1 })
+    // 过滤出可选的组织（level 1 和 level 2，即总部和门店/项目）
+    const orgs = (res.data || []).filter(org => org.orgLevel === 1 || org.orgLevel === 2)
+    deptOptions.value = orgs
+  } catch (e) {
+    console.error('加载组织列表失败:', e)
+  } finally {
+    loadingDepts.value = false
+  }
+}
+
+const loadSignPersons = async () => {
+  loadingSignPersons.value = true
+  try {
+    const res = await userApi.getUserList({ status: 1 })
+    // getUserList returns paginated data: {records: [], total: X}
+    signPersonOptions.value = res.data?.records || res.data || []
+  } catch (e) {
+    console.error('加载用户列表失败:', e)
+    signPersonOptions.value = []
+  } finally {
+    loadingSignPersons.value = false
+  }
+}
+
+const loadSignCompanies = async () => {
+  loadingSignCompanies.value = true
+  try {
+    const res = await getOrganizationList({ status: 1 })
+    // 签约公司通常是总部级别的组织（level 1）
+    const companies = (res.data || []).filter(org => org.orgLevel === 1)
+    signCompanyOptions.value = companies
+  } catch (e) {
+    console.error('加载签约公司列表失败:', e)
+  } finally {
+    loadingSignCompanies.value = false
+  }
+}
+
 const handleAdd = () => {
   formData.value = defaultFormData()
   selectedId.value = null
@@ -277,6 +383,9 @@ const handleAdd = () => {
   loadDropdowns()
   loadBrands()
   loadAssets()
+  loadDepts()
+  loadSignPersons()
+  loadSignCompanies()
 }
 
 const handleView = async (row) => {
@@ -290,8 +399,11 @@ const handleView = async (row) => {
     loadDropdowns()
     loadBrands()
     loadAssets()
+    loadDepts()
+    loadSignPersons()
+    loadSignCompanies()
   } catch (e) {
-    ElMessage.error('加载合同详情失败')
+    ElMessage.error(t('merchant.contract.loadDetailFailed'))
   }
 }
 
@@ -302,12 +414,12 @@ const handleEdit = async (row) => {
 
 const handleDelete = async (row) => {
   try {
-    await ElMessageBox.confirm('确定要删除该合同吗？', '确认删除', { type: 'warning' })
+    await ElMessageBox.confirm(t('merchant.contract.deleteConfirm'), t('common.deleteTitle'), { type: 'warning' })
     await deleteContract(row.id)
-    ElMessage.success('删除成功')
+    ElMessage.success(t('common.deleteSuccess'))
     loadData()
   } catch (e) {
-    if (e !== 'cancel') ElMessage.error('删除失败')
+    if (e !== 'cancel') ElMessage.error(t('common.deleteFailed'))
   }
 }
 
@@ -318,10 +430,10 @@ const handleSave = async () => {
 
     if (selectedId.value) {
       await updateContract(formData.value)
-      ElMessage.success('更新成功')
+      ElMessage.success(t('merchant.contract.updateSuccess'))
     } else {
       await createContract(formData.value)
-      ElMessage.success('创建成功')
+      ElMessage.success(t('merchant.contract.createSuccess'))
     }
     isEditing.value = false
     // 重新加载详情以获取最新数据
@@ -334,7 +446,7 @@ const handleSave = async () => {
     }
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('保存失败')
+      ElMessage.error(t('common.saveFailed'))
     }
   } finally {
     saving.value = false
@@ -351,15 +463,15 @@ const handleCancel = () => {
 }
 
 const handleStatusChange = async (status) => {
-  const labels = { ACTIVE: '生效', TERMINATED: '终止' }
+  const labels = { ACTIVE: t('merchant.contract.activate'), TERMINATED: t('merchant.contract.terminate') }
   try {
-    await ElMessageBox.confirm(`确定要将合同设为"${labels[status]}"状态吗？`, '确认操作', { type: 'warning' })
+    await ElMessageBox.confirm(t('merchant.contract.statusChangeConfirm', { status: labels[status] }), t('merchant.contract.confirmAction'), { type: 'warning' })
     await updateContractStatus(selectedId.value, status)
-    ElMessage.success('状态更新成功')
+    ElMessage.success(t('merchant.contract.statusUpdateSuccess'))
     const res = await getContractDetail(selectedId.value)
     formData.value = { ...defaultFormData(), ...res.data }
   } catch (e) {
-    if (e !== 'cancel') ElMessage.error('状态更新失败')
+    if (e !== 'cancel') ElMessage.error(t('merchant.contract.statusUpdateFailed'))
   }
 }
 

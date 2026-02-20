@@ -127,3 +127,28 @@ export function batchUpdateStatus(brandIds, status) {
     data: brandIds
   })
 }
+
+// 根据业务场景获取可选品牌列表
+// scene: PLANNING(规划落位) / INTENTION(招商意向) / CONTRACT(签订合同) / MERCHANT(商户维护)
+export function getBrandsByScene(scene) {
+  return request({
+    url: `/merchant/brand/scene/${scene}`,
+    method: 'get'
+  })
+}
+
+// 更新品牌审核状态
+export function updateApprovalStatus(id, approvalStatus) {
+  return request({
+    url: `/merchant/brand/${id}/approval/${approvalStatus}`,
+    method: 'put'
+  })
+}
+
+// 更新品牌合作状态
+export function updateCooperationStatus(id, cooperationStatus) {
+  return request({
+    url: `/merchant/brand/${id}/cooperation/${cooperationStatus}`,
+    method: 'put'
+  })
+}

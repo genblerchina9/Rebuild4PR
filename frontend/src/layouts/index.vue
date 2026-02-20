@@ -8,7 +8,7 @@
           <div class="logo-icon">
             <Icon name="Building2" :size="24" color="#C49A6C" />
           </div>
-          <span class="logo-title" v-if="!isCollapsed">融商智管</span>
+          <span class="logo-title" v-if="!isCollapsed">{{ t('layout.brandName') }}</span>
         </div>
         <div class="collapse-btn" @click="toggleCollapse">
           <Icon :name="isCollapsed ? 'ChevronRight' : 'ChevronLeft'" :size="18" />
@@ -28,7 +28,7 @@
         </template>
         <div v-else class="menu-loading">
           <Icon name="Loader2" :size="20" class="is-loading" />
-          <span>加载菜单中...</span>
+          <span>{{ t('layout.menuLoading') }}</span>
         </div>
       </el-menu>
     </div>
@@ -40,9 +40,9 @@
         <!-- 左侧面包屑 -->
         <div class="navbar-left">
           <el-breadcrumb separator="/" class="breadcrumb">
-            <el-breadcrumb-item :to="{ path: '/dashboard' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item :to="{ path: '/dashboard' }">{{ t('layout.home') }}</el-breadcrumb-item>
             <el-breadcrumb-item v-for="(item, index) in breadcrumbList" :key="index">
-              {{ item }}
+              {{ translateMenu(item) }}
             </el-breadcrumb-item>
           </el-breadcrumb>
         </div>
@@ -54,6 +54,9 @@
             <Icon name="Building" :size="14" />
             <span class="org-name">{{ orgDisplayName }}</span>
           </div>
+
+          <!-- 语言切换 -->
+          <LangSwitch />
 
           <!-- 用户下拉菜单 -->
           <el-dropdown trigger="click" @command="handleCommand">
@@ -68,15 +71,15 @@
               <el-dropdown-menu>
                 <el-dropdown-item command="profile">
                   <Icon name="User" :size="16" />
-                  <span>个人中心</span>
+                  <span>{{ t('layout.profile') }}</span>
                 </el-dropdown-item>
                 <el-dropdown-item command="settings">
                   <Icon name="Settings" :size="16" />
-                  <span>系统设置</span>
+                  <span>{{ t('layout.settings') }}</span>
                 </el-dropdown-item>
                 <el-dropdown-item divided command="logout">
                   <Icon name="LogOut" :size="16" />
-                  <span>退出登录</span>
+                  <span>{{ t('layout.logout') }}</span>
                 </el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -84,11 +87,16 @@
         </div>
       </div>
 
+      <!-- 标签页栏 -->
+      <TagsView v-if="settingsStore.showTagsView" />
+
       <!-- 页面内容 -->
       <div class="app-main">
         <router-view v-slot="{ Component, route }">
           <transition name="fade-transform" mode="out-in">
-            <component :is="Component" :key="route.path" />
+            <keep-alive :include="settingsStore.cachedViews">
+              <component :is="patchComponentName(Component, route)" />
+            </keep-alive>
           </transition>
         </router-view>
       </div>
@@ -99,15 +107,23 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { usePermissionStore } from '@/stores/permission'
+import { useSettingsStore } from '@/stores/settings'
 import Icon from '@/components/Icon/index.vue'
 import DynamicMenu from '@/components/DynamicMenu/index.vue'
+import TagsView from '@/components/TagsView/index.vue'
+import LangSwitch from '@/components/LangSwitch/index.vue'
+
+// i18n
+const { t } = useI18n()
 
 // Store
 const userStore = useUserStore()
 const permissionStore = usePermissionStore()
+const settingsStore = useSettingsStore()
 
 // 响应式数据
 const isCollapsed = ref(false)
@@ -115,6 +131,19 @@ const isCollapsed = ref(false)
 // 路由相关
 const route = useRoute()
 const router = useRouter()
+
+/**
+ * 将组件名补丁为路由名，使 keep-alive :include 能正确匹配
+ * keep-alive 的 include 按组件 name 匹配，而 cachedViews 存储的是路由 name
+ * 动态路由的路由名（如 Placement_1006）与组件名（如 MerchantPlacement）不一致
+ * 通过将组件的 name 设置为路由 name 来对齐两者
+ */
+function patchComponentName(comp, route) {
+  if (comp?.type && route.name) {
+    comp.type.name = route.name
+  }
+  return comp
+}
 
 // 计算属性
 const username = computed(() => userStore.displayName || '管理员')
@@ -126,6 +155,12 @@ const breadcrumbList = computed(() => {
   const matched = route.matched.filter(item => item.meta && item.meta.title)
   return matched.map(item => item.meta.title)
 })
+
+// Translate menu title using i18n
+const translateMenu = (title) => {
+  const key = `menu.${title}`
+  return t(key, title)
+}
 
 // 方法
 const toggleCollapse = () => {
@@ -149,11 +184,11 @@ const handleCommand = async (command) => {
 const handleLogout = async () => {
   try {
     await ElMessageBox.confirm(
-      '确定要退出登录吗？',
-      '提示',
+      t('layout.logoutConfirm'),
+      t('layout.tip'),
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
         type: 'warning',
       }
     )

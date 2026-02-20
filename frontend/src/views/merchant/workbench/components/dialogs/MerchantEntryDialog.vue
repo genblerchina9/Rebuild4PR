@@ -1,8 +1,9 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="商户进场"
+    :title="t('merchant.dialogs.entryTitle')"
     width="500px"
+    append-to-body
     @close="handleClose"
   >
     <el-alert
@@ -12,7 +13,7 @@
       style="margin-bottom: 16px"
     >
       <template #title>
-        确认商户进场。{{ hasWorkflow ? '本操作需要审批，提交后将进入审批流程。' : '确认后铺位状态将变为已出租。' }}
+        {{ hasWorkflow ? t('merchant.dialogs.entryAlertApproval') : t('merchant.dialogs.entryAlertDirect') }}
       </template>
     </el-alert>
 
@@ -21,33 +22,33 @@
       :model="formData"
       label-width="100px"
     >
-      <el-form-item label="铺位">
+      <el-form-item :label="t('merchant.dialogs.shopLabel')">
         <span>{{ assetDetail?.name || assetDetail?.code || '-' }}</span>
       </el-form-item>
 
-      <el-form-item label="进场日期">
+      <el-form-item :label="t('merchant.dialogs.entryDate')">
         <el-date-picker
           v-model="formData.entryDate"
           type="date"
-          placeholder="选择日期"
+          :placeholder="t('merchant.dialogs.selectDatePlaceholder')"
           style="width: 100%"
         />
       </el-form-item>
 
-      <el-form-item label="备注">
+      <el-form-item :label="t('common.remark')">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注"
+          :placeholder="t('common.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        {{ hasWorkflow ? '提交审批' : '确认进场' }}
+        {{ hasWorkflow ? t('merchant.dialogs.submitApproval') : t('merchant.dialogs.confirmEntry') }}
       </el-button>
     </template>
   </el-dialog>
@@ -55,9 +56,12 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { merchantEntry } from '@/api/merchant/workbench'
 import { submitWithWorkflow } from '@/utils/workflowIntegration'
 import { ElMessage } from 'element-plus'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: Boolean,
@@ -109,14 +113,14 @@ const handleSubmit = async () => {
     })
 
     if (result.needApproval) {
-      ElMessage.success('已提交审批，请等待审批结果')
+      ElMessage.success(t('merchant.dialogs.entryApprovalSubmitted'))
     } else {
-      ElMessage.success('商户进场成功')
+      ElMessage.success(t('merchant.dialogs.entrySuccess'))
     }
     emit('success')
     handleClose()
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || t('merchant.dialogs.entryFailed'))
   } finally {
     submitting.value = false
   }

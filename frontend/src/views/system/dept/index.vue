@@ -3,8 +3,8 @@
     <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">部门管理</h1>
-        <p class="page-subtitle">管理系统组织架构和部门层级关系</p>
+        <h1 class="page-title">{{ t('systemMgmt.dept.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.dept.subtitle') }}</p>
       </div>
       <div class="page-actions">
         <el-button
@@ -13,7 +13,7 @@
           v-if="hasPermission('system:dept:add')"
         >
           <Icon name="Plus" :size="16" />
-          新增部门
+          {{ t('systemMgmt.dept.addDept') }}
         </el-button>
       </div>
     </div>
@@ -21,10 +21,10 @@
     <!-- 搜索筛选区 -->
     <el-card class="search-card">
       <el-form :inline="true">
-        <el-form-item label="按组织筛选">
+        <el-form-item :label="t('systemMgmt.dept.filterByOrg')">
           <el-select
             v-model="filterOrgId"
-            placeholder="请选择组织"
+            :placeholder="t('systemMgmt.dept.orgPlaceholder')"
             clearable
             filterable
             @change="handleOrgFilterChange"
@@ -37,15 +37,15 @@
             >
               <span>{{ org.orgName }}</span>
               <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
-                {{ org.orgLevel === 1 ? '总部' : '门店' }}
+                {{ org.orgLevel === 1 ? t('systemMgmt.dept.headquarters') : t('systemMgmt.dept.store') }}
               </el-tag>
             </el-option>
           </el-select>
         </el-form-item>
-        <el-form-item label="搜索">
+        <el-form-item :label="t('common.search')">
           <el-input
             v-model="searchKeyword"
-            placeholder="部门名称、编码或负责人"
+            :placeholder="t('systemMgmt.dept.searchPlaceholder')"
             clearable
             @keyup.enter="handleSearch"
           />
@@ -53,9 +53,9 @@
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
             <Icon name="Search" :size="16" />
-            搜索
+            {{ t('common.search') }}
           </el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -63,15 +63,15 @@
     <!-- 数据表格 -->
     <el-card class="table-card">
       <div class="table-header">
-        <h3 class="table-title">部门列表</h3>
+        <h3 class="table-title">{{ t('systemMgmt.dept.deptList') }}</h3>
         <div class="table-actions">
           <el-button type="success" plain @click="handleExpandAll">
             <Icon name="ChevronsDown" :size="14" />
-            展开全部
+            {{ t('systemMgmt.dept.expandAll') }}
           </el-button>
           <el-button type="info" plain @click="handleCollapseAll">
             <Icon name="ChevronsUp" :size="14" />
-            收起全部
+            {{ t('systemMgmt.dept.collapseAll') }}
           </el-button>
         </div>
       </div>
@@ -86,7 +86,7 @@
         border
         class="data-table"
       >
-        <el-table-column prop="deptName" label="部门名称" min-width="260" show-overflow-tooltip>
+        <el-table-column prop="deptName" :label="t('systemMgmt.dept.deptName')" min-width="260" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="dept-name-cell">
               <Icon
@@ -95,30 +95,30 @@
                 :class="getNodeClass(row)"
               />
               <span class="dept-name-text">{{ row.deptName }}</span>
-              <el-tag v-if="isRootNode(row)" type="warning" size="small" effect="light">根</el-tag>
+              <el-tag v-if="isRootNode(row)" type="warning" size="small" effect="light">{{ t('systemMgmt.dept.root') }}</el-tag>
               <el-tag v-if="row.children && row.children.length > 0 && !isRootNode(row)" type="info" size="small" effect="light">{{ row.children.length }}</el-tag>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="deptCode" label="编码" width="130" show-overflow-tooltip>
+        <el-table-column prop="deptCode" :label="t('systemMgmt.dept.deptCode')" width="130" show-overflow-tooltip>
           <template #default="{ row }">
             <el-text type="info" size="small">{{ row.deptCode || '-' }}</el-text>
           </template>
         </el-table-column>
-        <el-table-column prop="orgId" label="所属组织" width="140" show-overflow-tooltip>
+        <el-table-column prop="orgId" :label="t('systemMgmt.dept.belongOrg')" width="140" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag v-if="row.orgId" size="small" effect="plain">{{ getOrgName(row.orgId) }}</el-tag>
-            <el-text v-else type="info" size="small">未绑定</el-text>
+            <el-text v-else type="info" size="small">{{ t('systemMgmt.dept.notBound') }}</el-text>
           </template>
         </el-table-column>
-        <el-table-column prop="leader" label="负责人" width="100" show-overflow-tooltip>
+        <el-table-column prop="leader" :label="t('systemMgmt.dept.leader')" width="100" show-overflow-tooltip>
           <template #default="{ row }">
             <span v-if="row.leader">{{ row.leader }}</span>
             <el-text v-else type="info" size="small">-</el-text>
           </template>
         </el-table-column>
-        <el-table-column prop="sortOrder" label="排序" width="60" align="center" />
-        <el-table-column prop="status" label="状态" width="70" align="center">
+        <el-table-column prop="sortOrder" :label="t('systemMgmt.dept.sortOrder')" width="60" align="center" sortable />
+        <el-table-column prop="status" :label="t('common.status')" width="70" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -127,33 +127,38 @@
               :disabled="!hasPermission('system:dept:edit')"
               @change="handleToggleStatus(row)"
               inline-prompt
-              active-text="启"
-              inactive-text="停"
+              :active-text="t('systemMgmt.common.enableShort')"
+              :inactive-text="t('systemMgmt.common.stopShort')"
               size="small"
             />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="200" fixed="right" align="center">
+        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)" v-if="hasPermission('system:dept:edit')">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)" v-if="hasPermission('system:dept:remove')">删除</el-button>
-            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="info">
-                <Icon name="MoreVertical" :size="14" />
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="leader">
-                    <Icon name="User" :size="14" style="margin-right: 8px;" />
-                    指定负责人
-                  </el-dropdown-item>
-                  <el-dropdown-item command="users">
-                    <Icon name="Users" :size="14" style="margin-right: 8px;" />
-                    部门用户
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:dept:edit')">{{ t('common.edit') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="leader">
+                      <Icon name="User" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.dept.assignLeader') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="users">
+                      <Icon name="Users" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.dept.deptUsers') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" v-if="hasPermission('system:dept:remove')">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -184,6 +189,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { deptApi } from '@/api/system/dept'
@@ -193,6 +199,7 @@ import DeptForm from './components/DeptForm.vue'
 import LeaderAssign from './components/LeaderAssign.vue'
 import DeptUsers from './components/DeptUsers.vue'
 
+const { t } = useI18n()
 const userStore = useUserStore()
 
 // 响应式数据
@@ -246,6 +253,9 @@ const handleCommand = (command, row) => {
     case 'users':
       handleViewUsers(row)
       break
+    case 'delete':
+      handleDelete(row)
+      break
   }
 }
 
@@ -266,7 +276,6 @@ const filteredDeptList = computed(() => {
 
         const filteredChildren = dept.children ? filterDept(dept.children) : []
 
-        // 如果当前部门匹配或有匹配的子部门，则保留
         if (matches || filteredChildren.length > 0) {
           return {
             ...dept,
@@ -347,25 +356,25 @@ const handleEdit = (row) => {
 // 删除部门
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除部门 "${row.deptName}" 吗？此操作不可恢复！`,
-    '删除确认',
+    t('systemMgmt.dept.deleteConfirm', { name: row.deptName }),
+    t('common.deleteConfirm'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await deptApi.deleteDept(row.id)
       if (response.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         fetchDepts()
       } else {
-        ElMessage.error(response.message || '删除失败')
+        ElMessage.error(response.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除部门失败:', error)
-      ElMessage.error('删除失败')
+      console.error('deleteDept failed:', error)
+      ElMessage.error(t('common.deleteFailed'))
     }
   })
 }
@@ -373,23 +382,21 @@ const handleDelete = (row) => {
 // 切换部门状态
 const handleToggleStatus = async (row) => {
   const newStatus = row.status === 1 ? 0 : 1
-  const action = newStatus === 1 ? '启用' : '停用'
+  const action = newStatus === 1 ? t('systemMgmt.common.enable') : t('systemMgmt.common.stop')
 
   try {
     const response = await deptApi.updateDeptStatus(row.id, newStatus)
     if (response.code === 200) {
-      ElMessage.success(`${action}成功`)
+      ElMessage.success(t('common.operationSuccess'))
       fetchDepts()
     } else {
-      // 恢复原状态
       row.status = newStatus === 1 ? 0 : 1
-      ElMessage.error(response.message || `${action}失败`)
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    // 恢复原状态
     row.status = newStatus === 1 ? 0 : 1
-    console.error(`${action}部门失败:`, error)
-    ElMessage.error(`${action}失败`)
+    console.error('updateDeptStatus failed:', error)
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
@@ -417,7 +424,7 @@ const handleLeaderAssignSuccess = () => {
   fetchDepts()
 }
 
-// 获取部门列表（支持按组织过滤）
+// 获取部门列表
 const fetchDepts = async () => {
   loading.value = true
   try {
@@ -425,11 +432,11 @@ const fetchDepts = async () => {
     if (response.code === 200) {
       deptList.value = response.data || []
     } else {
-      ElMessage.error(response.message || '获取部门列表失败')
+      ElMessage.error(response.message || t('systemMgmt.dept.fetchFailed'))
     }
   } catch (error) {
-    console.error('获取部门列表失败:', error)
-    ElMessage.error('获取部门列表失败')
+    console.error('fetchDepts failed:', error)
+    ElMessage.error(t('systemMgmt.dept.fetchFailed'))
   } finally {
     loading.value = false
   }
@@ -443,15 +450,15 @@ const loadOrgs = async () => {
       orgList.value = response.data || []
     }
   } catch (error) {
-    console.error('加载组织列表失败:', error)
+    console.error('loadOrgs failed:', error)
   }
 }
 
 // 根据组织ID获取组织名称
 const getOrgName = (orgId) => {
-  if (!orgId) return '未绑定'
+  if (!orgId) return t('systemMgmt.dept.notBound')
   const org = orgList.value.find(o => String(o.id) === String(orgId))
-  return org ? org.orgName : `组织ID: ${orgId}`
+  return org ? org.orgName : `ID: ${orgId}`
 }
 
 // 组织筛选变更
@@ -554,5 +561,15 @@ onMounted(() => {
       background-color: var(--bg-page);
     }
   }
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

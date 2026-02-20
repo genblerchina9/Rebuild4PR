@@ -20,14 +20,14 @@
             icon="DataBoard"
             @click="viewMode = 'visual'"
           >
-            可视化
+            {{ t('asset.manage.visualView') }}
           </el-button>
           <el-button
             :type="viewMode === 'list' ? 'primary' : ''"
             icon="List"
             @click="viewMode = 'list'"
           >
-            列表
+            {{ t('asset.manage.listView') }}
           </el-button>
         </el-button-group>
       </div>
@@ -37,7 +37,7 @@
         <div class="statistics-items">
           <div class="stat-item">
             <span class="stat-value">{{ statistics.total }}</span>
-            <span class="stat-label">总资产</span>
+            <span class="stat-label">{{ t('asset.manage.totalAssets') }}</span>
           </div>
           <el-divider direction="vertical" />
           <div class="stat-item" v-for="(stat, key) in typeStatistics" :key="key">
@@ -54,7 +54,7 @@
           trigger="click"
         >
           <el-button type="primary" icon="Plus">
-            新增资产 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+            {{ t('asset.manage.addAsset') }} <el-icon class="el-icon--right"><ArrowDown /></el-icon>
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
@@ -69,18 +69,18 @@
             </el-dropdown-menu>
           </template>
         </el-dropdown>
-        <el-button icon="Refresh" @click="refresh">刷新</el-button>
+        <el-button icon="Refresh" @click="refresh">{{ t('common.refresh') }}</el-button>
       </div>
     </div>
 
     <!-- 内容区 -->
     <div class="panel-content">
       <div v-if="!selectedFloorId" class="empty-placeholder">
-        <el-empty description="请先选择楼层" />
+        <el-empty :description="t('asset.manage.selectFloorFirst')" />
       </div>
       <div v-else-if="loading" class="loading-placeholder">
         <el-icon class="is-loading" :size="40"><Loading /></el-icon>
-        <p>加载中...</p>
+        <p>{{ t('common.loading') }}</p>
       </div>
       <template v-else>
         <AssetVisual
@@ -147,7 +147,10 @@
 
 <script setup name="AssetManagePanel">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const { t } = useI18n()
 import { ArrowDown, Loading } from '@element-plus/icons-vue'
 import FloorTabSelector from './FloorTabSelector.vue'
 import AssetVisual from './AssetVisual.vue'
@@ -207,7 +210,7 @@ const isVisualEditing = computed(() => {
 const assetTypeOptions = computed(() => {
   return Object.values(ASSET_TYPES).map(item => ({
     value: item.type,
-    label: item.label,
+    label: t(item.label),
     color: item.color
   }))
 })
@@ -221,11 +224,11 @@ const statistics = computed(() => {
 
 const typeStatistics = computed(() => {
   const counts = {
-    SHOP: { label: '铺位', count: 0, color: ASSET_TYPES.SHOP?.color || '#409EFF' },
-    ADVERTISING: { label: '广告位', count: 0, color: ASSET_TYPES.ADVERTISING?.color || '#E91E63' },
-    SHARED_SPACE: { label: '共享空间', count: 0, color: ASSET_TYPES.SHARED_SPACE?.color || '#9C27B0' },
-    WAREHOUSE: { label: '仓库', count: 0, color: ASSET_TYPES.WAREHOUSE?.color || '#795548' },
-    PARKING: { label: '车位', count: 0, color: ASSET_TYPES.PARKING?.color || '#607D8B' }
+    SHOP: { label: t('asset.manage.assetTypeShop'), count: 0, color: ASSET_TYPES.SHOP?.color || '#409EFF' },
+    ADVERTISING: { label: t('asset.manage.assetTypeAdvertising'), count: 0, color: ASSET_TYPES.ADVERTISING?.color || '#E91E63' },
+    SHARED_SPACE: { label: t('asset.manage.assetTypeSharedSpace'), count: 0, color: ASSET_TYPES.SHARED_SPACE?.color || '#9C27B0' },
+    WAREHOUSE: { label: t('asset.manage.assetTypeWarehouse'), count: 0, color: ASSET_TYPES.WAREHOUSE?.color || '#795548' },
+    PARKING: { label: t('asset.manage.assetTypeParking'), count: 0, color: ASSET_TYPES.PARKING?.color || '#607D8B' }
   }
 
   assets.value.forEach(asset => {
@@ -250,11 +253,11 @@ async function loadAssets() {
     if (res.code === 200) {
       assets.value = res.data || []
     } else {
-      throw new Error(res.message || '加载失败')
+      throw new Error(res.message || t('asset.manage.loadFailed'))
     }
   } catch (error) {
-    console.error('加载资产数据失败', error)
-    ElMessage.error('加载资产数据失败')
+    console.error(t('asset.manage.loadFailed'), error)
+    ElMessage.error(t('asset.manage.loadFailed'))
     assets.value = []
   } finally {
     loading.value = false
@@ -270,7 +273,7 @@ function refresh() {
 // 新增资产
 function handleAddAsset(assetType) {
   if (!selectedFloorId.value) {
-    ElMessage.warning('请先选择楼层')
+    ElMessage.warning(t('asset.manage.selectFloorFirst'))
     return
   }
 
@@ -331,11 +334,11 @@ async function handleAssetDelete(asset, onSuccess, onError) {
   }
 
   const typeLabels = {
-    SHOP: '铺位',
-    ADVERTISING: '广告位',
-    SHARED_SPACE: '共享空间',
-    WAREHOUSE: '仓库',
-    PARKING: '车位'
+    SHOP: t('asset.manage.assetTypeShop'),
+    ADVERTISING: t('asset.manage.assetTypeAdvertising'),
+    SHARED_SPACE: t('asset.manage.assetTypeSharedSpace'),
+    WAREHOUSE: t('asset.manage.assetTypeWarehouse'),
+    PARKING: t('asset.manage.assetTypeParking')
   }
 
   // 设置删除中状态
@@ -347,18 +350,18 @@ async function handleAssetDelete(asset, onSuccess, onError) {
   if (wasFullscreen) {
     fullscreenElement = document.fullscreenElement
     await document.exitFullscreen().catch(err => {
-      console.warn('退出全屏失败:', err)
+      console.warn('exitFullscreen failed:', err)
     })
     // 等待全屏动画完成
     await new Promise(resolve => setTimeout(resolve, 100))
   }
 
   ElMessageBox.confirm(
-    `确认删除${typeLabels[asset.assetType] || '资产'}"${asset.name || asset.code}"？`,
-    '删除确认',
+    t('asset.manage.deleteAssetConfirm', { type: typeLabels[asset.assetType] || '', name: asset.name || asset.code }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
@@ -383,7 +386,7 @@ async function handleAssetDelete(asset, onSuccess, onError) {
       }
 
       if (res && res.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         // 从本地数据中移除
         const index = assets.value.findIndex(a => a.id === asset.id)
         if (index > -1) {
@@ -394,11 +397,11 @@ async function handleAssetDelete(asset, onSuccess, onError) {
           onSuccess()
         }
       } else {
-        throw new Error(res?.message || '删除失败')
+        throw new Error(res?.message || t('asset.manage.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除资产失败', error)
-      ElMessage.error(error.message || '删除失败')
+      console.error('deleteAsset failed', error)
+      ElMessage.error(error.message || t('asset.manage.deleteFailed'))
       // 调用失败回调
       if (typeof onError === 'function') {
         onError()
@@ -459,14 +462,14 @@ async function handleFormSuccess() {
       assets.value = res.data || []
     }
   } catch (error) {
-    console.error('刷新资产数据失败', error)
+    console.error(t('asset.manage.refreshFailed'), error)
   }
 }
 
 // SVG 解析完成 → 打开映射对话框
 function handleSvgParsed({ shapes, svgContent }) {
   if (!shapes || shapes.length === 0) {
-    ElMessage.warning('SVG中未识别到有效形状')
+    ElMessage.warning(t('asset.manage.svgNoShapes'))
     return
   }
   svgImportDialogRef.value?.open(shapes, svgContent)
@@ -476,7 +479,7 @@ function handleSvgParsed({ shapes, svgContent }) {
 async function handleSvgImportConfirm(data) {
   if (!data.shapes || data.shapes.length === 0) return
   if (!selectedFloorId.value) {
-    ElMessage.error('请先选择楼层')
+    ElMessage.error(t('asset.manage.selectFloorFirst'))
     return
   }
 
@@ -485,7 +488,7 @@ async function handleSvgImportConfirm(data) {
     if (assets.value.length > 0) {
       const clearRes = await clearFloorAssets(selectedFloorId.value)
       if (clearRes.code === 200) {
-        ElMessage.info(`已清除楼层原有 ${clearRes.data.deletedCount} 个资产`)
+        ElMessage.info(t('asset.manage.svgClearedCount', { count: clearRes.data.deletedCount }))
       }
     }
 
@@ -502,8 +505,8 @@ async function handleSvgImportConfirm(data) {
     const res = await batchCreateAssets(items)
     if (res.code === 200) {
       const result = res.data
-      ElMessage.success(`导入成功：创建 ${result.successCount} 个资产` +
-        (result.failCount > 0 ? `，${result.failCount} 个失败` : ''))
+      ElMessage.success(t('asset.manage.svgImportSuccess', { success: result.successCount }) +
+        (result.failCount > 0 ? t('asset.manage.svgImportFailed', { fail: result.failCount }) : ''))
 
       // 如果选择了同时设为底图
       if (data.setAsBackground && data.svgContent) {
@@ -516,11 +519,11 @@ async function handleSvgImportConfirm(data) {
       // 刷新画布
       await handleFormSuccess()
     } else {
-      ElMessage.error(res.message || '批量创建失败')
+      ElMessage.error(res.message || t('asset.manage.svgBatchFailed'))
     }
   } catch (error) {
-    console.error('SVG导入创建资产失败', error)
-    ElMessage.error('导入失败: ' + (error.message || '未知错误'))
+    console.error('SVG import failed', error)
+    ElMessage.error(t('asset.manage.svgImportError', { msg: error.message || t('common.unknown') }))
   }
 }
 

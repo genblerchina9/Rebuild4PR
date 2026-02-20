@@ -1,5 +1,10 @@
 <template>
   <div class="login-container">
+    <!-- 语言切换 -->
+    <div class="lang-switch-wrapper">
+      <LangSwitch />
+    </div>
+
     <!-- 左侧品牌区 -->
     <div class="brand-section">
       <div class="brand-content">
@@ -9,29 +14,29 @@
         </div>
 
         <!-- 品牌标题 -->
-        <h1 class="brand-title">融商智管</h1>
-        <p class="brand-subtitle">Integrated Mall Management</p>
+        <h1 class="brand-title">{{ t('layout.brandName') }}</h1>
+        <p class="brand-subtitle">{{ t('login.brandSubtitle') }}</p>
 
         <!-- 功能特性列表 -->
         <div class="features-list">
           <div class="feature-item">
             <Icon name="Shield" :size="20" color="#E8D5BC" />
-            <span>安全可靠</span>
+            <span>{{ t('login.featureSecurity') }}</span>
           </div>
           <div class="feature-item">
             <Icon name="Zap" :size="20" color="#E8D5BC" />
-            <span>高效运营</span>
+            <span>{{ t('login.featureEfficiency') }}</span>
           </div>
           <div class="feature-item">
             <Icon name="BarChart3" :size="20" color="#E8D5BC" />
-            <span>数据洞察</span>
+            <span>{{ t('login.featureInsight') }}</span>
           </div>
         </div>
 
         <!-- 底部版权 -->
         <div class="brand-footer">
-          <p>© 2025 融商智管 v1.0.0</p>
-          <p>购物中心运营管理系统</p>
+          <p>{{ t('login.copyright') }}</p>
+          <p>{{ t('system.title') }}</p>
         </div>
       </div>
     </div>
@@ -40,8 +45,8 @@
     <div class="form-section">
       <div class="form-container">
         <div class="form-header">
-          <h2 class="form-title">账号登录</h2>
-          <p class="form-subtitle">欢迎回到融商智管系统</p>
+          <h2 class="form-title">{{ t('login.title') }}</h2>
+          <p class="form-subtitle">{{ t('login.welcome') }}</p>
         </div>
 
         <el-form
@@ -54,7 +59,7 @@
           <el-form-item prop="username">
             <el-input
               v-model="loginForm.username"
-              placeholder="请输入用户名"
+              :placeholder="t('login.usernamePlaceholder')"
               size="large"
               clearable
               @keyup.enter="handleLogin"
@@ -69,7 +74,7 @@
             <el-input
               v-model="loginForm.password"
               type="password"
-              placeholder="请输入密码"
+              :placeholder="t('login.passwordPlaceholder')"
               size="large"
               show-password
               clearable
@@ -84,7 +89,7 @@
           <el-form-item prop="orgId">
             <el-select
               v-model="loginForm.orgId"
-              placeholder="请选择登录组织"
+              :placeholder="t('login.selectOrg')"
               size="large"
               clearable
               style="width: 100%"
@@ -111,7 +116,7 @@
             <div class="captcha-container">
               <el-input
                 v-model="loginForm.code"
-                placeholder="请输入验证码"
+                :placeholder="t('login.captchaPlaceholder')"
                 size="large"
                 clearable
                 @keyup.enter="handleLogin"
@@ -122,15 +127,15 @@
                 </template>
               </el-input>
               <div class="captcha-image" @click="getCaptcha">
-                <img :src="captchaUrl" alt="验证码" v-if="captchaUrl" />
-                <span v-else>点击获取</span>
+                <img :src="captchaUrl" :alt="t('login.captcha')" v-if="captchaUrl" />
+                <span v-else>{{ t('login.clickToGet') }}</span>
               </div>
             </div>
           </el-form-item>
 
           <el-form-item>
             <el-checkbox v-model="rememberMe" class="remember-checkbox">
-              记住密码
+              {{ t('login.remember') }}
             </el-checkbox>
           </el-form-item>
 
@@ -142,7 +147,7 @@
               :loading="loading"
               @click="handleLogin"
             >
-              {{ loading ? '登录中...' : '登 录' }}
+              {{ loading ? t('login.loggingIn') : t('login.login') }}
             </el-button>
           </el-form-item>
         </el-form>
@@ -152,38 +157,26 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
+import LangSwitch from '@/components/LangSwitch/index.vue'
 import { login } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 
-// 路由实例
+const { t } = useI18n()
 const router = useRouter()
-
-// 用户状态管理
 const userStore = useUserStore()
 
-// 表单引用
 const loginFormRef = ref()
-
-// 加载状态
 const loading = ref(false)
-
-// 验证码启用状态
 const captchaEnabled = ref(false)
-
-// 验证码图片URL
 const captchaUrl = ref('')
-
-// 记住密码
 const rememberMe = ref(false)
-
-// 组织列表
 const organizations = ref([])
 
-// 登录表单数据
 const loginForm = reactive({
   username: '',
   password: '',
@@ -192,42 +185,29 @@ const loginForm = reactive({
   uuid: ''
 })
 
-// 表单验证规则
-const loginRules = reactive({
+const loginRules = computed(() => ({
   username: [
-    { required: true, message: '请输入用户名', trigger: 'blur' },
-    { min: 2, max: 50, message: '用户名长度应为2-50个字符', trigger: 'blur' }
+    { required: true, message: t('login.usernameRequired'), trigger: 'blur' },
+    { min: 2, max: 50, message: t('login.usernameLength'), trigger: 'blur' }
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: 'blur' },
-    { min: 6, max: 50, message: '密码长度应为6-50个字符', trigger: 'blur' }
+    { required: true, message: t('login.passwordRequired'), trigger: 'blur' },
+    { min: 6, max: 50, message: t('login.passwordLength'), trigger: 'blur' }
   ],
   orgId: [
-    { required: true, message: '请选择登录组织', trigger: 'change' }
+    { required: true, message: t('login.orgRequired'), trigger: 'change' }
   ],
   code: captchaEnabled.value ? [
-    { required: true, message: '请输入验证码', trigger: 'blur' },
-    { len: 4, message: '验证码长度应为4位', trigger: 'blur' }
+    { required: true, message: t('login.captchaRequired'), trigger: 'blur' },
+    { len: 4, message: t('login.captchaLength'), trigger: 'blur' }
   ] : []
-})
+}))
 
-// 处理登录
 const handleLogin = async () => {
   try {
-    console.log('开始登录流程，表单数据:', {
-      username: loginForm.username,
-      passwordLength: loginForm.password?.length,
-      orgId: loginForm.orgId,
-      captchaEnabled: captchaEnabled.value
-    })
-
-    // 表单验证
     await loginFormRef.value.validate()
-    console.log('表单验证通过')
-
     loading.value = true
 
-    // 构建登录参数
     const params = {
       username: loginForm.username.trim(),
       password: loginForm.password,
@@ -238,59 +218,34 @@ const handleLogin = async () => {
       })
     }
 
-    console.log('发送登录请求，参数:', {
-      ...params,
-      password: '***'
-    })
-
-    // 调用登录接口
     const response = await login(params)
 
-    console.log('登录响应:', response)
-
     if (response.code === 200) {
-      // 登录成功
-      ElMessage.success('登录成功')
-
-      // 保存用户信息和Token
+      ElMessage.success(t('login.loginSuccess'))
       userStore.setUserInfo(response.data)
       userStore.setUserToken(response.data.token)
 
-      // 记住密码功能
       if (rememberMe.value) {
         localStorage.setItem('username', loginForm.username)
       } else {
         localStorage.removeItem('username')
       }
 
-      // 跳转到主页面
       router.push('/')
     } else {
-      // 登录失败
-      console.error('登录失败，响应:', response)
-      ElMessage.error(response.message || '登录失败')
-
-      // 如果验证码启用，刷新验证码
+      ElMessage.error(response.message || t('login.loginFailed'))
       if (captchaEnabled.value) {
         getCaptcha()
       }
     }
   } catch (error) {
-    console.error('登录异常:', error)
-
-    // 更详细的错误处理
-    let errorMessage = '登录异常，请稍后重试'
+    let errorMessage = t('login.loginError')
     if (error.response) {
-      console.error('响应错误:', error.response.data)
       errorMessage = error.response.data?.message || errorMessage
     } else if (error.message) {
-      console.error('错误信息:', error.message)
       errorMessage = error.message
     }
-
     ElMessage.error(errorMessage)
-
-    // 如果验证码启用，刷新验证码
     if (captchaEnabled.value) {
       getCaptcha()
     }
@@ -299,13 +254,10 @@ const handleLogin = async () => {
   }
 }
 
-// 获取验证码
 const getCaptcha = () => {
   // TODO: 实现验证码获取逻辑
-  console.log('获取验证码')
 }
 
-// 初始化组织列表
 const initOrganizations = () => {
   organizations.value = [
     { id: 1, orgName: '购物中心总部', orgLevelName: '总部' },
@@ -315,10 +267,8 @@ const initOrganizations = () => {
     { id: 1004, orgName: '广州天河店', orgLevelName: '门店/项目' },
     { id: 1005, orgName: '成都春熙路店', orgLevelName: '门店/项目' }
   ]
-  console.log('[Login] 初始化组织列表:', organizations.value.length, '个')
 }
 
-// 初始化记住的用户名
 const initRememberedUsername = () => {
   const savedUsername = localStorage.getItem('username')
   if (savedUsername) {
@@ -327,7 +277,6 @@ const initRememberedUsername = () => {
   }
 }
 
-// 页面加载时初始化
 onMounted(() => {
   initOrganizations()
   initRememberedUsername()
@@ -338,6 +287,15 @@ onMounted(() => {
 .login-container {
   min-height: 100vh;
   display: flex;
+  position: relative;
+}
+
+/* 语言切换定位 */
+.lang-switch-wrapper {
+  position: absolute;
+  top: 20px;
+  right: 24px;
+  z-index: 10;
 }
 
 /* ============================================
@@ -390,7 +348,6 @@ onMounted(() => {
   color: rgba(255, 255, 255, 0.7);
   margin: 0 0 60px 0;
   letter-spacing: 2px;
-  text-transform: uppercase;
 }
 
 .features-list {

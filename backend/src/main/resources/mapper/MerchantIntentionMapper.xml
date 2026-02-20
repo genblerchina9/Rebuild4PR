@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantIntentionMapper">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.MerchantIntention">
+        <id column="id" property="id"/>
+        <result column="intention_no" property="intentionNo"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="asset_id" property="assetId"/>
+        <result column="asset_type" property="assetType"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="business_type_id" property="businessTypeId"/>
+        <result column="sign_company" property="signCompany"/>
+        <result column="intention_date" property="intentionDate"/>
+        <result column="proposed_rent" property="proposedRent"/>
+        <result column="proposed_area" property="proposedArea"/>
+        <result column="proposed_start_date" property="proposedStartDate"/>
+        <result column="proposed_end_date" property="proposedEndDate"/>
+        <result column="rent_free_period" property="rentFreePeriod"/>
+        <result column="deposit_amount" property="depositAmount"/>
+        <result column="payment_method" property="paymentMethod"/>
+        <result column="rent_calculation" property="rentCalculation"/>
+        <result column="commission_rate" property="commissionRate"/>
+        <result column="guaranteed_amount" property="guaranteedAmount"/>
+        <result column="management_fee" property="managementFee"/>
+        <result column="annual_increase_rate" property="annualIncreaseRate"/>
+        <result column="intention_deposit_status" property="intentionDepositStatus"/>
+        <result column="deposit_paid_amount" property="depositPaidAmount"/>
+        <result column="business_plan" property="businessPlan"/>
+        <result column="special_requirements" property="specialRequirements"/>
+        <result column="intention_status" property="intentionStatus"/>
+        <result column="expiry_date" property="expiryDate"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, intention_no, merchant_id, asset_id, asset_type, brand_id, business_type_id, sign_company,
+        intention_date, proposed_rent, proposed_area, proposed_start_date, proposed_end_date,
+        rent_free_period, deposit_amount, payment_method, rent_calculation, commission_rate,
+        guaranteed_amount, management_fee, annual_increase_rate, intention_deposit_status,
+        deposit_paid_amount, business_plan, special_requirements, intention_status, expiry_date,
+        contract_id, sort_order, status, remark, deleted,
+        create_by, create_time, update_by, update_time
+    </sql>
+
+    <!-- 检查意向书编号是否存在 -->
+    <select id="checkIntentionNoExists" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention
+        WHERE intention_no = #{intentionNo}
+        AND deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 根据商户ID获取意向列表 -->
+    <select id="selectIntentionsByMerchantId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE merchant_id = #{merchantId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据资产ID获取意向列表 -->
+    <select id="selectIntentionsByAssetId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE asset_id = #{assetId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 根据意向状态获取意向列表 -->
+    <select id="selectIntentionsByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE intention_status = #{intentionStatus}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 获取即将到期的意向列表 -->
+    <select id="selectExpiringIntentions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE intention_status = 'ACTIVE'
+        AND deleted = 0
+        AND proposed_end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+        ORDER BY proposed_end_date ASC
+    </select>
+
+    <!-- 根据合同ID获取意向列表 -->
+    <select id="selectIntentionsByContractId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE contract_id = #{contractId}
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 获取有效的意向列表 -->
+    <select id="selectActiveIntentions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE intention_status IN ('ACTIVE', 'CONVERTED')
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="mode === 'add' ? '新增部门' : '编辑部门'"
+    :title="mode === 'add' ? t('systemMgmt.dept.addDept') : t('systemMgmt.dept.editDept')"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
@@ -15,7 +15,7 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="上级部门" prop="parentId">
+          <el-form-item :label="t('systemMgmt.dept.parentDept')" prop="parentId">
             <el-tree-select
               v-model="formData.parentId"
               :data="deptTree"
@@ -25,7 +25,7 @@
                 children: 'children',
                 value: 'id'
               }"
-              placeholder="选择上级部门（不选则为根部门）"
+              :placeholder="t('systemMgmt.dept.parentDeptPlaceholder')"
               check-strictly
               filterable
               clearable
@@ -36,10 +36,10 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="所属组织" prop="orgId">
+          <el-form-item :label="t('systemMgmt.dept.belongOrg')" prop="orgId">
             <el-select
               v-model="formData.orgId"
-              placeholder="请选择所属组织"
+              :placeholder="t('systemMgmt.dept.orgPlaceholder')"
               filterable
               :teleported="false"
               style="width: 100%"
@@ -52,24 +52,24 @@
               >
                 <span>{{ org.orgName }}</span>
                 <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
-                  {{ org.orgLevel === 1 ? '总部' : '门店' }}
+                  {{ org.orgLevel === 1 ? t('systemMgmt.dept.headquarters') : t('systemMgmt.dept.store') }}
                 </el-tag>
               </el-option>
             </el-select>
-            <div class="form-tip">每个部门必须归属一个组织（总部或门店）</div>
+            <div class="form-tip">{{ t('systemMgmt.dept.orgTip') }}</div>
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="显示排序" prop="sortOrder">
+          <el-form-item :label="t('systemMgmt.dept.sortOrder')" prop="sortOrder">
             <el-input-number
               v-model="formData.sortOrder"
               :min="0"
               :max="999"
               controls-position="right"
-              placeholder="排序号"
+              :placeholder="t('systemMgmt.dept.sortPlaceholder')"
               style="width: 100%"
             />
           </el-form-item>
@@ -80,32 +80,32 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="部门名称" prop="deptName">
+          <el-form-item :label="t('systemMgmt.dept.deptName')" prop="deptName">
             <el-input
               v-model="formData.deptName"
-              placeholder="请输入部门名称"
+              :placeholder="t('systemMgmt.dept.deptNamePlaceholder')"
               maxlength="50"
               show-word-limit
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="部门编码" prop="deptCode">
+          <el-form-item :label="t('systemMgmt.dept.deptCode')" prop="deptCode">
             <el-input
               v-model="formData.deptCode"
-              placeholder="请输入部门编码"
+              :placeholder="t('systemMgmt.dept.deptCodePlaceholder')"
               maxlength="100"
               show-word-limit
             />
-            <div class="form-tip">部门编码用于系统内部标识</div>
+            <div class="form-tip">{{ t('systemMgmt.dept.codeTip') }}</div>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="负责人" prop="leader">
+      <el-form-item :label="t('systemMgmt.dept.leader')" prop="leader">
         <el-input
           v-model="formData.leader"
-          placeholder="请输入负责人姓名"
+          :placeholder="t('systemMgmt.dept.leaderPlaceholder')"
           maxlength="50"
           show-word-limit
         />
@@ -113,20 +113,20 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="联系电话" prop="phone">
+          <el-form-item :label="t('systemMgmt.dept.leaderPhone')" prop="phone">
             <el-input
               v-model="formData.phone"
-              placeholder="请输入联系电话"
+              :placeholder="t('systemMgmt.dept.phonePlaceholder')"
               maxlength="20"
               show-word-limit
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="邮箱" prop="email">
+          <el-form-item :label="t('common.email')" prop="email">
             <el-input
               v-model="formData.email"
-              placeholder="请输入邮箱地址"
+              :placeholder="t('systemMgmt.dept.emailPlaceholder')"
               maxlength="100"
               show-word-limit
             />
@@ -136,21 +136,21 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
+          <el-form-item :label="t('common.status')" prop="status">
             <el-radio-group v-model="formData.status">
-              <el-radio :label="1">正常</el-radio>
-              <el-radio :label="0">停用</el-radio>
+              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :label="0">{{ t('systemMgmt.common.statusStopped') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入部门备注信息"
+          :placeholder="t('systemMgmt.dept.remarkPlaceholder')"
           maxlength="500"
           show-word-limit
         />
@@ -159,9 +159,9 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          {{ mode === 'add' ? '创建' : '更新' }}
+          {{ mode === 'add' ? t('systemMgmt.common.create') : t('systemMgmt.common.update') }}
         </el-button>
       </div>
     </template>
@@ -169,10 +169,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, nextTick, onMounted } from 'vue'
+import { ref, reactive, watch, nextTick, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getDeptTree, createDept, updateDept } from '@/api/dept'
 import { getOrgsForSelect } from '@/api/organization'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -196,7 +199,6 @@ const submitLoading = ref(false)
 const deptTree = ref([])
 const orgList = ref([])
 
-// 表单数据
 const formData = reactive({
   id: null,
   parentId: null,
@@ -211,31 +213,29 @@ const formData = reactive({
   remark: ''
 })
 
-// 表单验证规则
-const formRules = {
+const formRules = computed(() => ({
   orgId: [
-    { required: true, message: '请选择所属组织', trigger: 'change' }
+    { required: true, message: t('systemMgmt.dept.orgRequired'), trigger: 'change' }
   ],
   deptName: [
-    { required: true, message: '请输入部门名称', trigger: 'blur' },
-    { min: 2, max: 50, message: '部门名称长度在 2 到 50 个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.dept.deptNameRequired'), trigger: 'blur' },
+    { min: 2, max: 50, message: t('systemMgmt.dept.deptNameLength'), trigger: 'blur' }
   ],
   sortOrder: [
-    { required: true, message: '请输入显示排序', trigger: 'blur' },
-    { type: 'number', min: 0, max: 999, message: '排序必须在 0 到 999 之间', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.dept.sortOrderRequired'), trigger: 'blur' },
+    { type: 'number', min: 0, max: 999, message: t('systemMgmt.dept.sortOrderRange'), trigger: 'blur' }
   ],
   phone: [
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: t('systemMgmt.dept.phonePattern'), trigger: 'blur' }
   ],
   email: [
-    { type: 'email', message: '请输入正确的邮箱地址', trigger: 'blur' }
+    { type: 'email', message: t('systemMgmt.dept.emailPattern'), trigger: 'blur' }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('systemMgmt.dept.statusRequired'), trigger: 'change' }
   ]
-}
+}))
 
-// 重置表单
 const resetForm = () => {
   Object.assign(formData, {
     id: null,
@@ -255,7 +255,6 @@ const resetForm = () => {
   })
 }
 
-// 加载部门树 - 与user/index.vue完全一致的方式
 const loadDeptTree = async () => {
   try {
     const response = await getDeptTree()
@@ -263,32 +262,29 @@ const loadDeptTree = async () => {
       deptTree.value = response.data || []
     }
   } catch (error) {
-    console.error('加载部门树失败:', error)
+    console.error('Failed to load dept tree:', error)
   }
 }
 
-// 加载可选组织列表（总部 + 门店/项目）
 const loadOrgs = async () => {
   try {
     const response = await getOrgsForSelect()
     if (response.code === 200) {
       orgList.value = response.data || []
     } else {
-      ElMessage.warning('组织列表加载失败')
+      ElMessage.warning(t('systemMgmt.dept.orgLoadFailed'))
     }
   } catch (error) {
-    console.error('[DeptForm] 加载组织列表异常:', error)
-    ElMessage.error('加载组织列表失败，请刷新页面重试')
+    console.error('Failed to load org list:', error)
+    ElMessage.error(t('systemMgmt.dept.orgLoadError'))
   }
 }
 
-// 组件挂载时立即加载
 onMounted(() => {
   loadDeptTree()
   loadOrgs()
 })
 
-// 监听部门数据变化（编辑模式填充表单）
 watch(
   () => props.dept,
   (dept) => {
@@ -301,7 +297,6 @@ watch(
   { immediate: true, deep: true }
 )
 
-// 监听对话框打开，刷新数据
 watch(
   () => props.modelValue,
   (visible) => {
@@ -315,19 +310,16 @@ watch(
   }
 )
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
 }
 
-// 提交表单
 const handleSubmit = async () => {
   try {
     await formRef.value.validate()
 
     submitLoading.value = true
 
-    // 提交数据时处理orgId
     const submitData = {
       ...formData,
       orgId: formData.orgId ? Number(formData.orgId) : null,
@@ -342,15 +334,15 @@ const handleSubmit = async () => {
       : await updateDept(submitData)
 
     if (response.code === 200) {
-      ElMessage.success(props.mode === 'add' ? '新增成功' : '更新成功')
+      ElMessage.success(props.mode === 'add' ? t('systemMgmt.dept.createSuccess') : t('systemMgmt.dept.updateSuccess'))
       emit('success')
     } else {
-      ElMessage.error(response.message || '操作失败')
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    console.error('提交部门表单失败:', error)
-    if (error !== false) { // 不是验证失败
-      ElMessage.error('操作失败')
+    console.error('Failed to submit dept form:', error)
+    if (error !== false) {
+      ElMessage.error(t('common.operationFailed'))
     }
   } finally {
     submitLoading.value = false

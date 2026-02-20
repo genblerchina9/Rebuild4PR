@@ -9,7 +9,7 @@
           :icon="Plus"
           @click="emit('add')"
           v-hasPermi="['merchant:contract:add']"
-        >新增合同</el-button>
+        >{{ t('merchant.contract.addContract') }}</el-button>
       </el-col>
     </el-row>
 
@@ -22,67 +22,71 @@
       @row-click="(row) => emit('view', row)"
       style="cursor: pointer"
     >
-      <el-table-column label="合同编号" prop="contractNo" min-width="160" show-overflow-tooltip />
-      <el-table-column label="手工合同号" prop="manualContractNo" min-width="140" show-overflow-tooltip>
+      <el-table-column :label="t('merchant.contract.contractNo')" prop="contractNo" min-width="160" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.contract.manualContractNo')" prop="manualContractNo" min-width="140" sortable show-overflow-tooltip>
         <template #default="{ row }">
           {{ row.manualContractNo || '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="商户名称" prop="merchantName" min-width="140" show-overflow-tooltip />
-      <el-table-column label="铺位" prop="assetName" min-width="120" show-overflow-tooltip />
-      <el-table-column label="租赁面积" prop="leaseArea" width="110" align="right">
+      <el-table-column :label="t('merchant.contract.merchantName')" prop="merchantName" min-width="140" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.contract.shopName')" prop="assetName" min-width="120" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.contract.leaseArea')" prop="leaseArea" width="110" align="right" sortable>
         <template #default="{ row }">
           {{ row.leaseArea ? `${row.leaseArea} ㎡` : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="品牌" prop="brandName" width="110" show-overflow-tooltip>
+      <el-table-column :label="t('merchant.contract.brandName')" prop="brandName" width="110" sortable show-overflow-tooltip>
         <template #default="{ row }">
           {{ row.brandName || '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="标准租金" prop="standardRent" width="120" align="right">
+      <el-table-column :label="t('merchant.contract.standardRent')" prop="standardRent" width="120" align="right" sortable>
         <template #default="{ row }">
-          {{ row.standardRent ? `${row.standardRent} 元` : '-' }}
+          {{ row.standardRent ? `${row.standardRent} ${t('merchant.contract.unitYuan')}` : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="合同期限" min-width="200" align="center">
+      <el-table-column :label="t('merchant.contract.contractPeriod')" min-width="200" align="center">
         <template #default="{ row }">
           <span v-if="row.contractStart && row.contractEnd">
-            {{ row.contractStart }} 至 {{ row.contractEnd }}
+            {{ row.contractStart }} {{ t('merchant.contract.periodTo') }} {{ row.contractEnd }}
           </span>
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" prop="contractStatus" width="100" align="center">
+      <el-table-column :label="t('merchant.contract.contractStatus')" prop="contractStatus" width="100" align="center" sortable>
         <template #default="{ row }">
           <el-tag :type="getStatusType(row.contractStatus)" size="small">
             {{ getStatusLabel(row.contractStatus) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="创建时间" prop="createTime" width="170" align="center">
+      <el-table-column :label="t('common.createTime')" prop="createTime" width="170" align="center" sortable>
         <template #default="{ row }">
           {{ formatDate(row.createTime) }}
         </template>
       </el-table-column>
-      <el-table-column label="操作" width="200" align="center" fixed="right">
+      <el-table-column :label="t('common.operation')" width="100" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click.stop="emit('view', row)">查看</el-button>
-          <el-button
-            link
-            type="primary"
-            size="small"
-            @click.stop="emit('edit', row)"
-            v-hasPermi="['merchant:contract:edit']"
-          >编辑</el-button>
-          <el-button
-            v-if="row.contractStatus === 'DRAFT'"
-            link
-            type="danger"
-            size="small"
-            @click.stop="emit('delete', row)"
-            v-hasPermi="['merchant:contract:delete']"
-          >删除</el-button>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click.stop="emit('view', row)">{{ t('common.view') }}</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="info" size="small" class="op-more" @click.stop>
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="edit" v-if="hasAnyPermission(['merchant:contract:edit'])">
+                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="delete" v-if="row.contractStatus === 'DRAFT' && hasAnyPermission(['merchant:contract:delete'])" divided>
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -104,7 +108,11 @@
 
 <script setup>
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Plus } from '@element-plus/icons-vue'
+import { hasAnyPermission } from '@/utils/auth'
+
+const { t } = useI18n()
 
 const props = defineProps({
   tableData: { type: Array, default: () => [] },
@@ -123,8 +131,22 @@ const getStatusType = (status) => {
 }
 
 const getStatusLabel = (status) => {
-  const map = { DRAFT: '草稿', PENDING: '待审核', ACTIVE: '生效中', EXPIRED: '已到期', TERMINATED: '已终止' }
-  return map[status] || '未知'
+  const map = {
+    DRAFT: t('merchant.contract.statusDraft'),
+    PENDING: t('merchant.contract.statusPending'),
+    ACTIVE: t('merchant.contract.statusActive'),
+    EXPIRED: t('merchant.contract.statusExpired'),
+    TERMINATED: t('merchant.contract.statusTerminated')
+  }
+  return map[status] || t('common.unknown')
+}
+
+const handleCommand = (cmd, row) => {
+  if (cmd === 'edit') {
+    emit('edit', row)
+  } else if (cmd === 'delete') {
+    emit('delete', row)
+  }
 }
 
 const formatDate = (date) => {
@@ -152,5 +174,13 @@ const handleCurrentChange = (val) => {
   display: flex;
   justify-content: flex-end;
   padding: 16px 0;
+}
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

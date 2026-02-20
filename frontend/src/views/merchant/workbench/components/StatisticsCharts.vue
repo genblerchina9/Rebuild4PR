@@ -1,47 +1,47 @@
 <template>
   <div class="statistics-charts" v-loading="loading">
     <div class="charts-header">
-      <h3>数据统计</h3>
-      <el-button icon="Refresh" text @click="handleRefresh">刷新</el-button>
+      <h3>{{ t('merchant.workbench.statisticsTitle') }}</h3>
+      <el-button icon="Refresh" text @click="handleRefresh">{{ t('common.refresh') }}</el-button>
     </div>
 
     <div class="charts-container">
       <!-- 签约率饼图 -->
       <div class="chart-item">
-        <h4>招商进度</h4>
+        <h4>{{ t('merchant.workbench.chartProgress') }}</h4>
         <div ref="progressChartRef" class="chart-canvas"></div>
       </div>
 
       <!-- 业态分布饼图 -->
       <div class="chart-item">
-        <h4>业态分布</h4>
+        <h4>{{ t('merchant.workbench.chartBusinessType') }}</h4>
         <div ref="businessTypeChartRef" class="chart-canvas"></div>
       </div>
 
       <!-- 出租率柱状图 -->
       <div class="chart-item">
-        <h4>楼层出租率</h4>
+        <h4>{{ t('merchant.workbench.chartLeaseRate') }}</h4>
         <div ref="leaseRateChartRef" class="chart-canvas"></div>
       </div>
 
       <!-- 面积统计 -->
       <div class="chart-item stat-card">
-        <h4>面积统计</h4>
+        <h4>{{ t('merchant.workbench.chartArea') }}</h4>
         <div class="stat-content">
           <div class="stat-row">
-            <span class="stat-label">总面积</span>
+            <span class="stat-label">{{ t('merchant.workbench.totalArea') }}</span>
             <span class="stat-value">{{ formatArea(statistics?.totalArea) }}</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">已租面积</span>
+            <span class="stat-label">{{ t('merchant.workbench.rentedArea') }}</span>
             <span class="stat-value success">{{ formatArea(statistics?.rentedArea) }}</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">空置面积</span>
+            <span class="stat-label">{{ t('merchant.workbench.vacantArea') }}</span>
             <span class="stat-value warning">{{ formatArea(statistics?.vacantArea) }}</span>
           </div>
           <div class="stat-row">
-            <span class="stat-label">出租率</span>
+            <span class="stat-label">{{ t('merchant.workbench.leaseRate') }}</span>
             <span class="stat-value primary">{{ formatPercent(statistics?.leaseRate) }}</span>
           </div>
         </div>
@@ -52,6 +52,7 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts'
 
 const props = defineProps({
@@ -65,6 +66,7 @@ const props = defineProps({
   }
 })
 
+const { t } = useI18n()
 const emit = defineEmits(['refresh'])
 
 // 图表DOM引用
@@ -84,10 +86,10 @@ function initProgressChart() {
   progressChart = echarts.init(progressChartRef.value)
 
   const data = props.statistics?.progressDistribution || [
-    { name: '已签约', value: 0, color: '#67C23A' },
-    { name: '意向中', value: 0, color: '#E6A23C' },
-    { name: '洽谈中', value: 0, color: '#F9C74F' },
-    { name: '待招商', value: 0, color: '#409EFF' }
+    { name: t('merchant.workbench.progressSigned'), value: 0, color: '#67C23A' },
+    { name: t('merchant.workbench.progressActive'), value: 0, color: '#E6A23C' },
+    { name: t('merchant.workbench.progressNegotiating'), value: 0, color: '#F9C74F' },
+    { name: t('merchant.workbench.progressVacant'), value: 0, color: '#409EFF' }
   ]
 
   const option = {
@@ -133,11 +135,11 @@ function initBusinessTypeChart() {
   businessTypeChart = echarts.init(businessTypeChartRef.value)
 
   const data = props.statistics?.businessTypeDistribution || [
-    { name: '零售', value: 0, color: '#409EFF' },
-    { name: '餐饮', value: 0, color: '#E6A23C' },
-    { name: '娱乐', value: 0, color: '#9B59B6' },
-    { name: '服务', value: 0, color: '#67C23A' },
-    { name: '未规划', value: 0, color: '#DCDFE6' }
+    { name: t('merchant.workbench.businessRetail'), value: 0, color: '#409EFF' },
+    { name: t('merchant.workbench.businessFood'), value: 0, color: '#E6A23C' },
+    { name: t('merchant.workbench.businessEntertainment'), value: 0, color: '#9B59B6' },
+    { name: t('merchant.workbench.businessService'), value: 0, color: '#67C23A' },
+    { name: t('merchant.workbench.businessNone'), value: 0, color: '#DCDFE6' }
   ]
 
   const option = {

@@ -1,0 +1,175 @@
+/**
+ * Config enum translations - English
+ * Includes: merchantWorkbench config, assetTypes config enum labels
+ */
+export default {
+  config: {
+    // ==================== assetTypes config ====================
+    assetType: {
+      shop: 'Shop',
+      advertising: 'Advertising',
+      sharedSpace: 'Shared Space',
+      warehouse: 'Warehouse',
+      parking: 'Parking',
+    },
+    assetStatus: {
+      available: 'Available',
+      rented: 'Rented',
+      maintenance: 'Maintenance',
+      reserved: 'Reserved',
+    },
+    advertisingType: {
+      indoor: 'Indoor',
+      outdoor: 'Outdoor',
+      elevator: 'Elevator',
+      commonArea: 'Common Area',
+    },
+    displayType: {
+      static: 'Static',
+      digital: 'Digital',
+      led: 'LED Screen',
+    },
+    sharedSpaceType: {
+      activity: 'Activity Area',
+      exhibition: 'Exhibition Area',
+      corridor: 'Corridor',
+      other: 'Other',
+    },
+    storageType: {
+      normal: 'Normal Temp',
+      refrigerated: 'Refrigerated',
+      frozen: 'Frozen',
+    },
+    parkingType: {
+      normal: 'Standard',
+      disabled: 'Accessible',
+      vip: 'VIP',
+      electric: 'EV Charging',
+    },
+    shopType: {
+      retail: 'Retail',
+      food: 'Food & Beverage',
+      entertainment: 'Entertainment',
+      service: 'Service',
+    },
+    buildingType: {
+      mall: 'Mall',
+      office: 'Office',
+      residential: 'Residential',
+      hotel: 'Hotel',
+      other: 'Other',
+    },
+    businessType: {
+      retail: 'Retail',
+      food: 'Food & Beverage',
+      entertainment: 'Entertainment',
+      service: 'Service',
+      mixed: 'Mixed',
+    },
+
+    // ==================== merchantWorkbench layer config ====================
+    layer: {
+      basic: 'Basic Info',
+      planning: 'Leasing Plan',
+      progress: 'Leasing Progress',
+      operation: 'Operation Status',
+    },
+    layerDescription: {
+      basic: 'Show basic asset status (Rented / Vacant / Reserved / Maintenance)',
+      planning: 'Show business type planning for each asset (Retail / F&B / Entertainment, etc.)',
+      progress: 'Show leasing execution progress (independent of unit status, tracking leasing workflow)',
+      operation: 'Show tenant operation data (reserved feature)',
+    },
+    basicStatus: {
+      rented: 'Rented',
+      rentedDesc: 'Asset is currently rented',
+      available: 'Vacant',
+      availableDesc: 'Asset is currently vacant and available',
+      reserved: 'Reserved',
+      reservedDesc: 'Asset is reserved',
+      maintenance: 'Maintenance',
+      maintenanceDesc: 'Asset is under maintenance',
+    },
+    planningType: {
+      retail: 'Retail',
+      retailDesc: 'Retail business type',
+      food: 'F&B',
+      foodDesc: 'Food & Beverage business type',
+      entertainment: 'Entertainment',
+      entertainmentDesc: 'Entertainment business type',
+      service: 'Service',
+      serviceDesc: 'Service business type',
+      none: 'Unplanned',
+      noneDesc: 'Business type not yet planned',
+    },
+    progressStatus: {
+      entered: 'Opened',
+      enteredDesc: 'Tenant has opened for business (leasing completed)',
+      renovating: 'Renovating',
+      renovatingDesc: 'Tenant is renovating (contract signed, renovation in progress)',
+      signed: 'Signed',
+      signedDesc: 'Contract signed, pending tenant move-in',
+      active: 'Intent Active',
+      activeDesc: 'Leasing intent reached, pending contract signing',
+      negotiating: 'Negotiating',
+      negotiatingDesc: 'Negotiation records exist, in contact with tenant',
+      reserved: 'Reserved',
+      reservedDesc: 'Asset is reserved, not available for leasing',
+      maintenance: 'Maintenance',
+      maintenanceDesc: 'Asset under maintenance, not available for leasing',
+      vacant: 'Available',
+      vacantDesc: 'Vacant, no leasing activity records',
+    },
+    operationStatus: {
+      reserved: 'Reserved',
+      reservedDesc: 'Feature not yet implemented',
+    },
+
+    // ==================== Lifecycle stages ====================
+    lifecycle: {
+      assetSetup: 'Asset Setup',
+      assetSetupDesc: 'Asset archive initialization',
+      businessPlanning: 'Business Planning',
+      businessPlanningDesc: 'Business type positioning and leasing strategy',
+      merchantExecution: 'Leasing Execution',
+      merchantExecutionDesc: 'Policy > Plan > Task > Negotiation > Intent',
+      contractSigned: 'Contract Signing',
+      contractSignedDesc: 'Formal contract signing and move-in preparation',
+      billingPayment: 'Billing & Payment',
+      billingPaymentDesc: 'Rent billing and payment management',
+      operationMgmt: 'Operation Mgmt',
+      operationMgmtDesc: 'Move-in / Renovation / Opening / Daily operation',
+      contractRenewal: 'Expiry Handling',
+      contractRenewalDesc: 'Contract expiry renewal or tenant exit',
+    },
+    lifecycleAction: {
+      setPolicy: 'Set Policy',
+      addNegotiation: 'Add Negotiation',
+      createIntention: 'Create Intent',
+      signContract: 'Sign Contract',
+      convertContract: 'Convert to Contract',
+      merchantEnter: 'Tenant Move-in',
+      viewRenovation: 'Renovation Mgmt',
+      merchantExit: 'Tenant Move-out',
+    },
+
+    // ==================== Context menu ====================
+    contextMenu: {
+      setBusinessType: 'Set Business Type',
+      setPolicy: 'Set Leasing Policy',
+      addNegotiation: 'Add Negotiation Record',
+      createIntention: 'Create Leasing Intent',
+      signContract: 'Sign Contract',
+      convertContract: 'Convert Intent to Contract',
+      cancelIntention: 'Cancel Intent',
+      viewContract: 'View Contract',
+      merchantEnter: 'Tenant Move-in',
+      merchantExit: 'Tenant Move-out',
+      viewRenovation: 'Renovation Mgmt',
+      viewPlacement: 'Simulate Placement',
+      viewBusinessPlan: 'Business Planning',
+    },
+
+    approvalPendingTip: 'Approval in progress, please wait for the result',
+  },
+}

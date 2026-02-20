@@ -14,46 +14,46 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="建筑物名称" prop="buildingName">
-            <el-input v-model="formData.buildingName" placeholder="请输入建筑物名称" />
+          <el-form-item :label="t('asset.building.name')" prop="buildingName">
+            <el-input v-model="formData.buildingName" :placeholder="t('asset.building.namePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="建筑物编码" prop="buildingCode">
-            <el-input v-model="formData.buildingCode" placeholder="请输入建筑物编码" />
+          <el-form-item :label="t('asset.building.code')" prop="buildingCode">
+            <el-input v-model="formData.buildingCode" :placeholder="t('asset.building.codePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="建筑物类型" prop="buildingType">
-            <el-select v-model="formData.buildingType" placeholder="请选择建筑物类型" style="width: 100%" :teleported="false">
-              <el-option label="商场" value="MALL" />
-              <el-option label="写字楼" value="OFFICE" />
-              <el-option label="住宅" value="RESIDENTIAL" />
-              <el-option label="酒店" value="HOTEL" />
-              <el-option label="其他" value="OTHER" />
+          <el-form-item :label="t('asset.building.type')" prop="buildingType">
+            <el-select v-model="formData.buildingType" :placeholder="t('asset.building.typePlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.building.typeMall')" value="MALL" />
+              <el-option :label="t('asset.building.typeOffice')" value="OFFICE" />
+              <el-option :label="t('asset.building.typeResidential')" value="RESIDENTIAL" />
+              <el-option :label="t('asset.building.typeHotel')" value="HOTEL" />
+              <el-option :label="t('asset.building.typeOther')" value="OTHER" />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="楼层数" prop="floorCount">
+          <el-form-item :label="t('asset.building.floorCount')" prop="floorCount">
             <el-input-number v-model="formData.floorCount" :min="0" :max="200" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="总面积(㎡)" prop="totalArea">
+          <el-form-item :label="t('asset.building.totalArea')" prop="totalArea">
             <el-input-number v-model="formData.totalArea" :min="0" :precision="2" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="建造年份" prop="constructionYear">
+          <el-form-item :label="t('asset.building.constructionYear')" prop="constructionYear">
             <el-date-picker
               v-model="formData.constructionYear"
               type="year"
-              placeholder="选择年份"
+              :placeholder="t('asset.building.yearPlaceholder')"
               value-format="YYYY"
               style="width: 100%"
               :teleported="false"
@@ -63,41 +63,44 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="结构类型" prop="structureType">
-            <el-input v-model="formData.structureType" placeholder="请输入结构类型" />
+          <el-form-item :label="t('asset.building.structureType')" prop="structureType">
+            <el-input v-model="formData.structureType" :placeholder="t('asset.building.structurePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="显示排序" prop="sortOrder">
+          <el-form-item :label="t('common.sort')" prop="sortOrder">
             <el-input-number v-model="formData.sortOrder" :min="0" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row>
         <el-col :span="24">
-          <el-form-item label="地址" prop="address">
-            <el-input v-model="formData.address" type="textarea" :rows="2" placeholder="请输入地址" />
+          <el-form-item :label="t('common.address')" prop="address">
+            <el-input v-model="formData.address" type="textarea" :rows="2" :placeholder="t('asset.form.addressPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row>
         <el-col :span="24">
-          <el-form-item label="备注" prop="remark">
-            <el-input v-model="formData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
+          <el-form-item :label="t('common.remark')" prop="remark">
+            <el-input v-model="formData.remark" type="textarea" :rows="2" :placeholder="t('asset.form.remarkPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
     </el-form>
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
-      <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
+      <el-button type="primary" :loading="submitLoading" @click="handleSubmit">{{ t('common.confirm') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup name="BuildingForm">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getBuildingById, createBuilding, updateBuilding } from '@/api/asset/building'
+
+const { t } = useI18n()
 
 const emit = defineEmits(['success'])
 
@@ -106,7 +109,7 @@ const dialogVisible = ref(false)
 const submitLoading = ref(false)
 const buildingId = ref(null)
 
-const dialogTitle = computed(() => buildingId.value ? '编辑建筑物' : '新增建筑物')
+const dialogTitle = computed(() => buildingId.value ? t('asset.building.editTitle') : t('asset.building.addTitle'))
 
 const formData = ref({
   buildingName: '',
@@ -124,19 +127,19 @@ const formData = ref({
 
 const formRules = {
   buildingName: [
-    { required: true, message: '建筑物名称不能为空', trigger: 'blur' }
+    { required: true, message: t('asset.building.nameRequired'), trigger: 'blur' }
   ],
   buildingCode: [
-    { required: true, message: '建筑物编码不能为空', trigger: 'blur' }
+    { required: true, message: t('asset.building.codeRequired'), trigger: 'blur' }
   ],
   buildingType: [
-    { required: true, message: '建筑物类型不能为空', trigger: 'change' }
+    { required: true, message: t('asset.building.typeRequired'), trigger: 'change' }
   ],
   floorCount: [
-    { required: true, message: '楼层数不能为空', trigger: 'blur' }
+    { required: true, message: t('asset.building.floorCountRequired'), trigger: 'blur' }
   ],
   totalArea: [
-    { required: true, message: '总面积不能为空', trigger: 'blur' }
+    { required: true, message: t('asset.building.totalAreaRequired'), trigger: 'blur' }
   ]
 }
 

@@ -2,125 +2,107 @@
   <div class="app-container">
     <!-- 搜索条件 -->
     <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
-      <el-form-item label="关键字" prop="keyword">
-        <el-input
-          v-model="queryParams.keyword"
-          placeholder="请输入任务名称/编码/联系人"
-          clearable
-          @keyup.enter="handleQuery"
-        />
+      <el-form-item :label="t('merchant.policy.keyword')" prop="keyword">
+        <el-input v-model="queryParams.keyword" :placeholder="t('merchant.common.pleaseInput') + t('merchant.task.taskName')" clearable @keyup.enter="handleQuery" />
+      </el-form-item>
+      <el-form-item :label="t('merchant.task.taskType')" prop="taskType">
+        <el-select v-model="queryParams.taskType" :placeholder="t('common.all')" clearable style="width: 130px">
+          <el-option v-for="item in taskTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('merchant.task.taskStatus')" prop="taskStatus">
+        <el-select v-model="queryParams.taskStatus" :placeholder="t('common.all')" clearable style="width: 130px">
+          <el-option v-for="item in taskStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button type="primary" @click="handleQuery"><Search class="el-icon--left" />{{ t('common.search') }}</el-button>
+        <el-button @click="resetQuery"><RefreshCw class="el-icon--left" />{{ t('common.reset') }}</el-button>
       </el-form-item>
     </el-form>
 
     <!-- 操作按钮 -->
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          :icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['merchant:task:add']"
-        >新增</el-button>
+        <el-button type="primary" plain @click="handleAdd" v-hasPermi="['merchant:task:add']">
+          <Plus class="el-icon--left" />{{ t('common.add') }}
+        </el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          :icon="Delete"
-          :disabled="multiple"
-          @click="handleBatchDelete"
-          v-hasPermi="['merchant:task:remove']"
-        >删除</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          :icon="showSearch ? 'View' : 'Hide'"
-          @click="showSearch = !showSearch"
-        >{{ showSearch ? '隐藏搜索' : '显示搜索' }}</el-button>
+        <el-button @click="showSearch = !showSearch">{{ showSearch ? t('merchant.common.hideSearch') : t('merchant.common.showSearch') }}</el-button>
       </el-col>
     </el-row>
 
     <!-- 数据表格 -->
-    <el-table v-loading="loading" :data="taskList" @selection-change="handleSelectionChange" border stripe>
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="任务名称" align="center" prop="taskName" />
-      <el-table-column label="任务编码" align="center" prop="taskCode" />
-      <el-table-column label="任务等级" align="center" prop="taskLevel">
+    <el-table v-loading="loading" :data="taskList" border stripe>
+      <el-table-column :label="t('merchant.task.taskName')" prop="taskName" min-width="160" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.task.taskType')" prop="taskType" width="100" align="center" sortable>
         <template #default="scope">
-          <el-tag :type="getTaskLevelType(scope.row.taskLevel)">
-            {{ getTaskLevelLabel(scope.row.taskLevel) }}
+          <el-tag :type="getTaskTypeTag(scope.row.taskType)" size="small">
+            {{ getTaskTypeLabel(scope.row.taskType) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="联系人" align="center" prop="contactPerson" />
-      <el-table-column label="联系电话" align="center" prop="contactPhone" />
-      <el-table-column label="首选" align="center" prop="isPreferred" width="80">
+      <el-table-column :label="t('merchant.task.assignedTo')" prop="assignedTo" width="100" align="center" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.task.deadline')" prop="deadline" width="120" align="center" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.task.taskStatus')" prop="taskStatus" width="100" align="center" sortable>
         <template #default="scope">
-          <el-tag :type="scope.row.isPreferred === 1 ? 'success' : 'info'" size="small">
-            {{ scope.row.isPreferred === 1 ? '是' : '否' }}
+          <el-tag :type="getTaskStatusTag(scope.row.taskStatus)" size="small">
+            {{ getTaskStatusLabel(scope.row.taskStatus) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="备选" align="center" prop="isAlternative" width="80">
+      <el-table-column :label="t('merchant.task.progress')" prop="progress" width="140" align="center">
         <template #default="scope">
-          <el-tag :type="scope.row.isAlternative === 1 ? 'warning' : 'info'" size="small">
-            {{ scope.row.isAlternative === 1 ? '是' : '否' }}
-          </el-tag>
+          <el-progress
+            :percentage="scope.row.progress || 0"
+            :status="scope.row.taskStatus === 'COMPLETED' ? 'success' : (scope.row.taskStatus === 'OVERDUE' ? 'exception' : '')"
+            :stroke-width="8"
+          />
         </template>
       </el-table-column>
-      <el-table-column label="状态" align="center" prop="status" width="80">
+      <el-table-column :label="t('merchant.task.targetIncome')" prop="targetIncome" width="120" align="center" sortable>
         <template #default="scope">
-          <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ scope.row.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
+          {{ scope.row.targetIncome != null ? '¥' + Number(scope.row.targetIncome).toLocaleString() : '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-        <template #default="scope">
-          <span>{{ formatDateTime(scope.row.createTime) }}</span>
-        </template>
+      <el-table-column :label="t('common.createTime')" prop="createTime" width="170" align="center" sortable>
+        <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="280" fixed="right">
+      <el-table-column :label="t('common.operation')" width="120" align="center" fixed="right">
         <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            :icon="View"
-            @click="handleView(scope.row)"
-            v-hasPermi="['merchant:task:query']"
-          >详情</el-button>
-          <el-button
-            link
-            type="primary"
-            :icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['merchant:task:edit']"
-          >修改</el-button>
-          <el-button
-            link
-            type="danger"
-            :icon="Delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['merchant:task:remove']"
-          >删除</el-button>
-          <el-dropdown @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['merchant:task:edit']">
-            <el-button link type="primary">
-              更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="enable" v-if="scope.row.status === 0">启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1">禁用</el-dropdown-item>
-                <el-dropdown-item command="setPreferred" v-if="scope.row.isPreferred === 0">设为首选</el-dropdown-item>
-                <el-dropdown-item command="cancelPreferred" v-if="scope.row.isPreferred === 1">取消首选</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:task:query']">{{ t('common.detail') }}</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, scope.row)">
+              <el-button link type="info" size="small" class="op-more">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="edit" v-if="scope.row.taskStatus !== 'COMPLETED' && scope.row.taskStatus !== 'CANCELLED' && hasAnyPermission(['merchant:task:edit'])">
+                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="start" v-if="scope.row.taskStatus === 'PENDING'">
+                    <Icon name="Play" :size="14" style="margin-right: 6px;" />
+                    {{ t('merchant.task.startExecution') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="complete" v-if="scope.row.taskStatus === 'IN_PROGRESS'">
+                    <Icon name="CheckCircle" :size="14" style="margin-right: 6px;" />
+                    {{ t('merchant.task.completeTask') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="cancel" v-if="scope.row.taskStatus !== 'COMPLETED' && scope.row.taskStatus !== 'CANCELLED'" divided>
+                    <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    {{ t('merchant.task.cancelTask') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="delete" v-if="hasAnyPermission(['merchant:task:remove'])" divided>
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -139,235 +121,184 @@
       />
     </div>
 
-    <!-- 添加或修改任务对话框 -->
-    <el-dialog :title="title" v-model="open" width="700px" append-to-body destroy-on-close>
-      <el-form ref="taskRef" :model="form" :rules="rules" label-width="100px">
+    <!-- 新增/编辑对话框 -->
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="800px" append-to-body destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row>
           <el-col :span="12">
-            <el-form-item label="任务名称" prop="taskName">
-              <el-input v-model="form.taskName" placeholder="请输入任务名称" />
+            <el-form-item :label="t('merchant.task.taskName')" prop="taskName">
+              <el-input v-model="form.taskName" :placeholder="t('merchant.common.pleaseInput') + t('merchant.task.taskName')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="任务编码" prop="taskCode">
-              <el-input v-model="form.taskCode" placeholder="请输入任务编码" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="任务等级" prop="taskLevel">
-              <el-select v-model="form.taskLevel" placeholder="请选择任务等级" style="width: 100%">
-                <el-option
-                  v-for="dict in taskLevelOptions"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="所属行业" prop="industryId">
-              <el-select v-model="form.industryId" placeholder="请选择所属行业" style="width: 100%">
-                <el-option
-                  v-for="item in industryOptions"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                ></el-option>
+            <el-form-item :label="t('merchant.task.taskType')" prop="taskType">
+              <el-select v-model="form.taskType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
+                <el-option v-for="item in taskTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="联系人" prop="contactPerson">
-              <el-input v-model="form.contactPerson" placeholder="请输入联系人" />
+            <el-form-item :label="t('merchant.task.relatedPlan')" prop="planId">
+              <el-select v-model="form.planId" :placeholder="t('merchant.task.relatedPlanPlaceholder')" style="width: 100%" :teleported="false" filterable clearable>
+                <el-option v-for="item in planOptions" :key="item.id" :label="item.planName" :value="item.id" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="form.contactPhone" placeholder="请输入联系电话" />
+            <el-form-item :label="t('merchant.task.assignedTo')" prop="assignedTo">
+              <el-input v-model="form.assignedTo" :placeholder="t('merchant.common.pleaseInput') + t('merchant.task.assignedTo')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="联系邮箱" prop="contactEmail">
-              <el-input v-model="form.contactEmail" placeholder="请输入联系邮箱" />
+            <el-form-item :label="t('merchant.task.deadline')" prop="deadline">
+              <el-date-picker v-model="form.deadline" type="date" value-format="YYYY-MM-DD" :placeholder="t('merchant.task.deadline')" style="width: 100%" :teleported="false" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="创立年份" prop="foundingYear">
-              <el-input-number v-model="form.foundingYear" :min="1900" :max="2100" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="总部地址" prop="headquarters">
-              <el-input v-model="form.headquarters" placeholder="请输入总部地址" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="任务介绍" prop="taskDescription">
-              <el-input v-model="form.taskDescription" type="textarea" :rows="2" placeholder="请输入任务介绍" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="官网地址" prop="website">
-              <el-input v-model="form.website" placeholder="请输入官网地址" />
+            <el-form-item :label="t('merchant.task.targetIncome')" prop="targetIncome">
+              <el-input-number v-model="form.targetIncome" :min="0" :precision="2" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="首选任务" prop="isPreferred">
-              <el-switch v-model="form.isPreferred" :active-value="1" :inactive-value="0" />
+            <el-form-item :label="t('merchant.task.targetMerchantCount')" prop="targetMerchantCount">
+              <el-input-number v-model="form.targetMerchantCount" :min="0" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="备选任务" prop="isAlternative">
-              <el-switch v-model="form.isAlternative" :active-value="1" :inactive-value="0" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="显示排序" prop="sortOrder">
-              <el-input-number v-model="form.sortOrder" :min="0" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-radio-group v-model="form.status">
-                <el-radio :value="1">启用</el-radio>
-                <el-radio :value="0">禁用</el-radio>
-              </el-radio-group>
+            <el-form-item :label="t('merchant.task.targetAssetType')" prop="targetAssetType">
+              <el-input v-model="form.targetAssetType" :placeholder="t('merchant.task.targetAssetTypePlaceholder')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />
+            <el-form-item :label="t('merchant.task.taskDescription')" prop="taskDescription">
+              <el-input v-model="form.taskDescription" type="textarea" :rows="3" :placeholder="t('merchant.common.pleaseInput') + t('merchant.task.taskDescription')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('merchant.task.taskRequirements')" prop="taskRequirements">
+              <el-input v-model="form.taskRequirements" type="textarea" :rows="3" :placeholder="t('merchant.common.pleaseInput') + t('merchant.task.taskRequirements')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('common.remark')" prop="remark">
+              <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('merchant.common.pleaseInput') + t('common.remark')" />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
+        <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
       </template>
     </el-dialog>
 
-    <!-- 任务详情对话框 -->
-    <el-dialog title="任务详情" v-model="detailOpen" width="700px" append-to-body>
+    <!-- 完成任务对话框 -->
+    <el-dialog :title="t('merchant.task.completeTaskTitle')" v-model="completeVisible" width="500px" append-to-body>
+      <el-form ref="completeFormRef" :model="completeForm" label-width="100px">
+        <el-form-item :label="t('merchant.task.completionResult')" prop="actualResults">
+          <el-input v-model="completeForm.actualResults" type="textarea" :rows="4" :placeholder="t('merchant.common.pleaseInput') + t('merchant.task.completionResult')" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button type="primary" @click="submitComplete">{{ t('merchant.task.confirmComplete') }}</el-button>
+        <el-button @click="completeVisible = false">{{ t('common.cancel') }}</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 详情对话框 -->
+    <el-dialog :title="t('merchant.task.taskDetail')" v-model="detailVisible" width="800px" append-to-body>
       <el-descriptions :column="2" border>
-        <el-descriptions-item label="任务名称">{{ form.taskName }}</el-descriptions-item>
-        <el-descriptions-item label="任务编码">{{ form.taskCode }}</el-descriptions-item>
-        <el-descriptions-item label="任务等级">
-          <el-tag :type="getTaskLevelType(form.taskLevel)">
-            {{ getTaskLevelLabel(form.taskLevel) }}
-          </el-tag>
+        <el-descriptions-item :label="t('merchant.task.taskName')">{{ detailData.taskName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.taskType')">
+          <el-tag :type="getTaskTypeTag(detailData.taskType)" size="small">{{ getTaskTypeLabel(detailData.taskType) }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="所属行业">{{ form.industryName }}</el-descriptions-item>
-        <el-descriptions-item label="联系人">{{ form.contactPerson }}</el-descriptions-item>
-        <el-descriptions-item label="联系电话">{{ form.contactPhone }}</el-descriptions-item>
-        <el-descriptions-item label="联系邮箱" :span="2">{{ form.contactEmail }}</el-descriptions-item>
-        <el-descriptions-item label="创立年份">{{ form.foundingYear }}</el-descriptions-item>
-        <el-descriptions-item label="总部地址" :span="2">{{ form.headquarters }}</el-descriptions-item>
-        <el-descriptions-item label="官网地址" :span="2">{{ form.website }}</el-descriptions-item>
-        <el-descriptions-item label="任务介绍" :span="2">{{ form.taskDescription }}</el-descriptions-item>
-        <el-descriptions-item label="首选任务">
-          <el-tag :type="form.isPreferred === 1 ? 'success' : 'info'">
-            {{ form.isPreferred === 1 ? '是' : '否' }}
-          </el-tag>
+        <el-descriptions-item :label="t('merchant.task.taskStatus')">
+          <el-tag :type="getTaskStatusTag(detailData.taskStatus)" size="small">{{ getTaskStatusLabel(detailData.taskStatus) }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="备选任务">
-          <el-tag :type="form.isAlternative === 1 ? 'warning' : 'info'">
-            {{ form.isAlternative === 1 ? '是' : '否' }}
-          </el-tag>
+        <el-descriptions-item :label="t('merchant.task.progress')">
+          <el-progress :percentage="detailData.progress || 0" :stroke-width="8" />
         </el-descriptions-item>
-        <el-descriptions-item label="状态">
-          <el-tag :type="form.status === 1 ? 'success' : 'danger'">
-            {{ form.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatDateTime(form.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{ form.remark }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.assignedTo')">{{ detailData.assignedTo || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.deadline')">{{ detailData.deadline || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.targetIncome')">{{ detailData.targetIncome != null ? '¥' + Number(detailData.targetIncome).toLocaleString() : '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.targetMerchantCount')">{{ detailData.targetMerchantCount || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.targetAssetType')">{{ detailData.targetAssetType || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.completionDate')">{{ formatDateTime(detailData.completionDate) || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.taskDescription')" :span="2">{{ detailData.taskDescription || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.taskRequirements')" :span="2">{{ detailData.taskRequirements || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.task.completionResult')" :span="2">{{ detailData.actualResults || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detailData.createTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('common.remark')" :span="2">{{ detailData.remark || '-' }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
   </div>
 </template>
 
 <script setup name="MerchantTask">
-import { ref, reactive, toRefs } from 'vue'
+import { ref, reactive, computed, toRefs, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown } from '@element-plus/icons-vue'
-import { getTaskPage, getTaskById, createTask, updateTask, deleteTask, updateTaskStatus } from "@/api/merchant/task"
+import { getTaskPage, getTaskById, createTask, updateTask, deleteTask, updateTaskStatus, completeTask } from "@/api/merchant/task"
+import { getPlanList } from "@/api/merchant/plan"
+import { hasAnyPermission } from '@/utils/auth'
 
-// 表单引用
-const taskRef = ref(null)
+const { t } = useI18n()
+const formRef = ref(null)
 const queryFormRef = ref(null)
-
 const taskList = ref([])
-const open = ref(false)
-const detailOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
-const single = ref(true)
-const multiple = ref(true)
 const total = ref(0)
-const title = ref("")
+const dialogVisible = ref(false)
+const dialogTitle = ref('')
+const detailVisible = ref(false)
+const detailData = ref({})
+const completeVisible = ref(false)
+const completeForm = ref({ id: null, actualResults: null })
+const planOptions = ref([])
 
-// 任务等级选项
-const taskLevelOptions = ref([
-  { label: "国际任务", value: "INTERNATIONAL", type: "danger" },
-  { label: "国内任务", value: "NATIONAL", type: "warning" },
-  { label: "普通任务", value: "ORDINARY", type: "info" }
+const taskTypeOptions = computed(() => [
+  { label: t('merchant.task.typeMerchant'), value: 'RECRUITMENT', type: 'primary' },
+  { label: t('merchant.task.typeNegotiation'), value: 'NEGOTIATION', type: 'warning' },
+  { label: t('merchant.task.typeContract'), value: 'SIGNING', type: 'success' },
+  { label: t('merchant.task.typeOther'), value: 'OTHER', type: 'info' }
 ])
 
-// 行业选项
-const industryOptions = ref([
-  { id: 1, name: "餐饮" },
-  { id: 2, name: "零售" },
-  { id: 3, name: "娱乐" },
-  { id: 4, name: "服务" },
-  { id: 5, name: "儿童" },
-  { id: 6, name: "其他" }
+const taskStatusOptions = computed(() => [
+  { label: t('merchant.task.statusPending'), value: 'PENDING', type: 'info' },
+  { label: t('merchant.task.statusInProgress'), value: 'IN_PROGRESS', type: '' },
+  { label: t('merchant.task.statusCompleted'), value: 'COMPLETED', type: 'success' },
+  { label: t('merchant.task.statusCancelled'), value: 'CANCELLED', type: 'warning' },
+  { label: t('merchant.task.statusOverdue'), value: 'OVERDUE', type: 'danger' }
 ])
 
-// 初始表单数据
 const initFormData = () => ({
   id: null,
+  planId: null,
   taskName: null,
-  taskCode: null,
-  taskLevel: "ORDINARY",
-  taskLogo: null,
-  industryId: null,
+  taskType: 'RECRUITMENT',
+  targetAssetType: null,
+  targetAssetId: null,
+  targetMerchantId: null,
+  targetMerchantCount: null,
+  targetIncome: null,
+  deadline: null,
+  assignedTo: null,
   taskDescription: null,
-  headquarters: null,
-  foundingYear: null,
-  contactPerson: null,
-  contactPhone: null,
-  contactEmail: null,
-  website: null,
-  cooperationCases: null,
-  isPreferred: 0,
-  isAlternative: 0,
-  sortOrder: 0,
-  status: 1,
-  remark: null,
-  industryName: null
+  taskRequirements: null,
+  remark: null
 })
 
 const data = reactive({
@@ -375,150 +306,113 @@ const data = reactive({
   queryParams: {
     page: 1,
     size: 10,
-    keyword: null
+    keyword: null,
+    taskType: null,
+    taskStatus: null
   },
   rules: {
-    taskName: [
-      { required: true, message: "任务名称不能为空", trigger: "blur" }
-    ],
-    taskCode: [
-      { required: true, message: "任务编码不能为空", trigger: "blur" }
-    ],
-    taskLevel: [
-      { required: true, message: "任务等级不能为空", trigger: "change" }
-    ],
-    industryId: [
-      { required: true, message: "所属行业不能为空", trigger: "change" }
-    ],
-    contactPhone: [
-      { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号码", trigger: "blur" }
-    ],
-    contactEmail: [
-      { type: "email", message: "请输入正确的邮箱地址", trigger: "blur" }
-    ]
+    taskName: [{ required: true, message: () => t('merchant.task.taskNameRequired'), trigger: 'blur' }],
+    taskType: [{ required: true, message: () => t('merchant.task.taskTypeRequired'), trigger: 'change' }],
+    deadline: [{ required: true, message: () => t('merchant.task.deadlineRequired'), trigger: 'change' }],
+    assignedTo: [{ required: true, message: () => t('merchant.task.assignedToRequired'), trigger: 'blur' }]
   }
 })
 
 const { queryParams, form, rules } = toRefs(data)
 
-// 格式化日期时间
 function formatDateTime(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  const seconds = String(date.getSeconds()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const h = String(date.getHours()).padStart(2, '0')
+  const mi = String(date.getMinutes()).padStart(2, '0')
+  const s = String(date.getSeconds()).padStart(2, '0')
+  return `${y}-${m}-${d} ${h}:${mi}:${s}`
 }
 
-// 获取任务等级标签
-function getTaskLevelLabel(value) {
-  const option = taskLevelOptions.value.find(item => item.value === value)
-  return option ? option.label : value
+function getTaskTypeLabel(val) {
+  const opt = taskTypeOptions.value.find(i => i.value === val)
+  return opt ? opt.label : val || '-'
+}
+function getTaskTypeTag(val) {
+  const opt = taskTypeOptions.value.find(i => i.value === val)
+  return opt ? opt.type : 'info'
+}
+function getTaskStatusLabel(val) {
+  const opt = taskStatusOptions.value.find(i => i.value === val)
+  return opt ? opt.label : val || '-'
+}
+function getTaskStatusTag(val) {
+  const opt = taskStatusOptions.value.find(i => i.value === val)
+  return opt ? opt.type : 'info'
 }
 
-// 获取任务等级标签类型
-function getTaskLevelType(value) {
-  const option = taskLevelOptions.value.find(item => item.value === value)
-  return option ? option.type : 'info'
+function loadPlanOptions() {
+  getPlanList().then(res => {
+    planOptions.value = res.data || []
+  }).catch(() => {})
 }
 
-/** 查询任务列表 */
 function getList() {
   loading.value = true
-  getTaskPage(queryParams.value).then(response => {
-    taskList.value = response.data?.records || []
-    total.value = response.data?.total || 0
+  getTaskPage(queryParams.value).then(res => {
+    taskList.value = res.data?.records || []
+    total.value = res.data?.total || 0
     loading.value = false
-  }).catch(() => {
-    loading.value = false
-  })
+  }).catch(() => { loading.value = false })
 }
 
-/** 取消按钮 */
-function cancel() {
-  open.value = false
-  reset()
-}
-
-/** 表单重置 */
-function reset() {
-  form.value = initFormData()
-  if (taskRef.value) {
-    taskRef.value.resetFields()
-  }
-}
-
-/** 搜索按钮操作 */
 function handleQuery() {
   queryParams.value.page = 1
   getList()
 }
 
-/** 重置按钮操作 */
 function resetQuery() {
   queryParams.value.keyword = null
+  queryParams.value.taskType = null
+  queryParams.value.taskStatus = null
   queryParams.value.page = 1
-  if (queryFormRef.value) {
-    queryFormRef.value.resetFields()
-  }
+  if (queryFormRef.value) queryFormRef.value.resetFields()
   getList()
 }
 
-/** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map(item => item.id)
-  single.value = selection.length !== 1
-  multiple.value = !selection.length
-}
-
-/** 新增按钮操作 */
 function handleAdd() {
-  reset()
-  open.value = true
-  title.value = "添加任务"
+  form.value = initFormData()
+  dialogTitle.value = t('merchant.task.addTask')
+  dialogVisible.value = true
 }
 
-/** 详情按钮操作 */
-function handleView(row) {
-  reset()
-  const _id = row.id
-  getTaskById(_id).then(response => {
-    form.value = response.data
-    const industry = industryOptions.value.find(item => item.id === form.value.industryId)
-    form.value.industryName = industry ? industry.name : ''
-    detailOpen.value = true
-  })
-}
-
-/** 修改按钮操作 */
 function handleUpdate(row) {
-  reset()
-  const _id = row.id
-  getTaskById(_id).then(response => {
-    form.value = response.data
-    open.value = true
-    title.value = "修改任务"
+  form.value = initFormData()
+  getTaskById(row.id).then(res => {
+    form.value = res.data
+    dialogTitle.value = t('merchant.task.editTask')
+    dialogVisible.value = true
   })
 }
 
-/** 提交按钮 */
+function handleView(row) {
+  getTaskById(row.id).then(res => {
+    detailData.value = res.data || {}
+    detailVisible.value = true
+  })
+}
+
 function submitForm() {
-  taskRef.value.validate(valid => {
+  formRef.value.validate(valid => {
     if (valid) {
       if (form.value.id != null) {
         updateTask(form.value).then(() => {
-          ElMessage.success("修改成功")
-          open.value = false
+          ElMessage.success(t('merchant.common.editSuccess'))
+          dialogVisible.value = false
           getList()
         })
       } else {
         createTask(form.value).then(() => {
-          ElMessage.success("新增成功")
-          open.value = false
+          ElMessage.success(t('merchant.common.addSuccess'))
+          dialogVisible.value = false
           getList()
         })
       }
@@ -526,86 +420,52 @@ function submitForm() {
   })
 }
 
-/** 删除按钮操作 */
-function handleDelete(row) {
-  const _id = row.id
-  ElMessageBox.confirm('是否确认删除该任务？', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    return deleteTask(_id)
-  }).then(() => {
+function submitComplete() {
+  completeTask(completeForm.value.id, { actualResults: completeForm.value.actualResults }).then(() => {
+    ElMessage.success(t('merchant.task.taskCompleted'))
+    completeVisible.value = false
     getList()
-    ElMessage.success("删除成功")
-  }).catch(() => {})
+  })
 }
 
-/** 批量删除 */
-function handleBatchDelete() {
-  if (ids.value.length === 0) {
-    ElMessage.warning("请选择要删除的数据")
-    return
-  }
-  ElMessageBox.confirm('是否确认删除选中的任务？', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    // 逐个删除
-    const promises = ids.value.map(id => deleteTask(id))
-    return Promise.all(promises)
-  }).then(() => {
-    getList()
-    ElMessage.success("删除成功")
-  }).catch(() => {})
-}
-
-/** 更多操作 */
-function handleCommand(command, row) {
-  const _id = row.id
-  if (command === 'enable') {
-    updateTaskStatus(_id, 1).then(() => {
-      ElMessage.success("启用成功")
+function handleCommand(cmd, row) {
+  if (cmd === 'edit') {
+    handleUpdate(row)
+  } else if (cmd === 'start') {
+    updateTaskStatus(row.id, 'IN_PROGRESS').then(() => {
+      ElMessage.success(t('merchant.task.taskStarted'))
       getList()
     })
-  } else if (command === 'disable') {
-    updateTaskStatus(_id, 0).then(() => {
-      ElMessage.success("禁用成功")
+  } else if (cmd === 'complete') {
+    completeForm.value = { id: row.id, actualResults: null }
+    completeVisible.value = true
+  } else if (cmd === 'cancel') {
+    ElMessageBox.confirm(t('merchant.task.cancelConfirm'), t('merchant.common.warning'), {
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+    }).then(() => updateTaskStatus(row.id, 'CANCELLED')).then(() => {
       getList()
-    })
-  } else if (command === 'setPreferred') {
-    const task = { ...row, isPreferred: 1 }
-    updateTask(task).then(() => {
-      ElMessage.success("设置成功")
+      ElMessage.success(t('merchant.task.taskCancelled'))
+    }).catch(() => {})
+  } else if (cmd === 'delete') {
+    ElMessageBox.confirm(t('merchant.task.deleteConfirm'), t('merchant.common.warning'), {
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+    }).then(() => deleteTask(row.id)).then(() => {
       getList()
-    })
-  } else if (command === 'cancelPreferred') {
-    const task = { ...row, isPreferred: 0 }
-    updateTask(task).then(() => {
-      ElMessage.success("取消成功")
-      getList()
-    })
+      ElMessage.success(t('common.deleteSuccess'))
+    }).catch(() => {})
   }
 }
 
-// 初始化加载数据
-getList()
+onMounted(() => {
+  getList()
+  loadPlanOptions()
+})
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
-}
-.mb8 {
-  margin-bottom: 8px;
-}
-.pagination-container {
-  margin-top: 20px;
-  display: flex;
-  justify-content: flex-end;
-}
-.dialog-footer {
-  text-align: right;
-}
+.app-container { padding: 20px; }
+.mb8 { margin-bottom: 8px; }
+.pagination-container { margin-top: 20px; display: flex; justify-content: flex-end; }
+.op-cell { display: inline-flex; align-items: center; gap: 2px; }
+.op-more { padding: 2px 4px !important; }
 </style>

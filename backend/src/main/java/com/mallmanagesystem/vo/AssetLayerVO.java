@@ -52,6 +52,11 @@ public class AssetLayerVO implements Serializable {
     // ========== 资产基本信息 ==========
 
     /**
+     * 资产类型（SHOP/PARKING/SHARED_SPACE/WAREHOUSE/ADVERTISING）
+     */
+    private String assetType;
+
+    /**
      * 资产状态（AVAILABLE/RENTED/RESERVED/MAINTENANCE）
      */
     private String status;

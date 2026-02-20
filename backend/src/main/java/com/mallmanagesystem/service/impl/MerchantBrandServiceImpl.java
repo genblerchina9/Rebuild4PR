@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,11 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
 
     @Override
     public PageResult<MerchantBrand> getBrandPage(Integer page, Integer size, String keyword) {
+        return getBrandPage(page, size, keyword, null, null);
+    }
+
+    public PageResult<MerchantBrand> getBrandPage(Integer page, Integer size, String keyword,
+                                                   String approvalStatus, String cooperationStatus) {
         try {
             LambdaQueryWrapper<MerchantBrand> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(MerchantBrand::getDeleted, 0);
@@ -50,6 +56,16 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
                     .or()
                     .like(MerchantBrand::getContactPerson, keyword)
                 );
+            }
+
+            // 审核状态筛选
+            if (StringUtils.hasText(approvalStatus)) {
+                queryWrapper.eq(MerchantBrand::getApprovalStatus, approvalStatus);
+            }
+
+            // 合作状态筛选
+            if (StringUtils.hasText(cooperationStatus)) {
+                queryWrapper.eq(MerchantBrand::getCooperationStatus, cooperationStatus);
             }
 
             // 排序
@@ -142,6 +158,12 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
             }
             if (!StringUtils.hasText(brand.getBrandLevel())) {
                 brand.setBrandLevel("ORDINARY");
+            }
+            if (!StringUtils.hasText(brand.getApprovalStatus())) {
+                brand.setApprovalStatus("APPROVED");
+            }
+            if (!StringUtils.hasText(brand.getCooperationStatus())) {
+                brand.setCooperationStatus("AVAILABLE");
             }
 
             return this.save(brand);
@@ -441,6 +463,108 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
         } catch (Exception e) {
             log.error("批量更新品牌状态失败", e);
             throw BusinessException.systemError("批量更新状态失败");
+        }
+    }
+
+    @Override
+    public List<MerchantBrand> getBrandsByScene(String scene) {
+        try {
+            LambdaQueryWrapper<MerchantBrand> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(MerchantBrand::getDeleted, 0)
+                        .eq(MerchantBrand::getApprovalStatus, "APPROVED");
+
+            List<String> allowedStatuses;
+            switch (scene != null ? scene.toUpperCase() : "") {
+                case "PLANNING":
+                    // 业态规划/品牌落位：可合作 + 意向中 + 合作中
+                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
+                    break;
+                case "INTENTION":
+                    // 创建招商意向：仅可合作
+                    allowedStatuses = Arrays.asList("AVAILABLE");
+                    break;
+                case "CONTRACT":
+                    // 签订合同：可合作 + 意向中
+                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION");
+                    break;
+                case "MERCHANT":
+                    // 商户信息维护：合作中
+                    allowedStatuses = Arrays.asList("COOPERATING");
+                    break;
+                default:
+                    // 未指定场景时返回所有已审核品牌
+                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
+                    break;
+            }
+
+            queryWrapper.in(MerchantBrand::getCooperationStatus, allowedStatuses);
+            queryWrapper.orderByAsc(MerchantBrand::getSortOrder)
+                        .orderByDesc(MerchantBrand::getCreateTime);
+
+            return this.list(queryWrapper);
+        } catch (Exception e) {
+            log.error("根据业务场景获取品牌列表失败, scene: {}", scene, e);
+            throw BusinessException.systemError("获取品牌列表失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateApprovalStatus(Long id, String approvalStatus) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("品牌ID不能为空");
+            }
+            List<String> validStatuses = Arrays.asList("PENDING", "APPROVED", "REJECTED");
+            if (!validStatuses.contains(approvalStatus)) {
+                throw BusinessException.badRequest("审核状态值无效");
+            }
+
+            MerchantBrand brand = getBrandById(id);
+
+            brand.setApprovalStatus(approvalStatus);
+            // 审核通过时，如果合作状态为空则设为可合作
+            if ("APPROVED".equals(approvalStatus) && !StringUtils.hasText(brand.getCooperationStatus())) {
+                brand.setCooperationStatus("AVAILABLE");
+            }
+            // 同步旧status字段
+            brand.setStatus("APPROVED".equals(approvalStatus) ? 1 : 0);
+
+            return this.updateById(brand);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("更新品牌审核状态失败, id: {}, approvalStatus: {}", id, approvalStatus, e);
+            throw BusinessException.systemError("更新审核状态失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean updateCooperationStatus(Long id, String cooperationStatus) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("品牌ID不能为空");
+            }
+            List<String> validStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING", "SUSPENDED", "BLACKLISTED");
+            if (!validStatuses.contains(cooperationStatus)) {
+                throw BusinessException.badRequest("合作状态值无效");
+            }
+
+            MerchantBrand brand = getBrandById(id);
+
+            // 只有审核通过的品牌才能修改合作状态
+            if (!"APPROVED".equals(brand.getApprovalStatus())) {
+                throw BusinessException.badRequest("品牌尚未审核通过，无法修改合作状态");
+            }
+
+            brand.setCooperationStatus(cooperationStatus);
+            return this.updateById(brand);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("更新品牌合作状态失败, id: {}, cooperationStatus: {}", id, cooperationStatus, e);
+            throw BusinessException.systemError("更新合作状态失败");
         }
     }
 }

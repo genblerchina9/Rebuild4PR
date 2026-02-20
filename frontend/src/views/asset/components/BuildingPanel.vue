@@ -1,7 +1,7 @@
 <template>
   <div class="building-panel">
     <div class="panel-header">
-      <h4 class="panel-title">建筑物</h4>
+      <h4 class="panel-title">{{ t('asset.building.title') }}</h4>
       <div class="header-actions">
         <el-button
           link
@@ -10,7 +10,7 @@
           @click="handleAdd"
           v-hasPermi="['asset:building:create']"
         >
-          新增
+          {{ t('common.add') }}
         </el-button>
       </div>
     </div>
@@ -18,7 +18,7 @@
     <div class="panel-content">
       <el-input
         v-model="filterText"
-        placeholder="搜索建筑物..."
+        :placeholder="t('asset.building.searchPlaceholder')"
         prefix-icon="Search"
         clearable
         class="search-input"
@@ -40,9 +40,9 @@
             <div class="building-meta">
               <span>{{ building.buildingCode }}</span>
               <el-divider direction="vertical" />
-              <span>{{ building.floorCount || 0 }}层</span>
+              <span>{{ t('asset.building.floorUnit', { count: building.floorCount || 0 }) }}</span>
               <el-divider direction="vertical" />
-              <span>{{ building.totalArea || 0 }}㎡</span>
+              <span>{{ building.totalArea || 0 }}{{ t('common.squareMeter') }}</span>
             </div>
           </div>
           <div class="building-actions" @click.stop>
@@ -50,15 +50,15 @@
               <el-button link icon="MoreFilled" />
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="edit" icon="Edit">编辑</el-dropdown-item>
-                  <el-dropdown-item command="delete" icon="Delete">删除</el-dropdown-item>
+                  <el-dropdown-item command="edit" icon="Edit">{{ t('common.edit') }}</el-dropdown-item>
+                  <el-dropdown-item command="delete" icon="Delete">{{ t('common.delete') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </div>
         </div>
 
-        <el-empty v-if="!loading && filteredBuildings.length === 0" description="暂无建筑物" :image-size="80" />
+        <el-empty v-if="!loading && filteredBuildings.length === 0" :description="t('asset.building.noBuildings')" :image-size="80" />
       </div>
     </div>
   </div>
@@ -66,7 +66,10 @@
 
 <script setup name="BuildingPanel">
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getBuildingList, deleteBuilding as apiDeleteBuilding } from '@/api/asset/building'
+
+const { t } = useI18n()
 
 const props = defineProps({
   orgId: {

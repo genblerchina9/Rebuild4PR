@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="isEdit ? '编辑车位' : '新增车位'"
+    :title="isEdit ? t('asset.parking.editTitle') : t('asset.parking.addTitle')"
     width="650px"
     destroy-on-close
     @close="handleClose"
@@ -15,36 +15,36 @@
     >
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="车位编码" prop="parkingCode">
-            <el-input v-model="formData.parkingCode" placeholder="请输入车位编码" />
+          <el-form-item :label="t('asset.parking.code')" prop="parkingCode">
+            <el-input v-model="formData.parkingCode" :placeholder="t('asset.parking.codePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="车位名称" prop="parkingName">
-            <el-input v-model="formData.parkingName" placeholder="请输入车位名称" />
+          <el-form-item :label="t('asset.parking.name')" prop="parkingName">
+            <el-input v-model="formData.parkingName" :placeholder="t('asset.parking.namePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="车位类型" prop="parkingType">
-            <el-select v-model="formData.parkingType" placeholder="请选择车位类型" style="width: 100%" :teleported="false">
+          <el-form-item :label="t('asset.parking.type')" prop="parkingType">
+            <el-select v-model="formData.parkingType" :placeholder="t('asset.parking.typePlaceholder')" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in parkingTypes"
                 :key="item.value"
-                :label="item.label"
+                :label="t(item.label)"
                 :value="item.value"
               />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
-              <el-option label="可用" value="AVAILABLE" />
-              <el-option label="已租" value="RENTED" />
-              <el-option label="维护中" value="MAINTENANCE" />
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.parking.statusAvailable')" value="AVAILABLE" />
+              <el-option :label="t('asset.parking.statusRented')" value="RENTED" />
+              <el-option :label="t('asset.parking.statusMaintenance')" value="MAINTENANCE" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -52,39 +52,39 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="停车区域" prop="parkingArea">
-            <el-input v-model="formData.parkingArea" placeholder="请输入停车区域" />
+          <el-form-item :label="t('asset.parking.area')" prop="parkingArea">
+            <el-input v-model="formData.parkingArea" :placeholder="t('asset.parking.areaPlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="区域编号" prop="section">
-            <el-input v-model="formData.section" placeholder="请输入区域编号" />
+          <el-form-item :label="t('asset.parking.section')" prop="section">
+            <el-input v-model="formData.section" :placeholder="t('asset.parking.sectionPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="月租金(元)" prop="monthlyFee">
+          <el-form-item :label="t('asset.parking.monthlyFee')" prop="monthlyFee">
             <el-input-number v-model="formData.monthlyFee" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注"
+          :placeholder="t('asset.form.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -92,6 +92,7 @@
 
 <script setup name="ParkingForm">
 import { ref, reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   getParkingById,
@@ -101,6 +102,7 @@ import {
 } from '@/api/asset/parking'
 import { PARKING_TYPES } from '@/config/assetTypes'
 
+const { t } = useI18n()
 const emit = defineEmits(['success'])
 
 const dialogVisible = ref(false)
@@ -134,7 +136,7 @@ const formData = reactive({ ...defaultFormData })
 // 编码重复校验
 const validateCode = async (rule, value, callback) => {
   if (!value) {
-    callback(new Error('请输入车位编码'))
+    callback(new Error(t('asset.parking.codeRequired')))
     return
   }
   try {
@@ -143,7 +145,7 @@ const validateCode = async (rule, value, callback) => {
       excludeId: formData.id
     })
     if (res.code === 200 && res.data === false) {
-      callback(new Error('该编码已存在，请使用其他编码'))
+      callback(new Error(t('asset.form.codeExists')))
     } else {
       callback()
     }
@@ -154,14 +156,14 @@ const validateCode = async (rule, value, callback) => {
 
 const rules = {
   parkingCode: [
-    { required: true, message: '请输入车位编码', trigger: 'blur' },
+    { required: true, message: t('asset.parking.codeRequired'), trigger: 'blur' },
     { validator: validateCode, trigger: 'blur' }
   ],
   parkingType: [
-    { required: true, message: '请选择车位类型', trigger: 'change' }
+    { required: true, message: t('asset.parking.typeRequired'), trigger: 'change' }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
   ]
 }
 
@@ -194,10 +196,10 @@ async function loadData(id) {
     if (res.code === 200 && res.data) {
       Object.assign(formData, res.data)
     } else {
-      throw new Error(res.message || '加载数据失败')
+      throw new Error(res.message || t('asset.form.loadFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '加载数据失败')
+    ElMessage.error(error.message || t('asset.form.loadFailed'))
     dialogVisible.value = false
   }
 }
@@ -230,14 +232,14 @@ async function handleSubmit() {
     }
 
     if (res.code === 200) {
-      ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
+      ElMessage.success(isEdit.value ? t('asset.form.updateSuccess') : t('asset.form.createSuccess'))
       dialogVisible.value = false
       emit('success')
     } else {
-      throw new Error(res.message || '操作失败')
+      throw new Error(res.message || t('common.operationFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || t('common.operationFailed'))
   } finally {
     submitting.value = false
   }

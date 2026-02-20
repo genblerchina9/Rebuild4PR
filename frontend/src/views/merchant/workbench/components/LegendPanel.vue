@@ -23,7 +23,7 @@
     <!-- 展开态：完整面板 -->
     <div v-show="!collapsed" class="expanded-panel">
       <div class="panel-header">
-        <h3>{{ currentLayerConfig?.label || '图例' }}</h3>
+        <h3>{{ currentLayerConfig?.label || t('merchant.workbench.legendTitle') }}</h3>
         <p class="desc">{{ currentLayerConfig?.description }}</p>
       </div>
 
@@ -41,7 +41,7 @@
 
       <div class="panel-footer">
         <div class="total-info">
-          <span>总计</span>
+          <span>{{ t('merchant.workbench.legendTotal') }}</span>
           <span class="total-count">{{ totalCount }}</span>
         </div>
       </div>
@@ -51,10 +51,12 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import { getLayerConfig, getLegendItems } from '@/config/merchantWorkbench'
 
+const { t } = useI18n()
 const workbenchStore = useMerchantWorkbenchStore()
 const { currentLayerType, statistics } = storeToRefs(workbenchStore)
 

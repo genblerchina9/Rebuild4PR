@@ -9,21 +9,21 @@
             icon="Edit"
             @click="toggleEditMode"
           >
-            {{ editMode ? '退出编辑' : '编辑模式' }}
+            {{ editMode ? t('asset.visual.exitEdit') : t('asset.visual.editMode') }}
           </el-button>
           <el-button
             icon="Plus"
             :disabled="!editMode"
             @click="enableDrawMode"
           >
-            绘制铺位
+            {{ t('asset.visual.drawShop') }}
           </el-button>
           <el-button
             icon="Delete"
             :disabled="!selectedShop || !editMode"
             @click="deleteSelected"
           >
-            删除
+            {{ t('common.delete') }}
           </el-button>
         </el-button-group>
       </div>
@@ -37,7 +37,7 @@
       <div class="toolbar-right">
         <el-switch
           v-model="showGrid"
-          active-text="网格"
+          :active-text="t('asset.visual.grid')"
           :disabled="!editMode"
         />
         <el-button
@@ -45,7 +45,7 @@
           @click="importBackground"
           v-if="editMode"
         >
-          导入底图
+          {{ t('asset.visual.importBg') }}
         </el-button>
       </div>
     </div>
@@ -55,13 +55,13 @@
       <canvas ref="fabricCanvas"></canvas>
       <!-- 绘制提示 -->
       <div v-if="drawMode" class="draw-hint">
-        拖拽鼠标绘制铺位，按 ESC 取消
+        {{ t('asset.visual.drawShopHint') }}
       </div>
     </div>
 
     <!-- 图例面板 -->
     <div class="legend-panel">
-      <div class="legend-title">图例</div>
+      <div class="legend-title">{{ t('asset.visual.legend') }}</div>
       <div class="legend-items">
         <div class="legend-item" v-for="item in legendItems" :key="item.status">
           <span class="legend-color" :style="{ background: item.color }"></span>
@@ -74,25 +74,25 @@
     <!-- 属性编辑面板 -->
     <div class="properties-panel" v-if="selectedShop && editMode">
       <div class="panel-header">
-        <h4>铺位属性</h4>
+        <h4>{{ t('asset.visual.shopProperties') }}</h4>
         <el-button link icon="Close" @click="selectedShop = null" />
       </div>
       <el-form :model="selectedShop" label-width="80px" size="small" @submit.prevent>
-        <el-form-item label="铺位名称">
+        <el-form-item :label="t('asset.visual.shopName')">
           <el-input v-model="selectedShop.shopName" @change="updateSelectedShop" />
         </el-form-item>
-        <el-form-item label="铺位编码">
+        <el-form-item :label="t('asset.visual.shopCode')">
           <el-input v-model="selectedShop.shopCode" @change="updateSelectedShop" />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item :label="t('asset.table.columnStatus')">
           <el-select v-model="selectedShop.status" @change="updateSelectedShop">
-            <el-option label="可租" value="AVAILABLE" />
-            <el-option label="已租" value="RENTED" />
-            <el-option label="维修中" value="MAINTENANCE" />
-            <el-option label="预留" value="RESERVED" />
+            <el-option :label="t('asset.shop.statusAvailable')" value="AVAILABLE" />
+            <el-option :label="t('asset.shop.statusRented')" value="RENTED" />
+            <el-option :label="t('asset.shop.statusMaintenance')" value="MAINTENANCE" />
+            <el-option :label="t('asset.shop.statusReserved')" value="RESERVED" />
           </el-select>
         </el-form-item>
-        <el-form-item label="面积">
+        <el-form-item :label="t('asset.table.columnArea')">
           <el-input-number v-model="selectedShop.area" :min="0" :precision="2" @change="updateSelectedShop" />
         </el-form-item>
       </el-form>
@@ -111,7 +111,10 @@
 
 <script setup name="ShopVisual">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import * as fabric from 'fabric'
+
+const { t } = useI18n()
 import { updateShop as apiUpdateShop } from '@/api/asset/shop'
 
 const props = defineProps({
@@ -147,12 +150,12 @@ const statusColors = {
 }
 
 // 状态标签配置
-const statusLabels = {
-  AVAILABLE: '可租',
-  RENTED: '已租',
-  MAINTENANCE: '维修中',
-  RESERVED: '预留'
-}
+const statusLabels = computed(() => ({
+  AVAILABLE: t('asset.shop.statusAvailable'),
+  RENTED: t('asset.shop.statusRented'),
+  MAINTENANCE: t('asset.shop.statusMaintenance'),
+  RESERVED: t('asset.shop.statusReserved')
+}))
 
 // 图例数据
 const legendItems = computed(() => {
@@ -169,7 +172,7 @@ const legendItems = computed(() => {
   })
   return Object.keys(statusColors).map(status => ({
     status,
-    label: statusLabels[status],
+    label: statusLabels.value[status],
     color: statusColors[status],
     count: counts[status] || 0
   }))
@@ -317,7 +320,7 @@ function finishDrawing() {
   // 创建新铺位
   const newShop = {
     id: null,
-    shopName: `新铺位${props.shops.length + 1}`,
+    shopName: t('asset.visual.newShopName', { n: props.shops.length + 1 }),
     shopCode: `S${Date.now()}`,
     status: 'AVAILABLE',
     area: Math.round(drawingRect.value.width * drawingRect.value.height / 100),

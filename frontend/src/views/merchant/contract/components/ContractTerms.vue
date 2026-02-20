@@ -1,34 +1,155 @@
 <template>
   <div class="contract-terms">
-    <div class="section-title">特殊条款</div>
-    <el-form-item label="特殊条款">
+    <div class="section-title">{{ t('merchant.contract.specialTerms') }}</div>
+    <el-form-item :label="t('merchant.contract.specialTerms')">
       <el-input
         v-model="formData.specialTerms"
         :disabled="!isEditing"
         type="textarea"
         :rows="6"
-        placeholder="请输入特殊条款"
+        :placeholder="t('merchant.contract.specialTermsPlaceholder')"
       />
     </el-form-item>
 
-    <div class="section-title">备注</div>
-    <el-form-item label="备注">
+    <div class="section-title">{{ t('merchant.contract.attachments') }}</div>
+    <el-form-item :label="t('merchant.contract.attachment')">
+      <template v-if="isEditing">
+        <el-upload
+          v-model:file-list="uploadFileList"
+          action="/api/file/upload"
+          :headers="uploadHeaders"
+          :on-success="handleUploadSuccess"
+          :on-remove="handleUploadRemove"
+          :on-error="handleUploadError"
+          :before-upload="beforeUpload"
+          multiple
+          :limit="10"
+          :on-exceed="handleExceed"
+        >
+          <el-button type="primary" plain size="small">{{ t('merchant.contract.uploadAttachment') }}</el-button>
+          <template #tip>
+            <div class="el-upload__tip">{{ t('merchant.contract.uploadTip') }}</div>
+          </template>
+        </el-upload>
+      </template>
+      <template v-else>
+        <div v-if="parsedAttachments.length > 0" class="attachment-list">
+          <div v-for="(file, index) in parsedAttachments" :key="index" class="attachment-item">
+            <el-link type="primary" :href="file.url" target="_blank" :underline="false">
+              {{ file.name }}
+            </el-link>
+            <span class="file-size" v-if="file.size">（{{ formatFileSize(file.size) }}）</span>
+          </div>
+        </div>
+        <span v-else class="no-attachment">{{ t('merchant.contract.noAttachment') }}</span>
+      </template>
+    </el-form-item>
+
+    <div class="section-title">{{ t('common.remark') }}</div>
+    <el-form-item :label="t('common.remark')">
       <el-input
         v-model="formData.remark"
         :disabled="!isEditing"
         type="textarea"
         :rows="4"
-        placeholder="请输入备注"
+        :placeholder="t('common.remarkPlaceholder')"
       />
     </el-form-item>
   </div>
 </template>
 
 <script setup>
-defineProps({
+import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
+import { useUserStore } from '@/stores/user'
+
+const { t } = useI18n()
+
+const props = defineProps({
   formData: { type: Object, required: true },
   isEditing: { type: Boolean, default: false }
 })
+
+const userStore = useUserStore()
+
+const uploadHeaders = computed(() => ({
+  Authorization: userStore.token ? `Bearer ${userStore.token}` : ''
+}))
+
+// 解析附件JSON
+const parsedAttachments = computed(() => {
+  if (!props.formData.attachments) return []
+  try {
+    return JSON.parse(props.formData.attachments)
+  } catch {
+    return []
+  }
+})
+
+// 上传文件列表（编辑模式用）
+const uploadFileList = ref([])
+
+// 进入编辑模式时，同步已有附件到upload组件
+watch(() => props.isEditing, (editing) => {
+  if (editing) {
+    uploadFileList.value = parsedAttachments.value.map(f => ({
+      name: f.name,
+      url: f.url,
+      size: f.size
+    }))
+  }
+}, { immediate: true })
+
+function syncAttachmentsToForm() {
+  const attachments = uploadFileList.value.map(f => ({
+    name: f.name,
+    url: f.url || f.response?.data?.url,
+    size: f.size
+  }))
+  props.formData.attachments = JSON.stringify(attachments)
+}
+
+function handleUploadSuccess(response, file) {
+  if (response.code === 200 || response.code === 0) {
+    file.url = response.data?.url || response.data
+    ElMessage.success(t('merchant.contract.uploadSuccess', { name: file.name }))
+    syncAttachmentsToForm()
+  } else {
+    ElMessage.error(response.msg || t('merchant.contract.uploadFailed', { name: file.name }))
+    // 移除失败文件
+    const idx = uploadFileList.value.findIndex(f => f.uid === file.uid)
+    if (idx > -1) uploadFileList.value.splice(idx, 1)
+  }
+}
+
+function handleUploadRemove() {
+  syncAttachmentsToForm()
+}
+
+function handleUploadError(err, file) {
+  ElMessage.error(t('merchant.contract.uploadFailed', { name: file.name }))
+}
+
+function beforeUpload(file) {
+  const maxSize = 20 * 1024 * 1024 // 20MB
+  if (file.size > maxSize) {
+    ElMessage.error(t('merchant.contract.fileSizeLimit'))
+    return false
+  }
+  return true
+}
+
+function handleExceed() {
+  ElMessage.warning(t('merchant.contract.fileCountLimit'))
+}
+
+function formatFileSize(bytes) {
+  if (!bytes) return ''
+  if (bytes < 1024) return bytes + ' B'
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB'
+  return (bytes / (1024 * 1024)).toFixed(1) + ' MB'
+}
 </script>
 
 <style scoped lang="scss">
@@ -39,5 +160,18 @@ defineProps({
   padding: 12px 0 8px;
   margin-bottom: 8px;
   border-bottom: 1px solid #ebeef5;
+}
+.attachment-list {
+  .attachment-item {
+    margin-bottom: 4px;
+    .file-size {
+      color: #909399;
+      font-size: 12px;
+    }
+  }
+}
+.no-attachment {
+  color: #909399;
+  font-size: 13px;
 }
 </style>

@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -106,6 +107,48 @@ public class MerchantBrand implements Serializable {
     private String cooperationCases;
 
     /**
+     * 品牌类型（ANCHOR主力店 SUB_ANCHOR次主力 STANDARD散铺）
+     */
+    @TableField("brand_type")
+    private String brandType;
+
+    /**
+     * 最小面积需求（㎡）
+     */
+    @TableField("min_area")
+    private BigDecimal minArea;
+
+    /**
+     * 最大面积需求（㎡）
+     */
+    @TableField("max_area")
+    private BigDecimal maxArea;
+
+    /**
+     * 是否需要排烟（0否 1是）
+     */
+    @TableField("need_exhaust")
+    private Integer needExhaust;
+
+    /**
+     * 是否需要独立电表（0否 1是）
+     */
+    @TableField("need_power")
+    private Integer needPower;
+
+    /**
+     * 电量需求说明
+     */
+    @TableField("power_demand")
+    private String powerDemand;
+
+    /**
+     * 租金承受力上限（元/㎡/月）
+     */
+    @TableField("rent_tolerance")
+    private BigDecimal rentTolerance;
+
+    /**
      * 是否首选品牌（0否 1是）
      */
     @TableField("is_preferred")
@@ -124,10 +167,22 @@ public class MerchantBrand implements Serializable {
     private Integer sortOrder;
 
     /**
-     * 状态：0停用 1正常
+     * 状态：0停用 1正常（兼容旧逻辑）
      */
     @TableField("status")
     private Integer status;
+
+    /**
+     * 审核状态：PENDING待审核 APPROVED已通过 REJECTED已驳回
+     */
+    @TableField("approval_status")
+    private String approvalStatus;
+
+    /**
+     * 合作状态：AVAILABLE可合作 INTENTION意向中 COOPERATING合作中 SUSPENDED暂停合作 BLACKLISTED黑名单
+     */
+    @TableField("cooperation_status")
+    private String cooperationStatus;
 
     /**
      * 删除标志：0未删除 1已删除

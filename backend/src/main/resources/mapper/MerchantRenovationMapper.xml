@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantRenovationMapper">
+
+    <!-- =============================================== -->
+    <!-- 装修记录分页查询（含关联信息）                    -->
+    <!-- =============================================== -->
+
+    <resultMap id="renovationResultMap" type="com.mallmanagesystem.entity.MerchantRenovation">
+        <id column="id" property="id" />
+        <result column="contract_id" property="contractId" />
+        <result column="shop_id" property="shopId" />
+        <result column="brand_id" property="brandId" />
+        <result column="merchant_id" property="merchantId" />
+        <result column="apply_date" property="applyDate" />
+        <result column="planned_start_date" property="plannedStartDate" />
+        <result column="planned_end_date" property="plannedEndDate" />
+        <result column="renovation_description" property="renovationDescription" />
+        <result column="permit_date" property="permitDate" />
+        <result column="permit_by" property="permitBy" />
+        <result column="actual_start_date" property="actualStartDate" />
+        <result column="actual_end_date" property="actualEndDate" />
+        <result column="acceptance_date" property="acceptanceDate" />
+        <result column="acceptance_by" property="acceptanceBy" />
+        <result column="acceptance_result" property="acceptanceResult" />
+        <result column="acceptance_remark" property="acceptanceRemark" />
+        <result column="status" property="status" />
+        <result column="attachments" property="attachments" />
+        <result column="status_flag" property="statusFlag" />
+        <result column="deleted" property="deleted" />
+        <result column="create_by" property="createBy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="update_time" property="updateTime" />
+        <result column="remark" property="remark" />
+        <!-- 非数据库字段（关联查询） -->
+        <result column="merchantName" property="merchantName" />
+        <result column="brandName" property="brandName" />
+        <result column="shopName" property="shopName" />
+        <result column="contractNo" property="contractNo" />
+    </resultMap>
+
+    <select id="selectRenovationPage" resultMap="renovationResultMap">
+        SELECT
+            r.id,
+            r.contract_id,
+            r.shop_id,
+            r.brand_id,
+            r.merchant_id,
+            r.apply_date,
+            r.planned_start_date,
+            r.planned_end_date,
+            r.renovation_description,
+            r.permit_date,
+            r.permit_by,
+            r.actual_start_date,
+            r.actual_end_date,
+            r.acceptance_date,
+            r.acceptance_by,
+            r.acceptance_result,
+            r.acceptance_remark,
+            r.status,
+            r.attachments,
+            r.status_flag,
+            r.deleted,
+            r.create_by,
+            r.create_time,
+            r.update_by,
+            r.update_time,
+            r.remark,
+
+            <!-- 关联字段 -->
+            mi.merchant_name AS merchantName,
+            mb.brand_name AS brandName,
+            s.shop_name AS shopName,
+            mc.contract_no AS contractNo
+
+        FROM merchant_renovation r
+
+        <!-- 左连接：商户信息表 -->
+        LEFT JOIN merchant_info mi
+            ON r.merchant_id = mi.id
+            AND mi.deleted = 0
+
+        <!-- 左连接：品牌表 -->
+        LEFT JOIN merchant_brand mb
+            ON r.brand_id = mb.id
+            AND mb.deleted = 0
+
+        <!-- 左连接：铺位表 -->
+        LEFT JOIN asset_shop s
+            ON r.shop_id = s.id
+            AND s.deleted = 0
+
+        <!-- 左连接：合同表 -->
+        LEFT JOIN merchant_contract mc
+            ON r.contract_id = mc.id
+            AND mc.deleted = 0
+
+        <!-- WHERE条件 -->
+        <where>
+            r.deleted = 0
+            <if test="query != null and query.status != null and query.status != ''">
+                AND r.status = #{query.status}
+            </if>
+            <if test="query != null and query.shopId != null">
+                AND r.shop_id = #{query.shopId}
+            </if>
+            <if test="query != null and query.merchantId != null">
+                AND r.merchant_id = #{query.merchantId}
+            </if>
+            <if test="query != null and query.brandId != null">
+                AND r.brand_id = #{query.brandId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    mi.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR mb.brand_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR s.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR mc.contract_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR r.renovation_description LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+
+        ORDER BY r.create_time DESC
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 按状态统计装修记录数                              -->
+    <!-- =============================================== -->
+
+    <select id="selectCountByStatus" resultType="java.util.Map">
+        SELECT
+            r.status AS status,
+            COUNT(*) AS count
+        FROM merchant_renovation r
+        WHERE r.deleted = 0
+        GROUP BY r.status
+    </select>
+
+</mapper>

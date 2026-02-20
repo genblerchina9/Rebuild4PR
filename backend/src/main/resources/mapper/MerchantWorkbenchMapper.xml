@@ -16,6 +16,8 @@
             a.business_type_id as businessTypeId,
             bt.dict_label as businessTypeName,
 
+            'SHOP' as assetType,
+
             <!-- 招商信息 -->
             i.id as intentionId,
             i.intention_status as intentionStatus,
@@ -51,13 +53,17 @@
                     END
                 </when>
 
-                <!-- 图层3: 招商进度（按意向状态和洽谈情况着色） -->
+                <!-- 图层3: 招商进度管线（已开业 > 装修中 > 已签约 > 意向中 > 洽谈中 > 预留/维修 > 待招商） -->
                 <when test="layerType == 'PROGRESS'">
                     CASE
-                        WHEN i.intention_status = 'CONVERTED' THEN '#67C23A'
+                        WHEN a.status = 'RENTED' THEN '#67C23A'
+                        WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN '#F39C12'
+                        WHEN i.intention_status = 'CONVERTED' THEN '#409EFF'
                         WHEN i.intention_status = 'ACTIVE' THEN '#E6A23C'
-                        WHEN COALESCE(n.negotiation_count, 0) > 0 THEN '#F9C74F'
-                        ELSE '#409EFF'
+                        WHEN COALESCE(n.negotiation_count, 0) &gt; 0 THEN '#F9C74F'
+                        WHEN a.status = 'RESERVED' THEN '#9B59B6'
+                        WHEN a.status = 'MAINTENANCE' THEN '#F56C6C'
+                        ELSE '#909399'
                     END
                 </when>
 
@@ -113,15 +119,31 @@
             ON m.brand_id = b.id
             AND b.deleted = 0
 
-        <!-- 左连接：洽谈统计子查询（通过merchant_id统计） -->
+        <!-- 左连接：洽谈统计子查询（直接通过asset_id统计，无需依赖意向表） -->
         LEFT JOIN (
             SELECT
-                merchant_id,
+                asset_id,
                 COUNT(*) as negotiation_count
             FROM merchant_negotiation
             WHERE deleted = 0
-            GROUP BY merchant_id
-        ) n ON i.merchant_id = n.merchant_id
+              AND asset_id IS NOT NULL
+            GROUP BY asset_id
+        ) n ON a.id = n.asset_id
+
+        <!-- 左连接：装修记录（每个铺位取最新一条活跃装修记录） -->
+        LEFT JOIN (
+            SELECT
+                r1.shop_id,
+                r1.status as renovation_status
+            FROM merchant_renovation r1
+            INNER JOIN (
+                SELECT shop_id, MAX(id) as max_id
+                FROM merchant_renovation
+                WHERE deleted = 0
+                  AND status IN ('APPLIED', 'PERMITTED', 'IN_PROGRESS', 'COMPLETED')
+                GROUP BY shop_id
+            ) r2 ON r1.id = r2.max_id
+        ) r ON a.id = r.shop_id
 
         <!-- WHERE条件 -->
         WHERE a.floor_id = #{floorId}
@@ -238,12 +260,16 @@
     <select id="selectProgressDistribution" resultType="java.util.Map">
         SELECT
             CASE
-                WHEN i.intention_status = 'CONVERTED' THEN 'CONVERTED'
+                WHEN a.status = 'RENTED' THEN 'ENTERED'
+                WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN 'RENOVATING'
+                WHEN i.intention_status = 'CONVERTED' THEN 'SIGNED'
                 WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'
                 WHEN EXISTS (
                     SELECT 1 FROM merchant_negotiation n
-                    WHERE n.merchant_id = i.merchant_id AND n.deleted = 0
+                    WHERE n.asset_id = a.id AND n.deleted = 0
                 ) THEN 'NEGOTIATING'
+                WHEN a.status = 'RESERVED' THEN 'RESERVED'
+                WHEN a.status = 'MAINTENANCE' THEN 'MAINTENANCE'
                 ELSE 'VACANT'
             END as status,
             COUNT(*) as count
@@ -252,16 +278,30 @@
             ON a.id = i.asset_id
             AND i.deleted = 0
             AND i.intention_status IN ('ACTIVE', 'CONVERTED')
+        LEFT JOIN (
+            SELECT r1.shop_id, r1.status as renovation_status
+            FROM merchant_renovation r1
+            INNER JOIN (
+                SELECT shop_id, MAX(id) as max_id
+                FROM merchant_renovation
+                WHERE deleted = 0 AND status IN ('APPLIED', 'PERMITTED', 'IN_PROGRESS', 'COMPLETED')
+                GROUP BY shop_id
+            ) r2 ON r1.id = r2.max_id
+        ) r ON a.id = r.shop_id
         WHERE a.floor_id = #{floorId}
           AND a.deleted = 0
         GROUP BY
             CASE
-                WHEN i.intention_status = 'CONVERTED' THEN 'CONVERTED'
+                WHEN a.status = 'RENTED' THEN 'ENTERED'
+                WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN 'RENOVATING'
+                WHEN i.intention_status = 'CONVERTED' THEN 'SIGNED'
                 WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'
                 WHEN EXISTS (
                     SELECT 1 FROM merchant_negotiation n
-                    WHERE n.merchant_id = i.merchant_id AND n.deleted = 0
+                    WHERE n.asset_id = a.id AND n.deleted = 0
                 ) THEN 'NEGOTIATING'
+                WHEN a.status = 'RESERVED' THEN 'RESERVED'
+                WHEN a.status = 'MAINTENANCE' THEN 'MAINTENANCE'
                 ELSE 'VACANT'
             END
     </select>

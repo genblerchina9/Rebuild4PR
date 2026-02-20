@@ -27,111 +27,130 @@ export const LAYER_TYPES = {
 export const LAYER_CONFIG = [
   {
     type: LAYER_TYPES.BASIC,
-    label: '基础信息',
-    description: '显示资产的基本状态（在租/空置/预留/维修）',
+    label: 'config.layer.basic',
+    description: 'config.layerDescription.basic',
     permission: 'merchant:workbench:layer:basic',
     icon: 'Document',
     colors: {
       RENTED: {
         color: '#67C23A',
-        label: '已出租',
-        description: '资产当前已租出'
+        label: 'config.basicStatus.rented',
+        description: 'config.basicStatus.rentedDesc'
       },
       AVAILABLE: {
         color: '#409EFF',
-        label: '空置',
-        description: '资产当前空置可租'
+        label: 'config.basicStatus.available',
+        description: 'config.basicStatus.availableDesc'
       },
       RESERVED: {
         color: '#9B59B6',
-        label: '预留',
-        description: '资产已预留'
+        label: 'config.basicStatus.reserved',
+        description: 'config.basicStatus.reservedDesc'
       },
       MAINTENANCE: {
         color: '#F56C6C',
-        label: '维修',
-        description: '资产维修中'
+        label: 'config.basicStatus.maintenance',
+        description: 'config.basicStatus.maintenanceDesc'
       }
     }
   },
   {
     type: LAYER_TYPES.PLANNING,
-    label: '招商规划',
-    description: '显示每个资产的业态规划（零售/餐饮/娱乐等）',
+    label: 'config.layer.planning',
+    description: 'config.layerDescription.planning',
     permission: 'merchant:workbench:layer:planning',
     icon: 'PieChart',
     colors: {
       RETAIL: {
         color: '#409EFF',
-        label: '零售',
-        description: '零售业态'
+        label: 'config.planningType.retail',
+        description: 'config.planningType.retailDesc'
       },
       FOOD: {
         color: '#E6A23C',
-        label: '餐饮',
-        description: '餐饮业态'
+        label: 'config.planningType.food',
+        description: 'config.planningType.foodDesc'
       },
       ENTERTAINMENT: {
         color: '#9B59B6',
-        label: '娱乐',
-        description: '娱乐业态'
+        label: 'config.planningType.entertainment',
+        description: 'config.planningType.entertainmentDesc'
       },
       SERVICE: {
         color: '#67C23A',
-        label: '服务',
-        description: '服务业态'
+        label: 'config.planningType.service',
+        description: 'config.planningType.serviceDesc'
       },
       NONE: {
         color: '#DCDFE6',
-        label: '未规划',
-        description: '尚未进行业态规划'
+        label: 'config.planningType.none',
+        description: 'config.planningType.noneDesc'
       }
     }
   },
   {
     type: LAYER_TYPES.PROGRESS,
-    label: '招商进度',
-    description: '显示招商执行进度（独立于铺位状态，跟踪招商业务流程）',
+    label: 'config.layer.progress',
+    description: 'config.layerDescription.progress',
     permission: 'merchant:workbench:layer:progress',
     icon: 'Promotion',
-    // 招商进度与铺位状态是两条独立的状态线：
-    //   铺位状态：空置 / 预留 / 已出租 / 维修（物理状态）
-    //   招商进度：待招商 → 洽谈中 → 意向中 → 签约中 → 已签约 → 已入驻（业务流程）
-    // 地图图层使用以下4种颜色渲染，面板侧展示更细粒度的6种状态
+    // 招商进度是一条独立于铺位物理状态的业务管线：
+    //   待招商 → 洽谈中 → 意向中 → 已签约 → 装修中 → 已开业
+    // 不可招商状态（预留/维修）作为辅助标识
     colors: {
-      CONVERTED: {
+      ENTERED: {
         color: '#67C23A',
-        label: '已签约',
-        description: '合同已签署生效（含已入驻）'
+        label: 'config.progressStatus.entered',
+        description: 'config.progressStatus.enteredDesc'
+      },
+      RENOVATING: {
+        color: '#F39C12',
+        label: 'config.progressStatus.renovating',
+        description: 'config.progressStatus.renovatingDesc'
+      },
+      SIGNED: {
+        color: '#409EFF',
+        label: 'config.progressStatus.signed',
+        description: 'config.progressStatus.signedDesc'
       },
       ACTIVE: {
         color: '#E6A23C',
-        label: '意向中',
-        description: '已达成招商意向，等待签约（含签约中）'
+        label: 'config.progressStatus.active',
+        description: 'config.progressStatus.activeDesc'
       },
       NEGOTIATING: {
         color: '#F9C74F',
-        label: '洽谈中',
-        description: '有洽谈记录，正在与商户接触'
+        label: 'config.progressStatus.negotiating',
+        description: 'config.progressStatus.negotiatingDesc'
+      },
+      RESERVED: {
+        color: '#9B59B6',
+        label: 'config.progressStatus.reserved',
+        description: 'config.progressStatus.reservedDesc'
+      },
+      MAINTENANCE: {
+        color: '#F56C6C',
+        label: 'config.progressStatus.maintenance',
+        description: 'config.progressStatus.maintenanceDesc'
       },
       VACANT: {
         color: '#909399',
-        label: '待招商',
-        description: '无任何招商活动记录'
+        label: 'config.progressStatus.vacant',
+        description: 'config.progressStatus.vacantDesc'
       }
     }
   },
   {
     type: LAYER_TYPES.OPERATION,
-    label: '经营状况',
-    description: '显示已入驻商户的经营数据（预留功能）',
+    label: 'config.layer.operation',
+    description: 'config.layerDescription.operation',
     permission: 'merchant:workbench:layer:operation',
     icon: 'DataLine',
     colors: {
       RESERVED: {
         color: '#DCDFE6',
-        label: '预留',
-        description: '功能暂未实现'
+        label: 'config.operationStatus.reserved',
+        description: 'config.operationStatus.reservedDesc'
       }
     }
   }
@@ -146,76 +165,77 @@ export const LIFECYCLE_STAGES = [
   {
     id: 1,
     key: 'ASSET_SETUP',
-    name: '资产维护',
+    name: 'config.lifecycle.assetSetup',
     icon: 'Document',
-    description: '资产档案初始化',
+    description: 'config.lifecycle.assetSetupDesc',
     color: '#909399',
     actions: []
   },
   {
     id: 2,
     key: 'BUSINESS_PLANNING',
-    name: '业态规划',
+    name: 'config.lifecycle.businessPlanning',
     icon: 'PieChart',
-    description: '业态定位和招商策略',
+    description: 'config.lifecycle.businessPlanningDesc',
     color: '#409EFF',
     actions: [
-      { label: '设置政策', action: 'SET_POLICY', type: 'primary', icon: 'Tickets', permission: 'merchant:policy:add' }
+      { label: 'config.lifecycleAction.setPolicy', action: 'SET_POLICY', type: 'primary', icon: 'Tickets', permission: 'merchant:policy:add' }
     ]
   },
   {
     id: 3,
     key: 'MERCHANT_EXECUTION',
-    name: '招商执行',
+    name: 'config.lifecycle.merchantExecution',
     icon: 'Promotion',
-    description: '政策制定→计划→任务→洽谈→意向',
+    description: 'config.lifecycle.merchantExecutionDesc',
     color: '#E6A23C',
     actions: [
-      { label: '新增洽谈', action: 'ADD_NEGOTIATION', type: 'default', icon: 'ChatDotRound', permission: 'merchant:negotiation:add' },
-      { label: '创建意向', action: 'CREATE_INTENTION', type: 'primary', icon: 'Plus', permission: 'merchant:intention:add' }
+      { label: 'config.lifecycleAction.addNegotiation', action: 'ADD_NEGOTIATION', type: 'default', icon: 'ChatDotRound', permission: 'merchant:negotiation:add' },
+      { label: 'config.lifecycleAction.createIntention', action: 'CREATE_INTENTION', type: 'primary', icon: 'Plus', permission: 'merchant:intention:add' }
     ]
   },
   {
     id: 4,
     key: 'CONTRACT_SIGNED',
-    name: '签约入驻',
+    name: 'config.lifecycle.contractSigned',
     icon: 'Document',
-    description: '正式签约和入驻准备',
+    description: 'config.lifecycle.contractSignedDesc',
     color: '#67C23A',
     needWorkflow: true,
     businessType: 'INTENTION_CONVERT',
     actions: [
-      { label: '正式签约', action: 'SIGN_CONTRACT', type: 'primary', icon: 'Document', permission: 'merchant:contract:add' },
-      { label: '签约转化', action: 'CONVERT_CONTRACT', type: 'success', icon: 'Document', permission: 'merchant:intention:edit', workflow: true }
+      { label: 'config.lifecycleAction.signContract', action: 'SIGN_CONTRACT', type: 'primary', icon: 'Document', permission: 'merchant:contract:add' },
+      { label: 'config.lifecycleAction.convertContract', action: 'CONVERT_CONTRACT', type: 'success', icon: 'Document', permission: 'merchant:intention:edit', workflow: true }
     ]
   },
   {
     id: 5,
     key: 'BILLING_PAYMENT',
-    name: '账单缴费',
+    name: 'config.lifecycle.billingPayment',
     icon: 'Wallet',
-    description: '租金账单和缴费管理',
+    description: 'config.lifecycle.billingPaymentDesc',
     color: '#F56C6C',
     actions: []
   },
   {
     id: 6,
     key: 'OPERATION_MGMT',
-    name: '营运管理',
+    name: 'config.lifecycle.operationMgmt',
     icon: 'Monitor',
-    description: '进场/装修/开业/日常运营',
+    description: 'config.lifecycle.operationMgmtDesc',
     color: '#9B59B6',
     actions: [
-      { label: '商户进场', action: 'MERCHANT_ENTER', type: 'success', icon: 'Upload', permission: 'merchant:workbench:enter', workflow: true, businessType: 'MERCHANT_ENTRY' },
-      { label: '商户退场', action: 'MERCHANT_EXIT', type: 'danger', icon: 'Download', permission: 'merchant:workbench:exit', workflow: true, businessType: 'MERCHANT_EXIT' }
+      { label: 'config.lifecycleAction.merchantEnter', action: 'MERCHANT_ENTER', type: 'success', icon: 'Upload', permission: 'merchant:workbench:enter', workflow: true, businessType: 'MERCHANT_ENTRY' },
+      { label: 'config.lifecycleAction.viewRenovation', action: 'VIEW_RENOVATION', type: 'warning', icon: 'Hammer', permission: 'operation:renovation:list' },
+      { label: 'config.lifecycleAction.merchantExit', action: 'MERCHANT_EXIT', type: 'danger', icon: 'Download', permission: 'merchant:workbench:exit', workflow: true, businessType: 'MERCHANT_EXIT' }
     ]
   },
   {
     id: 7,
     key: 'CONTRACT_RENEWAL',
-    name: '到期处理',
+    name: 'config.lifecycle.contractRenewal',
     icon: 'RefreshRight',
-    description: '合约到期续约或退场',
+    description: 'config.lifecycle.contractRenewalDesc',
     color: '#909399',
     actions: []
   }
@@ -370,17 +390,22 @@ export function isValidLayerType(layerType) {
  * - workflow: 标记该操作可能需要走审批流程
  */
 export const CONTEXT_MENU_ITEMS = [
-  { label: '设置招商政策', action: 'SET_POLICY', icon: 'Tickets', permission: 'merchant:policy:add', group: 'policy' },
-  { label: '新增洽谈记录', action: 'ADD_NEGOTIATION', icon: 'ChatDotRound', permission: 'merchant:negotiation:add', group: 'negotiate' },
-  { label: '创建招商意向', action: 'CREATE_INTENTION', icon: 'Plus', permission: 'merchant:intention:add', group: 'intention', condition: 'noActiveIntention' },
+  { label: 'config.contextMenu.setBusinessType', action: 'SET_BUSINESS_TYPE', icon: 'Tags', permission: 'asset:shop:edit', group: 'planning' },
+  { label: 'config.contextMenu.setPolicy', action: 'SET_POLICY', icon: 'Tickets', permission: 'merchant:policy:add', group: 'policy' },
+  { label: 'config.contextMenu.addNegotiation', action: 'ADD_NEGOTIATION', icon: 'ChatDotRound', permission: 'merchant:negotiation:add', group: 'negotiate' },
+  { label: 'config.contextMenu.createIntention', action: 'CREATE_INTENTION', icon: 'Plus', permission: 'merchant:intention:add', group: 'intention', condition: 'noActiveIntention' },
   { divider: true },
-  { label: '正式签约', action: 'SIGN_CONTRACT', icon: 'Document', permission: 'merchant:contract:add', group: 'convert', condition: 'hasActiveIntention' },
-  { label: '意向签约转化', action: 'CONVERT_CONTRACT', icon: 'Document', permission: 'merchant:intention:edit', group: 'convert', condition: 'hasActiveIntention', workflow: true },
-  { label: '取消意向', action: 'CANCEL_INTENTION', icon: 'Close', permission: 'merchant:intention:edit', group: 'convert', condition: 'hasActiveIntention' },
-  { label: '查看合同', action: 'VIEW_CONTRACT', icon: 'View', permission: 'merchant:contract:list', group: 'convert', condition: 'hasContract' },
+  { label: 'config.contextMenu.signContract', action: 'SIGN_CONTRACT', icon: 'Document', permission: 'merchant:contract:add', group: 'convert', condition: 'hasActiveIntention' },
+  { label: 'config.contextMenu.convertContract', action: 'CONVERT_CONTRACT', icon: 'Document', permission: 'merchant:intention:edit', group: 'convert', condition: 'hasActiveIntention', workflow: true },
+  { label: 'config.contextMenu.cancelIntention', action: 'CANCEL_INTENTION', icon: 'Close', permission: 'merchant:intention:edit', group: 'convert', condition: 'hasActiveIntention' },
+  { label: 'config.contextMenu.viewContract', action: 'VIEW_CONTRACT', icon: 'View', permission: 'merchant:contract:list', group: 'convert', condition: 'hasContract' },
   { divider: true },
-  { label: '商户进场', action: 'MERCHANT_ENTER', icon: 'Upload', permission: 'merchant:workbench:enter', group: 'entry', condition: 'isConverted', workflow: true },
-  { label: '商户退场', action: 'MERCHANT_EXIT', icon: 'Download', permission: 'merchant:workbench:exit', group: 'entry', condition: 'isRented', workflow: true }
+  { label: 'config.contextMenu.merchantEnter', action: 'MERCHANT_ENTER', icon: 'Upload', permission: 'merchant:workbench:enter', group: 'entry', condition: 'isConverted', workflow: true },
+  { label: 'config.contextMenu.merchantExit', action: 'MERCHANT_EXIT', icon: 'Download', permission: 'merchant:workbench:exit', group: 'entry', condition: 'isRented', workflow: true },
+  { divider: true },
+  { label: 'config.contextMenu.viewRenovation', action: 'VIEW_RENOVATION', icon: 'Hammer', permission: 'operation:renovation:list', group: 'navigate', condition: 'hasContract' },
+  { label: 'config.contextMenu.viewPlacement', action: 'VIEW_PLACEMENT', icon: 'LayoutGrid', permission: 'merchant:placement:list', group: 'navigate' },
+  { label: 'config.contextMenu.viewBusinessPlan', action: 'VIEW_BUSINESS_PLAN', icon: 'PieChart', permission: 'merchant:businessPlan:list', group: 'navigate' }
 ]
 
 // ==================== 业务状态条件评估 ====================
@@ -439,7 +464,7 @@ export function getAvailableActions(assetDetail, pendingApprovals = [], hasPermi
       return {
         ...item,
         disabled,
-        disabledTip: disabled ? '审批进行中，请等待审批结果' : ''
+        disabledTip: disabled ? 'config.approvalPendingTip' : ''
       }
     })
     // 移除连续分隔线和首尾分隔线

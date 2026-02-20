@@ -1,29 +1,29 @@
 <template>
   <div class="rent-terms">
     <!-- 区块1: 计租方式 -->
-    <div class="section-title">计租方式</div>
+    <div class="section-title">{{ t('merchant.contract.rentCalculation') }}</div>
     <el-row :gutter="20">
       <el-col :span="12">
-        <el-form-item label="计租方式" prop="rentCalculation">
+        <el-form-item :label="t('merchant.contract.rentCalculation')" prop="rentCalculation">
           <el-select
             v-model="formData.rentCalculation"
             :disabled="!isEditing"
-            placeholder="请选择"
+            :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
           >
-            <el-option label="固定租金" value="FIXED" />
-            <el-option label="扣点" value="COMMISSION" />
-            <el-option label="保底取高" value="GUARANTEED_HIGHER" />
+            <el-option :label="t('merchant.contract.rentFixed')" value="FIXED" />
+            <el-option :label="t('merchant.contract.rentCommission')" value="COMMISSION" />
+            <el-option :label="t('merchant.contract.rentGuaranteedHigher')" value="GUARANTEED_HIGHER" />
           </el-select>
         </el-form-item>
       </el-col>
     </el-row>
 
     <!-- 区块2: 租金标准 -->
-    <div class="section-title">租金标准</div>
+    <div class="section-title">{{ t('merchant.contract.rentStandard') }}</div>
     <el-row :gutter="20">
       <el-col :span="12">
-        <el-form-item label="标准租金">
+        <el-form-item :label="t('merchant.contract.standardRent')">
           <el-input-number
             v-model="formData.standardRent"
             :disabled="!isEditing"
@@ -32,11 +32,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">元/㎡/月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitYuanPerSqmMonth') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12" v-if="formData.rentCalculation === 'COMMISSION' || formData.rentCalculation === 'GUARANTEED_HIGHER'">
-        <el-form-item label="扣点比例">
+        <el-form-item :label="t('merchant.contract.commissionRate')">
           <el-input-number
             v-model="formData.commissionRate"
             :disabled="!isEditing"
@@ -46,11 +46,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">%</span>
+          <span class="unit-text">{{ t('merchant.contract.unitPercent') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12" v-if="formData.rentCalculation === 'GUARANTEED_HIGHER'">
-        <el-form-item label="保底金额">
+        <el-form-item :label="t('merchant.contract.guaranteedAmount')">
           <el-input-number
             v-model="formData.guaranteedAmount"
             :disabled="!isEditing"
@@ -59,11 +59,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">元/月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitYuanPerMonth') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="物业费">
+        <el-form-item :label="t('merchant.contract.managementFee')">
           <el-input-number
             v-model="formData.managementFee"
             :disabled="!isEditing"
@@ -72,11 +72,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">元/㎡/月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitYuanPerSqmMonth') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="推广基金">
+        <el-form-item :label="t('merchant.contract.promotionFund')">
           <el-input-number
             v-model="formData.promotionFund"
             :disabled="!isEditing"
@@ -85,16 +85,16 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">元/月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitYuanPerMonth') }}</span>
         </el-form-item>
       </el-col>
     </el-row>
 
     <!-- 区块3: 免租与递增 -->
-    <div class="section-title">免租与递增</div>
+    <div class="section-title">{{ t('merchant.contract.freeRentAndIncrease') }}</div>
     <el-row :gutter="20">
       <el-col :span="12">
-        <el-form-item label="装修免租期">
+        <el-form-item :label="t('merchant.contract.rentFreePeriod')">
           <el-input-number
             v-model="formData.rentFreePeriod"
             :disabled="!isEditing"
@@ -103,11 +103,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitMonth') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="经营免租期">
+        <el-form-item :label="t('merchant.contract.operationFreePeriod')">
           <el-input-number
             v-model="formData.operationFreePeriod"
             :disabled="!isEditing"
@@ -116,11 +116,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitMonth') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="年递增率">
+        <el-form-item :label="t('merchant.contract.annualIncreaseRate')">
           <el-input-number
             v-model="formData.annualIncreaseRate"
             :disabled="!isEditing"
@@ -130,11 +130,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">%</span>
+          <span class="unit-text">{{ t('merchant.contract.unitPercent') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="递增周期">
+        <el-form-item :label="t('merchant.contract.increaseCycle')">
           <el-input-number
             v-model="formData.increaseCycle"
             :disabled="!isEditing"
@@ -143,16 +143,16 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">年</span>
+          <span class="unit-text">{{ t('merchant.contract.unitYear') }}</span>
         </el-form-item>
       </el-col>
     </el-row>
 
     <!-- 区块4: 保证金与付款 -->
-    <div class="section-title">保证金与付款</div>
+    <div class="section-title">{{ t('merchant.contract.depositAndPayment') }}</div>
     <el-row :gutter="20">
       <el-col :span="12">
-        <el-form-item label="保证金">
+        <el-form-item :label="t('merchant.contract.deposit')">
           <el-input-number
             v-model="formData.depositAmount"
             :disabled="!isEditing"
@@ -161,11 +161,11 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">元</span>
+          <span class="unit-text">{{ t('merchant.contract.unitYuan') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="保证金月数">
+        <el-form-item :label="t('merchant.contract.depositMonths')">
           <el-input-number
             v-model="formData.depositMonths"
             :disabled="!isEditing"
@@ -174,21 +174,21 @@
             controls-position="right"
             style="width: 100%"
           />
-          <span class="unit-text">月</span>
+          <span class="unit-text">{{ t('merchant.contract.unitMonth') }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="12">
-        <el-form-item label="付款方式">
+        <el-form-item :label="t('merchant.contract.paymentMethod')">
           <el-select
             v-model="formData.paymentMethod"
             :disabled="!isEditing"
-            placeholder="请选择"
+            :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
           >
-            <el-option label="月付" value="MONTHLY" />
-            <el-option label="季付" value="QUARTERLY" />
-            <el-option label="半年付" value="SEMI_ANNUAL" />
-            <el-option label="年付" value="YEARLY" />
+            <el-option :label="t('merchant.contract.paymentMonthly')" value="MONTHLY" />
+            <el-option :label="t('merchant.contract.paymentQuarterly')" value="QUARTERLY" />
+            <el-option :label="t('merchant.contract.paymentSemiAnnual')" value="SEMI_ANNUAL" />
+            <el-option :label="t('merchant.contract.paymentYearly')" value="YEARLY" />
           </el-select>
         </el-form-item>
       </el-col>
@@ -197,6 +197,10 @@
 </template>
 
 <script setup>
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+
 defineProps({
   formData: { type: Object, required: true },
   isEditing: { type: Boolean, default: false }

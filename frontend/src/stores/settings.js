@@ -86,11 +86,14 @@ export const useSettingsStore = defineStore('settings', () => {
   const addTagView = (view) => {
     if (view.name) {
       if (tagsView.value.some(v => v.path === view.path)) return
+      const affix = view.meta?.affix || view.path === '/dashboard'
       tagsView.value.push({
         name: view.name,
         path: view.path,
         title: view.meta?.title || view.name,
-        meta: { ...view.meta }
+        fullPath: view.fullPath || view.path,
+        meta: { ...view.meta, affix },
+        affix
       })
       addCachedView(view)
     }
@@ -105,20 +108,41 @@ export const useSettingsStore = defineStore('settings', () => {
   }
 
   const closeOtherTags = (view) => {
-    if (view.name) {
-      tagsView.value = tagsView.value.filter(v => v.path === view.path)
-      cachedViews.value = cachedViews.value.filter(name => name === view.name)
-    }
+    tagsView.value = tagsView.value.filter(v => v.affix || v.path === view.path)
+    cachedViews.value = cachedViews.value.filter(name =>
+      tagsView.value.some(v => v.name === name)
+    )
   }
 
   const closeAllTags = () => {
-    tagsView.value = []
-    cachedViews.value = []
+    tagsView.value = tagsView.value.filter(v => v.affix)
+    cachedViews.value = cachedViews.value.filter(name =>
+      tagsView.value.some(v => v.name === name)
+    )
+  }
+
+  const closeLeftTags = (view) => {
+    const index = tagsView.value.findIndex(v => v.path === view.path)
+    if (index > 0) {
+      const closed = tagsView.value.slice(0, index).filter(v => !v.affix)
+      tagsView.value = tagsView.value.filter((v, i) => v.affix || i >= index)
+      closed.forEach(v => removeCachedView(v))
+    }
+  }
+
+  const closeRightTags = (view) => {
+    const index = tagsView.value.findIndex(v => v.path === view.path)
+    if (index < tagsView.value.length - 1) {
+      const closed = tagsView.value.slice(index + 1).filter(v => !v.affix)
+      tagsView.value = tagsView.value.filter((v, i) => v.affix || i <= index)
+      closed.forEach(v => removeCachedView(v))
+    }
   }
 
   const addCachedView = (view) => {
     if (view.name && !cachedViews.value.includes(view.name)) {
-      if (view.meta?.keepAlive) {
+      // 默认缓存所有页面，除非显式设置 keepAlive: false
+      if (view.meta?.keepAlive !== false) {
         cachedViews.value.push(view.name)
       }
     }
@@ -236,6 +260,10 @@ export const useSettingsStore = defineStore('settings', () => {
     removeTagView,
     closeOtherTags,
     closeAllTags,
+    closeLeftTags,
+    closeRightTags,
+    addCachedView,
+    removeCachedView,
     saveSettings,
     loadSettings,
     resetSettings,

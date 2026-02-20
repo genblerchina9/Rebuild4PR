@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    title="分配角色"
+    :title="t('systemMgmt.user.assignRole')"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
@@ -9,17 +9,17 @@
     <div class="role-assign-content">
       <div class="user-info">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="用户名">
+          <el-descriptions-item :label="t('systemMgmt.user.username')">
             {{ user?.username }}
           </el-descriptions-item>
-          <el-descriptions-item label="姓名">
+          <el-descriptions-item :label="t('systemMgmt.user.realname')">
             {{ user?.realname }}
           </el-descriptions-item>
         </el-descriptions>
       </div>
 
       <div class="role-selection">
-        <h4>选择角色</h4>
+        <h4>{{ t('systemMgmt.user.selectRole') }}</h4>
         <el-checkbox-group v-model="selectedRoleIds" v-loading="loading">
           <div class="role-list">
             <el-checkbox
@@ -41,9 +41,9 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          确定
+          {{ t('common.confirm') }}
         </el-button>
       </div>
     </template>
@@ -52,9 +52,12 @@
 
 <script setup>
 import { ref, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { userApi } from '@/api/system/user'
 import { roleApi } from '@/api/system/role'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -74,7 +77,6 @@ const submitLoading = ref(false)
 const roleList = ref([])
 const selectedRoleIds = ref([])
 
-// 获取角色列表
 const fetchRoles = async () => {
   loading.value = true
   try {
@@ -82,17 +84,16 @@ const fetchRoles = async () => {
     if (response.code === 200) {
       roleList.value = response.data.rows || []
     } else {
-      ElMessage.error(response.message || '获取角色列表失败')
+      ElMessage.error(response.message || t('systemMgmt.user.fetchRolesFailed'))
     }
   } catch (error) {
-    console.error('获取角色列表失败:', error)
-    ElMessage.error('获取角色列表失败')
+    console.error('Failed to fetch role list:', error)
+    ElMessage.error(t('systemMgmt.user.fetchRolesFailed'))
   } finally {
     loading.value = false
   }
 }
 
-// 获取用户当前角色
 const fetchUserRoles = async () => {
   if (!props.user?.id) return
 
@@ -102,11 +103,10 @@ const fetchUserRoles = async () => {
       selectedRoleIds.value = (response.data || []).map(role => role.id)
     }
   } catch (error) {
-    console.error('获取用户角色失败:', error)
+    console.error('Failed to fetch user roles:', error)
   }
 }
 
-// 监听对话框显示状态
 watch(
   () => props.modelValue,
   async (visible) => {
@@ -117,16 +117,14 @@ watch(
   }
 )
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
   selectedRoleIds.value = []
 }
 
-// 提交角色分配
 const handleSubmit = async () => {
   if (!props.user?.id) {
-    ElMessage.error('用户信息无效')
+    ElMessage.error(t('systemMgmt.user.userInvalid'))
     return
   }
 
@@ -134,14 +132,14 @@ const handleSubmit = async () => {
   try {
     const response = await userApi.assignRoles(props.user.id, selectedRoleIds.value)
     if (response.code === 200) {
-      ElMessage.success('角色分配成功')
+      ElMessage.success(t('systemMgmt.user.roleAssignSuccess'))
       emit('success')
     } else {
-      ElMessage.error(response.message || '角色分配失败')
+      ElMessage.error(response.message || t('systemMgmt.user.roleAssignFailed'))
     }
   } catch (error) {
-    console.error('角色分配失败:', error)
-    ElMessage.error('角色分配失败')
+    console.error('Failed to assign roles:', error)
+    ElMessage.error(t('systemMgmt.user.roleAssignFailed'))
   } finally {
     submitLoading.value = false
   }

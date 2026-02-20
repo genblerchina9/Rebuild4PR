@@ -1,6 +1,7 @@
 package com.mallmanagesystem.controller;
 
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.BatchIntentionDTO;
 import com.mallmanagesystem.dto.MerchantEntryDTO;
 import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
@@ -114,6 +115,25 @@ public class MerchantWorkbenchController {
     }
 
     /**
+     * 批量创建意向（多铺位）
+     *
+     * @param dto 批量创建意向DTO
+     * @return 操作结果
+     */
+    @PostMapping("/intention/batch")
+    @PreAuthorize("hasAuthority('merchant:workbench:quick:intention')")
+    public Result<Void> batchCreateIntention(@Valid @RequestBody BatchIntentionDTO dto) {
+        try {
+            log.info("批量创建意向, assetIds: {}, merchantId: {}", dto.getAssetIds(), dto.getMerchantId());
+            workbenchService.batchCreateIntention(dto);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("批量创建意向失败, dto: {}", dto, e);
+            return Result.error("批量创建意向失败: " + e.getMessage());
+        }
+    }
+
+    /**
      * 获取楼层统计数据
      *
      * @param floorId 楼层ID
@@ -151,6 +171,28 @@ public class MerchantWorkbenchController {
         } catch (Exception e) {
             log.error("设置铺位政策失败, assetId: {}, policyId: {}", assetId, policyId, e);
             return Result.error("设置政策失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 设置铺位业态规划
+     *
+     * @param assetId 资产ID
+     * @param businessTypeId 业态类型ID
+     * @return 操作结果
+     */
+    @PostMapping("/asset/{assetId}/business-type")
+    @PreAuthorize("hasAuthority('asset:shop:edit')")
+    public Result<Void> setAssetBusinessType(
+            @PathVariable @NotNull Long assetId,
+            @RequestParam(required = false) Long businessTypeId) {
+        try {
+            log.info("设置铺位业态, assetId: {}, businessTypeId: {}", assetId, businessTypeId);
+            workbenchService.setAssetBusinessType(assetId, businessTypeId);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("设置铺位业态失败, assetId: {}, businessTypeId: {}", assetId, businessTypeId, e);
+            return Result.error("设置业态失败: " + e.getMessage());
         }
     }
 

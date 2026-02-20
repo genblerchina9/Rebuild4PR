@@ -1,7 +1,7 @@
 <template>
   <div class="floor-panel">
     <div class="panel-header">
-      <h4 class="panel-title">楼层</h4>
+      <h4 class="panel-title">{{ t('asset.floor.title') }}</h4>
       <div class="header-actions">
         <el-button
           link
@@ -10,7 +10,7 @@
           @click="handleAdd"
           v-hasPermi="['asset:floor:create']"
         >
-          新增楼层
+          {{ t('asset.floor.addFloor') }}
         </el-button>
       </div>
     </div>
@@ -32,9 +32,9 @@
             <div class="floor-meta">
               <span>{{ floor.floorCode || '-' }}</span>
               <el-divider direction="vertical" />
-              <span>{{ floor.totalArea || 0 }}㎡</span>
+              <span>{{ floor.totalArea || 0 }}{{ t('common.squareMeter') }}</span>
               <el-divider direction="vertical" />
-              <span>{{ floor.rentableArea || 0 }}㎡可租</span>
+              <span>{{ floor.rentableArea || 0 }}{{ t('common.squareMeter') }}{{ t('asset.floor.rentableSuffix') }}</span>
             </div>
           </div>
           <div class="floor-actions" @click.stop>
@@ -42,15 +42,15 @@
               <el-button link icon="MoreFilled" />
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="edit" icon="Edit">编辑</el-dropdown-item>
-                  <el-dropdown-item command="delete" icon="Delete">删除</el-dropdown-item>
+                  <el-dropdown-item command="edit" icon="Edit">{{ t('common.edit') }}</el-dropdown-item>
+                  <el-dropdown-item command="delete" icon="Delete">{{ t('common.delete') }}</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
           </div>
         </div>
 
-        <el-empty v-if="!loading && floors.length === 0" description="暂无楼层" :image-size="80" />
+        <el-empty v-if="!loading && floors.length === 0" :description="t('asset.floor.noFloors')" :image-size="80" />
       </div>
     </div>
   </div>
@@ -58,7 +58,10 @@
 
 <script setup name="FloorPanel">
 import { ref, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getBuildingFloors, deleteFloor as apiDeleteFloor } from '@/api/asset/floor'
+
+const { t } = useI18n()
 
 const props = defineProps({
   buildingId: {

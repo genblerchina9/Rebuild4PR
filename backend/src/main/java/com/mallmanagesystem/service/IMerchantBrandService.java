@@ -27,6 +27,19 @@ public interface IMerchantBrandService extends IService<MerchantBrand> {
     PageResult<MerchantBrand> getBrandPage(Integer page, Integer size, String keyword);
 
     /**
+     * 分页查询品牌列表（支持状态筛选）
+     *
+     * @param page              页码
+     * @param size              每页大小
+     * @param keyword           关键词搜索
+     * @param approvalStatus    审核状态筛选
+     * @param cooperationStatus 合作状态筛选
+     * @return 分页结果
+     */
+    PageResult<MerchantBrand> getBrandPage(Integer page, Integer size, String keyword,
+                                            String approvalStatus, String cooperationStatus);
+
+    /**
      * 获取所有品牌列表
      *
      * @return 品牌列表
@@ -136,4 +149,36 @@ public interface IMerchantBrandService extends IService<MerchantBrand> {
      * @return 更新数量
      */
     int batchUpdateStatus(Long[] brandIds, Integer status);
+
+    /**
+     * 根据业务场景获取可选品牌列表
+     * <p>
+     * 场景说明：
+     * - PLANNING: 业态规划/品牌落位 → APPROVED + (AVAILABLE, INTENTION, COOPERATING)
+     * - INTENTION: 创建招商意向 → APPROVED + (AVAILABLE)
+     * - CONTRACT: 签订合同 → APPROVED + (AVAILABLE, INTENTION)
+     * - MERCHANT: 商户信息维护 → APPROVED + (COOPERATING)
+     *
+     * @param scene 业务场景
+     * @return 可选品牌列表
+     */
+    List<MerchantBrand> getBrandsByScene(String scene);
+
+    /**
+     * 更新品牌审核状态
+     *
+     * @param id             品牌ID
+     * @param approvalStatus 审核状态
+     * @return 更新结果
+     */
+    boolean updateApprovalStatus(Long id, String approvalStatus);
+
+    /**
+     * 更新品牌合作状态
+     *
+     * @param id                品牌ID
+     * @param cooperationStatus 合作状态
+     * @return 更新结果
+     */
+    boolean updateCooperationStatus(Long id, String cooperationStatus);
 }

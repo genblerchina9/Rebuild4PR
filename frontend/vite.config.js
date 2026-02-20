@@ -75,7 +75,8 @@ export default defineConfig(({ command, mode }) => {
             vue: ['vue', 'vue-router', 'pinia'],
             element: ['element-plus', '@element-plus/icons-vue'],
             echarts: ['echarts', 'vue-echarts'],
-            utils: ['axios', 'dayjs', 'lodash-es']
+            utils: ['axios', 'dayjs', 'lodash-es'],
+            vxetable: ['vxe-table', 'vxe-pc-ui']
           }
         }
       },
@@ -92,7 +93,9 @@ export default defineConfig(({ command, mode }) => {
         'echarts',
         'vue-echarts',
         'dayjs',
-        'lodash-es'
+        'lodash-es',
+        'vxe-table',
+        'vxe-pc-ui'
       ]
     },
     define: {

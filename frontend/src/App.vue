@@ -1,14 +1,26 @@
 <template>
-  <div id="app">
-    <router-view />
-  </div>
+  <el-config-provider :locale="elementLocale">
+    <div id="app">
+      <router-view />
+    </div>
+  </el-config-provider>
 </template>
 
 <script setup>
-import { onMounted, onUnmounted, watch } from 'vue'
+import { computed, onMounted, onUnmounted, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
+import en from 'element-plus/dist/locale/en.mjs'
 import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
 import { menuWebSocket } from '@/utils/websocket'
+
+const { locale } = useI18n()
+
+// Element Plus locale reactive switching
+const elementLocale = computed(() => {
+  return locale.value === 'en-US' ? en : zhCn
+})
 
 const settingsStore = useSettingsStore()
 const userStore = useUserStore()

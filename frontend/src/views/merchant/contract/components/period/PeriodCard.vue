@@ -1,0 +1,717 @@
+<template>
+  <div class="period-card" :class="{ expanded: isExpanded }">
+    <!-- 卡片头部 -->
+    <div class="period-header" @click="toggleExpand">
+      <div class="period-info">
+        <span class="period-index">{{ index }}</span>
+        <div>
+          <div class="period-name">{{ period.periodName }}</div>
+          <div class="period-date">
+            {{ period.startDate }} ~ {{ period.endDate }}
+            <span v-if="period.months">（{{ period.months }}{{ t('merchant.contract.period.months') }}）</span>
+          </div>
+        </div>
+      </div>
+      <div class="period-badges">
+        <el-tag size="small" type="primary">{{ getRentCalcTypeLabel }}</el-tag>
+        <el-tag size="small" type="success">{{ getPaymentCycleLabel }}</el-tag>
+        <el-tag v-if="period.hasIncrease" size="small" type="warning">
+          {{ t('merchant.contract.period.increaseTag') }}{{ period.increaseRate }}%
+        </el-tag>
+        <el-tag v-if="period.freeRents && period.freeRents.length > 0" size="small" type="info">
+          {{ t('merchant.contract.period.freeRentTag', { count: period.freeRents.length }) }}
+        </el-tag>
+      </div>
+      <div class="period-actions" @click.stop>
+        <el-button link type="primary" @click="handleCopy" :disabled="!isEditing">
+          <Icon name="Copy" :size="14" />
+        </el-button>
+        <el-button link type="danger" @click="handleDelete" :disabled="!isEditing">
+          <Icon name="Trash2" :size="14" />
+        </el-button>
+        <span class="expand-icon">
+          <Icon :name="isExpanded ? 'ChevronUp' : 'ChevronDown'" :size="16" />
+        </span>
+      </div>
+    </div>
+
+    <!-- 卡片内容 -->
+    <el-collapse-transition>
+      <div class="period-body" v-show="isExpanded">
+        <!-- 时间段设置 -->
+        <div class="config-block">
+          <div class="config-block-title">{{ t('merchant.contract.period.timeSetting') }}</div>
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.contract.period.periodName')">
+                <el-input
+                  v-model="localPeriod.periodName"
+                  :disabled="!isEditing"
+                  :placeholder="t('merchant.contract.period.periodNamePlaceholder')"
+                  @change="emitUpdate"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.contract.period.startDate')">
+                <el-date-picker
+                  v-model="localPeriod.startDate"
+                  :disabled="!isEditing"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.contract.period.endDate')">
+                <el-date-picker
+                  v-model="localPeriod.endDate"
+                  :disabled="!isEditing"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </div>
+
+        <!-- 租金设置 -->
+        <div class="config-block">
+          <div class="config-block-title">{{ t('merchant.contract.period.rentSetting') }}</div>
+          <el-row :gutter="16">
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.rentCalcType')">
+                <el-select
+                  v-model="localPeriod.rentCalcType"
+                  :disabled="!isEditing"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                >
+                  <el-option value="FIXED" :label="t('merchant.contract.period.rentFixed')" />
+                  <el-option value="COMMISSION" :label="t('merchant.contract.period.rentCommission')" />
+                  <el-option value="GUARANTEED_HIGHER" :label="t('merchant.contract.period.rentGuaranteed')" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.rentCalcDimension')">
+                <el-select
+                  v-model="localPeriod.rentCalcDimension"
+                  :disabled="!isEditing"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                >
+                  <el-option value="SQM_MONTHLY" :label="t('merchant.contract.period.dimensionSqMonthly')" />
+                  <el-option value="SQM_DAILY" :label="t('merchant.contract.period.dimensionSqDaily')" />
+                  <el-option value="YEARLY" :label="t('merchant.contract.period.dimensionYearly')" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.standardRent')">
+                <el-input-number
+                  v-model="localPeriod.standardRent"
+                  :disabled="!isEditing"
+                  :min="0"
+                  :precision="2"
+                  controls-position="right"
+                  style="width: 100%"
+                  @change="emitUpdate"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.monthlyRent')">
+                <el-input-number
+                  :model-value="calculatedMonthlyRent"
+                  disabled
+                  :precision="2"
+                  controls-position="right"
+                  style="width: 100%"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="16">
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.contract.period.increaseSetting')">
+                <el-radio-group v-model="localPeriod.hasIncrease" :disabled="!isEditing" @change="emitUpdate">
+                  <el-radio :value="0">{{ t('merchant.contract.period.noIncrease') }}</el-radio>
+                  <el-radio :value="1">{{ t('merchant.contract.period.hasIncrease') }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6" v-if="localPeriod.hasIncrease">
+              <el-form-item :label="t('merchant.contract.period.increaseRate')">
+                <el-input-number
+                  v-model="localPeriod.increaseRate"
+                  :disabled="!isEditing"
+                  :min="0"
+                  :max="100"
+                  :precision="2"
+                  controls-position="right"
+                  style="width: 100%"
+                  @change="emitUpdate"
+                />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <div class="calc-hint">
+            <strong>{{ t('merchant.contract.period.calcHint') }}</strong>
+            {{ t('merchant.contract.period.calcHintContent', { area: leaseArea, rent: localPeriod.standardRent }) }}
+          </div>
+        </div>
+
+        <!-- 其他费用 -->
+        <div class="config-block">
+          <div class="config-block-title">{{ t('merchant.contract.period.otherFees') }}</div>
+          <el-table :data="localPeriod.fees" border size="small">
+            <el-table-column :label="t('merchant.contract.period.feeName')" min-width="120">
+              <template #default="{ row }">
+                <el-input v-model="row.feeItemName" :disabled="!isEditing" size="small" @change="emitUpdate" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('merchant.contract.period.feeCalcType')" width="140">
+              <template #default="{ row }">
+                <el-select v-model="row.calcType" :disabled="!isEditing" size="small" :teleported="false" @change="emitUpdate">
+                  <el-option value="SQM_MONTHLY" :label="t('merchant.contract.period.unitSqMonthly')" />
+                  <el-option value="FIXED_MONTHLY" :label="t('merchant.contract.period.unitMonthly')" />
+                  <el-option value="FIXED_ONCE" :label="t('merchant.contract.period.unitOnce')" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('merchant.contract.period.feeAmount')" width="120">
+              <template #default="{ row }">
+                <el-input-number
+                  v-model="row.amount"
+                  :disabled="!isEditing"
+                  :min="0"
+                  :precision="2"
+                  controls-position="right"
+                  size="small"
+                  style="width: 100%"
+                  @change="emitUpdate"
+                />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('merchant.contract.period.feeHasIncrease')" width="90" align="center">
+              <template #default="{ row }">
+                <el-checkbox v-model="row.hasIncrease" :true-value="1" :false-value="0" :disabled="!isEditing" @change="emitUpdate" />
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('common.operation')" width="60" align="center">
+              <template #default="{ $index }">
+                <el-button
+                  link
+                  type="danger"
+                  size="small"
+                  :disabled="!isEditing"
+                  @click="removeFee($index)"
+                >
+                  <Icon name="X" :size="14" />
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-button
+            type="primary"
+            link
+            size="small"
+            :disabled="!isEditing"
+            @click="addFee"
+            style="margin-top: 8px"
+          >
+            <Icon name="Plus" :size="14" />
+            {{ t('merchant.contract.period.addFee') }}
+          </el-button>
+        </div>
+
+        <!-- 免租期设置 -->
+        <div class="config-block">
+          <div class="config-block-title">{{ t('merchant.contract.period.freeRentSetting') }}</div>
+          <template v-if="localPeriod.freeRents && localPeriod.freeRents.length > 0">
+            <div
+              v-for="(freeRent, idx) in localPeriod.freeRents"
+              :key="idx"
+              class="free-period-item"
+            >
+              <el-date-picker
+                v-model="freeRent.startDate"
+                :disabled="!isEditing"
+                type="date"
+                value-format="YYYY-MM-DD"
+                style="width: 130px"
+                :teleported="false"
+                size="small"
+                @change="emitUpdate"
+              />
+              <span>{{ t('merchant.contract.period.to') }}</span>
+              <el-date-picker
+                v-model="freeRent.endDate"
+                :disabled="!isEditing"
+                type="date"
+                value-format="YYYY-MM-DD"
+                style="width: 130px"
+                :teleported="false"
+                size="small"
+                @change="emitUpdate"
+              />
+              <span class="separator">|</span>
+              <span class="fee-label">{{ t('merchant.contract.period.waiveFees') }}</span>
+              <div class="fee-checkbox-group">
+                <el-checkbox v-model="freeRent.waiveRent" :disabled="!isEditing" @change="emitUpdate">
+                  {{ t('merchant.contract.period.rent') }}
+                </el-checkbox>
+                <el-checkbox v-model="freeRent.waiveManagement" :disabled="!isEditing" @change="emitUpdate">
+                  {{ t('merchant.contract.period.managementFee') }}
+                </el-checkbox>
+                <el-checkbox v-model="freeRent.waivePromotion" :disabled="!isEditing" @change="emitUpdate">
+                  {{ t('merchant.contract.period.promotionFund') }}
+                </el-checkbox>
+              </div>
+              <el-button link type="danger" :disabled="!isEditing" @click="removeFreeRent(idx)">
+                <Icon name="X" :size="14" />
+              </el-button>
+            </div>
+          </template>
+          <el-button
+            type="primary"
+            link
+            size="small"
+            :disabled="!isEditing"
+            @click="addFreeRent"
+            style="margin-top: 8px"
+          >
+            <Icon name="Plus" :size="14" />
+            {{ t('merchant.contract.period.addFreeRent') }}
+          </el-button>
+        </div>
+
+        <!-- 付款方式设置 -->
+        <div class="config-block">
+          <div class="config-block-title">{{ t('merchant.contract.period.paymentSetting') }}</div>
+          <el-row :gutter="16">
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.paymentCycle')">
+                <el-select
+                  v-model="localPeriod.paymentCycle"
+                  :disabled="!isEditing"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                >
+                  <el-option value="MONTHLY" :label="t('merchant.contract.period.cycleMonthly')" />
+                  <el-option value="QUARTERLY" :label="t('merchant.contract.period.cycleQuarterly')" />
+                  <el-option value="SEMI_ANNUAL" :label="t('merchant.contract.period.cycleSemiAnnual')" />
+                  <el-option value="YEARLY" :label="t('merchant.contract.period.cycleYearly')" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.billTiming')">
+                <el-select
+                  v-model="localPeriod.billTiming"
+                  :disabled="!isEditing"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                >
+                  <el-option value="CURRENT" :label="t('merchant.contract.period.timingCurrent')" />
+                  <el-option value="ADVANCE_1" :label="t('merchant.contract.period.timingAdvance1')" />
+                  <el-option value="ADVANCE_2" :label="t('merchant.contract.period.timingAdvance2')" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.billDay')">
+                <el-select
+                  v-model="localPeriod.billMonthType"
+                  :disabled="!isEditing"
+                  style="width: 80px"
+                  :teleported="false"
+                  @change="emitUpdate"
+                >
+                  <el-option value="FIRST" :label="t('merchant.contract.period.firstMonth')" />
+                  <el-option value="SECOND" :label="t('merchant.contract.period.secondMonth')" />
+                </el-select>
+                <el-input-number
+                  v-model="localPeriod.billDay"
+                  :disabled="!isEditing"
+                  :min="1"
+                  :max="28"
+                  controls-position="right"
+                  style="width: 80px; margin-left: 4px"
+                  @change="emitUpdate"
+                />
+                <span class="input-suffix">{{ t('merchant.contract.period.day') }}</span>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.paymentDays')">
+                <el-input-number
+                  v-model="localPeriod.paymentDays"
+                  :disabled="!isEditing"
+                  :min="1"
+                  :max="90"
+                  controls-position="right"
+                  style="width: 100%"
+                  @change="emitUpdate"
+                />
+                <span class="input-suffix">{{ t('merchant.contract.period.daysWithin') }}</span>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="16">
+            <el-col :span="6">
+              <el-form-item :label="t('merchant.contract.period.lateFeeEnabled')">
+                <el-select
+                  v-model="localPeriod.lateFeeEnabled"
+                  :disabled="!isEditing"
+                  style="width: 100%"
+                  :teleported="false"
+                  @change="emitUpdate"
+                >
+                  <el-option :value="1" :label="t('merchant.contract.period.enabled')" />
+                  <el-option :value="0" :label="t('merchant.contract.period.disabled')" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6" v-if="localPeriod.lateFeeEnabled">
+              <el-form-item :label="t('merchant.contract.period.lateFeeRate')">
+                <el-input-number
+                  v-model="localPeriod.lateFeeRate"
+                  :disabled="!isEditing"
+                  :min="0"
+                  :max="1"
+                  :precision="3"
+                  :step="0.001"
+                  controls-position="right"
+                  style="width: 100%"
+                  @change="emitUpdate"
+                />
+                <span class="input-suffix">%/{{ t('merchant.contract.period.day') }}</span>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6" v-if="localPeriod.lateFeeEnabled">
+              <el-form-item :label="t('merchant.contract.period.lateFeeCap')">
+                <el-input-number
+                  v-model="localPeriod.lateFeeCap"
+                  :disabled="!isEditing"
+                  :min="0"
+                  :precision="2"
+                  controls-position="right"
+                  style="width: 100%"
+                  :placeholder="t('merchant.contract.period.optional')"
+                  @change="emitUpdate"
+                />
+              </el-form-item>
+            </el-col>
+            <el-col :span="6" v-if="localPeriod.lateFeeEnabled">
+              <el-form-item :label="t('merchant.contract.period.graceDays')">
+                <el-input-number
+                  v-model="localPeriod.graceDays"
+                  :disabled="!isEditing"
+                  :min="0"
+                  :max="30"
+                  controls-position="right"
+                  style="width: 100%"
+                  @change="emitUpdate"
+                />
+                <span class="input-suffix">{{ t('merchant.contract.period.day') }}</span>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <div class="calc-hint">
+            <strong>{{ t('merchant.contract.period.billDayHint') }}</strong>
+            {{ t('merchant.contract.period.billDayHintContent') }}
+          </div>
+        </div>
+      </div>
+    </el-collapse-transition>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '@/components/Icon/index.vue'
+
+const { t } = useI18n()
+
+const props = defineProps({
+  period: { type: Object, required: true },
+  index: { type: Number, required: true },
+  isEditing: { type: Boolean, default: false },
+  leaseArea: { type: Number, default: 0 },
+  contractStartDate: { type: String, default: '' },
+  contractEndDate: { type: String, default: '' }
+})
+
+const emit = defineEmits(['update', 'delete', 'copy'])
+
+// 本地数据
+const isExpanded = ref(props.index === 1)
+const localPeriod = ref({ ...props.period })
+
+// 监听外部数据变化
+watch(
+  () => props.period,
+  (newVal) => {
+    localPeriod.value = { ...newVal }
+  },
+  { deep: true }
+)
+
+// 切换展开
+const toggleExpand = () => {
+  isExpanded.value = !isExpanded.value
+}
+
+// 计算月租金
+const calculatedMonthlyRent = computed(() => {
+  const area = props.leaseArea
+  const rent = localPeriod.value.standardRent || 0
+
+  switch (localPeriod.value.rentCalcDimension) {
+    case 'SQM_MONTHLY':
+      return rent * area
+    case 'SQM_DAILY':
+      return rent * area * 30
+    case 'YEARLY':
+      return (rent * area) / 12
+    default:
+      return 0
+  }
+})
+
+// 获取计租方式标签
+const getRentCalcTypeLabel = computed(() => {
+  const labels = {
+    FIXED: t('merchant.contract.period.rentFixed'),
+    COMMISSION: t('merchant.contract.period.rentCommission'),
+    GUARANTEED_HIGHER: t('merchant.contract.period.rentGuaranteed')
+  }
+  return labels[localPeriod.value.rentCalcType] || localPeriod.value.rentCalcType
+})
+
+// 获取付款周期标签
+const getPaymentCycleLabel = computed(() => {
+  const labels = {
+    MONTHLY: t('merchant.contract.period.cycleMonthly'),
+    QUARTERLY: t('merchant.contract.period.cycleQuarterly'),
+    SEMI_ANNUAL: t('merchant.contract.period.cycleSemiAnnual'),
+    YEARLY: t('merchant.contract.period.cycleYearly')
+  }
+  return labels[localPeriod.value.paymentCycle] || localPeriod.value.paymentCycle
+})
+
+// 发送更新
+const emitUpdate = () => {
+  emit('update', { ...localPeriod.value })
+}
+
+// 添加费用项
+const addFee = () => {
+  if (!localPeriod.value.fees) {
+    localPeriod.value.fees = []
+  }
+  localPeriod.value.fees.push({
+    feeItemId: null,
+    feeItemName: '',
+    calcType: 'SQM_MONTHLY',
+    amount: 0,
+    hasIncrease: 0
+  })
+  emitUpdate()
+}
+
+// 移除费用项
+const removeFee = (index) => {
+  localPeriod.value.fees.splice(index, 1)
+  emitUpdate()
+}
+
+// 添加免租期
+const addFreeRent = () => {
+  if (!localPeriod.value.freeRents) {
+    localPeriod.value.freeRents = []
+  }
+  localPeriod.value.freeRents.push({
+    startDate: localPeriod.value.startDate || '',
+    endDate: '',
+    waiveRent: true,
+    waiveManagement: true,
+    waivePromotion: false
+  })
+  emitUpdate()
+}
+
+// 移除免租期
+const removeFreeRent = (index) => {
+  localPeriod.value.freeRents.splice(index, 1)
+  emitUpdate()
+}
+
+// 复制
+const handleCopy = () => {
+  emit('copy')
+}
+
+// 删除
+const handleDelete = () => {
+  emit('delete')
+}
+</script>
+
+<style lang="scss" scoped>
+.period-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+  overflow: hidden;
+
+  &.expanded {
+    .period-header {
+      border-bottom: 1px solid #e2e8f0;
+    }
+  }
+
+  .period-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+      background: #f8fafc;
+    }
+
+    .period-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+
+      .period-index {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        background: #3b82f6;
+        color: #fff;
+        border-radius: 50%;
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      .period-name {
+        font-weight: 500;
+        color: #1e293b;
+        font-size: 14px;
+      }
+
+      .period-date {
+        font-size: 12px;
+        color: #64748b;
+        margin-top: 2px;
+      }
+    }
+
+    .period-badges {
+      display: flex;
+      gap: 6px;
+      margin-right: 16px;
+    }
+
+    .period-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+
+      .expand-icon {
+        margin-left: 8px;
+        color: #94a3b8;
+      }
+    }
+  }
+
+  .period-body {
+    padding: 16px;
+  }
+}
+
+.config-block {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px dashed #e2e8f0;
+
+  &:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+
+  .config-block-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 12px;
+    padding-left: 8px;
+    border-left: 3px solid #3b82f6;
+  }
+}
+
+.calc-hint {
+  font-size: 12px;
+  color: #64748b;
+  background: #f8fafc;
+  padding: 8px 12px;
+  border-radius: 4px;
+  margin-top: 8px;
+  line-height: 1.6;
+
+  strong {
+    color: #475569;
+  }
+}
+
+.input-suffix {
+  margin-left: 4px;
+  font-size: 12px;
+  color: #909399;
+}
+
+.free-period-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+  margin-bottom: 8px;
+
+  .separator {
+    color: #cbd5e1;
+  }
+
+  .fee-label {
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  .fee-checkbox-group {
+    display: flex;
+    gap: 12px;
+  }
+}
+</style>

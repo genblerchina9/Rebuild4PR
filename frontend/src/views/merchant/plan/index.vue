@@ -2,125 +2,100 @@
   <div class="app-container">
     <!-- 搜索条件 -->
     <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
-      <el-form-item label="关键字" prop="keyword">
+      <el-form-item :label="t('merchant.policy.keyword')" prop="keyword">
         <el-input
           v-model="queryParams.keyword"
-          placeholder="请输入计划名称/编码/联系人"
+          :placeholder="t('merchant.common.pleaseInput') + t('merchant.plan.planName')"
           clearable
           @keyup.enter="handleQuery"
         />
       </el-form-item>
+      <el-form-item :label="t('merchant.plan.planType')" prop="planType">
+        <el-select v-model="queryParams.planType" :placeholder="t('common.all')" clearable style="width: 130px">
+          <el-option v-for="item in planTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('merchant.plan.approvalStatus')" prop="approvalStatus">
+        <el-select v-model="queryParams.approvalStatus" :placeholder="t('common.all')" clearable style="width: 130px">
+          <el-option v-for="item in approvalStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+      </el-form-item>
       <el-form-item>
-        <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button type="primary" @click="handleQuery"><Search class="el-icon--left" />{{ t('common.search') }}</el-button>
+        <el-button @click="resetQuery"><RefreshCw class="el-icon--left" />{{ t('common.reset') }}</el-button>
       </el-form-item>
     </el-form>
 
     <!-- 操作按钮 -->
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          :icon="Plus"
-          @click="handleAdd"
-          v-hasPermi="['merchant:plan:add']"
-        >新增</el-button>
+        <el-button type="primary" plain @click="handleAdd" v-hasPermi="['merchant:plan:add']">
+          <Plus class="el-icon--left" />{{ t('common.add') }}
+        </el-button>
       </el-col>
       <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          :icon="Delete"
-          :disabled="multiple"
-          @click="handleBatchDelete"
-          v-hasPermi="['merchant:plan:remove']"
-        >删除</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          :icon="showSearch ? 'View' : 'Hide'"
-          @click="showSearch = !showSearch"
-        >{{ showSearch ? '隐藏搜索' : '显示搜索' }}</el-button>
+        <el-button @click="showSearch = !showSearch">{{ showSearch ? t('merchant.common.hideSearch') : t('merchant.common.showSearch') }}</el-button>
       </el-col>
     </el-row>
 
     <!-- 数据表格 -->
-    <el-table v-loading="loading" :data="planList" @selection-change="handleSelectionChange" border stripe>
-      <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="计划名称" align="center" prop="planName" />
-      <el-table-column label="计划编码" align="center" prop="planCode" />
-      <el-table-column label="计划等级" align="center" prop="planLevel">
+    <el-table v-loading="loading" :data="planList" border stripe>
+      <el-table-column :label="t('merchant.plan.planName')" prop="planName" min-width="160" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.plan.planType')" prop="planType" width="100" align="center" sortable>
         <template #default="scope">
-          <el-tag :type="getPlanLevelType(scope.row.planLevel)">
-            {{ getPlanLevelLabel(scope.row.planLevel) }}
+          <el-tag :type="getPlanTypeTag(scope.row.planType)" size="small">
+            {{ getPlanTypeLabel(scope.row.planType) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="联系人" align="center" prop="contactPerson" />
-      <el-table-column label="联系电话" align="center" prop="contactPhone" />
-      <el-table-column label="首选" align="center" prop="isPreferred" width="80">
+      <el-table-column :label="t('merchant.plan.targetPeriod')" width="200" align="center">
         <template #default="scope">
-          <el-tag :type="scope.row.isPreferred === 1 ? 'success' : 'info'" size="small">
-            {{ scope.row.isPreferred === 1 ? '是' : '否' }}
+          {{ scope.row.targetStartDate || '-' }} ~ {{ scope.row.targetEndDate || '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('merchant.plan.targetRentRate')" prop="targetRentRate" width="110" align="center" sortable>
+        <template #default="scope">
+          {{ scope.row.targetRentRate != null ? scope.row.targetRentRate + '%' : '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('merchant.plan.targetIncome')" prop="targetTotalIncome" width="120" align="center" sortable>
+        <template #default="scope">
+          {{ scope.row.targetTotalIncome != null ? '¥' + Number(scope.row.targetTotalIncome).toLocaleString() : '-' }}
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('merchant.plan.responsible')" prop="responsiblePerson" width="100" align="center" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.plan.approvalStatus')" prop="approvalStatus" width="100" align="center" sortable>
+        <template #default="scope">
+          <el-tag :type="getApprovalTag(scope.row.approvalStatus)" size="small">
+            {{ getApprovalLabel(scope.row.approvalStatus) }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="备选" align="center" prop="isAlternative" width="80">
-        <template #default="scope">
-          <el-tag :type="scope.row.isAlternative === 1 ? 'warning' : 'info'" size="small">
-            {{ scope.row.isAlternative === 1 ? '是' : '否' }}
-          </el-tag>
-        </template>
+      <el-table-column :label="t('common.createTime')" prop="createTime" width="170" align="center" sortable>
+        <template #default="scope">{{ formatDateTime(scope.row.createTime) }}</template>
       </el-table-column>
-      <el-table-column label="状态" align="center" prop="status" width="80">
+      <el-table-column :label="t('common.operation')" width="120" align="center" fixed="right">
         <template #default="scope">
-          <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ scope.row.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="创建时间" align="center" prop="createTime" width="180">
-        <template #default="scope">
-          <span>{{ formatDateTime(scope.row.createTime) }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" align="center" width="280" fixed="right">
-        <template #default="scope">
-          <el-button
-            link
-            type="primary"
-            :icon="View"
-            @click="handleView(scope.row)"
-            v-hasPermi="['merchant:plan:query']"
-          >详情</el-button>
-          <el-button
-            link
-            type="primary"
-            :icon="Edit"
-            @click="handleUpdate(scope.row)"
-            v-hasPermi="['merchant:plan:edit']"
-          >修改</el-button>
-          <el-button
-            link
-            type="danger"
-            :icon="Delete"
-            @click="handleDelete(scope.row)"
-            v-hasPermi="['merchant:plan:remove']"
-          >删除</el-button>
-          <el-dropdown @command="(command) => handleCommand(command, scope.row)" v-hasPermi="['merchant:plan:edit']">
-            <el-button link type="primary">
-              更多<el-icon class="el-icon--right"><ArrowDown /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="enable" v-if="scope.row.status === 0">启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1">禁用</el-dropdown-item>
-                <el-dropdown-item command="setPreferred" v-if="scope.row.isPreferred === 0">设为首选</el-dropdown-item>
-                <el-dropdown-item command="cancelPreferred" v-if="scope.row.isPreferred === 1">取消首选</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:plan:query']">{{ t('common.detail') }}</el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, scope.row)">
+              <el-button link type="info" size="small" class="op-more">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="edit" :disabled="scope.row.approvalStatus === 'PENDING'" v-if="hasAnyPermission(['merchant:plan:edit'])">
+                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="delete" :disabled="scope.row.approvalStatus === 'PENDING'" v-if="hasAnyPermission(['merchant:plan:remove'])">
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -139,235 +114,169 @@
       />
     </div>
 
-    <!-- 添加或修改计划对话框 -->
-    <el-dialog :title="title" v-model="open" width="700px" append-to-body destroy-on-close>
-      <el-form ref="planRef" :model="form" :rules="rules" label-width="100px">
+    <!-- 新增/编辑对话框 -->
+    <el-dialog :title="dialogTitle" v-model="dialogVisible" width="800px" append-to-body destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row>
           <el-col :span="12">
-            <el-form-item label="计划名称" prop="planName">
-              <el-input v-model="form.planName" placeholder="请输入计划名称" />
+            <el-form-item :label="t('merchant.plan.planName')" prop="planName">
+              <el-input v-model="form.planName" :placeholder="t('merchant.common.pleaseInput') + t('merchant.plan.planName')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="计划编码" prop="planCode">
-              <el-input v-model="form.planCode" placeholder="请输入计划编码" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="计划等级" prop="planLevel">
-              <el-select v-model="form.planLevel" placeholder="请选择计划等级" style="width: 100%">
-                <el-option
-                  v-for="dict in planLevelOptions"
-                  :key="dict.value"
-                  :label="dict.label"
-                  :value="dict.value"
-                ></el-option>
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="所属行业" prop="industryId">
-              <el-select v-model="form.industryId" placeholder="请选择所属行业" style="width: 100%">
-                <el-option
-                  v-for="item in industryOptions"
-                  :key="item.id"
-                  :label="item.name"
-                  :value="item.id"
-                ></el-option>
+            <el-form-item :label="t('merchant.plan.planType')" prop="planType">
+              <el-select v-model="form.planType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
+                <el-option v-for="item in planTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="联系人" prop="contactPerson">
-              <el-input v-model="form.contactPerson" placeholder="请输入联系人" />
+            <el-form-item :label="t('merchant.plan.startDate')" prop="targetStartDate">
+              <el-date-picker v-model="form.targetStartDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('common.startDate')" style="width: 100%" :teleported="false" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="联系电话" prop="contactPhone">
-              <el-input v-model="form.contactPhone" placeholder="请输入联系电话" />
+            <el-form-item :label="t('merchant.plan.endDate')" prop="targetEndDate">
+              <el-date-picker v-model="form.targetEndDate" type="date" value-format="YYYY-MM-DD" :placeholder="t('common.endDate')" style="width: 100%" :teleported="false" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="联系邮箱" prop="contactEmail">
-              <el-input v-model="form.contactEmail" placeholder="请输入联系邮箱" />
+            <el-form-item :label="t('merchant.plan.targetRentRate')" prop="targetRentRate">
+              <el-input-number v-model="form.targetRentRate" :min="0" :max="100" :precision="2" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="创立年份" prop="foundingYear">
-              <el-input-number v-model="form.foundingYear" :min="1900" :max="2100" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="总部地址" prop="headquarters">
-              <el-input v-model="form.headquarters" placeholder="请输入总部地址" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="计划介绍" prop="planDescription">
-              <el-input v-model="form.planDescription" type="textarea" :rows="2" placeholder="请输入计划介绍" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item label="官网地址" prop="website">
-              <el-input v-model="form.website" placeholder="请输入官网地址" />
+            <el-form-item :label="t('merchant.plan.targetTotalIncome')" prop="targetTotalIncome">
+              <el-input-number v-model="form.targetTotalIncome" :min="0" :precision="2" controls-position="right" style="width: 100%" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="12">
-            <el-form-item label="首选计划" prop="isPreferred">
-              <el-switch v-model="form.isPreferred" :active-value="1" :inactive-value="0" />
+            <el-form-item :label="t('merchant.plan.responsible')" prop="responsiblePerson">
+              <el-input v-model="form.responsiblePerson" :placeholder="t('merchant.common.pleaseInput') + t('merchant.plan.responsible')" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item label="备选计划" prop="isAlternative">
-              <el-switch v-model="form.isAlternative" :active-value="1" :inactive-value="0" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item label="显示排序" prop="sortOrder">
-              <el-input-number v-model="form.sortOrder" :min="0" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item label="状态" prop="status">
-              <el-radio-group v-model="form.status">
-                <el-radio :value="1">启用</el-radio>
-                <el-radio :value="0">禁用</el-radio>
-              </el-radio-group>
+            <el-form-item :label="t('merchant.plan.participants')" prop="participants">
+              <el-input v-model="form.participants" :placeholder="t('merchant.common.pleaseInput') + t('merchant.plan.participants')" />
             </el-form-item>
           </el-col>
         </el-row>
         <el-row>
           <el-col :span="24">
-            <el-form-item label="备注" prop="remark">
-              <el-input v-model="form.remark" type="textarea" :rows="2" placeholder="请输入备注" />
+            <el-form-item :label="t('merchant.plan.businessTypeTargets')" prop="businessTypeTargets">
+              <el-input v-model="form.businessTypeTargets" type="textarea" :rows="3" :placeholder="t('merchant.plan.businessTypeTargetsPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('merchant.plan.keyTasks')" prop="keyTasks">
+              <el-input v-model="form.keyTasks" type="textarea" :rows="3" :placeholder="t('merchant.common.pleaseInput') + t('merchant.plan.keyTasks')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('merchant.plan.planDescription')" prop="planDescription">
+              <el-input v-model="form.planDescription" type="textarea" :rows="3" :placeholder="t('merchant.common.pleaseInput') + t('merchant.plan.planDescription')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('common.remark')" prop="remark">
+              <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('merchant.common.pleaseInput') + t('common.remark')" />
             </el-form-item>
           </el-col>
         </el-row>
       </el-form>
       <template #footer>
-        <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">确 定</el-button>
-          <el-button @click="cancel">取 消</el-button>
-        </div>
+        <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
+        <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
       </template>
     </el-dialog>
 
-    <!-- 计划详情对话框 -->
-    <el-dialog title="计划详情" v-model="detailOpen" width="700px" append-to-body>
+    <!-- 详情对话框 -->
+    <el-dialog :title="t('merchant.plan.planDetail')" v-model="detailVisible" width="800px" append-to-body>
       <el-descriptions :column="2" border>
-        <el-descriptions-item label="计划名称">{{ form.planName }}</el-descriptions-item>
-        <el-descriptions-item label="计划编码">{{ form.planCode }}</el-descriptions-item>
-        <el-descriptions-item label="计划等级">
-          <el-tag :type="getPlanLevelType(form.planLevel)">
-            {{ getPlanLevelLabel(form.planLevel) }}
-          </el-tag>
+        <el-descriptions-item :label="t('merchant.plan.planName')">{{ detailData.planName }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.planType')">
+          <el-tag :type="getPlanTypeTag(detailData.planType)" size="small">{{ getPlanTypeLabel(detailData.planType) }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="所属行业">{{ form.industryName }}</el-descriptions-item>
-        <el-descriptions-item label="联系人">{{ form.contactPerson }}</el-descriptions-item>
-        <el-descriptions-item label="联系电话">{{ form.contactPhone }}</el-descriptions-item>
-        <el-descriptions-item label="联系邮箱" :span="2">{{ form.contactEmail }}</el-descriptions-item>
-        <el-descriptions-item label="创立年份">{{ form.foundingYear }}</el-descriptions-item>
-        <el-descriptions-item label="总部地址" :span="2">{{ form.headquarters }}</el-descriptions-item>
-        <el-descriptions-item label="官网地址" :span="2">{{ form.website }}</el-descriptions-item>
-        <el-descriptions-item label="计划介绍" :span="2">{{ form.planDescription }}</el-descriptions-item>
-        <el-descriptions-item label="首选计划">
-          <el-tag :type="form.isPreferred === 1 ? 'success' : 'info'">
-            {{ form.isPreferred === 1 ? '是' : '否' }}
-          </el-tag>
+        <el-descriptions-item :label="t('merchant.plan.targetPeriod')">{{ detailData.targetStartDate || '-' }} ~ {{ detailData.targetEndDate || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.targetRentRate')">{{ detailData.targetRentRate != null ? detailData.targetRentRate + '%' : '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.targetTotalIncome')">{{ detailData.targetTotalIncome != null ? '¥' + Number(detailData.targetTotalIncome).toLocaleString() : '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.responsible')">{{ detailData.responsiblePerson || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.participants')">{{ detailData.participants || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.approvalStatus')">
+          <el-tag :type="getApprovalTag(detailData.approvalStatus)" size="small">{{ getApprovalLabel(detailData.approvalStatus) }}</el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="备选计划">
-          <el-tag :type="form.isAlternative === 1 ? 'warning' : 'info'">
-            {{ form.isAlternative === 1 ? '是' : '否' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="状态">
-          <el-tag :type="form.status === 1 ? 'success' : 'danger'">
-            {{ form.status === 1 ? '启用' : '禁用' }}
-          </el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item label="创建时间">{{ formatDateTime(form.createTime) }}</el-descriptions-item>
-        <el-descriptions-item label="备注" :span="2">{{ form.remark }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.approver')">{{ detailData.approver || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.approvalDate')">{{ formatDateTime(detailData.approvalDate) || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.approvalComments')" :span="2">{{ detailData.approvalComments || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.businessTypeTargets')" :span="2">{{ detailData.businessTypeTargets || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.keyTasks')" :span="2">{{ detailData.keyTasks || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.plan.planDescription')" :span="2">{{ detailData.planDescription || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detailData.createTime) }}</el-descriptions-item>
+        <el-descriptions-item :label="t('common.remark')" :span="2">{{ detailData.remark || '-' }}</el-descriptions-item>
       </el-descriptions>
     </el-dialog>
   </div>
 </template>
 
 <script setup name="MerchantPlan">
-import { ref, reactive, toRefs } from 'vue'
+import { ref, reactive, computed, toRefs, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown } from '@element-plus/icons-vue'
-import { getPlanPage, getPlanById, createPlan, updatePlan, deletePlan, updatePlanStatus } from "@/api/merchant/plan"
+import Icon from '@/components/Icon/index.vue'
+import { getPlanPage, getPlanById, createPlan, updatePlan, deletePlan } from "@/api/merchant/plan"
+import { hasAnyPermission } from '@/utils/auth'
 
-// 表单引用
-const planRef = ref(null)
+const { t } = useI18n()
+const formRef = ref(null)
 const queryFormRef = ref(null)
-
 const planList = ref([])
-const open = ref(false)
-const detailOpen = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
-const ids = ref([])
-const single = ref(true)
-const multiple = ref(true)
 const total = ref(0)
-const title = ref("")
+const dialogVisible = ref(false)
+const dialogTitle = ref('')
+const detailVisible = ref(false)
+const detailData = ref({})
 
-// 计划等级选项
-const planLevelOptions = ref([
-  { label: "国际计划", value: "INTERNATIONAL", type: "danger" },
-  { label: "国内计划", value: "NATIONAL", type: "warning" },
-  { label: "普通计划", value: "ORDINARY", type: "info" }
+const planTypeOptions = computed(() => [
+  { label: t('merchant.plan.typeAnnual'), value: 'ANNUAL', type: 'danger' },
+  { label: t('merchant.plan.typeQuarter'), value: 'QUARTERLY', type: 'warning' },
+  { label: t('merchant.plan.typeMonthly'), value: 'MONTHLY', type: '' }
 ])
 
-// 行业选项
-const industryOptions = ref([
-  { id: 1, name: "餐饮" },
-  { id: 2, name: "零售" },
-  { id: 3, name: "娱乐" },
-  { id: 4, name: "服务" },
-  { id: 5, name: "儿童" },
-  { id: 6, name: "其他" }
+const approvalStatusOptions = computed(() => [
+  { label: t('merchant.plan.statusDraft'), value: 'DRAFT', type: 'info' },
+  { label: t('merchant.plan.statusPending'), value: 'PENDING', type: 'warning' },
+  { label: t('merchant.plan.statusApproved'), value: 'APPROVED', type: 'success' },
+  { label: t('merchant.plan.statusRejected'), value: 'REJECTED', type: 'danger' }
 ])
 
-// 初始表单数据
 const initFormData = () => ({
   id: null,
   planName: null,
-  planCode: null,
-  planLevel: "ORDINARY",
-  planLogo: null,
-  industryId: null,
+  planType: 'ANNUAL',
+  targetStartDate: null,
+  targetEndDate: null,
+  targetRentRate: null,
+  targetTotalIncome: null,
+  businessTypeTargets: null,
+  keyTasks: null,
   planDescription: null,
-  headquarters: null,
-  foundingYear: null,
-  contactPerson: null,
-  contactPhone: null,
-  contactEmail: null,
-  website: null,
-  cooperationCases: null,
-  isPreferred: 0,
-  isAlternative: 0,
-  sortOrder: 0,
-  status: 1,
-  remark: null,
-  industryName: null
+  responsiblePerson: null,
+  participants: null,
+  remark: null
 })
 
 const data = reactive({
@@ -375,150 +284,107 @@ const data = reactive({
   queryParams: {
     page: 1,
     size: 10,
-    keyword: null
+    keyword: null,
+    planType: null,
+    approvalStatus: null
   },
   rules: {
-    planName: [
-      { required: true, message: "计划名称不能为空", trigger: "blur" }
-    ],
-    planCode: [
-      { required: true, message: "计划编码不能为空", trigger: "blur" }
-    ],
-    planLevel: [
-      { required: true, message: "计划等级不能为空", trigger: "change" }
-    ],
-    industryId: [
-      { required: true, message: "所属行业不能为空", trigger: "change" }
-    ],
-    contactPhone: [
-      { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号码", trigger: "blur" }
-    ],
-    contactEmail: [
-      { type: "email", message: "请输入正确的邮箱地址", trigger: "blur" }
-    ]
+    planName: [{ required: true, message: () => t('merchant.plan.planNameRequired'), trigger: 'blur' }],
+    planType: [{ required: true, message: () => t('merchant.plan.planTypeRequired'), trigger: 'change' }],
+    targetStartDate: [{ required: true, message: () => t('merchant.plan.startDateRequired'), trigger: 'change' }],
+    targetEndDate: [{ required: true, message: () => t('merchant.plan.endDateRequired'), trigger: 'change' }]
   }
 })
 
 const { queryParams, form, rules } = toRefs(data)
 
-// 格式化日期时间
 function formatDateTime(dateStr) {
   if (!dateStr) return ''
   const date = new Date(dateStr)
-  const year = date.getFullYear()
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  const seconds = String(date.getSeconds()).padStart(2, '0')
-  return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
+  const y = date.getFullYear()
+  const m = String(date.getMonth() + 1).padStart(2, '0')
+  const d = String(date.getDate()).padStart(2, '0')
+  const h = String(date.getHours()).padStart(2, '0')
+  const mi = String(date.getMinutes()).padStart(2, '0')
+  const s = String(date.getSeconds()).padStart(2, '0')
+  return `${y}-${m}-${d} ${h}:${mi}:${s}`
 }
 
-// 获取计划等级标签
-function getPlanLevelLabel(value) {
-  const option = planLevelOptions.value.find(item => item.value === value)
-  return option ? option.label : value
+function getPlanTypeLabel(val) {
+  const opt = planTypeOptions.value.find(i => i.value === val)
+  return opt ? opt.label : val || '-'
+}
+function getPlanTypeTag(val) {
+  const opt = planTypeOptions.value.find(i => i.value === val)
+  return opt ? opt.type : 'info'
+}
+function getApprovalLabel(val) {
+  const opt = approvalStatusOptions.value.find(i => i.value === val)
+  return opt ? opt.label : val || t('merchant.plan.statusDraft')
+}
+function getApprovalTag(val) {
+  const opt = approvalStatusOptions.value.find(i => i.value === val)
+  return opt ? opt.type : 'info'
 }
 
-// 获取计划等级标签类型
-function getPlanLevelType(value) {
-  const option = planLevelOptions.value.find(item => item.value === value)
-  return option ? option.type : 'info'
-}
-
-/** 查询计划列表 */
 function getList() {
   loading.value = true
-  getPlanPage(queryParams.value).then(response => {
-    planList.value = response.data?.records || []
-    total.value = response.data?.total || 0
+  getPlanPage(queryParams.value).then(res => {
+    planList.value = res.data?.records || []
+    total.value = res.data?.total || 0
     loading.value = false
-  }).catch(() => {
-    loading.value = false
-  })
+  }).catch(() => { loading.value = false })
 }
 
-/** 取消按钮 */
-function cancel() {
-  open.value = false
-  reset()
-}
-
-/** 表单重置 */
-function reset() {
-  form.value = initFormData()
-  if (planRef.value) {
-    planRef.value.resetFields()
-  }
-}
-
-/** 搜索按钮操作 */
 function handleQuery() {
   queryParams.value.page = 1
   getList()
 }
 
-/** 重置按钮操作 */
 function resetQuery() {
   queryParams.value.keyword = null
+  queryParams.value.planType = null
+  queryParams.value.approvalStatus = null
   queryParams.value.page = 1
-  if (queryFormRef.value) {
-    queryFormRef.value.resetFields()
-  }
+  if (queryFormRef.value) queryFormRef.value.resetFields()
   getList()
 }
 
-/** 多选框选中数据 */
-function handleSelectionChange(selection) {
-  ids.value = selection.map(item => item.id)
-  single.value = selection.length !== 1
-  multiple.value = !selection.length
-}
-
-/** 新增按钮操作 */
 function handleAdd() {
-  reset()
-  open.value = true
-  title.value = "添加计划"
+  form.value = initFormData()
+  dialogTitle.value = t('merchant.plan.addPlan')
+  dialogVisible.value = true
 }
 
-/** 详情按钮操作 */
-function handleView(row) {
-  reset()
-  const _id = row.id
-  getPlanById(_id).then(response => {
-    form.value = response.data
-    const industry = industryOptions.value.find(item => item.id === form.value.industryId)
-    form.value.industryName = industry ? industry.name : ''
-    detailOpen.value = true
-  })
-}
-
-/** 修改按钮操作 */
 function handleUpdate(row) {
-  reset()
-  const _id = row.id
-  getPlanById(_id).then(response => {
-    form.value = response.data
-    open.value = true
-    title.value = "修改计划"
+  form.value = initFormData()
+  getPlanById(row.id).then(res => {
+    form.value = res.data
+    dialogTitle.value = t('merchant.plan.editPlan')
+    dialogVisible.value = true
   })
 }
 
-/** 提交按钮 */
+function handleView(row) {
+  getPlanById(row.id).then(res => {
+    detailData.value = res.data || {}
+    detailVisible.value = true
+  })
+}
+
 function submitForm() {
-  planRef.value.validate(valid => {
+  formRef.value.validate(valid => {
     if (valid) {
       if (form.value.id != null) {
         updatePlan(form.value).then(() => {
-          ElMessage.success("修改成功")
-          open.value = false
+          ElMessage.success(t('merchant.common.editSuccess'))
+          dialogVisible.value = false
           getList()
         })
       } else {
         createPlan(form.value).then(() => {
-          ElMessage.success("新增成功")
-          open.value = false
+          ElMessage.success(t('merchant.common.addSuccess'))
+          dialogVisible.value = false
           getList()
         })
       }
@@ -526,86 +392,32 @@ function submitForm() {
   })
 }
 
-/** 删除按钮操作 */
-function handleDelete(row) {
-  const _id = row.id
-  ElMessageBox.confirm('是否确认删除该计划？', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    return deletePlan(_id)
-  }).then(() => {
-    getList()
-    ElMessage.success("删除成功")
-  }).catch(() => {})
-}
-
-/** 批量删除 */
-function handleBatchDelete() {
-  if (ids.value.length === 0) {
-    ElMessage.warning("请选择要删除的数据")
-    return
-  }
-  ElMessageBox.confirm('是否确认删除选中的计划？', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
-    type: 'warning'
-  }).then(() => {
-    // 逐个删除
-    const promises = ids.value.map(id => deletePlan(id))
-    return Promise.all(promises)
-  }).then(() => {
-    getList()
-    ElMessage.success("删除成功")
-  }).catch(() => {})
-}
-
-/** 更多操作 */
-function handleCommand(command, row) {
-  const _id = row.id
-  if (command === 'enable') {
-    updatePlanStatus(_id, 1).then(() => {
-      ElMessage.success("启用成功")
+function handleCommand(cmd, row) {
+  if (cmd === 'edit') {
+    handleUpdate(row)
+  } else if (cmd === 'delete') {
+    ElMessageBox.confirm(t('merchant.plan.deleteConfirm'), t('merchant.common.warning'), {
+      confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel'), type: 'warning'
+    }).then(() => deletePlan(row.id)).then(() => {
       getList()
-    })
-  } else if (command === 'disable') {
-    updatePlanStatus(_id, 0).then(() => {
-      ElMessage.success("禁用成功")
-      getList()
-    })
-  } else if (command === 'setPreferred') {
-    const plan = { ...row, isPreferred: 1 }
-    updatePlan(plan).then(() => {
-      ElMessage.success("设置成功")
-      getList()
-    })
-  } else if (command === 'cancelPreferred') {
-    const plan = { ...row, isPreferred: 0 }
-    updatePlan(plan).then(() => {
-      ElMessage.success("取消成功")
-      getList()
-    })
+      ElMessage.success(t('common.deleteSuccess'))
+    }).catch(() => {})
   }
 }
 
-// 初始化加载数据
-getList()
+onMounted(() => { getList() })
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.app-container { padding: 20px; }
+.mb8 { margin-bottom: 8px; }
+.pagination-container { margin-top: 20px; display: flex; justify-content: flex-end; }
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
-.mb8 {
-  margin-bottom: 8px;
-}
-.pagination-container {
-  margin-top: 20px;
-  display: flex;
-  justify-content: flex-end;
-}
-.dialog-footer {
-  text-align: right;
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="`部门用户 - ${dept?.deptName}`"
+    :title="t('systemMgmt.dept.deptUsersTitle', { name: dept?.deptName })"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="800px"
@@ -9,14 +9,14 @@
     <div class="dept-users-content">
       <div class="dept-info">
         <el-descriptions :column="3" border>
-          <el-descriptions-item label="部门名称">
+          <el-descriptions-item :label="t('systemMgmt.dept.deptName')">
             {{ dept?.deptName }}
           </el-descriptions-item>
-          <el-descriptions-item label="部门编码">
-            {{ dept?.deptCode || '未设置' }}
+          <el-descriptions-item :label="t('systemMgmt.dept.deptCode')">
+            {{ dept?.deptCode || t('systemMgmt.dept.notSet') }}
           </el-descriptions-item>
-          <el-descriptions-item label="负责人">
-            {{ dept?.leader || '未设置' }}
+          <el-descriptions-item :label="t('systemMgmt.dept.leader')">
+            {{ dept?.leader || t('systemMgmt.dept.notSet') }}
           </el-descriptions-item>
         </el-descriptions>
       </div>
@@ -25,7 +25,7 @@
         <div class="search-box">
           <el-input
             v-model="searchKeyword"
-            placeholder="搜索用户名、姓名或手机号"
+            :placeholder="t('systemMgmt.dept.searchUserPlaceholder')"
             clearable
             @keyup.enter="handleSearch"
             style="width: 200px;"
@@ -36,7 +36,7 @@
           </el-input>
           <el-button type="primary" @click="handleSearch">
             <el-icon><Search /></el-icon>
-            搜索
+            {{ t('common.search') }}
           </el-button>
         </div>
       </div>
@@ -47,27 +47,23 @@
         stripe
         height="400px"
       >
-        <el-table-column prop="username" label="用户名" width="120" />
-        <el-table-column prop="realname" label="姓名" width="120" show-overflow-tooltip />
-        <el-table-column prop="email" label="邮箱" width="180" show-overflow-tooltip />
-        <el-table-column prop="phone" label="手机号" width="130" />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="username" :label="t('systemMgmt.user.username')" width="120" />
+        <el-table-column prop="realname" :label="t('systemMgmt.user.realname')" width="120" show-overflow-tooltip />
+        <el-table-column prop="email" :label="t('common.email')" width="180" show-overflow-tooltip />
+        <el-table-column prop="phone" :label="t('common.phone')" width="130" />
+        <el-table-column prop="status" :label="t('common.status')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-              {{ row.status === 1 ? '正常' : '禁用' }}
+              {{ row.status === 1 ? t('systemMgmt.common.statusNormal') : t('systemMgmt.common.statusDisabled') }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="入职时间" width="180" />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column prop="createTime" :label="t('systemMgmt.dept.joinTime')" width="180" />
+        <el-table-column :label="t('common.operation')" width="80" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button
-              type="info"
-              size="small"
-              @click="handleViewUser(row)"
-            >
-              详情
-            </el-button>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleViewUser(row)">{{ t('common.detail') }}</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -86,44 +82,44 @@
     </div>
   </el-dialog>
 
-  <!-- 用户详情对话框 -->
+  <!-- User detail dialog -->
     <el-dialog
       v-model="userDetailVisible"
-      title="用户详情"
+      :title="t('systemMgmt.dept.userDetail')"
       width="500px"
       append-to-body
     >
       <div v-if="currentUser" class="user-detail-content">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="用户名">
+          <el-descriptions-item :label="t('systemMgmt.user.username')">
             {{ currentUser.username }}
           </el-descriptions-item>
-          <el-descriptions-item label="姓名">
+          <el-descriptions-item :label="t('systemMgmt.user.realname')">
             {{ currentUser.realname }}
           </el-descriptions-item>
-          <el-descriptions-item label="邮箱">
+          <el-descriptions-item :label="t('common.email')">
             {{ currentUser.email }}
           </el-descriptions-item>
-          <el-descriptions-item label="手机号">
+          <el-descriptions-item :label="t('common.phone')">
             {{ currentUser.phone }}
           </el-descriptions-item>
-          <el-descriptions-item label="状态">
+          <el-descriptions-item :label="t('common.status')">
             <el-tag :type="currentUser.status === 1 ? 'success' : 'danger'">
-              {{ currentUser.status === 1 ? '正常' : '禁用' }}
+              {{ currentUser.status === 1 ? t('systemMgmt.common.statusNormal') : t('systemMgmt.common.statusDisabled') }}
             </el-tag>
           </el-descriptions-item>
-          <el-descriptions-item label="入职时间">
+          <el-descriptions-item :label="t('systemMgmt.dept.joinTime')">
             {{ currentUser.createTime }}
           </el-descriptions-item>
-          <el-descriptions-item label="最后登录">
-            {{ currentUser.lastLoginTime || '从未登录' }}
+          <el-descriptions-item :label="t('systemMgmt.dept.lastLogin')">
+            {{ currentUser.lastLoginTime || t('systemMgmt.dept.neverLogin') }}
           </el-descriptions-item>
         </el-descriptions>
       </div>
 
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="userDetailVisible = false">关闭</el-button>
+          <el-button @click="userDetailVisible = false">{{ t('common.close') }}</el-button>
         </div>
       </template>
     </el-dialog>
@@ -131,9 +127,12 @@
 
 <script setup>
 import { ref, reactive, watch, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { userApi } from '@/api/system/user'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -157,7 +156,6 @@ const total = ref(0)
 const userDetailVisible = ref(false)
 const currentUser = ref(null)
 
-// 过滤后的用户列表
 const filteredUserList = computed(() => {
   if (!searchKeyword.value) {
     return userList.value
@@ -171,30 +169,25 @@ const filteredUserList = computed(() => {
   )
 })
 
-// 搜索
 const handleSearch = () => {
   currentPage.value = 1
 }
 
-// 分页大小改变
 const handleSizeChange = (val) => {
   pageSize.value = val
   fetchDeptUsers()
 }
 
-// 当前页改变
 const handleCurrentChange = (val) => {
   currentPage.value = val
   fetchDeptUsers()
 }
 
-// 查看用户详情
 const handleViewUser = (row) => {
   currentUser.value = { ...row }
   userDetailVisible.value = true
 }
 
-// 获取部门用户
 const fetchDeptUsers = async () => {
   if (!props.dept?.id) return
 
@@ -205,17 +198,16 @@ const fetchDeptUsers = async () => {
       userList.value = response.data || []
       total.value = userList.value.length
     } else {
-      ElMessage.error(response.message || '获取部门用户失败')
+      ElMessage.error(response.message || t('systemMgmt.dept.fetchUsersFailed'))
     }
   } catch (error) {
-    console.error('获取部门用户失败:', error)
-    ElMessage.error('获取部门用户失败')
+    console.error('Failed to fetch dept users:', error)
+    ElMessage.error(t('systemMgmt.dept.fetchUsersFailed'))
   } finally {
     loading.value = false
   }
 }
 
-// 监听对话框显示状态
 watch(
   () => props.modelValue,
   async (visible) => {
@@ -225,7 +217,6 @@ watch(
   }
 )
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
 }
@@ -266,5 +257,11 @@ const handleClose = () => {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
 }
 </style>

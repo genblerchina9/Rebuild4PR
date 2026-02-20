@@ -60,6 +60,12 @@ public class MerchantIntention implements Serializable {
     private Long brandId;
 
     /**
+     * 业态ID（实际落位业态）
+     */
+    @TableField("business_type_id")
+    private Long businessTypeId;
+
+    /**
      * 签约公司
      */
     @TableField("sign_company")

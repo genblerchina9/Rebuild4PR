@@ -3,9 +3,9 @@
     <!-- 面板头部 -->
     <div class="panel-header">
       <div class="header-left">
-        <h4 class="panel-title">资产可视化</h4>
+        <h4 class="panel-title">{{ t('asset.visualPanel.title') }}</h4>
         <el-tag v-if="floorId" size="small" type="info">
-          已选择楼层
+          {{ t('asset.visualPanel.floorSelected') }}
         </el-tag>
       </div>
       <div class="header-right">
@@ -24,11 +24,11 @@
     <!-- 可视化内容 -->
     <div class="visual-content">
       <div v-if="!floorId" class="empty-placeholder">
-        <el-empty description="请先选择楼层" />
+        <el-empty :description="t('asset.manage.selectFloorFirst')" />
       </div>
       <div v-else-if="loading" class="loading-placeholder">
         <el-icon class="is-loading" :size="40"><Loading /></el-icon>
-        <p>加载中...</p>
+        <p>{{ t('common.loading') }}</p>
       </div>
       <AssetVisual
         v-else
@@ -65,7 +65,10 @@
 
 <script setup name="AssetVisualPanel">
 import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const { t } = useI18n()
 import { Loading } from '@element-plus/icons-vue'
 import AssetVisual from './AssetVisual.vue'
 import AdvertisingForm from './AdvertisingForm.vue'
@@ -141,13 +144,13 @@ const statistics = computed(() => {
 
 const statisticsDisplay = computed(() => {
   return {
-    total: { label: '总资产', value: statistics.value.total, color: '#303133' },
-    shop: { label: '铺位', value: statistics.value.shop, color: '#409EFF' },
-    advertising: { label: '广告位', value: statistics.value.advertising, color: '#E91E63' },
-    sharedSpace: { label: '共享空间', value: statistics.value.sharedSpace, color: '#9C27B0' },
-    warehouse: { label: '仓库', value: statistics.value.warehouse, color: '#795548' },
-    available: { label: '可租', value: statistics.value.available, color: ASSET_STATUS.AVAILABLE.color },
-    rented: { label: '已租', value: statistics.value.rented, color: ASSET_STATUS.RENTED.color }
+    total: { label: t('asset.manage.totalAssets'), value: statistics.value.total, color: '#303133' },
+    shop: { label: t('asset.manage.assetTypeShop'), value: statistics.value.shop, color: '#409EFF' },
+    advertising: { label: t('asset.manage.assetTypeAdvertising'), value: statistics.value.advertising, color: '#E91E63' },
+    sharedSpace: { label: t('asset.manage.assetTypeSharedSpace'), value: statistics.value.sharedSpace, color: '#9C27B0' },
+    warehouse: { label: t('asset.manage.assetTypeWarehouse'), value: statistics.value.warehouse, color: '#795548' },
+    available: { label: t('asset.shop.statAvailable'), value: statistics.value.available, color: ASSET_STATUS.AVAILABLE.color },
+    rented: { label: t('asset.shop.statRented'), value: statistics.value.rented, color: ASSET_STATUS.RENTED.color }
   }
 })
 
@@ -164,11 +167,11 @@ async function loadAssets() {
     if (res.code === 200) {
       assets.value = res.data || []
     } else {
-      throw new Error(res.message || '加载失败')
+      throw new Error(res.message || t('asset.manage.loadFailed'))
     }
   } catch (error) {
-    console.error('加载资产数据失败', error)
-    ElMessage.error('加载资产数据失败')
+    console.error(t('asset.manage.loadFailed'), error)
+    ElMessage.error(t('asset.manage.loadFailed'))
     assets.value = []
   } finally {
     loading.value = false
@@ -206,18 +209,18 @@ function handleAssetEdit(asset) {
 // 处理资产删除
 function handleAssetDelete(asset) {
   const typeLabels = {
-    SHOP: '铺位',
-    ADVERTISING: '广告位',
-    SHARED_SPACE: '共享空间',
-    WAREHOUSE: '仓库'
+    SHOP: t('asset.manage.assetTypeShop'),
+    ADVERTISING: t('asset.manage.assetTypeAdvertising'),
+    SHARED_SPACE: t('asset.manage.assetTypeSharedSpace'),
+    WAREHOUSE: t('asset.manage.assetTypeWarehouse')
   }
 
   ElMessageBox.confirm(
-    `确认删除${typeLabels[asset.assetType] || '资产'}"${asset.name || asset.code}"？`,
-    '删除确认',
+    t('asset.manage.deleteAssetConfirm', { type: typeLabels[asset.assetType] || '', name: asset.name || asset.code }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
@@ -240,14 +243,14 @@ function handleAssetDelete(asset) {
       }
 
       if (res && res.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         refresh()
       } else {
-        throw new Error(res?.message || '删除失败')
+        throw new Error(res?.message || t('asset.manage.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除资产失败', error)
-      ElMessage.error(error.message || '删除失败')
+      console.error('deleteAsset failed', error)
+      ElMessage.error(error.message || t('asset.manage.deleteFailed'))
     }
   }).catch(() => {})
 }

@@ -3,16 +3,18 @@
     <el-card>
       <template #header>
         <div class="card-header">
-          <span>现场管理</span>
+          <span>{{ t('operation.site.title') }}</span>
         </div>
       </template>
-      <el-empty description="功能开发中..." />
+      <el-empty :description="t('operation.site.underDevelopment')" />
     </el-card>
   </div>
 </template>
 
 <script setup>
-// 现场管理页面 - 待开发
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
 </script>
 
 <style scoped>

@@ -83,6 +83,17 @@ public class AssetVisualDTO implements Serializable {
     private Map<String, Object> extraData;
 
     /**
+     * 自定义Tooltip内容（前端悬浮显示）
+     * 如果为空，前端会自动生成默认Tooltip
+     */
+    private String tooltip;
+
+    /**
+     * 业态名称（铺位关联的业态）
+     */
+    private String businessTypeName;
+
+    /**
      * 位置信息内部类
      */
     @Data

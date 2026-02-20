@@ -1,7 +1,7 @@
 <template>
   <el-card shadow="never" class="field-group-card" v-if="group">
     <template #header>
-      <span class="group-title">{{ group.title }}</span>
+      <span class="group-title">{{ t(group.title) }}</span>
     </template>
     <el-row :gutter="20">
       <el-col
@@ -9,12 +9,12 @@
         :key="field.prop"
         :span="field.span || 12"
       >
-        <el-form-item :label="field.label" :prop="getFieldProp(field)" :rules="getFieldRules(field)">
+        <el-form-item :label="t(field.label)" :prop="getFieldProp(field)" :rules="getFieldRules(field)">
           <!-- 输入框 -->
           <el-input
             v-if="field.type === 'input'"
             v-model="formModel[getFieldKey(field)]"
-            :placeholder="field.placeholder || `请输入${field.label}`"
+            :placeholder="field.placeholder ? t(field.placeholder) : t('common.inputPrefix') + t(field.label)"
             :disabled="disabled"
             clearable
           />
@@ -31,14 +31,14 @@
               controls-position="right"
               style="width: 100%"
             />
-            <span v-if="field.unit" class="field-unit">{{ field.unit }}</span>
+            <span v-if="field.unit" class="field-unit">{{ t(field.unit) }}</span>
           </div>
 
           <!-- 下拉选择 -->
           <el-select
             v-else-if="field.type === 'select'"
             v-model="formModel[getFieldKey(field)]"
-            :placeholder="field.placeholder || `请选择${field.label}`"
+            :placeholder="field.placeholder ? t(field.placeholder) : t('common.selectPrefix') + t(field.label)"
             :disabled="disabled"
             clearable
             :teleported="false"
@@ -47,7 +47,7 @@
             <el-option
               v-for="opt in field.options"
               :key="opt.value"
-              :label="opt.label"
+              :label="t(opt.label)"
               :value="opt.value"
             />
           </el-select>
@@ -58,7 +58,7 @@
             v-model="formModel[getFieldKey(field)]"
             type="date"
             value-format="YYYY-MM-DD"
-            :placeholder="field.placeholder || `请选择${field.label}`"
+            :placeholder="field.placeholder ? t(field.placeholder) : t('common.selectPrefix') + t(field.label)"
             :disabled="disabled"
             :teleported="false"
             style="width: 100%"
@@ -70,7 +70,7 @@
             v-model="formModel[getFieldKey(field)]"
             type="textarea"
             :rows="field.rows || 2"
-            :placeholder="field.placeholder || `请输入${field.label}`"
+            :placeholder="field.placeholder ? t(field.placeholder) : t('common.inputPrefix') + t(field.label)"
             :disabled="disabled"
           />
 
@@ -90,47 +90,36 @@
 
 <script setup>
 import { defineProps } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 const props = defineProps({
-  /** 字段组定义对象 */
   group: {
     type: Object,
     required: true
   },
-  /** 表单数据模型（双向绑定） */
   formModel: {
     type: Object,
     required: true
   },
-  /** 是否禁用（详情模式） */
   disabled: {
     type: Boolean,
     default: false
   }
 })
 
-/**
- * 获取字段在表单模型中的 key
- * extAttr 类型的字段存储在 extAttributes 嵌套对象中
- */
+const { t } = useI18n()
+
 function getFieldKey(field) {
   return field.prop
 }
 
-/**
- * 获取 el-form-item 的 prop 路径
- * 始终返回 field.prop，与 getFieldKey 保持一致（表单模型为 flat 结构）
- */
 function getFieldProp(field) {
   return field.prop
 }
 
-/**
- * 生成字段校验规则
- */
 function getFieldRules(field) {
   if (!field.required) return undefined
-  return [{ required: true, message: `${field.label}不能为空`, trigger: field.type === 'select' ? 'change' : 'blur' }]
+  return [{ required: true, message: t(field.label) + t('common.cannotBeEmpty'), trigger: field.type === 'select' ? 'change' : 'blur' }]
 }
 </script>
 

@@ -1,27 +1,25 @@
 <template>
   <div class="page-container">
-    <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">权限矩阵配置</h1>
-        <p class="page-subtitle">配置用户或角色的数据访问权限矩阵</p>
+        <h1 class="page-title">{{ t('systemMgmt.permMatrix.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.permMatrix.subtitle') }}</p>
       </div>
       <div class="page-actions">
         <el-button @click="handleRefresh">
           <Icon name="RefreshCw" :size="16" />
-          刷新
+          {{ t('common.refresh') }}
         </el-button>
       </div>
     </div>
 
-    <!-- 配置选项区 -->
     <el-card class="config-card">
       <el-row :gutter="20" class="config-row">
         <el-col :span="6">
-          <el-form-item label="资源类型">
+          <el-form-item :label="t('systemMgmt.permMatrix.resourceType')">
             <el-select
               v-model="selectedResourceType"
-              placeholder="请选择资源类型"
+              :placeholder="t('systemMgmt.permMatrix.resourceTypePlaceholder')"
               @change="handleResourceTypeChange"
               style="width: 100%"
               value-key="value">
@@ -38,23 +36,23 @@
         </el-col>
 
         <el-col :span="6">
-          <el-form-item label="权限主体">
+          <el-form-item :label="t('systemMgmt.permMatrix.permSubject')">
             <el-select
               v-model="selectedSubjectType"
-              placeholder="请选择权限主体"
+              :placeholder="t('systemMgmt.permMatrix.permSubjectPlaceholder')"
               @change="handleSubjectTypeChange"
               style="width: 100%">
-              <el-option label="用户权限" value="USER" />
-              <el-option label="角色权限" value="ROLE" />
+              <el-option :label="t('systemMgmt.permMatrix.userPerm')" value="USER" />
+              <el-option :label="t('systemMgmt.permMatrix.rolePerm')" value="ROLE" />
             </el-select>
           </el-form-item>
         </el-col>
 
         <el-col :span="8">
-          <el-form-item label="选择用户/角色">
+          <el-form-item :label="t('systemMgmt.permMatrix.selectUserRole')">
             <el-select
               v-model="selectedSubjectId"
-              placeholder="请选择用户或角色"
+              :placeholder="t('systemMgmt.permMatrix.selectUserRolePlaceholder')"
               filterable
               style="width: 100%"
               :disabled="!selectedSubjectType"
@@ -78,38 +76,36 @@
               @click="loadPermissionMatrix"
               :disabled="!selectedResourceType || !selectedSubjectId"
               :loading="loading">
-              加载权限矩阵
+              {{ t('systemMgmt.permMatrix.loadMatrix') }}
             </el-button>
           </el-form-item>
         </el-col>
       </el-row>
     </el-card>
 
-    <!-- 权限矩阵配置区域 -->
     <el-card v-if="permissionMatrixData.length > 0" class="matrix-card">
       <template #header>
         <div class="card-header">
           <span class="card-title">
-            {{ selectedResourceTypeLabel }} - {{ selectedSubjectTypeLabel }}权限矩阵
+            {{ selectedResourceTypeLabel }} - {{ selectedSubjectTypeLabel }}
           </span>
           <div class="header-actions">
-            <el-button @click="handleResetPermission">重置权限</el-button>
+            <el-button @click="handleResetPermission">{{ t('systemMgmt.permMatrix.resetPerm') }}</el-button>
             <el-button type="primary" @click="handleSavePermission" :loading="saving">
               <Icon name="Check" :size="16" />
-              保存权限配置
+              {{ t('systemMgmt.permMatrix.savePermConfig') }}
             </el-button>
           </div>
         </div>
       </template>
 
-      <!-- 权限矩阵表格 -->
       <div class="matrix-table-container">
         <el-table
           :data="permissionMatrixData"
           border
           style="width: 100%"
           :max-height="500">
-          <el-table-column prop="operationName" label="操作类型" width="120" fixed="left">
+          <el-table-column prop="operationName" :label="t('systemMgmt.permMatrix.operationType')" width="120" fixed="left">
             <template #default="{ row }">
               <div class="operation-cell">
                 <Icon :name="row.operationIcon" :size="16" />
@@ -141,7 +137,6 @@
                 <span class="permission-text">{{ getPermissionText(row.permissions[scope.value]) }}</span>
               </el-checkbox>
 
-              <!-- 自定义权限配置 -->
               <div v-if="row.permissions[scope.value] && scope.value === 2" class="custom-config">
                 <el-button
                   size="small"
@@ -149,7 +144,7 @@
                   type="primary"
                   @click="handleCustomConfig(row, scope.value)">
                   <Icon name="Settings" :size="14" />
-                  自定义配置
+                  {{ t('systemMgmt.permMatrix.customConfigBtn') }}
                 </el-button>
               </div>
             </template>
@@ -158,17 +153,16 @@
       </div>
     </el-card>
 
-    <!-- 权限预览区域 -->
     <el-card v-if="permissionMatrixData.length > 0" class="preview-card">
       <template #header>
-        <span class="card-title">权限预览</span>
+        <span class="card-title">{{ t('systemMgmt.permMatrix.permPreview') }}</span>
       </template>
 
       <el-descriptions :column="3" border>
-        <el-descriptions-item label="当前配置">
-          {{ permissionSummary.configuredCount }} / {{ permissionSummary.totalCount }} 项已配置
+        <el-descriptions-item :label="t('systemMgmt.permMatrix.currentConfig')">
+          {{ t('systemMgmt.permMatrix.configItemsCount', { configured: permissionSummary.configuredCount, total: permissionSummary.totalCount }) }}
         </el-descriptions-item>
-        <el-descriptions-item label="权限范围">
+        <el-descriptions-item :label="t('systemMgmt.permMatrix.permRange')">
           <el-tag
             v-for="scope in configuredScopes"
             :key="scope.value"
@@ -177,55 +171,54 @@
             {{ scope.label }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item label="最后更新">
-          {{ lastUpdateTime || '暂无' }}
+        <el-descriptions-item :label="t('systemMgmt.permMatrix.lastUpdate')">
+          {{ lastUpdateTime || t('systemMgmt.permMatrix.noData') }}
         </el-descriptions-item>
       </el-descriptions>
     </el-card>
 
-    <!-- 自定义权限配置对话框 -->
     <el-dialog
       v-model="customConfigDialog.visible"
-      title="自定义权限配置"
+      :title="t('systemMgmt.permMatrix.customPermConfig')"
       width="600px"
       :before-close="handleCustomConfigClose">
       <div class="custom-config-content">
         <el-form :model="customConfigDialog.form" label-width="120px">
-          <el-form-item label="操作类型">
+          <el-form-item :label="t('systemMgmt.permMatrix.operationType')">
             <span>{{ customConfigDialog.currentRow?.operationName }}</span>
           </el-form-item>
 
-          <el-form-item label="权限表达式">
+          <el-form-item :label="t('systemMgmt.permMatrix.permExpression')">
             <el-input
               v-model="customConfigDialog.form.sqlCondition"
               type="textarea"
               :rows="4"
-              placeholder="请输入SQL条件表达式，例如：dept_id IN (1,2,3)" />
+              :placeholder="t('systemMgmt.permMatrix.sqlPlaceholder')" />
           </el-form-item>
 
-          <el-form-item label="配置说明">
+          <el-form-item :label="t('systemMgmt.permMatrix.configDesc')">
             <el-input
               v-model="customConfigDialog.form.description"
-              placeholder="请输入权限配置说明" />
+              :placeholder="t('common.inputPlaceholder')" />
           </el-form-item>
         </el-form>
 
         <div class="config-help">
           <el-alert
-            title="配置说明"
+            :title="t('systemMgmt.permMatrix.configHelpTitle')"
             type="info"
             :closable="false"
             show-icon>
-            <p>• 支持SQL条件表达式来定义权限范围</p>
-            <p>• 可以使用字段名、比较运算符、IN、LIKE等</p>
-            <p>• 示例：dept_id IN (1,2,3) 或 create_time >= '2024-01-01'</p>
+            <p>{{ t('systemMgmt.permMatrix.configHelpLine1') }}</p>
+            <p>{{ t('systemMgmt.permMatrix.configHelpLine2') }}</p>
+            <p>{{ t('systemMgmt.permMatrix.configHelpLine3') }}</p>
           </el-alert>
         </div>
       </div>
 
       <template #footer>
-        <el-button @click="customConfigDialog.visible = false">取消</el-button>
-        <el-button type="primary" @click="handleSaveCustomConfig">确定</el-button>
+        <el-button @click="customConfigDialog.visible = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="handleSaveCustomConfig">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
   </div>
@@ -233,12 +226,14 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import * as permissionMatrixApi from '@/api/permissionMatrix'
 import request from '@/utils/request'
 
-// 响应式数据
+const { t } = useI18n()
+
 const loading = ref(false)
 const saving = ref(false)
 const selectedResourceType = ref('')
@@ -249,7 +244,6 @@ const subjectOptions = ref([])
 const permissionMatrixData = ref([])
 const lastUpdateTime = ref('')
 
-// 自定义配置对话框
 const customConfigDialog = reactive({
   visible: false,
   currentRow: null,
@@ -259,48 +253,46 @@ const customConfigDialog = reactive({
   }
 })
 
-// 权限范围定义
-const permissionScopes = ref([
+const permissionScopes = computed(() => [
   {
     value: 1,
-    label: '全部数据',
+    label: t('systemMgmt.permMatrix.scopeAll'),
     icon: 'Monitor',
-    description: '可以访问所有数据，不受限制'
+    description: t('systemMgmt.permMatrix.scopeAllDesc')
   },
   {
     value: 2,
-    label: '自定义数据',
+    label: t('systemMgmt.permMatrix.scopeCustom'),
     icon: 'Settings',
-    description: '根据自定义条件筛选数据'
+    description: t('systemMgmt.permMatrix.scopeCustomDesc')
   },
   {
     value: 3,
-    label: '本部门数据',
+    label: t('systemMgmt.permMatrix.scopeDept'),
     icon: 'Building2',
-    description: '只能访问本部门的数据'
+    description: t('systemMgmt.permMatrix.scopeDeptDesc')
   },
   {
     value: 4,
-    label: '本部门及以下',
+    label: t('systemMgmt.permMatrix.scopeDeptAndChild'),
     icon: 'GitBranch',
-    description: '可以访问本部门及下级部门的数据'
+    description: t('systemMgmt.permMatrix.scopeDeptAndChildDesc')
   },
   {
     value: 5,
-    label: '个人数据',
+    label: t('systemMgmt.permMatrix.scopeSelf'),
     icon: 'User',
-    description: '只能访问个人创建的数据'
+    description: t('systemMgmt.permMatrix.scopeSelfDesc')
   }
 ])
 
-// 计算属性
 const selectedResourceTypeLabel = computed(() => {
   const type = resourceTypes.value.find(t => t.value === selectedResourceType.value)
   return type ? type.label : ''
 })
 
 const selectedSubjectTypeLabel = computed(() => {
-  return selectedSubjectType.value === 'USER' ? '用户' : '角色'
+  return selectedSubjectType.value === 'USER' ? t('systemMgmt.permMatrix.userLabel') : t('systemMgmt.permMatrix.roleLabel')
 })
 
 const permissionSummary = computed(() => {
@@ -329,7 +321,6 @@ const configuredScopes = computed(() => {
   return permissionScopes.value.filter(scope => scopes.has(scope.value))
 })
 
-// 方法
 const handleRefresh = async () => {
   await loadResourceTypes()
   if (selectedResourceType.value && selectedSubjectType.value && selectedSubjectId.value) {
@@ -354,7 +345,6 @@ const handleSubjectTypeChange = () => {
 }
 
 const handlePermissionChange = (row, scopeValue) => {
-  // 如果选择了自定义权限，自动取消其他权限
   if (scopeValue === 2 && row.permissions[2]) {
     Object.keys(row.permissions).forEach(key => {
       if (key !== '2') {
@@ -381,7 +371,7 @@ const handleCustomConfigClose = () => {
 
 const handleSaveCustomConfig = () => {
   if (!customConfigDialog.form.sqlCondition.trim()) {
-    ElMessage.warning('请输入权限表达式')
+    ElMessage.warning(t('systemMgmt.permMatrix.sqlExpressionRequired'))
     return
   }
 
@@ -391,17 +381,17 @@ const handleSaveCustomConfig = () => {
   }
 
   customConfigDialog.visible = false
-  ElMessage.success('自定义配置保存成功')
+  ElMessage.success(t('systemMgmt.permMatrix.customConfigSaved'))
 }
 
 const handleResetPermission = async () => {
   try {
     await ElMessageBox.confirm(
-      '确定要重置当前权限配置吗？此操作不可恢复。',
-      '重置权限',
+      t('systemMgmt.permMatrix.resetConfirm'),
+      t('systemMgmt.permMatrix.resetTitle'),
       {
-        confirmButtonText: '确定',
-        cancelButtonText: '取消',
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
         type: 'warning'
       }
     )
@@ -413,9 +403,9 @@ const handleResetPermission = async () => {
       row.customConfig = null
     })
 
-    ElMessage.success('权限配置已重置')
+    ElMessage.success(t('systemMgmt.permMatrix.permResetSuccess'))
   } catch {
-    // 用户取消操作
+    // user cancelled
   }
 }
 
@@ -436,24 +426,21 @@ const handleSavePermission = async () => {
     })
 
     lastUpdateTime.value = new Date().toLocaleString()
-    ElMessage.success('权限配置保存成功')
+    ElMessage.success(t('systemMgmt.permMatrix.permSaveSuccess'))
   } catch (error) {
-    ElMessage.error('保存失败：' + (error.message || '未知错误'))
+    ElMessage.error(t('systemMgmt.permMatrix.saveFailed') + ': ' + (error.message || ''))
   } finally {
     saving.value = false
   }
 }
 
 const getPermissionText = (hasPermission) => {
-  return hasPermission ? '已授权' : '未授权'
+  return hasPermission ? t('systemMgmt.permMatrix.authorized') : t('systemMgmt.permMatrix.unauthorized')
 }
 
-// API调用
 const loadResourceTypes = async () => {
   try {
-    console.log('开始加载资源类型...')
     const response = await permissionMatrixApi.getResourceTypes()
-    console.log('资源类型API响应:', response)
 
     if (response && response.data) {
       resourceTypes.value = response.data.map(type => ({
@@ -461,38 +448,29 @@ const loadResourceTypes = async () => {
         label: getResourceTypeLabel(type),
         icon: getResourceTypeIcon(type)
       }))
-      console.log('资源类型加载成功:', resourceTypes.value)
 
-      // 默认选择第一个资源类型
       if (resourceTypes.value.length > 0 && !selectedResourceType.value) {
         selectedResourceType.value = resourceTypes.value[0].value
-        console.log('自动选择资源类型:', selectedResourceType.value)
       }
     } else {
-      console.warn('资源类型API响应数据为空')
-      ElMessage.warning('资源类型数据为空')
+      ElMessage.warning(t('systemMgmt.permMatrix.resourceTypeEmpty'))
     }
   } catch (error) {
-    console.error('加载资源类型失败:', error)
-    ElMessage.error('加载资源类型失败：' + (error.message || '未知错误'))
+    console.error('Failed to load resource types:', error)
+    ElMessage.error(t('systemMgmt.permMatrix.loadResourceTypesFailed') + ': ' + (error.message || ''))
   }
 }
 
 const loadSubjectOptions = async () => {
   try {
-    console.log('开始加载主体选项...', { subjectType: selectedSubjectType.value })
-
     const url = selectedSubjectType.value === 'USER'
       ? 'user/list'
       : 'role/list'
 
-    console.log('请求URL:', url)
     const response = await request.get(url)
-    console.log('主体选项API响应:', response)
 
     const data = response.data.records || response.data || []
 
-    // 格式化选项数据，确保有正确的显示名称和值
     subjectOptions.value = data.map(item => {
       if (selectedSubjectType.value === 'USER') {
         return {
@@ -511,23 +489,15 @@ const loadSubjectOptions = async () => {
         }
       }
     })
-
-    console.log('主体选项加载成功:', subjectOptions.value)
   } catch (error) {
-    console.error('加载用户/角色列表失败:', error)
-    ElMessage.error('加载用户/角色列表失败：' + (error.message || '未知错误'))
+    console.error('Failed to load subject options:', error)
+    ElMessage.error(t('systemMgmt.permMatrix.loadSubjectOptionsFailed') + ': ' + (error.message || ''))
   }
 }
 
 const loadPermissionMatrix = async () => {
   loading.value = true
   try {
-    console.log('开始加载权限矩阵...', {
-      subjectType: selectedSubjectType.value,
-      subjectId: selectedSubjectId.value,
-      resourceType: selectedResourceType.value
-    })
-
     let response
     if (selectedSubjectType.value === 'USER') {
       response = await permissionMatrixApi.getUserPermissionMatrix(selectedSubjectId.value, selectedResourceType.value)
@@ -535,9 +505,6 @@ const loadPermissionMatrix = async () => {
       response = await permissionMatrixApi.getRolePermissionMatrix(selectedSubjectId.value, selectedResourceType.value)
     }
 
-    console.log('权限矩阵API响应:', response)
-
-    // 初始化权限矩阵数据
     const operations = ['READ', 'CREATE', 'UPDATE', 'DELETE']
     permissionMatrixData.value = operations.map(operation => ({
       operationType: operation,
@@ -554,39 +521,30 @@ const loadPermissionMatrix = async () => {
       readOnly: operation === 'READ'
     }))
 
-    console.log('初始化权限矩阵数据:', permissionMatrixData.value)
-
-    // 如果有现有权限数据，加载它们
     if (response && response.data && response.data.permissions) {
-      console.log('加载现有权限数据:', response.data.permissions)
       response.data.permissions.forEach(permission => {
         const row = permissionMatrixData.value.find(r => r.operationType === permission.operationType)
         if (row) {
           row.permissions = { ...row.permissions, ...permission.permissions }
           row.customConfig = permission.customConfig
-          console.log(`更新权限行 ${permission.operationType}:`, row)
         }
       })
-    } else {
-      console.warn('权限矩阵响应数据为空或格式不正确')
     }
 
-    console.log('最终权限矩阵数据:', permissionMatrixData.value)
-    ElMessage.success('权限矩阵加载成功')
+    ElMessage.success(t('systemMgmt.permMatrix.permLoadSuccess'))
   } catch (error) {
-    console.error('加载权限矩阵失败:', error)
-    ElMessage.error('加载权限矩阵失败：' + (error.message || '未知错误'))
+    console.error('Failed to load permission matrix:', error)
+    ElMessage.error(t('systemMgmt.permMatrix.loadFailed') + ': ' + (error.message || ''))
   } finally {
     loading.value = false
   }
 }
 
-// 辅助函数
 const getResourceTypeLabel = (type) => {
   const labels = {
-    'DEPT': '部门数据',
-    'ASSET': '资产数据',
-    'MERCHANT': '商户数据'
+    'DEPT': t('systemMgmt.permMatrix.deptData'),
+    'ASSET': t('systemMgmt.permMatrix.assetData'),
+    'MERCHANT': t('systemMgmt.permMatrix.merchantData')
   }
   return labels[type] || type
 }
@@ -602,10 +560,10 @@ const getResourceTypeIcon = (type) => {
 
 const getOperationLabel = (operation) => {
   const labels = {
-    'READ': '查看',
-    'CREATE': '新增',
-    'UPDATE': '修改',
-    'DELETE': '删除'
+    'READ': t('systemMgmt.permMatrix.opView'),
+    'CREATE': t('systemMgmt.permMatrix.opAdd'),
+    'UPDATE': t('systemMgmt.permMatrix.opEdit'),
+    'DELETE': t('systemMgmt.permMatrix.opDelete')
   }
   return labels[operation] || operation
 }
@@ -620,9 +578,7 @@ const getOperationIcon = (operation) => {
   return icons[operation] || 'Eye'
 }
 
-// 生命周期
 onMounted(() => {
-  console.log('权限矩阵组件挂载，开始初始化...')
   loadResourceTypes()
 })
 </script>
@@ -740,7 +696,6 @@ onMounted(() => {
   }
 }
 
-/* 响应式设计 */
 @media (max-width: 1200px) {
   .config-row :deep(.el-col) {
     margin-bottom: var(--space-md);

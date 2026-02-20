@@ -1,10 +1,9 @@
 <template>
   <div class="page-container">
-    <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">角色管理</h1>
-        <p class="page-subtitle">管理系统角色和权限配置</p>
+        <h1 class="page-title">{{ t('systemMgmt.role.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.role.subtitle') }}</p>
       </div>
       <div class="page-actions">
         <el-button
@@ -13,54 +12,52 @@
           v-if="hasPermission('system:role:add')"
         >
           <Icon name="Plus" :size="16" />
-          新增角色
+          {{ t('systemMgmt.role.addRole') }}
         </el-button>
       </div>
     </div>
 
-    <!-- 搜索筛选区 -->
     <el-card class="search-card">
       <el-form :model="searchParams" :inline="true">
-        <el-form-item label="角色名称">
+        <el-form-item :label="t('systemMgmt.role.roleName')">
           <el-input
             v-model="searchParams.roleName"
-            placeholder="请输入角色名称"
+            :placeholder="t('systemMgmt.role.roleNamePlaceholder')"
             clearable
             @keyup.enter="handleSearch"
           />
         </el-form-item>
-        <el-form-item label="角色标识">
+        <el-form-item :label="t('systemMgmt.role.roleKey')">
           <el-input
             v-model="searchParams.roleKey"
-            placeholder="请输入角色标识"
+            :placeholder="t('systemMgmt.role.roleKeyPlaceholder')"
             clearable
             @keyup.enter="handleSearch"
           />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item :label="t('common.status')">
           <el-select
             v-model="searchParams.status"
-            placeholder="请选择状态"
+            :placeholder="t('systemMgmt.role.statusPlaceholder')"
             clearable
           >
-            <el-option label="正常" :value="1" />
-            <el-option label="禁用" :value="0" />
+            <el-option :label="t('systemMgmt.common.statusNormal')" :value="1" />
+            <el-option :label="t('systemMgmt.common.statusDisabled')" :value="0" />
           </el-select>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
             <Icon name="Search" :size="16" />
-            搜索
+            {{ t('common.search') }}
           </el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
 
-    <!-- 数据表格 -->
     <el-card class="table-card">
       <div class="table-header">
-        <h3 class="table-title">角色列表</h3>
+        <h3 class="table-title">{{ t('systemMgmt.role.roleList') }}</h3>
         <div class="table-actions">
           <el-button
             type="danger"
@@ -70,7 +67,7 @@
             v-if="hasPermission('system:role:remove')"
           >
             <Icon name="Trash2" :size="14" />
-            批量删除
+            {{ t('common.batchDelete') }}
           </el-button>
           <el-button
             type="success"
@@ -79,7 +76,7 @@
             v-if="hasPermission('system:role:export')"
           >
             <Icon name="Download" :size="14" />
-            导出
+            {{ t('common.export') }}
           </el-button>
         </div>
       </div>
@@ -94,19 +91,21 @@
         <el-table-column type="selection" width="55" />
         <el-table-column
           prop="roleKey"
-          label="角色标识"
+          :label="t('systemMgmt.role.roleKey')"
           width="120"
+          sortable
           show-overflow-tooltip
         />
         <el-table-column
           prop="roleName"
-          label="角色名称"
+          :label="t('systemMgmt.role.roleName')"
           width="150"
+          sortable
           show-overflow-tooltip
         />
-        <el-table-column prop="roleSort" label="排序" width="80" align="center" />
-        <el-table-column prop="remark" label="描述" show-overflow-tooltip />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="roleSort" :label="t('systemMgmt.role.roleSort')" width="80" align="center" sortable />
+        <el-table-column prop="remark" :label="t('systemMgmt.role.roleDesc')" show-overflow-tooltip />
+        <el-table-column prop="status" :label="t('common.status')" width="100" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -117,33 +116,37 @@
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="200" fixed="right">
+        <el-table-column prop="createTime" :label="t('common.createTime')" width="180" sortable />
+        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)" v-if="hasPermission('system:role:edit')">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)" v-if="hasPermission('system:role:remove')">删除</el-button>
-            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="info">
-                <Icon name="MoreVertical" :size="14" />
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="permissions" v-if="hasPermission('system:role:permissions')">
-                    <Icon name="Key" :size="14" style="margin-right: 8px;" />
-                    权限
-                  </el-dropdown-item>
-                  <el-dropdown-item command="dataScope" v-if="hasPermission('system:role:dataScope')">
-                    <Icon name="Lock" :size="14" style="margin-right: 8px;" />
-                    数据权限
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:role:edit')">{{ t('common.edit') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="permissions" v-if="hasPermission('system:role:permissions')">
+                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.role.permAssign') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="dataScope" v-if="hasPermission('system:role:dataScope')">
+                      <Icon name="Lock" :size="14" style="margin-right: 6px;" />
+                      {{ t('systemMgmt.role.dataScope') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" v-if="hasPermission('system:role:remove')">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
 
-      <!-- 分页 -->
       <div class="pagination-wrapper">
         <el-pagination
           v-model:current-page="searchParams.pageNum"
@@ -157,7 +160,6 @@
       </div>
     </el-card>
 
-    <!-- 角色表单对话框 -->
     <RoleForm
       v-model:visible="formDialogVisible"
       :role="currentRole"
@@ -165,14 +167,12 @@
       @success="handleFormSuccess"
     />
 
-    <!-- 权限配置对话框 -->
     <PermissionAssign
       v-model:visible="permissionDialogVisible"
       :role="currentRole"
       @success="handlePermissionSuccess"
     />
 
-    <!-- 数据权限配置对话框 -->
     <DataScopeAssign
       v-model:visible="dataScopeDialogVisible"
       :role="currentRole"
@@ -183,6 +183,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { roleApi } from '@/api/system/role'
@@ -191,9 +192,9 @@ import RoleForm from './components/RoleForm.vue'
 import PermissionAssign from './components/PermissionAssign.vue'
 import DataScopeAssign from './components/DataScopeAssign.vue'
 
+const { t } = useI18n()
 const userStore = useUserStore()
 
-// 响应式数据
 const loading = ref(false)
 const roleList = ref([])
 const selectedRoles = ref([])
@@ -204,7 +205,6 @@ const dataScopeDialogVisible = ref(false)
 const currentRole = ref(null)
 const formMode = ref('add')
 
-// 搜索参数
 const searchParams = reactive({
   pageNum: 1,
   pageSize: 20,
@@ -213,12 +213,10 @@ const searchParams = reactive({
   status: ''
 })
 
-// 权限检查
 const hasPermission = (permission) => {
   return userStore.hasPermission(permission)
 }
 
-// 获取角色列表
 const fetchRoles = async () => {
   loading.value = true
   try {
@@ -227,17 +225,16 @@ const fetchRoles = async () => {
       roleList.value = response.data.rows || []
       total.value = response.data.total || 0
     } else {
-      ElMessage.error(response.message || '获取角色列表失败')
+      ElMessage.error(response.message || t('systemMgmt.role.fetchFailed'))
     }
   } catch (error) {
-    console.error('获取角色列表失败:', error)
-    ElMessage.error('获取角色列表失败')
+    console.error('Failed to fetch role list:', error)
+    ElMessage.error(t('systemMgmt.role.fetchFailed'))
   } finally {
     loading.value = false
   }
 }
 
-// 搜索
 const handleCommand = (command, row) => {
   switch (command) {
     case 'permissions':
@@ -245,6 +242,9 @@ const handleCommand = (command, row) => {
       break
     case 'dataScope':
       handleDataScope(row)
+      break
+    case 'delete':
+      handleDelete(row)
       break
   }
 }
@@ -254,7 +254,6 @@ const handleSearch = () => {
   fetchRoles()
 }
 
-// 重置搜索
 const handleReset = () => {
   searchParams.pageNum = 1
   searchParams.roleName = ''
@@ -263,131 +262,118 @@ const handleReset = () => {
   fetchRoles()
 }
 
-// 分页大小改变
 const handleSizeChange = (val) => {
   searchParams.pageSize = val
   fetchRoles()
 }
 
-// 当前页改变
 const handleCurrentChange = (val) => {
   searchParams.pageNum = val
   fetchRoles()
 }
 
-// 选择改变
 const handleSelectionChange = (selection) => {
   selectedRoles.value = selection
 }
 
-// 新增角色
 const handleAdd = () => {
   currentRole.value = null
   formMode.value = 'add'
   formDialogVisible.value = true
 }
 
-// 编辑角色
 const handleEdit = (row) => {
   currentRole.value = { ...row }
   formMode.value = 'edit'
   formDialogVisible.value = true
 }
 
-// 删除角色
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除角色 "${row.roleName}" 吗？此操作不可恢复！`,
-    '删除确认',
+    t('systemMgmt.role.deleteConfirmIrreversible', { name: row.roleName }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await roleApi.deleteRole(row.id)
       if (response.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         fetchRoles()
       } else {
-        ElMessage.error(response.message || '删除失败')
+        ElMessage.error(response.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除角色失败:', error)
-      ElMessage.error('删除失败')
+      console.error('Failed to delete role:', error)
+      ElMessage.error(t('common.deleteFailed'))
     }
   })
 }
 
-// 批量删除角色
 const handleBatchDelete = () => {
   const roleIds = selectedRoles.value.map(role => role.id)
   ElMessageBox.confirm(
-    `确定要删除选中的 ${roleIds.length} 个角色吗？此操作不可恢复！`,
-    '批量删除确认',
+    t('systemMgmt.role.batchDeleteConfirm', { count: roleIds.length }),
+    t('systemMgmt.role.batchDeleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await roleApi.batchDeleteRoles(roleIds)
       if (response.code === 200) {
-        ElMessage.success('批量删除成功')
+        ElMessage.success(t('systemMgmt.role.batchDeleteSuccess'))
         selectedRoles.value = []
         fetchRoles()
       } else {
-        ElMessage.error(response.message || '批量删除失败')
+        ElMessage.error(response.message || t('systemMgmt.role.batchDeleteFailed'))
       }
     } catch (error) {
-      console.error('批量删除失败:', error)
-      ElMessage.error('批量删除失败')
+      console.error('Failed to batch delete:', error)
+      ElMessage.error(t('systemMgmt.role.batchDeleteFailed'))
     }
   })
 }
 
-// 切换角色状态
 const handleToggleStatus = async (row) => {
   const newStatus = row.status === 1 ? 0 : 1
-  const action = newStatus === 1 ? '启用' : '禁用'
+  const action = newStatus === 1 ? t('systemMgmt.common.enable') : t('systemMgmt.common.disable')
 
   try {
     const response = await roleApi.updateRoleStatus(row.id, newStatus)
     if (response.code === 200) {
-      ElMessage.success(`${action}成功`)
+      ElMessage.success(t('common.operationSuccess'))
       fetchRoles()
     } else {
-      // 恢复原状态
       row.status = newStatus === 1 ? 0 : 1
-      ElMessage.error(response.message || `${action}失败`)
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    // 恢复原状态
     row.status = newStatus === 1 ? 0 : 1
-    console.error(`${action}角色失败:`, error)
-    ElMessage.error(`${action}失败`)
+    console.error('Failed to toggle role status:', error)
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
-// 权限配置
 const handlePermissions = (row) => {
   currentRole.value = { ...row }
   permissionDialogVisible.value = true
 }
 
-// 数据权限配置
 const handleDataScope = (row) => {
   currentRole.value = { ...row }
   dataScopeDialogVisible.value = true
 }
 
-// 导出角色
 const handleExport = async () => {
   const loading = ElLoading.service({
     lock: true,
-    text: '正在导出角色数据...',
+    text: t('systemMgmt.role.exportLoading'),
     background: 'rgba(0, 0, 0, 0.7)'
   })
 
@@ -397,47 +383,42 @@ const handleExport = async () => {
     delete params.pageSize
 
     const response = await roleApi.exportRoles(params)
-    // 处理文件下载 - 直接处理Blob响应
     const blob = new Blob([response], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     })
     const url = window.URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `角色数据_${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.download = `role_data_${new Date().toISOString().slice(0, 10)}.xlsx`
     document.body.appendChild(a)
     a.click()
     document.body.removeChild(a)
     window.URL.revokeObjectURL(url)
 
-    ElMessage.success('导出成功')
+    ElMessage.success(t('common.operationSuccess'))
   } catch (error) {
-    console.error('导出角色失败:', error)
-    ElMessage.error('导出失败')
+    console.error('Failed to export roles:', error)
+    ElMessage.error(t('common.operationFailed'))
   } finally {
     loading.close()
   }
 }
 
-// 表单成功回调
 const handleFormSuccess = () => {
   formDialogVisible.value = false
   fetchRoles()
 }
 
-// 权限配置成功回调
 const handlePermissionSuccess = () => {
   permissionDialogVisible.value = false
   fetchRoles()
 }
 
-// 数据权限配置成功回调
 const handleDataScopeSuccess = () => {
   dataScopeDialogVisible.value = false
   fetchRoles()
 }
 
-// 生命周期
 onMounted(() => {
   fetchRoles()
 })
@@ -516,5 +497,15 @@ onMounted(() => {
   justify-content: flex-end;
   padding: var(--space-md) var(--space-lg);
   border-top: 1px solid var(--border-light);
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

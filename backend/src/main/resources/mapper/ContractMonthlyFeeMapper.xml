@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ContractMonthlyFeeMapper">
+
+    <resultMap id="ContractMonthlyFeeResult" type="com.mallmanagesystem.entity.ContractMonthlyFee">
+        <id column="id" property="id"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="fee_source" property="feeSource"/>
+        <result column="fee_type" property="feeType"/>
+        <result column="period_id" property="periodId"/>
+        <result column="year_month" property="yearMonth"/>
+        <result column="period_num" property="periodNum"/>
+        <result column="payment_plan_id" property="paymentPlanId"/>
+        <result column="bill_date" property="billDate"/>
+        <result column="due_date" property="dueDate"/>
+        <result column="fee_item_id" property="feeItemId"/>
+        <result column="fee_item_name" property="feeItemName"/>
+        <result column="calc_type" property="calcType"/>
+        <result column="original_amount" property="originalAmount"/>
+        <result column="discount_rate" property="discountRate"/>
+        <result column="actual_amount" property="actualAmount"/>
+        <result column="is_free" property="isFree"/>
+        <result column="is_increase_applied" property="isIncreaseApplied"/>
+        <result column="increase_rate" property="increaseRate"/>
+        <result column="days_in_month" property="daysInMonth"/>
+        <result column="actual_days" property="actualDays"/>
+        <result column="status" property="status"/>
+        <result column="paid_amount" property="paidAmount"/>
+        <result column="paid_time" property="paidTime"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+        <result column="created_by" property="createdBy"/>
+    </resultMap>
+
+    <sql id="selectContractMonthlyFeeVo">
+        select id, contract_id, fee_source, fee_type, period_id, year_month, period_num, payment_plan_id, bill_date, due_date,
+               fee_item_id, fee_item_name, calc_type, original_amount, discount_rate, actual_amount,
+               is_free, is_increase_applied, increase_rate, days_in_month, actual_days,
+               status, paid_amount, paid_time, deleted, create_by, create_time, update_by, update_time, remark, created_by
+        from contract_monthly_fee
+    </sql>
+
+</mapper>

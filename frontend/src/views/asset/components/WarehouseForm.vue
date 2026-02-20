@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="dialogVisible"
-    :title="isEdit ? '编辑仓库' : '新增仓库'"
+    :title="isEdit ? t('asset.warehouse.editTitle') : t('asset.warehouse.addTitle')"
     width="650px"
     destroy-on-close
     @close="handleClose"
@@ -15,36 +15,36 @@
     >
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="仓库编码" prop="warehouseCode">
-            <el-input v-model="formData.warehouseCode" placeholder="请输入仓库编码" />
+          <el-form-item :label="t('asset.warehouse.code')" prop="warehouseCode">
+            <el-input v-model="formData.warehouseCode" :placeholder="t('asset.warehouse.codePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="仓库名称" prop="warehouseName">
-            <el-input v-model="formData.warehouseName" placeholder="请输入仓库名称" />
+          <el-form-item :label="t('asset.warehouse.name')" prop="warehouseName">
+            <el-input v-model="formData.warehouseName" :placeholder="t('asset.warehouse.namePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="存储类型" prop="storageType">
-            <el-select v-model="formData.storageType" placeholder="请选择存储类型" style="width: 100%" :teleported="false">
+          <el-form-item :label="t('asset.warehouse.storageType')" prop="storageType">
+            <el-select v-model="formData.storageType" :placeholder="t('asset.warehouse.typePlaceholder')" style="width: 100%" :teleported="false">
               <el-option
                 v-for="item in storageTypes"
                 :key="item.value"
-                :label="item.label"
+                :label="t(item.label)"
                 :value="item.value"
               />
             </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
-              <el-option label="可用" value="AVAILABLE" />
-              <el-option label="已租" value="RENTED" />
-              <el-option label="维护中" value="MAINTENANCE" />
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.warehouse.statusAvailable')" value="AVAILABLE" />
+              <el-option :label="t('asset.warehouse.statusRented')" value="RENTED" />
+              <el-option :label="t('asset.warehouse.statusMaintenance')" value="MAINTENANCE" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -52,12 +52,12 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="总面积(㎡)" prop="totalArea">
+          <el-form-item :label="t('asset.warehouse.totalArea')" prop="totalArea">
             <el-input-number v-model="formData.totalArea" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="可租面积(㎡)" prop="rentableArea">
+          <el-form-item :label="t('asset.warehouse.rentableArea')" prop="rentableArea">
             <el-input-number v-model="formData.rentableArea" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
@@ -65,12 +65,12 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="层高(米)" prop="height">
+          <el-form-item :label="t('asset.warehouse.heightMeter')" prop="height">
             <el-input-number v-model="formData.height" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="载重(吨)" prop="loadCapacity">
+          <el-form-item :label="t('asset.warehouse.loadCapacity')" prop="loadCapacity">
             <el-input-number v-model="formData.loadCapacity" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
@@ -78,32 +78,32 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item label="月租金(元/㎡)" prop="monthlyFeePerSqm">
+          <el-form-item :label="t('asset.warehouse.monthlyFeePerSqm')" prop="monthlyFeePerSqm">
             <el-input-number v-model="formData.monthlyFeePerSqm" :min="0" :precision="2" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="设施配置">
-            <el-checkbox v-model="hasVentilation">通风</el-checkbox>
-            <el-checkbox v-model="hasFireProtection">消防</el-checkbox>
+          <el-form-item :label="t('asset.warehouse.facilities')">
+            <el-checkbox v-model="hasVentilation">{{ t('asset.warehouse.ventilation') }}</el-checkbox>
+            <el-checkbox v-model="hasFireProtection">{{ t('asset.warehouse.fireProtection') }}</el-checkbox>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注"
+          :placeholder="t('asset.form.remarkPlaceholder')"
         />
       </el-form-item>
     </el-form>
 
     <template #footer>
-      <el-button @click="dialogVisible = false">取消</el-button>
+      <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        确定
+        {{ t('common.confirm') }}
       </el-button>
     </template>
   </el-dialog>
@@ -111,6 +111,7 @@
 
 <script setup name="WarehouseForm">
 import { ref, reactive, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   getWarehouseById,
@@ -120,6 +121,7 @@ import {
 } from '@/api/asset/warehouse'
 import { STORAGE_TYPES } from '@/config/assetTypes'
 
+const { t } = useI18n()
 const emit = defineEmits(['success'])
 
 const dialogVisible = ref(false)
@@ -168,7 +170,7 @@ const hasFireProtection = computed({
 // 编码重复校验
 const validateCode = async (rule, value, callback) => {
   if (!value) {
-    callback(new Error('请输入仓库编码'))
+    callback(new Error(t('asset.warehouse.codeRequired')))
     return
   }
   try {
@@ -177,7 +179,7 @@ const validateCode = async (rule, value, callback) => {
       excludeId: formData.id
     })
     if (res.code === 200 && res.data === false) {
-      callback(new Error('该编码已存在，请使用其他编码'))
+      callback(new Error(t('asset.form.codeExists')))
     } else {
       callback()
     }
@@ -188,17 +190,17 @@ const validateCode = async (rule, value, callback) => {
 
 const rules = {
   warehouseCode: [
-    { required: true, message: '请输入仓库编码', trigger: 'blur' },
+    { required: true, message: t('asset.warehouse.codeRequired'), trigger: 'blur' },
     { validator: validateCode, trigger: 'blur' }
   ],
   warehouseName: [
-    { required: true, message: '请输入仓库名称', trigger: 'blur' }
+    { required: true, message: t('asset.warehouse.nameRequired'), trigger: 'blur' }
   ],
   storageType: [
-    { required: true, message: '请选择存储类型', trigger: 'change' }
+    { required: true, message: t('asset.warehouse.typeRequired'), trigger: 'change' }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
   ]
 }
 
@@ -231,10 +233,10 @@ async function loadData(id) {
     if (res.code === 200 && res.data) {
       Object.assign(formData, res.data)
     } else {
-      throw new Error(res.message || '加载数据失败')
+      throw new Error(res.message || t('asset.form.loadFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '加载数据失败')
+    ElMessage.error(error.message || t('asset.form.loadFailed'))
     dialogVisible.value = false
   }
 }
@@ -267,14 +269,14 @@ async function handleSubmit() {
     }
 
     if (res.code === 200) {
-      ElMessage.success(isEdit.value ? '更新成功' : '创建成功')
+      ElMessage.success(isEdit.value ? t('asset.form.updateSuccess') : t('asset.form.createSuccess'))
       dialogVisible.value = false
       emit('success')
     } else {
-      throw new Error(res.message || '操作失败')
+      throw new Error(res.message || t('common.operationFailed'))
     }
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || t('common.operationFailed'))
   } finally {
     submitting.value = false
   }

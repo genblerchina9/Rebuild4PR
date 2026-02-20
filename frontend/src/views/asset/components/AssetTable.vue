@@ -4,14 +4,14 @@
     <div class="filter-bar">
       <el-input
         v-model="searchText"
-        placeholder="搜索编码或名称"
+        :placeholder="t('asset.table.searchPlaceholder')"
         clearable
         prefix-icon="Search"
         style="width: 200px"
       />
       <el-select
         v-model="filterType"
-        placeholder="资产类型"
+        :placeholder="t('asset.table.typeFilter')"
         clearable
         style="width: 120px"
       >
@@ -24,7 +24,7 @@
       </el-select>
       <el-select
         v-model="filterStatus"
-        placeholder="状态"
+        :placeholder="t('asset.table.statusFilter')"
         clearable
         style="width: 100px"
       >
@@ -46,7 +46,7 @@
       height="100%"
       @row-click="handleRowClick"
     >
-      <el-table-column prop="assetType" label="类型" width="100" align="center">
+      <el-table-column prop="assetType" :label="t('asset.table.columnType')" width="100" align="center">
         <template #default="{ row }">
           <el-tag
             size="small"
@@ -62,23 +62,23 @@
         </template>
       </el-table-column>
 
-      <el-table-column prop="code" label="编码" width="120" show-overflow-tooltip />
+      <el-table-column prop="code" :label="t('asset.table.columnCode')" width="120" sortable show-overflow-tooltip />
 
-      <el-table-column prop="name" label="名称" min-width="150" show-overflow-tooltip />
+      <el-table-column prop="name" :label="t('asset.table.columnName')" min-width="150" sortable show-overflow-tooltip />
 
-      <el-table-column prop="area" label="面积" width="100" align="right">
+      <el-table-column prop="area" :label="t('asset.table.columnArea')" width="100" align="right">
         <template #default="{ row }">
-          {{ row.area ? row.area.toFixed(2) + '㎡' : '-' }}
+          {{ row.area ? row.area.toFixed(2) + t('common.squareMeter') : '-' }}
         </template>
       </el-table-column>
 
-      <el-table-column prop="rentableArea" label="可租面积" width="100" align="right">
+      <el-table-column prop="rentableArea" :label="t('asset.table.columnRentableArea')" width="100" align="right">
         <template #default="{ row }">
-          {{ row.rentableArea ? row.rentableArea.toFixed(2) + '㎡' : '-' }}
+          {{ row.rentableArea ? row.rentableArea.toFixed(2) + t('common.squareMeter') : '-' }}
         </template>
       </el-table-column>
 
-      <el-table-column prop="status" label="状态" width="90" align="center">
+      <el-table-column prop="status" :label="t('asset.table.columnStatus')" width="90" align="center">
         <template #default="{ row }">
           <el-tag :type="getStatusType(row.status)" size="small">
             {{ getStatusLabel(row.status) }}
@@ -86,19 +86,31 @@
         </template>
       </el-table-column>
 
-      <el-table-column label="操作" width="140" align="center" fixed="right">
+      <el-table-column :label="t('asset.table.columnOperation')" width="100" align="center" fixed="right">
         <template #default="{ row }">
-          <el-button link type="primary" size="small" @click.stop="handleEdit(row)">
-            编辑
-          </el-button>
-          <el-button link type="danger" size="small" @click.stop="handleDelete(row)">
-            删除
-          </el-button>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click.stop="handleEdit(row)">
+              {{ t('common.edit') }}
+            </el-button>
+            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+              <el-button link type="info" size="small" class="op-more" @click.stop>
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="delete">
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
 
       <template #empty>
-        <el-empty description="暂无资产数据" :image-size="80" />
+        <el-empty :description="t('asset.table.noData')" :image-size="80" />
       </template>
     </el-table>
   </div>
@@ -106,7 +118,11 @@
 
 <script setup name="AssetTable">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '@/components/Icon/index.vue'
 import { ASSET_TYPES, ASSET_STATUS } from '@/config/assetTypes'
+
+const { t } = useI18n()
 
 const props = defineProps({
   assets: {
@@ -130,7 +146,7 @@ const filterStatus = ref('')
 const assetTypeOptions = computed(() => {
   return Object.values(ASSET_TYPES).map(item => ({
     value: item.type,
-    label: item.label
+    label: t(item.label)
   }))
 })
 
@@ -138,7 +154,7 @@ const assetTypeOptions = computed(() => {
 const statusOptions = computed(() => {
   return Object.values(ASSET_STATUS).map(item => ({
     value: item.value,
-    label: item.label
+    label: t(item.label)
   }))
 })
 
@@ -177,7 +193,7 @@ function getTypeColor(type) {
 // 获取类型标签
 function getTypeLabel(type) {
   const config = ASSET_TYPES[type]
-  return config ? config.label : type
+  return config ? t(config.label) : type
 }
 
 // 获取状态类型 (Element Plus tag type)
@@ -194,7 +210,7 @@ function getStatusType(status) {
 // 获取状态标签
 function getStatusLabel(status) {
   const config = ASSET_STATUS[status]
-  return config ? config.label : status
+  return config ? t(config.label) : status
 }
 
 function handleEdit(row) {
@@ -203,6 +219,14 @@ function handleEdit(row) {
 
 function handleDelete(row) {
   emit('delete', row)
+}
+
+function handleCommand(cmd, row) {
+  switch (cmd) {
+    case 'delete':
+      handleDelete(row)
+      break
+  }
 }
 
 function handleRowClick(row) {
@@ -241,6 +265,16 @@ function handleRowClick(row) {
         background: #ecf5ff;
       }
     }
+  }
+
+  .op-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .op-more {
+    padding: 2px 4px !important;
   }
 }
 </style>

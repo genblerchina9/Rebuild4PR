@@ -1,20 +1,26 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
-import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 
 import App from './App.vue'
 import router from './router'
+import i18n from '@/locales'
 
-// 样式导入顺序：主题变量 → Element Plus → 样式覆盖 → 全局样式 → 兼容性修复
+// 样式导入顺序：主题变量 → Element Plus → VxeTable → 样式覆盖 → 全局样式 → 兼容性修复
 import '@/assets/styles/theme.scss'  // 主题变量
 import 'element-plus/dist/index.css'  // Element Plus 默认样式
 import '@/assets/styles/element-plus-override.scss'  // Element Plus 样式覆盖
 import '@/assets/styles/index.scss'  // 全局样式（含工具类）
 import '@/styles/element-plus-fixes.css'  // 兼容性修复
+import '@/assets/styles/vxe-table-theme.scss'  // VxeTable 主题适配
 
-// 权限控制
-import './permission'
+// VxeTable 高级表格
+import { setupVxeTable } from '@/plugins/vxe-table'
+
+// vue-print-next 打印
+import { vPrint } from 'vue-print-next'
+
+// 权限控制：路由守卫已在 router/index.js 中统一注册，无需重复导入 permission.js
 
 // 自定义指令
 import directives from '@/directives'
@@ -52,7 +58,8 @@ const commonLucideIcons = [
   'ZoomIn', 'ZoomOut', 'Monitor', 'Building', 'Building2', 'ShoppingBag',
   'DollarSign', 'CreditCard', 'Wallet', 'Megaphone', 'Trophy', 'Target', 'Compass', 'Car',
   'GitBranch', 'FileEdit', 'FileSearch', 'Filter', 'SlidersHorizontal',
-  'Clipboard', 'ClipboardCheck', 'ClipboardCopy', 'Table'
+  'Clipboard', 'ClipboardCheck', 'ClipboardCopy', 'Table',
+  'Maximize', 'Minimize'
 ]
 
 for (const iconName of commonLucideIcons) {
@@ -69,10 +76,15 @@ app.config.globalProperties.$ELEMENT = {
 
 app.use(createPinia())
 app.use(router)
-app.use(ElementPlus, {
-  locale: zhCn,
-})
+app.use(i18n)
+app.use(ElementPlus)
 app.use(directives)
+
+// 注册 VxeTable（高级表格组件）
+setupVxeTable(app)
+
+// 注册打印指令 v-print
+app.directive('print', vPrint)
 
 // 等待路由初始导航完成（动态路由加载）后再挂载，避免 "No match found" 警告
 router.isReady().then(() => {

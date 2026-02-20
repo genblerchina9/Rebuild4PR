@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    title="政策详情"
+    :title="t('merchant.policy.policyDetail')"
     v-model="visible"
     width="900px"
     top="4vh"
@@ -13,73 +13,73 @@
       <!-- 基本信息 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="group-title">基本信息</span>
+          <span class="group-title">{{ t('merchant.policy.sectionBasicInfo') }}</span>
         </template>
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="政策名称">{{ detail.policyName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="政策类型">{{ getPolicyTypeLabel(detail.policyType) }}</el-descriptions-item>
-          <el-descriptions-item label="生效日期">{{ detail.effectiveDate || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="失效日期">{{ detail.expiryDate || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="状态">
+          <el-descriptions-item :label="t('merchant.policy.policyName')">{{ detail.policyName || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.policyType')">{{ getPolicyTypeLabel(detail.policyType) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.effectiveDate')">{{ detail.effectiveDate || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.expiryDate')">{{ detail.expiryDate || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.status')">
             <el-tag :type="detail.status === 1 ? 'success' : 'danger'" size="small" v-if="detail.status != null">
-              {{ detail.status === 1 ? '启用' : '停用' }}
+              {{ detail.status === 1 ? t('merchant.policy.statusEnabled') : t('merchant.policy.statusDisabled') }}
             </el-tag>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="年度">{{ detail.year || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="备注" :span="2">{{ detail.remark || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.year')">{{ detail.year || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.remark')" :span="2">{{ detail.remark || '-' }}</el-descriptions-item>
         </el-descriptions>
       </el-card>
 
       <!-- 关联铺位 -->
       <el-card shadow="never" class="detail-card" v-if="detail.assetInfo">
         <template #header>
-          <span class="group-title">关联铺位</span>
+          <span class="group-title">{{ t('merchant.policy.sectionAssetInfo') }}</span>
         </template>
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="铺位">{{ detail.assetInfo || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="面积">
-            <span v-if="detail.assetArea">{{ detail.assetArea }} ㎡</span>
+          <el-descriptions-item :label="t('merchant.policy.shopLabel')">{{ detail.assetInfo || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.areaLabel')">
+            <span v-if="detail.assetArea">{{ detail.assetArea }} {{ t('merchant.policy.unitSqm') }}</span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="楼栋">{{ detail.assetBuildingName || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="楼层">{{ detail.assetFloorName || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.buildingLabel')">{{ detail.assetBuildingName || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.floorLabel')">{{ detail.assetFloorName || '-' }}</el-descriptions-item>
         </el-descriptions>
       </el-card>
 
       <!-- 租金策略 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="group-title">租金策略</span>
+          <span class="group-title">{{ t('merchant.policy.sectionRentStrategy') }}</span>
         </template>
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="计租方式">{{ getRentCalcLabel(detail.rentCalculation) }}</el-descriptions-item>
-          <el-descriptions-item label="标准租金">
-            <span v-if="detail.standardRent != null">{{ detail.standardRent }} <span class="field-unit">元/㎡/月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.rentCalculation')">{{ getRentCalcLabel(detail.rentCalculation) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.standardRent')">
+            <span v-if="detail.standardRent != null">{{ detail.standardRent }} <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="最低租金">
-            <span v-if="detail.minRent != null">{{ detail.minRent }} <span class="field-unit">元/㎡/月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.minRent')">
+            <span v-if="detail.minRent != null">{{ detail.minRent }} <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="最高租金">
-            <span v-if="detail.maxRent != null">{{ detail.maxRent }} <span class="field-unit">元/㎡/月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.maxRent')">
+            <span v-if="detail.maxRent != null">{{ detail.maxRent }} <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="物业管理费">
-            <span v-if="detail.managementFee != null">{{ detail.managementFee }} <span class="field-unit">元/㎡/月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.managementFeeLabel')">
+            <span v-if="detail.managementFee != null">{{ detail.managementFee }} <span class="field-unit">{{ t('merchant.policy.unitYuanPerSqmMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="推广基金">
-            <span v-if="detail.promotionFund != null">{{ detail.promotionFund }} <span class="field-unit">元/月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.promotionFund')">
+            <span v-if="detail.promotionFund != null">{{ detail.promotionFund }} <span class="field-unit">{{ t('merchant.policy.unitYuanPerMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="扣点比例">
-            <span v-if="detail.commissionRate != null">{{ detail.commissionRate }} <span class="field-unit">%</span></span>
+          <el-descriptions-item :label="t('merchant.policy.commissionRate')">
+            <span v-if="detail.commissionRate != null">{{ detail.commissionRate }} <span class="field-unit">{{ t('merchant.policy.unitPercent') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="保底金额">
-            <span v-if="detail.guaranteedAmount != null">{{ detail.guaranteedAmount }} <span class="field-unit">元/月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.guaranteedAmount')">
+            <span v-if="detail.guaranteedAmount != null">{{ detail.guaranteedAmount }} <span class="field-unit">{{ t('merchant.policy.unitYuanPerMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
         </el-descriptions>
@@ -88,44 +88,44 @@
       <!-- 合同与优惠 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="group-title">合同与优惠</span>
+          <span class="group-title">{{ t('merchant.policy.sectionContractIncentive') }}</span>
         </template>
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="最短合同年限">
-            <span v-if="detail.minLeaseYears != null">{{ detail.minLeaseYears }} <span class="field-unit">年</span></span>
+          <el-descriptions-item :label="t('merchant.policy.minLeaseYearsLabel')">
+            <span v-if="detail.minLeaseYears != null">{{ detail.minLeaseYears }} <span class="field-unit">{{ t('merchant.policy.unitYear') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="最长合同年限">
-            <span v-if="detail.maxLeaseYears != null">{{ detail.maxLeaseYears }} <span class="field-unit">年</span></span>
+          <el-descriptions-item :label="t('merchant.policy.maxLeaseYearsLabel')">
+            <span v-if="detail.maxLeaseYears != null">{{ detail.maxLeaseYears }} <span class="field-unit">{{ t('merchant.policy.unitYear') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="付款方式">{{ getPaymentLabel(detail.paymentMethod) }}</el-descriptions-item>
-          <el-descriptions-item label="保证金月数">
-            <span v-if="detail.depositMonths != null">{{ detail.depositMonths }} <span class="field-unit">月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.paymentMethod')">{{ getPaymentLabel(detail.paymentMethod) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.depositMonthsLabel')">
+            <span v-if="detail.depositMonths != null">{{ detail.depositMonths }} <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="装修免租期">
-            <span v-if="detail.rentFreePeriod != null">{{ detail.rentFreePeriod }} <span class="field-unit">月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.rentFreePeriod')">
+            <span v-if="detail.rentFreePeriod != null">{{ detail.rentFreePeriod }} <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="经营免租期">
-            <span v-if="detail.operationFreePeriod != null">{{ detail.operationFreePeriod }} <span class="field-unit">月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.operationFreePeriod')">
+            <span v-if="detail.operationFreePeriod != null">{{ detail.operationFreePeriod }} <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="装修期">
-            <span v-if="detail.decorationPeriod != null">{{ detail.decorationPeriod }} <span class="field-unit">月</span></span>
+          <el-descriptions-item :label="t('merchant.policy.decorationPeriod')">
+            <span v-if="detail.decorationPeriod != null">{{ detail.decorationPeriod }} <span class="field-unit">{{ t('merchant.policy.unitMonth') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="装修补贴">
-            <span v-if="detail.decorationSubsidy != null">{{ detail.decorationSubsidy }} <span class="field-unit">元</span></span>
+          <el-descriptions-item :label="t('merchant.policy.decorationSubsidy')">
+            <span v-if="detail.decorationSubsidy != null">{{ detail.decorationSubsidy }} <span class="field-unit">{{ t('merchant.policy.unitYuan') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="年递增率">
-            <span v-if="detail.annualIncreaseRate != null">{{ detail.annualIncreaseRate }} <span class="field-unit">%</span></span>
+          <el-descriptions-item :label="t('merchant.policy.annualIncreaseRate')">
+            <span v-if="detail.annualIncreaseRate != null">{{ detail.annualIncreaseRate }} <span class="field-unit">{{ t('merchant.policy.unitPercent') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
-          <el-descriptions-item label="递增周期">
-            <span v-if="detail.increaseCycle != null">{{ detail.increaseCycle }} <span class="field-unit">年</span></span>
+          <el-descriptions-item :label="t('merchant.policy.increaseCycle')">
+            <span v-if="detail.increaseCycle != null">{{ detail.increaseCycle }} <span class="field-unit">{{ t('merchant.policy.unitYear') }}</span></span>
             <span v-else>-</span>
           </el-descriptions-item>
         </el-descriptions>
@@ -134,13 +134,13 @@
       <!-- 系统信息 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="group-title">系统信息</span>
+          <span class="group-title">{{ t('merchant.policy.sectionSystemInfo') }}</span>
         </template>
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="创建人">{{ detail.createBy || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="创建时间">{{ formatDateTime(detail.createTime) }}</el-descriptions-item>
-          <el-descriptions-item label="更新人">{{ detail.updateBy || '-' }}</el-descriptions-item>
-          <el-descriptions-item label="更新时间">{{ formatDateTime(detail.updateTime) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.createdBy')">{{ detail.createBy || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detail.createTime) }}</el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.policy.updatedBy')">{{ detail.updateBy || '-' }}</el-descriptions-item>
+          <el-descriptions-item :label="t('common.updateTime')">{{ formatDateTime(detail.updateTime) }}</el-descriptions-item>
         </el-descriptions>
       </el-card>
     </div>
@@ -150,6 +150,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { getPolicyById } from '@/api/merchant/policy'
 
@@ -157,6 +158,8 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   policyId: { type: [Number, String], default: null }
 })
+
+const { t } = useI18n()
 
 const emit = defineEmits(['update:modelValue'])
 
@@ -180,7 +183,7 @@ async function loadDetail(id) {
     const res = await getPolicyById(id)
     detail.value = res.data || {}
   } catch (e) {
-    ElMessage.error('加载政策详情失败')
+    ElMessage.error(t('merchant.policy.loadDetailFailed'))
     console.error(e)
   } finally {
     loading.value = false
@@ -188,17 +191,31 @@ async function loadDetail(id) {
 }
 
 function getPolicyTypeLabel(val) {
-  const map = { RENT: '租金策略', PROMOTION: '促销策略', OTHER: '其他' }
+  const map = {
+    RENT: t('merchant.policy.policyTypeRent'),
+    PROMOTION: t('merchant.policy.policyTypePromotion'),
+    OTHER: t('merchant.policy.policyTypeOther')
+  }
   return map[val] || val || '-'
 }
 
 function getRentCalcLabel(val) {
-  const map = { FIXED: '固定租金', COMMISSION: '扣点', GUARANTEED_HIGHER: '保底取高', FIXED_PLUS_EXCESS: '固定+超额' }
+  const map = {
+    FIXED: t('merchant.policy.rentFixed'),
+    COMMISSION: t('merchant.policy.rentCommission'),
+    GUARANTEED_HIGHER: t('merchant.policy.rentGuaranteedHigher'),
+    FIXED_PLUS_EXCESS: t('merchant.policy.rentFixedPlusExcess')
+  }
   return map[val] || val || '-'
 }
 
 function getPaymentLabel(val) {
-  const map = { MONTHLY: '月付', QUARTERLY: '季付', SEMI_ANNUAL: '半年付', YEARLY: '年付' }
+  const map = {
+    MONTHLY: t('merchant.policy.paymentMonthly'),
+    QUARTERLY: t('merchant.policy.paymentQuarterly'),
+    SEMI_ANNUAL: t('merchant.policy.paymentSemiAnnual'),
+    YEARLY: t('merchant.policy.paymentYearly')
+  }
   return map[val] || val || '-'
 }
 

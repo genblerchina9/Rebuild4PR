@@ -3,13 +3,13 @@
     <!-- 页面头部 -->
     <div class="page-header">
       <div class="header-left">
-        <h3 class="page-title">资产管理</h3>
-        <span class="page-subtitle">建筑物 · 楼层 · 多类型资产统一管理</span>
+        <h3 class="page-title">{{ t('asset.manage.title') }}</h3>
+        <span class="page-subtitle">{{ t('asset.manage.subtitle') }}</span>
         <OrgSelector v-model="selectedOrgId" @change="handleOrgChange" class="org-selector" />
       </div>
       <div class="header-right">
         <el-button type="primary" icon="Plus" @click="handleAddBuilding" v-hasPermi="['asset:building:create']">
-          新增建筑物
+          {{ t('asset.building.addTitle') }}
         </el-button>
       </div>
     </div>
@@ -40,7 +40,7 @@
 
       <!-- 未选择建筑物时的提示 -->
       <div class="empty-panel" v-show="!selectedBuildingId">
-        <el-empty description="请先选择建筑物" />
+        <el-empty :description="t('asset.manage.selectBuildingFirst')" />
       </div>
     </div>
 
@@ -60,7 +60,10 @@
 
 <script setup name="AssetManage">
 import { ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+
+const { t } = useI18n()
 import { deleteFloor as apiDeleteFloor } from '@/api/asset/floor'
 import { useUserStore } from '@/stores/user'
 
@@ -108,11 +111,11 @@ function handleBuildingEdit(building) {
 // 删除建筑物
 function handleBuildingDelete(building) {
   ElMessageBox.confirm(
-    `确认删除建筑物"${building.buildingName}"？删除后将同时删除关联的所有楼层和铺位。`,
-    '删除确认',
+    t('asset.manage.deleteBuildingConfirm', { name: building.buildingName }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(() => {
@@ -123,7 +126,7 @@ function handleBuildingDelete(building) {
 // 新增楼层
 function handleFloorAdd() {
   if (!selectedBuildingId.value) {
-    ElMessage.warning('请先选择建筑物')
+    ElMessage.warning(t('asset.manage.selectBuildingFirst'))
     return
   }
   floorFormRef.value?.open(null, selectedBuildingId.value)
@@ -150,11 +153,11 @@ async function handleFloorDelete(floor) {
   }
 
   ElMessageBox.confirm(
-    `确认删除楼层"${floor?.floorName}"？删除后将同时删除关联的所有铺位。`,
-    '删除确认',
+    t('asset.manage.deleteFloorConfirm', { name: floor?.floorName }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
@@ -162,14 +165,14 @@ async function handleFloorDelete(floor) {
       console.log('[index] 正在调用删除API, floor.id:', floor?.id)
       const res = await apiDeleteFloor(floor.id)
       if (res.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         assetManagePanelRef.value?.refresh()
       } else {
-        throw new Error(res.message || '删除失败')
+        throw new Error(res.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除楼层失败', error)
-      ElMessage.error(error.message || '删除失败')
+      console.error('deleteFloor failed', error)
+      ElMessage.error(error.message || t('common.deleteFailed'))
     } finally {
       if (wasFullscreen && fullscreenElement) {
         await fullscreenElement.requestFullscreen().catch(() => {})

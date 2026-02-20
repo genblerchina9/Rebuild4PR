@@ -3,7 +3,7 @@
     <div class="panel-header">
       <h4 class="panel-title">
         <span>{{ currentFloorName }}</span>
-        <span class="panel-subtitle">铺位</span>
+        <span class="panel-subtitle">{{ t('asset.shop.title') }}</span>
       </h4>
       <div class="header-actions">
         <el-button-group>
@@ -12,14 +12,14 @@
             icon="Grid"
             @click="viewMode = 'visual'"
           >
-            图形视图
+            {{ t('asset.shop.visualView') }}
           </el-button>
           <el-button
             :type="viewMode === 'list' ? 'primary' : ''"
             icon="List"
             @click="viewMode = 'list'"
           >
-            列表视图
+            {{ t('asset.shop.listView') }}
           </el-button>
         </el-button-group>
         <el-button
@@ -28,7 +28,7 @@
           @click="handleAdd"
           v-hasPermi="['asset:shop:create']"
         >
-          新增铺位
+          {{ t('asset.shop.addShop') }}
         </el-button>
       </div>
     </div>
@@ -37,23 +37,23 @@
       <!-- 统计信息 -->
       <div class="shop-statistics" v-if="statistics.totalShops > 0">
         <div class="stat-item">
-          <span class="stat-label">总计</span>
+          <span class="stat-label">{{ t('asset.shop.statTotal') }}</span>
           <span class="stat-value">{{ statistics.totalShops }}</span>
         </div>
         <div class="stat-item stat-available">
-          <span class="stat-label">可租</span>
+          <span class="stat-label">{{ t('asset.shop.statAvailable') }}</span>
           <span class="stat-value">{{ statistics.availableShops }}</span>
         </div>
         <div class="stat-item stat-rented">
-          <span class="stat-label">已租</span>
+          <span class="stat-label">{{ t('asset.shop.statRented') }}</span>
           <span class="stat-value">{{ statistics.rentedShops }}</span>
         </div>
         <div class="stat-item stat-maintenance">
-          <span class="stat-label">维修中</span>
+          <span class="stat-label">{{ t('asset.shop.statMaintenance') }}</span>
           <span class="stat-value">{{ statistics.maintenanceShops }}</span>
         </div>
         <div class="stat-item stat-reserved">
-          <span class="stat-label">预留</span>
+          <span class="stat-label">{{ t('asset.shop.statReserved') }}</span>
           <span class="stat-value">{{ statistics.reservedShops }}</span>
         </div>
       </div>
@@ -78,29 +78,43 @@
           height="100%"
         >
           <el-table-column type="selection" width="55" align="center" />
-          <el-table-column label="铺位名称" prop="shopName" min-width="120" />
-          <el-table-column label="铺位编码" prop="shopCode" width="100" />
-          <el-table-column label="类型" prop="shopType" width="80">
+          <el-table-column :label="t('asset.shop.name')" prop="shopName" min-width="120" sortable show-overflow-tooltip />
+          <el-table-column :label="t('asset.shop.code')" prop="shopCode" width="100" sortable show-overflow-tooltip />
+          <el-table-column :label="t('common.type')" prop="shopType" width="80">
             <template #default="{ row }">
               <el-tag :type="getShopTypeColor(row.shopType)" size="small">
                 {{ getShopTypeLabel(row.shopType) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="面积(㎡)" prop="area" width="80" />
-          <el-table-column label="可租面积(㎡)" prop="rentableArea" width="100" />
-          <el-table-column label="状态" prop="status" width="80">
+          <el-table-column :label="t('asset.shop.area')" prop="area" width="80" sortable />
+          <el-table-column :label="t('asset.shop.rentableArea')" prop="rentableArea" width="100" sortable />
+          <el-table-column :label="t('common.status')" prop="status" width="80">
             <template #default="{ row }">
               <el-tag :type="getStatusColor(row.status)" size="small">
                 {{ getStatusLabel(row.status) }}
               </el-tag>
             </template>
           </el-table-column>
-          <el-table-column label="位置" prop="position" show-overflow-tooltip />
-          <el-table-column label="操作" width="160" fixed="right">
+          <el-table-column :label="t('asset.shop.position')" prop="position" show-overflow-tooltip />
+          <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
             <template #default="{ row }">
-              <el-button link type="primary" @click="handleEdit(row)" v-hasPermi="['asset:shop:update']">编辑</el-button>
-              <el-button link type="danger" @click="handleDelete(row)" v-hasPermi="['asset:shop:delete']">删除</el-button>
+              <div class="op-cell">
+                <el-button link type="primary" size="small" @click="handleEdit(row)" v-hasPermi="['asset:shop:update']">{{ t('common.edit') }}</el-button>
+                <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                  <el-button link type="info" size="small" class="op-more">
+                    <Icon name="MoreVertical" :size="14" />
+                  </el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item command="delete" v-if="hasAnyPermission(['asset:shop:delete'])">
+                        <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                        {{ t('common.delete') }}
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -111,9 +125,14 @@
 
 <script setup name="ShopPanel">
 import { ref, computed, watch, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
+import Icon from '@/components/Icon/index.vue'
 import { getShopsByFloorId, deleteShop as apiDeleteShop, getFloorShopStatistics } from '@/api/asset/shop'
+
+const { t } = useI18n()
 import { getFloorById } from '@/api/asset/floor'
 import ShopVisual from './ShopVisual.vue'
+import { hasAnyPermission } from '@/utils/auth'
 
 const props = defineProps({
   buildingId: {
@@ -221,6 +240,15 @@ function handleDelete(shop) {
   emit('shop-delete', shop)
 }
 
+// 操作列命令分发
+function handleCommand(cmd, row) {
+  switch (cmd) {
+    case 'delete':
+      handleDelete(row)
+      break
+  }
+}
+
 // 删除铺位
 function handleDeleteShop(id) {
   loading.value = true
@@ -247,10 +275,10 @@ function getShopTypeColor(type) {
 // 获取铺位类型标签
 function getShopTypeLabel(type) {
   const labels = {
-    RETAIL: '零售',
-    FOOD: '餐饮',
-    ENTERTAINMENT: '娱乐',
-    SERVICE: '服务'
+    RETAIL: t('asset.shop.typeRetail'),
+    FOOD: t('asset.shop.typeFood'),
+    ENTERTAINMENT: t('asset.shop.typeEntertainment'),
+    SERVICE: t('asset.shop.typeService')
   }
   return labels[type] || type
 }
@@ -269,10 +297,10 @@ function getStatusColor(status) {
 // 获取状态标签
 function getStatusLabel(status) {
   const labels = {
-    AVAILABLE: '可租',
-    RENTED: '已租',
-    MAINTENANCE: '维修中',
-    RESERVED: '预留'
+    AVAILABLE: t('asset.shop.statusAvailable'),
+    RENTED: t('asset.shop.statusRented'),
+    MAINTENANCE: t('asset.shop.statusMaintenance'),
+    RESERVED: t('asset.shop.statusReserved')
   }
   return labels[status] || status
 }
@@ -377,6 +405,16 @@ onMounted(() => {
       overflow: hidden;
       padding: 16px;
     }
+  }
+
+  .op-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .op-more {
+    padding: 2px 4px !important;
   }
 }
 </style>

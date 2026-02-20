@@ -130,9 +130,7 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
             if (!StringUtils.hasText(intention.getIntentionNo())) {
                 throw BusinessException.badRequest("意向书编号不能为空");
             }
-            if (intention.getMerchantId() == null) {
-                throw BusinessException.badRequest("商户ID不能为空");
-            }
+            // 商户ID在模拟落位场景下可为空，后续确定商户后再关联
             if (intention.getAssetId() == null) {
                 throw BusinessException.badRequest("资产ID不能为空");
             }

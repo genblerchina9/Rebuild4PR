@@ -41,6 +41,9 @@ public class AssetVisualizationController {
     private final IAssetSharedSpaceService assetSharedSpaceService;
     private final IAssetWarehouseService assetWarehouseService;
     private final IAssetParkingService assetParkingService;
+    private final IMerchantPlacementService merchantPlacementService;
+    private final IMerchantBrandService merchantBrandService;
+    private final IBaseBusinessTypeService baseBusinessTypeService;
     private final ObjectMapper objectMapper;
 
     // 资产类型颜色配置
@@ -62,6 +65,10 @@ public class AssetVisualizationController {
         STATUS_COLORS.put("RESERVED", "#8B5CF6");     // 紫色
     }
 
+    // 落位状态颜色（用于品牌落位画布视图）
+    private static final String PLACEMENT_PLACED_COLOR = "#67C23A";    // 已落位 绿色
+    private static final String PLACEMENT_UNPLACED_COLOR = "#C0C4CC";  // 未落位 灰色
+
     /**
      * 获取楼层内所有资产的可视化数据
      *
@@ -73,7 +80,8 @@ public class AssetVisualizationController {
     // @PreAuthorize("hasAuthority('asset:visualization:list')") // 临时注释，允许无权限访问
     public Result<List<AssetVisualDTO>> getFloorAssets(
             @PathVariable @NotNull Long floorId,
-            @RequestParam(required = false) String assetTypes) {
+            @RequestParam(required = false) String assetTypes,
+            @RequestParam(required = false, defaultValue = "false") Boolean enrichPlacement) {
         try {
             List<AssetVisualDTO> result = new ArrayList<>();
 
@@ -84,8 +92,41 @@ public class AssetVisualizationController {
             if (typeFilter.isEmpty() || typeFilter.contains("SHOP")) {
                 try {
                     List<AssetShop> shops = assetShopService.getShopsByFloorId(floorId);
+
+                    // 落位数据关联（品牌落位画布视图使用）
+                    Map<Long, MerchantPlacement> placementMap = Collections.emptyMap();
+                    Map<Long, MerchantBrand> brandMap = Collections.emptyMap();
+                    Map<Long, BaseBusinessType> businessTypeMap = Collections.emptyMap();
+                    if (Boolean.TRUE.equals(enrichPlacement) && !shops.isEmpty()) {
+                        List<Long> shopIds = shops.stream().map(AssetShop::getId).collect(Collectors.toList());
+                        placementMap = loadPlacementMap(shopIds);
+                        // 批量加载品牌和业态
+                        Set<Long> brandIds = placementMap.values().stream()
+                                .map(MerchantPlacement::getBrandId).filter(Objects::nonNull).collect(Collectors.toSet());
+                        Set<Long> btIds = new HashSet<>();
+                        placementMap.values().forEach(p -> {
+                            if (p.getBusinessTypeId() != null) btIds.add(p.getBusinessTypeId());
+                        });
+                        shops.forEach(s -> {
+                            if (s.getBusinessTypeId() != null) btIds.add(s.getBusinessTypeId());
+                        });
+                        if (!brandIds.isEmpty()) {
+                            brandMap = merchantBrandService.listByIds(brandIds).stream()
+                                    .collect(Collectors.toMap(MerchantBrand::getId, b -> b, (a, b) -> a));
+                        }
+                        if (!btIds.isEmpty()) {
+                            businessTypeMap = baseBusinessTypeService.listByIds(btIds).stream()
+                                    .collect(Collectors.toMap(BaseBusinessType::getId, bt -> bt, (a, b) -> a));
+                        }
+                    }
+
                     for (AssetShop shop : shops) {
-                        result.add(convertShopToVisualDTO(shop));
+                        AssetVisualDTO dto = convertShopToVisualDTO(shop);
+                        // 丰富落位信息
+                        if (Boolean.TRUE.equals(enrichPlacement)) {
+                            enrichShopWithPlacement(dto, shop, placementMap, brandMap, businessTypeMap);
+                        }
+                        result.add(dto);
                     }
                 } catch (Exception e) {
                     log.warn("获取铺位数据失败: {}", e.getMessage());
@@ -694,5 +735,105 @@ public class AssetVisualizationController {
         // 默认使用资产类型颜色
         String typeColor = ASSET_TYPE_COLORS.get(assetType);
         return typeColor != null ? typeColor : "#9CA3AF";
+    }
+
+    /**
+     * 批量加载铺位的有效落位记录
+     */
+    private Map<Long, MerchantPlacement> loadPlacementMap(List<Long> shopIds) {
+        try {
+            com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MerchantPlacement> wrapper =
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+            wrapper.in(MerchantPlacement::getShopId, shopIds)
+                   .eq(MerchantPlacement::getStatus, "PLACED")
+                   .eq(MerchantPlacement::getDeleted, 0);
+            List<MerchantPlacement> placements = merchantPlacementService.list(wrapper);
+            return placements.stream()
+                    .collect(Collectors.toMap(MerchantPlacement::getShopId, p -> p, (a, b) -> a));
+        } catch (Exception e) {
+            log.warn("加载铺位落位数据失败: {}", e.getMessage());
+            return Collections.emptyMap();
+        }
+    }
+
+    /**
+     * 丰富铺位DTO的落位信息（品牌、业态、颜色、Tooltip）
+     */
+    private void enrichShopWithPlacement(AssetVisualDTO dto, AssetShop shop,
+                                          Map<Long, MerchantPlacement> placementMap,
+                                          Map<Long, MerchantBrand> brandMap,
+                                          Map<Long, BaseBusinessType> businessTypeMap) {
+        MerchantPlacement placement = placementMap.get(shop.getId());
+        Map<String, Object> extra = dto.getExtraData();
+        if (extra == null) {
+            extra = new HashMap<>();
+            dto.setExtraData(extra);
+        }
+
+        // 设置业态名称（来自铺位或落位）
+        Long btId = (placement != null && placement.getBusinessTypeId() != null)
+                ? placement.getBusinessTypeId() : shop.getBusinessTypeId();
+        if (btId != null) {
+            extra.put("businessTypeId", btId);
+            BaseBusinessType bt = businessTypeMap.get(btId);
+            if (bt != null) {
+                dto.setBusinessTypeName(bt.getTypeName());
+                extra.put("businessTypeName", bt.getTypeName());
+            }
+        }
+
+        if (placement != null) {
+            // 已落位
+            extra.put("placed", true);
+            extra.put("placementStatus", "PLACED");
+            dto.setDisplayColor(PLACEMENT_PLACED_COLOR);
+
+            // 品牌信息
+            if (placement.getBrandId() != null) {
+                MerchantBrand brand = brandMap.get(placement.getBrandId());
+                if (brand != null) {
+                    extra.put("brandName", brand.getBrandName());
+                    extra.put("brandLevel", brand.getBrandLevel());
+                    extra.put("brandType", brand.getBrandType());
+                }
+            }
+
+            // 构建Tooltip：铺位名 | 面积 | 品牌 | 业态
+            StringBuilder tip = new StringBuilder();
+            tip.append(shop.getShopName() != null ? shop.getShopName() : shop.getShopCode());
+            if (shop.getArea() != null) {
+                tip.append(" | ").append(shop.getArea()).append("㎡");
+            }
+            if (placement.getBrandId() != null) {
+                MerchantBrand brand = brandMap.get(placement.getBrandId());
+                if (brand != null) {
+                    tip.append(" | ").append(brand.getBrandName());
+                    if (brand.getBrandLevel() != null) {
+                        tip.append("[").append(brand.getBrandLevel()).append("]");
+                    }
+                }
+            }
+            if (dto.getBusinessTypeName() != null) {
+                tip.append(" | ").append(dto.getBusinessTypeName());
+            }
+            tip.append(" | 已落位");
+            dto.setTooltip(tip.toString());
+        } else {
+            // 未落位
+            extra.put("placed", false);
+            extra.put("placementStatus", "UNPLACED");
+            dto.setDisplayColor(PLACEMENT_UNPLACED_COLOR);
+
+            StringBuilder tip = new StringBuilder();
+            tip.append(shop.getShopName() != null ? shop.getShopName() : shop.getShopCode());
+            if (shop.getArea() != null) {
+                tip.append(" | ").append(shop.getArea()).append("㎡");
+            }
+            if (dto.getBusinessTypeName() != null) {
+                tip.append(" | ").append(dto.getBusinessTypeName());
+            }
+            tip.append(" | 未落位");
+            dto.setTooltip(tip.toString());
+        }
     }
 }

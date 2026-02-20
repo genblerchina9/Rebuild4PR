@@ -23,18 +23,18 @@
           />
           <el-empty
             v-else
-            description="暂无资产数据，请选择楼层"
+            :description="t('merchant.workbench.noAssetData')"
             :image-size="200"
           />
         </div>
 
-        <!-- 统计图表区（悬浮在画布底部） -->
-        <div class="statistics-area" :class="{ 'is-collapsed': chartsCollapsed }">
+        <!-- 统计图表区（招商执行阶段显示） -->
+        <div v-if="isProgressPhase" class="statistics-area" :class="{ 'is-collapsed': chartsCollapsed }">
           <div class="statistics-toggle" @click="handleToggleCharts">
             <el-icon :class="{ 'is-collapsed': chartsCollapsed }">
               <ArrowDown />
             </el-icon>
-            <span>{{ chartsCollapsed ? '展开统计图表' : '收起统计图表' }}</span>
+            <span>{{ chartsCollapsed ? t('merchant.workbench.expandCharts') : t('merchant.workbench.collapseCharts') }}</span>
           </div>
           <el-collapse-transition>
             <StatisticsCharts
@@ -47,9 +47,24 @@
         </div>
       </div>
 
-      <!-- 右侧招商信息面板（overlay 滑入） -->
+      <!-- 右侧面板（根据工作阶段显示不同内容） -->
       <Transition name="slide-right">
-        <div v-if="hasSelectedAsset" class="info-panel-overlay">
+        <!-- 招商规划阶段：始终显示业态规划面板 -->
+        <div v-if="isPlanningPhase" class="info-panel-overlay">
+          <div class="panel-header">
+            <h3>{{ t('merchant.workbench.businessPlanning') }}</h3>
+            <el-button :icon="Close" text @click="handleClosePanel" />
+          </div>
+          <div class="panel-content-wrapper">
+            <BusinessPlanningPanel
+              :floor-id="currentFloorId"
+              :org-id="currentOrgId"
+            />
+          </div>
+        </div>
+
+        <!-- 招商执行阶段：点击铺位后显示资产详情面板 -->
+        <div v-else-if="isProgressPhase && hasSelectedAsset" class="info-panel-overlay">
           <MerchantPanel
             :asset-detail="assetDetail"
             :lifecycle-data="lifecycleData"
@@ -63,8 +78,9 @@
       </Transition>
     </div>
 
-    <!-- 右键菜单 -->
+    <!-- 右键菜单（招商执行阶段） -->
     <ContextMenu
+      v-if="isProgressPhase"
       :visible="contextMenuVisible"
       :position="contextMenuPosition"
       :asset-detail="assetDetail"
@@ -87,11 +103,6 @@
     />
 
     <!-- 普通业务弹窗 -->
-    <PolicySelectDialog
-      v-model="policyDialogVisible"
-      :asset-id="selectedAssetId"
-      @success="handleOperationSuccess"
-    />
     <NegotiationFormDialog
       v-model="negotiationDialogVisible"
       :asset-detail="assetDetail"
@@ -137,12 +148,15 @@
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
+import { useUserStore } from '@/stores/user'
 import { cancelIntention } from '@/api/merchant/intention'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown } from '@element-plus/icons-vue'
+import { ArrowDown, Close } from '@element-plus/icons-vue'
+import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
 // 布局组件
 import LayerToolbar from './components/LayerToolbar.vue'
@@ -151,11 +165,11 @@ import MerchantPanel from './components/MerchantPanel.vue'
 import StatisticsCharts from './components/StatisticsCharts.vue'
 import AssetVisual from '@/views/asset/components/AssetVisual.vue'
 import ContextMenu from './components/ContextMenu.vue'
+import BusinessPlanningPanel from './components/BusinessPlanningPanel.vue'
 
 // 弹窗组件
 import PolicyDetail from '@/views/merchant/policy/components/PolicyDetail.vue'
 import PolicyForm from '@/views/merchant/policy/components/PolicyForm.vue'
-import PolicySelectDialog from './components/dialogs/PolicySelectDialog.vue'
 import NegotiationFormDialog from './components/dialogs/NegotiationFormDialog.vue'
 import IntentionFormDialog from './components/dialogs/IntentionFormDialog.vue'
 import IntentionConvertDialog from './components/dialogs/IntentionConvertDialog.vue'
@@ -164,8 +178,10 @@ import MerchantEntryDialog from './components/dialogs/MerchantEntryDialog.vue'
 import MerchantExitDialog from './components/dialogs/MerchantExitDialog.vue'
 import NegotiationDetailDialog from './components/dialogs/NegotiationDetailDialog.vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const workbenchStore = useMerchantWorkbenchStore()
+const userStore = useUserStore()
 
 const {
   enhancedAssets,
@@ -180,8 +196,17 @@ const {
   chartLoading,
   chartsCollapsed,
   fullscreen,
-  hasSelectedAsset
+  hasSelectedAsset,
+  currentFloorId,
+  currentLayerType
 } = storeToRefs(workbenchStore)
+
+// ==================== 工作阶段判断 ====================
+const isPlanningPhase = computed(() => currentLayerType.value === LAYER_TYPES.PLANNING)
+const isProgressPhase = computed(() => currentLayerType.value === LAYER_TYPES.PROGRESS)
+
+// 当前组织ID
+const currentOrgId = computed(() => userStore.orgId)
 
 // ==================== 右键菜单状态 ====================
 const contextMenuVisible = ref(false)
@@ -190,7 +215,6 @@ const contextMenuPosition = ref({ x: 0, y: 0 })
 // ==================== 弹窗可见性 ====================
 const policyDetailVisible = ref(false)
 const policyFormVisible = ref(false)
-const policyDialogVisible = ref(false)
 const negotiationDialogVisible = ref(false)
 const intentionDialogVisible = ref(false)
 const convertDialogVisible = ref(false)
@@ -204,12 +228,15 @@ const currentNegotiationId = ref(null)
 
 const handleAssetSelect = (asset) => {
   const assetId = typeof asset === 'object' ? asset.id : asset
-  workbenchStore.selectAsset(parseInt(assetId))
+  // 招商执行阶段才选中资产显示详情
+  if (isProgressPhase.value) {
+    workbenchStore.selectAsset(parseInt(assetId))
+  }
 }
 
 const handleCanvasContextMenu = (e) => {
-  // 仅当有选中资产时显示右键菜单
-  if (!hasSelectedAsset.value) return
+  // 仅招商执行阶段且选中资产时显示右键菜单
+  if (!isProgressPhase.value || !hasSelectedAsset.value) return
   contextMenuPosition.value = { x: e.clientX, y: e.clientY }
   contextMenuVisible.value = true
 }
@@ -229,14 +256,14 @@ const handleAction = (actionObj) => {
     case 'VIEW_POLICY':
       policyDetailVisible.value = true
       break
-    case 'SET_POLICY':
-      policyDialogVisible.value = true
-      break
     case 'EDIT_POLICY':
       policyFormVisible.value = true
       break
     case 'ADD_NEGOTIATION':
       negotiationDialogVisible.value = true
+      break
+    case 'SET_BUSINESS_TYPE':
+      // 业态选择在 MerchantPanel 中内联处理
       break
     case 'VIEW_NEGOTIATION':
       currentNegotiationId.value = actionObj.data?.id || null
@@ -267,11 +294,23 @@ const handleAction = (actionObj) => {
     case 'CANCEL_INTENTION':
       handleCancelIntention()
       break
+    case 'REFRESH':
+      handleOperationSuccess()
+      break
     case 'MERCHANT_ENTER':
       entryDialogVisible.value = true
       break
     case 'MERCHANT_EXIT':
       exitDialogVisible.value = true
+      break
+    case 'VIEW_RENOVATION':
+      router.push({ path: '/operation/renovation' })
+      break
+    case 'VIEW_PLACEMENT':
+      router.push({ path: '/merchant/placement' })
+      break
+    case 'VIEW_BUSINESS_PLAN':
+      router.push({ path: '/merchant/businessPlan' })
       break
     default:
       console.warn('未知操作类型:', actionType)
@@ -285,18 +324,18 @@ const handleCancelIntention = async () => {
   if (!assetDetail.value?.intentionId) return
 
   try {
-    await ElMessageBox.confirm('确定要取消该意向吗？此操作不可恢复。', '取消意向', {
+    await ElMessageBox.confirm(t('merchant.intention.cancelIntentionConfirm'), t('merchant.intention.cancelIntentionTitle'), {
       type: 'warning',
-      confirmButtonText: '确定取消',
-      cancelButtonText: '返回'
+      confirmButtonText: t('merchant.intention.confirmCancel'),
+      cancelButtonText: t('common.back')
     })
 
     await cancelIntention(assetDetail.value.intentionId)
-    ElMessage.success('意向已取消')
+    ElMessage.success(t('merchant.intention.cancelSuccess'))
     handleOperationSuccess()
   } catch (e) {
     if (e !== 'cancel') {
-      ElMessage.error('取消意向失败')
+      ElMessage.error(t('merchant.intention.cancelFailed'))
     }
   }
 }
@@ -444,10 +483,35 @@ onBeforeUnmount(() => {
       right: 0;
       top: 0;
       bottom: 0;
-      width: 360px;
+      width: 400px;
       z-index: 20;
       background: #fff;
       box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
+      display: flex;
+      flex-direction: column;
+
+      .panel-header {
+        padding: 16px;
+        border-bottom: 1px solid #e4e7ed;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-shrink: 0;
+
+        h3 {
+          margin: 0;
+          font-size: 16px;
+          font-weight: 600;
+          color: #303133;
+        }
+      }
+
+      .panel-content-wrapper {
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
     }
 
     // 右侧滑入/滑出动画

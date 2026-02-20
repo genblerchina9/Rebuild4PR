@@ -1,32 +1,32 @@
 <template>
   <el-form :model="searchForm" :inline="true" label-width="80px">
-    <el-form-item label="关键字">
+    <el-form-item :label="t('merchant.contract.keyword')">
       <el-input
         v-model="searchForm.keyword"
-        placeholder="合同号/商户名/铺位"
+        :placeholder="t('merchant.contract.keywordPlaceholder')"
         clearable
         style="width: 200px"
         @keyup.enter="handleSearch"
       />
     </el-form-item>
-    <el-form-item label="合同状态">
+    <el-form-item :label="t('merchant.contract.contractStatus')">
       <el-select
         v-model="searchForm.contractStatus"
-        placeholder="全部"
+        :placeholder="t('common.all')"
         clearable
         style="width: 140px"
       >
-        <el-option label="草稿" value="DRAFT" />
-        <el-option label="待审核" value="PENDING" />
-        <el-option label="生效中" value="ACTIVE" />
-        <el-option label="已到期" value="EXPIRED" />
-        <el-option label="已终止" value="TERMINATED" />
+        <el-option :label="t('merchant.contract.statusDraft')" value="DRAFT" />
+        <el-option :label="t('merchant.contract.statusPending')" value="PENDING" />
+        <el-option :label="t('merchant.contract.statusActive')" value="ACTIVE" />
+        <el-option :label="t('merchant.contract.statusExpired')" value="EXPIRED" />
+        <el-option :label="t('merchant.contract.statusTerminated')" value="TERMINATED" />
       </el-select>
     </el-form-item>
-    <el-form-item label="商户">
+    <el-form-item :label="t('merchant.contract.merchant')">
       <el-select
         v-model="searchForm.merchantId"
-        placeholder="全部商户"
+        :placeholder="t('merchant.contract.allMerchants')"
         filterable
         clearable
         style="width: 180px"
@@ -40,15 +40,18 @@
       </el-select>
     </el-form-item>
     <el-form-item>
-      <el-button type="primary" :icon="Search" @click="handleSearch">搜索</el-button>
-      <el-button :icon="Refresh" @click="handleReset">重置</el-button>
+      <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
+      <el-button :icon="Refresh" @click="handleReset">{{ t('common.reset') }}</el-button>
     </el-form-item>
   </el-form>
 </template>
 
 <script setup>
 import { reactive } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { Search, Refresh } from '@element-plus/icons-vue'
+
+const { t } = useI18n()
 
 defineProps({
   merchantOptions: { type: Array, default: () => [] }

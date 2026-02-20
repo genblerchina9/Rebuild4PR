@@ -39,7 +39,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     filters: {
       searchKeyword: '',    // 资产名称搜索
       businessType: '',     // 业态筛选
-      progressStatus: ''    // 进度状态筛选
+      progressStatus: '',   // 进度状态筛选
+      assetType: ''         // 资产类型筛选
     },
 
     // UI状态
@@ -71,6 +72,13 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       if (state.filters.businessType) {
         filteredAssets = filteredAssets.filter(asset =>
           asset.businessTypeCode === state.filters.businessType
+        )
+      }
+
+      // 资产类型筛选
+      if (state.filters.assetType) {
+        filteredAssets = filteredAssets.filter(asset =>
+          asset.assetType === state.filters.assetType
         )
       }
 
@@ -106,7 +114,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
           fill: asset.layerColor,  // 映射layerColor到fill属性
           id: asset.id.toString(), // 确保ID是字符串
           position: position,      // 确保position是对象
-          assetType: 'SHOP',       // 默认资产类型
+          assetType: asset.assetType || 'SHOP',
           code: asset.name || `SHOP-${asset.id}`, // 确保有code
           tooltip: asset.tooltip   // 传递后端生成的tooltip
         }
@@ -241,7 +249,13 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
         this.floorAssets = response.data?.assets || []
         this.statistics = response.data?.statistics || {}
 
-        console.log(`[Store] 加载楼层数据成功, 资产数: ${this.floorAssets.length}`)
+        // 按资产类型统计
+        const typeCount = {}
+        this.floorAssets.forEach(a => {
+          const t = a.assetType || 'UNKNOWN'
+          typeCount[t] = (typeCount[t] || 0) + 1
+        })
+        console.log(`[Store] 加载楼层数据成功, 资产数: ${this.floorAssets.length}, 类型分布:`, typeCount)
         console.log('[Store] 统计数据:', this.statistics)
       } catch (error) {
         console.error('[Store] 加载楼层数据失败:', error)
@@ -354,7 +368,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.filters = {
         searchKeyword: '',
         businessType: '',
-        progressStatus: ''
+        progressStatus: '',
+        assetType: ''
       }
       console.log('[Store] 清空筛选条件')
     },
@@ -402,7 +417,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.filters = {
         searchKeyword: '',
         businessType: '',
-        progressStatus: ''
+        progressStatus: '',
+        assetType: ''
       }
       this.loading = false
       this.detailLoading = false

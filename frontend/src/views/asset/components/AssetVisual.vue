@@ -10,11 +10,11 @@
             icon="Edit"
             @click="toggleEditMode"
           >
-            {{ editMode ? '退出编辑' : '编辑模式' }}
+            {{ editMode ? t('asset.visual.exitEdit') : t('asset.visual.editMode') }}
           </el-button>
           <el-dropdown v-if="editMode" @command="handleDrawCommand">
             <el-button icon="Plus">
-              绘制资产 <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+              {{ t('asset.visual.drawAsset') }} <el-icon class="el-icon--right"><ArrowDown /></el-icon>
             </el-button>
             <template #dropdown>
               <el-dropdown-menu>
@@ -32,11 +32,11 @@
           <el-select
             v-if="editMode"
             v-model="currentShape"
-            placeholder="选择形状"
+            :placeholder="t('asset.visual.selectShape')"
             style="width: 140px"
           >
             <template #prefix>
-              <span style="margin-left: 4px">形状:</span>
+              <span style="margin-left: 4px">{{ t('asset.visual.shapePrefix') }}</span>
             </template>
             <el-option
               v-for="shape in shapeOptions"
@@ -54,7 +54,7 @@
             :loading="isDeleting"
             @click="deleteSelected"
           >
-            删除
+            {{ t('common.delete') }}
           </el-button>
         </el-button-group>
       </div>
@@ -70,11 +70,11 @@
         <template v-if="!readOnly">
           <el-switch
             v-model="showGrid"
-            active-text="网格"
+            :active-text="t('asset.visual.grid')"
           />
           <el-switch
             v-model="snapToGridEnabled"
-            active-text="网格吸附"
+            :active-text="t('asset.visual.gridSnap')"
             :disabled="!editMode"
           />
           <el-button
@@ -83,7 +83,7 @@
             v-if="editMode"
             :disabled="isClearing"
           >
-            导入底图/SVG
+            {{ t('asset.visual.importBgSvg') }}
           </el-button>
           <el-button
             icon="Trash2"
@@ -92,7 +92,7 @@
             :loading="isClearing"
             :disabled="isClearing"
           >
-            清除楼层
+            {{ t('asset.visual.clearFloor') }}
           </el-button>
         </template>
         <el-button
@@ -100,7 +100,7 @@
           :icon="isFullscreen ? 'Close' : 'FullScreen'"
           @click="toggleFullscreen"
         >
-          {{ isFullscreen ? '退出全屏' : '全屏' }}
+          {{ isFullscreen ? t('asset.visual.exitFullscreen') : t('asset.visual.fullscreen') }}
         </el-button>
       </div>
     </div>
@@ -110,11 +110,11 @@
       <canvas ref="fabricCanvas"></canvas>
       <!-- 绘制提示 -->
       <div v-if="drawMode" class="draw-hint">
-        正在绘制 {{ currentDrawType ? getAssetTypeLabel(currentDrawType) : '' }}，拖拽鼠标绘制，按 ESC 取消
+        {{ t('asset.visual.drawHint', { type: currentDrawType ? getAssetTypeLabel(currentDrawType) : '' }) }}
       </div>
       <!-- 操作提示 -->
       <div v-if="!drawMode" class="operation-hint">
-        滚轮缩放 | Alt+拖拽平移 | 中键拖拽平移
+        {{ t('asset.visual.operationHint') }}
       </div>
       <!-- 资产Tooltip -->
       <div
@@ -128,7 +128,7 @@
 
     <!-- 资产类型筛选器（可通过props控制显示） -->
     <div class="type-filter-panel" v-if="showTypeFilter">
-      <div class="filter-title">资产类型筛选</div>
+      <div class="filter-title">{{ t('asset.visual.typeFilter') }}</div>
       <div class="filter-items">
         <el-checkbox-group v-model="selectedTypes" @change="handleTypeFilterChange">
           <el-checkbox
@@ -145,7 +145,7 @@
 
     <!-- 图例面板（可通过props控制显示） -->
     <div class="legend-panel" v-if="showLegend">
-      <div class="legend-title">状态图例</div>
+      <div class="legend-title">{{ t('asset.visual.statusLegend') }}</div>
       <div class="legend-items">
         <div class="legend-item" v-for="item in statusLegend" :key="item.status">
           <span class="legend-color" :style="{ background: item.color }"></span>
@@ -158,21 +158,21 @@
     <!-- 属性信息面板 - 始终在选中时显示（只读模式下为纯展示） -->
     <div class="properties-panel" v-if="selectedAsset && !readOnly">
       <div class="panel-header">
-        <h4>{{ getAssetTypeLabel(selectedAsset.assetType) }}{{ editMode ? '属性' : '信息' }}</h4>
+        <h4>{{ getAssetTypeLabel(selectedAsset.assetType) }}{{ editMode ? t('asset.visual.properties') : t('asset.visual.info') }}</h4>
         <el-button link icon="Close" @click="clearSelection" />
       </div>
       <el-form :model="selectedAsset" label-width="80px" size="small" @submit.prevent>
-        <el-form-item label="编码">
+        <el-form-item :label="t('asset.table.columnCode')">
           <el-input v-model="selectedAsset.code" disabled />
         </el-form-item>
-        <el-form-item label="名称">
+        <el-form-item :label="t('asset.table.columnName')">
           <el-input
             v-model="selectedAsset.name"
             :disabled="!editMode"
             @change="updateSelectedAsset"
           />
         </el-form-item>
-        <el-form-item label="状态">
+        <el-form-item :label="t('asset.table.columnStatus')">
           <el-select
             v-model="selectedAsset.status"
             :disabled="!editMode"
@@ -186,15 +186,15 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="面积">
+        <el-form-item :label="t('asset.table.columnArea')">
           <el-input-number v-model="selectedAsset.area" :min="0" :precision="2" disabled />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" size="small" @click="handleEditAsset">
-            {{ editMode ? '编辑详情' : '查看详情' }}
+            {{ editMode ? t('asset.visual.editDetail') : t('asset.visual.viewDetail') }}
           </el-button>
           <el-button v-if="editMode" type="success" size="small" @click="handleCopyAsset">
-            复制
+            {{ t('asset.visual.copy') }}
           </el-button>
         </el-form-item>
       </el-form>
@@ -213,8 +213,11 @@
 
 <script setup name="AssetVisual">
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
+
+const { t } = useI18n()
 import * as fabric from 'fabric'
 import { ASSET_TYPES, ASSET_STATUS, getStatusColor, getAssetTypeColor } from '@/config/assetTypes'
 import { batchUpdatePositions, clearFloorAssets } from '@/api/asset/visualization'
@@ -286,19 +289,19 @@ let previousSelectedObject = null
 let highlightRect = null  // 独立的高亮边框对象
 
 // 形状选项
-const shapeOptions = [
-  { value: 'rect', label: '矩形', icon: '▭' },
-  { value: 'circle', label: '圆形', icon: '●' },
-  { value: 'ellipse', label: '椭圆', icon: '⬭' },
-  { value: 'triangle', label: '三角形', icon: '▲' },
-  { value: 'diamond', label: '菱形', icon: '◆' }
-]
+const shapeOptions = computed(() => [
+  { value: 'rect', label: t('asset.shape.rect'), icon: '▭' },
+  { value: 'circle', label: t('asset.shape.circle'), icon: '●' },
+  { value: 'ellipse', label: t('asset.shape.ellipse'), icon: '⬭' },
+  { value: 'triangle', label: t('asset.shape.triangle'), icon: '▲' },
+  { value: 'diamond', label: t('asset.shape.diamond'), icon: '◆' }
+])
 
 // 资产类型选项
 const assetTypeOptions = computed(() => {
   return Object.values(ASSET_TYPES).map(item => ({
     value: item.type,
-    label: item.label,
+    label: t(item.label),
     color: item.color,
     shape: item.shape
   }))
@@ -308,7 +311,7 @@ const assetTypeOptions = computed(() => {
 const statusOptions = computed(() => {
   return Object.values(ASSET_STATUS).map(item => ({
     value: item.value,
-    label: item.label
+    label: t(item.label)
   }))
 })
 
@@ -335,7 +338,7 @@ const statusLegend = computed(() => {
 
   return Object.entries(ASSET_STATUS).map(([key, config]) => ({
     status: key,
-    label: config.label,
+    label: t(config.label),
     color: config.color,
     count: counts[key] || 0
   }))
@@ -571,17 +574,17 @@ function generateTooltipContent(asset) {
   }
   if (asset.status) {
     const statusMap = {
-      RENTED: '已出租',
-      AVAILABLE: '空置',
-      RESERVED: '预留',
-      MAINTENANCE: '维修'
+      RENTED: t('asset.visual.statusRented'),
+      AVAILABLE: t('asset.visual.statusAvailable'),
+      RESERVED: t('asset.visual.statusReserved'),
+      MAINTENANCE: t('asset.visual.statusMaintenance')
     }
     parts.push(statusMap[asset.status] || asset.status)
   }
   if (asset.businessTypeName) {
     parts.push(asset.businessTypeName)
   }
-  return parts.join(' | ') || '资产信息'
+  return parts.join(' | ') || t('asset.visual.assetInfo')
 }
 
 // 绘制相关状态
@@ -1762,9 +1765,9 @@ async function handleClearFloor() {
   if (!props.floorId) return
   try {
     await ElMessageBox.confirm(
-      '将清除当前楼层的所有资产和底图，此操作不可恢复，是否继续？',
-      '确认清除',
-      { type: 'warning', confirmButtonText: '确认清除', cancelButtonText: '取消' }
+      t('asset.visual.clearFloorConfirmMsg'),
+      t('asset.visual.clearFloorConfirmTitle'),
+      { type: 'warning', confirmButtonText: t('asset.visual.clearFloorConfirmBtn'), cancelButtonText: t('common.cancel') }
     )
   } catch {
     return // 取消
@@ -1774,7 +1777,7 @@ async function handleClearFloor() {
   try {
     const res = await clearFloorAssets(props.floorId)
     if (res.code === 200) {
-      ElMessage.success(`已清除 ${res.data.deletedCount} 个资产`)
+      ElMessage.success(t('asset.visual.clearedCount', { count: res.data.deletedCount }))
     }
     // 清除底图
     if (canvas) {
@@ -1790,7 +1793,7 @@ async function handleClearFloor() {
     emit('refresh')
   } catch (error) {
     console.error('清除楼层失败', error)
-    ElMessage.error('清除失败: ' + (error.message || '未知错误'))
+    ElMessage.error(t('asset.visual.clearFailed', { msg: error.message || t('common.unknown') }))
   } finally {
     isClearing.value = false
   }
@@ -1828,7 +1831,7 @@ function handleKeyDown(e) {
 
 function getAssetTypeLabel(type) {
   const config = ASSET_TYPES[type]
-  return config ? config.label : type
+  return config ? t(config.label) : type
 }
 
 watch(() => props.assets, () => {

@@ -14,106 +14,109 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="铺位名称" prop="shopName">
-            <el-input v-model="formData.shopName" placeholder="请输入铺位名称" />
+          <el-form-item :label="t('asset.shop.name')" prop="shopName">
+            <el-input v-model="formData.shopName" :placeholder="t('asset.shop.namePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="铺位编码" prop="shopCode">
-            <el-input v-model="formData.shopCode" placeholder="请输入铺位编码" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item label="铺位类型" prop="shopType">
-            <el-select v-model="formData.shopType" placeholder="请选择铺位类型" style="width: 100%" :teleported="false">
-              <el-option label="零售" value="RETAIL" />
-              <el-option label="餐饮" value="FOOD" />
-              <el-option label="娱乐" value="ENTERTAINMENT" />
-              <el-option label="服务" value="SERVICE" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item label="状态" prop="status">
-            <el-select v-model="formData.status" placeholder="请选择状态" style="width: 100%" :teleported="false">
-              <el-option label="可租" value="AVAILABLE" />
-              <el-option label="已租" value="RENTED" />
-              <el-option label="维修中" value="MAINTENANCE" />
-              <el-option label="预留" value="RESERVED" />
-            </el-select>
+          <el-form-item :label="t('asset.shop.code')" prop="shopCode">
+            <el-input v-model="formData.shopCode" :placeholder="t('asset.shop.codePlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="面积(㎡)" prop="area">
+          <el-form-item :label="t('asset.shop.type')" prop="shopType">
+            <el-select v-model="formData.shopType" :placeholder="t('asset.shop.typePlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.shop.typeRetail')" value="RETAIL" />
+              <el-option :label="t('asset.shop.typeFood')" value="FOOD" />
+              <el-option :label="t('asset.shop.typeEntertainment')" value="ENTERTAINMENT" />
+              <el-option :label="t('asset.shop.typeService')" value="SERVICE" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.shop.statusAvailable')" value="AVAILABLE" />
+              <el-option :label="t('asset.shop.statusRented')" value="RENTED" />
+              <el-option :label="t('asset.shop.statusMaintenance')" value="MAINTENANCE" />
+              <el-option :label="t('asset.shop.statusReserved')" value="RESERVED" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('asset.shop.area')" prop="area">
             <el-input-number v-model="formData.area" :min="0" :precision="2" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="可租面积(㎡)" prop="rentableArea">
+          <el-form-item :label="t('asset.shop.rentableArea')" prop="rentableArea">
             <el-input-number v-model="formData.rentableArea" :min="0" :precision="2" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="最低租金" prop="minRent">
+          <el-form-item :label="t('asset.shop.minRent')" prop="minRent">
             <el-input-number v-model="formData.minRent" :min="0" :precision="2" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="标准租金" prop="standardRent">
+          <el-form-item :label="t('asset.shop.standardRent')" prop="standardRent">
             <el-input-number v-model="formData.standardRent" :min="0" :precision="2" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="物业费" prop="managementFee">
+          <el-form-item :label="t('asset.shop.managementFee')" prop="managementFee">
             <el-input-number v-model="formData.managementFee" :min="0" :precision="2" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="显示排序" prop="sortOrder">
+          <el-form-item :label="t('common.sort')" prop="sortOrder">
             <el-input-number v-model="formData.sortOrder" :min="0" controls-position="right" style="width: 100%" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row>
         <el-col :span="24">
-          <el-form-item label="位置描述" prop="position">
-            <el-input v-model="formData.position" type="textarea" :rows="2" placeholder="请输入位置描述或坐标JSON" />
+          <el-form-item :label="t('asset.shop.position')" prop="position">
+            <el-input v-model="formData.position" type="textarea" :rows="2" :placeholder="t('asset.shop.positionPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row>
         <el-col :span="24">
-          <el-form-item label="规划业态" prop="plannedBusiness">
-            <el-input v-model="formData.plannedBusiness" placeholder="请输入规划业态" />
+          <el-form-item :label="t('asset.shop.plannedBusiness')" prop="plannedBusiness">
+            <el-input v-model="formData.plannedBusiness" :placeholder="t('asset.shop.plannedBusinessPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row>
         <el-col :span="24">
-          <el-form-item label="备注" prop="remark">
-            <el-input v-model="formData.remark" type="textarea" :rows="2" placeholder="请输入备注" />
+          <el-form-item :label="t('common.remark')" prop="remark">
+            <el-input v-model="formData.remark" type="textarea" :rows="2" :placeholder="t('asset.form.remarkPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
     </el-form>
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
-      <el-button type="primary" :loading="submitLoading" @click="handleSubmit">确定</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
+      <el-button type="primary" :loading="submitLoading" @click="handleSubmit">{{ t('common.confirm') }}</el-button>
     </template>
   </el-dialog>
 </template>
 
 <script setup name="ShopForm">
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { getShopById, createShop, updateShop, checkShopCodeExists } from '@/api/asset/shop'
+
+const { t } = useI18n()
 
 const emit = defineEmits(['success'])
 
@@ -124,7 +127,7 @@ const shopId = ref(null)
 const buildingId = ref(null)
 const floorId = ref(null)
 
-const dialogTitle = computed(() => shopId.value ? '编辑铺位' : '新增铺位')
+const dialogTitle = computed(() => shopId.value ? t('asset.shop.editTitle') : t('asset.shop.addTitle'))
 
 const formData = ref({
   buildingId: null,
@@ -147,17 +150,17 @@ const formData = ref({
 // 自定义编码重复校验
 const validateShopCode = async (rule, value, callback) => {
   if (!value) {
-    callback(new Error('铺位编码不能为空'))
+    callback(new Error(t('asset.shop.codeRequired')))
     return
   }
   try {
     const res = await checkShopCodeExists({
       code: value,
       floorId: floorId.value,
-      excludeId: shopId.value // 编辑时排除自身
+      excludeId: shopId.value
     })
     if (res.code === 200 && res.data === false) {
-      callback(new Error('该编码已存在，请使用其他编码'))
+      callback(new Error(t('asset.form.codeExists')))
     } else {
       callback()
     }
@@ -168,20 +171,20 @@ const validateShopCode = async (rule, value, callback) => {
 
 const formRules = {
   shopName: [
-    { required: true, message: '铺位名称不能为空', trigger: 'blur' }
+    { required: true, message: t('asset.shop.nameRequired'), trigger: 'blur' }
   ],
   shopCode: [
-    { required: true, message: '铺位编码不能为空', trigger: 'blur' },
+    { required: true, message: t('asset.shop.codeRequired'), trigger: 'blur' },
     { validator: validateShopCode, trigger: 'blur' }
   ],
   shopType: [
-    { required: true, message: '铺位类型不能为空', trigger: 'change' }
+    { required: true, message: t('asset.shop.typeRequired'), trigger: 'change' }
   ],
   area: [
-    { required: true, message: '面积不能为空', trigger: 'blur' }
+    { required: true, message: t('asset.shop.areaRequired'), trigger: 'blur' }
   ],
   status: [
-    { required: true, message: '状态不能为空', trigger: 'change' }
+    { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
   ]
 }
 

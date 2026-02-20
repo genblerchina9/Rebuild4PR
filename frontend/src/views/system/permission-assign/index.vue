@@ -1,28 +1,25 @@
 <template>
   <div class="page-container">
-    <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">权限分配</h1>
-        <p class="page-subtitle">管理部门资源管辖权限和用户资源权限</p>
+        <h1 class="page-title">{{ t('systemMgmt.permAssign.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.permAssign.subtitle') }}</p>
       </div>
     </div>
 
-    <!-- 内容区域 -->
     <el-card class="content-card">
-      <!-- 标签页切换 -->
       <el-tabs v-model="activeTab" @tab-change="handleTabChange">
-        <!-- 部门资源管辖权限 -->
-        <el-tab-pane label="部门资源管辖" name="department">
+        <!-- Department Resource Jurisdiction -->
+        <el-tab-pane :label="t('systemMgmt.permAssign.deptResource')" name="department">
           <div class="toolbar">
             <el-button type="primary" @click="handleAssignDepartment">
               <Icon name="Plus" :size="16" />
-              分配管辖权限
+              {{ t('systemMgmt.permAssign.assignDeptPerm') }}
             </el-button>
             <div class="search-box">
               <el-select
                 v-model="departmentSearch.resourceType"
-                placeholder="资源类型"
+                :placeholder="t('systemMgmt.permAssign.resourceType')"
                 clearable
                 @change="loadDepartmentManagers"
               >
@@ -35,7 +32,7 @@
               </el-select>
               <el-select
                 v-model="departmentSearch.departmentId"
-                placeholder="选择部门"
+                :placeholder="t('systemMgmt.permAssign.selectDeptPlaceholder')"
                 clearable
                 @change="loadDepartmentManagers"
               >
@@ -48,61 +45,65 @@
               </el-select>
               <el-button type="primary" @click="loadDepartmentManagers">
                 <Icon name="Search" :size="16" />
-                查询
+                {{ t('systemMgmt.permAssign.query') }}
               </el-button>
             </div>
           </div>
 
           <el-table :data="departmentManagers" v-loading="departmentLoading" border class="data-table">
-            <el-table-column prop="resourceType" label="资源类型" width="120">
+            <el-table-column prop="resourceType" :label="t('systemMgmt.permAssign.resourceType')" width="120">
               <template #default="{ row }">
                 <el-tag>{{ getResourceTypeName(row.resourceType) }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="resourceId" label="资源ID" width="100" />
-            <el-table-column prop="departmentId" label="部门" width="150">
+            <el-table-column prop="resourceId" :label="t('systemMgmt.permAssign.resourceId')" width="100" show-overflow-tooltip />
+            <el-table-column prop="departmentId" :label="t('systemMgmt.dept.deptName')" width="150">
               <template #default="{ row }">
                 {{ getDepartmentName(row.departmentId) }}
               </template>
             </el-table-column>
-            <el-table-column prop="manageType" label="管理类型" width="120">
+            <el-table-column prop="manageType" :label="t('systemMgmt.permAssign.manageType')" width="120">
               <template #default="{ row }">
                 <el-tag :type="getManageTypeTag(row.manageType)">
                   {{ getManageTypeName(row.manageType) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="permissionScope" label="权限范围" />
-            <el-table-column prop="status" label="状态" width="100">
+            <el-table-column prop="permissionScope" :label="t('systemMgmt.permAssign.permissionScope')" show-overflow-tooltip />
+            <el-table-column prop="status" :label="t('common.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-                  {{ row.status === 1 ? '启用' : '禁用' }}
+                  {{ row.status === 1 ? t('common.enable') : t('common.disable') }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="180" />
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column prop="createTime" :label="t('common.createTime')" width="180" sortable />
+            <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="primary" @click="handleEditDepartment(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteDepartment(row)">删除</el-button>
-                <el-dropdown trigger="click" @command="(cmd) => handleDeptCommand(cmd, row)">
-                  <el-button link type="info">
-                    <Icon name="MoreVertical" :size="14" />
-                  </el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
-                        <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
-                        {{ row.status === 1 ? '禁用' : '启用' }}
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <div class="op-cell">
+                  <el-button link type="primary" size="small" @click="handleEditDepartment(row)">{{ t('common.edit') }}</el-button>
+                  <el-dropdown trigger="click" @command="(cmd) => handleDeptCommand(cmd, row)">
+                    <el-button link type="info" size="small" class="op-more">
+                      <Icon name="MoreVertical" :size="14" />
+                    </el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="delete">
+                          <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                          {{ t('common.delete') }}
+                        </el-dropdown-item>
+                        <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                          <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 6px;" />
+                          {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </div>
               </template>
             </el-table-column>
           </el-table>
 
-          <!-- 分页 -->
           <div class="pagination-wrapper">
             <el-pagination
               v-model:current-page="departmentPage.current"
@@ -116,17 +117,17 @@
           </div>
         </el-tab-pane>
 
-        <!-- 用户资源权限 -->
-        <el-tab-pane label="用户资源权限" name="user">
+        <!-- User Resource Permission -->
+        <el-tab-pane :label="t('systemMgmt.permAssign.userResource')" name="user">
           <div class="toolbar">
             <el-button type="primary" @click="handleAssignUser">
               <Icon name="Plus" :size="16" />
-              分配用户权限
+              {{ t('systemMgmt.permAssign.assignUserPerm') }}
             </el-button>
             <div class="search-box">
               <el-select
                 v-model="userSearch.resourceType"
-                placeholder="资源类型"
+                :placeholder="t('systemMgmt.permAssign.resourceType')"
                 clearable
                 @change="loadUserPermissions"
               >
@@ -139,7 +140,7 @@
               </el-select>
               <el-select
                 v-model="userSearch.userId"
-                placeholder="选择用户"
+                :placeholder="t('systemMgmt.permAssign.selectUserPlaceholder')"
                 clearable
                 filterable
                 @change="loadUserPermissions"
@@ -153,60 +154,64 @@
               </el-select>
               <el-button type="primary" @click="loadUserPermissions">
                 <Icon name="Search" :size="16" />
-                查询
+                {{ t('systemMgmt.permAssign.query') }}
               </el-button>
             </div>
           </div>
 
           <el-table :data="userPermissions" v-loading="userLoading" border class="data-table">
-            <el-table-column prop="resourceType" label="资源类型" width="120">
+            <el-table-column prop="resourceType" :label="t('systemMgmt.permAssign.resourceType')" width="120">
               <template #default="{ row }">
                 <el-tag>{{ getResourceTypeName(row.resourceType) }}</el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="resourceId" label="资源ID" width="100" />
-            <el-table-column prop="userId" label="用户" width="150">
+            <el-table-column prop="resourceId" :label="t('systemMgmt.permAssign.resourceId')" width="100" show-overflow-tooltip />
+            <el-table-column prop="userId" :label="t('systemMgmt.common.user')" width="150">
               <template #default="{ row }">
                 {{ getUserName(row.userId) }}
               </template>
             </el-table-column>
-            <el-table-column prop="permissionType" label="权限类型" width="120">
+            <el-table-column prop="permissionType" :label="t('systemMgmt.permAssign.permissionType')" width="120">
               <template #default="{ row }">
                 <el-tag :type="getPermissionTypeTag(row.permissionType)">
                   {{ getPermissionTypeName(row.permissionType) }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="status" label="状态" width="100">
+            <el-table-column prop="status" :label="t('common.status')" width="100">
               <template #default="{ row }">
                 <el-tag :type="row.status === 1 ? 'success' : 'danger'">
-                  {{ row.status === 1 ? '启用' : '禁用' }}
+                  {{ row.status === 1 ? t('common.enable') : t('common.disable') }}
                 </el-tag>
               </template>
             </el-table-column>
-            <el-table-column prop="createTime" label="创建时间" width="180" />
-            <el-table-column label="操作" width="200" fixed="right">
+            <el-table-column prop="createTime" :label="t('common.createTime')" width="180" sortable />
+            <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="primary" @click="handleEditUser(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteUser(row)">删除</el-button>
-                <el-dropdown trigger="click" @command="(cmd) => handleUserCommand(cmd, row)">
-                  <el-button link type="info">
-                    <Icon name="MoreVertical" :size="14" />
-                  </el-button>
-                  <template #dropdown>
-                    <el-dropdown-menu>
-                      <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
-                        <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 8px;" />
-                        {{ row.status === 1 ? '禁用' : '启用' }}
-                      </el-dropdown-item>
-                    </el-dropdown-menu>
-                  </template>
-                </el-dropdown>
+                <div class="op-cell">
+                  <el-button link type="primary" size="small" @click="handleEditUser(row)">{{ t('common.edit') }}</el-button>
+                  <el-dropdown trigger="click" @command="(cmd) => handleUserCommand(cmd, row)">
+                    <el-button link type="info" size="small" class="op-more">
+                      <Icon name="MoreVertical" :size="14" />
+                    </el-button>
+                    <template #dropdown>
+                      <el-dropdown-menu>
+                        <el-dropdown-item command="delete">
+                          <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                          {{ t('common.delete') }}
+                        </el-dropdown-item>
+                        <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                          <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 6px;" />
+                          {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
+                        </el-dropdown-item>
+                      </el-dropdown-menu>
+                    </template>
+                  </el-dropdown>
+                </div>
               </template>
             </el-table-column>
           </el-table>
 
-          <!-- 分页 -->
           <div class="pagination-wrapper">
             <el-pagination
               v-model:current-page="userPage.current"
@@ -222,10 +227,10 @@
       </el-tabs>
     </el-card>
 
-    <!-- 部门管辖权限分配对话框 -->
+    <!-- Department Jurisdiction Dialog -->
     <el-dialog
       v-model="departmentDialogVisible"
-      title="分配部门管辖权限"
+      :title="t('systemMgmt.permAssign.assignDeptTitle')"
       width="600px"
       @close="resetDepartmentForm"
     >
@@ -235,8 +240,8 @@
         :rules="departmentRules"
         label-width="120px"
       >
-        <el-form-item label="资源类型" prop="resourceType">
-          <el-select v-model="departmentForm.resourceType" placeholder="请选择资源类型">
+        <el-form-item :label="t('systemMgmt.permAssign.resourceType')" prop="resourceType">
+          <el-select v-model="departmentForm.resourceType" :placeholder="t('systemMgmt.permAssign.selectResourceType')">
             <el-option
               v-for="type in resourceTypes"
               :key="type.code"
@@ -245,16 +250,16 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="资源ID" prop="resourceId">
+        <el-form-item :label="t('systemMgmt.permAssign.resourceId')" prop="resourceId">
           <el-input-number
             v-model="departmentForm.resourceId"
             :min="1"
-            placeholder="请输入资源ID"
+            :placeholder="t('systemMgmt.permAssign.inputResourceId')"
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="管辖部门" prop="departmentId">
-          <el-select v-model="departmentForm.departmentId" placeholder="请选择部门">
+        <el-form-item :label="t('systemMgmt.permAssign.manageDept')" prop="departmentId">
+          <el-select v-model="departmentForm.departmentId" :placeholder="t('systemMgmt.permAssign.selectDeptPlaceholder')">
             <el-option
               v-for="dept in departments"
               :key="dept.id"
@@ -263,8 +268,8 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="管理类型" prop="manageType">
-          <el-select v-model="departmentForm.manageType" placeholder="请选择管理类型">
+        <el-form-item :label="t('systemMgmt.permAssign.manageType')" prop="manageType">
+          <el-select v-model="departmentForm.manageType" :placeholder="t('systemMgmt.permAssign.selectManageType')">
             <el-option
               v-for="type in manageTypes"
               :key="type.code"
@@ -273,53 +278,53 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="权限范围" prop="permissionScope">
+        <el-form-item :label="t('systemMgmt.permAssign.permissionScope')" prop="permissionScope">
           <el-input
             v-model="departmentForm.permissionScope"
             type="textarea"
             :rows="3"
-            placeholder="请描述权限范围"
+            :placeholder="t('systemMgmt.permAssign.scopeDescPlaceholder')"
           />
         </el-form-item>
-        <el-form-item label="生效时间" prop="startTime">
+        <el-form-item :label="t('systemMgmt.permAssign.effectiveTime')" prop="startTime">
           <el-date-picker
             v-model="departmentForm.startTime"
             type="datetime"
-            placeholder="开始时间"
+            :placeholder="t('systemMgmt.permAssign.startTimePlaceholder')"
             format="YYYY-MM-DD HH:mm:ss"
             value-format="YYYY-MM-DD HH:mm:ss"
           />
         </el-form-item>
-        <el-form-item label="失效时间" prop="endTime">
+        <el-form-item :label="t('systemMgmt.permAssign.expireTime')" prop="endTime">
           <el-date-picker
             v-model="departmentForm.endTime"
             type="datetime"
-            placeholder="结束时间"
+            :placeholder="t('systemMgmt.permAssign.endTimePlaceholder')"
             format="YYYY-MM-DD HH:mm:ss"
             value-format="YYYY-MM-DD HH:mm:ss"
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item :label="t('common.remark')" prop="remark">
           <el-input
             v-model="departmentForm.remark"
             type="textarea"
             :rows="2"
-            placeholder="备注信息"
+            :placeholder="t('systemMgmt.permAssign.remarkPlaceholder')"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="departmentDialogVisible = false">取消</el-button>
+        <el-button @click="departmentDialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="saveDepartmentManager" :loading="saving">
-          保存
+          {{ t('common.save') }}
         </el-button>
       </template>
     </el-dialog>
 
-    <!-- 用户权限分配对话框 -->
+    <!-- User Permission Dialog -->
     <el-dialog
       v-model="userDialogVisible"
-      title="分配用户资源权限"
+      :title="t('systemMgmt.permAssign.assignUserTitle')"
       width="600px"
       @close="resetUserForm"
     >
@@ -329,8 +334,8 @@
         :rules="userRules"
         label-width="120px"
       >
-        <el-form-item label="用户" prop="userId">
-          <el-select v-model="userForm.userId" placeholder="请选择用户" filterable>
+        <el-form-item :label="t('systemMgmt.common.user')" prop="userId">
+          <el-select v-model="userForm.userId" :placeholder="t('systemMgmt.permAssign.selectUserPlaceholder')" filterable>
             <el-option
               v-for="user in users"
               :key="user.id"
@@ -339,8 +344,8 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="资源类型" prop="resourceType">
-          <el-select v-model="userForm.resourceType" placeholder="请选择资源类型">
+        <el-form-item :label="t('systemMgmt.permAssign.resourceType')" prop="resourceType">
+          <el-select v-model="userForm.resourceType" :placeholder="t('systemMgmt.permAssign.selectResourceType')">
             <el-option
               v-for="type in resourceTypes"
               :key="type.code"
@@ -349,16 +354,16 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="资源ID" prop="resourceId">
+        <el-form-item :label="t('systemMgmt.permAssign.resourceId')" prop="resourceId">
           <el-input-number
             v-model="userForm.resourceId"
             :min="1"
-            placeholder="请输入资源ID"
+            :placeholder="t('systemMgmt.permAssign.inputResourceId')"
             style="width: 100%"
           />
         </el-form-item>
-        <el-form-item label="权限类型" prop="permissionType">
-          <el-select v-model="userForm.permissionType" placeholder="请选择权限类型">
+        <el-form-item :label="t('systemMgmt.permAssign.permissionType')" prop="permissionType">
+          <el-select v-model="userForm.permissionType" :placeholder="t('systemMgmt.permAssign.selectPermType')">
             <el-option
               v-for="type in permissionTypes"
               :key="type.code"
@@ -367,37 +372,37 @@
             />
           </el-select>
         </el-form-item>
-        <el-form-item label="生效时间" prop="startTime">
+        <el-form-item :label="t('systemMgmt.permAssign.effectiveTime')" prop="startTime">
           <el-date-picker
             v-model="userForm.startTime"
             type="datetime"
-            placeholder="开始时间"
+            :placeholder="t('systemMgmt.permAssign.startTimePlaceholder')"
             format="YYYY-MM-DD HH:mm:ss"
             value-format="YYYY-MM-DD HH:mm:ss"
           />
         </el-form-item>
-        <el-form-item label="失效时间" prop="endTime">
+        <el-form-item :label="t('systemMgmt.permAssign.expireTime')" prop="endTime">
           <el-date-picker
             v-model="userForm.endTime"
             type="datetime"
-            placeholder="结束时间"
+            :placeholder="t('systemMgmt.permAssign.endTimePlaceholder')"
             format="YYYY-MM-DD HH:mm:ss"
             value-format="YYYY-MM-DD HH:mm:ss"
           />
         </el-form-item>
-        <el-form-item label="备注" prop="remark">
+        <el-form-item :label="t('common.remark')" prop="remark">
           <el-input
             v-model="userForm.remark"
             type="textarea"
             :rows="2"
-            placeholder="备注信息"
+            :placeholder="t('systemMgmt.permAssign.remarkPlaceholder')"
           />
         </el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="userDialogVisible = false">取消</el-button>
+        <el-button @click="userDialogVisible = false">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="saveUserPermission" :loading="saving">
-          保存
+          {{ t('common.save') }}
         </el-button>
       </template>
     </el-dialog>
@@ -405,36 +410,34 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import request from '@/utils/request'
 
-// 响应式数据
+const { t } = useI18n()
+
 const activeTab = ref('department')
 const loading = ref(false)
 const saving = ref(false)
 
-// 部门管辖权限相关
 const departmentLoading = ref(false)
 const departmentManagers = ref([])
 const departmentDialogVisible = ref(false)
 const departmentFormRef = ref()
 
-// 用户权限相关
 const userLoading = ref(false)
 const userPermissions = ref([])
 const userDialogVisible = ref(false)
 const userFormRef = ref()
 
-// 选项数据
 const resourceTypes = ref([])
 const manageTypes = ref([])
 const permissionTypes = ref([])
 const departments = ref([])
 const users = ref([])
 
-// 搜索条件
 const departmentSearch = reactive({
   resourceType: '',
   departmentId: ''
@@ -445,7 +448,6 @@ const userSearch = reactive({
   userId: ''
 })
 
-// 分页数据
 const departmentPage = reactive({
   current: 1,
   size: 10,
@@ -458,7 +460,6 @@ const userPage = reactive({
   total: 0
 })
 
-// 表单数据
 const departmentForm = reactive({
   id: null,
   resourceType: '',
@@ -482,50 +483,52 @@ const userForm = reactive({
   remark: ''
 })
 
-// 表单验证规则
-const departmentRules = {
+const departmentRules = computed(() => ({
   resourceType: [
-    { required: true, message: '请选择资源类型', trigger: 'change' }
+    { required: true, message: t('systemMgmt.permAssign.resourceTypeRequired'), trigger: 'change' }
   ],
   resourceId: [
-    { required: true, message: '请输入资源ID', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.permAssign.resourceIdRequired'), trigger: 'blur' }
   ],
   departmentId: [
-    { required: true, message: '请选择部门', trigger: 'change' }
+    { required: true, message: t('systemMgmt.permAssign.deptRequired'), trigger: 'change' }
   ],
   manageType: [
-    { required: true, message: '请选择管理类型', trigger: 'change' }
+    { required: true, message: t('systemMgmt.permAssign.manageTypeRequired'), trigger: 'change' }
   ]
-}
+}))
 
-const userRules = {
+const userRules = computed(() => ({
   userId: [
-    { required: true, message: '请选择用户', trigger: 'change' }
+    { required: true, message: t('systemMgmt.permAssign.userRequired'), trigger: 'change' }
   ],
   resourceType: [
-    { required: true, message: '请选择资源类型', trigger: 'change' }
+    { required: true, message: t('systemMgmt.permAssign.resourceTypeRequired'), trigger: 'change' }
   ],
   resourceId: [
-    { required: true, message: '请输入资源ID', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.permAssign.resourceIdRequired'), trigger: 'blur' }
   ],
   permissionType: [
-    { required: true, message: '请选择权限类型', trigger: 'change' }
+    { required: true, message: t('systemMgmt.permAssign.permTypeRequired'), trigger: 'change' }
   ]
-}
+}))
 
 const handleDeptCommand = (command, row) => {
-  if (command === 'disable' || command === 'enable') {
+  if (command === 'delete') {
+    handleDeleteDepartment(row)
+  } else if (command === 'disable' || command === 'enable') {
     handleToggleDepartmentStatus(row)
   }
 }
 
 const handleUserCommand = (command, row) => {
-  if (command === 'disable' || command === 'enable') {
+  if (command === 'delete') {
+    handleDeleteUser(row)
+  } else if (command === 'disable' || command === 'enable') {
     handleToggleUserStatus(row)
   }
 }
 
-// 页面加载时初始化
 onMounted(() => {
   loadResourceTypes()
   loadManageTypes()
@@ -535,7 +538,6 @@ onMounted(() => {
   loadDepartmentManagers()
 })
 
-// 标签页切换
 const handleTabChange = (tabName) => {
   if (tabName === 'department') {
     loadDepartmentManagers()
@@ -544,7 +546,6 @@ const handleTabChange = (tabName) => {
   }
 }
 
-// 加载资源类型
 const loadResourceTypes = async () => {
   try {
     const response = await request.get('/rm/resource-types')
@@ -552,11 +553,10 @@ const loadResourceTypes = async () => {
       resourceTypes.value = response.data
     }
   } catch (error) {
-    ElMessage.error('加载资源类型失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchResourceTypesFailed'))
   }
 }
 
-// 加载管理类型
 const loadManageTypes = async () => {
   try {
     const response = await request.get('/rm/manage-types')
@@ -564,11 +564,10 @@ const loadManageTypes = async () => {
       manageTypes.value = response.data
     }
   } catch (error) {
-    ElMessage.error('加载管理类型失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchManageTypesFailed'))
   }
 }
 
-// 加载权限类型
 const loadPermissionTypes = async () => {
   try {
     const response = await request.get('/rm/permission-types')
@@ -576,11 +575,10 @@ const loadPermissionTypes = async () => {
       permissionTypes.value = response.data
     }
   } catch (error) {
-    ElMessage.error('加载权限类型失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchPermTypesFailed'))
   }
 }
 
-// 加载部门列表
 const loadDepartments = async () => {
   try {
     const response = await request.get('/dept/tree')
@@ -588,24 +586,21 @@ const loadDepartments = async () => {
       departments.value = flattenDepartments(response.data)
     }
   } catch (error) {
-    ElMessage.error('加载部门列表失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchDeptsFailed'))
   }
 }
 
-// 加载用户列表
 const loadUsers = async () => {
   try {
     const response = await request.get('/user/list')
     if (response.code === 200) {
-      // /user/list返回分页对象PageResult，需要取records数组
       users.value = Array.isArray(response.data) ? response.data : (response.data.records || [])
     }
   } catch (error) {
-    ElMessage.error('加载用户列表失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchUsersFailed'))
   }
 }
 
-// 加载部门管辖权限列表
 const loadDepartmentManagers = async () => {
   departmentLoading.value = true
   try {
@@ -620,37 +615,33 @@ const loadDepartmentManagers = async () => {
       departmentPage.total = response.data.total
     }
   } catch (error) {
-    ElMessage.error('加载部门管辖权限失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchDeptPermFailed'))
   } finally {
     departmentLoading.value = false
   }
 }
 
-// 加载用户权限列表
 const loadUserPermissions = async () => {
   userLoading.value = true
   try {
-    // TODO: 实现用户权限查询API
+    // TODO: implement user permission query API
     userPermissions.value = []
     userPage.total = 0
   } catch (error) {
-    ElMessage.error('加载用户权限失败')
+    ElMessage.error(t('systemMgmt.permAssign.fetchUserPermFailed'))
   } finally {
     userLoading.value = false
   }
 }
 
-// 处理部门管辖权限分配
 const handleAssignDepartment = () => {
   departmentDialogVisible.value = true
 }
 
-// 处理用户权限分配
 const handleAssignUser = () => {
   userDialogVisible.value = true
 }
 
-// 保存部门管辖权限
 const saveDepartmentManager = async () => {
   try {
     await departmentFormRef.value.validate()
@@ -661,39 +652,37 @@ const saveDepartmentManager = async () => {
 
     const response = await request[method](url, departmentForm)
     if (response.code === 200) {
-      ElMessage.success('保存成功')
+      ElMessage.success(t('common.saveSuccess'))
       departmentDialogVisible.value = false
       loadDepartmentManagers()
     }
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('保存失败')
+      ElMessage.error(t('common.saveFailed'))
     }
   } finally {
     saving.value = false
   }
 }
 
-// 保存用户权限
 const saveUserPermission = async () => {
   try {
     await userFormRef.value.validate()
     saving.value = true
 
-    // TODO: 实现用户权限保存API
-    ElMessage.success('保存成功')
+    // TODO: implement user permission save API
+    ElMessage.success(t('common.saveSuccess'))
     userDialogVisible.value = false
     loadUserPermissions()
   } catch (error) {
     if (error !== false) {
-      ElMessage.error('保存失败')
+      ElMessage.error(t('common.saveFailed'))
     }
   } finally {
     saving.value = false
   }
 }
 
-// 工具方法
 const flattenDepartments = (depts) => {
   const result = []
   const traverse = (items) => {
@@ -725,12 +714,12 @@ const getPermissionTypeName = (code) => {
 
 const getDepartmentName = (id) => {
   const dept = departments.value.find(d => d.id === id)
-  return dept ? dept.deptName : `部门${id}`
+  return dept ? dept.deptName : `${t('systemMgmt.permAssign.deptPrefix')}${id}`
 }
 
 const getUserName = (id) => {
   const user = users.value.find(u => u.id === id)
-  return user ? (user.realname || user.username) : `用户${id}`
+  return user ? (user.realname || user.username) : `${t('systemMgmt.permAssign.userPrefix')}${id}`
 }
 
 const getManageTypeTag = (type) => {
@@ -754,7 +743,6 @@ const getPermissionTypeTag = (type) => {
   return tagMap[type] || ''
 }
 
-// 重置表单
 const resetDepartmentForm = () => {
   Object.assign(departmentForm, {
     id: null,
@@ -788,7 +776,6 @@ const resetUserForm = () => {
   })
 }
 
-// 分页处理
 const handleDepartmentSizeChange = (size) => {
   departmentPage.size = size
   departmentPage.current = 1
@@ -811,7 +798,6 @@ const handleUserCurrentChange = (current) => {
   loadUserPermissions()
 }
 
-// 编辑操作
 const handleEditDepartment = (row) => {
   Object.assign(departmentForm, row)
   departmentDialogVisible.value = true
@@ -822,49 +808,49 @@ const handleEditUser = (row) => {
   userDialogVisible.value = true
 }
 
-// 状态切换
 const handleToggleDepartmentStatus = async (row) => {
   try {
     const newStatus = row.status === 1 ? 0 : 1
     const response = await request.put(`/rm/department-managers/${row.id}/status/${newStatus}`)
     if (response.code === 200) {
-      ElMessage.success('状态更新成功')
+      ElMessage.success(t('systemMgmt.permAssign.statusUpdateSuccess'))
       loadDepartmentManagers()
     }
   } catch (error) {
-    ElMessage.error('状态更新失败')
+    ElMessage.error(t('systemMgmt.permAssign.statusUpdateFailed'))
   }
 }
 
 const handleToggleUserStatus = async (row) => {
-  // TODO: 实现用户权限状态切换API
-  ElMessage.info('用户权限状态切换功能待实现')
+  ElMessage.info(t('systemMgmt.permAssign.userPermToggleTodo'))
 }
 
-// 删除操作
 const handleDeleteDepartment = async (row) => {
   try {
-    await ElMessageBox.confirm('确定要删除这条管辖权限记录吗？', '提示', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning'
-    })
+    await ElMessageBox.confirm(
+      t('systemMgmt.permAssign.deleteConfirm'),
+      t('common.tip'),
+      {
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning'
+      }
+    )
 
     const response = await request.delete(`/rm/department-managers/${row.id}`)
     if (response.code === 200) {
-      ElMessage.success('删除成功')
+      ElMessage.success(t('common.deleteSuccess'))
       loadDepartmentManagers()
     }
   } catch (error) {
     if (error !== 'cancel') {
-      ElMessage.error('删除失败')
+      ElMessage.error(t('common.deleteFailed'))
     }
   }
 }
 
 const handleDeleteUser = async (row) => {
-  // TODO: 实现用户权限删除API
-  ElMessage.info('用户权限删除功能待实现')
+  ElMessage.info(t('systemMgmt.permAssign.userPermDeleteTodo'))
 }
 </script>
 
@@ -924,5 +910,15 @@ const handleDeleteUser = async (row) => {
   display: flex;
   justify-content: flex-end;
   padding-top: var(--space-md);
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

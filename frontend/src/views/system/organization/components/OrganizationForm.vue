@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="mode === 'add' ? '新增组织' : '编辑组织'"
+    :title="mode === 'add' ? t('systemMgmt.org.addOrg') : t('systemMgmt.org.editOrg')"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="700px"
@@ -15,7 +15,7 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="上级组织" prop="parentId">
+          <el-form-item :label="t('systemMgmt.org.parentOrg')" prop="parentId">
             <el-tree-select
               v-model="formData.parentId"
               :data="orgTree"
@@ -25,7 +25,7 @@
                 children: 'children',
                 value: 'id'
               }"
-              placeholder="选择上级组织（不选则为根组织）"
+              :placeholder="t('systemMgmt.org.parentOrgPlaceholder')"
               check-strictly
               filterable
               clearable
@@ -36,60 +36,60 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="组织层级" prop="orgLevel">
+          <el-form-item :label="t('systemMgmt.org.orgLevel')" prop="orgLevel">
             <el-select
               v-model="formData.orgLevel"
-              placeholder="选择组织层级"
+              :placeholder="t('systemMgmt.org.orgLevelPlaceholder')"
               style="width: 100%"
             >
-              <el-option :value="1" label="总部" />
-              <el-option :value="2" label="门店/项目" />
+              <el-option :value="1" :label="t('systemMgmt.org.headquarters')" />
+              <el-option :value="2" :label="t('systemMgmt.org.storeProject')" />
             </el-select>
-            <div class="form-tip">仅支持总部和门店/项目两个层级</div>
+            <div class="form-tip">{{ t('systemMgmt.org.levelTip') }}</div>
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="组织名称" prop="orgName">
+          <el-form-item :label="t('systemMgmt.org.orgName')" prop="orgName">
             <el-input
               v-model="formData.orgName"
-              placeholder="请输入组织名称"
+              :placeholder="t('systemMgmt.org.orgNamePlaceholder')"
               maxlength="100"
               show-word-limit
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="组织编码" prop="orgCode">
+          <el-form-item :label="t('systemMgmt.org.orgCode')" prop="orgCode">
             <el-input
               v-model="formData.orgCode"
-              placeholder="请输入组织编码"
+              :placeholder="t('systemMgmt.org.orgCodePlaceholder')"
               maxlength="50"
               show-word-limit
             />
-            <div class="form-tip">组织编码用于系统内部标识</div>
+            <div class="form-tip">{{ t('systemMgmt.org.codeTip') }}</div>
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="负责人" prop="leader">
+          <el-form-item :label="t('systemMgmt.org.leader')" prop="leader">
             <el-input
               v-model="formData.leader"
-              placeholder="请输入负责人姓名"
+              :placeholder="t('systemMgmt.org.leaderPlaceholder')"
               maxlength="50"
               show-word-limit
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="负责人电话" prop="leaderPhone">
+          <el-form-item :label="t('systemMgmt.org.leaderPhone')" prop="leaderPhone">
             <el-input
               v-model="formData.leaderPhone"
-              placeholder="请输入负责人电话"
+              :placeholder="t('systemMgmt.org.leaderPhonePlaceholder')"
               maxlength="20"
               show-word-limit
             />
@@ -99,44 +99,75 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="联系电话" prop="contactPhone">
+          <el-form-item :label="t('systemMgmt.org.contactPhone')" prop="contactPhone">
             <el-input
               v-model="formData.contactPhone"
-              placeholder="请输入联系电话"
+              :placeholder="t('systemMgmt.org.contactPhonePlaceholder')"
               maxlength="20"
               show-word-limit
             />
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item label="显示排序" prop="sortOrder">
+          <el-form-item :label="t('systemMgmt.org.displayOrder')" prop="sortOrder">
             <el-input-number
               v-model="formData.sortOrder"
               :min="0"
               :max="999"
               controls-position="right"
-              placeholder="排序号"
+              :placeholder="t('systemMgmt.org.sortPlaceholder')"
               style="width: 100%"
             />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="地址" prop="address">
+      <el-row :gutter="20" v-if="formData.orgLevel === 2">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.org.totalArea')" prop="totalArea">
+            <el-input-number
+              v-model="formData.totalArea"
+              :min="0"
+              :max="9999999999"
+              :precision="2"
+              :controls="false"
+              :placeholder="t('systemMgmt.org.totalAreaPlaceholder')"
+              style="width: 100%"
+            />
+            <div class="form-tip">{{ t('systemMgmt.org.areaTip') }}</div>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.org.rentableArea')" prop="rentableArea">
+            <el-input-number
+              v-model="formData.rentableArea"
+              :min="0"
+              :max="9999999999"
+              :precision="2"
+              :controls="false"
+              :placeholder="t('systemMgmt.org.rentableAreaPlaceholder')"
+              style="width: 100%"
+            />
+            <div class="form-tip">{{ t('systemMgmt.org.rentableAreaTip') }}</div>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-form-item :label="t('systemMgmt.org.address')" prop="address">
         <el-input
           v-model="formData.address"
-          placeholder="请输入地址"
+          :placeholder="t('systemMgmt.org.addressPlaceholder')"
           maxlength="200"
           show-word-limit
         />
       </el-form-item>
 
-      <el-form-item label="业务范围" prop="businessScope">
+      <el-form-item :label="t('systemMgmt.org.businessScope')" prop="businessScope">
         <el-input
           v-model="formData.businessScope"
           type="textarea"
           :rows="2"
-          placeholder="请输入业务范围"
+          :placeholder="t('systemMgmt.org.businessScopePlaceholder')"
           maxlength="500"
           show-word-limit
         />
@@ -144,21 +175,21 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item label="状态" prop="status">
+          <el-form-item :label="t('common.status')" prop="status">
             <el-radio-group v-model="formData.status">
-              <el-radio :label="1">正常</el-radio>
-              <el-radio :label="0">停用</el-radio>
+              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :label="0">{{ t('systemMgmt.common.statusStopped') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-form-item label="备注" prop="remark">
+      <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
           v-model="formData.remark"
           type="textarea"
           :rows="3"
-          placeholder="请输入备注信息"
+          :placeholder="t('systemMgmt.org.remarkPlaceholder')"
           maxlength="500"
           show-word-limit
         />
@@ -167,9 +198,9 @@
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          {{ mode === 'add' ? '创建' : '更新' }}
+          {{ mode === 'add' ? t('systemMgmt.common.create') : t('systemMgmt.common.update') }}
         </el-button>
       </div>
     </template>
@@ -177,13 +208,16 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, nextTick, onMounted } from 'vue'
+import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   getOrganizationTree,
   createOrganization,
   updateOrganization
 } from '@/api/organization'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -216,6 +250,8 @@ const formData = reactive({
   leader: '',
   leaderPhone: '',
   contactPhone: '',
+  totalArea: null,
+  rentableArea: null,
   address: '',
   businessScope: '',
   sortOrder: 0,
@@ -224,32 +260,32 @@ const formData = reactive({
 })
 
 // 表单验证规则
-const formRules = {
+const formRules = computed(() => ({
   orgName: [
-    { required: true, message: '请输入组织名称', trigger: 'blur' },
-    { min: 2, max: 100, message: '组织名称长度在 2 到 100 个字符', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.org.orgNameRequired'), trigger: 'blur' },
+    { min: 2, max: 100, message: t('systemMgmt.org.orgNameLength'), trigger: 'blur' }
   ],
   orgCode: [
-    { required: true, message: '请输入组织编码', trigger: 'blur' },
-    { min: 2, max: 50, message: '组织编码长度在 2 到 50 个字符', trigger: 'blur' },
-    { pattern: /^[A-Za-z0-9_-]+$/, message: '组织编码只能包含字母、数字、下划线和横线', trigger: 'blur' }
+    { required: true, message: t('systemMgmt.org.orgCodeRequired'), trigger: 'blur' },
+    { min: 2, max: 50, message: t('systemMgmt.org.orgCodeLength'), trigger: 'blur' },
+    { pattern: /^[A-Za-z0-9_-]+$/, message: t('systemMgmt.org.orgCodePattern'), trigger: 'blur' }
   ],
   orgLevel: [
-    { required: true, message: '请选择组织层级', trigger: 'change' }
+    { required: true, message: t('systemMgmt.org.orgLevelRequired'), trigger: 'change' }
   ],
   sortOrder: [
-    { type: 'number', min: 0, max: 999, message: '排序必须在 0 到 999 之间', trigger: 'blur' }
+    { type: 'number', min: 0, max: 999, message: t('systemMgmt.org.sortOrderRange'), trigger: 'blur' }
   ],
   leaderPhone: [
-    { pattern: /^1[3-9]\d{9}$/, message: '请输入正确的手机号码', trigger: 'blur' }
+    { pattern: /^1[3-9]\d{9}$/, message: t('systemMgmt.org.leaderPhonePattern'), trigger: 'blur' }
   ],
   contactPhone: [
-    { pattern: /^[\d-]+$/, message: '联系电话格式不正确', trigger: 'blur' }
+    { pattern: /^[\d-]+$/, message: t('systemMgmt.org.contactPhonePattern'), trigger: 'blur' }
   ],
   status: [
-    { required: true, message: '请选择状态', trigger: 'change' }
+    { required: true, message: t('systemMgmt.org.statusRequired'), trigger: 'change' }
   ]
-}
+}))
 
 // 重置表单
 const resetForm = () => {
@@ -262,6 +298,8 @@ const resetForm = () => {
     leader: '',
     leaderPhone: '',
     contactPhone: '',
+    totalArea: null,
+    rentableArea: null,
     address: '',
     businessScope: '',
     sortOrder: 0,
@@ -282,7 +320,7 @@ const loadOrgTree = async () => {
       orgTree.value = filterOrgsByLevel(response.data || [], 2)
     }
   } catch (error) {
-    console.error('加载组织树失败:', error)
+    console.error('Load org tree failed:', error)
   }
 }
 
@@ -315,6 +353,8 @@ watch(
         leader: org.leader || '',
         leaderPhone: org.leaderPhone || '',
         contactPhone: org.contactPhone || '',
+        totalArea: org.totalArea ?? null,
+        rentableArea: org.rentableArea ?? null,
         address: org.address || '',
         businessScope: org.businessScope || '',
         sortOrder: org.sortOrder || 0,
@@ -359,6 +399,8 @@ const handleSubmit = async () => {
       leader: formData.leader || null,
       leaderPhone: formData.leaderPhone || null,
       contactPhone: formData.contactPhone || null,
+      totalArea: formData.totalArea ?? null,
+      rentableArea: formData.rentableArea ?? null,
       address: formData.address || null,
       businessScope: formData.businessScope || null,
       remark: formData.remark || null
@@ -369,15 +411,15 @@ const handleSubmit = async () => {
       : await updateOrganization(submitData)
 
     if (response.code === 200) {
-      ElMessage.success(props.mode === 'add' ? '新增成功' : '更新成功')
+      ElMessage.success(props.mode === 'add' ? t('systemMgmt.org.createSuccess') : t('systemMgmt.org.updateSuccess'))
       emit('success')
     } else {
-      ElMessage.error(response.message || '操作失败')
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
-    console.error('提交组织表单失败:', error)
-    if (error !== false) { // 不是验证失败
-      ElMessage.error('操作失败')
+    console.error('Submit organization form failed:', error)
+    if (error !== false) {
+      ElMessage.error(t('common.operationFailed'))
     }
   } finally {
     submitLoading.value = false

@@ -3,8 +3,8 @@
     <!-- 页面标题区 -->
     <div class="page-header">
       <div>
-        <h1 class="page-title">组织管理</h1>
-        <p class="page-subtitle">管理系统组织架构（总部、门店/项目）</p>
+        <h1 class="page-title">{{ t('systemMgmt.org.title') }}</h1>
+        <p class="page-subtitle">{{ t('systemMgmt.org.subtitle') }}</p>
       </div>
       <div class="page-actions">
         <el-button
@@ -13,7 +13,7 @@
           v-if="hasPermission('system:org:add')"
         >
           <Icon name="Plus" :size="16" />
-          新增组织
+          {{ t('systemMgmt.org.addOrg') }}
         </el-button>
       </div>
     </div>
@@ -21,10 +21,10 @@
     <!-- 搜索筛选区 -->
     <el-card class="search-card">
       <el-form :inline="true">
-        <el-form-item label="搜索">
+        <el-form-item :label="t('common.search')">
           <el-input
             v-model="searchKeyword"
-            placeholder="组织名称或编码"
+            :placeholder="t('systemMgmt.org.searchPlaceholder')"
             clearable
             @keyup.enter="handleSearch"
           />
@@ -32,9 +32,9 @@
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
             <Icon name="Search" :size="16" />
-            搜索
+            {{ t('common.search') }}
           </el-button>
-          <el-button @click="handleReset">重置</el-button>
+          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -42,15 +42,15 @@
     <!-- 数据表格 -->
     <el-card class="table-card">
       <div class="table-header">
-        <h3 class="table-title">组织列表</h3>
+        <h3 class="table-title">{{ t('systemMgmt.org.orgList') }}</h3>
         <div class="table-actions">
           <el-button type="success" plain @click="handleExpandAll">
             <Icon name="ChevronsDown" :size="14" />
-            展开全部
+            {{ t('systemMgmt.role.expandAll') }}
           </el-button>
           <el-button type="info" plain @click="handleCollapseAll">
             <Icon name="ChevronsUp" :size="14" />
-            收起全部
+            {{ t('systemMgmt.role.collapseAll') }}
           </el-button>
         </div>
       </div>
@@ -65,7 +65,7 @@
         border
         class="data-table"
       >
-        <el-table-column prop="orgName" label="组织名称" width="250" show-overflow-tooltip>
+        <el-table-column prop="orgName" :label="t('systemMgmt.org.orgName')" width="250" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="org-name-cell">
               <Icon
@@ -74,32 +74,32 @@
                 :class="getOrgIconClass(row.orgLevel)"
               />
               <span>{{ row.orgName }}</span>
-              <el-tag v-if="row.orgLevel === 1" type="danger" size="small">总部</el-tag>
-              <el-tag v-else-if="row.orgLevel === 2" type="success" size="small">门店</el-tag>
+              <el-tag v-if="row.orgLevel === 1" type="danger" size="small">{{ t('systemMgmt.org.headquarters') }}</el-tag>
+              <el-tag v-else-if="row.orgLevel === 2" type="success" size="small">{{ t('systemMgmt.org.storeProject') }}</el-tag>
             </div>
           </template>
         </el-table-column>
-        <el-table-column prop="orgCode" label="组织编码" width="120" show-overflow-tooltip />
-        <el-table-column prop="orgLevel" label="组织层级" width="100" align="center">
+        <el-table-column prop="orgCode" :label="t('systemMgmt.org.orgCode')" width="120" show-overflow-tooltip />
+        <el-table-column prop="orgLevel" :label="t('systemMgmt.org.orgLevel')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="getOrgLevelType(row.orgLevel)" size="small">
               {{ getOrgLevelName(row.orgLevel) }}
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="leader" label="负责人" width="120" show-overflow-tooltip>
+        <el-table-column prop="leader" :label="t('systemMgmt.org.leader')" width="120" show-overflow-tooltip>
           <template #default="{ row }">
             <div v-if="row.leader" class="leader-info">
               <Icon name="User" :size="14" />
               <span>{{ row.leader }}</span>
             </div>
-            <el-text v-else type="info">未设置</el-text>
+            <el-text v-else type="info">{{ t('systemMgmt.dept.notSet') }}</el-text>
           </template>
         </el-table-column>
-        <el-table-column prop="contactPhone" label="联系电话" width="130" show-overflow-tooltip />
-        <el-table-column prop="address" label="地址" width="180" show-overflow-tooltip />
-        <el-table-column prop="sortOrder" label="排序" width="80" align="center" />
-        <el-table-column prop="status" label="状态" width="100" align="center">
+        <el-table-column prop="contactPhone" :label="t('systemMgmt.org.contactPhone')" width="130" show-overflow-tooltip />
+        <el-table-column prop="address" :label="t('common.address')" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="sortOrder" :label="t('common.sort')" width="80" align="center" sortable />
+        <el-table-column prop="status" :label="t('common.status')" width="100" align="center">
           <template #default="{ row }">
             <el-switch
               v-model="row.status"
@@ -110,11 +110,25 @@
             />
           </template>
         </el-table-column>
-        <el-table-column prop="createTime" label="创建时间" width="180" />
-        <el-table-column label="操作" width="160" fixed="right">
+        <el-table-column prop="createTime" :label="t('common.createTime')" width="180" sortable />
+        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" @click="handleEdit(row)" v-if="hasPermission('system:org:edit')">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)" v-if="hasPermission('system:org:remove') && !row.children?.length">删除</el-button>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:org:edit')">{{ t('common.edit') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="delete" v-if="hasPermission('system:org:remove') && !row.children?.length">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -132,6 +146,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import {
@@ -142,6 +157,7 @@ import {
 import { useUserStore } from '@/stores/user'
 import OrganizationForm from './components/OrganizationForm.vue'
 
+const { t } = useI18n()
 const userStore = useUserStore()
 
 // 响应式数据
@@ -162,12 +178,12 @@ const hasPermission = (permission) => {
 }
 
 // 组织层级映射
-const orgLevelMap = {
-  1: { name: '总部', type: 'danger' },
-  2: { name: '门店/项目', type: 'success' },
-  3: { name: '部门', type: 'warning' },
-  4: { name: '团队', type: 'info' }
-}
+const orgLevelMap = computed(() => ({
+  1: { name: t('systemMgmt.org.headquarters'), type: 'danger' },
+  2: { name: t('systemMgmt.org.storeProject'), type: 'success' },
+  3: { name: t('systemMgmt.org.deptLevel'), type: 'warning' },
+  4: { name: t('systemMgmt.org.teamLevel'), type: 'info' }
+}))
 
 // 获取组织图标
 const getOrgIcon = (level) => {
@@ -192,11 +208,11 @@ const getOrgIconClass = (level) => {
 }
 
 const getOrgLevelName = (level) => {
-  return orgLevelMap[level]?.name || '未知'
+  return orgLevelMap.value[level]?.name || t('common.unknown')
 }
 
 const getOrgLevelType = (level) => {
-  return orgLevelMap[level]?.type || ''
+  return orgLevelMap.value[level]?.type || ''
 }
 
 // 过滤后的组织列表
@@ -267,6 +283,15 @@ const collapseAllNodes = (orgs) => {
   })
 }
 
+// 更多操作下拉
+const handleCommand = (command, row) => {
+  switch (command) {
+    case 'delete':
+      handleDelete(row)
+      break
+  }
+}
+
 // 搜索重置
 const handleSearch = () => {
   // 搜索由计算属性自动处理
@@ -294,25 +319,25 @@ const handleEdit = (row) => {
 // 删除组织
 const handleDelete = (row) => {
   ElMessageBox.confirm(
-    `确定要删除组织 "${row.orgName}" 吗？此操作不可恢复！`,
-    '删除确认',
+    t('systemMgmt.org.deleteConfirm', { name: row.orgName }),
+    t('common.deleteTitle'),
     {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
   ).then(async () => {
     try {
       const response = await deleteOrganization(row.id)
       if (response.code === 200) {
-        ElMessage.success('删除成功')
+        ElMessage.success(t('common.deleteSuccess'))
         fetchOrgs()
       } else {
-        ElMessage.error(response.message || '删除失败')
+        ElMessage.error(response.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('删除组织失败:', error)
-      ElMessage.error('删除失败')
+      console.error('Delete organization failed:', error)
+      ElMessage.error(t('common.deleteFailed'))
     }
   })
 }
@@ -320,23 +345,23 @@ const handleDelete = (row) => {
 // 切换组织状态
 const handleToggleStatus = async (row) => {
   const newStatus = row.status === 1 ? 0 : 1
-  const action = newStatus === 1 ? '启用' : '停用'
+  const action = newStatus === 1 ? t('systemMgmt.common.enable') : t('systemMgmt.common.stop')
 
   try {
     const response = await updateOrganizationStatus(row.id, newStatus)
     if (response.code === 200) {
-      ElMessage.success(`${action}成功`)
+      ElMessage.success(t('common.operationSuccess'))
       fetchOrgs()
     } else {
       // 恢复原状态
       row.status = newStatus === 1 ? 0 : 1
-      ElMessage.error(response.message || `${action}失败`)
+      ElMessage.error(response.message || t('common.operationFailed'))
     }
   } catch (error) {
     // 恢复原状态
     row.status = newStatus === 1 ? 0 : 1
-    console.error(`${action}组织失败:`, error)
-    ElMessage.error(`${action}失败`)
+    console.error('Toggle organization status failed:', error)
+    ElMessage.error(t('common.operationFailed'))
   }
 }
 
@@ -354,11 +379,11 @@ const fetchOrgs = async () => {
     if (response.code === 200) {
       orgList.value = response.data || []
     } else {
-      ElMessage.error(response.message || '获取组织列表失败')
+      ElMessage.error(response.message || t('systemMgmt.org.fetchFailed'))
     }
   } catch (error) {
-    console.error('获取组织列表失败:', error)
-    ElMessage.error('获取组织列表失败')
+    console.error('Fetch organization list failed:', error)
+    ElMessage.error(t('systemMgmt.org.fetchFailed'))
   } finally {
     loading.value = false
   }
@@ -465,5 +490,15 @@ onMounted(() => {
       background-color: var(--bg-page);
     }
   }
+}
+
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

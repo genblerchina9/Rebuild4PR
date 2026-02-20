@@ -619,15 +619,32 @@
     background-color: var(--primary-alpha) !important;
   }
 
+  // 固定列：必须用不透明背景，否则横向滚动时下层内容透过来
+  .el-table-fixed-column--right,
+  .el-table-fixed-column--left {
+    background-color: #ffffff;
+    box-shadow: -2px 0 8px rgba(0, 0, 0, 0.06);
+  }
+
+  tr:hover > td.el-table-fixed-column--right,
+  tr:hover > td.el-table-fixed-column--left {
+    background-color: #edf0f2 !important; // --primary-lightest 的不透明等价色
+  }
+
+  tr.current-row > td.el-table-fixed-column--right,
+  tr.current-row > td.el-table-fixed-column--left {
+    background-color: #e8ebef !important; // --primary-alpha 的不透明等价色
+  }
+
+  // 表头固定列
+  th.el-table-fixed-column--right,
+  th.el-table-fixed-column--left {
+    background-color: var(--bg-page) !important;
+  }
+
   // 空状态
   .el-table__empty-block {
     color: var(--text-secondary);
-  }
-
-  // 固定列阴影
-  .el-table-fixed-column--right,
-  .el-table-fixed-column--left {
-    box-shadow: -2px 0 8px rgba(0, 0, 0, 0.08);
   }
 }
 

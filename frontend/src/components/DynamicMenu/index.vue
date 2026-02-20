@@ -7,7 +7,7 @@
         <el-icon v-if="menu.meta?.icon">
           <component :is="getIconComponent(menu.meta.icon)" />
         </el-icon>
-        <span>{{ menu.meta?.title }}</span>
+        <span>{{ getMenuTitle(menu.meta?.title) }}</span>
       </template>
       <!-- 递归渲染子菜单，传递父路径 -->
       <dynamic-menu :menu-list="menu.children" :parent-path="getChildParentPath(menu)" />
@@ -19,7 +19,7 @@
         <component :is="getIconComponent(menu.meta.icon)" />
       </el-icon>
       <template #title>
-        {{ menu.meta?.title }}
+        {{ getMenuTitle(menu.meta?.title) }}
       </template>
     </el-menu-item>
   </template>
@@ -27,6 +27,7 @@
 
 <script setup>
 import { computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { usePermissionStore } from '@/stores/permission'
 
 // 定义props
@@ -42,8 +43,18 @@ const props = defineProps({
   }
 })
 
+// i18n
+const { t, te } = useI18n()
+
 // 使用权限store获取动态路由
 const permissionStore = usePermissionStore()
+
+// 菜单标题国际化：尝试从 menu.xxx 取翻译，找不到则原样返回
+const getMenuTitle = (title) => {
+  if (!title) return ''
+  const key = `menu.${title}`
+  return te(key) ? t(key) : title
+}
 
 // 图标映射表 - Element Plus 图标名称 -> Lucide 图标名称
 const iconMap = {

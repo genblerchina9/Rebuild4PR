@@ -4,8 +4,8 @@
       <el-col :span="24">
         <el-card class="welcome-card">
           <div class="welcome-content">
-            <h1>欢迎使用购物中心运营管理系统</h1>
-            <p>Shopping Center Management System</p>
+            <h1>{{ t('dashboard.welcome') }}</h1>
+            <p>{{ t('dashboard.subtitle') }}</p>
             <div class="user-info">
               <el-avatar :size="80" :src="userStore.avatar" />
               <div class="user-details">
@@ -39,7 +39,7 @@
       <el-col :span="12">
         <el-card class="chart-card">
           <template #header>
-            <span>系统状态</span>
+            <span>{{ t('dashboard.systemStatus') }}</span>
           </template>
           <div class="chart-container">
             <div class="status-item" v-for="status in systemStatus" :key="status.name">
@@ -54,7 +54,7 @@
       <el-col :span="12">
         <el-card class="chart-card">
           <template #header>
-            <span>快速操作</span>
+            <span>{{ t('dashboard.quickActions') }}</span>
           </template>
           <div class="quick-actions">
             <el-button
@@ -75,7 +75,8 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import {
@@ -89,31 +90,32 @@ import {
   Plus
 } from '@element-plus/icons-vue'
 
+const { t } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
 
 // 统计数据
-const statistics = ref([
+const statistics = computed(() => [
   {
-    title: '总资产数量',
+    title: t('dashboard.totalAssets'),
     value: '128',
     icon: 'House',
     color: '#409EFF'
   },
   {
-    title: '租用率',
+    title: t('dashboard.occupancyRate'),
     value: '85%',
     icon: 'Monitor',
     color: '#67C23A'
   },
   {
-    title: '本月收入',
+    title: t('dashboard.monthlyIncome'),
     value: '¥125,000',
     icon: 'Money',
     color: '#E6A23C'
   },
   {
-    title: '维护工单',
+    title: t('dashboard.maintenanceOrders'),
     value: '12',
     icon: 'Setting',
     color: '#F56C6C'
@@ -121,19 +123,19 @@ const statistics = ref([
 ])
 
 // 系统状态
-const systemStatus = ref([
-  { name: '数据库连接', value: '正常', type: 'success' },
-  { name: '服务器状态', value: '正常', type: 'success' },
-  { name: '备份服务', value: '运行中', type: 'warning' },
-  { name: '缓存服务', value: '正常', type: 'success' }
+const systemStatus = computed(() => [
+  { name: t('dashboard.dbConnection'), value: t('dashboard.statusNormal'), type: 'success' },
+  { name: t('dashboard.serverStatus'), value: t('dashboard.statusNormal'), type: 'success' },
+  { name: t('dashboard.backupService'), value: t('dashboard.statusRunning'), type: 'warning' },
+  { name: t('dashboard.cacheService'), value: t('dashboard.statusNormal'), type: 'success' }
 ])
 
 // 快速操作
-const quickActions = ref([
-  { name: '添加用户', icon: 'User', path: '/system/user' },
-  { name: '新增资产', icon: 'House', path: '/asset/shop' },
-  { name: '创建合同', icon: 'Document', path: '/contract/rent' },
-  { name: '生成报表', icon: 'DataBoard', path: '/report/dashboard' }
+const quickActions = computed(() => [
+  { name: t('dashboard.addUser'), icon: 'User', path: '/system/user' },
+  { name: t('dashboard.addAsset'), icon: 'House', path: '/asset/shop' },
+  { name: t('dashboard.createContract'), icon: 'Document', path: '/contract/rent' },
+  { name: t('dashboard.generateReport'), icon: 'DataBoard', path: '/report/dashboard' }
 ])
 
 // 处理快速操作

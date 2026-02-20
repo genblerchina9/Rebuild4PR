@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ContractPeriodCommissionMapper">
+
+    <resultMap id="ContractPeriodCommissionResult" type="com.mallmanagesystem.entity.ContractPeriodCommission">
+        <id column="id" property="id"/>
+        <result column="period_id" property="periodId"/>
+        <result column="tier_index" property="tierIndex"/>
+        <result column="sales_start" property="salesStart"/>
+        <result column="sales_end" property="salesEnd"/>
+        <result column="commission_rate" property="commissionRate"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="selectContractPeriodCommissionVo">
+        select id, period_id, tier_index, sales_start, sales_end, commission_rate, sort_order, create_time, update_time
+        from contract_period_commission
+    </sql>
+
+</mapper>

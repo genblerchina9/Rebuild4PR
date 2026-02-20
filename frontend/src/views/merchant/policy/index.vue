@@ -2,21 +2,21 @@
   <div class="app-container">
     <!-- 搜索条件 -->
     <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="90px">
-      <el-form-item label="年度" prop="year">
+      <el-form-item :label="t('merchant.policy.year')" prop="year">
         <el-date-picker
           v-model="queryYear"
           type="year"
-          placeholder="全部年度"
+          :placeholder="t('merchant.policy.allYears')"
           value-format="YYYY"
           clearable
           style="width: 130px"
           @change="handleYearChange"
         />
       </el-form-item>
-      <el-form-item label="资源类型" prop="assetTypeId">
+      <el-form-item :label="t('merchant.policy.resourceType')" prop="assetTypeId">
         <el-select
           v-model="queryParams.assetTypeId"
-          placeholder="全部"
+          :placeholder="t('common.all')"
           clearable
           style="width: 160px"
           @change="handleQuery"
@@ -29,18 +29,18 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item label="关键字" prop="keyword">
+      <el-form-item :label="t('merchant.policy.keyword')" prop="keyword">
         <el-input
           v-model="queryParams.keyword"
-          placeholder="请输入政策名称"
+          :placeholder="t('merchant.policy.keywordPlaceholder')"
           clearable
           style="width: 200px"
           @keyup.enter="handleQuery"
         />
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
-        <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+        <el-button type="primary" :icon="Search" @click="handleQuery">{{ t('common.search') }}</el-button>
+        <el-button :icon="Refresh" @click="resetQuery">{{ t('common.reset') }}</el-button>
       </el-form-item>
     </el-form>
 
@@ -53,7 +53,7 @@
           :icon="Plus"
           @click="handleAdd"
           v-hasPermi="['merchant:policy:add']"
-        >新增</el-button>
+        >{{ t('common.add') }}</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
@@ -63,62 +63,79 @@
           :disabled="multiple"
           @click="handleBatchDelete"
           v-hasPermi="['merchant:policy:remove']"
-        >删除</el-button>
+        >{{ t('common.delete') }}</el-button>
       </el-col>
       <el-col :span="1.5">
         <el-button
           :icon="showSearch ? 'View' : 'Hide'"
           @click="showSearch = !showSearch"
-        >{{ showSearch ? '隐藏搜索' : '显示搜索' }}</el-button>
+        >{{ showSearch ? t('merchant.common.hideSearch') : t('merchant.common.showSearch') }}</el-button>
       </el-col>
     </el-row>
 
     <!-- 数据表格 -->
     <el-table v-loading="loading" :data="policyList" @selection-change="handleSelectionChange" border stripe>
       <el-table-column type="selection" width="55" align="center" />
-      <el-table-column label="政策名称" align="center" prop="policyName" min-width="180" show-overflow-tooltip />
-      <el-table-column label="年度" align="center" prop="year" width="80">
+      <el-table-column :label="t('merchant.policy.policyName')" align="center" prop="policyName" min-width="180" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.policy.year')" align="center" prop="year" width="80" sortable>
         <template #default="scope">
           {{ scope.row.year || '-' }}
         </template>
       </el-table-column>
-      <el-table-column label="资源类型" align="center" prop="assetTypeName" width="110">
+      <el-table-column :label="t('merchant.policy.resourceType')" align="center" prop="assetTypeName" width="110" sortable>
         <template #default="scope">
           <el-tag v-if="scope.row.assetTypeName" type="primary" size="small">{{ scope.row.assetTypeName }}</el-tag>
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column label="状态" align="center" prop="status" width="80">
+      <el-table-column :label="t('common.status')" align="center" prop="status" width="80" sortable>
         <template #default="scope">
           <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'" size="small">
-            {{ scope.row.status === 1 ? '启用' : '停用' }}
+            {{ scope.row.status === 1 ? t('merchant.policy.statusEnabled') : t('merchant.policy.statusDisabled') }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="生效日期" align="center" prop="effectiveDate" width="120" />
-      <el-table-column label="失效日期" align="center" prop="expiryDate" width="120" />
-      <el-table-column label="创建时间" align="center" prop="createTime" width="170">
+      <el-table-column :label="t('merchant.policy.effectiveDate')" align="center" prop="effectiveDate" width="120" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.policy.expiryDate')" align="center" prop="expiryDate" width="120" sortable show-overflow-tooltip />
+      <el-table-column :label="t('common.createTime')" align="center" prop="createTime" width="170" sortable>
         <template #default="scope">
           <span>{{ formatDateTime(scope.row.createTime) }}</span>
         </template>
       </el-table-column>
-      <el-table-column label="操作" align="center" width="200" fixed="right">
+      <el-table-column :label="t('common.operation')" align="center" width="120" fixed="right">
         <template #default="scope">
-          <el-button link type="primary" @click="handleView(scope.row)" v-hasPermi="['merchant:policy:query']">详情</el-button>
-          <el-button link type="primary" @click="handleUpdate(scope.row)" v-hasPermi="['merchant:policy:edit']">修改</el-button>
-          <el-dropdown @command="(command) => handleCommand(command, scope.row)">
-            <el-button link type="info">
-              <el-icon><MoreFilled /></el-icon>
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item command="assetPricing" v-hasPermi="['merchant:policy:list']">资源政策</el-dropdown-item>
-                <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>启用</el-dropdown-item>
-                <el-dropdown-item command="disable" v-if="scope.row.status === 1" divided>停用</el-dropdown-item>
-                <el-dropdown-item command="delete" divided>删除</el-dropdown-item>
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
+          <div class="op-cell">
+            <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:policy:query']">{{ t('common.detail') }}</el-button>
+            <el-dropdown trigger="click" @command="(command) => handleCommand(command, scope.row)">
+              <el-button link type="info" size="small" class="op-more">
+                <Icon name="MoreVertical" :size="14" />
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item command="edit" v-if="hasAnyPermission(['merchant:policy:edit'])">
+                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="assetPricing" v-if="hasAnyPermission(['merchant:policy:list'])">
+                    <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
+                    {{ t('merchant.policy.resourcePolicy') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>
+                    <Icon name="ToggleRight" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                    {{ t('common.enable') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="disable" v-if="scope.row.status === 1" divided>
+                    <Icon name="ToggleLeft" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    {{ t('common.disable') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="delete" divided>
+                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('common.delete') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
         </template>
       </el-table-column>
     </el-table>
@@ -154,14 +171,17 @@
 
 <script setup name="MerchantPolicy">
 import { ref, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown, MoreFilled } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Delete, Edit, View, ArrowDown } from '@element-plus/icons-vue'
 import { getPolicyPage, deletePolicy, deletePolicies, updatePolicyStatus } from '@/api/merchant/policy'
 import { getAssetTypeList } from '@/api/base/assetType'
 import PolicyForm from './components/PolicyForm.vue'
 import PolicyDetail from './components/PolicyDetail.vue'
+import { hasAnyPermission } from '@/utils/auth'
 
+const { t } = useI18n()
 const router = useRouter()
 
 const queryFormRef = ref(null)
@@ -211,7 +231,7 @@ async function loadAssetTypes() {
     const res = await getAssetTypeList()
     assetTypeList.value = res.data || []
   } catch (e) {
-    ElMessage.error('加载资源类型列表失败: ' + (e.message || '网络异常'))
+    ElMessage.error(e.message || t('common.operationFailed'))
     console.error('加载资源类型列表失败', e)
   }
 }
@@ -283,48 +303,50 @@ function handleAssetPricing(row) {
 
 /** 删除 */
 function handleDelete(row) {
-  ElMessageBox.confirm('是否确认删除该招商政策？删除后其下所有资源政策也将被删除。', '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
+  ElMessageBox.confirm(t('merchant.policy.deleteConfirm'), t('merchant.common.warning'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
     type: 'warning'
   }).then(() => {
     return deletePolicy(row.id)
   }).then(() => {
     getList()
-    ElMessage.success('删除成功')
+    ElMessage.success(t('common.deleteSuccess'))
   }).catch(() => {})
 }
 
 /** 批量删除 */
 function handleBatchDelete() {
   if (ids.value.length === 0) {
-    ElMessage.warning('请选择要删除的数据')
+    ElMessage.warning(t('merchant.common.selectDataFirst'))
     return
   }
-  ElMessageBox.confirm(`是否确认删除选中的 ${ids.value.length} 条政策？`, '警告', {
-    confirmButtonText: '确定',
-    cancelButtonText: '取消',
+  ElMessageBox.confirm(t('merchant.policy.batchDeleteConfirm', { count: ids.value.length }), t('merchant.common.warning'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
     type: 'warning'
   }).then(() => {
     return deletePolicies(ids.value)
   }).then(() => {
     getList()
-    ElMessage.success('删除成功')
+    ElMessage.success(t('common.deleteSuccess'))
   }).catch(() => {})
 }
 
 /** 更多操作 */
 function handleCommand(command, row) {
-  if (command === 'assetPricing') {
+  if (command === 'edit') {
+    handleUpdate(row)
+  } else if (command === 'assetPricing') {
     handleAssetPricing(row)
   } else if (command === 'enable') {
     updatePolicyStatus(row.id, 1).then(() => {
-      ElMessage.success('启用成功')
+      ElMessage.success(t('merchant.policy.enableSuccess'))
       getList()
     })
   } else if (command === 'disable') {
     updatePolicyStatus(row.id, 0).then(() => {
-      ElMessage.success('停用成功')
+      ElMessage.success(t('merchant.policy.disableSuccess'))
       getList()
     })
   } else if (command === 'delete') {
@@ -350,5 +372,13 @@ onMounted(() => {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
+}
+.op-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.op-more {
+  padding: 2px 4px !important;
 }
 </style>

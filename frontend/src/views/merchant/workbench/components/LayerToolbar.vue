@@ -5,7 +5,7 @@
         <!-- 楼栋选择 -->
         <el-select
           v-model="currentBuilding"
-          placeholder="选择楼栋"
+          :placeholder="t('merchant.workbench.selectBuilding')"
           @change="handleBuildingChange"
           style="width: 160px"
         >
@@ -20,7 +20,7 @@
         <!-- 楼层选择 -->
         <el-select
           v-model="currentFloor"
-          placeholder="选择楼层"
+          :placeholder="t('merchant.workbench.selectFloor')"
           @change="handleFloorChange"
           style="width: 140px"
         >
@@ -33,6 +33,20 @@
         </el-select>
       </div>
 
+      <!-- 工作阶段切换（核心功能区） -->
+      <div class="toolbar-center">
+        <el-radio-group v-model="currentPhase" size="default" @change="handlePhaseChange">
+          <el-radio-button value="PLANNING">
+            <el-icon><PieChart /></el-icon>
+            {{ t('merchant.workbench.phasePlanning') }}
+          </el-radio-button>
+          <el-radio-button value="PROGRESS">
+            <el-icon><Promotion /></el-icon>
+            {{ t('merchant.workbench.phaseProgress') }}
+          </el-radio-button>
+        </el-radio-group>
+      </div>
+
       <div class="toolbar-right">
         <!-- 筛选切换按钮 -->
         <el-button
@@ -41,25 +55,25 @@
           @click="showFilters = !showFilters"
         >
           <el-icon><Filter /></el-icon>
-          筛选
+          {{ t('merchant.workbench.filter') }}
           <el-badge v-if="activeFilterCount > 0" :value="activeFilterCount" class="filter-badge" />
         </el-button>
 
         <!-- 刷新按钮 -->
         <el-button
-          icon="Refresh"
           :loading="loading"
           @click="handleRefresh"
         >
-          刷新
+          <el-icon><Refresh /></el-icon>
+          {{ t('common.refresh') }}
         </el-button>
 
         <!-- 全屏按钮 -->
         <el-button
-          :icon="fullscreen ? 'Close' : 'FullScreen'"
           @click="handleToggleFullscreen"
         >
-          {{ fullscreen ? '退出全屏' : '全屏' }}
+          <el-icon><FullScreen v-if="!fullscreen" /><Close v-else /></el-icon>
+          {{ fullscreen ? t('merchant.workbench.exitFullscreen') : t('merchant.workbench.fullscreen') }}
         </el-button>
       </div>
     </div>
@@ -70,7 +84,7 @@
         <!-- 资产名称搜索 -->
         <el-input
           v-model="searchKeyword"
-          placeholder="搜索资产名称"
+          :placeholder="t('merchant.workbench.searchAssetName')"
           clearable
           style="width: 200px"
           @input="handleSearchInput"
@@ -81,10 +95,26 @@
           </template>
         </el-input>
 
-        <!-- 业态筛选 -->
+        <!-- 资产类型筛选 -->
         <el-select
+          v-model="assetType"
+          :placeholder="t('merchant.workbench.assetType')"
+          clearable
+          style="width: 140px"
+          @change="handleAssetTypeChange"
+        >
+          <el-option :label="t('merchant.workbench.assetTypeShop')" value="SHOP" />
+          <el-option :label="t('merchant.workbench.assetTypeParking')" value="PARKING" />
+          <el-option :label="t('merchant.workbench.assetTypeSharedSpace')" value="SHARED_SPACE" />
+          <el-option :label="t('merchant.workbench.assetTypeWarehouse')" value="WAREHOUSE" />
+          <el-option :label="t('merchant.workbench.assetTypeAdvertising')" value="ADVERTISING" />
+        </el-select>
+
+        <!-- 业态筛选（招商规划阶段显示） -->
+        <el-select
+          v-if="currentPhase === 'PLANNING'"
           v-model="businessType"
-          placeholder="业态筛选"
+          :placeholder="t('merchant.workbench.businessTypeFilter')"
           clearable
           style="width: 140px"
           @change="handleBusinessTypeChange"
@@ -97,10 +127,11 @@
           />
         </el-select>
 
-        <!-- 进度状态筛选 -->
+        <!-- 进度状态筛选（招商执行阶段显示） -->
         <el-select
+          v-if="currentPhase === 'PROGRESS'"
           v-model="progressStatus"
-          placeholder="进度筛选"
+          :placeholder="t('merchant.workbench.progressFilter')"
           clearable
           style="width: 140px"
           @change="handleProgressStatusChange"
@@ -120,7 +151,7 @@
           type="primary"
           @click="handleClearFilters"
         >
-          清空筛选
+          {{ t('merchant.workbench.clearFilters') }}
         </el-button>
       </div>
     </el-collapse-transition>
@@ -129,16 +160,19 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import { useUserStore } from '@/stores/user'
-import { Filter, Search } from '@element-plus/icons-vue'
+import { Filter, Search, PieChart, Promotion, Refresh, FullScreen, Close } from '@element-plus/icons-vue'
 import { debounce } from 'lodash-es'
+import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
+const { t } = useI18n()
 const workbenchStore = useMerchantWorkbenchStore()
 const userStore = useUserStore()
 
-const { currentBuildingId, currentFloorId, buildings, floors, loading, fullscreen, filters } = storeToRefs(workbenchStore)
+const { currentBuildingId, currentFloorId, buildings, floors, loading, fullscreen, filters, currentLayerType } = storeToRefs(workbenchStore)
 
 const currentBuilding = computed({
   get: () => currentBuildingId.value,
@@ -148,6 +182,15 @@ const currentBuilding = computed({
 const currentFloor = computed({
   get: () => currentFloorId.value,
   set: (val) => workbenchStore.switchFloor(val)
+})
+
+// 工作阶段（规划/执行）
+const currentPhase = computed({
+  get: () => currentLayerType.value === LAYER_TYPES.PLANNING ? 'PLANNING' : 'PROGRESS',
+  set: (val) => {
+    const layerType = val === 'PLANNING' ? LAYER_TYPES.PLANNING : LAYER_TYPES.PROGRESS
+    workbenchStore.switchLayer(layerType)
+  }
 })
 
 // 筛选面板显示状态
@@ -164,6 +207,11 @@ const businessType = computed({
   set: (val) => workbenchStore.setFilter('businessType', val)
 })
 
+const assetType = computed({
+  get: () => filters.value.assetType,
+  set: (val) => workbenchStore.setFilter('assetType', val)
+})
+
 const progressStatus = computed({
   get: () => filters.value.progressStatus,
   set: (val) => workbenchStore.setFilter('progressStatus', val)
@@ -173,26 +221,28 @@ const progressStatus = computed({
 const activeFilterCount = computed(() => {
   let count = 0
   if (filters.value.searchKeyword) count++
+  if (filters.value.assetType) count++
   if (filters.value.businessType) count++
   if (filters.value.progressStatus) count++
   return count
 })
 
 // 业态选项
-const businessTypeOptions = ref([
-  { value: 'RETAIL', label: '零售' },
-  { value: 'FOOD', label: '餐饮' },
-  { value: 'ENTERTAINMENT', label: '娱乐' },
-  { value: 'SERVICE', label: '服务' },
-  { value: 'NONE', label: '未规划' }
+const businessTypeOptions = computed(() => [
+  { value: 'RETAIL', label: t('merchant.workbench.businessRetail') },
+  { value: 'FOOD', label: t('merchant.workbench.businessFood') },
+  { value: 'ENTERTAINMENT', label: t('merchant.workbench.businessEntertainment') },
+  { value: 'SERVICE', label: t('merchant.workbench.businessService') },
+  { value: 'NONE', label: t('merchant.workbench.businessNone') }
 ])
 
 // 进度状态选项
-const progressStatusOptions = ref([
-  { value: 'CONVERTED', label: '已签约' },
-  { value: 'ACTIVE', label: '意向中' },
-  { value: 'NEGOTIATING', label: '洽谈中' },
-  { value: 'VACANT', label: '待招商' }
+const progressStatusOptions = computed(() => [
+  { value: 'ENTERED', label: t('merchant.workbench.progressEntered') },
+  { value: 'SIGNED', label: t('merchant.workbench.progressSigned') },
+  { value: 'ACTIVE', label: t('merchant.workbench.progressActive') },
+  { value: 'NEGOTIATING', label: t('merchant.workbench.progressNegotiating') },
+  { value: 'VACANT', label: t('merchant.workbench.progressVacant') }
 ])
 
 const handleBuildingChange = (buildingId) => {
@@ -201,6 +251,13 @@ const handleBuildingChange = (buildingId) => {
 
 const handleFloorChange = (floorId) => {
   workbenchStore.switchFloor(floorId)
+}
+
+const handlePhaseChange = (phase) => {
+  const layerType = phase === 'PLANNING' ? LAYER_TYPES.PLANNING : LAYER_TYPES.PROGRESS
+  workbenchStore.switchLayer(layerType)
+  // 切换阶段时清空选中状态
+  workbenchStore.clearSelection()
 }
 
 const handleRefresh = () => {
@@ -218,6 +275,10 @@ const handleSearchInput = debounce((value) => {
 
 const handleSearchClear = () => {
   workbenchStore.setFilter('searchKeyword', '')
+}
+
+const handleAssetTypeChange = (value) => {
+  workbenchStore.setFilter('assetType', value || '')
 }
 
 const handleBusinessTypeChange = (value) => {
@@ -260,6 +321,22 @@ onMounted(() => {
       gap: 12px;
     }
 
+    .toolbar-center {
+      display: flex;
+      align-items: center;
+
+      :deep(.el-radio-group) {
+        .el-radio-button__inner {
+          padding: 10px 24px;
+          font-weight: 500;
+
+          .el-icon {
+            margin-right: 6px;
+            vertical-align: middle;
+          }
+        }
+      }
+    }
   }
 
   .toolbar-filters {

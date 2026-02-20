@@ -1,5 +1,6 @@
 package com.mallmanagesystem.service.impl;
 
+import com.mallmanagesystem.dto.BatchIntentionDTO;
 import com.mallmanagesystem.dto.MerchantEntryDTO;
 import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
@@ -8,8 +9,16 @@ import com.mallmanagesystem.enums.LifecycleStageEnum;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.mapper.MerchantWorkbenchMapper;
 import com.mallmanagesystem.service.IAssetShopService;
+import com.mallmanagesystem.service.IAssetParkingService;
+import com.mallmanagesystem.service.IAssetSharedSpaceService;
+import com.mallmanagesystem.service.IAssetWarehouseService;
+import com.mallmanagesystem.service.IAssetAdvertisingService;
 import com.mallmanagesystem.service.IMerchantIntentionService;
 import com.mallmanagesystem.service.IMerchantWorkbenchService;
+import com.mallmanagesystem.entity.AssetParking;
+import com.mallmanagesystem.entity.AssetSharedSpace;
+import com.mallmanagesystem.entity.AssetWarehouse;
+import com.mallmanagesystem.entity.AssetAdvertising;
 import com.mallmanagesystem.vo.*;
 import com.mallmanagesystem.vo.MerchantStatisticsVO.DistributionItem;
 import com.mallmanagesystem.vo.MerchantStatisticsVO.FloorLeaseRate;
@@ -17,6 +26,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import org.springframework.beans.BeanUtils;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -44,6 +55,18 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
     private IAssetShopService assetShopService;
 
     @Autowired
+    private IAssetParkingService assetParkingService;
+
+    @Autowired
+    private IAssetSharedSpaceService assetSharedSpaceService;
+
+    @Autowired
+    private IAssetWarehouseService assetWarehouseService;
+
+    @Autowired
+    private IAssetAdvertisingService assetAdvertisingService;
+
+    @Autowired
     private IMerchantIntentionService merchantIntentionService;
 
     /**
@@ -53,18 +76,145 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
     public MerchantWorkbenchFloorVO getFloorDataByLayer(Long floorId, String layerType) {
         log.info("查询楼层数据, floorId: {}, layerType: {}", floorId, layerType);
 
-        // 1. 调用动态SQL查询资产列表
-        List<AssetLayerVO> assets = workbenchMapper.selectFloorAssetsWithLayer(floorId, layerType);
+        // 1. 加载铺位（带图层颜色，走动态SQL）
+        List<AssetLayerVO> assets = new ArrayList<>(workbenchMapper.selectFloorAssetsWithLayer(floorId, layerType));
 
-        // 2. 计算统计数据
+        // 2. 加载其他资产类型（使用基础状态着色）
+        assets.addAll(loadOtherAssets(floorId));
+
+        // 3. 计算统计数据
         Map<String, Integer> statistics = calculateStatistics(assets);
 
-        // 3. 构建返回结果
+        // 4. 构建返回结果
         return MerchantWorkbenchFloorVO.builder()
                 .layerType(layerType)
                 .assets(assets)
                 .statistics(statistics)
                 .build();
+    }
+
+    /**
+     * 加载非铺位资产（车位、共享空间、仓库、广告位）
+     */
+    private List<AssetLayerVO> loadOtherAssets(Long floorId) {
+        log.info("开始加载非铺位资产, floorId: {}", floorId);
+        List<AssetLayerVO> result = new ArrayList<>();
+
+        // 车位
+        try {
+            List<AssetParking> parkings = assetParkingService.getByFloorId(floorId);
+            log.info("车位数量: {}", parkings.size());
+            for (AssetParking p : parkings) {
+                AssetLayerVO vo = new AssetLayerVO();
+                vo.setId(p.getId());
+                vo.setName(p.getParkingName());
+                vo.setArea(null);
+                vo.setPositionData(p.getPosition());
+                vo.setStatus(p.getStatus());
+                vo.setAssetType("PARKING");
+                vo.setLayerColor(getStatusColor(p.getStatus()));
+                vo.setTooltip(buildNonShopTooltip(p.getParkingName(), null, p.getStatus(), "车位"));
+                result.add(vo);
+            }
+        } catch (Exception e) {
+            log.warn("加载车位数据失败, floorId: {}", floorId, e);
+        }
+
+        // 共享空间
+        try {
+            List<AssetSharedSpace> spaces = assetSharedSpaceService.getByFloorId(floorId);
+            log.info("共享空间数量: {}", spaces.size());
+            for (AssetSharedSpace s : spaces) {
+                AssetLayerVO vo = new AssetLayerVO();
+                vo.setId(s.getId());
+                vo.setName(s.getSpaceName());
+                vo.setArea(s.getArea());
+                vo.setPositionData(s.getPosition());
+                vo.setStatus(s.getStatus());
+                vo.setAssetType("SHARED_SPACE");
+                vo.setLayerColor(getStatusColor(s.getStatus()));
+                vo.setTooltip(buildNonShopTooltip(s.getSpaceName(), s.getArea(), s.getStatus(), "共享空间"));
+                result.add(vo);
+            }
+        } catch (Exception e) {
+            log.warn("加载共享空间数据失败, floorId: {}", floorId, e);
+        }
+
+        // 仓库
+        try {
+            List<AssetWarehouse> warehouses = assetWarehouseService.getByFloorId(floorId);
+            log.info("仓库数量: {}", warehouses.size());
+            for (AssetWarehouse w : warehouses) {
+                AssetLayerVO vo = new AssetLayerVO();
+                vo.setId(w.getId());
+                vo.setName(w.getWarehouseName());
+                vo.setArea(w.getTotalArea());
+                vo.setPositionData(w.getPosition());
+                vo.setStatus(w.getStatus());
+                vo.setAssetType("WAREHOUSE");
+                vo.setLayerColor(getStatusColor(w.getStatus()));
+                vo.setTooltip(buildNonShopTooltip(w.getWarehouseName(), w.getTotalArea(), w.getStatus(), "仓库"));
+                result.add(vo);
+            }
+        } catch (Exception e) {
+            log.warn("加载仓库数据失败, floorId: {}", floorId, e);
+        }
+
+        // 广告位
+        try {
+            List<AssetAdvertising> ads = assetAdvertisingService.getByFloorId(floorId);
+            log.info("广告位数量: {}", ads.size());
+            for (AssetAdvertising a : ads) {
+                AssetLayerVO vo = new AssetLayerVO();
+                vo.setId(a.getId());
+                vo.setName(a.getAdvertisingName());
+                vo.setArea(a.getArea());
+                vo.setPositionData(a.getPosition());
+                vo.setStatus(a.getStatus());
+                vo.setAssetType("ADVERTISING");
+                vo.setLayerColor(getStatusColor(a.getStatus()));
+                vo.setTooltip(buildNonShopTooltip(a.getAdvertisingName(), a.getArea(), a.getStatus(), "广告位"));
+                result.add(vo);
+            }
+        } catch (Exception e) {
+            log.warn("加载广告位数据失败, floorId: {}", floorId, e);
+        }
+
+        log.info("非铺位资产加载完成, floorId: {}, 总数: {}", floorId, result.size());
+        return result;
+    }
+
+    /**
+     * 根据资产状态获取颜色（非铺位资产统一着色）
+     */
+    private String getStatusColor(String status) {
+        if (status == null) return "#DCDFE6";
+        switch (status) {
+            case "RENTED": return "#67C23A";
+            case "RESERVED": return "#9B59B6";
+            case "MAINTENANCE": return "#F56C6C";
+            default: return "#DCDFE6";
+        }
+    }
+
+    /**
+     * 构建非铺位资产的tooltip
+     */
+    private String buildNonShopTooltip(String name, java.math.BigDecimal area, String status, String typeLabel) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(name != null ? name : "未命名");
+        if (area != null) {
+            sb.append(" | ").append(area).append("㎡");
+        }
+        sb.append(" | ");
+        switch (status != null ? status : "") {
+            case "RENTED": sb.append("已出租"); break;
+            case "RESERVED": sb.append("预留"); break;
+            case "MAINTENANCE": sb.append("维修"); break;
+            default: sb.append("空置"); break;
+        }
+        sb.append(" | ").append(typeLabel);
+        return sb.toString();
     }
 
     /**
@@ -298,6 +448,24 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
     }
 
     /**
+     * 批量创建意向（多铺位）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void batchCreateIntention(BatchIntentionDTO dto) {
+        log.info("批量创建意向, assetIds: {}, merchantId: {}", dto.getAssetIds(), dto.getMerchantId());
+
+        for (Long assetId : dto.getAssetIds()) {
+            QuickIntentionDTO single = new QuickIntentionDTO();
+            BeanUtils.copyProperties(dto, single);
+            single.setAssetId(assetId);
+            quickCreateIntention(single);
+        }
+
+        log.info("批量创建意向成功, 共创建 {} 条", dto.getAssetIds().size());
+    }
+
+    /**
      * 生成意向编号
      */
     private String generateIntentionNo() {
@@ -346,16 +514,24 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         List<Map<String, Object>> rawData = workbenchMapper.selectProgressDistribution(floorId);
 
         // 预定义颜色映射
-        Map<String, String> colorMap = new HashMap<>();
-        colorMap.put("CONVERTED", "#67C23A");
+        Map<String, String> colorMap = new LinkedHashMap<>();
+        colorMap.put("ENTERED", "#67C23A");
+        colorMap.put("RENOVATING", "#F39C12");
+        colorMap.put("SIGNED", "#409EFF");
         colorMap.put("ACTIVE", "#E6A23C");
         colorMap.put("NEGOTIATING", "#F9C74F");
-        colorMap.put("VACANT", "#409EFF");
+        colorMap.put("RESERVED", "#9B59B6");
+        colorMap.put("MAINTENANCE", "#F56C6C");
+        colorMap.put("VACANT", "#909399");
 
         Map<String, String> nameMap = new HashMap<>();
-        nameMap.put("CONVERTED", "已签约");
+        nameMap.put("ENTERED", "已开业");
+        nameMap.put("RENOVATING", "装修中");
+        nameMap.put("SIGNED", "已签约");
         nameMap.put("ACTIVE", "意向中");
         nameMap.put("NEGOTIATING", "洽谈中");
+        nameMap.put("RESERVED", "预留");
+        nameMap.put("MAINTENANCE", "维修中");
         nameMap.put("VACANT", "待招商");
 
         // 初始化所有状态
@@ -476,6 +652,22 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         shop.setPolicyId(policyId);
         assetShopService.updateShop(shop);
         log.info("设置铺位政策成功, assetId: {}, policyId: {}", assetId, policyId);
+    }
+
+    /**
+     * 设置铺位业态规划
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void setAssetBusinessType(Long assetId, Long businessTypeId) {
+        log.info("设置铺位业态, assetId: {}, businessTypeId: {}", assetId, businessTypeId);
+        com.mallmanagesystem.entity.AssetShop shop = assetShopService.getShopById(assetId);
+        if (shop == null) {
+            throw new RuntimeException("铺位不存在");
+        }
+        shop.setBusinessTypeId(businessTypeId);
+        assetShopService.updateShop(shop);
+        log.info("设置铺位业态成功, assetId: {}, businessTypeId: {}", assetId, businessTypeId);
     }
 
     /**

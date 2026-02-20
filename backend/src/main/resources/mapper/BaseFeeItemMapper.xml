@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.BaseFeeItemMapper">
+
+    <resultMap id="BaseFeeItemResult" type="com.mallmanagesystem.entity.BaseFeeItem">
+        <id column="id" property="id"/>
+        <result column="item_code" property="itemCode"/>
+        <result column="item_name" property="itemName"/>
+        <result column="item_category" property="itemCategory"/>
+        <result column="calc_type" property="calcType"/>
+        <result column="default_value" property="defaultValue"/>
+        <result column="unit" property="unit"/>
+        <result column="is_system" property="isSystem"/>
+        <result column="auto_create" property="autoCreate"/>
+        <result column="sort_order" property="sortOrder"/>
+        <result column="status" property="status"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <sql id="selectBaseFeeItemVo">
+        select id, item_code, item_name, item_category, calc_type, default_value, unit,
+               is_system, auto_create, sort_order, status, deleted, create_by, create_time,
+               update_by, update_time, remark
+        from base_fee_item
+    </sql>
+
+</mapper>

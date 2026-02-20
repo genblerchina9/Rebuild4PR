@@ -1,6 +1,6 @@
 <template>
   <el-dialog
-    :title="`配置角色权限 - ${role?.roleName}`"
+    :title="t('systemMgmt.role.permissionConfig') + ' - ' + role?.roleName"
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="800px"
@@ -9,10 +9,10 @@
     <div class="permission-content">
       <div class="role-info">
         <el-descriptions :column="2" border>
-          <el-descriptions-item label="角色名称">
+          <el-descriptions-item :label="t('systemMgmt.role.roleName')">
             {{ role?.roleName }}
           </el-descriptions-item>
-          <el-descriptions-item label="角色标识">
+          <el-descriptions-item :label="t('systemMgmt.role.roleKey')">
             {{ role?.roleKey }}
           </el-descriptions-item>
         </el-descriptions>
@@ -20,23 +20,23 @@
 
       <div class="permission-tree">
         <div class="tree-header">
-          <h4>权限配置</h4>
+          <h4>{{ t('systemMgmt.role.permissionConfig') }}</h4>
           <div class="tree-actions">
             <el-button size="small" @click="handleExpandAll">
               <el-icon><Plus /></el-icon>
-              展开全部
+              {{ t('systemMgmt.role.expandAll') }}
             </el-button>
             <el-button size="small" @click="handleCollapseAll">
               <el-icon><Minus /></el-icon>
-              收起全部
+              {{ t('systemMgmt.role.collapseAll') }}
             </el-button>
             <el-button size="small" @click="handleCheckAll">
               <el-icon><Check /></el-icon>
-              全选
+              {{ t('systemMgmt.role.checkAll') }}
             </el-button>
             <el-button size="small" @click="handleUncheckAll">
               <el-icon><Close /></el-icon>
-              取消全选
+              {{ t('systemMgmt.role.uncheckAll') }}
             </el-button>
           </div>
         </div>
@@ -55,7 +55,7 @@
       </div>
 
       <div class="selected-permissions">
-        <h4>已选权限</h4>
+        <h4>{{ t('systemMgmt.role.selectedPermissions') }}</h4>
         <el-tag
           v-for="permission in selectedPermissionLabels"
           :key="permission.id"
@@ -66,16 +66,16 @@
           {{ permission.label }}
         </el-tag>
         <div v-if="selectedPermissionLabels.length === 0" class="empty-tip">
-          暂未选择任何权限
+          {{ t('systemMgmt.role.noPermissionSelected') }}
         </div>
       </div>
     </div>
 
     <template #footer>
       <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
+        <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
         <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-          保存权限配置
+          {{ t('systemMgmt.role.savePermConfig') }}
         </el-button>
       </div>
     </template>
@@ -84,6 +84,7 @@
 
 <script setup>
 import { ref, watch, computed, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import {
   Plus,
@@ -92,6 +93,8 @@ import {
   Close
 } from '@element-plus/icons-vue'
 import { roleApi } from '@/api/system/role'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: {
@@ -112,7 +115,6 @@ const permissionTreeData = ref([])
 const selectedPermissions = ref([])
 const expandedKeys = ref([])
 
-// 获取权限标签列表
 const selectedPermissionLabels = computed(() => {
   const labels = []
   const findNodeById = (nodes, id) => {
@@ -138,24 +140,21 @@ const selectedPermissionLabels = computed(() => {
   return labels
 })
 
-// 获取权限树
 const fetchPermissionTree = async () => {
   try {
     const response = await roleApi.getRolePermissionsTree()
     if (response.code === 200) {
       permissionTreeData.value = response.data || []
-      // 默认展开一级节点
       expandedKeys.value = permissionTreeData.value.map(node => node.id)
     } else {
-      ElMessage.error(response.message || '获取权限树失败')
+      ElMessage.error(response.message || t('systemMgmt.role.fetchPermTreeFailed'))
     }
   } catch (error) {
-    console.error('获取权限树失败:', error)
-    ElMessage.error('获取权限树失败')
+    console.error('Failed to fetch permission tree:', error)
+    ElMessage.error(t('systemMgmt.role.fetchPermTreeFailed'))
   }
 }
 
-// 获取角色权限
 const fetchRolePermissions = async () => {
   if (!props.role?.id) return
 
@@ -165,11 +164,10 @@ const fetchRolePermissions = async () => {
       selectedPermissions.value = (response.data || []).map(perm => perm.menuId)
     }
   } catch (error) {
-    console.error('获取角色权限失败:', error)
+    console.error('Failed to fetch role permissions:', error)
   }
 }
 
-// 监听对话框显示状态
 watch(
   () => props.modelValue,
   async (visible) => {
@@ -177,7 +175,6 @@ watch(
       await fetchPermissionTree()
       await fetchRolePermissions()
       nextTick(() => {
-        // 确保树组件渲染完成后再设置选中状态
         if (permissionTree.value) {
           permissionTree.value.setCheckedKeys(selectedPermissions.value)
         }
@@ -186,7 +183,6 @@ watch(
   }
 )
 
-// 展开/收起操作
 const handleExpandAll = () => {
   if (permissionTree.value) {
     const allKeys = []
@@ -231,12 +227,10 @@ const handleUncheckAll = () => {
   }
 }
 
-// 选择权限变化
 const handleCheckChange = (data, checked) => {
   selectedPermissions.value = permissionTree.value.getCheckedKeys()
 }
 
-// 移除权限
 const handleRemovePermission = (permissionId) => {
   selectedPermissions.value = selectedPermissions.value.filter(id => id !== permissionId)
   nextTick(() => {
@@ -246,16 +240,14 @@ const handleRemovePermission = (permissionId) => {
   })
 }
 
-// 关闭对话框
 const handleClose = () => {
   emit('update:modelValue', false)
   selectedPermissions.value = []
 }
 
-// 提交权限配置
 const handleSubmit = async () => {
   if (!props.role?.id) {
-    ElMessage.error('角色信息无效')
+    ElMessage.error(t('systemMgmt.role.roleInvalid'))
     return
   }
 
@@ -263,14 +255,14 @@ const handleSubmit = async () => {
   try {
     const response = await roleApi.assignRolePermissions(props.role.id, selectedPermissions.value)
     if (response.code === 200) {
-      ElMessage.success('权限配置保存成功')
+      ElMessage.success(t('systemMgmt.role.permSaveSuccess', { count: selectedPermissions.value.length }))
       emit('success')
     } else {
-      ElMessage.error(response.message || '权限配置保存失败')
+      ElMessage.error(response.message || t('systemMgmt.role.permSaveFailed', { errors: '' }))
     }
   } catch (error) {
-    console.error('保存角色权限失败:', error)
-    ElMessage.error('权限配置保存失败')
+    console.error('Failed to save role permissions:', error)
+    ElMessage.error(t('systemMgmt.role.permSaveFailed', { errors: '' }))
   } finally {
     submitLoading.value = false
   }

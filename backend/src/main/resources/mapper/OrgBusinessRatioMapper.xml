@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.OrgBusinessRatioMapper">
+
+    <!-- 获取项目业态配比列表（包含业态类型信息） -->
+    <select id="selectByOrgIdWithTypeInfo" resultType="com.mallmanagesystem.entity.OrgBusinessRatio">
+        SELECT
+            obr.*,
+            bt.type_name AS businessTypeName,
+            bt.type_code AS businessTypeCode,
+            bt.color AS businessTypeColor,
+            o.org_name AS orgName
+        FROM org_business_ratio obr
+        LEFT JOIN base_business_type bt ON obr.business_type_id = bt.id
+        LEFT JOIN sys_organization o ON obr.org_id = o.id
+        WHERE obr.org_id = #{orgId}
+        <if test="year != null">
+            AND obr.year = #{year}
+        </if>
+        AND obr.deleted = 0
+        ORDER BY bt.sort_order ASC, obr.id ASC
+    </select>
+
+    <!-- 统计项目下所有铺位的总面积和总数量 -->
+    <select id="selectShopSummaryByOrg" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalCount,
+            COALESCE(SUM(s.area), 0) AS totalArea
+        FROM asset_shop s
+        WHERE s.floor_id IN (
+            SELECT f.id FROM asset_floor f
+            JOIN asset_building b ON f.building_id = b.id
+            WHERE b.primary_dept_id = #{orgId}
+              AND f.deleted = 0
+              AND b.deleted = 0
+        )
+        AND s.deleted = 0
+    </select>
+
+    <!-- 按业态统计项目下已落位铺位面积和数量（基于 merchant_placement 实际落位数据） -->
+    <select id="selectShopStatsByOrg" resultType="java.util.Map">
+        SELECT
+            CASE WHEN bt.parent_id > 0 THEN bt.parent_id ELSE mp.business_type_id END AS businessTypeId,
+            COALESCE(SUM(s.area), 0) AS totalArea,
+            COUNT(DISTINCT mp.shop_id) AS totalCount
+        FROM merchant_placement mp
+        JOIN asset_shop s ON mp.shop_id = s.id AND s.deleted = 0
+        JOIN base_business_type bt ON mp.business_type_id = bt.id
+        WHERE mp.status = 'PLACED'
+            AND mp.deleted = 0
+            AND mp.placement_type = 'PRIMARY'
+            AND s.floor_id IN (
+                SELECT f.id FROM asset_floor f
+                JOIN asset_building b ON f.building_id = b.id
+                WHERE b.primary_dept_id = #{orgId}
+                  AND f.deleted = 0
+                  AND b.deleted = 0
+            )
+        GROUP BY CASE WHEN bt.parent_id > 0 THEN bt.parent_id ELSE mp.business_type_id END
+    </select>
+
+</mapper>

@@ -1,8 +1,9 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="意向签约转化"
+    :title="t('merchant.dialogs.convertTitle')"
     width="500px"
+    append-to-body
     @close="handleClose"
   >
     <el-alert
@@ -12,29 +13,29 @@
       style="margin-bottom: 16px"
     >
       <template #title>
-        将意向转化为合同。{{ hasWorkflow ? '本操作需要审批，提交后将进入审批流程。' : '确认后将直接执行转化。' }}
+        {{ hasWorkflow ? t('merchant.dialogs.convertAlertApproval') : t('merchant.dialogs.convertAlertDirect') }}
       </template>
     </el-alert>
 
     <el-descriptions :column="1" size="small" border>
-      <el-descriptions-item label="铺位">
+      <el-descriptions-item :label="t('merchant.dialogs.shopLabel')">
         {{ assetDetail?.name || assetDetail?.code || '-' }}
       </el-descriptions-item>
-      <el-descriptions-item label="商户">
+      <el-descriptions-item :label="t('merchant.dialogs.merchantLabel')">
         {{ assetDetail?.merchantName || '-' }}
       </el-descriptions-item>
-      <el-descriptions-item label="品牌">
+      <el-descriptions-item :label="t('merchant.dialogs.brandLabel')">
         {{ assetDetail?.brandName || '-' }}
       </el-descriptions-item>
-      <el-descriptions-item label="拟议租金">
-        {{ assetDetail?.proposedRent ? `${assetDetail.proposedRent} 元/㎡/月` : '-' }}
+      <el-descriptions-item :label="t('merchant.dialogs.proposedRent')">
+        {{ assetDetail?.proposedRent ? `${assetDetail.proposedRent} ${t('merchant.policy.unitYuanPerSqmMonth')}` : '-' }}
       </el-descriptions-item>
     </el-descriptions>
 
     <template #footer>
-      <el-button @click="handleClose">取消</el-button>
+      <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        {{ hasWorkflow ? '提交审批' : '确认转化' }}
+        {{ hasWorkflow ? t('merchant.dialogs.submitApproval') : t('merchant.dialogs.confirmConvert') }}
       </el-button>
     </template>
   </el-dialog>
@@ -42,9 +43,12 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { convertToContract } from '@/api/merchant/intention'
 import { submitWithWorkflow } from '@/utils/workflowIntegration'
 import { ElMessage } from 'element-plus'
+
+const { t } = useI18n()
 
 const props = defineProps({
   modelValue: Boolean,
@@ -67,7 +71,7 @@ const handleClose = () => {
 
 const handleSubmit = async () => {
   if (!props.assetDetail?.intentionId) {
-    ElMessage.warning('无有效意向')
+    ElMessage.warning(t('merchant.dialogs.noValidIntentionForConvert'))
     return
   }
 
@@ -88,14 +92,14 @@ const handleSubmit = async () => {
     })
 
     if (result.needApproval) {
-      ElMessage.success('已提交审批，请等待审批结果')
+      ElMessage.success(t('merchant.dialogs.convertApprovalSubmitted'))
     } else {
-      ElMessage.success('签约转化成功')
+      ElMessage.success(t('merchant.dialogs.convertSuccess'))
     }
     emit('success')
     handleClose()
   } catch (error) {
-    ElMessage.error(error.message || '操作失败')
+    ElMessage.error(error.message || t('merchant.dialogs.convertFailed'))
   } finally {
     submitting.value = false
   }
