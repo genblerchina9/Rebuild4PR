@@ -33,6 +33,7 @@ export default {
     close: '关闭',
     view: '查看',
     detail: '详情',
+    viewAll: '查看全部',
     tip: '提示',
     more: '更多',
     batchDelete: '批量删除',
@@ -47,6 +48,7 @@ export default {
     sort: '排序',
     phone: '手机号',
     email: '邮箱',
+    unlimited: '不限',
     address: '地址',
     area: '面积',
     floor: '楼层',
@@ -101,6 +103,7 @@ export default {
     next: '下一步',
     downloadSuccess: '下载成功',
     downloadFailed: '下载失败',
+    comingSoon: '即将推出',
   },
 
   layout: {

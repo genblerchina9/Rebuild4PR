@@ -33,6 +33,7 @@ export default {
     close: 'Close',
     view: 'View',
     detail: 'Detail',
+    viewAll: 'View All',
     tip: 'Tip',
     more: 'More',
     batchDelete: 'Batch Delete',
@@ -48,6 +49,7 @@ export default {
     phone: 'Phone',
     email: 'Email',
     address: 'Address',
+    unlimited: 'Unlimited',
     area: 'Area',
     floor: 'Floor',
     selectPlaceholder: 'Please select',
@@ -101,6 +103,7 @@ export default {
     next: 'Next',
     downloadSuccess: 'Download successful',
     downloadFailed: 'Download failed',
+    comingSoon: 'Coming Soon',
   },
 
   layout: {

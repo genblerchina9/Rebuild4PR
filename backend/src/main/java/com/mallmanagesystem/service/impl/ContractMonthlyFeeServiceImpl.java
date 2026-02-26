@@ -80,7 +80,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         // 删除旧的分解数据
         deleteByContractId(contractId);
 
-        // 【P1修复】获取合同信息，取得租赁面积
+        // 获取合同信息，取得租赁面积
         MerchantContract contract = merchantContractService.getById(contractId);
         if (contract == null) {
             throw BusinessException.notFound("合同不存在");
@@ -98,18 +98,23 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             return true;
         }
 
+        // 读取分解方式
+        String splitType = contract.getSplitType() != null ? contract.getSplitType() : "NATURAL_YEAR";
+        LocalDate contractStart = contract.getContractStart();
+
         List<ContractMonthlyFee> monthlyFees = new ArrayList<>();
         int globalPeriodNum = 0;
 
-        for (ContractPeriod period : periods) {
+        // 【P3重构】累计递增倍数，用于多段复利
+        BigDecimal cumulativeIncreaseRate = BigDecimal.ONE;
+
+        for (int periodIndex = 0; periodIndex < periods.size(); periodIndex++) {
+            ContractPeriod period = periods.get(periodIndex);
+
             // 获取该分段的费用项
             List<ContractFeeItem> feeItems = period.getFeeItems();
             if (feeItems == null || feeItems.isEmpty()) {
                 feeItems = feeItemService.getByPeriodId(period.getId());
-            }
-
-            if (feeItems == null || feeItems.isEmpty()) {
-                continue;
             }
 
             // 获取该分段的免租段
@@ -122,87 +127,105 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             String paymentCycle = period.getPaymentCycle();
             int cycleMonths = getCycleMonths(paymentCycle);
 
+            log.info("合同{}分段{}: 累计递增倍数(进入本段前)={}, 分解方式={}",
+                    contractId, periodIndex + 1, cumulativeIncreaseRate, splitType);
+
             // 生成分段时间范围内的月度费用
             LocalDate currentDate = period.getStartDate();
             LocalDate endDate = period.getEndDate();
             int periodMonthCount = 0;
 
-            while (!currentDate.isAfter(endDate)) {
-                YearMonth yearMonth = YearMonth.from(currentDate);
-                LocalDate monthStart = yearMonth.atDay(1);
-                LocalDate monthEnd = yearMonth.atEndOfMonth();
+            if ("CONTRACT_YEAR".equals(splitType) && contractStart != null) {
+                // ========== 合同年模式 ==========
+                int anchorDay = contractStart.getDayOfMonth();
 
-                // 计算当月实际计费天数
-                int daysInMonth = yearMonth.lengthOfMonth();
-                int actualDays = calculateActualDays(currentDate, endDate, monthStart, monthEnd);
-
-                // 计算期数
-                if (cycleMonths > 0 && periodMonthCount % cycleMonths == 0) {
-                    globalPeriodNum++;
-                }
-                periodMonthCount++;
-
-                // 计算出单日
-                LocalDate billDate = calculateBillDate(period, yearMonth);
-
-                // 计算应付截止日
-                LocalDate dueDate = calculateDueDate(period, billDate);
-
-                // 检查是否在免租期内
-                ContractFreePeriod freePeriod = findFreePeriod(freePeriods, currentDate, currentDate);
-
-                // 【P2修复】计算累计递增倍数（按年度累计）
-                // 例如：年递增5%，第1年=1.0, 第2年=1.05, 第3年=1.1025
-                BigDecimal compoundRate = calculateCompoundIncrease(period, currentDate);
-
-                // 为每个费用项生成月度费用
-                for (ContractFeeItem feeItem : feeItems) {
-                    ContractMonthlyFee monthlyFee = new ContractMonthlyFee();
-                    monthlyFee.setContractId(contractId);
-                    monthlyFee.setFeeSource("CONTRACT"); // 设置费用来源
-                    monthlyFee.setFeeType("NORMAL");     // 设置费用类型
-                    monthlyFee.setPeriodId(period.getId());
-                    monthlyFee.setYearMonth(yearMonth.toString());
-                    monthlyFee.setPeriodNum(globalPeriodNum);
-                    monthlyFee.setBillDate(billDate);
-                    monthlyFee.setDueDate(dueDate);
-                    monthlyFee.setFeeItemId(feeItem.getFeeItemId());
-                    monthlyFee.setFeeItemName(feeItem.getFeeItemName());
-                    monthlyFee.setCalcType(feeItem.getCalcType());
-                    monthlyFee.setDaysInMonth(daysInMonth);
-                    monthlyFee.setActualDays(actualDays);
-                    monthlyFee.setStatus("PENDING");
-                    monthlyFee.setPaidAmount(BigDecimal.ZERO);
-                    monthlyFee.setDeleted(0);
-
-                    // 【P1修复】计算金额时传入实际租赁面积
-                    BigDecimal originalAmount = calculateAmount(feeItem, daysInMonth, actualDays, leaseArea);
-                    monthlyFee.setOriginalAmount(originalAmount);
-
-                    // 检查是否免租
-                    boolean isFree = isFeeItemFree(freePeriod, feeItem.getFeeItemId(), currentDate);
-                    monthlyFee.setIsFree(isFree ? 1 : 0);
-
-                    if (isFree) {
-                        monthlyFee.setActualAmount(BigDecimal.ZERO);
-                    } else {
-                        // 【P2修复】应用累计递增
-                        BigDecimal actualAmount = originalAmount;
-                        if (feeItem.getIsIncreaseEnabled() != null && feeItem.getIsIncreaseEnabled() == 1 && compoundRate.compareTo(BigDecimal.ONE) > 0) {
-                            actualAmount = originalAmount.multiply(compoundRate);
-                            monthlyFee.setIsIncreaseApplied(1);
-                            monthlyFee.setIncreaseRate(period.getIncreaseValue());
-                        }
-                        monthlyFee.setActualAmount(actualAmount);
+                while (!currentDate.isAfter(endDate)) {
+                    // 合同月起止
+                    LocalDate monthStart = currentDate;
+                    // 下一个锚点日
+                    YearMonth nextYm = YearMonth.from(currentDate).plusMonths(1);
+                    LocalDate nextAnchor = resolveAnchorDay(anchorDay, nextYm);
+                    LocalDate monthEnd = nextAnchor.minusDays(1);
+                    // 如果超出期段结束日，截断
+                    if (monthEnd.isAfter(endDate)) {
+                        monthEnd = endDate;
                     }
 
-                    monthlyFee.setDiscountRate(BigDecimal.valueOf(100));
-                    monthlyFees.add(monthlyFee);
-                }
+                    // 合同年模式：每月算整月，不折算
+                    int daysInMonth = (int) ChronoUnit.DAYS.between(monthStart, monthEnd) + 1;
+                    int actualDays = daysInMonth;
 
-                // 移动到下个月
-                currentDate = currentDate.plusMonths(1).withDayOfMonth(1);
+                    YearMonth yearMonth = YearMonth.from(monthStart);
+
+                    // 计算期数
+                    if (cycleMonths > 0 && periodMonthCount % cycleMonths == 0) {
+                        globalPeriodNum++;
+                    }
+                    periodMonthCount++;
+
+                    // 计算出单日
+                    LocalDate billDate = calculateBillDate(period, yearMonth);
+                    // 计算应付截止日
+                    LocalDate dueDate = calculateDueDate(period, billDate);
+                    // 检查是否在免租期内
+                    ContractFreePeriod freePeriod = findFreePeriod(freePeriods, monthStart, monthStart);
+
+                    // 生成费用
+                    generateMonthFees(contractId, period, feeItems, freePeriods, freePeriod,
+                            leaseArea, cumulativeIncreaseRate, globalPeriodNum,
+                            monthStart, monthEnd, yearMonth,
+                            daysInMonth, actualDays, billDate, dueDate,
+                            monthlyFees);
+
+                    // 跳到下一个合同月
+                    currentDate = monthEnd.plusDays(1);
+                }
+            } else {
+                // ========== 自然年模式（保持原逻辑不变） ==========
+                while (!currentDate.isAfter(endDate)) {
+                    YearMonth yearMonth = YearMonth.from(currentDate);
+                    LocalDate monthStart = yearMonth.atDay(1);
+                    LocalDate monthEnd = yearMonth.atEndOfMonth();
+
+                    // 计算当月实际计费天数
+                    int daysInMonth = yearMonth.lengthOfMonth();
+                    int actualDays = calculateActualDays(currentDate, endDate, monthStart, monthEnd);
+
+                    // 计算月度起止日期
+                    LocalDate actualMonthStart = currentDate.isAfter(monthStart) ? currentDate : monthStart;
+                    LocalDate actualMonthEnd = endDate.isBefore(monthEnd) ? endDate : monthEnd;
+
+                    // 计算期数
+                    if (cycleMonths > 0 && periodMonthCount % cycleMonths == 0) {
+                        globalPeriodNum++;
+                    }
+                    periodMonthCount++;
+
+                    // 计算出单日
+                    LocalDate billDate = calculateBillDate(period, yearMonth);
+                    // 计算应付截止日
+                    LocalDate dueDate = calculateDueDate(period, billDate);
+                    // 检查是否在免租期内
+                    ContractFreePeriod freePeriod = findFreePeriod(freePeriods, currentDate, currentDate);
+
+                    // 生成费用
+                    generateMonthFees(contractId, period, feeItems, freePeriods, freePeriod,
+                            leaseArea, cumulativeIncreaseRate, globalPeriodNum,
+                            actualMonthStart, actualMonthEnd, yearMonth,
+                            daysInMonth, actualDays, billDate, dueDate,
+                            monthlyFees);
+
+                    // 移动到下个月
+                    currentDate = currentDate.plusMonths(1).withDayOfMonth(1);
+                }
             }
+
+            // 【修复】递增累乘移到月份循环之后：本分段的递增配置只影响后续分段
+            BigDecimal periodIncreaseRate = calculatePeriodIncreaseRate(period);
+            cumulativeIncreaseRate = cumulativeIncreaseRate.multiply(periodIncreaseRate);
+
+            log.info("合同{}分段{}: 本段递增倍数={}, 累计递增倍数(离开本段后)={}",
+                    contractId, periodIndex + 1, periodIncreaseRate, cumulativeIncreaseRate);
         }
 
         // 批量保存
@@ -213,12 +236,61 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         return true;
     }
 
+    /**
+     * 计算租金金额
+     */
+    private BigDecimal calculateRentAmount(ContractPeriod period, int daysInMonth, int actualDays, BigDecimal leaseArea) {
+        BigDecimal rentStandard = period.getRentStandard();
+        if (rentStandard == null || rentStandard.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+
+        String rentUnit = period.getRentUnit();
+        if (rentUnit == null) {
+            rentUnit = "SQM_MONTHLY";
+        }
+
+        BigDecimal area = leaseArea != null && leaseArea.compareTo(BigDecimal.ZERO) > 0 ? leaseArea : BigDecimal.ONE;
+        BigDecimal amount;
+
+        switch (rentUnit) {
+            case "SQM_MONTHLY":
+                // 每月每平米 * 面积，非整月按天折算
+                amount = rentStandard.multiply(area);
+                if (actualDays < daysInMonth) {
+                    amount = amount.divide(BigDecimal.valueOf(daysInMonth), 4, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(actualDays));
+                }
+                break;
+            case "SQM_DAILY":
+                // 每天每平米 * 面积 * 实际天数
+                amount = rentStandard.multiply(area).multiply(BigDecimal.valueOf(actualDays));
+                break;
+            case "YEARLY":
+                // 年租金，按天折算
+                amount = rentStandard.divide(BigDecimal.valueOf(365), 4, RoundingMode.HALF_UP)
+                        .multiply(BigDecimal.valueOf(actualDays));
+                break;
+            case "MONTHLY":
+            default:
+                // 月固定，非整月按天折算
+                amount = rentStandard;
+                if (actualDays < daysInMonth) {
+                    amount = rentStandard.divide(BigDecimal.valueOf(daysInMonth), 4, RoundingMode.HALF_UP)
+                            .multiply(BigDecimal.valueOf(actualDays));
+                }
+                break;
+        }
+
+        return amount.setScale(2, RoundingMode.HALF_UP);
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteByContractId(Long contractId) {
-        LambdaQueryWrapper<ContractMonthlyFee> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ContractMonthlyFee::getContractId, contractId);
-        return this.remove(queryWrapper);
+        // 物理删除：分解表数据是可重新生成的临时数据，无需保留历史
+        this.baseMapper.physicalDeleteByContractId(contractId);
+        return true;
     }
 
     @Override
@@ -268,6 +340,158 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     }
 
     // ========== 私有方法 ==========
+
+    /**
+     * 处理短月锚点日钳位（如锚点31在2月 → 28/29）
+     */
+    private LocalDate resolveAnchorDay(int anchorDay, YearMonth ym) {
+        int day = Math.min(anchorDay, ym.lengthOfMonth());
+        return ym.atDay(day);
+    }
+
+    /**
+     * 生成单月费用（租金 + 其他费用项），两种分解模式共用
+     */
+    private void generateMonthFees(
+            Long contractId, ContractPeriod period,
+            List<ContractFeeItem> feeItems, List<ContractFreePeriod> freePeriods,
+            ContractFreePeriod freePeriod, BigDecimal leaseArea,
+            BigDecimal cumulativeIncreaseRate, int globalPeriodNum,
+            LocalDate monthStart, LocalDate monthEnd, YearMonth yearMonth,
+            int daysInMonth, int actualDays, LocalDate billDate, LocalDate dueDate,
+            List<ContractMonthlyFee> monthlyFees
+    ) {
+        // 生成租金月度费用
+        if (period.getRentStandard() != null && period.getRentStandard().compareTo(BigDecimal.ZERO) > 0) {
+            ContractMonthlyFee rentFee = new ContractMonthlyFee();
+            rentFee.setContractId(contractId);
+            rentFee.setFeeSource("CONTRACT");
+            rentFee.setFeeType("NORMAL");
+            rentFee.setPeriodId(period.getId());
+            rentFee.setYearMonth(yearMonth.toString());
+            rentFee.setMonthStartDate(monthStart);
+            rentFee.setMonthEndDate(monthEnd);
+            rentFee.setPeriodNum(globalPeriodNum);
+            rentFee.setBillDate(billDate);
+            rentFee.setDueDate(dueDate);
+            rentFee.setFeeItemId(-1L);
+            rentFee.setFeeItemName("租金");
+            rentFee.setCalcType(period.getRentUnit() != null ? period.getRentUnit() : "SQM_MONTHLY");
+            rentFee.setDaysInMonth(daysInMonth);
+            rentFee.setActualDays(actualDays);
+            rentFee.setStatus("PENDING");
+            rentFee.setPaidAmount(BigDecimal.ZERO);
+            rentFee.setDeleted(0);
+
+            // 计算租金金额
+            BigDecimal rentAmount = calculateRentAmount(period, daysInMonth, actualDays, leaseArea);
+            rentFee.setOriginalAmount(rentAmount);
+
+            // 检查租金是否免租
+            boolean isRentFree = isFeeItemFree(freePeriod, 1L, monthStart);
+            rentFee.setIsFree(isRentFree ? 1 : 0);
+
+            if (isRentFree) {
+                rentFee.setActualAmount(BigDecimal.ZERO);
+            } else {
+                BigDecimal actualRentAmount = rentAmount;
+
+                // 1. 先应用累计递增倍数（来自前序分段的 PERCENT 递增）
+                if (cumulativeIncreaseRate.compareTo(BigDecimal.ONE) > 0) {
+                    actualRentAmount = rentAmount.multiply(cumulativeIncreaseRate);
+                }
+
+                // 2. 再应用本分段的固定金额递增（FIXED 方式）
+                if ("FIXED".equals(period.getIncreaseType())) {
+                    actualRentAmount = calculateFixedIncreaseAmount(actualRentAmount, period);
+                }
+
+                // 3. 标记递增应用状态
+                if (actualRentAmount.compareTo(rentAmount) > 0) {
+                    rentFee.setIsIncreaseApplied(1);
+                    rentFee.setIncreaseRate(period.getIncreaseValue());
+                    rentFee.setIncreaseType(period.getIncreaseType());
+                    if ("PERCENT".equals(period.getIncreaseType())) {
+                        rentFee.setRemark("递增" + period.getIncreaseValue() + "%");
+                    } else if ("FIXED".equals(period.getIncreaseType())) {
+                        rentFee.setRemark("递增" + period.getIncreaseValue() + "元");
+                    }
+                }
+
+                rentFee.setActualAmount(actualRentAmount.setScale(2, RoundingMode.HALF_UP));
+            }
+
+            rentFee.setDiscountRate(BigDecimal.valueOf(100));
+            monthlyFees.add(rentFee);
+        }
+
+        // 为每个费用项生成月度费用
+        if (feeItems != null && !feeItems.isEmpty()) {
+            for (ContractFeeItem feeItem : feeItems) {
+                ContractMonthlyFee monthlyFee = new ContractMonthlyFee();
+                monthlyFee.setContractId(contractId);
+                monthlyFee.setFeeSource("CONTRACT");
+                monthlyFee.setFeeType("NORMAL");
+                monthlyFee.setPeriodId(period.getId());
+                monthlyFee.setYearMonth(yearMonth.toString());
+                monthlyFee.setMonthStartDate(monthStart);
+                monthlyFee.setMonthEndDate(monthEnd);
+                monthlyFee.setPeriodNum(globalPeriodNum);
+                monthlyFee.setBillDate(billDate);
+                monthlyFee.setDueDate(dueDate);
+                monthlyFee.setFeeItemId(feeItem.getFeeItemId());
+                monthlyFee.setFeeItemName(feeItem.getFeeItemName());
+                monthlyFee.setCalcType(feeItem.getCalcType());
+                monthlyFee.setDaysInMonth(daysInMonth);
+                monthlyFee.setActualDays(actualDays);
+                monthlyFee.setStatus("PENDING");
+                monthlyFee.setPaidAmount(BigDecimal.ZERO);
+                monthlyFee.setDeleted(0);
+
+                BigDecimal originalAmount = calculateAmount(feeItem, daysInMonth, actualDays, leaseArea);
+                monthlyFee.setOriginalAmount(originalAmount);
+
+                boolean isFree = isFeeItemFree(freePeriod, feeItem.getFeeItemId(), monthStart);
+                monthlyFee.setIsFree(isFree ? 1 : 0);
+
+                if (isFree) {
+                    monthlyFee.setActualAmount(BigDecimal.ZERO);
+                } else {
+                    BigDecimal actualAmount = originalAmount;
+
+                    // 费用项是否参与递增
+                    if (feeItem.getIsIncreaseEnabled() != null && feeItem.getIsIncreaseEnabled() == 1) {
+                        // 1. 先应用累计递增倍数
+                        if (cumulativeIncreaseRate.compareTo(BigDecimal.ONE) > 0) {
+                            actualAmount = originalAmount.multiply(cumulativeIncreaseRate);
+                        }
+
+                        // 2. 再应用本分段的固定金额递增
+                        if ("FIXED".equals(period.getIncreaseType())) {
+                            actualAmount = calculateFixedIncreaseAmount(actualAmount, period);
+                        }
+
+                        // 3. 标记递增应用状态
+                        if (actualAmount.compareTo(originalAmount) > 0) {
+                            monthlyFee.setIsIncreaseApplied(1);
+                            monthlyFee.setIncreaseRate(period.getIncreaseValue());
+                            monthlyFee.setIncreaseType(period.getIncreaseType());
+                            if ("PERCENT".equals(period.getIncreaseType())) {
+                                monthlyFee.setRemark("递增" + period.getIncreaseValue() + "%");
+                            } else if ("FIXED".equals(period.getIncreaseType())) {
+                                monthlyFee.setRemark("递增" + period.getIncreaseValue() + "元");
+                            }
+                        }
+                    }
+
+                    monthlyFee.setActualAmount(actualAmount.setScale(2, RoundingMode.HALF_UP));
+                }
+
+                monthlyFee.setDiscountRate(BigDecimal.valueOf(100));
+                monthlyFees.add(monthlyFee);
+            }
+        }
+    }
 
     /**
      * 获取付款周期的月数
@@ -421,35 +645,64 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     }
 
     /**
-     * 【P2修复】计算累计递增倍数
-     * 例如：年递增5%，第1年=1.0, 第2年=1.05, 第3年=1.1025
+     * 【P3重构】计算分段递增倍数
      *
-     * @param period      分段配置
-     * @param currentDate 当前日期
-     * @return 累计递增倍数
+     * 递增规则：
+     * 1. 递增是分段级别的系数，针对整个分段所有月份
+     * 2. 后续分段基于前一分段的最终倍数复利累乘
+     * 3. 递增方式：PERCENT(固定比例) / FIXED(固定金额)
+     *
+     * 例如：
+     * - 分段A递增5%：本段所有月份倍数 = 1.05
+     * - 分段B递增5%：本段所有月份倍数 = 1.05 × 1.05 = 1.1025（复利）
+     *
+     * @param period 分段配置
+     * @return 本分段的递增倍数（仅针对本分段，不含前段累积）
      */
-    private BigDecimal calculateCompoundIncrease(ContractPeriod period, LocalDate currentDate) {
+    private BigDecimal calculatePeriodIncreaseRate(ContractPeriod period) {
         // 检查是否启用递增
-        if (!"PERCENT".equals(period.getIncreaseType()) || period.getIncreaseValue() == null) {
+        String increaseType = period.getIncreaseType();
+        if (increaseType == null || "NONE".equals(increaseType)) {
             return BigDecimal.ONE;
         }
 
-        BigDecimal rate = period.getIncreaseValue().divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
-
-        // 计算距分段起始的年数
-        int yearsFromStart = (int) ChronoUnit.YEARS.between(period.getStartDate(), currentDate);
-
-        if (yearsFromStart <= 0) {
+        BigDecimal increaseValue = period.getIncreaseValue();
+        if (increaseValue == null || increaseValue.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ONE;
         }
 
-        // 计算累计递增倍数：(1 + rate) ^ years
-        BigDecimal compound = BigDecimal.ONE;
-        for (int y = 0; y < yearsFromStart; y++) {
-            compound = compound.multiply(BigDecimal.ONE.add(rate));
+        // 使用 increaseType 作为计算方式的权威字段（前端 increaseType 即代表递增方式）
+        if ("PERCENT".equals(increaseType)) {
+            // 按比例递增：1 + rate
+            BigDecimal rate = increaseValue.divide(BigDecimal.valueOf(100), 6, RoundingMode.HALF_UP);
+            return BigDecimal.ONE.add(rate).setScale(6, RoundingMode.HALF_UP);
+        } else {
+            // FIXED 方式：固定金额递增不改变倍数，而是在金额上增加
+            // 这里返回1.0，实际金额递增在调用方处理
+            return BigDecimal.ONE;
+        }
+    }
+
+    /**
+     * 计算固定金额递增后的金额
+     *
+     * @param baseAmount 基础金额
+     * @param period 分段配置
+     * @return 递增后的金额
+     */
+    private BigDecimal calculateFixedIncreaseAmount(BigDecimal baseAmount, ContractPeriod period) {
+        // 检查是否是固定金额递增（使用 increaseType 作为权威字段）
+        if (!"FIXED".equals(period.getIncreaseType())) {
+            return baseAmount;
         }
 
-        return compound.setScale(6, RoundingMode.HALF_UP);
+        BigDecimal increaseValue = period.getIncreaseValue();
+        if (increaseValue == null || increaseValue.compareTo(BigDecimal.ZERO) <= 0) {
+            return baseAmount;
+        }
+
+        // 固定金额递增：基础金额 + 递增金额
+        return baseAmount.add(increaseValue);
     }
 
     // ========== 手动费用录入相关方法 ==========

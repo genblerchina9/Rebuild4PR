@@ -39,6 +39,19 @@ public class MerchantNegotiation implements Serializable {
     private Long merchantId;
 
     /**
+     * 品牌ID
+     */
+    @TableField("brand_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long brandId;
+
+    /**
+     * 品牌名称
+     */
+    @TableField("brand_name")
+    private String brandName;
+
+    /**
      * 关联铺位ID
      */
     @TableField("asset_id")
@@ -51,6 +64,13 @@ public class MerchantNegotiation implements Serializable {
     @TableField("task_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long taskId;
+
+    /**
+     * 关联意向ID
+     */
+    @TableField("intention_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long intentionId;
 
     /**
      * 洽谈日期
@@ -177,4 +197,10 @@ public class MerchantNegotiation implements Serializable {
      */
     @TableField(exist = false)
     private String merchantName;
+
+    /**
+     * 铺位名称（非数据库字段，查询时填充）
+     */
+    @TableField(exist = false)
+    private String assetName;
 }

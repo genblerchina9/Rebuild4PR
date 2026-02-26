@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.IntentionDepositRecordMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.IntentionDepositRecord">
+        <id column="id" property="id"/>
+        <result column="record_no" property="recordNo"/>
+        <result column="intention_id" property="intentionId"/>
+        <result column="deposit_fee_id" property="depositFeeId"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="fee_item_id" property="feeItemId"/>
+        <result column="fee_item_name" property="feeItemName"/>
+        <result column="amount" property="amount"/>
+        <result column="payment_method" property="paymentMethod"/>
+        <result column="payment_time" property="paymentTime"/>
+        <result column="voucher_no" property="voucherNo"/>
+        <result column="voucher_file" property="voucherFile"/>
+        <result column="receiver_id" property="receiverId"/>
+        <result column="receiver_name" property="receiverName"/>
+        <result column="deduct_status" property="deductStatus"/>
+        <result column="deduct_amount" property="deductAmount"/>
+        <result column="deduct_contract_id" property="deductContractId"/>
+        <result column="deduct_time" property="deductTime"/>
+        <result column="refund_status" property="refundStatus"/>
+        <result column="refund_amount" property="refundAmount"/>
+        <result column="refund_reason" property="refundReason"/>
+        <result column="refund_apply_time" property="refundApplyTime"/>
+        <result column="refund_apply_by" property="refundApplyBy"/>
+        <result column="refund_approve_time" property="refundApproveTime"/>
+        <result column="refund_approve_by" property="refundApproveBy"/>
+        <result column="refund_time" property="refundTime"/>
+        <result column="refund_voucher" property="refundVoucher"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="remark" property="remark"/>
+    </resultMap>
+
+    <select id="selectByIntentionId" resultMap="BaseResultMap">
+        SELECT * FROM intention_deposit_record
+        WHERE intention_id = #{intentionId} AND deleted = 0
+        ORDER BY payment_time DESC
+    </select>
+
+    <select id="sumReceivedAmountByIntentionId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount), 0) FROM intention_deposit_record
+        WHERE intention_id = #{intentionId}
+          AND deleted = 0
+          AND deduct_status IN ('NONE', 'PARTIAL')
+    </select>
+
+    <select id="sumDeductibleAmountByIntentionId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(amount - COALESCE(deduct_amount, 0)), 0) FROM intention_deposit_record
+        WHERE intention_id = #{intentionId}
+          AND deleted = 0
+          AND deduct_status IN ('NONE', 'PARTIAL')
+          AND refund_status = 'NONE'
+    </select>
+
+    <select id="checkRecordNoExists" resultType="int">
+        SELECT COUNT(1) FROM intention_deposit_record
+        WHERE record_no = #{recordNo}
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+        AND deleted = 0
+    </select>
+
+</mapper>

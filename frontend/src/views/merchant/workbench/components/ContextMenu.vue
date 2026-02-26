@@ -17,11 +17,11 @@
             v-else
             class="context-menu-item"
             :class="{ 'is-disabled': item.disabled }"
-            :title="item.disabled ? item.disabledTip : ''"
+            :title="item.disabled ? t(item.disabledTip) : ''"
             @click="handleAction(item)"
           >
             <el-icon class="menu-icon"><component :is="item.icon" /></el-icon>
-            <span class="menu-label">{{ item.label }}</span>
+            <span class="menu-label">{{ t(item.label) }}</span>
             <el-tag v-if="item.disabled" size="small" type="warning" class="menu-tag">{{ t('merchant.workbench.approvalInProgress') }}</el-tag>
           </div>
         </template>

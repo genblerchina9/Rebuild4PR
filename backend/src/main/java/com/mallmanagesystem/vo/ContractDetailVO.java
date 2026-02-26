@@ -42,11 +42,16 @@ public class ContractDetailVO implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long brandId;
     private String brandName;
+    private String brandIdStr;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long mainBrandId;
     private String signCompany;
+    private String signCompanyIdStr;
 
     // 商铺
     @JsonSerialize(using = ToStringSerializer.class)
     private Long assetId;
+    private String assetIdStr;
     private String assetName;
     private BigDecimal leaseArea;
 
@@ -59,6 +64,9 @@ public class ContractDetailVO implements Serializable {
 
     // 收款方式
     private String paymentCollectionType;
+
+    // 分解方式
+    private String splitType;
 
     // 租金条款
     private String rentCalculation;

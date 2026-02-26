@@ -27,7 +27,7 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param intentionStatus 意向状态
      * @return 分页结果
      */
-    PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus);
+    PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus, String confirmationStatus);
 
     /**
      * 获取所有意向列表
@@ -165,4 +165,68 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @return 统计信息
      */
     Map<String, Object> getIntentionStatistics();
+
+    // ========================================
+    // 意向确认相关方法
+    // ========================================
+
+    /**
+     * 生成意向确认单编号
+     *
+     * @return 确认单编号
+     */
+    String generateConfirmNo();
+
+    /**
+     * 提交意向确认审核
+     *
+     * @param id 意向ID
+     * @return 提交结果
+     */
+    boolean submitConfirm(Long id);
+
+    /**
+     * 审核通过意向确认单
+     *
+     * @param id     意向ID
+     * @param remark 审核备注
+     * @return 审核结果
+     */
+    boolean approveConfirm(Long id, String remark);
+
+    /**
+     * 拒绝意向确认单
+     *
+     * @param id     意向ID
+     * @param reason 拒绝原因
+     * @return 拒绝结果
+     */
+    boolean rejectConfirm(Long id, String reason);
+
+    /**
+     * 品牌方确认
+     *
+     * @param id     意向ID
+     * @param remark 确认备注
+     * @return 确认结果
+     */
+    boolean brandConfirm(Long id, String remark);
+
+    /**
+     * 作废意向确认单
+     *
+     * @param id     意向ID
+     * @param reason 作废原因
+     * @return 作废结果
+     */
+    boolean voidConfirm(Long id, String reason);
+
+    /**
+     * 检查意向确认单编号是否存在
+     *
+     * @param confirmationNo 确认单编号
+     * @param excludeId      排除的ID
+     * @return 是否存在
+     */
+    boolean checkConfirmationNoExists(String confirmationNo, Long excludeId);
 }

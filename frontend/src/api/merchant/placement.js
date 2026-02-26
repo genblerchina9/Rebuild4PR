@@ -127,3 +127,98 @@ export function batchPlacement(placements) {
     data: placements
   })
 }
+
+// ==================== 正式落位相关接口 ====================
+
+/**
+ * 分页查询正式落位记录
+ * @param {Object} params 查询参数
+ * @returns {Promise} 分页列表
+ */
+export function getFormalPlacementPage(params) {
+  return request({
+    url: '/merchant/placement/formal/page',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 获取可落位意向列表
+ * @returns {Promise} 可落位意向列表
+ */
+export function getCandidates() {
+  return request({
+    url: '/merchant/placement/formal/candidates',
+    method: 'get'
+  })
+}
+
+/**
+ * 前置校验意向是否可以正式落位
+ * @param {number|string} intentionId 意向ID
+ * @param {number|string} shopId 铺位ID
+ * @returns {Promise} 校验结果（null表示通过）
+ */
+export function validatePlacement(intentionId, shopId) {
+  return request({
+    url: '/merchant/placement/formal/validate',
+    method: 'get',
+    params: { intentionId, shopId }
+  })
+}
+
+/**
+ * 发起正式落位
+ * @param {Object} data 落位数据
+ * @param {number|string} data.intentionId 意向ID
+ * @param {number|string} data.shopId 铺位ID
+ * @param {string} data.startDate 计划进场日期
+ * @param {string} data.engineeringRequirements 工程要求
+ * @param {string} data.remark 备注
+ * @returns {Promise} 创建结果
+ */
+export function createFormalPlacement(data) {
+  return request({
+    url: '/merchant/placement/formal/create',
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 落位生效
+ * @param {number|string} id 落位ID
+ * @returns {Promise} 生效结果
+ */
+export function effectPlacement(id) {
+  return request({
+    url: `/merchant/placement/formal/${id}/effect`,
+    method: 'put'
+  })
+}
+
+/**
+ * 取消落位
+ * @param {number|string} id 落位ID
+ * @param {string} reason 取消原因
+ * @returns {Promise} 取消结果
+ */
+export function cancelPlacement(id, reason) {
+  return request({
+    url: `/merchant/placement/formal/${id}/cancel`,
+    method: 'put',
+    params: { reason }
+  })
+}
+
+/**
+ * 生成正式落位编号
+ * @returns {Promise} 落位编号
+ */
+export function generateFormalPlacementNo() {
+  return request({
+    url: '/merchant/placement/formal/generate-no',
+    method: 'get'
+  })
+}

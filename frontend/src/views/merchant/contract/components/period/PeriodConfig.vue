@@ -55,6 +55,7 @@
           :key="period.id || `new-${index}`"
           :period="period"
           :index="index + 1"
+          :is-last="index === periods.length - 1"
           :is-editing="isEditing"
           :lease-area="leaseArea"
           :contract-start-date="contractStartDate"
@@ -125,6 +126,14 @@ const formatDate = (date) => {
 
 // 按自然年拆分
 const handleSplitByNaturalYear = async () => {
+  if (!contractStartDate.value || !contractEndDate.value) {
+    ElMessage.warning(t('merchant.contract.period.selectContractDateFirst'))
+    return
+  }
+
+  // 自动记录分解方式
+  props.formData.splitType = 'NATURAL_YEAR'
+
   if (!props.contractId) {
     // 前端模拟拆分
     generateNaturalYearPeriods()
@@ -133,11 +142,11 @@ const handleSplitByNaturalYear = async () => {
 
   try {
     loading.value = true
-    const response = await contractPeriodApi.splitByNaturalYear(props.contractId, {
-      standardRent: props.formData.standardRent,
-      managementFee: props.formData.managementFee,
-      promotionFund: props.formData.promotionFund
-    })
+    const response = await contractPeriodApi.splitByNaturalYear(
+      props.contractId,
+      contractStartDate.value,
+      contractEndDate.value
+    )
     if (response.code === 200) {
       periods.value = response.data || []
       ElMessage.success(t('merchant.contract.period.splitSuccess'))
@@ -153,6 +162,14 @@ const handleSplitByNaturalYear = async () => {
 
 // 按合同年拆分
 const handleSplitByContractYear = async () => {
+  if (!contractStartDate.value || !contractEndDate.value) {
+    ElMessage.warning(t('merchant.contract.period.selectContractDateFirst'))
+    return
+  }
+
+  // 自动记录分解方式
+  props.formData.splitType = 'CONTRACT_YEAR'
+
   if (!props.contractId) {
     generateContractYearPeriods()
     return
@@ -160,11 +177,11 @@ const handleSplitByContractYear = async () => {
 
   try {
     loading.value = true
-    const response = await contractPeriodApi.splitByContractYear(props.contractId, {
-      standardRent: props.formData.standardRent,
-      managementFee: props.formData.managementFee,
-      promotionFund: props.formData.promotionFund
-    })
+    const response = await contractPeriodApi.splitByContractYear(
+      props.contractId,
+      contractStartDate.value,
+      contractEndDate.value
+    )
     if (response.code === 200) {
       periods.value = response.data || []
       ElMessage.success(t('merchant.contract.period.splitSuccess'))
@@ -283,12 +300,14 @@ const createDefaultPeriod = (overrides = {}) => {
     endDate: overrides.endDate || '',
     months: overrides.months || 0,
     // 租金设置
-    rentCalcType: 'FIXED', // FIXED, COMMISSION, GUARANTEED_HIGHER
+    rentCalcType: 'FIXED', // FIXED, COMMISSION, FIXED_OR_COMMISSION, FIXED_PLUS_COMMISSION
     rentCalcDimension: 'SQM_MONTHLY', // SQM_MONTHLY, SQM_DAILY, YEARLY
     standardRent: props.formData.standardRent || 0,
     monthlyRent: 0,
-    hasIncrease: 0,
-    increaseRate: null,
+    // 递增设置 - P3修复：使用正确的字段名
+    increaseType: 'NONE', // NONE, PERCENT, FIXED
+    increaseMethod: 'PERCENT', // PERCENT, FIXED
+    increaseValue: null,
     // 其他费用
     fees: [
       { feeItemId: null, feeItemName: t('merchant.contract.period.managementFee'), calcType: 'SQM_MONTHLY', amount: props.formData.managementFee || 0, hasIncrease: 1 },
@@ -302,12 +321,25 @@ const createDefaultPeriod = (overrides = {}) => {
     billMonthType: 'FIRST',
     billDay: 10,
     paymentDays: 10,
-    lateFeeEnabled: 1,
-    lateFeeRate: 0.05,
+    // 滞纳金
+    lateFeeEnabled: 0,
+    lateFeeRate: null,
     lateFeeCap: null,
     graceDays: 3,
     sortOrder: overrides.sortOrder || 1,
     ...overrides
+  }
+}
+
+// 重置最后一个分段的递增设置（最后分段不应有递增，因为递增作用于下一分段）
+const resetLastPeriodIncrease = () => {
+  if (periods.value.length > 0) {
+    const lastPeriod = periods.value[periods.value.length - 1]
+    if (lastPeriod.increaseType && lastPeriod.increaseType !== 'NONE') {
+      lastPeriod.increaseType = 'NONE'
+      lastPeriod.increaseValue = null
+      lastPeriod.increaseMethod = null
+    }
   }
 }
 
@@ -353,6 +385,8 @@ const handleDeletePeriod = async (index) => {
     periods.value.forEach((p, i) => {
       p.sortOrder = i + 1
     })
+    // 新的最后一个分段：重置递增设置
+    resetLastPeriodIncrease()
   } catch (e) {
     // 取消删除
   }
@@ -391,6 +425,126 @@ const recalculateMonthlyRent = (period) => {
   }
 }
 
+// 后端字段名 → 前端字段名 映射
+const backendToFrontend = (period) => {
+  // 转换费用项字段
+  const transformFeeItems = (items) => {
+    if (!items || !Array.isArray(items)) return []
+    return items.map(item => ({
+      ...item,
+      amount: item.calcValue ?? item.amount ?? 0,
+      hasIncrease: item.isIncreaseEnabled ?? item.hasIncrease ?? 0
+    }))
+  }
+
+  // 转换免租期字段（freeFeeItems 是 JSON 字符串如 "[1,2]"）
+  const transformFreePeriods = (periods) => {
+    if (!periods || !Array.isArray(periods)) return []
+    return periods.map(fp => {
+      let freeFeeItems = []
+      try {
+        freeFeeItems = JSON.parse(fp.freeFeeItems || '[]')
+      } catch (e) {
+        freeFeeItems = []
+      }
+      return {
+        ...fp,
+        waiveRent: freeFeeItems.includes(1),
+        waiveManagement: freeFeeItems.includes(2),
+        waivePromotion: freeFeeItems.includes(3)
+      }
+    })
+  }
+
+  return {
+    ...period,
+    // 租金设置
+    standardRent: period.rentStandard ?? period.standardRent ?? 0,
+    rentCalcDimension: period.rentUnit ?? period.rentCalcDimension ?? 'SQM_MONTHLY',
+    // 其他费用
+    fees: transformFeeItems(period.feeItems ?? period.fees),
+    // 免租期
+    freeRents: transformFreePeriods(period.freePeriods ?? period.freeRents),
+    // 付款方式
+    billTiming: period.billGenerateType ?? period.billTiming ?? 'CURRENT',
+    billMonthType: period.billGenerateMonth === 2 ? 'SECOND' : 'FIRST',
+    billDay: period.billGenerateDay ?? period.billDay ?? 10,
+    paymentDays: period.paymentDueDays ?? period.paymentDays ?? 10,
+    // 滞纳金
+    lateFeeEnabled: period.lateFeeEnabled ?? 0,
+    lateFeeRate: period.lateFeeValue ?? period.lateFeeRate ?? null,
+    // 递增设置 - P3修复：正确转换递增字段
+    increaseType: period.increaseType ?? 'NONE',
+    increaseMethod: period.increaseMethod ?? 'PERCENT',
+    increaseValue: period.increaseValue ?? null
+  }
+}
+
+// 前端字段名 → 后端字段名 映射
+const frontendToBackend = (period) => {
+  console.log('frontendToBackend 输入:', JSON.stringify({
+    increaseType: period.increaseType,
+    increaseMethod: period.increaseMethod,
+    increaseValue: period.increaseValue
+  }))
+  // 转换费用项字段
+  const transformFeeItems = (items) => {
+    if (!items || !Array.isArray(items)) return []
+    return items.map(item => ({
+      ...item,
+      calcValue: item.amount,
+      isIncreaseEnabled: item.hasIncrease ? 1 : 0
+    }))
+  }
+
+  // 转换免租期字段（waiveRent/waiveManagement/waivePromotion → freeFeeItems JSON）
+  const transformFreePeriods = (periods) => {
+    if (!periods || !Array.isArray(periods)) return []
+    return periods.map(fp => {
+      const freeFeeItems = []
+      if (fp.waiveRent) freeFeeItems.push(1)
+      if (fp.waiveManagement) freeFeeItems.push(2)
+      if (fp.waivePromotion) freeFeeItems.push(3)
+      return {
+        ...fp,
+        freeFeeItems: JSON.stringify(freeFeeItems)
+      }
+    })
+  }
+
+  const result = {
+    ...period,
+    // 租金设置
+    rentStandard: period.standardRent ?? 0,
+    rentUnit: period.rentCalcDimension ?? 'SQM_MONTHLY',
+    // 其他费用
+    feeItems: transformFeeItems(period.fees),
+    // 免租期
+    freePeriods: transformFreePeriods(period.freeRents),
+    // 付款方式
+    billGenerateType: period.billTiming ?? 'CURRENT',
+    billGenerateMonth: period.billMonthType === 'SECOND' ? 2 : 1,
+    billGenerateDay: period.billDay ?? 10,
+    paymentDueDays: period.paymentDays ?? 10,
+    // 滞纳金
+    lateFeeEnabled: period.lateFeeEnabled ? 1 : 0,
+    lateFeeValue: period.lateFeeRate ?? null,
+    lateFeeType: period.lateFeeEnabled ? 'PERCENT_DAILY' : null,
+    lateFeeCap: period.lateFeeCap ?? null,
+    graceDays: period.graceDays ?? 0,
+    // 递增设置 - increaseMethod 始终与 increaseType 保持一致
+    increaseType: period.increaseType ?? 'NONE',
+    increaseMethod: period.increaseType ?? 'NONE',  // 使用 increaseType 确保一致性
+    increaseValue: period.increaseValue ?? null
+  }
+  console.log('frontendToBackend 输出:', JSON.stringify({
+    increaseType: result.increaseType,
+    increaseMethod: result.increaseMethod,
+    increaseValue: result.increaseValue
+  }))
+  return result
+}
+
 // 加载分段数据
 const loadPeriods = async () => {
   if (!props.contractId) return
@@ -399,7 +553,8 @@ const loadPeriods = async () => {
   try {
     const response = await contractPeriodApi.getPeriodsByContractId(props.contractId)
     if (response.code === 200) {
-      periods.value = response.data || []
+      // 转换后端字段名为前端字段名
+      periods.value = (response.data || []).map(backendToFrontend)
     }
   } catch (error) {
     console.error('Load periods failed:', error)
@@ -412,6 +567,10 @@ const loadPeriods = async () => {
 defineExpose({
   periods,
   loadPeriods,
+  // 获取用于保存的分段数据（转换为后端字段名）
+  getPeriodsForSave: () => {
+    return periods.value.map(frontendToBackend)
+  },
   validate: () => {
     if (periods.value.length === 0) {
       ElMessage.warning(t('merchant.contract.period.validateNoPeriods'))

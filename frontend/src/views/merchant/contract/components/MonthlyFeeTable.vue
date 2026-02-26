@@ -120,12 +120,17 @@
           max-height="500"
           :row-class-name="getRowClassName"
         >
-          <el-table-column prop="yearMonth" :label="t('merchant.contract.monthlyFee.yearMonth')" width="100" fixed="left" align="center" />
-          <el-table-column prop="periodNum" :label="t('merchant.contract.monthlyFee.periodNum')" width="70" align="center" />
-          <el-table-column prop="billDate" :label="t('merchant.contract.monthlyFee.billDate')" width="110" align="center" />
+          <el-table-column prop="yearMonth" :label="t('merchant.contract.monthlyFee.yearMonth')" width="100" fixed="left" align="center" header-align="center" />
+          <el-table-column prop="periodNum" :label="t('merchant.contract.monthlyFee.periodNum')" width="70" align="center" header-align="center" />
+          <el-table-column prop="dateRange" :label="t('merchant.contract.monthlyFee.dateRange')" width="130" align="center" header-align="center">
+            <template #default="{ row }">
+              {{ formatDateRange(row.monthStartDate, row.monthEndDate) }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="billDate" :label="t('merchant.contract.monthlyFee.billDate')" width="110" align="center" header-align="center" />
 
           <!-- 来源列 -->
-          <el-table-column :label="t('merchant.contract.monthlyFee.feeSource')" width="100" align="center">
+          <el-table-column :label="t('merchant.contract.monthlyFee.feeSource')" width="100" align="center" header-align="center">
             <template #default="{ row }">
               <el-tag :type="row.feeSource === 'MANUAL' ? 'warning' : 'info'" size="small">
                 {{ row.feeSource === 'MANUAL'
@@ -143,6 +148,7 @@
             :prop="feeItem.key"
             min-width="120"
             align="right"
+            header-align="center"
           >
             <template #default="{ row }">
               <div class="fee-cell" :class="{ 'free-row': row.fees[feeItem.key]?.isFree, 'increase-row': row.fees[feeItem.key]?.isIncreaseApplied }">
@@ -163,19 +169,19 @@
                   size="small"
                   effect="light"
                 >
-                  +{{ row.fees[feeItem.key]?.increaseRate || 0 }}%
+                  +{{ row.fees[feeItem.key]?.increaseRate || 0 }}{{ row.fees[feeItem.key]?.increaseType === 'FIXED' ? '元' : '%' }}
                 </el-tag>
               </div>
             </template>
           </el-table-column>
 
-          <el-table-column prop="totalAmount" :label="t('merchant.contract.monthlyFee.totalAmount')" width="120" align="right" fixed="right">
+          <el-table-column prop="totalAmount" :label="t('merchant.contract.monthlyFee.totalAmount')" width="120" align="right" header-align="center" fixed="right">
             <template #default="{ row }">
               <span class="total-amount" :class="{ 'free-row': row.isAllFree }">{{ formatMoney(row.totalAmount) }}</span>
             </template>
           </el-table-column>
 
-          <el-table-column :label="t('merchant.contract.monthlyFee.remark')" width="150" show-overflow-tooltip>
+          <el-table-column :label="t('merchant.contract.monthlyFee.remark')" width="150" show-overflow-tooltip header-align="center">
             <template #default="{ row }">
               <div class="remark-cell">
                 <template v-if="row.isNonFullMonth">
@@ -322,6 +328,15 @@ const feeItemColumns = computed(() => {
     )
   }
 
+  // 【P3修复】租金列放在第一位（费用名称包含"租"的列排在前面）
+  columns.sort((a, b) => {
+    const aIsRent = a.label.includes('租') || a.key === 'rent'
+    const bIsRent = b.label.includes('租') || b.key === 'rent'
+    if (aIsRent && !bIsRent) return -1
+    if (!aIsRent && bIsRent) return 1
+    return 0
+  })
+
   return columns
 })
 
@@ -343,6 +358,16 @@ const formatMoney = (value) => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2
   })
+}
+
+// 格式化日期范围 (如 02/15-02/28)
+const formatDateRange = (startDate, endDate) => {
+  if (!startDate || !endDate) return '-'
+  const formatShort = (dateStr) => {
+    const d = new Date(dateStr)
+    return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
+  }
+  return `${formatShort(startDate)} - ${formatShort(endDate)}`
 }
 
 // 格式化数字
@@ -395,8 +420,8 @@ const handleGenerate = async () => {
 
     const response = await api(props.contractId)
     if (response.code === 200) {
-      tableData.value = response.data?.list || []
-      summary.value = response.data?.summary || {}
+      // 生成成功后重新加载数据
+      await loadData()
       ElMessage.success(t('merchant.contract.monthlyFee.generateSuccess'))
       emit('refresh')
     } else {
@@ -411,7 +436,18 @@ const handleGenerate = async () => {
   }
 }
 
-// 前端模拟生成数据
+// 查找当前月份属于哪个分段
+const findPeriodForDate = (date, periods) => {
+  const dateStr = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+  for (const period of periods) {
+    if (period.startDate && period.endDate && dateStr >= period.startDate && dateStr <= period.endDate) {
+      return period
+    }
+  }
+  return null
+}
+
+// 前端模拟生成数据（考虑递增设置）
 const generateMockData = () => {
   if (!props.formData.contractStart || !props.formData.contractEnd) {
     ElMessage.warning(t('merchant.contract.monthlyFee.noContractPeriod'))
@@ -425,6 +461,21 @@ const generateMockData = () => {
   const managementFee = props.formData.managementFee || 5
   const promotionFund = props.formData.promotionFund || 500
 
+  // 计算各分段的累计递增倍数（递增只影响后续分段）
+  const periodIncreaseMap = new Map()
+  let cumulativeRate = 1
+  const sortedPeriods = [...props.periods].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
+  for (const period of sortedPeriods) {
+    // 先记录本分段使用的倍数（进入时的累计值）
+    periodIncreaseMap.set(period, cumulativeRate)
+    // 然后才累乘本分段的递增配置（影响下一分段）
+    if (period.increaseType === 'PERCENT' && period.increaseValue > 0) {
+      cumulativeRate *= (1 + period.increaseValue / 100)
+    }
+  }
+
+  const splitType = props.formData.splitType || 'NATURAL_YEAR'
+
   const data = []
   let currentDate = new Date(startDate)
   let periodNum = 1
@@ -433,36 +484,32 @@ const generateMockData = () => {
   let totalActual = 0
   let totalIncrease = 0
 
-  while (currentDate <= endDate) {
-    const year = currentDate.getFullYear()
-    const month = currentDate.getMonth() + 1
-    const lastDayOfMonth = new Date(year, month, 0).getDate()
+  // 辅助：计算两个日期之间的天数（含首尾）
+  const daysBetween = (d1, d2) => Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1
 
-    // 计算本月实际天数
-    let actualDays = lastDayOfMonth
-    let isNonFullMonth = false
+  // 辅助：生成单月行数据
+  const buildMonthRow = (monthStart, monthEnd, daysInMonth, actualDays, isNonFullMonth) => {
+    const year = monthStart.getFullYear()
+    const month = monthStart.getMonth() + 1
 
-    // 首月
-    if (currentDate.getMonth() === startDate.getMonth() && currentDate.getFullYear() === startDate.getFullYear()) {
-      actualDays = lastDayOfMonth - startDate.getDate() + 1
-      isNonFullMonth = actualDays < lastDayOfMonth
-    }
-    // 末月
-    if (currentDate.getMonth() === endDate.getMonth() && currentDate.getFullYear() === endDate.getFullYear()) {
-      if (endDate.getDate() < lastDayOfMonth) {
-        actualDays = isNonFullMonth ? endDate.getDate() - startDate.getDate() + 1 : endDate.getDate()
-        isNonFullMonth = true
-      }
-    }
+    // 查找当前月份所属分段及其递增倍数
+    const matchedPeriod = findPeriodForDate(monthStart, sortedPeriods)
+    const increaseRate = matchedPeriod ? (periodIncreaseMap.get(matchedPeriod) || 1) : 1
+    const hasIncrease = increaseRate > 1
 
-    // 计算费用
-    const dayRatio = actualDays / lastDayOfMonth
-    const rentAmount = standardRent * leaseArea * dayRatio
-    const managementAmount = managementFee * leaseArea * dayRatio
-    const promotionAmount = promotionFund * dayRatio
+    // 计算基础费用
+    const dayRatio = actualDays / daysInMonth
+    const baseRent = standardRent * leaseArea * dayRatio
+    const baseMgmt = managementFee * leaseArea * dayRatio
+    const basePromo = promotionFund * dayRatio
+
+    // 应用递增
+    const rentAmount = hasIncrease ? baseRent * increaseRate : baseRent
+    const managementAmount = hasIncrease ? baseMgmt * increaseRate : baseMgmt
+    const promotionAmount = basePromo
     const rowTotal = rentAmount + managementAmount + promotionAmount
 
-    // 计算出单日（假设：当期首月10号）
+    // 计算出单日
     const billDate = new Date(year, month - 1, 10)
 
     data.push({
@@ -470,23 +517,116 @@ const generateMockData = () => {
       periodNum: periodNum++,
       billDate: formatDateForDisplay(billDate),
       feeSource: 'CONTRACT',
+      monthStartDate: formatDateForDisplay(monthStart),
+      monthEndDate: formatDateForDisplay(monthEnd),
       fees: {
-        rent: { amount: rentAmount, isFree: false, isIncreaseApplied: false },
-        managementFee: { amount: managementAmount, isFree: false, isIncreaseApplied: false },
-        promotionFund: { amount: promotionAmount, isFree: false, isIncreaseApplied: false }
+        rent: {
+          amount: rentAmount,
+          originalAmount: baseRent,
+          isFree: false,
+          isIncreaseApplied: hasIncrease,
+          increaseRate: hasIncrease ? matchedPeriod?.increaseValue : 0,
+          increaseType: hasIncrease ? matchedPeriod?.increaseType : null
+        },
+        managementFee: {
+          amount: managementAmount,
+          originalAmount: baseMgmt,
+          isFree: false,
+          isIncreaseApplied: hasIncrease,
+          increaseRate: hasIncrease ? matchedPeriod?.increaseValue : 0,
+          increaseType: hasIncrease ? matchedPeriod?.increaseType : null
+        },
+        promotionFund: {
+          amount: promotionAmount,
+          originalAmount: basePromo,
+          isFree: false,
+          isIncreaseApplied: false,
+          increaseRate: 0,
+          increaseType: null
+        }
       },
       totalAmount: rowTotal,
       isNonFullMonth,
       hasFreePeriod: false,
       isAllFree: false,
-      remark: ''
+      remark: hasIncrease
+        ? (matchedPeriod?.increaseType === 'FIXED'
+          ? `递增${matchedPeriod?.increaseValue}元`
+          : `递增${matchedPeriod?.increaseValue}%`)
+        : ''
     })
 
-    totalOriginal += rowTotal
+    totalOriginal += baseRent + baseMgmt + basePromo
     totalActual += rowTotal
+    if (hasIncrease) {
+      totalIncrease += (rentAmount - baseRent) + (managementAmount - baseMgmt)
+    }
+  }
 
-    // 移动到下个月
-    currentDate = new Date(year, month, 1)
+  if (splitType === 'CONTRACT_YEAR') {
+    // ========== 合同年模式 ==========
+    const anchorDay = startDate.getDate()
+
+    while (currentDate <= endDate) {
+      const monthStart = new Date(currentDate)
+
+      // 计算下一个锚点日
+      const nextMonth = new Date(currentDate)
+      nextMonth.setMonth(nextMonth.getMonth() + 1)
+      // 钳位：如果锚点日超过下月天数，取下月最后一天
+      const nextMonthLastDay = new Date(nextMonth.getFullYear(), nextMonth.getMonth() + 1, 0).getDate()
+      nextMonth.setDate(Math.min(anchorDay, nextMonthLastDay))
+      // 合同月结束日 = 下一个锚点日 - 1
+      const monthEnd = new Date(nextMonth)
+      monthEnd.setDate(monthEnd.getDate() - 1)
+
+      // 截断：不超出合同结束日
+      const actualEnd = monthEnd > endDate ? new Date(endDate) : monthEnd
+
+      // 合同年模式：每月算整月，不折算
+      const daysInMonth = daysBetween(monthStart, actualEnd)
+      const actualDays = daysInMonth
+
+      buildMonthRow(monthStart, actualEnd, daysInMonth, actualDays, false)
+
+      // 跳到下一个合同月
+      currentDate = new Date(actualEnd)
+      currentDate.setDate(currentDate.getDate() + 1)
+    }
+  } else {
+    // ========== 自然年模式（原逻辑） ==========
+    while (currentDate <= endDate) {
+      const year = currentDate.getFullYear()
+      const month = currentDate.getMonth() + 1
+      const lastDayOfMonth = new Date(year, month, 0).getDate()
+
+      // 计算本月实际天数
+      let actualDays = lastDayOfMonth
+      let isNonFullMonth = false
+
+      // 首月
+      if (currentDate.getMonth() === startDate.getMonth() && currentDate.getFullYear() === startDate.getFullYear()) {
+        actualDays = lastDayOfMonth - startDate.getDate() + 1
+        isNonFullMonth = actualDays < lastDayOfMonth
+      }
+      // 末月
+      if (currentDate.getMonth() === endDate.getMonth() && currentDate.getFullYear() === endDate.getFullYear()) {
+        if (endDate.getDate() < lastDayOfMonth) {
+          actualDays = isNonFullMonth ? endDate.getDate() - startDate.getDate() + 1 : endDate.getDate()
+          isNonFullMonth = true
+        }
+      }
+
+      // 计算月度起止日期
+      const monthStartDate = new Date(currentDate)
+      const monthEndDateObj = new Date(year, month, 0)
+      const actualEndDate = monthEndDateObj > endDate ? endDate : monthEndDateObj
+
+      buildMonthRow(monthStartDate, actualEndDate, lastDayOfMonth, actualDays, isNonFullMonth)
+
+      // 移动到下个月
+      currentDate = new Date(year, month, 1)
+    }
   }
 
   tableData.value = data
@@ -579,14 +719,18 @@ const getSummaries = ({ columns, data }) => {
       return
     }
 
-    // 费用列合计
-    if (column.property && column.property.startsWith('fees.')) {
-      const feeKey = column.property.replace('fees.', '')
-      const total = data.reduce((sum, row) => {
-        return sum + (row.fees?.[feeKey]?.amount || 0)
-      }, 0)
-      sums[index] = formatMoney(total)
-      return
+    // 【P3修复】费用列垂直合计 - 检查是否为费用列（通过列属性判断）
+    if (column.property) {
+      const feeKey = column.property
+      // 检查该列是否是费用列（数据中存在对应的fees字段）
+      const isFeeColumn = data.some(row => row.fees && row.fees[feeKey] !== undefined)
+      if (isFeeColumn) {
+        const total = data.reduce((sum, row) => {
+          return sum + (row.fees?.[feeKey]?.amount || 0)
+        }, 0)
+        sums[index] = formatMoney(total)
+        return
+      }
     }
 
     sums[index] = ''
@@ -602,13 +746,119 @@ const loadData = async () => {
   try {
     const response = await contractMonthlyFeeApi.getMonthlyFeesByContractId(props.contractId)
     if (response.code === 200) {
-      tableData.value = response.data?.list || []
-      summary.value = response.data?.summary || {}
+      // 后端返回的是扁平数组，需要转换为按月份分组的结构
+      const flatData = response.data || []
+      tableData.value = transformToGroupedData(flatData)
+      // 计算汇总
+      calculateSummary()
     }
   } catch (error) {
     console.error('Load monthly fees failed:', error)
   } finally {
     loading.value = false
+  }
+}
+
+// 将扁平数据转换为按月份分组的数据
+const transformToGroupedData = (flatData) => {
+  if (!flatData || flatData.length === 0) return []
+
+  // 按年月分组
+  const groupedMap = new Map()
+
+  flatData.forEach(item => {
+    const yearMonth = item.yearMonth
+    if (!groupedMap.has(yearMonth)) {
+      groupedMap.set(yearMonth, {
+        yearMonth,
+        periodNum: item.periodNum || 1,
+        billDate: item.billDate,
+        feeSource: item.feeSource || 'CONTRACT',
+        fees: {},
+        totalAmount: 0,
+        isNonFullMonth: item.actualDays && item.daysInMonth && item.actualDays < item.daysInMonth,
+        hasFreePeriod: false,
+        isAllFree: true,
+        remark: item.remark || ''
+      })
+    }
+
+    const row = groupedMap.get(yearMonth)
+
+    // 传递月度起止日期（取第一条记录的值）
+    if (item.monthStartDate && !row.monthStartDate) {
+      row.monthStartDate = item.monthStartDate
+    }
+    if (item.monthEndDate && !row.monthEndDate) {
+      row.monthEndDate = item.monthEndDate
+    }
+
+    // 添加费用项
+    const feeKey = getFeeKey(item.feeItemName)
+    row.fees[feeKey] = {
+      amount: item.actualAmount || 0,
+      originalAmount: item.originalAmount || 0,
+      isFree: item.isFree === 1,
+      isIncreaseApplied: item.isIncreaseApplied === 1,
+      increaseRate: item.increaseRate,
+      increaseType: item.increaseType
+    }
+
+    // 累加总金额
+    row.totalAmount += item.actualAmount || 0
+
+    // 更新免租状态
+    if (item.isFree !== 1) {
+      row.isAllFree = false
+    }
+    if (item.isFree === 1) {
+      row.hasFreePeriod = true
+    }
+  })
+
+  // 转换为数组并按年月排序
+  return Array.from(groupedMap.values()).sort((a, b) => a.yearMonth.localeCompare(b.yearMonth))
+}
+
+// 获取费用项的 key
+const getFeeKey = (feeItemName) => {
+  const keyMap = {
+    '租金': 'rent',
+    '物业管理费': 'managementFee',
+    '管理费': 'managementFee',
+    '推广费': 'promotionFund',
+    '宣传推广费': 'promotionFund',
+    '押金': 'deposit'
+  }
+  return keyMap[feeItemName] || feeItemName
+}
+
+// 计算汇总数据
+const calculateSummary = () => {
+  let totalOriginal = 0
+  let totalFree = 0
+  let totalActual = 0
+  let totalIncrease = 0
+
+  tableData.value.forEach(row => {
+    Object.values(row.fees || {}).forEach(fee => {
+      totalOriginal += fee.originalAmount || fee.amount || 0
+      totalActual += fee.amount || 0
+      if (fee.isFree) {
+        totalFree += fee.originalAmount || 0
+      }
+      if (fee.isIncreaseApplied && fee.increaseRate) {
+        totalIncrease += (fee.amount || 0) * (fee.increaseRate / 100)
+      }
+    })
+  })
+
+  summary.value = {
+    totalMonths: tableData.value.length,
+    totalOriginalAmount: totalOriginal,
+    totalFreeAmount: totalFree,
+    totalActualAmount: totalActual,
+    totalIncreaseAmount: totalIncrease
   }
 }
 
@@ -624,21 +874,15 @@ onMounted(() => {
   }
 })
 
-// 监听分段变化
+// 监听分段变化：从后端重新加载数据（而非直接清空）
 watch(
   () => props.periods,
   () => {
-    // 分段变化时清空分解表
-    if (hasData.value) {
-      tableData.value = []
-      summary.value = {
-        totalMonths: 0,
-        totalOriginalAmount: 0,
-        totalFreeAmount: 0,
-        totalActualAmount: 0,
-        totalIncreaseAmount: 0
-      }
+    if (props.contractId && hasData.value) {
+      // 合同已保存：重新加载后端数据（分段变化后月度费用可能已更新）
+      loadData()
     }
+    // 未保存的合同（无 contractId）不清空前端模拟数据，避免用户体验问题
   },
   { deep: true }
 )
@@ -809,6 +1053,7 @@ watch(
     .fee-cell {
       display: flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 4px;
       flex-wrap: wrap;
     }

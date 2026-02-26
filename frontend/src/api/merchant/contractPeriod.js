@@ -40,6 +40,19 @@ export function createPeriod(data) {
 }
 
 /**
+ * 批量保存分段（保存合同分段配置）
+ * @param {number|string} contractId 合同ID
+ * @param {Array} periods 分段列表
+ */
+export function batchSavePeriods(contractId, periods) {
+  return request({
+    url: `${BASE_URL}/batch-save/${contractId}`,
+    method: 'post',
+    data: periods
+  })
+}
+
+/**
  * 批量创建分段（自动拆分）
  * @param {Object} data 包含 contractId 和拆分配置
  */
@@ -77,26 +90,28 @@ export function deletePeriod(id) {
 /**
  * 按自然年拆分
  * @param {number|string} contractId 合同ID
- * @param {Object} baseConfig 基础配置（租金、费用等）
+ * @param {string} startDate 开始日期 (yyyy-MM-dd)
+ * @param {string} endDate 结束日期 (yyyy-MM-dd)
  */
-export function splitByNaturalYear(contractId, baseConfig) {
+export function splitByNaturalYear(contractId, startDate, endDate) {
   return request({
-    url: `${BASE_URL}/split/natural-year`,
+    url: `${BASE_URL}/auto-split/natural-year`,
     method: 'post',
-    data: { contractId, ...baseConfig }
+    params: { contractId, startDate, endDate }
   })
 }
 
 /**
  * 按合同年拆分
  * @param {number|string} contractId 合同ID
- * @param {Object} baseConfig 基础配置
+ * @param {string} startDate 开始日期 (yyyy-MM-dd)
+ * @param {string} endDate 结束日期 (yyyy-MM-dd)
  */
-export function splitByContractYear(contractId, baseConfig) {
+export function splitByContractYear(contractId, startDate, endDate) {
   return request({
-    url: `${BASE_URL}/split/contract-year`,
+    url: `${BASE_URL}/auto-split/contract-year`,
     method: 'post',
-    data: { contractId, ...baseConfig }
+    params: { contractId, startDate, endDate }
   })
 }
 
@@ -171,10 +186,35 @@ export function savePeriodFreeRents(periodId, freeRents) {
   })
 }
 
+/**
+ * 获取分段阶梯扣率列表
+ * @param {number|string} periodId 分段ID
+ */
+export function getCommissionTiers(periodId) {
+  return request({
+    url: `${BASE_URL}/${periodId}/commission-tiers`,
+    method: 'get'
+  })
+}
+
+/**
+ * 保存分段阶梯扣率
+ * @param {number|string} periodId 分段ID
+ * @param {Array} tiers 阶梯扣率列表
+ */
+export function saveCommissionTiers(periodId, tiers) {
+  return request({
+    url: `${BASE_URL}/${periodId}/commission-tiers`,
+    method: 'post',
+    data: tiers
+  })
+}
+
 export default {
   getPeriodsByContractId,
   getPeriodById,
   createPeriod,
+  batchSavePeriods,
   batchCreatePeriods,
   updatePeriod,
   deletePeriod,
@@ -185,13 +225,16 @@ export default {
   getPeriodFees,
   savePeriodFees,
   getPeriodFreeRents,
-  savePeriodFreeRents
+  savePeriodFreeRents,
+  getCommissionTiers,
+  saveCommissionTiers
 }
 
 export const contractPeriodApi = {
   getPeriodsByContractId,
   getPeriodById,
   createPeriod,
+  batchSavePeriods,
   batchCreatePeriods,
   updatePeriod,
   deletePeriod,
@@ -202,5 +245,7 @@ export const contractPeriodApi = {
   getPeriodFees,
   savePeriodFees,
   getPeriodFreeRents,
-  savePeriodFreeRents
+  savePeriodFreeRents,
+  getCommissionTiers,
+  saveCommissionTiers
 }

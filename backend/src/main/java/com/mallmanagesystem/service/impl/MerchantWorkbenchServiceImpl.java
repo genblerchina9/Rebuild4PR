@@ -69,6 +69,9 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
     @Autowired
     private IMerchantIntentionService merchantIntentionService;
 
+    @Autowired
+    private com.mallmanagesystem.service.IMerchantPlacementService merchantPlacementService;
+
     /**
      * 获取楼层数据（核心方法）
      */
@@ -280,10 +283,32 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
      * 计算当前生命周期阶段（核心算法）
      */
     private String calculateCurrentStage(AssetMerchantDetailVO detail) {
-        // 阶段4: 签约入驻（意向已转合同）
+        // 阶段5: 签约入驻（意向已转合同）
         if ("CONVERTED".equals(detail.getIntentionStatus())) {
             log.debug("当前阶段: 签约入驻");
             return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
+        }
+
+        // 阶段4: 正式落位（有正式落位记录且未取消）
+        try {
+            List<com.mallmanagesystem.entity.MerchantPlacement> placements =
+                    merchantPlacementService.getActivePlacementsByShopId(detail.getId());
+            boolean hasFormalPlacement = placements != null && placements.stream()
+                    .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
+            if (hasFormalPlacement) {
+                // 检查是否有已生效的正式落位
+                boolean hasEffectivePlacement = placements.stream()
+                        .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && "EFFECTIVE".equals(p.getStatus()));
+                if (hasEffectivePlacement) {
+                    // 正式落位已生效，进入下一阶段：签约入驻
+                    log.debug("当前阶段: 签约入驻（正式落位已生效）");
+                    return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
+                }
+                log.debug("当前阶段: 正式落位");
+                return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+            }
+        } catch (Exception e) {
+            log.warn("查询正式落位记录失败, assetId: {}", detail.getId(), e);
         }
 
         // 阶段3: 招商执行（有意向或洽谈记录）
@@ -322,6 +347,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
                 LifecycleStageEnum.ASSET_SETUP,
                 LifecycleStageEnum.BUSINESS_PLANNING,
                 LifecycleStageEnum.MERCHANT_EXECUTION,
+                LifecycleStageEnum.FORMAL_PLACEMENT,
                 LifecycleStageEnum.CONTRACT_SIGNED,
                 LifecycleStageEnum.BILLING_PAYMENT,
                 LifecycleStageEnum.OPERATION_MGMT,

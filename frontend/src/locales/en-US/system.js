@@ -29,6 +29,7 @@ export default {
       headquarters: 'Headquarters',
       store: 'Store',
       notSet: 'Not Set',
+      unassignedOrg: 'Unassigned',
       batchExport: 'Batch Export',
       batchImport: 'Batch Import',
       resetPassword: 'Reset Password',
@@ -42,7 +43,7 @@ export default {
       phonePlaceholder: 'Enter phone number',
       remarkPlaceholder: 'Remark',
       orgPlaceholder: 'Select organization',
-      deptPlaceholder: 'Select organization first',
+      deptPlaceholder: 'Select department',
       realnamePlaceholderInput: 'Enter real name',
       usernamePlaceholderInput: 'Enter username',
       orgFilterTip: 'Select organization first, departments will auto-filter',
@@ -301,6 +302,8 @@ export default {
       assignLeader: 'Assign Leader',
       orgFilter: 'Filter by Organization',
       filterByOrg: 'Filter by Organization',
+      expandAll: 'Expand All',
+      collapseAll: 'Collapse All',
       root: 'Root',
       notBound: 'Not Bound',
       notSet: 'Not Set',
@@ -323,6 +326,8 @@ export default {
       inactiveText: 'Off',
       // Validation
       orgRequired: 'Please select an organization',
+      parentDeptRequired: 'Please select a parent department',
+      deptCodeRequired: 'Department code is required',
       deptNameRequired: 'Department name is required',
       deptNameLength: 'Department name must be 2-50 characters',
       sortOrderRequired: 'Display order is required',
@@ -694,6 +699,30 @@ export default {
       deleteConfirm: 'Are you sure to delete payment method "{name}"?',
       cannotDeleteSystem: 'System built-in payment method cannot be deleted',
       cannotDisableSystem: 'System built-in payment method cannot be disabled',
+    },
+
+    // ======== Sign Company ========
+    signCompany: {
+      title: 'Sign Company Management',
+      addCompany: 'Add Sign Company',
+      editCompany: 'Edit Sign Company',
+      companyName: 'Company Name',
+      companyCode: 'Credit Code',
+      legalPerson: 'Legal Person',
+      bankName: 'Bank Name',
+      bankAccount: 'Bank Account',
+      businessScope: 'Business Scope',
+      companyNamePh: 'Enter company name',
+      companyCodePh: 'Enter credit code',
+      businessScopePh: 'e.g. rent, property fee, utilities',
+      // Validation
+      companyNameRequired: 'Company name is required',
+      companyNameLength: 'Company name must be 2-200 characters',
+      // Messages
+      fetchFailed: 'Failed to fetch sign company list',
+      createSuccess: 'Sign company created successfully',
+      updateSuccess: 'Sign company updated successfully',
+      deleteConfirm: 'Are you sure to delete sign company "{name}"?',
     },
 
     // ======== Common (within system module) ========

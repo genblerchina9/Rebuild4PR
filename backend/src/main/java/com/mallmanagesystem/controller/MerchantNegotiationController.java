@@ -38,11 +38,12 @@ public class MerchantNegotiationController {
             @RequestParam(defaultValue = "20") Integer size,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long merchantId,
+            @RequestParam(required = false) Long brandId,
             @RequestParam(required = false) Long assetId,
             @RequestParam(required = false) String negotiationType,
             @RequestParam(required = false) String result) {
         try {
-            PageResult<MerchantNegotiation> pageResult = merchantNegotiationService.getNegotiationPage(page, size, keyword, merchantId, assetId, negotiationType, result);
+            PageResult<MerchantNegotiation> pageResult = merchantNegotiationService.getNegotiationPage(page, size, keyword, merchantId, brandId, assetId, negotiationType, result);
             return Result.success(pageResult);
         } catch (Exception e) {
             log.error("分页查询洽谈记录列表失败", e);
@@ -176,6 +177,18 @@ public class MerchantNegotiationController {
             return Result.success(negotiations);
         } catch (Exception e) {
             log.error("根据任务ID获取洽谈记录列表失败, taskId: {}", taskId, e);
+            return Result.error("获取洽谈记录列表失败");
+        }
+    }
+
+    @GetMapping("/intention/{intentionId}")
+    @PreAuthorize("hasAuthority('merchant:negotiation:list')")
+    public Result<List<MerchantNegotiation>> getNegotiationsByIntentionId(@PathVariable @NotNull Long intentionId) {
+        try {
+            List<MerchantNegotiation> negotiations = merchantNegotiationService.getNegotiationsByIntentionId(intentionId);
+            return Result.success(negotiations);
+        } catch (Exception e) {
+            log.error("根据意向ID获取洽谈记录列表失败, intentionId: {}", intentionId, e);
             return Result.error("获取洽谈记录列表失败");
         }
     }

@@ -121,6 +121,13 @@
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
+                    <el-dropdown-item
+                      command="signCompany"
+                      v-if="(row.orgLevel === 1 || row.orgLevel === 2) && hasPermission('system:org:list')"
+                    >
+                      <Icon name="Building" :size="14" style="margin-right: 6px; color: var(--primary);" />
+                      {{ t('systemMgmt.signCompany.title') }}
+                    </el-dropdown-item>
                     <el-dropdown-item command="delete" v-if="hasPermission('system:org:remove') && !row.children?.length">
                       <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
@@ -141,6 +148,13 @@
       :mode="formMode"
       @success="handleOrgFormSuccess"
     />
+
+    <!-- 签约公司管理弹窗 -->
+    <SignCompanyDialog
+      v-model="signCompanyDialogVisible"
+      :org-id="signCompanyOrgId"
+      :org-name="signCompanyOrgName"
+    />
   </div>
 </template>
 
@@ -156,6 +170,7 @@ import {
 } from '@/api/organization'
 import { useUserStore } from '@/stores/user'
 import OrganizationForm from './components/OrganizationForm.vue'
+import SignCompanyDialog from './components/SignCompanyDialog.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -171,6 +186,11 @@ const orgTable = ref(null)
 const orgDialogVisible = ref(false)
 const currentOrg = ref(null)
 const formMode = ref('add')
+
+// 签约公司弹窗状态
+const signCompanyDialogVisible = ref(false)
+const signCompanyOrgId = ref(null)
+const signCompanyOrgName = ref('')
 
 // 权限检查
 const hasPermission = (permission) => {
@@ -286,10 +306,20 @@ const collapseAllNodes = (orgs) => {
 // 更多操作下拉
 const handleCommand = (command, row) => {
   switch (command) {
+    case 'signCompany':
+      handleOpenSignCompany(row)
+      break
     case 'delete':
       handleDelete(row)
       break
   }
+}
+
+// 打开签约公司管理弹窗
+const handleOpenSignCompany = (row) => {
+  signCompanyOrgId.value = row.id
+  signCompanyOrgName.value = row.orgName
+  signCompanyDialogVisible.value = true
 }
 
 // 搜索重置

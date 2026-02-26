@@ -3,7 +3,7 @@
     :title="mode === 'add' ? t('systemMgmt.dept.addDept') : t('systemMgmt.dept.editDept')"
     :model-value="modelValue"
     @update:model-value="handleClose"
-    width="600px"
+    width="720px"
     :close-on-click-modal="false"
   >
     <el-form
@@ -14,7 +14,7 @@
       class="dept-form"
     >
       <el-row :gutter="20">
-        <el-col :span="12">
+        <el-col :span="24">
           <el-form-item :label="t('systemMgmt.dept.parentDept')" prop="parentId">
             <el-tree-select
               v-model="formData.parentId"
@@ -35,7 +35,10 @@
             />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="24">
           <el-form-item :label="t('systemMgmt.dept.belongOrg')" prop="orgId">
             <el-select
               v-model="formData.orgId"
@@ -63,23 +66,6 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="t('systemMgmt.dept.sortOrder')" prop="sortOrder">
-            <el-input-number
-              v-model="formData.sortOrder"
-              :min="0"
-              :max="999"
-              controls-position="right"
-              :placeholder="t('systemMgmt.dept.sortPlaceholder')"
-              style="width: 100%"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="20">
-        <el-col :span="12">
           <el-form-item :label="t('systemMgmt.dept.deptName')" prop="deptName">
             <el-input
               v-model="formData.deptName"
@@ -98,6 +84,29 @@
               show-word-limit
             />
             <div class="form-tip">{{ t('systemMgmt.dept.codeTip') }}</div>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.dept.sortOrder')" prop="sortOrder">
+            <el-input-number
+              v-model="formData.sortOrder"
+              :min="0"
+              :max="999"
+              controls-position="right"
+              :placeholder="t('systemMgmt.dept.sortPlaceholder')"
+              style="width: 100%"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-radio-group v-model="formData.status">
+              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :label="0">{{ t('systemMgmt.common.statusStopped') }}</el-radio>
+            </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
@@ -130,17 +139,6 @@
               maxlength="100"
               show-word-limit
             />
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item :label="t('common.status')" prop="status">
-            <el-radio-group v-model="formData.status">
-              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
-              <el-radio :label="0">{{ t('systemMgmt.common.statusStopped') }}</el-radio>
-            </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
@@ -214,12 +212,18 @@ const formData = reactive({
 })
 
 const formRules = computed(() => ({
+  parentId: [
+    { required: true, message: t('systemMgmt.dept.parentDeptRequired'), trigger: 'change' }
+  ],
   orgId: [
     { required: true, message: t('systemMgmt.dept.orgRequired'), trigger: 'change' }
   ],
   deptName: [
     { required: true, message: t('systemMgmt.dept.deptNameRequired'), trigger: 'blur' },
     { min: 2, max: 50, message: t('systemMgmt.dept.deptNameLength'), trigger: 'blur' }
+  ],
+  deptCode: [
+    { required: true, message: t('systemMgmt.dept.deptCodeRequired'), trigger: 'blur' }
   ],
   sortOrder: [
     { required: true, message: t('systemMgmt.dept.sortOrderRequired'), trigger: 'blur' },

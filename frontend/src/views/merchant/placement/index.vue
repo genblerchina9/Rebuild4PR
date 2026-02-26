@@ -231,12 +231,19 @@
           <span>{{ scope.row.businessTypeName || '-' }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="t('merchant.placement.brand')" align="center" prop="brandName" min-width="150">
+      <el-table-column :label="t('merchant.placement.brand')" align="left" prop="brandName" min-width="200">
         <template #default="scope">
-          <span v-if="scope.row.brandName">
+          <template v-if="scope.row.allPlacements && scope.row.allPlacements.length > 0">
+            <div v-for="(p, idx) in scope.row.allPlacements" :key="p.id" :style="idx > 0 ? 'margin-top: 4px;' : ''">
+              <span>{{ p.brandName || '-' }}</span>
+              <el-tag v-if="p.brandLevel" size="small" type="warning" style="margin-left: 4px;">{{ p.brandLevel }}</el-tag>
+              <el-tag v-if="p.priorityName" size="small" :type="p.priority === 1 ? 'success' : (p.priority === 2 ? 'primary' : 'info')" style="margin-left: 4px;">{{ p.priorityName }}</el-tag>
+            </div>
+          </template>
+          <span v-else-if="scope.row.brandName">
             {{ scope.row.brandName }}
-            <el-tag v-if="scope.row.brandLevel" size="small" type="warning" class="ml4">{{ scope.row.brandLevel }}</el-tag>
-            <el-tag v-if="scope.row.brandType" size="small" class="ml4">{{ scope.row.brandType }}</el-tag>
+            <el-tag v-if="scope.row.brandLevel" size="small" type="warning" style="margin-left: 4px;">{{ scope.row.brandLevel }}</el-tag>
+            <el-tag v-if="scope.row.brandType" size="small" style="margin-left: 4px;">{{ scope.row.brandType }}</el-tag>
           </span>
           <span v-else>-</span>
         </template>

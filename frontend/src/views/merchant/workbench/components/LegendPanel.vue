@@ -11,7 +11,7 @@
         <el-tooltip
           v-for="item in legendItems"
           :key="item.key"
-          :content="`${item.label}: ${item.count || 0}`"
+          :content="`${t(item.label)}: ${item.count || 0}`"
           placement="right"
         >
           <span class="color-dot" :style="{ background: item.color }"></span>
@@ -23,8 +23,8 @@
     <!-- 展开态：完整面板 -->
     <div v-show="!collapsed" class="expanded-panel">
       <div class="panel-header">
-        <h3>{{ currentLayerConfig?.label || t('merchant.workbench.legendTitle') }}</h3>
-        <p class="desc">{{ currentLayerConfig?.description }}</p>
+        <h3>{{ currentLayerConfig?.label ? t(currentLayerConfig.label) : t('merchant.workbench.legendTitle') }}</h3>
+        <p class="desc">{{ currentLayerConfig?.description ? t(currentLayerConfig.description) : '' }}</p>
       </div>
 
       <div class="legend-list">
@@ -34,7 +34,7 @@
           class="legend-item"
         >
           <span class="color-dot" :style="{ background: item.color }"></span>
-          <span class="label">{{ item.label }}</span>
+          <span class="label">{{ t(item.label) }}</span>
           <span class="count">{{ item.count || 0 }}</span>
         </div>
       </div>

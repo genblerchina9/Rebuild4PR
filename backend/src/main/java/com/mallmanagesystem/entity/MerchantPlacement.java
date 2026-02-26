@@ -6,7 +6,9 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 品牌落位实体类
@@ -107,6 +109,48 @@ public class MerchantPlacement implements Serializable {
     private String status;
 
     /**
+     * 是否正式落位（0否 1是）
+     */
+    @TableField("is_formal")
+    private Integer isFormal;
+
+    /**
+     * 正式落位编号
+     */
+    @TableField("formal_placement_no")
+    private String formalPlacementNo;
+
+    /**
+     * 落位开始日期
+     */
+    @TableField("start_date")
+    private LocalDate startDate;
+
+    /**
+     * 工程要求
+     */
+    @TableField("engineering_requirements")
+    private String engineeringRequirements;
+
+    /**
+     * 工作流实例ID
+     */
+    @TableField("workflow_instance_id")
+    private String workflowInstanceId;
+
+    /**
+     * 工作流状态（DRAFT草稿 IN_PROGRESS进行中 APPROVED已通过 REJECTED已拒绝）
+     */
+    @TableField("workflow_status")
+    private String workflowStatus;
+
+    /**
+     * 生效时间
+     */
+    @TableField("effective_time")
+    private LocalDateTime effectiveTime;
+
+    /**
      * 备注
      */
     @TableField("remark")
@@ -175,4 +219,11 @@ public class MerchantPlacement implements Serializable {
      */
     @TableField(exist = false)
     private MerchantIntention intention;
+
+    /**
+     * 该铺位的所有落位品牌列表（包含首选、次选、备选）
+     * 仅用于列表展示，不映射到数据库
+     */
+    @TableField(exist = false)
+    private List<MerchantPlacement> allPlacements;
 }

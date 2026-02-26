@@ -154,12 +154,12 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 3. 动态业务卡片（根据状态三选一） -->
+      <!-- 3. 业务卡片（并列显示，合同/意向/洽谈各自独立展示） -->
 
       <!-- 3a. 合同信息卡片 -->
-      <el-card v-if="activeBusinessCard === 'CONTRACT'" class="info-card" shadow="never">
+      <el-card v-if="assetDetail?.contractId" class="info-card" shadow="never">
         <template #header>
-          <div class="card-header" @click="toggleCard('business')" style="cursor: pointer;">
+          <div class="card-header" @click="toggleCard('contract')" style="cursor: pointer;">
             <el-icon><Document /></el-icon>
             <span>{{ t('merchant.workbench.contractInfo') }}</span>
             <div class="card-actions" @click.stop>
@@ -180,13 +180,13 @@
                 {{ t('merchant.workbench.renovation') }}
               </el-button>
             </div>
-            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.business }">
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.contract }">
               <ArrowUp />
             </el-icon>
           </div>
         </template>
         <el-collapse-transition>
-          <div v-show="!collapsedCards.business">
+          <div v-show="!collapsedCards.contract">
             <el-descriptions :column="1" size="small" border>
               <el-descriptions-item :label="t('merchant.contract.contractNo')">
                 {{ assetDetail?.contractNo || '-' }}
@@ -198,7 +198,7 @@
               </el-descriptions-item>
               <el-descriptions-item :label="t('merchant.contract.contractPeriod')">
                 <span v-if="assetDetail?.contractStart && assetDetail?.contractEnd">
-                  {{ assetDetail.contractStart }} 至 {{ assetDetail.contractEnd }}
+                  {{ assetDetail.contractStart }} {{ t('merchant.contract.periodTo') }} {{ assetDetail.contractEnd }}
                 </span>
                 <span v-else>-</span>
               </el-descriptions-item>
@@ -207,92 +207,22 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 3b. 意向信息卡片 -->
-      <el-card v-else-if="activeBusinessCard === 'INTENTION'" class="info-card" shadow="never">
+      <!-- 3b. 洽谈记录卡片 -->
+      <el-card class="info-card" shadow="never">
         <template #header>
-          <div class="card-header" @click="toggleCard('business')" style="cursor: pointer;">
-            <el-icon><UserFilled /></el-icon>
-            <span>{{ t('merchant.workbench.intentionInfo') }}</span>
-            <div class="card-actions" @click.stop>
-              <el-button
-                type="primary"
-                text
-                size="small"
-                @click="emitAction('VIEW_INTENTION_DETAIL')"
-              >
-                {{ t('common.detail') }}
-              </el-button>
-              <el-button
-                v-if="userStore.hasPermission('merchant:contract:add')"
-                type="primary"
-                text
-                size="small"
-                :disabled="pendingApprovals.length > 0"
-                @click="emitAction('SIGN_CONTRACT')"
-              >
-                {{ t('merchant.workbench.signContract') }}
-              </el-button>
-              <el-button
-                v-if="userStore.hasPermission('merchant:intention:edit')"
-                type="success"
-                text
-                size="small"
-                :disabled="pendingApprovals.length > 0"
-                @click="emitAction('CONVERT_CONTRACT')"
-              >
-                {{ t('merchant.workbench.convert') }}
-              </el-button>
-              <el-button
-                v-if="userStore.hasPermission('merchant:intention:edit')"
-                type="danger"
-                text
-                size="small"
-                @click="emitAction('CANCEL_INTENTION')"
-              >
-                {{ t('common.cancel') }}
-              </el-button>
-            </div>
-            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.business }">
-              <ArrowUp />
-            </el-icon>
-          </div>
-        </template>
-        <el-collapse-transition>
-          <div v-show="!collapsedCards.business">
-            <el-descriptions :column="1" size="small" border>
-              <el-descriptions-item :label="t('merchant.intention.intentionStatus')">
-                <el-tag :type="getIntentionStatusType(assetDetail?.intentionStatus)" size="small">
-                  {{ getIntentionStatusLabel(assetDetail?.intentionStatus) }}
-                </el-tag>
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('merchant.intention.merchantName')">
-                {{ assetDetail?.merchantName || '-' }}
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('merchant.intention.brandName')">
-                {{ assetDetail?.brandName || '-' }}
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('merchant.intention.proposedRent')">
-                {{ assetDetail?.proposedRent ? `${assetDetail.proposedRent} ${t('merchant.policy.unitYuanPerSqmMonth')}` : '-' }}
-              </el-descriptions-item>
-            </el-descriptions>
-          </div>
-        </el-collapse-transition>
-      </el-card>
-
-      <!-- 3c. 洽谈记录卡片（默认） -->
-      <el-card v-else class="info-card" shadow="never">
-        <template #header>
-          <div class="card-header" @click="toggleCard('business')" style="cursor: pointer;">
+          <div class="card-header" @click="toggleCard('negotiation')" style="cursor: pointer;">
             <el-icon><ChatDotRound /></el-icon>
             <span>{{ t('merchant.workbench.negotiationRecords') }}</span>
+            <span v-if="negotiationRecords.length > 0" class="record-count">({{ negotiationTotal }})</span>
             <div class="card-actions" @click.stop>
               <el-button
+                v-if="negotiationTotal > 1"
                 type="primary"
                 text
                 size="small"
                 @click="emitAction('VIEW_NEGOTIATION_LIST')"
               >
-                {{ t('common.detail') }}
+                {{ t('common.viewAll') }}
               </el-button>
               <el-button
                 v-if="userStore.hasPermission('merchant:negotiation:add')"
@@ -303,6 +233,68 @@
               >
                 {{ t('common.add') }}
               </el-button>
+            </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.negotiation }">
+              <ArrowUp />
+            </el-icon>
+          </div>
+        </template>
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.negotiation">
+            <template v-if="negotiationRecords.length > 0">
+              <div
+                v-for="(item, index) in displayedNegotiations"
+                :key="item.id"
+                class="record-item"
+                :class="{ 'record-item--border': index < displayedNegotiations.length - 1 }"
+              >
+                <div class="record-info">
+                  <span class="record-brand">{{ item.brandName || item.merchantName || t('merchant.negotiation.unknownMerchant') }}</span>
+                  <el-tag size="small" :type="getNegotiationResultType(item.result || item.negotiationResult)">
+                    {{ item.result || item.negotiationResult || t('merchant.workbench.resultPending') }}
+                  </el-tag>
+                </div>
+                <el-button
+                  v-if="!item.intentionId"
+                  type="success"
+                  text
+                  size="small"
+                  @click="emitAction('CREATE_INTENTION_FROM_NEGOTIATION', item)"
+                >
+                  {{ t('merchant.workbench.createIntentionFromNeg') }}
+                </el-button>
+                <el-button
+                  type="primary"
+                  text
+                  size="small"
+                  @click="emitAction('VIEW_NEGOTIATION_LIST')"
+                >
+                  {{ t('common.detail') }}
+                </el-button>
+              </div>
+            </template>
+            <el-empty v-else :description="t('merchant.negotiation.noRecords')" :image-size="60" />
+          </div>
+        </el-collapse-transition>
+      </el-card>
+
+      <!-- 3c. 意向记录卡片 -->
+      <el-card class="info-card" shadow="never">
+        <template #header>
+          <div class="card-header" @click="toggleCard('intention')" style="cursor: pointer;">
+            <el-icon><UserFilled /></el-icon>
+            <span>{{ t('merchant.workbench.intentionInfo') }}</span>
+            <span v-if="intentionRecords.length > 0" class="record-count">({{ intentionRecords.length }})</span>
+            <div class="card-actions" @click.stop>
+              <el-button
+                v-if="intentionRecords.length > 1"
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('VIEW_INTENTION_DETAIL')"
+              >
+                {{ t('common.viewAll') }}
+              </el-button>
               <el-button
                 v-if="userStore.hasPermission('merchant:intention:add')"
                 type="success"
@@ -310,28 +302,102 @@
                 size="small"
                 @click="emitAction('CREATE_INTENTION')"
               >
-                {{ t('merchant.workbench.createIntention') }}
+                {{ t('common.add') }}
               </el-button>
             </div>
-            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.business }">
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.intention }">
               <ArrowUp />
             </el-icon>
           </div>
         </template>
         <el-collapse-transition>
-          <div v-show="!collapsedCards.business">
-            <template v-if="latestNegotiation">
-              <div class="negotiation-summary">
-                <div class="negotiation-header">
-                  <span class="negotiation-merchant">{{ latestNegotiation.merchantName || t('merchant.negotiation.unknownMerchant') }}</span>
-                  <span class="negotiation-date">{{ formatDate(latestNegotiation.negotiationDate || latestNegotiation.createTime) }}</span>
+          <div v-show="!collapsedCards.intention">
+            <template v-if="intentionRecords.length > 0">
+              <div
+                v-for="(item, index) in displayedIntentions"
+                :key="item.id"
+                class="record-item"
+                :class="{ 'record-item--border': index < displayedIntentions.length - 1 }"
+              >
+                <div class="record-info">
+                  <span class="record-brand">{{ item.brandName || item.merchantName || '-' }}</span>
+                  <el-tag size="small" :type="getIntentionStatusType(item.intentionStatus)">
+                    {{ getIntentionStatusLabel(item.intentionStatus) }}
+                  </el-tag>
                 </div>
-                <el-tag size="small" :type="getNegotiationResultType(latestNegotiation.result || latestNegotiation.negotiationResult)">
-                  {{ latestNegotiation.result || latestNegotiation.negotiationResult || '待跟进' }}
-                </el-tag>
+                <el-button
+                  type="primary"
+                  text
+                  size="small"
+                  @click="emitAction('VIEW_INTENTION_DETAIL')"
+                >
+                  {{ t('common.detail') }}
+                </el-button>
               </div>
             </template>
-            <el-empty v-else :description="t('merchant.negotiation.noRecords')" :image-size="60" />
+            <el-empty v-else :description="t('merchant.intention.noRecords')" :image-size="60" />
+          </div>
+        </el-collapse-transition>
+      </el-card>
+
+      <!-- 3d. 正式落位卡片 -->
+      <el-card class="info-card" shadow="never">
+        <template #header>
+          <div class="card-header" @click="toggleCard('placement')" style="cursor: pointer;">
+            <el-icon><Location /></el-icon>
+            <span>{{ t('merchant.workbench.placementInfo') }}</span>
+            <span v-if="placementRecords.length > 0" class="record-count">({{ placementRecords.length }})</span>
+            <div class="card-actions" @click.stop>
+              <el-button
+                v-if="placementRecords.length > 0"
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('VIEW_FORMAL_PLACEMENT')"
+              >
+                {{ t('common.viewAll') }}
+              </el-button>
+              <el-button
+                v-if="userStore.hasPermission('merchant:placement:add')"
+                type="success"
+                text
+                size="small"
+                @click="emitAction('CREATE_FORMAL_PLACEMENT')"
+              >
+                {{ t('common.add') }}
+              </el-button>
+            </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.placement }">
+              <ArrowUp />
+            </el-icon>
+          </div>
+        </template>
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.placement">
+            <template v-if="placementRecords.length > 0">
+              <div
+                v-for="(item, index) in displayedPlacements"
+                :key="item.id"
+                class="record-item"
+                :class="{ 'record-item--border': index < displayedPlacements.length - 1 }"
+              >
+                <div class="record-info">
+                  <span class="record-brand">{{ item.brandName || item.merchantName || '-' }}</span>
+                  <el-tag size="small" :type="getPlacementStatusType(item.placementStatus)">
+                    {{ getPlacementStatusLabel(item.placementStatus) }}
+                  </el-tag>
+                </div>
+                <el-button
+                  type="primary"
+                  text
+                  size="small"
+                  @click="emitAction('VIEW_FORMAL_PLACEMENT')"
+                >
+                  {{ t('common.detail') }}
+                </el-button>
+              </div>
+            </template>
+            <el-empty v-else :description="t('merchant.formalPlacement.noRecords')" :image-size="60" />
           </div>
         </el-collapse-transition>
       </el-card>
@@ -364,7 +430,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Document, Tickets, UserFilled, Timer, ChatDotRound, ArrowUp, Close } from '@element-plus/icons-vue'
+import { Document, Tickets, UserFilled, Timer, ChatDotRound, ArrowUp, Close, Location } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getPolicyList } from '@/api/merchant/policy'
@@ -384,7 +450,15 @@ const props = defineProps({
     type: Object,
     default: null
   },
+  intentionRecords: {
+    type: Array,
+    default: () => []
+  },
   negotiationRecords: {
+    type: Array,
+    default: () => []
+  },
+  placementRecords: {
     type: Array,
     default: () => []
   },
@@ -404,7 +478,10 @@ const emit = defineEmits(['close', 'action'])
 const collapsedCards = ref({
   basic: false,
   policy: false,
-  business: false,
+  contract: false,
+  intention: false,
+  negotiation: false,
+  placement: false,
   lifecycle: false
 })
 
@@ -481,15 +558,22 @@ const toggleCard = (key) => {
   collapsedCards.value[key] = !collapsedCards.value[key]
 }
 
-// ==================== 动态业务卡片 ====================
-const activeBusinessCard = computed(() => {
-  if (props.assetDetail?.contractId) return 'CONTRACT'
-  if (props.assetDetail?.intentionStatus === 'ACTIVE') return 'INTENTION'
-  return 'NEGOTIATION'
+// ==================== 业务卡片数据 ====================
+// 默认每个面板只展示1条记录
+const displayedIntentions = computed(() => {
+  return props.intentionRecords.slice(0, 1)
 })
 
-const latestNegotiation = computed(() => {
-  return props.negotiationRecords.length > 0 ? props.negotiationRecords[0] : null
+const displayedNegotiations = computed(() => {
+  return props.negotiationRecords.slice(0, 1)
+})
+
+const displayedPlacements = computed(() => {
+  return props.placementRecords.slice(0, 1)
+})
+
+const negotiationTotal = computed(() => {
+  return props.assetDetail?.negotiationCount || props.negotiationRecords.length
 })
 
 // ==================== 招商进度（前端派生，独立于铺位状态） ====================
@@ -498,8 +582,8 @@ const merchantProgress = computed(() => {
   if (!detail) return { label: t('common.unknown'), type: 'info' }
 
   if (detail.status === 'RENTED') return { label: t('merchant.workbench.progressEntered'), type: 'success' }
-  if (detail.intentionStatus === 'CONVERTED' || detail.contractId) return { label: t('merchant.workbench.progressSigned'), type: 'primary' }
-  if (detail.intentionStatus === 'ACTIVE') return { label: t('merchant.workbench.progressActive'), type: 'warning' }
+  if (detail.contractId) return { label: t('merchant.workbench.progressSigned'), type: 'primary' }
+  if (props.intentionRecords.length > 0) return { label: t('merchant.workbench.progressActive'), type: 'warning' }
   if (props.negotiationRecords.length > 0 || detail.negotiationCount > 0) return { label: t('merchant.workbench.progressNegotiating'), type: 'info' }
   if (detail.status === 'RESERVED') return { label: t('merchant.workbench.statusReserved'), type: 'info' }
   if (detail.status === 'MAINTENANCE') return { label: t('merchant.workbench.statusMaintenance'), type: 'danger' }
@@ -569,16 +653,41 @@ const getContractStatusLabel = (status) => {
   return map[status] || t('common.unknown')
 }
 
+const getPlacementStatusType = (status) => {
+  const map = {
+    PLACED: 'warning',
+    EFFECTIVE: 'success',
+    CANCELLED: 'danger'
+  }
+  return map[status] || 'info'
+}
+
+const getPlacementStatusLabel = (status) => {
+  const map = {
+    PLACED: t('merchant.formalPlacement.statusPending'),
+    EFFECTIVE: t('merchant.formalPlacement.statusEffective'),
+    CANCELLED: t('merchant.formalPlacement.statusCancelled')
+  }
+  return map[status] || status || t('common.unknown')
+}
+
 const getNegotiationResultType = (result) => {
-  if (!result || result === '待跟进') return 'info'
-  if (result.includes('成功') || result.includes('达成')) return 'success'
-  if (result.includes('失败') || result.includes('拒绝')) return 'danger'
-  return 'warning'
+  if (!result) return 'info'
+  // 使用后端枚举值判断，兼容中英文
+  const upper = result.toUpperCase()
+  if (upper === 'SIGN' || upper === 'CONTINUE') return 'success'
+  if (upper === 'TERMINATE') return 'danger'
+  if (upper === 'NEGOTIATE') return 'warning'
+  return 'info'
 }
 
 const formatDate = (date) => {
   if (!date) return '-'
-  return new Date(date).toLocaleDateString('zh-CN')
+  const d = new Date(date)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
 }
 
 const handleClose = () => {
@@ -639,6 +748,12 @@ const handleLifecycleAction = (action) => {
         font-weight: 600;
         color: #303133;
 
+        .record-count {
+          font-size: 12px;
+          color: #909399;
+          font-weight: normal;
+        }
+
         .el-button, .card-actions {
           margin-left: auto;
         }
@@ -688,22 +803,30 @@ const handleLifecycleAction = (action) => {
   }
 }
 
-.negotiation-summary {
-  .negotiation-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 8px;
+.record-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
 
-    .negotiation-merchant {
+  &--border {
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  .record-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+    min-width: 0;
+
+    .record-brand {
       font-size: 13px;
       font-weight: 600;
       color: #303133;
-    }
-
-    .negotiation-date {
-      font-size: 12px;
-      color: #909399;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 }

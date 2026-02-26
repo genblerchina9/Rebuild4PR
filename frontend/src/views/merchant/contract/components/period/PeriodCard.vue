@@ -15,8 +15,8 @@
       <div class="period-badges">
         <el-tag size="small" type="primary">{{ getRentCalcTypeLabel }}</el-tag>
         <el-tag size="small" type="success">{{ getPaymentCycleLabel }}</el-tag>
-        <el-tag v-if="period.hasIncrease" size="small" type="warning">
-          {{ t('merchant.contract.period.increaseTag') }}{{ period.increaseRate }}%
+        <el-tag v-if="period.increaseType && period.increaseType !== 'NONE'" size="small" type="warning">
+          {{ t('merchant.contract.period.increaseTag') }}{{ period.increaseValue }}{{ period.increaseType === 'PERCENT' ? '%' : t('common.yuan') }}
         </el-tag>
         <el-tag v-if="period.freeRents && period.freeRents.length > 0" size="small" type="info">
           {{ t('merchant.contract.period.freeRentTag', { count: period.freeRents.length }) }}
@@ -96,7 +96,8 @@
                 >
                   <el-option value="FIXED" :label="t('merchant.contract.period.rentFixed')" />
                   <el-option value="COMMISSION" :label="t('merchant.contract.period.rentCommission')" />
-                  <el-option value="GUARANTEED_HIGHER" :label="t('merchant.contract.period.rentGuaranteed')" />
+                  <el-option value="FIXED_OR_COMMISSION" :label="t('merchant.contract.period.rentOrCommission')" />
+                  <el-option value="FIXED_PLUS_COMMISSION" :label="t('merchant.contract.period.rentPlusCommission')" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -140,28 +141,143 @@
               </el-form-item>
             </el-col>
           </el-row>
+          <!-- 扣点相关设置：扣点租、固定与扣点取高、固定+扣点时显示 -->
+          <template v-if="showCommissionConfig">
+            <el-row :gutter="16">
+              <el-col :span="12">
+                <el-form-item :label="t('merchant.contract.period.commissionCalcType')">
+                  <el-radio-group
+                    v-model="localPeriod.commissionCalcType"
+                    :disabled="!isEditing"
+                    @change="emitUpdate"
+                  >
+                    <el-radio value="FLAT">{{ t('merchant.contract.period.commissionFlat') }}</el-radio>
+                    <el-radio value="TIERED">{{ t('merchant.contract.period.commissionTiered') }}</el-radio>
+                  </el-radio-group>
+                  <div class="calc-type-hint">
+                    <span v-if="localPeriod.commissionCalcType === 'FLAT'">{{ t('merchant.contract.period.commissionFlatHint') }}</span>
+                    <span v-else>{{ t('merchant.contract.period.commissionTieredHint') }}</span>
+                  </div>
+                </el-form-item>
+              </el-col>
+            </el-row>
+            <!-- 阶梯扣率配置（两种计算方式都需要） -->
+            <div class="tiered-commission-wrapper">
+              <div class="tiered-title">{{ t('merchant.contract.period.commissionTiers') }}</div>
+              <el-table :data="localPeriod.commissionTiers || []" border size="small" class="tiered-table">
+                <el-table-column :label="t('merchant.contract.period.tierIndex')" width="70" align="center">
+                  <template #default="{ $index }">{{ $index + 1 }}</template>
+                </el-table-column>
+                <el-table-column :label="t('merchant.contract.period.salesStart')" min-width="140">
+                  <template #default="{ row }">
+                    <el-input-number
+                      v-model="row.salesStart"
+                      :disabled="!isEditing"
+                      :min="0"
+                      :precision="2"
+                      controls-position="right"
+                      size="small"
+                      style="width: 100%"
+                      @change="emitUpdate"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('merchant.contract.period.salesEnd')" min-width="140">
+                  <template #default="{ row }">
+                    <el-input-number
+                      v-model="row.salesEnd"
+                      :disabled="!isEditing"
+                      :min="0"
+                      :precision="2"
+                      controls-position="right"
+                      size="small"
+                      style="width: 100%"
+                      :placeholder="t('common.unlimited')"
+                      @change="emitUpdate"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('merchant.contract.period.commissionRate')" min-width="120">
+                  <template #default="{ row }">
+                    <el-input-number
+                      v-model="row.commissionRate"
+                      :disabled="!isEditing"
+                      :min="0"
+                      :max="100"
+                      :precision="2"
+                      controls-position="right"
+                      size="small"
+                      style="width: 100%"
+                      @change="emitUpdate"
+                    />
+                    <span class="input-suffix">%</span>
+                  </template>
+                </el-table-column>
+                <el-table-column :label="t('common.operation')" width="60" align="center" v-if="isEditing">
+                  <template #default="{ $index }">
+                    <el-button
+                      link
+                      type="danger"
+                      size="small"
+                      :disabled="!isEditing"
+                      @click="removeCommissionTier($index)"
+                    >
+                      <Icon name="X" :size="14" />
+                    </el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+              <el-button
+                type="primary"
+                link
+                size="small"
+                :disabled="!isEditing"
+                @click="addCommissionTier"
+                style="margin-top: 8px"
+              >
+                <Icon name="Plus" :size="14" />
+                {{ t('merchant.contract.period.addCommissionTier') }}
+              </el-button>
+            </div>
+          </template>
           <el-row :gutter="16">
-            <el-col :span="8">
+            <el-col :span="6">
               <el-form-item :label="t('merchant.contract.period.increaseSetting')">
-                <el-radio-group v-model="localPeriod.hasIncrease" :disabled="!isEditing" @change="emitUpdate">
-                  <el-radio :value="0">{{ t('merchant.contract.period.noIncrease') }}</el-radio>
-                  <el-radio :value="1">{{ t('merchant.contract.period.hasIncrease') }}</el-radio>
-                </el-radio-group>
+                <el-select v-model="localPeriod.increaseType" :disabled="!isEditing || isLast" @change="onIncreaseTypeChange" style="width: 100%">
+                  <el-option value="NONE" :label="t('merchant.contract.period.noIncrease')" />
+                  <el-option value="PERCENT" :label="t('merchant.contract.period.increasePercent')" />
+                  <el-option value="FIXED" :label="t('merchant.contract.period.increaseFixed')" />
+                </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="6" v-if="localPeriod.hasIncrease">
-              <el-form-item :label="t('merchant.contract.period.increaseRate')">
+            <el-col :span="6" v-if="localPeriod.increaseType && localPeriod.increaseType !== 'NONE' && !isLast">
+              <el-form-item :label="localPeriod.increaseType === 'PERCENT' ? t('merchant.contract.period.increaseRate') : t('merchant.contract.period.increaseAmount')">
                 <el-input-number
-                  v-model="localPeriod.increaseRate"
+                  v-model="localPeriod.increaseValue"
                   :disabled="!isEditing"
                   :min="0"
-                  :max="100"
+                  :max="localPeriod.increaseType === 'PERCENT' ? 100 : undefined"
                   :precision="2"
                   controls-position="right"
                   style="width: 100%"
                   @change="emitUpdate"
-                />
+                >
+                  <template #suffix v-if="localPeriod.increaseType === 'PERCENT'">%</template>
+                  <template #suffix v-else>元</template>
+                </el-input-number>
               </el-form-item>
+            </el-col>
+            <el-col :span="12" v-if="isLast">
+              <div class="increase-disabled-hint">
+                <Icon name="Info" :size="14" />
+                {{ t('merchant.contract.period.increaseLastHint') }}
+              </div>
+            </el-col>
+            <el-col :span="12" v-else-if="localPeriod.increaseType && localPeriod.increaseType !== 'NONE'">
+              <div class="increase-hint">
+                <Icon name="Info" :size="14" />
+                {{ t('merchant.contract.period.increaseHint') }}
+              </div>
             </el-col>
           </el-row>
           <div class="calc-hint">
@@ -176,19 +292,35 @@
           <el-table :data="localPeriod.fees" border size="small">
             <el-table-column :label="t('merchant.contract.period.feeName')" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.feeItemName" :disabled="!isEditing" size="small" @change="emitUpdate" />
+                <el-select
+                  v-model="row.feeItemId"
+                  :disabled="!isEditing"
+                  size="small"
+                  filterable
+                  :placeholder="t('common.selectPlaceholder')"
+                  style="width: 100%"
+                  popper-class="table-inner-popper"
+                  @change="(val) => onFeeItemChange(val, row)"
+                >
+                  <el-option
+                    v-for="item in feeItemOptions"
+                    :key="item.id"
+                    :label="item.itemName"
+                    :value="item.id"
+                  />
+                </el-select>
               </template>
             </el-table-column>
             <el-table-column :label="t('merchant.contract.period.feeCalcType')" width="140">
               <template #default="{ row }">
-                <el-select v-model="row.calcType" :disabled="!isEditing" size="small" :teleported="false" @change="emitUpdate">
+                <el-select v-model="row.calcType" :disabled="!isEditing" size="small" popper-class="table-inner-popper" @change="emitUpdate">
                   <el-option value="SQM_MONTHLY" :label="t('merchant.contract.period.unitSqMonthly')" />
                   <el-option value="FIXED_MONTHLY" :label="t('merchant.contract.period.unitMonthly')" />
                   <el-option value="FIXED_ONCE" :label="t('merchant.contract.period.unitOnce')" />
                 </el-select>
               </template>
             </el-table-column>
-            <el-table-column :label="t('merchant.contract.period.feeAmount')" width="120">
+            <el-table-column :label="t('merchant.contract.period.feeAmount')" min-width="160">
               <template #default="{ row }">
                 <el-input-number
                   v-model="row.amount"
@@ -202,7 +334,7 @@
                 />
               </template>
             </el-table-column>
-            <el-table-column :label="t('merchant.contract.period.feeHasIncrease')" width="90" align="center">
+            <el-table-column :label="t('merchant.contract.period.feeHasIncrease')" width="80" align="center">
               <template #default="{ row }">
                 <el-checkbox v-model="row.hasIncrease" :true-value="1" :false-value="0" :disabled="!isEditing" @change="emitUpdate" />
               </template>
@@ -440,15 +572,17 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/Icon/index.vue'
+import { getActiveFeeItems } from '@/api/system/feeItem'
 
 const { t } = useI18n()
 
 const props = defineProps({
   period: { type: Object, required: true },
   index: { type: Number, required: true },
+  isLast: { type: Boolean, default: false },
   isEditing: { type: Boolean, default: false },
   leaseArea: { type: Number, default: 0 },
   contractStartDate: { type: String, default: '' },
@@ -456,6 +590,31 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update', 'delete', 'copy'])
+
+// 预设费用项列表
+const feeItemOptions = ref([])
+const loadingFeeItems = ref(false)
+
+// 加载预设费用项
+const loadFeeItems = async () => {
+  loadingFeeItems.value = true
+  try {
+    const res = await getActiveFeeItems()
+    console.log('费用项API响应:', res)
+    console.log('费用项数据:', res.data)
+    feeItemOptions.value = res.data || []
+    console.log('feeItemOptions已设置:', feeItemOptions.value.length, '条')
+  } catch (e) {
+    console.error('加载费用项列表失败:', e)
+    feeItemOptions.value = []
+  } finally {
+    loadingFeeItems.value = false
+  }
+}
+
+onMounted(() => {
+  loadFeeItems()
+})
 
 // 本地数据
 const isExpanded = ref(props.index === 1)
@@ -497,10 +656,42 @@ const getRentCalcTypeLabel = computed(() => {
   const labels = {
     FIXED: t('merchant.contract.period.rentFixed'),
     COMMISSION: t('merchant.contract.period.rentCommission'),
-    GUARANTEED_HIGHER: t('merchant.contract.period.rentGuaranteed')
+    FIXED_OR_COMMISSION: t('merchant.contract.period.rentOrCommission'),
+    FIXED_PLUS_COMMISSION: t('merchant.contract.period.rentPlusCommission')
   }
   return labels[localPeriod.value.rentCalcType] || localPeriod.value.rentCalcType
 })
+
+// 是否显示扣点配置（扣点租、固定与扣点取高、固定+扣点时显示）
+const showCommissionConfig = computed(() => {
+  return ['COMMISSION', 'FIXED_OR_COMMISSION', 'FIXED_PLUS_COMMISSION'].includes(localPeriod.value.rentCalcType)
+})
+
+// 添加阶梯扣率档位
+const addCommissionTier = () => {
+  if (!localPeriod.value.commissionTiers) {
+    localPeriod.value.commissionTiers = []
+  }
+  const lastIndex = localPeriod.value.commissionTiers.length
+  const lastTier = localPeriod.value.commissionTiers[lastIndex - 1]
+  localPeriod.value.commissionTiers.push({
+    tierIndex: lastIndex + 1,
+    salesStart: lastTier?.salesEnd || 0,
+    salesEnd: null,
+    commissionRate: lastTier?.commissionRate || localPeriod.value.commissionRate || 0
+  })
+  emitUpdate()
+}
+
+// 移除阶梯扣率档位
+const removeCommissionTier = (index) => {
+  localPeriod.value.commissionTiers.splice(index, 1)
+  // 重新排序档位序号
+  localPeriod.value.commissionTiers.forEach((tier, idx) => {
+    tier.tierIndex = idx + 1
+  })
+  emitUpdate()
+}
 
 // 获取付款周期标签
 const getPaymentCycleLabel = computed(() => {
@@ -518,6 +709,21 @@ const emitUpdate = () => {
   emit('update', { ...localPeriod.value })
 }
 
+// 递增方式变更
+const onIncreaseTypeChange = (val) => {
+  if (val === 'NONE') {
+    localPeriod.value.increaseValue = null
+    localPeriod.value.increaseMethod = null
+  } else {
+    // 设置默认递增值
+    localPeriod.value.increaseMethod = val
+    if (!localPeriod.value.increaseValue) {
+      localPeriod.value.increaseValue = val === 'PERCENT' ? 5 : 100
+    }
+  }
+  emitUpdate()
+}
+
 // 添加费用项
 const addFee = () => {
   if (!localPeriod.value.fees) {
@@ -530,6 +736,18 @@ const addFee = () => {
     amount: 0,
     hasIncrease: 0
   })
+  emitUpdate()
+}
+
+// 费用项选择变更
+const onFeeItemChange = (feeItemId, row) => {
+  const selectedItem = feeItemOptions.value.find(item => item.id === feeItemId)
+  if (selectedItem) {
+    row.feeItemId = feeItemId
+    row.feeItemName = selectedItem.itemName
+    row.calcType = selectedItem.calcType || 'SQM_MONTHLY'
+    row.amount = selectedItem.defaultValue || 0
+  }
   emitUpdate()
 }
 
@@ -576,7 +794,6 @@ const handleDelete = () => {
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background: #fff;
-  overflow: hidden;
 
   &.expanded {
     .period-header {
@@ -685,10 +902,66 @@ const handleDelete = () => {
   }
 }
 
+.increase-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #64748b;
+  padding: 8px 12px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
+.increase-disabled-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #94a3b8;
+  padding: 8px 12px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  border-radius: 4px;
+  margin-top: 8px;
+}
+
 .input-suffix {
   margin-left: 4px;
   font-size: 12px;
   color: #909399;
+}
+
+.tiered-commission-wrapper {
+  margin-top: 12px;
+  padding: 12px;
+  background: #f8fafc;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+
+  .tiered-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #475569;
+    margin-bottom: 12px;
+  }
+
+  .tiered-table {
+    margin-bottom: 8px;
+
+    :deep(.el-input-number) {
+      width: 100%;
+    }
+  }
+}
+
+.calc-type-hint {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #909399;
+  line-height: 1.5;
 }
 
 .free-period-item {
@@ -713,5 +986,12 @@ const handleDelete = () => {
     display: flex;
     gap: 12px;
   }
+}
+</style>
+
+<!-- 全局样式：el-table 内下拉框 popper 需要高 z-index -->
+<style lang="scss">
+.table-inner-popper {
+  z-index: 9999 !important;
 }
 </style>

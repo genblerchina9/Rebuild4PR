@@ -51,9 +51,9 @@ public class ContractFreePeriodServiceImpl extends ServiceImpl<ContractFreePerio
             return false;
         }
 
-        // 先删除旧的免租段配置
+        // 先物理删除旧的免租段配置（避免逻辑删除导致的潜在问题）
         if (periodId != null) {
-            deleteByPeriodId(periodId);
+            physicalDeleteByPeriodId(periodId);
         }
 
         if (freePeriods == null || freePeriods.isEmpty()) {
@@ -107,5 +107,25 @@ public class ContractFreePeriodServiceImpl extends ServiceImpl<ContractFreePerio
             return 0;
         }
         return (int) ChronoUnit.DAYS.between(startDate, endDate) + 1;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean physicalDeleteByContractId(Long contractId) {
+        if (contractId == null) {
+            return false;
+        }
+        int deleted = baseMapper.physicalDeleteByContractId(contractId);
+        return deleted >= 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean physicalDeleteByPeriodId(Long periodId) {
+        if (periodId == null) {
+            return false;
+        }
+        int deleted = baseMapper.physicalDeleteByPeriodId(periodId);
+        return deleted >= 0;
     }
 }

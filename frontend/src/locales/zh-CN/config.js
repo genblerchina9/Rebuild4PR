@@ -143,6 +143,8 @@ export default {
       billingPaymentDesc: '租金账单和缴费管理',
       operationMgmt: '营运管理',
       operationMgmtDesc: '进场/装修/开业/日常运营',
+      formalPlacement: '正式落位',
+      formalPlacementDesc: '确认意向后正式落位',
       contractRenewal: '到期处理',
       contractRenewalDesc: '合约到期续约或退场',
     },
@@ -156,6 +158,7 @@ export default {
       merchantEnter: '商户进场',
       viewRenovation: '装修管理',
       merchantExit: '商户退场',
+      createPlacement: '发起落位',
     },
 
     // ==================== 右键菜单 ====================

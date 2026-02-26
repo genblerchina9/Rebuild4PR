@@ -40,9 +40,10 @@ public class MerchantIntentionController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long merchantId,
             @RequestParam(required = false) Long assetId,
-            @RequestParam(required = false) String intentionStatus) {
+            @RequestParam(required = false) String intentionStatus,
+            @RequestParam(required = false) String confirmationStatus) {
         try {
-            PageResult<MerchantIntention> pageResult = merchantIntentionService.getIntentionPage(page, size, keyword, merchantId, assetId, intentionStatus);
+            PageResult<MerchantIntention> pageResult = merchantIntentionService.getIntentionPage(page, size, keyword, merchantId, assetId, intentionStatus, confirmationStatus);
             return Result.success(pageResult);
         } catch (Exception e) {
             log.error("分页查询意向列表失败", e);
@@ -287,6 +288,145 @@ public class MerchantIntentionController {
         } catch (Exception e) {
             log.error("获取意向统计信息失败", e);
             return Result.error("获取统计信息失败");
+        }
+    }
+
+    // ========================================
+    // 意向确认相关接口
+    // ========================================
+
+    /**
+     * 生成意向确认单编号
+     */
+    @GetMapping("/confirm/generate-no")
+    @PreAuthorize("hasAuthority('merchant:intention:create')")
+    public Result<String> generateConfirmNo() {
+        try {
+            String confirmNo = merchantIntentionService.generateConfirmNo();
+            return Result.success(confirmNo);
+        } catch (Exception e) {
+            log.error("生成意向确认单编号失败", e);
+            return Result.error("生成确认单编号失败");
+        }
+    }
+
+    /**
+     * 提交意向确认审核
+     */
+    @PutMapping("/{id}/confirm/submit")
+    @PreAuthorize("hasAuthority('merchant:intention:update')")
+    public Result<Void> submitConfirm(@PathVariable @NotNull Long id) {
+        try {
+            boolean result = merchantIntentionService.submitConfirm(id);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("提交审核失败");
+            }
+        } catch (Exception e) {
+            log.error("提交意向确认审核失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 审核通过意向确认单
+     */
+    @PutMapping("/{id}/confirm/approve")
+    @PreAuthorize("hasAuthority('merchant:intention:approve')")
+    public Result<Void> approveConfirm(
+            @PathVariable @NotNull Long id,
+            @RequestParam(required = false) String remark) {
+        try {
+            boolean result = merchantIntentionService.approveConfirm(id, remark);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("审核失败");
+            }
+        } catch (Exception e) {
+            log.error("审核通过意向确认单失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 拒绝意向确认单
+     */
+    @PutMapping("/{id}/confirm/reject")
+    @PreAuthorize("hasAuthority('merchant:intention:approve')")
+    public Result<Void> rejectConfirm(
+            @PathVariable @NotNull Long id,
+            @RequestParam @NotBlank String reason) {
+        try {
+            boolean result = merchantIntentionService.rejectConfirm(id, reason);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("拒绝失败");
+            }
+        } catch (Exception e) {
+            log.error("拒绝意向确认单失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 品牌方确认
+     */
+    @PutMapping("/{id}/confirm/brand")
+    @PreAuthorize("hasAuthority('merchant:intention:update')")
+    public Result<Void> brandConfirm(
+            @PathVariable @NotNull Long id,
+            @RequestParam(required = false) String remark) {
+        try {
+            boolean result = merchantIntentionService.brandConfirm(id, remark);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("品牌确认失败");
+            }
+        } catch (Exception e) {
+            log.error("品牌确认失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 作废意向确认单
+     */
+    @PutMapping("/{id}/confirm/void")
+    @PreAuthorize("hasAuthority('merchant:intention:update')")
+    public Result<Void> voidConfirm(
+            @PathVariable @NotNull Long id,
+            @RequestParam @NotBlank String reason) {
+        try {
+            boolean result = merchantIntentionService.voidConfirm(id, reason);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("作废失败");
+            }
+        } catch (Exception e) {
+            log.error("作废意向确认单失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 检查意向确认单编号是否存在
+     */
+    @GetMapping("/confirm/check-no")
+    @PreAuthorize("hasAuthority('merchant:intention:list')")
+    public Result<Boolean> checkConfirmationNoExists(
+            @RequestParam @NotBlank String confirmationNo,
+            @RequestParam(required = false) Long excludeId) {
+        try {
+            boolean exists = merchantIntentionService.checkConfirmationNoExists(confirmationNo, excludeId);
+            return Result.success(!exists);
+        } catch (Exception e) {
+            log.error("检查意向确认单编号是否存在失败, confirmationNo: {}, excludeId: {}", confirmationNo, excludeId, e);
+            return Result.error("检查确认单编号失败");
         }
     }
 }

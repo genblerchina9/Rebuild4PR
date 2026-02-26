@@ -31,6 +31,37 @@
 
 ---
 
+## 1.5 el-table 内下拉框被裁剪（overflow 问题）
+
+**现象**：`el-table` 单元格内的 `el-select` 下拉选项不可见，点击下拉箭头后箭头翻转但无选项显示。
+
+**原因**：全局样式 `element-plus-override.scss` 中 `.el-table` 设置了 `overflow: hidden`（用于实现圆角边框）。如果使用 `:teleported="false"`，下拉 popper 会被渲染在 table 内部而被裁剪。
+
+**解决方案**：在 `el-table` 内使用下拉组件时，**必须**使用 `popper-class` 设置高 z-index，**不要**使用 `:teleported="false"`：
+
+```vue
+<!-- ✅ 正确：使用 popper-class -->
+<el-select v-model="xxx" popper-class="table-inner-popper">
+  <el-option ... />
+</el-select>
+
+<!-- ❌ 错误：teleported="false" 会被 overflow:hidden 裁剪 -->
+<el-select v-model="xxx" :teleported="false">
+```
+
+**全局样式**（已在组件中添加）：
+```scss
+<style lang="scss">
+.table-inner-popper {
+  z-index: 9999 !important;
+}
+</style>
+```
+
+**适用范围**：所有嵌套在 `el-table`、`vxe-table` 内的带弹出层的组件。
+
+---
+
 ## 2. 图标库使用错误
 
 **现象**：控制台报 `Failed to resolve component: OfficeBuilding` 等图标组件警告。

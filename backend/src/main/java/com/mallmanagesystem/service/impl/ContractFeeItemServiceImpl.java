@@ -49,9 +49,9 @@ public class ContractFeeItemServiceImpl extends ServiceImpl<ContractFeeItemMappe
             return false;
         }
 
-        // 先删除旧的费用项配置
+        // 先物理删除旧的费用项配置（避免逻辑删除导致的潜在问题）
         if (periodId != null) {
-            deleteByPeriodId(periodId);
+            physicalDeleteByPeriodId(periodId);
         }
 
         if (feeItems == null || feeItems.isEmpty()) {
@@ -90,5 +90,25 @@ public class ContractFeeItemServiceImpl extends ServiceImpl<ContractFeeItemMappe
         LambdaQueryWrapper<ContractFeeItem> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(ContractFeeItem::getPeriodId, periodId);
         return this.remove(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean physicalDeleteByContractId(Long contractId) {
+        if (contractId == null) {
+            return false;
+        }
+        int deleted = baseMapper.physicalDeleteByContractId(contractId);
+        return deleted >= 0;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean physicalDeleteByPeriodId(Long periodId) {
+        if (periodId == null) {
+            return false;
+        }
+        int deleted = baseMapper.physicalDeleteByPeriodId(periodId);
+        return deleted >= 0;
     }
 }

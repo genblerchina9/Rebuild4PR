@@ -29,7 +29,7 @@
             <el-option
               v-for="item in deptOptions"
               :key="item.id"
-              :label="item.orgName"
+              :label="item.deptName"
               :value="item.id"
             />
           </el-select>
@@ -91,23 +91,25 @@
                 v-for="brand in selectedBrands"
                 :key="brand.id"
                 class="select-tag"
-                :class="{ primary: formData.mainBrandId === brand.id }"
+                :class="{ primary: String(formData.mainBrandId) === String(brand.id) }"
                 @click="handleSetMainBrand(brand.id)"
               >
-                <span v-if="formData.mainBrandId === brand.id" class="star-mark">★</span>
+                <span v-if="String(formData.mainBrandId) === String(brand.id)" class="star-mark">★</span>
                 {{ brand.brandName || brand.name }}
                 <span class="close" @click.stop="handleRemoveBrand(brand.id)">&times;</span>
               </span>
             </template>
             <el-select
-              v-model="brandSelectValue"
+              v-model="brandSelectValues"
               :placeholder="t('merchant.contract.addBrand')"
               filterable
-              clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               :loading="loadingBrands"
               class="add-tag-btn"
               :teleported="false"
-              @change="handleAddBrand"
+              @change="handleAddBrands"
             >
               <el-option
                 v-for="item in availableBrandOptions"
@@ -121,12 +123,12 @@
             <el-tag
               v-for="brand in selectedBrands"
               :key="brand.id"
-              :type="formData.mainBrandId === brand.id ? '' : 'info'"
+              :type="String(formData.mainBrandId) === String(brand.id) ? 'warning' : 'info'"
               size="small"
               style="margin-right: 4px;"
-              :class="{ 'main-brand-tag': formData.mainBrandId === brand.id }"
+              :class="{ 'main-brand-tag': String(formData.mainBrandId) === String(brand.id) }"
             >
-              <span v-if="formData.mainBrandId === brand.id">★ </span>
+              <span v-if="String(formData.mainBrandId) === String(brand.id)">★ </span>
               {{ brand.brandName || brand.name }}
             </el-tag>
             <span v-if="selectedBrands.length === 0">-</span>
@@ -146,24 +148,26 @@
                 :key="company.id"
                 class="select-tag"
               >
-                {{ company.orgName }}
+                {{ company.companyName || company.orgName }}
                 <span class="close" @click="handleRemoveSignCompany(company.id)">&times;</span>
               </span>
             </template>
             <el-select
-              v-model="signCompanySelectValue"
+              v-model="signCompanySelectValues"
               :placeholder="t('merchant.contract.addCompany')"
               filterable
-              clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               :loading="loadingSignCompanies"
               class="add-tag-btn"
               :teleported="false"
-              @change="handleAddSignCompany"
+              @change="handleAddSignCompanies"
             >
               <el-option
                 v-for="item in availableSignCompanyOptions"
                 :key="item.id"
-                :label="item.orgName"
+                :label="item.companyName || item.orgName"
                 :value="item.id"
               />
             </el-select>
@@ -176,7 +180,7 @@
               size="small"
               style="margin-right: 4px;"
             >
-              {{ company.orgName }}
+              {{ company.companyName || company.orgName }}
             </el-tag>
             <span v-if="selectedSignCompanies.length === 0">-</span>
           </div>
@@ -202,14 +206,16 @@
               </span>
             </template>
             <el-select
-              v-model="assetSelectValue"
+              v-model="assetSelectValues"
               :placeholder="t('merchant.contract.addShop')"
               filterable
-              clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               :loading="loadingAssets"
               class="add-tag-btn"
               :teleported="false"
-              @change="handleAddAsset"
+              @change="handleAddAssets"
             >
               <el-option
                 v-for="item in availableAssetOptions"
@@ -369,7 +375,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -397,7 +403,7 @@ const emit = defineEmits(['dept-change', 'sign-person-change'])
 // 签约部门变更时同步更新 deptName
 const handleDeptChange = (deptId) => {
   const selectedDept = props.deptOptions.find(item => item.id === deptId)
-  props.formData.deptName = selectedDept ? selectedDept.orgName : ''
+  props.formData.deptName = selectedDept ? selectedDept.deptName : ''
   emit('dept-change', deptId, selectedDept)
 }
 
@@ -409,19 +415,19 @@ const handleSignPersonChange = (userId) => {
 }
 
 // ==================== 铺位多选 ====================
-const assetSelectValue = ref(null)
+const assetSelectValues = ref([])
 
 // 已选择的铺位列表（基于 assetIds 数组从 assetOptions 中查找）
 const selectedAssets = computed(() => {
-  const ids = props.formData.assetIds || []
+  const ids = (props.formData.assetIds || []).map(String)
   if (!ids.length) return []
-  return props.assetOptions.filter(item => ids.includes(item.id))
+  return props.assetOptions.filter(item => ids.includes(String(item.id)))
 })
 
 // 可选的铺位列表（排除已选中的）
 const availableAssetOptions = computed(() => {
-  const selectedIds = props.formData.assetIds || []
-  return props.assetOptions.filter(item => !selectedIds.includes(item.id))
+  const selectedIds = (props.formData.assetIds || []).map(String)
+  return props.assetOptions.filter(item => !selectedIds.includes(String(item.id)))
 })
 
 // 计算总面积
@@ -444,31 +450,25 @@ const computedLeaseArea = computed({
   }
 })
 
-// 添加铺位
-const handleAddAsset = (assetId) => {
-  if (!assetId) return
-  const currentIds = props.formData.assetIds || []
-  if (!currentIds.includes(assetId)) {
-    props.formData.assetIds = [...currentIds, assetId]
-    // 自动更新租赁面积为合计面积
+// 批量添加铺位
+const handleAddAssets = (selectedIds) => {
+  const currentIds = (props.formData.assetIds || []).map(String)
+  const newIds = selectedIds.map(String).filter(id => !currentIds.includes(id))
+  if (newIds.length > 0) {
+    props.formData.assetIds = [...currentIds, ...newIds]
     props.formData.leaseArea = totalArea.value
-    // 兼容旧字段（设置第一个为 assetId）
-    if (!props.formData.assetId) {
-      props.formData.assetId = assetId
-    }
+    props.formData.assetId = props.formData.assetIds[0]
   }
-  assetSelectValue.value = null
+  nextTick(() => { assetSelectValues.value = [] })
 }
 
 // 移除铺位
 const handleRemoveAsset = (assetId) => {
-  const currentIds = props.formData.assetIds || []
-  const newIds = currentIds.filter(id => id !== assetId)
+  const currentIds = (props.formData.assetIds || []).map(String)
+  const newIds = currentIds.filter(id => String(id) !== String(assetId))
   props.formData.assetIds = newIds
-  // 自动更新租赁面积
   if (newIds.length > 0) {
     props.formData.leaseArea = totalArea.value
-    // 兼容旧字段（更新为第一个）
     props.formData.assetId = newIds[0]
   } else {
     props.formData.assetId = null
@@ -476,41 +476,39 @@ const handleRemoveAsset = (assetId) => {
 }
 
 // ==================== 品牌多选 ====================
-const brandSelectValue = ref(null)
+const brandSelectValues = ref([])
 
 // 已选择的品牌列表（基于 brandIds 数组从 brandOptions 中查找）
 const selectedBrands = computed(() => {
-  const ids = props.formData.brandIds || []
+  const ids = (props.formData.brandIds || []).map(String)
   if (!ids.length) return []
-  return props.brandOptions.filter(item => ids.includes(item.id))
+  return props.brandOptions.filter(item => ids.includes(String(item.id)))
 })
 
 // 可选的品牌列表（排除已选中的）
 const availableBrandOptions = computed(() => {
-  const selectedIds = props.formData.brandIds || []
-  return props.brandOptions.filter(item => !selectedIds.includes(item.id))
+  const selectedIds = (props.formData.brandIds || []).map(String)
+  return props.brandOptions.filter(item => !selectedIds.includes(String(item.id)))
 })
 
-// 添加品牌
-const handleAddBrand = (brandId) => {
-  if (!brandId) return
-  const currentIds = props.formData.brandIds || []
-  if (!currentIds.includes(brandId)) {
-    props.formData.brandIds = [...currentIds, brandId]
-    // 如果是第一个品牌，自动设为主品牌
+// 批量添加品牌
+const handleAddBrands = (selectedIds) => {
+  const currentIds = (props.formData.brandIds || []).map(String)
+  const newIds = selectedIds.map(String).filter(id => !currentIds.includes(id))
+  if (newIds.length > 0) {
+    props.formData.brandIds = [...currentIds, ...newIds]
     if (currentIds.length === 0) {
-      props.formData.mainBrandId = brandId
+      props.formData.mainBrandId = newIds[0]
     }
-    // 兼容旧字段
-    props.formData.brandId = brandId
+    props.formData.brandId = props.formData.mainBrandId || newIds[0]
   }
-  brandSelectValue.value = null
+  nextTick(() => { brandSelectValues.value = [] })
 }
 
 // 移除品牌
 const handleRemoveBrand = (brandId) => {
-  const currentIds = props.formData.brandIds || []
-  const newIds = currentIds.filter(id => id !== brandId)
+  const currentIds = (props.formData.brandIds || []).map(String)
+  const newIds = currentIds.filter(id => String(id) !== String(brandId))
   props.formData.brandIds = newIds
   // 如果移除的是主品牌，自动选择第一个剩余品牌作为主品牌
   if (props.formData.mainBrandId === brandId) {
@@ -526,56 +524,56 @@ const handleRemoveBrand = (brandId) => {
 
 // 设置主品牌
 const handleSetMainBrand = (brandId) => {
-  props.formData.mainBrandId = brandId
+  props.formData.mainBrandId = String(brandId)
   // 兼容旧字段
   props.formData.brandId = brandId
 }
 
 // ==================== 签约公司多选 ====================
-const signCompanySelectValue = ref(null)
+const signCompanySelectValues = ref([])
 
 // 已选择的签约公司列表（基于 signCompanyIds 数组从 signCompanyOptions 中查找）
 const selectedSignCompanies = computed(() => {
-  const ids = props.formData.signCompanyIds || []
+  const ids = (props.formData.signCompanyIds || []).map(String)
   if (!ids.length) return []
-  return props.signCompanyOptions.filter(item => ids.includes(item.id))
+  return props.signCompanyOptions.filter(item => ids.includes(String(item.id)))
 })
 
 // 可选的签约公司列表（排除已选中的）
 const availableSignCompanyOptions = computed(() => {
-  const selectedIds = props.formData.signCompanyIds || []
-  return props.signCompanyOptions.filter(item => !selectedIds.includes(item.id))
+  const selectedIds = (props.formData.signCompanyIds || []).map(String)
+  return props.signCompanyOptions.filter(item => !selectedIds.includes(String(item.id)))
 })
 
-// 添加签约公司
-const handleAddSignCompany = (companyId) => {
-  if (!companyId) return
-  const currentIds = props.formData.signCompanyIds || []
-  if (!currentIds.includes(companyId)) {
-    props.formData.signCompanyIds = [...currentIds, companyId]
-    // 同步更新 signCompany 字符串字段（兼容旧数据）
+// 批量添加签约公司
+const handleAddSignCompanies = (selectedIds) => {
+  const currentIds = (props.formData.signCompanyIds || []).map(String)
+  const newIds = selectedIds.map(String).filter(id => !currentIds.includes(id))
+  if (newIds.length > 0) {
+    props.formData.signCompanyIds = [...currentIds, ...newIds]
     updateSignCompanyField()
   }
-  signCompanySelectValue.value = null
+  nextTick(() => { signCompanySelectValues.value = [] })
 }
 
 // 移除签约公司
 const handleRemoveSignCompany = (companyId) => {
-  const currentIds = props.formData.signCompanyIds || []
-  const newIds = currentIds.filter(id => id !== companyId)
+  const currentIds = (props.formData.signCompanyIds || []).map(String)
+  const newIds = currentIds.filter(id => String(id) !== String(companyId))
   props.formData.signCompanyIds = newIds
-  // 同步更新 signCompany 字符串字段
   updateSignCompanyField()
 }
 
 // 更新 signCompany 字符串字段（逗号分隔的公司名称）
 const updateSignCompanyField = () => {
-  const names = selectedSignCompanies.value.map(c => c.orgName)
+  const names = selectedSignCompanies.value.map(c => c.companyName || c.orgName)
   props.formData.signCompany = names.join(',')
 }
 
-// ==================== 初始化数据兼容 ====================
-// 初始化：如果没有 assetIds 但有 assetId，则转换
+// ==================== 初始化数据兼容（兜底） ====================
+// 主要数据由 index.vue 的 populateMultiSelectArrays() 处理
+// 以下 watch 仅作为兜底，处理旧数据或从意向转换等场景
+
 watch(
   () => props.formData.assetId,
   (newVal) => {
@@ -586,7 +584,6 @@ watch(
   { immediate: true }
 )
 
-// 初始化：如果没有 brandIds 但有 brandId，则转换
 watch(
   () => props.formData.brandId,
   (newVal) => {
@@ -600,15 +597,14 @@ watch(
   { immediate: true }
 )
 
-// 初始化：如果没有 signCompanyIds 但有 signCompany（字符串），尝试从选项中匹配
+// 签约公司：当选项列表加载完成后，尝试从名称匹配ID
 watch(
-  () => props.formData.signCompany,
-  (newVal) => {
-    if (newVal && (!props.formData.signCompanyIds || props.formData.signCompanyIds.length === 0)) {
-      // signCompany 是逗号分隔的公司名称
+  [() => props.formData.signCompany, () => props.signCompanyOptions],
+  ([newVal, options]) => {
+    if (newVal && options?.length > 0 && (!props.formData.signCompanyIds || props.formData.signCompanyIds.length === 0)) {
       const names = newVal.split(',').map(n => n.trim()).filter(n => n)
-      const matchedIds = props.signCompanyOptions
-        .filter(opt => names.includes(opt.orgName))
+      const matchedIds = options
+        .filter(opt => names.includes(opt.companyName) || names.includes(opt.orgName))
         .map(opt => opt.id)
       if (matchedIds.length > 0) {
         props.formData.signCompanyIds = matchedIds

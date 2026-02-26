@@ -36,13 +36,13 @@ echo [OK] 后端项目编译成功
 
 echo.
 echo 正在启动后端服务...
-echo 后端服务将在 http://localhost:8092/api 启动
-echo API文档将在 http://localhost:8092/api/doc.html 可用
+echo 后端服务将在 http://localhost:9092/api 启动
+echo API文档将在 http://localhost:9092/api/doc.html 可用
 echo.
 echo 按Ctrl+C停止服务
 echo.
 
-start "后端服务" mvn spring-boot:run -Dspring-boot.run.arguments="--server.port=8092"
+start "后端服务" mvn spring-boot:run
 
 echo.
 echo 正在启动前端服务...
@@ -78,8 +78,8 @@ echo 系统启动完成！
 echo ========================================
 echo.
 echo 前端应用: http://localhost:3001
-echo 后端API:  http://localhost:8092/api
-echo API文档:  http://localhost:8092/api/doc.html
+echo 后端API:  http://localhost:9092/api
+echo API文档:  http://localhost:9092/api/doc.html
 echo.
 echo 默认登录信息:
 echo 用户名: admin

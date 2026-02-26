@@ -78,4 +78,12 @@ public interface AssetShopMapper extends BaseMapper<AssetShop> {
     Map<String, Object> getShopStatistics(@Param("status") String status,
                                          @Param("floorId") Long floorId,
                                          @Param("buildingId") Long buildingId);
+
+    /**
+     * 根据组织ID获取铺位列表
+     *
+     * @param orgId 组织ID
+     * @return 铺位列表
+     */
+    List<AssetShop> selectShopsByOrgId(@Param("orgId") Long orgId);
 }

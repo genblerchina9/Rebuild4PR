@@ -44,7 +44,7 @@ const commonLucideIcons = [
   'Plus', 'PlusCircle', 'Minus', 'RefreshCw', 'RotateCcw', 'Save', 'Copy',
   // 导航和布局
   'LayoutDashboard', 'Grid', 'Grid3x3', 'List', 'MoreVertical', 'MoreHorizontal',
-  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowUpDown',
+  'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowUpDown', 'ArrowRightLeft',
   'Layers', 'Navigation',
   // 数据和图表
   'TrendingUp', 'TrendingDown', 'BarChart', 'BarChart3', 'PieChart', 'LineChart',

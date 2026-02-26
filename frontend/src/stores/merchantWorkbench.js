@@ -6,6 +6,8 @@ import {
   getFloorStatistics
 } from '@/api/merchant/workbench'
 import { getNegotiationPage } from '@/api/merchant/negotiation'
+import { getIntentionPage } from '@/api/merchant/intention'
+import { getShopPlacements } from '@/api/merchant/placement'
 import { checkRunningProcess } from '@/api/workflow/instance'
 import { getBuildingList } from '@/api/asset/building'
 import { getFloorsByBuildingId } from '@/api/asset/floor'
@@ -32,7 +34,9 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     chartStatistics: null,  // 统计图表数据
     assetDetail: null,      // 当前选中资产详情
     lifecycleData: null,    // 生命周期数据
+    intentionRecords: [],   // 当前铺位意向记录
     negotiationRecords: [], // 当前铺位最近洽谈记录
+    placementRecords: [],   // 当前铺位正式落位记录
     pendingApprovals: [],   // 当前铺位进行中的审批
 
     // 筛选条件
@@ -280,21 +284,29 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.detailLoading = true
 
       try {
-        // 并行加载资产详情、生命周期、洽谈记录、审批状态
+        // 并行加载资产详情、生命周期、意向记录、洽谈记录、审批状态、落位记录
         const results = await Promise.allSettled([
           getAssetDetail(assetId),
           getLifecycleData(assetId),
+          getIntentionPage({ assetId, page: 1, size: 10, intentionStatus: 'ACTIVE' }),
           getNegotiationPage({ assetId, page: 1, size: 3 }),
-          checkRunningProcess({ businessId: assetId })
+          checkRunningProcess({ businessId: assetId }),
+          getShopPlacements(assetId)
         ])
 
         this.assetDetail = results[0].status === 'fulfilled' ? results[0].value.data : null
         this.lifecycleData = results[1].status === 'fulfilled' ? results[1].value.data : null
-        this.negotiationRecords = results[2].status === 'fulfilled'
+        this.intentionRecords = results[2].status === 'fulfilled'
           ? (results[2].value.data?.records || results[2].value.data?.list || [])
           : []
-        this.pendingApprovals = results[3].status === 'fulfilled' && results[3].value.data
-          ? (Array.isArray(results[3].value.data) ? results[3].value.data : [results[3].value.data])
+        this.negotiationRecords = results[3].status === 'fulfilled'
+          ? (results[3].value.data?.records || results[3].value.data?.list || [])
+          : []
+        this.pendingApprovals = results[4].status === 'fulfilled' && results[4].value.data
+          ? (Array.isArray(results[4].value.data) ? results[4].value.data : [results[4].value.data])
+          : []
+        this.placementRecords = results[5].status === 'fulfilled'
+          ? (Array.isArray(results[5].value.data) ? results[5].value.data : [])
           : []
 
         console.log('加载资产详情成功, assetId:', assetId)
@@ -302,7 +314,9 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
         console.error('加载资产详情失败:', error)
         this.assetDetail = null
         this.lifecycleData = null
+        this.intentionRecords = []
         this.negotiationRecords = []
+        this.placementRecords = []
         this.pendingApprovals = []
         throw error
       } finally {
@@ -317,7 +331,9 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.selectedAssetId = null
       this.assetDetail = null
       this.lifecycleData = null
+      this.intentionRecords = []
       this.negotiationRecords = []
+      this.placementRecords = []
       this.pendingApprovals = []
     },
 
@@ -412,7 +428,9 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.chartStatistics = null
       this.assetDetail = null
       this.lifecycleData = null
+      this.intentionRecords = []
       this.negotiationRecords = []
+      this.placementRecords = []
       this.pendingApprovals = []
       this.filters = {
         searchKeyword: '',

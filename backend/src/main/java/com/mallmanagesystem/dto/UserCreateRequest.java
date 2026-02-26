@@ -65,6 +65,11 @@ public class UserCreateRequest {
     private Integer gender;
 
     /**
+     * 所属组织ID
+     */
+    private Long orgId;
+
+    /**
      * 部门ID
      */
     @NotNull(message = "部门不能为空")

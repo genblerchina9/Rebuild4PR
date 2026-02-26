@@ -1,17 +1,89 @@
 <template>
-  <div class="app-container">
-    <!-- 搜索条件 -->
-    <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
+  <div class="intention-workbench">
+    <!-- 统计卡片区域 -->
+    <div class="statistics-cards">
+      <div class="stat-card" @click="handleStatCardClick('pending')">
+        <div class="stat-icon stat-icon-warning">
+          <Clock :size="24" />
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ statistics.pendingFollowUp || 0 }}</div>
+          <div class="stat-label">{{ t('merchant.intention.statsPendingFollow') }}</div>
+        </div>
+      </div>
+      <div class="stat-card" @click="handleStatCardClick('confirming')">
+        <div class="stat-icon stat-icon-info">
+          <HelpCircle :size="24" />
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ statistics.confirming || 0 }}</div>
+          <div class="stat-label">{{ t('merchant.intention.statsConfirming') }}</div>
+        </div>
+      </div>
+      <div class="stat-card" @click="handleStatCardClick('paid')">
+        <div class="stat-icon stat-icon-success">
+          <DollarSign :size="24" />
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ statistics.depositPaid || 0 }}</div>
+          <div class="stat-label">{{ t('merchant.intention.statsDepositPaid') }}</div>
+        </div>
+      </div>
+      <div class="stat-card" @click="handleStatCardClick('ready')">
+        <div class="stat-icon stat-icon-primary">
+          <CheckCircle :size="24" />
+        </div>
+        <div class="stat-content">
+          <div class="stat-value">{{ statistics.readyToLand || 0 }}</div>
+          <div class="stat-label">{{ t('merchant.intention.statsReadyToLand') }}</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 筛选条件区域 -->
+    <el-form :model="queryParams" ref="queryFormRef" :inline="true" label-width="80px" class="filter-form">
       <el-form-item :label="t('merchant.intention.keyword')" prop="keyword">
         <el-input
           v-model="queryParams.keyword"
           :placeholder="t('merchant.intention.keywordPlaceholder')"
           clearable
           @keyup.enter="handleQuery"
+          style="width: 200px"
         />
       </el-form-item>
+      <el-form-item :label="t('merchant.intention.filterShop')" prop="assetId">
+        <el-select v-model="queryParams.assetId" :placeholder="t('merchant.intention.shopAll')" clearable style="width: 150px" :teleported="false">
+          <el-option
+            v-for="item in shopOptions"
+            :key="item.id"
+            :label="item.shopName"
+            :value="item.id"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('merchant.intention.filterBusinessType')" prop="businessTypeId">
+        <el-cascader
+          v-model="queryParams.businessTypeId"
+          :options="businessTypeOptions"
+          :props="cascaderProps"
+          :placeholder="t('merchant.intention.businessTypeAll')"
+          clearable
+          style="width: 150px"
+          :teleported="false"
+        />
+      </el-form-item>
+      <el-form-item :label="t('merchant.intention.filterBrand')" prop="brandId">
+        <el-select v-model="queryParams.brandId" :placeholder="t('merchant.intention.brandAll')" clearable style="width: 150px" :teleported="false">
+          <el-option
+            v-for="item in brandOptions"
+            :key="item.id"
+            :label="item.brandName"
+            :value="item.id"
+          />
+        </el-select>
+      </el-form-item>
       <el-form-item :label="t('merchant.intention.statusLabel')" prop="intentionStatus">
-        <el-select v-model="queryParams.intentionStatus" :placeholder="t('common.all')" clearable style="width: 140px">
+        <el-select v-model="queryParams.intentionStatus" :placeholder="t('merchant.intention.filterAllStatus')" clearable style="width: 140px" :teleported="false">
           <el-option
             v-for="item in intentionStatusOptions"
             :key="item.value"
@@ -20,134 +92,100 @@
           />
         </el-select>
       </el-form-item>
-      <el-form-item :label="t('merchant.intention.dateRange')" prop="dateRange">
-        <el-date-picker
-          v-model="dateRange"
-          type="daterange"
-          :range-separator="t('merchant.intention.dateRangeTo')"
-          :start-placeholder="t('common.startDate')"
-          :end-placeholder="t('common.endDate')"
-          value-format="YYYY-MM-DD"
-          style="width: 240px"
-        />
-      </el-form-item>
       <el-form-item>
         <el-button type="primary" @click="handleQuery">
-          <Search class="el-icon--left" />{{ t('common.search') }}
+          <Search class="el-icon--left" :size="16" />{{ t('common.search') }}
         </el-button>
         <el-button @click="resetQuery">
-          <RefreshCw class="el-icon--left" />{{ t('common.reset') }}
+          <RefreshCw class="el-icon--left" :size="16" />{{ t('common.reset') }}
         </el-button>
       </el-form-item>
     </el-form>
 
     <!-- 操作按钮 -->
-    <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button
-          type="primary"
-          plain
-          @click="handleAdd"
-          v-hasPermi="['merchant:intention:add']"
-        ><Plus class="el-icon--left" />{{ t('common.add') }}</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button
-          type="danger"
-          plain
-          :disabled="multiple"
-          @click="handleBatchDelete"
-          v-hasPermi="['merchant:intention:remove']"
-        ><Trash2 class="el-icon--left" />{{ t('common.delete') }}</el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button @click="showSearch = !showSearch">
-          {{ showSearch ? t('merchant.common.hideSearch') : t('merchant.common.showSearch') }}
-        </el-button>
-      </el-col>
-    </el-row>
+    <div class="toolbar">
+      <el-button type="primary" @click="handleAdd" v-hasPermi="['merchant:intention:add']">
+        <Plus class="el-icon--left" :size="16" />{{ t('common.add') }}
+      </el-button>
+    </div>
 
     <!-- 数据表格 -->
-    <el-table v-loading="loading" :data="intentionList" @selection-change="handleSelectionChange" border stripe>
-      <el-table-column type="selection" width="55" align="center" />
+    <el-table v-loading="loading" :data="intentionList" border stripe class="intention-table">
       <el-table-column :label="t('merchant.intention.intentionNo')" align="center" prop="intentionNo" min-width="140" sortable show-overflow-tooltip />
       <el-table-column :label="t('merchant.intention.merchantName')" align="center" prop="merchantName" min-width="120" sortable show-overflow-tooltip>
-        <template #default="scope">
-          <span>{{ scope.row.merchantName || '-' }}</span>
+        <template #default="{ row }">
+          <span>{{ row.merchantName || '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.brandName')" align="center" prop="brandName" min-width="120" sortable show-overflow-tooltip>
-        <template #default="scope">
-          <span>{{ scope.row.brandName || '-' }}</span>
+        <template #default="{ row }">
+          <span>{{ row.brandName || '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.shopName')" align="center" prop="assetName" min-width="120" sortable show-overflow-tooltip>
-        <template #default="scope">
-          <span>{{ scope.row.assetName || '-' }}</span>
+        <template #default="{ row }">
+          <span>{{ row.assetName || '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.proposedRent')" align="center" prop="proposedRent" width="110" sortable>
-        <template #default="scope">
-          <span>{{ scope.row.proposedRent != null ? `${scope.row.proposedRent} ${t('common.yuan')}` : '-' }}</span>
+        <template #default="{ row }">
+          <span>{{ row.proposedRent != null ? `${row.proposedRent} ${t('common.yuan')}` : '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.proposedArea')" align="center" prop="proposedArea" width="100" sortable>
-        <template #default="scope">
-          <span>{{ scope.row.proposedArea != null ? `${scope.row.proposedArea} m²` : '-' }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('merchant.intention.leasePeriod')" align="center" min-width="180">
-        <template #default="scope">
-          <span v-if="scope.row.proposedStartDate && scope.row.proposedEndDate">
-            {{ scope.row.proposedStartDate }} ~ {{ scope.row.proposedEndDate }}
-          </span>
-          <span v-else>-</span>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('merchant.intention.freePeriodMonths')" align="center" prop="rentFreePeriod" width="100" sortable>
-        <template #default="scope">
-          <span>{{ scope.row.rentFreePeriod != null ? scope.row.rentFreePeriod : '-' }}</span>
+        <template #default="{ row }">
+          <span>{{ row.proposedArea != null ? `${row.proposedArea} m²` : '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.statusLabel')" align="center" prop="intentionStatus" width="100" sortable>
-        <template #default="scope">
-          <el-tag v-if="scope.row.intentionStatus" :type="getIntentionStatusType(scope.row.intentionStatus)" size="small">
-            {{ getIntentionStatusLabel(scope.row.intentionStatus) }}
+        <template #default="{ row }">
+          <el-tag v-if="row.intentionStatus" :type="getIntentionStatusType(row.intentionStatus)" size="small">
+            {{ getIntentionStatusLabel(row.intentionStatus) }}
+          </el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('merchant.intention.confirmationStatus')" align="center" prop="confirmationStatus" width="110" sortable>
+        <template #default="{ row }">
+          <el-tag v-if="row.confirmationStatus" :type="getConfirmStatusType(row.confirmationStatus)" size="small">
+            {{ getConfirmStatusLabel(row.confirmationStatus) }}
           </el-tag>
           <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.intentionDate')" align="center" prop="intentionDate" width="120" sortable show-overflow-tooltip />
-      <el-table-column :label="t('merchant.intention.expiryDate')" align="center" prop="expiryDate" width="120" sortable show-overflow-tooltip />
-      <el-table-column :label="t('common.operation')" align="center" width="120" fixed="right">
-        <template #default="scope">
+      <el-table-column :label="t('common.operation')" align="left" width="180" fixed="right">
+        <template #default="{ row }">
           <div class="op-cell">
-            <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:intention:query']">{{ t('common.detail') }}</el-button>
-            <el-dropdown trigger="click" @command="(command) => handleCommand(command, scope.row)">
-              <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+            <el-button link type="primary" size="small" @click="handleView(row)" v-hasPermi="['merchant:intention:query']">
+              {{ t('common.detail') }}
+            </el-button>
+            <el-dropdown v-if="row.intentionStatus === 'ACTIVE'" trigger="click" @command="(cmd) => handleRowCommand(cmd, row)">
+              <el-button link type="primary" size="small">
+                <MoreVertical :size="16" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="edit" v-if="hasAnyPermission(['merchant:intention:edit'])">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
-                    {{ t('common.edit') }}
+                  <el-dropdown-item command="submitConfirm" v-if="!row.confirmationStatus || row.confirmationStatus === 'DRAFT' || row.confirmationStatus === 'REJECTED'">
+                    <Send :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    {{ t('merchant.intention.submitConfirm') }}
                   </el-dropdown-item>
-                  <el-dropdown-item
-                    command="cancel"
-                    v-if="scope.row.intentionStatus === 'ACTIVE'"
-                  >
-                    <Icon name="XCircle" :size="14" style="margin-right: 6px;" />
-                    {{ t('common.cancel') }}
+                  <el-dropdown-item command="approveConfirm" v-if="row.confirmationStatus === 'PENDING'">
+                    <ThumbsUp :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                    {{ t('merchant.intention.approveConfirm') }}
                   </el-dropdown-item>
-                  <el-dropdown-item
-                    command="convert"
-                    v-if="scope.row.intentionStatus === 'ACTIVE'"
-                    divided
-                  >
-                    <Icon name="ArrowRightCircle" :size="14" style="margin-right: 6px;" />
-                    {{ t('merchant.intention.convertToContract') }}
+                  <el-dropdown-item command="rejectConfirm" v-if="row.confirmationStatus === 'PENDING'">
+                    <ThumbsDown :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('merchant.intention.rejectConfirm') }}
                   </el-dropdown-item>
+                  <el-dropdown-item command="createPlacement" v-if="row.confirmationStatus === 'CONFIRMED'">
+                    {{ t('merchant.intention.createFormalPlacement') }}
+                  </el-dropdown-item>
+                  <div v-hasPermi="['merchant:intention:edit']">
+                    <el-dropdown-item command="cancel" divided>
+                      {{ t('merchant.intention.cancelIntention') }}
+                    </el-dropdown-item>
+                  </div>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -170,402 +208,309 @@
       />
     </div>
 
-    <!-- 添加或修改意向对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogOpen" width="800px" append-to-body destroy-on-close>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="110px">
-        <el-tabs v-model="activeTab">
-          <!-- Tab1: 基本信息 -->
+    <!-- 意向详情抽屉 -->
+    <el-drawer
+      v-model="detailDrawerVisible"
+      :title="t('merchant.intention.detailDrawer')"
+      size="60%"
+      direction="rtl"
+      destroy-on-close
+    >
+      <div v-loading="detailLoading">
+        <!-- 详情 Tab -->
+        <el-tabs v-model="detailActiveTab">
+          <!-- 基本信息 Tab -->
           <el-tab-pane :label="t('merchant.intention.tabBasic')" name="basic">
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.merchant')" prop="merchantId">
-                  <el-select
-                    v-model="form.merchantId"
-                    :placeholder="t('merchant.intention.merchantPlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                    filterable
-                    clearable
-                  >
-                    <el-option
-                      v-for="item in merchantOptions"
-                      :key="item.id"
-                      :label="item.merchantName"
-                      :value="item.id"
-                    />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.brand')" prop="brandId">
-                  <el-select
-                    v-model="form.brandId"
-                    :placeholder="t('merchant.intention.brandPlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                    filterable
-                    clearable
-                  >
-                    <el-option
-                      v-for="item in brandOptions"
-                      :key="item.id"
-                      :label="item.brandName"
-                      :value="item.id"
-                    />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.shop')" prop="assetId">
-                  <el-select
-                    v-model="form.assetId"
-                    :placeholder="t('merchant.intention.shopPlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                    filterable
-                    clearable
-                  >
-                    <el-option
-                      v-for="item in shopOptions"
-                      :key="item.id"
-                      :label="item.shopName"
-                      :value="item.id"
-                    />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.signCompany')" prop="signCompany">
-                  <el-input v-model="form.signCompany" :placeholder="t('merchant.intention.signCompanyPlaceholder')" />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.intentionDate')" prop="intentionDate">
-                  <el-date-picker
-                    v-model="form.intentionDate"
-                    type="date"
-                    value-format="YYYY-MM-DD"
-                    :placeholder="t('merchant.intention.intentionDatePlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.expiryDate')" prop="expiryDate">
-                  <el-date-picker
-                    v-model="form.expiryDate"
-                    type="date"
-                    value-format="YYYY-MM-DD"
-                    :placeholder="t('merchant.intention.expiryDatePlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
+            <el-descriptions :column="2" border>
+              <el-descriptions-item :label="t('merchant.intention.intentionNo')">{{ detailData.intentionNo || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.statusLabel')">
+                <el-tag v-if="detailData.intentionStatus" :type="getIntentionStatusType(detailData.intentionStatus)" size="small">
+                  {{ getIntentionStatusLabel(detailData.intentionStatus) }}
+                </el-tag>
+                <span v-else>-</span>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.merchantName')">{{ detailData.merchantName || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.brandName')">{{ detailData.brandName || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.shopName')">{{ detailData.assetName || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.assetType')">{{ detailData.assetType || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.signCompany')" :span="2">{{ detailData.signCompany || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.intentionDate')">{{ detailData.intentionDate || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.expiryDate')">{{ detailData.expiryDate || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detailData.createTime) || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('common.updateTime')">{{ formatDateTime(detailData.updateTime) || '-' }}</el-descriptions-item>
+            </el-descriptions>
+
+            <!-- 租金条款 -->
+            <div class="section-title">{{ t('merchant.intention.tabLeaseTerms') }}</div>
+            <el-descriptions :column="2" border>
+              <el-descriptions-item :label="t('merchant.intention.proposedRent')">
+                {{ detailData.proposedRent != null ? `${detailData.proposedRent} ${t('common.yuan')}` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.proposedArea')">
+                {{ detailData.proposedArea != null ? `${detailData.proposedArea} m²` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.rentCalculation')">
+                {{ getRentCalcLabel(detailData.rentCalculation) }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.commissionRate')">
+                {{ detailData.commissionRate != null ? `${detailData.commissionRate}%` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.managementFee')">
+                {{ detailData.managementFee != null ? `${detailData.managementFee} ${t('common.yuan')}` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.annualIncreaseRate')">
+                {{ detailData.annualIncreaseRate != null ? `${detailData.annualIncreaseRate}%` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.rentFreePeriod')">
+                {{ detailData.rentFreePeriod != null ? `${detailData.rentFreePeriod} ${t('common.month')}` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.depositAmount')">
+                {{ detailData.depositAmount != null ? `${detailData.depositAmount} ${t('common.yuan')}` : '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.proposedStartDate')">{{ detailData.proposedStartDate || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.proposedEndDate')">{{ detailData.proposedEndDate || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.businessPlan')" :span="2">{{ detailData.businessPlan || '-' }}</el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.specialReqs')" :span="2">{{ detailData.specialRequirements || '-' }}</el-descriptions-item>
+            </el-descriptions>
           </el-tab-pane>
 
-          <!-- Tab2: 租金条件 -->
-          <el-tab-pane :label="t('merchant.intention.tabLeaseTerms')" name="rent">
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.proposedRent')" prop="proposedRent">
-                  <el-input-number
-                    v-model="form.proposedRent"
-                    :min="0"
-                    :precision="2"
-                    controls-position="right"
-                    :placeholder="t('common.yuan')"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.proposedArea')" prop="proposedArea">
-                  <el-input-number
-                    v-model="form.proposedArea"
-                    :min="0"
-                    :precision="2"
-                    controls-position="right"
-                    placeholder="m²"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.rentCalculation')" prop="rentCalculation">
-                  <el-select
-                    v-model="form.rentCalculation"
-                    :placeholder="t('merchant.common.pleaseSelect')"
-                    style="width: 100%"
-                    :teleported="false"
-                    clearable
-                  >
-                    <el-option :label="t('merchant.intention.rentFixed')" value="FIXED" />
-                    <el-option :label="t('merchant.intention.rentCommission')" value="COMMISSION" />
-                    <el-option :label="t('merchant.intention.rentGuaranteed')" value="GUARANTEED" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item
-                  v-if="form.rentCalculation && form.rentCalculation !== 'FIXED'"
-                  :label="t('merchant.intention.commissionRate')"
-                  prop="commissionRate"
-                >
-                  <el-input-number
-                    v-model="form.commissionRate"
-                    :min="0"
-                    :max="100"
-                    :precision="2"
-                    controls-position="right"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row v-if="form.rentCalculation === 'GUARANTEED'">
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.guaranteedAmount')" prop="guaranteedAmount">
-                  <el-input-number
-                    v-model="form.guaranteedAmount"
-                    :min="0"
-                    :precision="2"
-                    controls-position="right"
-                    :placeholder="t('common.yuan')"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.managementFee')" prop="managementFee">
-                  <el-input-number
-                    v-model="form.managementFee"
-                    :min="0"
-                    :precision="2"
-                    controls-position="right"
-                    :placeholder="t('common.yuan')"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.annualIncreaseRate')" prop="annualIncreaseRate">
-                  <el-input-number
-                    v-model="form.annualIncreaseRate"
-                    :min="0"
-                    :max="100"
-                    :precision="2"
-                    controls-position="right"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.rentFreePeriod')" prop="rentFreePeriod">
-                  <el-input-number
-                    v-model="form.rentFreePeriod"
-                    :min="0"
-                    controls-position="right"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.depositAmount')" prop="depositAmount">
-                  <el-input-number
-                    v-model="form.depositAmount"
-                    :min="0"
-                    :precision="2"
-                    controls-position="right"
-                    :placeholder="t('common.yuan')"
-                    style="width: 100%"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.paymentMethod')" prop="paymentMethod">
-                  <el-select
-                    v-model="form.paymentMethod"
-                    :placeholder="t('merchant.common.pleaseSelect')"
-                    style="width: 100%"
-                    :teleported="false"
-                    clearable
-                  >
-                    <el-option :label="t('merchant.intention.payMonthly')" value="MONTHLY" />
-                    <el-option :label="t('merchant.intention.payQuarterly')" value="QUARTERLY" />
-                    <el-option :label="t('merchant.intention.payYearly')" value="YEARLY" />
-                  </el-select>
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item label=" " :colon="false">&nbsp;</el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.proposedStartDate')" prop="proposedStartDate">
-                  <el-date-picker
-                    v-model="form.proposedStartDate"
-                    type="date"
-                    value-format="YYYY-MM-DD"
-                    :placeholder="t('merchant.intention.startDatePlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                  />
-                </el-form-item>
-              </el-col>
-              <el-col :span="12">
-                <el-form-item :label="t('merchant.intention.proposedEndDate')" prop="proposedEndDate">
-                  <el-date-picker
-                    v-model="form.proposedEndDate"
-                    type="date"
-                    value-format="YYYY-MM-DD"
-                    :placeholder="t('merchant.intention.endDatePlaceholder')"
-                    style="width: 100%"
-                    :teleported="false"
-                  />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="24">
-                <el-form-item :label="t('merchant.intention.businessPlan')" prop="businessPlan">
-                  <el-input v-model="form.businessPlan" type="textarea" :rows="3" :placeholder="t('merchant.intention.businessPlanPlaceholder')" />
-                </el-form-item>
-              </el-col>
-            </el-row>
-            <el-row>
-              <el-col :span="24">
-                <el-form-item :label="t('merchant.intention.specialReqs')" prop="specialRequirements">
-                  <el-input v-model="form.specialRequirements" type="textarea" :rows="3" :placeholder="t('merchant.intention.specialReqsPlaceholder')" />
-                </el-form-item>
-              </el-col>
-            </el-row>
+          <!-- 洽谈记录 Tab -->
+          <el-tab-pane :label="t('merchant.intention.tabNegotiation')" name="negotiation">
+            <div class="negotiation-header">
+              <h4>{{ t('merchant.intention.negotiationTimeline') }}</h4>
+              <el-button type="primary" size="small" @click="handleAddNegotiation">
+                <Plus :size="14" style="margin-right: 4px" />{{ t('merchant.intention.addNegotiationRecord') }}
+              </el-button>
+            </div>
+            <el-timeline v-if="negotiationRecords.length > 0" class="negotiation-timeline">
+              <el-timeline-item
+                v-for="record in negotiationRecords"
+                :key="record.id"
+                :timestamp="formatDateTime(record.negotiationDate)"
+                placement="top"
+              >
+                <el-card>
+                  <div class="negotiation-record">
+                    <div class="record-header">
+                      <span class="record-method">
+                        <el-tag size="small" :type="getNegotiationMethodType(record.negotiationType)">
+                          {{ getNegotiationMethodLabel(record.negotiationType) }}
+                        </el-tag>
+                      </span>
+                      <span class="record-negotiator">{{ record.negotiator || '-' }}</span>
+                    </div>
+                    <div class="record-content">{{ record.negotiationContent || '-' }}</div>
+                    <div v-if="record.result" class="record-result">
+                      <el-tag size="small" :type="getNegotiationResultType(record.result)">
+                        {{ getNegotiationResultLabel(record.result) }}
+                      </el-tag>
+                    </div>
+                  </div>
+                </el-card>
+              </el-timeline-item>
+            </el-timeline>
+            <el-empty v-else :description="t('merchant.intention.noNegotiationRecord')" />
+          </el-tab-pane>
+
+          <!-- 意向确认 Tab -->
+          <el-tab-pane :label="t('merchant.intention.tabConfirmation')" name="confirmation">
+            <el-descriptions :column="2" border>
+              <el-descriptions-item :label="t('merchant.intention.confirmationStatus')">
+                <el-tag v-if="detailData.confirmationStatus" :type="getConfirmStatusType(detailData.confirmationStatus)" size="small">
+                  {{ getConfirmStatusLabel(detailData.confirmationStatus) }}
+                </el-tag>
+                <el-tag v-else type="info" size="small">{{ t('merchant.intention.confirmStatusDraft') }}</el-tag>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.confirmationDate')">
+                {{ detailData.confirmationDate || '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('merchant.intention.intentionDepositStatus')" :span="2">
+                <el-tag v-if="detailData.intentionDepositStatus" :type="getDepositStatusType(detailData.intentionDepositStatus)" size="small">
+                  {{ getDepositStatusLabel(detailData.intentionDepositStatus) }}
+                </el-tag>
+                <span v-else>-</span>
+              </el-descriptions-item>
+            </el-descriptions>
+            <!-- 确认操作按钮 -->
+            <div v-if="detailData.intentionStatus === 'ACTIVE'" class="confirm-actions">
+              <el-button
+                v-if="!detailData.confirmationStatus || detailData.confirmationStatus === 'DRAFT' || detailData.confirmationStatus === 'REJECTED'"
+                type="primary"
+                @click="handleSubmitConfirm(detailData)"
+              >
+                <Send :size="14" style="margin-right: 4px" />{{ t('merchant.intention.submitConfirm') }}
+              </el-button>
+              <el-button
+                v-if="detailData.confirmationStatus === 'PENDING'"
+                type="success"
+                @click="handleApproveConfirm(detailData)"
+              >
+                <ThumbsUp :size="14" style="margin-right: 4px" />{{ t('merchant.intention.approveConfirm') }}
+              </el-button>
+              <el-button
+                v-if="detailData.confirmationStatus === 'PENDING'"
+                type="danger"
+                @click="handleRejectConfirm(detailData)"
+              >
+                <ThumbsDown :size="14" style="margin-right: 4px" />{{ t('merchant.intention.rejectConfirm') }}
+              </el-button>
+            </div>
+          </el-tab-pane>
+
+          <!-- 意向金 Tab -->
+          <el-tab-pane :label="t('merchant.intention.tabDeposit')" name="deposit">
+            <IntentionDepositPanel v-if="detailData.id" :intention-id="detailData.id" />
           </el-tab-pane>
         </el-tabs>
+      </div>
+    </el-drawer>
+
+    <!-- 添加洽谈记录弹窗 -->
+    <el-dialog
+      :title="t('merchant.negotiation.addRecord')"
+      v-model="negotiationDialogVisible"
+      width="600px"
+      append-to-body
+      destroy-on-close
+    >
+      <el-form ref="negotiationFormRef" :model="negotiationForm" :rules="negotiationFormRules" label-width="100px">
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.method')" prop="negotiationType">
+              <el-select v-model="negotiationForm.negotiationType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
+                <el-option v-for="item in negotiationTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.date')" prop="negotiationDate">
+              <el-date-picker
+                v-model="negotiationForm.negotiationDate"
+                type="datetime"
+                :placeholder="t('merchant.negotiation.selectDate')"
+                style="width: 100%"
+                value-format="YYYY-MM-DDTHH:mm:ss"
+                :teleported="false"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.responsible')" prop="negotiator">
+              <el-input v-model="negotiationForm.negotiator" :placeholder="t('merchant.negotiation.responsiblePlaceholder')" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.result')" prop="result">
+              <el-select v-model="negotiationForm.result" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" clearable :teleported="false">
+                <el-option v-for="item in negotiationResultOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.successRate')" prop="probability">
+              <el-input-number v-model="negotiationForm.probability" :min="0" :max="100" :precision="0" style="width: 100%" /> %
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.nextFollowUp')" prop="nextFollowUp">
+              <el-date-picker
+                v-model="negotiationForm.nextFollowUp"
+                type="date"
+                :placeholder="t('merchant.negotiation.selectDate')"
+                style="width: 100%"
+                value-format="YYYY-MM-DD"
+                :teleported="false"
+              />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('merchant.negotiation.content')" prop="negotiationContent">
+              <el-input v-model="negotiationForm.negotiationContent" type="textarea" :rows="3" :placeholder="t('merchant.negotiation.contentPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="24">
+            <el-form-item :label="t('common.remark')" prop="remark">
+              <el-input v-model="negotiationForm.remark" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.remarkPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
-          <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
-          <el-button @click="cancelForm">{{ t('common.cancel') }}</el-button>
+          <el-button type="primary" :loading="negotiationFormLoading" @click="submitNegotiationForm">{{ t('common.confirm') }}</el-button>
+          <el-button @click="negotiationDialogVisible = false">{{ t('common.cancel') }}</el-button>
         </div>
       </template>
     </el-dialog>
 
-    <!-- 意向详情对话框 -->
-    <el-dialog :title="t('merchant.intention.intentionDetail')" v-model="detailOpen" width="800px" append-to-body>
-      <el-tabs v-model="detailTab">
-        <el-tab-pane :label="t('merchant.intention.tabBasic')" name="basic">
-          <el-descriptions :column="2" border>
-            <el-descriptions-item :label="t('merchant.intention.intentionNo')">{{ detailData.intentionNo || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.statusLabel')">
-              <el-tag v-if="detailData.intentionStatus" :type="getIntentionStatusType(detailData.intentionStatus)" size="small">
-                {{ getIntentionStatusLabel(detailData.intentionStatus) }}
-              </el-tag>
-              <span v-else>-</span>
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.merchantName')">{{ detailData.merchantName || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.brandName')">{{ detailData.brandName || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.shopName')">{{ detailData.assetName || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.assetType')">{{ detailData.assetType || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.signCompany')" :span="2">{{ detailData.signCompany || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.intentionDate')">{{ detailData.intentionDate || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.expiryDate')">{{ detailData.expiryDate || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detailData.createTime) || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('common.updateTime')">{{ formatDateTime(detailData.updateTime) || '-' }}</el-descriptions-item>
-          </el-descriptions>
-        </el-tab-pane>
-
-        <el-tab-pane :label="t('merchant.intention.tabLeaseTerms')" name="rent">
-          <el-descriptions :column="2" border>
-            <el-descriptions-item :label="t('merchant.intention.proposedRent')">{{ detailData.proposedRent != null ? `${detailData.proposedRent} ${t('common.yuan')}` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.proposedArea')">{{ detailData.proposedArea != null ? `${detailData.proposedArea} m²` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.rentCalculation')">{{ getRentCalcLabel(detailData.rentCalculation) }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.commissionRate')">{{ detailData.commissionRate != null ? `${detailData.commissionRate}%` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.guaranteedAmount')">{{ detailData.guaranteedAmount != null ? `${detailData.guaranteedAmount} ${t('common.yuan')}` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.managementFee')">{{ detailData.managementFee != null ? `${detailData.managementFee} ${t('common.yuan')}` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.annualIncreaseRate')">{{ detailData.annualIncreaseRate != null ? `${detailData.annualIncreaseRate}%` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.rentFreePeriod')">{{ detailData.rentFreePeriod != null ? `${detailData.rentFreePeriod} ${t('common.month')}` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.depositAmount')">{{ detailData.depositAmount != null ? `${detailData.depositAmount} ${t('common.yuan')}` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.paymentMethod')">{{ getPaymentMethodLabel(detailData.paymentMethod) }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.proposedStartDate')">{{ detailData.proposedStartDate || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.proposedEndDate')">{{ detailData.proposedEndDate || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.depositStatus')">
-              <el-tag v-if="detailData.intentionDepositStatus" :type="getDepositStatusType(detailData.intentionDepositStatus)" size="small">
-                {{ getDepositStatusLabel(detailData.intentionDepositStatus) }}
-              </el-tag>
-              <span v-else>-</span>
-            </el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.depositPaid')">{{ detailData.depositPaidAmount != null ? `${detailData.depositPaidAmount} ${t('common.yuan')}` : '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.businessPlan')" :span="2">{{ detailData.businessPlan || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.intention.specialReqs')" :span="2">{{ detailData.specialRequirements || '-' }}</el-descriptions-item>
-          </el-descriptions>
-        </el-tab-pane>
-      </el-tabs>
-    </el-dialog>
+    <!-- 添加/编辑意向对话框（统一组件） -->
+    <IntentionFormDialog
+      v-model="intentionDialogVisible"
+      :shop-list="shopOptions"
+      @success="handleIntentionSuccess"
+    />
   </div>
 </template>
 
-<script setup name="MerchantIntention">
+<script setup name="MerchantIntentionWorkbench">
 import { ref, reactive, computed, toRefs, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import Icon from '@/components/Icon/index.vue'
+import { Clock, HelpCircle, DollarSign, CheckCircle, Search, RefreshCw, Plus, MoreVertical, Send, ThumbsUp, ThumbsDown } from 'lucide-vue-next'
 import {
   getIntentionPage,
   getIntentionById,
-  createIntention,
-  updateIntention,
-  deleteIntention,
+  getIntentionStatistics,
   cancelIntention,
-  convertToContract
+  submitConfirm,
+  approveConfirm,
+  rejectConfirm
 } from '@/api/merchant/intention'
-import { getMerchantList } from '@/api/merchant/info'
+import { getNegotiationsByIntention, createNegotiation } from '@/api/merchant/negotiation'
 import { getBrandList } from '@/api/merchant/brand'
-import { getShopList } from '@/api/asset/shop'
-import { hasAnyPermission } from '@/utils/auth'
+import { getShopsWithPolicy } from '@/api/asset/shop'
+import { getActiveBusinessTypes } from '@/api/system/businessType'
+import IntentionDepositPanel from './components/IntentionDepositPanel.vue'
+import IntentionFormDialog from './components/IntentionFormDialog.vue'
 
 const { t } = useI18n()
 
 // Refs
-const formRef = ref(null)
 const queryFormRef = ref(null)
 
 // Data
 const intentionList = ref([])
-const dialogOpen = ref(false)
-const detailOpen = ref(false)
+const intentionDialogVisible = ref(false)
+const detailDrawerVisible = ref(false)
 const loading = ref(true)
-const showSearch = ref(true)
-const ids = ref([])
-const single = ref(true)
-const multiple = ref(true)
+const detailLoading = ref(false)
 const total = ref(0)
-const dialogTitle = ref('')
-const activeTab = ref('basic')
-const detailTab = ref('basic')
+const detailActiveTab = ref('basic')
 const detailData = ref({})
-const dateRange = ref(null)
+const negotiationRecords = ref([])
+const negotiationDialogVisible = ref(false)
+const negotiationFormRef = ref(null)
+const negotiationFormLoading = ref(false)
+const statistics = ref({
+  pendingFollowUp: 0,
+  confirming: 0,
+  depositPaid: 0,
+  readyToLand: 0
+})
 
-// Dropdown options
-const merchantOptions = ref([])
+// Dropdown options (用于筛选和传递给 IntentionFormDialog)
 const brandOptions = ref([])
 const shopOptions = ref([])
+const businessTypeOptions = ref([])
 
 // Intention status options
 const intentionStatusOptions = computed(() => [
@@ -575,58 +520,71 @@ const intentionStatusOptions = computed(() => [
   { label: t('merchant.intention.statusConverted'), value: 'CONVERTED', type: 'primary' }
 ])
 
-// Initial form data
-const initFormData = () => ({
-  id: null,
+// Negotiation type options
+const negotiationTypeOptions = computed(() => [
+  { label: t('merchant.negotiation.methodVisit'), value: 'VISIT' },
+  { label: t('merchant.negotiation.methodPhone'), value: 'PHONE' },
+  { label: t('merchant.negotiation.methodOnline'), value: 'ONLINE' }
+])
+
+// Negotiation result options
+const negotiationResultOptions = computed(() => [
+  { label: t('merchant.negotiation.resultContinue'), value: 'CONTINUE' },
+  { label: t('merchant.negotiation.resultNegotiating'), value: 'NEGOTIATE' },
+  { label: t('merchant.negotiation.resultSigned'), value: 'SIGN' },
+  { label: t('merchant.negotiation.resultTerminated'), value: 'TERMINATE' }
+])
+
+// Negotiation form data
+const negotiationForm = ref({
+  intentionId: null,
   merchantId: null,
-  brandId: null,
-  assetId: null,
-  signCompany: null,
-  intentionDate: null,
-  expiryDate: null,
-  proposedRent: null,
-  proposedArea: null,
-  rentCalculation: null,
-  commissionRate: null,
-  guaranteedAmount: null,
-  managementFee: null,
-  annualIncreaseRate: null,
-  rentFreePeriod: null,
-  depositAmount: null,
-  paymentMethod: null,
-  proposedStartDate: null,
-  proposedEndDate: null,
-  businessPlan: null,
-  specialRequirements: null
+  negotiationType: null,
+  negotiationDate: null,
+  negotiator: null,
+  negotiationContent: null,
+  result: null,
+  probability: null,
+  nextFollowUp: null,
+  remark: null
 })
 
+// Negotiation form rules
+const negotiationFormRules = computed(() => ({
+  negotiationType: [
+    { required: true, message: t('merchant.negotiation.methodRequired'), trigger: 'change' }
+  ],
+  negotiationDate: [
+    { required: true, message: t('merchant.negotiation.dateRequired'), trigger: 'change' }
+  ],
+  negotiationContent: [
+    { required: true, message: t('merchant.negotiation.contentRequired'), trigger: 'blur' }
+  ]
+}))
+
+// Cascader props for business type
+const cascaderProps = {
+  value: 'id',
+  label: 'typeName',
+  children: 'children',
+  emitPath: false,
+  checkStrictly: true
+}
+
 const data = reactive({
-  form: initFormData(),
   queryParams: {
     page: 1,
     size: 10,
     keyword: null,
     intentionStatus: null,
-    intentionDateStart: null,
-    intentionDateEnd: null
-  },
-  rules: {
-    merchantId: [
-      { required: true, message: () => t('merchant.intention.merchantRequired'), trigger: 'change' }
-    ],
-    brandId: [
-      { required: true, message: () => t('merchant.intention.brandRequired'), trigger: 'change' }
-    ],
-    intentionDate: [
-      { required: true, message: () => t('merchant.intention.intentionDateRequired'), trigger: 'change' }
-    ],
-    proposedRent: [
-      { required: true, message: () => t('merchant.intention.proposedRentRequired'), trigger: 'blur' }
-    ]
+    confirmationStatus: null,
+    assetId: null,
+    brandId: null,
+    businessTypeId: null
   }
 })
 
-const { queryParams, form, rules } = toRefs(data)
+const { queryParams } = toRefs(data)
 
 // --- Helper functions ---
 
@@ -661,20 +619,27 @@ function getRentCalcLabel(val) {
   return map[val] || val || '-'
 }
 
-function getPaymentMethodLabel(val) {
+function getConfirmStatusLabel(val) {
   const map = {
-    MONTHLY: t('merchant.intention.payMonthly'),
-    QUARTERLY: t('merchant.intention.payQuarterly'),
-    YEARLY: t('merchant.intention.payYearly')
+    DRAFT: t('merchant.intention.confirmStatusDraft'),
+    PENDING: t('merchant.intention.confirmStatusPending'),
+    CONFIRMED: t('merchant.intention.confirmStatusConfirmed'),
+    REJECTED: t('merchant.intention.confirmStatusRejected'),
+    VOIDED: t('merchant.intention.confirmStatusVoided')
   }
   return map[val] || val || '-'
 }
 
+function getConfirmStatusType(val) {
+  const map = { DRAFT: 'info', PENDING: 'warning', CONFIRMED: 'success', REJECTED: 'danger', VOIDED: 'info' }
+  return map[val] || 'info'
+}
+
 function getDepositStatusLabel(val) {
   const map = {
-    UNPAID: t('merchant.intention.depositUnpaid'),
-    PAID: t('merchant.intention.depositPaid'),
-    REFUNDED: t('merchant.intention.depositRefunded')
+    UNPAID: t('merchant.intention.feeNotPaid'),
+    PAID: t('merchant.intention.feePaid'),
+    REFUNDED: t('merchant.intention.feeRefunded')
   }
   return map[val] || val || '-'
 }
@@ -684,13 +649,37 @@ function getDepositStatusType(val) {
   return map[val] || 'info'
 }
 
-// --- Load dropdown options ---
-
-function loadMerchantOptions() {
-  getMerchantList().then(res => {
-    merchantOptions.value = res.data || []
-  }).catch(() => {})
+// Negotiation helper functions
+function getNegotiationMethodLabel(val) {
+  const map = {
+    VISIT: t('merchant.negotiation.methodVisit'),
+    PHONE: t('merchant.negotiation.methodPhone'),
+    ONLINE: t('merchant.negotiation.methodOnline')
+  }
+  return map[val] || val || '-'
 }
+
+function getNegotiationMethodType(val) {
+  const map = { VISIT: 'success', PHONE: 'warning', ONLINE: 'info' }
+  return map[val] || 'info'
+}
+
+function getNegotiationResultLabel(val) {
+  const map = {
+    CONTINUE: t('merchant.negotiation.resultContinue'),
+    NEGOTIATE: t('merchant.negotiation.resultNegotiating'),
+    SIGN: t('merchant.negotiation.resultSigned'),
+    TERMINATE: t('merchant.negotiation.resultTerminated')
+  }
+  return map[val] || val || '-'
+}
+
+function getNegotiationResultType(val) {
+  const map = { CONTINUE: 'warning', NEGOTIATE: '', SIGN: 'success', TERMINATE: 'danger' }
+  return map[val] || 'info'
+}
+
+// --- Load dropdown options ---
 
 function loadBrandOptions() {
   getBrandList().then(res => {
@@ -699,8 +688,40 @@ function loadBrandOptions() {
 }
 
 function loadShopOptions() {
-  getShopList().then(res => {
+  getShopsWithPolicy().then(res => {
     shopOptions.value = res.data || []
+  }).catch(() => {
+    // 如果获取有政策的铺位失败，回退到获取所有铺位
+    shopOptions.value = []
+  })
+}
+
+function loadBusinessTypeOptions() {
+  getActiveBusinessTypes().then(res => {
+    // Convert flat list to tree structure
+    const list = res.data || []
+    const buildTree = (items, parentId = null) => {
+      return items
+        .filter(item => item.parentId === parentId)
+        .map(item => ({
+          ...item,
+          children: buildTree(items, item.id)
+        }))
+    }
+    businessTypeOptions.value = buildTree(list)
+  }).catch(() => {})
+}
+
+// --- Load statistics ---
+
+function loadStatistics() {
+  getIntentionStatistics().then(res => {
+    statistics.value = res.data || {
+      pendingFollowUp: 0,
+      confirming: 0,
+      depositPaid: 0,
+      readyToLand: 0
+    }
   }).catch(() => {})
 }
 
@@ -708,14 +729,6 @@ function loadShopOptions() {
 
 function getList() {
   loading.value = true
-  // Map dateRange to query params
-  if (dateRange.value && dateRange.value.length === 2) {
-    queryParams.value.intentionDateStart = dateRange.value[0]
-    queryParams.value.intentionDateEnd = dateRange.value[1]
-  } else {
-    queryParams.value.intentionDateStart = null
-    queryParams.value.intentionDateEnd = null
-  }
   getIntentionPage(queryParams.value).then(response => {
     intentionList.value = response.data?.records || []
     total.value = Number(response.data?.total) || 0
@@ -725,191 +738,434 @@ function getList() {
   })
 }
 
-function cancelForm() {
-  dialogOpen.value = false
-  resetForm()
-}
-
-function resetForm() {
-  form.value = initFormData()
-  activeTab.value = 'basic'
-  if (formRef.value) {
-    formRef.value.resetFields()
-  }
-}
-
 function handleQuery() {
   queryParams.value.page = 1
   getList()
 }
 
 function resetQuery() {
-  queryParams.value.keyword = null
-  queryParams.value.intentionStatus = null
-  dateRange.value = null
-  queryParams.value.intentionDateStart = null
-  queryParams.value.intentionDateEnd = null
-  queryParams.value.page = 1
+  queryParams.value = {
+    page: 1,
+    size: 10,
+    keyword: null,
+    intentionStatus: null,
+    assetId: null,
+    brandId: null,
+    businessTypeId: null
+  }
   if (queryFormRef.value) {
     queryFormRef.value.resetFields()
   }
   getList()
 }
 
-function handleSelectionChange(selection) {
-  ids.value = selection.map(item => item.id)
-  single.value = selection.length !== 1
-  multiple.value = !selection.length
+function handleAdd() {
+  intentionDialogVisible.value = true
 }
 
-function handleAdd() {
-  resetForm()
-  dialogOpen.value = true
-  dialogTitle.value = t('merchant.intention.addIntention')
+function handleIntentionSuccess() {
+  getList()
+  loadStatistics()
 }
 
 function handleView(row) {
   const _id = row.id
+  detailLoading.value = true
+  detailDrawerVisible.value = true
+  detailActiveTab.value = 'basic'
+
   getIntentionById(_id).then(response => {
     detailData.value = response.data || {}
-    detailTab.value = 'basic'
-    detailOpen.value = true
+    // Load negotiation records for this intention
+    loadNegotiationRecords(_id)
+  }).finally(() => {
+    detailLoading.value = false
   })
 }
 
-function handleUpdate(row) {
-  resetForm()
-  const _id = row.id
-  getIntentionById(_id).then(response => {
-    form.value = response.data || {}
-    dialogOpen.value = true
-    dialogTitle.value = t('merchant.intention.editIntention')
+function loadNegotiationRecords(intentionId) {
+  getNegotiationsByIntention(intentionId).then(res => {
+    negotiationRecords.value = res.data || []
+  }).catch(() => {
+    negotiationRecords.value = []
   })
 }
 
-function submitForm() {
-  formRef.value.validate(valid => {
+function handleAddNegotiation() {
+  // Reset form
+  negotiationForm.value = {
+    intentionId: detailData.value.id,
+    merchantId: detailData.value.merchantId,
+    negotiationType: null,
+    negotiationDate: new Date().toISOString().slice(0, 19),
+    negotiator: null,
+    negotiationContent: null,
+    result: null,
+    probability: null,
+    nextFollowUp: null,
+    remark: null
+  }
+  negotiationDialogVisible.value = true
+}
+
+function submitNegotiationForm() {
+  negotiationFormRef.value?.validate(valid => {
     if (valid) {
-      if (form.value.id != null) {
-        updateIntention(form.value).then(() => {
-          ElMessage.success(t('merchant.common.editSuccess'))
-          dialogOpen.value = false
-          getList()
-        })
-      } else {
-        createIntention(form.value).then(() => {
-          ElMessage.success(t('merchant.common.addSuccess'))
-          dialogOpen.value = false
-          getList()
-        })
-      }
+      negotiationFormLoading.value = true
+      createNegotiation(negotiationForm.value).then(() => {
+        ElMessage.success(t('merchant.negotiation.addSuccess'))
+        negotiationDialogVisible.value = false
+        // Reload negotiation records
+        loadNegotiationRecords(detailData.value.id)
+      }).catch(() => {
+        ElMessage.error(t('merchant.negotiation.addFailed'))
+      }).finally(() => {
+        negotiationFormLoading.value = false
+      })
     }
   })
 }
 
-function handleDelete(row) {
-  const _id = row.id
-  ElMessageBox.confirm(t('merchant.intention.deleteConfirm'), t('merchant.common.warning'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  }).then(() => {
-    return deleteIntention(_id)
-  }).then(() => {
-    getList()
-    ElMessage.success(t('common.deleteSuccess'))
-  }).catch(() => {})
+function handleRowCommand(command, row) {
+  if (command === 'cancel') {
+    handleCancelIntention(row)
+  } else if (command === 'createPlacement') {
+    router.push({ path: '/merchant/formalPlacement', query: { intentionId: row.id } })
+  } else if (command === 'submitConfirm') {
+    handleSubmitConfirm(row)
+  } else if (command === 'approveConfirm') {
+    handleApproveConfirm(row)
+  } else if (command === 'rejectConfirm') {
+    handleRejectConfirm(row)
+  }
 }
 
-function handleBatchDelete() {
-  if (ids.value.length === 0) {
-    ElMessage.warning(t('merchant.common.selectDataFirst'))
-    return
-  }
-  ElMessageBox.confirm(t('merchant.intention.batchDeleteConfirm'), t('merchant.common.warning'), {
-    confirmButtonText: t('common.confirm'),
-    cancelButtonText: t('common.cancel'),
-    type: 'warning'
-  }).then(() => {
-    const promises = ids.value.map(id => deleteIntention(id))
-    return Promise.all(promises)
-  }).then(() => {
+async function handleCancelIntention(row) {
+  if (!row?.id) return
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.intention.cancelIntentionConfirm'),
+      t('merchant.intention.cancelIntentionTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('merchant.intention.confirmCancel'),
+        cancelButtonText: t('common.back')
+      }
+    )
+    await cancelIntention(row.id)
+    ElMessage.success(t('merchant.intention.cancelSuccess'))
     getList()
-    ElMessage.success(t('common.deleteSuccess'))
-  }).catch(() => {})
+    loadStatistics()
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(t('merchant.intention.cancelFailed'))
+    }
+  }
 }
 
-function handleCommand(command, row) {
-  if (command === 'edit') {
-    handleUpdate(row)
-  } else if (command === 'cancel') {
-    ElMessageBox.confirm(t('merchant.intention.cancelConfirm'), t('merchant.intention.cancelTitle'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'warning'
-    }).then(() => {
-      return cancelIntention(row.id)
-    }).then(() => {
-      ElMessage.success(t('merchant.common.cancelSuccess'))
-      getList()
-    }).catch(() => {})
-  } else if (command === 'convert') {
-    ElMessageBox.confirm(t('merchant.intention.convertConfirm'), t('merchant.intention.convertTitle'), {
-      confirmButtonText: t('common.confirm'),
-      cancelButtonText: t('common.cancel'),
-      type: 'info'
-    }).then(() => {
-      return convertToContract(row.id)
-    }).then(() => {
-      ElMessage.success(t('merchant.intention.convertSuccess'))
-      getList()
-    }).catch(() => {})
+async function handleSubmitConfirm(row) {
+  if (!row?.id) return
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.intention.submitConfirmMsg'),
+      t('merchant.intention.submitConfirm'),
+      { type: 'info', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
+    )
+    await submitConfirm(row.id)
+    ElMessage.success(t('merchant.intention.submitConfirmSuccess'))
+    getList()
+    loadStatistics()
+    refreshDetailIfOpen(row.id)
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e?.response?.data?.message || e?.message || t('common.operationFailed'))
+    }
   }
+}
+
+async function handleApproveConfirm(row) {
+  if (!row?.id) return
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.intention.approveConfirmMsg'),
+      t('merchant.intention.approveConfirm'),
+      { type: 'success', confirmButtonText: t('common.confirm'), cancelButtonText: t('common.cancel') }
+    )
+    await approveConfirm(row.id)
+    ElMessage.success(t('merchant.intention.approveConfirmSuccess'))
+    getList()
+    loadStatistics()
+    refreshDetailIfOpen(row.id)
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e?.response?.data?.message || e?.message || t('common.operationFailed'))
+    }
+  }
+}
+
+async function handleRejectConfirm(row) {
+  if (!row?.id) return
+  try {
+    const { value: reason } = await ElMessageBox.prompt(
+      t('merchant.intention.rejectConfirmMsg'),
+      t('merchant.intention.rejectConfirmTitle'),
+      {
+        type: 'warning',
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+        inputType: 'textarea',
+        inputPlaceholder: t('merchant.intention.rejectConfirmMsg'),
+        inputValidator: (val) => !!val?.trim() || t('merchant.intention.rejectConfirmMsg')
+      }
+    )
+    await rejectConfirm(row.id, reason)
+    ElMessage.success(t('merchant.intention.rejectConfirmSuccess'))
+    getList()
+    loadStatistics()
+    refreshDetailIfOpen(row.id)
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e?.response?.data?.message || e?.message || t('common.operationFailed'))
+    }
+  }
+}
+
+function refreshDetailIfOpen(id) {
+  if (detailDrawerVisible.value && detailData.value?.id == id) {
+    getIntentionById(id).then(response => {
+      detailData.value = response.data || {}
+    })
+  }
+}
+
+function handleStatCardClick(type) {
+  // 先清空筛选条件
+  queryParams.value.intentionStatus = ''
+  queryParams.value.confirmationStatus = ''
+
+  if (type === 'pending') {
+    queryParams.value.intentionStatus = 'ACTIVE'
+    queryParams.value.confirmationStatus = 'DRAFT'
+  } else if (type === 'confirming') {
+    queryParams.value.confirmationStatus = 'PENDING'
+  } else if (type === 'paid') {
+    queryParams.value.intentionStatus = 'ACTIVE'
+  } else if (type === 'ready') {
+    queryParams.value.confirmationStatus = 'CONFIRMED'
+  }
+  handleQuery()
 }
 
 // --- Init ---
 
 const route = useRoute()
+const router = useRouter()
 
 onMounted(() => {
+  // 从工作台跳转时，先预设铺位过滤条件再加载数据
+  const routeAssetId = route.query.assetId
+  if (routeAssetId) {
+    queryParams.value.assetId = routeAssetId
+  }
+
   getList()
-  loadMerchantOptions()
+  loadStatistics()
   loadBrandOptions()
   loadShopOptions()
+  loadBusinessTypeOptions()
 
-  // If URL has id param (jump from workbench), auto-open detail dialog
+  // If URL has id param, auto-open detail drawer
   const intentionId = route.query.id
   if (intentionId) {
-    getIntentionById(intentionId).then(response => {
-      detailData.value = response.data || {}
-      detailTab.value = 'basic'
-      detailOpen.value = true
-    })
+    handleView({ id: intentionId })
   }
 })
 </script>
 
 <style scoped>
-.app-container {
+.intention-workbench {
   padding: 20px;
+  background: #f5f7fa;
+  min-height: calc(100vh - 120px);
 }
-.mb8 {
+
+/* Statistics Cards */
+.statistics-cards {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.stat-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon-warning {
+  background: #fff7e6;
+  color: #faad14;
+}
+
+.stat-icon-info {
+  background: #e6f7ff;
+  color: #1890ff;
+}
+
+.stat-icon-success {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+.stat-icon-primary {
+  background: #f0f5ff;
+  color: #597ef7;
+}
+
+.stat-content {
+  flex: 1;
+}
+
+.stat-value {
+  font-size: 28px;
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1;
   margin-bottom: 8px;
 }
+
+.stat-label {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+/* Filter Form */
+.filter-form {
+  background: white;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Toolbar */
+.toolbar {
+  background: white;
+  border-radius: 8px;
+  padding: 12px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Table */
+.intention-table {
+  background: white;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+}
+
+/* Pagination */
 .pagination-container {
   margin-top: 20px;
   display: flex;
   justify-content: flex-end;
 }
+
+/* Detail Drawer */
+.section-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+  margin: 24px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+/* Negotiation Timeline */
+.negotiation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.negotiation-header h4 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.negotiation-timeline {
+  padding-left: 10px;
+}
+
+.negotiation-record {
+  padding: 8px 0;
+}
+
+.record-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.record-negotiator {
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.record-content {
+  font-size: 14px;
+  color: #374151;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.record-result {
+  margin-top: 8px;
+}
+
+/* Confirm Actions */
+.confirm-actions {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  gap: 12px;
+}
+
+/* Dialog */
 .dialog-footer {
   text-align: right;
 }
+
 .op-cell {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-}
-.op-more {
-  padding: 2px 4px !important;
 }
 </style>

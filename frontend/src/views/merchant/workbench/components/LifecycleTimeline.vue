@@ -29,7 +29,7 @@
                 :title="action.workflow && hasRunningApproval ? t('merchant.workbench.lifecycleApprovalPending') : ''"
                 @click="handleAction(action)"
               >
-                {{ action.label }}
+                {{ t(action.label) }}
                 <el-tag v-if="action.workflow && hasRunningApproval" size="small" type="warning" style="margin-left: 4px; transform: scale(0.8);">{{ t('common.pending') }}</el-tag>
               </el-button>
             </template>
@@ -118,7 +118,13 @@ const handleAction = (action) => {
 
 const formatTime = (time) => {
   if (!time) return '-'
-  return new Date(time).toLocaleString('zh-CN')
+  const d = new Date(time)
+  const year = d.getFullYear()
+  const month = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  const hours = String(d.getHours()).padStart(2, '0')
+  const minutes = String(d.getMinutes()).padStart(2, '0')
+  return `${year}-${month}-${day} ${hours}:${minutes}`
 }
 </script>
 

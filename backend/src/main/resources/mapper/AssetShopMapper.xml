@@ -146,4 +146,15 @@
         </if>
     </select>
 
+    <!-- 根据组织ID获取铺位列表 -->
+    <select id="selectShopsByOrgId" resultType="com.mallmanagesystem.entity.AssetShop">
+        SELECT s.*
+        FROM asset_shop s
+        JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        WHERE s.deleted = 0
+          AND b.primary_dept_id = #{orgId}
+        ORDER BY b.sort_order ASC, f.floor_number ASC, s.sort_order ASC, s.create_time DESC
+    </select>
+
 </mapper>

@@ -223,22 +223,23 @@ public class ContractPeriodServiceImpl extends ServiceImpl<ContractPeriodMapper,
             return false;
         }
 
-        // 获取所有分段
-        List<ContractPeriod> periods = getPeriodsByContractId(contractId);
+        // 获取所有分段（包括已逻辑删除的，用于物理删除子表）
+        LambdaQueryWrapper<ContractPeriod> allQuery = new LambdaQueryWrapper<>();
+        allQuery.eq(ContractPeriod::getContractId, contractId);
+        List<ContractPeriod> allPeriods = baseMapper.selectList(allQuery);
 
-        // 删除子表数据
-        feeItemService.deleteByContractId(contractId);
-        freePeriodService.deleteByContractId(contractId);
+        // 删除子表数据（物理删除）
+        feeItemService.physicalDeleteByContractId(contractId);
+        freePeriodService.physicalDeleteByContractId(contractId);
 
-        // 删除阶梯扣率和分段
-        for (ContractPeriod period : periods) {
-            commissionService.deleteByPeriodId(period.getId());
+        // 删除阶梯扣率
+        for (ContractPeriod period : allPeriods) {
+            commissionService.physicalDeleteByPeriodId(period.getId());
         }
 
-        // 删除分段
-        LambdaQueryWrapper<ContractPeriod> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ContractPeriod::getContractId, contractId);
-        return this.remove(queryWrapper);
+        // 物理删除分段（绕过逻辑删除，解决唯一键冲突）
+        int deleted = baseMapper.physicalDeleteByContractId(contractId);
+        return deleted >= 0;
     }
 
     @Override

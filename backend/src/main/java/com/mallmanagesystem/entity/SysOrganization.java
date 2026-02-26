@@ -41,7 +41,7 @@ public class SysOrganization {
     private String orgCode;
 
     /**
-     * 组织层级：1总部 2门店/项目 3部门 4团队
+     * 组织层级：1总部 2门店/项目
      */
     @TableField("org_level")
     private Integer orgLevel;
@@ -166,9 +166,7 @@ public class SysOrganization {
      */
     public enum OrgLevel {
         HEADQUARTERS(1, "总部"),
-        STORE(2, "门店/项目"),
-        DEPARTMENT(3, "部门"),
-        TEAM(4, "团队");
+        STORE(2, "门店/项目");
 
         private final Integer code;
         private final String name;
@@ -220,20 +218,6 @@ public class SysOrganization {
      */
     public boolean isStore() {
         return OrgLevel.STORE.getCode().equals(this.orgLevel);
-    }
-
-    /**
-     * 是否为部门
-     */
-    public boolean isDepartment() {
-        return OrgLevel.DEPARTMENT.getCode().equals(this.orgLevel);
-    }
-
-    /**
-     * 是否为团队
-     */
-    public boolean isTeam() {
-        return OrgLevel.TEAM.getCode().equals(this.orgLevel);
     }
 
     /**

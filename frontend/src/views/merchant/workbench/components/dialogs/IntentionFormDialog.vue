@@ -187,7 +187,7 @@
       <div class="form-section-title">{{ t('merchant.dialogs.contractPeriod') }}</div>
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.startDate')" prop="proposedStartDate">
+          <el-form-item :label="t('merchant.dialogs.startDate')">
             <el-date-picker
               v-model="formData.proposedStartDate"
               type="date"
@@ -198,7 +198,7 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.endDate')" prop="proposedEndDate">
+          <el-form-item :label="t('merchant.dialogs.endDate')">
             <el-date-picker
               v-model="formData.proposedEndDate"
               type="date"
@@ -347,6 +347,16 @@ const props = defineProps({
   assetDetail: {
     type: Object,
     default: null
+  },
+  // 编辑模式：传入意向ID
+  intentionId: {
+    type: [String, Number],
+    default: null
+  },
+  /** 从洽谈记录预填充数据 */
+  negotiationData: {
+    type: Object,
+    default: null
   }
 })
 
@@ -402,9 +412,7 @@ const formData = ref({
 const rules = {
   assetIds: [{ required: true, type: 'array', min: 1, message: () => t('merchant.dialogs.shopRequired'), trigger: 'change' }],
   merchantId: [{ required: true, message: () => t('merchant.dialogs.merchantRequired'), trigger: 'change' }],
-  proposedRent: [{ required: true, message: () => t('merchant.dialogs.proposedRentRequired'), trigger: 'blur' }],
-  proposedStartDate: [{ required: true, message: () => t('merchant.dialogs.startDateRequired'), trigger: 'change' }],
-  proposedEndDate: [{ required: true, message: () => t('merchant.dialogs.endDateRequired'), trigger: 'change' }]
+  proposedRent: [{ required: true, message: () => t('merchant.dialogs.proposedRentRequired'), trigger: 'blur' }]
 }
 
 const loadMerchants = async () => {
@@ -520,29 +528,93 @@ const resetForm = () => {
   formRef.value?.clearValidate()
 }
 
-watch(visible, (val) => {
+watch(visible, async (val) => {
   if (val) {
     resetForm()
-    const detail = props.assetDetail
-    if (detail) {
-      // 预选当前铺位
-      if (detail.id) {
-        formData.value.assetIds = [detail.id]
-      }
-      // 从政策继承租金、物业费等默认值（可修改）
-      if (detail.standardRent != null) {
-        formData.value.proposedRent = Number(detail.standardRent)
-      }
-      if (detail.managementFee != null) {
-        formData.value.managementFee = Number(detail.managementFee)
-      }
-      // 面积默认取铺位实际面积
-      if (detail.area != null) {
-        formData.value.proposedArea = Number(detail.area)
-      }
-    }
     loadMerchants()
     loadBrands()
+
+    // 编辑模式：加载意向详情
+    if (props.intentionId) {
+      try {
+        const res = await getIntentionById(props.intentionId)
+        const data = res.data
+        if (data) {
+          formData.value = {
+            assetIds: data.assetId ? [data.assetId] : [],
+            merchantId: data.merchantId,
+            brandId: data.brandId,
+            signCompany: data.signCompany || '',
+            proposedRent: data.proposedRent,
+            proposedArea: data.proposedArea,
+            rentCalculation: data.rentCalculation || 'FIXED',
+            managementFee: data.managementFee,
+            commissionRate: data.commissionRate,
+            guaranteedAmount: data.guaranteedAmount,
+            proposedStartDate: data.proposedStartDate,
+            proposedEndDate: data.proposedEndDate,
+            rentFreePeriod: data.rentFreePeriod || 0,
+            annualIncreaseRate: data.annualIncreaseRate,
+            depositAmount: data.depositAmount,
+            paymentMethod: data.paymentMethod || 'MONTHLY',
+            intentionDepositStatus: data.intentionDepositStatus || 'UNPAID',
+            depositPaidAmount: data.depositPaidAmount,
+            businessPlan: data.businessPlan || '',
+            specialRequirements: data.specialRequirements || '',
+            remark: data.remark || ''
+          }
+        }
+      } catch (e) {
+        console.error('加载意向详情失败:', e)
+        ElMessage.error('加载意向详情失败')
+        visible.value = false
+      }
+      return
+    }
+
+    // 从洽谈记录预填充
+    if (props.negotiationData) {
+      const neg = props.negotiationData
+      if (neg.assetId) {
+        formData.value.assetIds = [neg.assetId]
+      }
+      if (neg.merchantId) {
+        formData.value.merchantId = neg.merchantId
+      }
+      if (neg.brandId) {
+        formData.value.brandId = neg.brandId
+      }
+      // 同时从 assetDetail 填充政策信息（租金、面积、物业费）
+      const detail = props.assetDetail
+      if (detail) {
+        if (detail.standardRent != null) {
+          formData.value.proposedRent = Number(detail.standardRent)
+        }
+        if (detail.managementFee != null) {
+          formData.value.managementFee = Number(detail.managementFee)
+        }
+        if (detail.area != null) {
+          formData.value.proposedArea = Number(detail.area)
+        }
+      }
+    } else {
+      // 新增模式：从 assetDetail 预填充
+      const detail = props.assetDetail
+      if (detail) {
+        if (detail.id) {
+          formData.value.assetIds = [detail.id]
+        }
+        if (detail.standardRent != null) {
+          formData.value.proposedRent = Number(detail.standardRent)
+        }
+        if (detail.managementFee != null) {
+          formData.value.managementFee = Number(detail.managementFee)
+        }
+        if (detail.area != null) {
+          formData.value.proposedArea = Number(detail.area)
+        }
+      }
+    }
   }
 })
 </script>

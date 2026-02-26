@@ -72,4 +72,21 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @return 有效的意向列表
      */
     List<MerchantIntention> selectActiveIntentions();
+
+    /**
+     * 检查意向确认单编号是否存在
+     *
+     * @param confirmationNo 意向确认单编号
+     * @param excludeId      排除的ID
+     * @return 存在数量
+     */
+    int checkConfirmationNoExists(@Param("confirmationNo") String confirmationNo, @Param("excludeId") Long excludeId);
+
+    /**
+     * 根据确认状态获取意向列表
+     *
+     * @param confirmationStatus 确认状态
+     * @return 意向列表
+     */
+    List<MerchantIntention> selectByConfirmationStatus(@Param("confirmationStatus") String confirmationStatus);
 }

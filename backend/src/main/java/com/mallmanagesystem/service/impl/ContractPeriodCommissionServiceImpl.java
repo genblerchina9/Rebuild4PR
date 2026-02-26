@@ -39,8 +39,8 @@ public class ContractPeriodCommissionServiceImpl extends ServiceImpl<ContractPer
             return false;
         }
 
-        // 先删除旧的扣率配置
-        deleteByPeriodId(periodId);
+        // 先物理删除旧的扣率配置（避免唯一键冲突：uk_period_tier）
+        physicalDeleteByPeriodId(periodId);
 
         if (tiers == null || tiers.isEmpty()) {
             return true;
@@ -64,5 +64,15 @@ public class ContractPeriodCommissionServiceImpl extends ServiceImpl<ContractPer
         LambdaQueryWrapper<ContractPeriodCommission> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(ContractPeriodCommission::getPeriodId, periodId);
         return this.remove(queryWrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean physicalDeleteByPeriodId(Long periodId) {
+        if (periodId == null) {
+            return false;
+        }
+        int deleted = baseMapper.physicalDeleteByPeriodId(periodId);
+        return deleted >= 0;
     }
 }

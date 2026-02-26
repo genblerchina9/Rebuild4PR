@@ -45,6 +45,7 @@ public class PlacementController {
     private final IMerchantPlacementService merchantPlacementService;
     private final IMerchantBrandService merchantBrandService;
     private final IAssetShopService assetShopService;
+    private final com.mallmanagesystem.service.IMerchantIntentionService merchantIntentionService;
 
     // ==================== 查询接口 ====================
 
@@ -53,6 +54,7 @@ public class PlacementController {
      *
      * @param page            页码
      * @param size            每页大小
+     * @param buildingId      建筑物ID
      * @param floorId         楼层ID
      * @param businessTypeId  业态ID
      * @param placementStatus 落位状态
@@ -67,6 +69,7 @@ public class PlacementController {
     public Result<PageResult<MerchantPlacementVO>> getPlacementPage(
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam(required = false) Long buildingId,
             @RequestParam(required = false) Long floorId,
             @RequestParam(required = false) Long businessTypeId,
             @RequestParam(required = false) String placementStatus,
@@ -75,10 +78,10 @@ public class PlacementController {
             @RequestParam(required = false) String brandLevel,
             @RequestParam(required = false) String keyword) {
         try {
-            log.info("分页查询落位列表, page: {}, size: {}, floorId: {}", page, size, floorId);
+            log.info("分页查询落位列表, page: {}, size: {}, buildingId: {}, floorId: {}", page, size, buildingId, floorId);
 
             PageResult<MerchantPlacement> pageResult = merchantPlacementService.getPlacementPage(
-                    page, size, floorId, businessTypeId, placementStatus, approvalStatus, placementType, brandLevel, keyword);
+                    page, size, buildingId, floorId, businessTypeId, placementStatus, approvalStatus, placementType, brandLevel, keyword);
 
             // 转换为VO
             List<MerchantPlacementVO> voList = pageResult.getRecords().stream()
@@ -557,6 +560,7 @@ public class PlacementController {
 
         MerchantPlacementVO vo = MerchantPlacementVO.builder()
                 .id(placement.getId())
+                .intentionId(placement.getIntentionId())
                 .shopId(placement.getShopId())
                 .brandId(placement.getBrandId())
                 .merchantId(placement.getMerchantId())
@@ -612,6 +616,51 @@ public class PlacementController {
             vo.setMerchantName(placement.getMerchant().getMerchantName());
         }
 
+        // 设置关联意向信息
+        if (placement.getIntention() != null) {
+            vo.setIntentionId(placement.getIntention().getId());
+            vo.setIntentionNo(placement.getIntention().getIntentionNo());
+        }
+
+        // 设置优先级
+        vo.setPriority(placement.getPriority());
+
+        // 设置所有落位品牌列表
+        if (placement.getAllPlacements() != null && !placement.getAllPlacements().isEmpty()) {
+            List<MerchantPlacementVO.PlacementBrandInfo> allPlacements = placement.getAllPlacements().stream()
+                    .map(p -> {
+                        MerchantPlacementVO.PlacementBrandInfo info = MerchantPlacementVO.PlacementBrandInfo.builder()
+                                .id(p.getId())
+                                .brandId(p.getBrandId())
+                                .merchantId(p.getMerchantId())
+                                .priority(p.getPriority())
+                                .proposedRent(p.getProposedRent())
+                                .build();
+
+                        // 优先级名称
+                        if (p.getPriority() != null) {
+                            switch (p.getPriority()) {
+                                case 1: info.setPriorityName("首选"); break;
+                                case 2: info.setPriorityName("次选"); break;
+                                case 3: info.setPriorityName("备选"); break;
+                                default: info.setPriorityName("其他");
+                            }
+                        }
+
+                        if (p.getBrand() != null) {
+                            info.setBrandName(p.getBrand().getBrandName());
+                            info.setBrandLevel(p.getBrand().getBrandLevel());
+                            info.setBrandType(p.getBrand().getBrandType());
+                        }
+                        if (p.getMerchant() != null) {
+                            info.setMerchantName(p.getMerchant().getMerchantName());
+                        }
+                        return info;
+                    })
+                    .collect(java.util.stream.Collectors.toList());
+            vo.setAllPlacements(allPlacements);
+        }
+
         return vo;
     }
 
@@ -642,6 +691,224 @@ public class PlacementController {
             case "APPROVED": return "已通过";
             case "REJECTED": return "已驳回";
             default: return status;
+        }
+    }
+
+    // ========================================
+    // 正式落位相关接口
+    // ========================================
+
+    /**
+     * 分页查询正式落位记录
+     */
+    @GetMapping("/formal/page")
+    @PreAuthorize("hasAuthority('merchant:placement:list')")
+    public Result<PageResult<MerchantPlacementVO>> getFormalPlacementPage(
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status) {
+        try {
+            com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<MerchantPlacement> wrapper =
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+            wrapper.eq(MerchantPlacement::getIsFormal, 1)
+                   .eq(MerchantPlacement::getDeleted, 0);
+            if (status != null && !status.isEmpty()) {
+                wrapper.eq(MerchantPlacement::getStatus, status);
+            }
+            if (keyword != null && !keyword.isEmpty()) {
+                wrapper.and(w -> w.like(MerchantPlacement::getPlacementNo, keyword)
+                        .or().like(MerchantPlacement::getFormalPlacementNo, keyword));
+            }
+            wrapper.orderByDesc(MerchantPlacement::getCreateTime);
+
+            com.baomidou.mybatisplus.extension.plugins.pagination.Page<MerchantPlacement> pageObj =
+                    new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(page, size);
+            com.baomidou.mybatisplus.extension.plugins.pagination.Page<MerchantPlacement> resultPage =
+                    merchantPlacementService.page(pageObj, wrapper);
+
+            List<MerchantPlacementVO> voList = resultPage.getRecords().stream()
+                    .map(p -> {
+                        MerchantPlacementVO vo = MerchantPlacementVO.builder()
+                                .id(p.getId())
+                                .placementStatus(p.getStatus())
+                                .shopId(p.getShopId())
+                                .brandId(p.getBrandId())
+                                .merchantId(p.getMerchantId())
+                                .proposedRent(p.getProposedRent())
+                                .intentionId(p.getIntentionId())
+                                .startDate(p.getStartDate())
+                                .remark(p.getRemark())
+                                .createTime(p.getCreateTime())
+                                .build();
+                        // 设置落位编号
+                        vo.setPlacementNo(p.getFormalPlacementNo() != null ? p.getFormalPlacementNo() : p.getPlacementNo());
+                        // 从关联实体获取名称
+                        try {
+                            if (p.getShopId() != null) {
+                                AssetShop shop = assetShopService.getShopById(p.getShopId());
+                                if (shop != null) {
+                                    vo.setShopName(shop.getShopName());
+                                }
+                            }
+                            if (p.getBrandId() != null) {
+                                MerchantBrand brand = merchantBrandService.getBrandById(p.getBrandId());
+                                if (brand != null) {
+                                    vo.setBrandName(brand.getBrandName());
+                                }
+                            }
+                            if (p.getIntentionId() != null) {
+                                com.mallmanagesystem.entity.MerchantIntention intention =
+                                        merchantIntentionService.getIntentionById(p.getIntentionId());
+                                if (intention != null) {
+                                    vo.setIntentionNo(intention.getIntentionNo());
+                                    vo.setMerchantName(intention.getMerchantName());
+                                }
+                            }
+                        } catch (Exception e) {
+                            log.warn("获取落位关联信息失败, placementId: {}", p.getId(), e);
+                        }
+                        return vo;
+                    })
+                    .collect(Collectors.toList());
+
+            return Result.success(PageResult.of(voList, resultPage.getTotal(), resultPage.getSize(), resultPage.getCurrent()));
+        } catch (Exception e) {
+            log.error("查询正式落位记录失败", e);
+            return Result.error("查询正式落位记录失败");
+        }
+    }
+
+    /**
+     * 获取可落位意向列表
+     */
+    @GetMapping("/formal/candidates")
+    @PreAuthorize("hasAuthority('merchant:placement:list')")
+    public Result<List<MerchantPlacementVO>> getCandidates() {
+        try {
+            List<MerchantPlacement> candidates = merchantPlacementService.getCandidates();
+            List<MerchantPlacementVO> voList = candidates.stream()
+                    .map(p -> {
+                        MerchantPlacementVO vo = MerchantPlacementVO.builder()
+                                .intentionId(p.getIntentionId())
+                                .shopId(p.getShopId())
+                                .brandId(p.getBrandId())
+                                .merchantId(p.getMerchantId())
+                                .proposedRent(p.getProposedRent())
+                                .placementStatus(p.getStatus())
+                                .build();
+                        // 从意向对象直接取名称字段
+                        if (p.getIntention() != null) {
+                            vo.setIntentionNo(p.getIntention().getIntentionNo());
+                            vo.setShopName(p.getIntention().getAssetName());
+                            vo.setBrandName(p.getIntention().getBrandName());
+                            vo.setMerchantName(p.getIntention().getMerchantName());
+                        }
+                        return vo;
+                    })
+                    .collect(Collectors.toList());
+            return Result.success(voList);
+        } catch (Exception e) {
+            log.error("获取可落位意向列表失败", e);
+            return Result.error("获取可落位意向列表失败");
+        }
+    }
+
+    /**
+     * 前置校验意向是否可以正式落位
+     */
+    @GetMapping("/formal/validate")
+    @PreAuthorize("hasAuthority('merchant:placement:list')")
+    public Result<String> validatePlacement(
+            @RequestParam @NotNull Long intentionId,
+            @RequestParam @NotNull Long shopId) {
+        try {
+            String validationResult = merchantPlacementService.validatePlacement(intentionId, shopId);
+            // 返回null表示校验通过
+            return Result.success(validationResult);
+        } catch (Exception e) {
+            log.error("校验正式落位前置条件失败, intentionId: {}, shopId: {}", intentionId, shopId, e);
+            return Result.error("校验失败");
+        }
+    }
+
+    /**
+     * 发起正式落位
+     */
+    @PostMapping("/formal/create")
+    @PreAuthorize("hasAuthority('merchant:placement:add')")
+    public Result<Void> createFormalPlacement(@Valid @RequestBody com.mallmanagesystem.dto.FormalPlacementCreateDTO dto) {
+        try {
+            boolean result = merchantPlacementService.createFormalPlacement(
+                    dto.getIntentionId(),
+                    dto.getShopId(),
+                    dto.getStartDate(),
+                    dto.getEngineeringRequirements(),
+                    dto.getRemark()
+            );
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("发起正式落位失败");
+            }
+        } catch (Exception e) {
+            log.error("发起正式落位失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 落位生效
+     */
+    @PutMapping("/formal/{id}/effect")
+    @PreAuthorize("hasAuthority('merchant:placement:approve')")
+    public Result<Void> effectPlacement(@PathVariable @NotNull Long id) {
+        try {
+            boolean result = merchantPlacementService.effectPlacement(id);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("落位生效失败");
+            }
+        } catch (Exception e) {
+            log.error("落位生效失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 取消落位
+     */
+    @PutMapping("/formal/{id}/cancel")
+    @PreAuthorize("hasAuthority('merchant:placement:edit')")
+    public Result<Void> cancelPlacement(
+            @PathVariable @NotNull Long id,
+            @RequestParam @NotNull String reason) {
+        try {
+            boolean result = merchantPlacementService.cancelPlacement(id, reason);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("取消落位失败");
+            }
+        } catch (Exception e) {
+            log.error("取消落位失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 生成正式落位编号
+     */
+    @GetMapping("/formal/generate-no")
+    @PreAuthorize("hasAuthority('merchant:placement:list')")
+    public Result<String> generateFormalPlacementNo() {
+        try {
+            String placementNo = merchantPlacementService.generateFormalPlacementNo();
+            return Result.success(placementNo);
+        } catch (Exception e) {
+            log.error("生成正式落位编号失败", e);
+            return Result.error("生成落位编号失败");
         }
     }
 }

@@ -10,6 +10,7 @@
         <result column="start_date" property="startDate"/>
         <result column="end_date" property="endDate"/>
         <result column="increase_type" property="increaseType"/>
+        <result column="increase_method" property="increaseMethod"/>
         <result column="increase_value" property="increaseValue"/>
         <result column="base_period_id" property="basePeriodId"/>
         <result column="rent_calc_type" property="rentCalcType"/>
@@ -40,7 +41,7 @@
 
     <sql id="selectContractPeriodVo">
         select id, contract_id, period_index, period_name, start_date, end_date,
-               increase_type, increase_value, base_period_id,
+               increase_type, increase_method, increase_value, base_period_id,
                rent_calc_type, rent_standard, rent_unit, commission_rate, commission_calc_type, guaranteed_amount,
                payment_method_id, payment_cycle, bill_generate_type, bill_generate_month, bill_generate_day, payment_due_days,
                late_fee_enabled, late_fee_type, late_fee_value, late_fee_cap, grace_days,

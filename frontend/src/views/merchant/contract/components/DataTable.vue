@@ -29,15 +29,31 @@
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.contract.merchantName')" prop="merchantName" min-width="140" sortable show-overflow-tooltip />
-      <el-table-column :label="t('merchant.contract.shopName')" prop="assetName" min-width="120" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.contract.shopName')" prop="assetName" min-width="140" sortable show-overflow-tooltip>
+        <template #default="{ row }">
+          <span v-if="row.assetName">
+            {{ row.assetName }}
+            <el-tag v-if="getExtraCount(row.assetIdStr, row.assetId) > 0" size="small" type="info" style="margin-left: 4px;">
+              +{{ getExtraCount(row.assetIdStr, row.assetId) }}
+            </el-tag>
+          </span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.contract.leaseArea')" prop="leaseArea" width="110" align="right" sortable>
         <template #default="{ row }">
           {{ row.leaseArea ? `${row.leaseArea} ㎡` : '-' }}
         </template>
       </el-table-column>
-      <el-table-column :label="t('merchant.contract.brandName')" prop="brandName" width="110" sortable show-overflow-tooltip>
+      <el-table-column :label="t('merchant.contract.brandName')" prop="brandName" width="130" sortable show-overflow-tooltip>
         <template #default="{ row }">
-          {{ row.brandName || '-' }}
+          <span v-if="row.brandName">
+            {{ row.brandName }}
+            <el-tag v-if="getExtraCount(row.brandIdStr, row.brandId) > 0" size="small" type="info" style="margin-left: 4px;">
+              +{{ getExtraCount(row.brandIdStr, row.brandId) }}
+            </el-tag>
+          </span>
+          <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.contract.standardRent')" prop="standardRent" width="120" align="right" sortable>
@@ -65,7 +81,7 @@
           {{ formatDate(row.createTime) }}
         </template>
       </el-table-column>
-      <el-table-column :label="t('common.operation')" width="100" align="center" fixed="right">
+      <el-table-column :label="t('common.operation')" width="120" align="center" fixed="right">
         <template #default="{ row }">
           <div class="op-cell">
             <el-button link type="primary" size="small" @click.stop="emit('view', row)">{{ t('common.view') }}</el-button>
@@ -79,7 +95,7 @@
                     <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="delete" v-if="row.contractStatus === 'DRAFT' && hasAnyPermission(['merchant:contract:delete'])" divided>
+                  <el-dropdown-item command="delete" v-if="canDelete(row)" divided>
                     <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
@@ -141,6 +157,21 @@ const getStatusLabel = (status) => {
   return map[status] || t('common.unknown')
 }
 
+// 判断合同是否可以删除：未生效（草稿、审批中）且有删除权限
+const canDelete = (row) => {
+  // 只有草稿和审批中状态可以删除
+  if (!['DRAFT', 'PENDING'].includes(row.contractStatus)) return false
+  // 检查删除权限
+  return hasAnyPermission(['merchant:contract:delete'])
+}
+
+// 计算多选字段中额外项数（除主ID外的其他ID数量）
+const getExtraCount = (idStr, primaryId) => {
+  if (!idStr) return 0
+  const ids = idStr.split(',').filter(Boolean)
+  return ids.length > 1 ? ids.length - 1 : 0
+}
+
 const handleCommand = (cmd, row) => {
   if (cmd === 'edit') {
     emit('edit', row)
@@ -178,9 +209,6 @@ const handleCurrentChange = (val) => {
 .op-cell {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-}
-.op-more {
-  padding: 2px 4px !important;
+  gap: 8px;
 }
 </style>

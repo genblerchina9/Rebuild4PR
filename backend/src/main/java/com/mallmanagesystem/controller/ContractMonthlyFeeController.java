@@ -106,6 +106,25 @@ public class ContractMonthlyFeeController {
     }
 
     /**
+     * 重新生成月度费用分解表（先删除旧数据再生成）
+     */
+    @PostMapping("/regenerate/{contractId}")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:generate')")
+    public Result<Void> regenerateMonthlyFee(@PathVariable @NotNull Long contractId) {
+        try {
+            boolean result = monthlyFeeService.generateMonthlyFee(contractId);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("重新生成月度费用分解表失败");
+            }
+        } catch (Exception e) {
+            log.error("重新生成月度费用分解表失败, contractId: {}", contractId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
      * 删除合同的月度费用分解表
      */
     @DeleteMapping("/contract/{contractId}")

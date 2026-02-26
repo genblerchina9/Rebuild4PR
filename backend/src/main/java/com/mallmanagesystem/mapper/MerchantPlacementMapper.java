@@ -109,4 +109,11 @@ public interface MerchantPlacementMapper extends BaseMapper<MerchantPlacement> {
      * @return 数量
      */
     int countPlacedByShopIdAndType(@Param("shopId") Long shopId, @Param("placementType") String placementType);
+
+    /**
+     * 获取可落位意向列表
+     *
+     * @return 可落位意向列表
+     */
+    List<MerchantPlacement> selectCandidates();
 }

@@ -32,7 +32,7 @@ public interface IMerchantPlacementService extends IService<MerchantPlacement> {
      * @param keyword          关键词搜索（可选）
      * @return 分页结果
      */
-    PageResult<MerchantPlacement> getPlacementPage(Integer page, Integer size, Long floorId,
+    PageResult<MerchantPlacement> getPlacementPage(Integer page, Integer size, Long buildingId, Long floorId,
                                                     Long businessTypeId, String placementStatus,
                                                     String approvalStatus, String placementType,
                                                     String brandLevel, String keyword);
@@ -218,4 +218,61 @@ public interface IMerchantPlacementService extends IService<MerchantPlacement> {
      * @return 是否一致
      */
     boolean validateBusinessType(Long shopId, Long businessTypeId);
+
+    // ========================================
+    // 正式落位相关方法
+    // ========================================
+
+    /**
+     * 获取可落位意向列表
+     *
+     * @return 可落位意向列表
+     */
+    List<MerchantPlacement> getCandidates();
+
+    /**
+     * 前置校验意向是否可以正式落位
+     *
+     * @param intentionId 意向ID
+     * @param shopId      铺位ID
+     * @return 校验结果（通过返回null，不通过返回错误信息）
+     */
+    String validatePlacement(Long intentionId, Long shopId);
+
+    /**
+     * 发起正式落位
+     *
+     * @param intentionId 意向ID
+     * @param shopId      铺位ID
+     * @param startDate   计划进场日期
+     * @param engineeringRequirements 工程要求
+     * @param remark      备注
+     * @return 创建结果
+     */
+    boolean createFormalPlacement(Long intentionId, Long shopId, LocalDate startDate,
+                                  String engineeringRequirements, String remark);
+
+    /**
+     * 落位生效
+     *
+     * @param id 落位ID
+     * @return 生效结果
+     */
+    boolean effectPlacement(Long id);
+
+    /**
+     * 取消落位
+     *
+     * @param id     落位ID
+     * @param reason 取消原因
+     * @return 取消结果
+     */
+    boolean cancelPlacement(Long id, String reason);
+
+    /**
+     * 生成正式落位编号
+     *
+     * @return 落位编号
+     */
+    String generateFormalPlacementNo();
 }

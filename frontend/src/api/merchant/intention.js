@@ -141,3 +141,64 @@ export function getIntentionStatistics() {
     method: 'get'
   })
 }
+
+// ==================== 意向确认相关接口 ====================
+
+// 生成确认单编号
+export function generateConfirmNo() {
+  return request({
+    url: '/merchant/intention/confirm/generate-no',
+    method: 'get'
+  })
+}
+
+// 提交确认单审核
+export function submitConfirm(id) {
+  return request({
+    url: `/merchant/intention/${id}/confirm/submit`,
+    method: 'put'
+  })
+}
+
+// 审核通过确认单
+export function approveConfirm(id) {
+  return request({
+    url: `/merchant/intention/${id}/confirm/approve`,
+    method: 'put'
+  })
+}
+
+// 拒绝确认单
+export function rejectConfirm(id, reason) {
+  return request({
+    url: `/merchant/intention/${id}/confirm/reject`,
+    method: 'put',
+    params: { reason }
+  })
+}
+
+// 品牌方确认
+export function brandConfirm(id, data) {
+  return request({
+    url: `/merchant/intention/${id}/confirm/brand`,
+    method: 'put',
+    data
+  })
+}
+
+// 作废确认单
+export function voidConfirm(id) {
+  return request({
+    url: `/merchant/intention/${id}/confirm/void`,
+    method: 'put'
+  })
+}
+
+// 检查确认单编号
+export function checkConfirmNo(confirmNo) {
+  return request({
+    url: '/merchant/intention/confirm/check-no',
+    method: 'get',
+    params: { confirmNo }
+  })
+}

@@ -113,7 +113,7 @@ export const userApi = {
   // 获取部门用户列表
   getDeptUsers: (deptId) => {
     return request({
-      url: `/api/user/dept/${deptId}`,
+      url: `/user/dept/${deptId}`,
       method: 'get'
     })
   },

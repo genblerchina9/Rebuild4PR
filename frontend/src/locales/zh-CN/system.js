@@ -29,6 +29,7 @@ export default {
       headquarters: '总部',
       store: '门店',
       notSet: '未设置',
+      unassignedOrg: '未分配组织',
       batchExport: '批量导出',
       batchImport: '批量导入',
       resetPassword: '重置密码',
@@ -42,7 +43,7 @@ export default {
       phonePlaceholder: '请输入手机号',
       remarkPlaceholder: '备注信息',
       orgPlaceholder: '请选择所属组织',
-      deptPlaceholder: '请先选择组织后再选部门',
+      deptPlaceholder: '请选择部门',
       realnamePlaceholderInput: '请输入真实姓名',
       usernamePlaceholderInput: '请输入用户名',
       orgFilterTip: '请先选择所属组织，部门将自动过滤',
@@ -301,6 +302,8 @@ export default {
       assignLeader: '指定负责人',
       orgFilter: '按组织筛选',
       filterByOrg: '按组织筛选',
+      expandAll: '展开全部',
+      collapseAll: '收起全部',
       root: '根',
       notBound: '未绑定',
       notSet: '未设置',
@@ -323,6 +326,8 @@ export default {
       inactiveText: '停',
       // 验证
       orgRequired: '请选择所属组织',
+      parentDeptRequired: '请选择上级部门',
+      deptCodeRequired: '请输入部门编码',
       deptNameRequired: '请输入部门名称',
       deptNameLength: '部门名称长度在 2 到 50 个字符',
       sortOrderRequired: '请输入显示排序',
@@ -755,6 +760,30 @@ export default {
       deleteConfirm: '确定要删除付款方式 "{name}" 吗？',
       cannotDeleteSystem: '系统内置付款方式不可删除',
       cannotDisableSystem: '系统内置付款方式不可停用',
+    },
+
+    // ======== 签约公司 signCompany ========
+    signCompany: {
+      title: '签约公司管理',
+      addCompany: '新增签约公司',
+      editCompany: '编辑签约公司',
+      companyName: '公司名称',
+      companyCode: '统一社会信用代码',
+      legalPerson: '法定代表人',
+      bankName: '开户银行',
+      bankAccount: '银行账号',
+      businessScope: '经营范围',
+      companyNamePh: '请输入公司名称',
+      companyCodePh: '请输入统一社会信用代码',
+      businessScopePh: '如：租金、物业费、水电费等',
+      // 验证
+      companyNameRequired: '请输入公司名称',
+      companyNameLength: '公司名称长度在 2 到 200 个字符',
+      // 消息
+      fetchFailed: '获取签约公司列表失败',
+      createSuccess: '签约公司创建成功',
+      updateSuccess: '签约公司更新成功',
+      deleteConfirm: '确定要删除签约公司 "{name}" 吗？',
     },
 
     // ======== 通用 (系统管理范围内) ========

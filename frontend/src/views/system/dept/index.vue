@@ -143,10 +143,6 @@
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="leader">
-                      <Icon name="User" :size="14" style="margin-right: 6px;" />
-                      {{ t('systemMgmt.dept.assignLeader') }}
-                    </el-dropdown-item>
                     <el-dropdown-item command="users">
                       <Icon name="Users" :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.dept.deptUsers') }}

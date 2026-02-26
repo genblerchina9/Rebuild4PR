@@ -52,8 +52,17 @@ const permissionStore = usePermissionStore()
 // 菜单标题国际化：尝试从 menu.xxx 取翻译，找不到则原样返回
 const getMenuTitle = (title) => {
   if (!title) return ''
+  // 先尝试 menu.xxx 格式
   const key = `menu.${title}`
-  return te(key) ? t(key) : title
+  if (te(key)) {
+    return t(key)
+  }
+  // 再尝试直接用中文名作为key（菜单名翻译）
+  if (te(title)) {
+    return t(title)
+  }
+  // 找不到翻译则原样返回
+  return title
 }
 
 // 图标映射表 - Element Plus 图标名称 -> Lucide 图标名称

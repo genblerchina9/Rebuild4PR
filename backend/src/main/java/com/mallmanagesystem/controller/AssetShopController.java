@@ -215,6 +215,22 @@ public class AssetShopController {
     }
 
     /**
+     * 获取已设置招商政策的铺位列表
+     * 用于意向管理中选择铺位
+     */
+    @GetMapping("/with-policy")
+    @PreAuthorize("hasAuthority('asset:shop:list')")
+    public Result<List<AssetShop>> getShopsWithPolicy() {
+        try {
+            List<AssetShop> shops = assetShopService.getShopsWithPolicy();
+            return Result.success(shops);
+        } catch (Exception e) {
+            log.error("获取有政策的铺位列表失败", e);
+            return Result.error("获取铺位列表失败");
+        }
+    }
+
+    /**
      * 获取铺位统计信息
      */
     @GetMapping("/statistics")

@@ -15,6 +15,8 @@ import com.mallmanagesystem.service.IAssetFloorService;
 import com.mallmanagesystem.service.IBaseBusinessTypeService;
 import com.mallmanagesystem.service.IMerchantBrandService;
 import com.mallmanagesystem.service.IMerchantPlacementService;
+import com.mallmanagesystem.service.IMerchantIntentionService;
+import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,9 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -43,9 +48,11 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
     private final com.mallmanagesystem.service.IAssetBuildingService assetBuildingService;
     private final IMerchantBrandService merchantBrandService;
     private final IBaseBusinessTypeService baseBusinessTypeService;
+    private final IMerchantIntentionService merchantIntentionService;
+    private final com.mallmanagesystem.service.IMerchantInfoService merchantInfoService;
 
     @Override
-    public PageResult<MerchantPlacement> getPlacementPage(Integer page, Integer size, Long floorId,
+    public PageResult<MerchantPlacement> getPlacementPage(Integer page, Integer size, Long buildingId, Long floorId,
                                                            Long businessTypeId, String placementStatus,
                                                            String approvalStatus, String placementType,
                                                            String brandLevel, String keyword) {
@@ -54,9 +61,22 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
             // 1. 获取铺位列表
             List<AssetShop> shops;
             if (floorId != null) {
+                // 指定楼层
                 shops = assetShopService.getShopsByFloorId(floorId);
+            } else if (buildingId != null) {
+                // 指定建筑物（但未指定楼层）
+                shops = assetShopService.getShopsByBuildingId(buildingId);
             } else {
-                shops = assetShopService.getAllShops();
+                // 未指定楼层和建筑物时，按用户所属组织获取铺位
+                Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+                if (orgLevel != null && orgLevel != 1) {
+                    // 非总公司用户，只获取其所属组织的铺位
+                    Long orgId = SecurityUtils.getCurrentOrgId();
+                    shops = assetShopService.getShopsByOrgId(orgId);
+                } else {
+                    // 总公司用户可查看所有铺位
+                    shops = assetShopService.getAllShops();
+                }
             }
 
             if (shops.isEmpty()) {
@@ -81,9 +101,9 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
             // 加载落位的关联信息（品牌、业态等）
             loadRelatedInfo(placements);
 
-            // 构建铺位ID到落位的映射
-            Map<Long, MerchantPlacement> placementMap = placements.stream()
-                    .collect(Collectors.toMap(MerchantPlacement::getShopId, p -> p, (a, b) -> a));
+            // 构建铺位ID到落位列表的映射（一个铺位可能有多个品牌落位）
+            Map<Long, List<MerchantPlacement>> placementMap = placements.stream()
+                    .collect(Collectors.groupingBy(MerchantPlacement::getShopId));
 
             // 4. 批量加载楼层和业态信息
             Set<Long> floorIds = shops.stream()
@@ -139,15 +159,22 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
                     shop.setFloor(floorMap.get(shop.getFloorId()));
                 }
 
-                MerchantPlacement placement = placementMap.get(shop.getId());
-                if (placement != null) {
-                    // 已落位的铺位 - 设置shop信息（包含楼层）
-                    placement.setShop(shop);
+                List<MerchantPlacement> shopPlacements = placementMap.get(shop.getId());
+                if (shopPlacements != null && !shopPlacements.isEmpty()) {
+                    // 已落位的铺位 - 取首选品牌作为主记录
+                    MerchantPlacement primaryPlacement = shopPlacements.stream()
+                            .filter(p -> p.getPriority() != null && p.getPriority() == 1)
+                            .findFirst()
+                            .orElse(shopPlacements.get(0));
+
+                    primaryPlacement.setShop(shop);
                     // 后备：如果 loadRelatedInfo 未能加载业态，从 businessTypeMap 补充
-                    if (placement.getBusinessType() == null && placement.getBusinessTypeId() != null) {
-                        placement.setBusinessType(businessTypeMap.get(placement.getBusinessTypeId()));
+                    if (primaryPlacement.getBusinessType() == null && primaryPlacement.getBusinessTypeId() != null) {
+                        primaryPlacement.setBusinessType(businessTypeMap.get(primaryPlacement.getBusinessTypeId()));
                     }
-                    results.add(placement);
+                    // 附加所有落位品牌（包含首选、次选、备选）
+                    primaryPlacement.setAllPlacements(shopPlacements);
+                    results.add(primaryPlacement);
                 } else {
                     // 未落位的铺位 - 创建一个占位对象
                     MerchantPlacement placeholder = new MerchantPlacement();
@@ -565,13 +592,22 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
     @Override
     public Map<String, Object> getFloorPlacementOverview(Long floorId) {
         try {
-            // 获取所有铺位或指定楼层的铺位
+            // 获取铺位列表
             List<AssetShop> shops;
             if (floorId != null) {
+                // 指定楼层时获取该楼层的铺位
                 shops = assetShopService.getShopsByFloorId(floorId);
             } else {
-                // floorId为null时获取所有铺位
-                shops = assetShopService.getAllShops();
+                // 未指定楼层时，按用户所属组织获取铺位
+                Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+                if (orgLevel != null && orgLevel != 1) {
+                    // 非总公司用户，只获取其所属组织的铺位
+                    Long orgId = SecurityUtils.getCurrentOrgId();
+                    shops = assetShopService.getShopsByOrgId(orgId);
+                } else {
+                    // 总公司用户可查看所有铺位
+                    shops = assetShopService.getAllShops();
+                }
             }
             int totalShops = shops.size();
 
@@ -623,8 +659,17 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
             }
             LambdaQueryWrapper<MerchantPlacement> wrapper = new LambdaQueryWrapper<>();
             wrapper.eq(MerchantPlacement::getShopId, shopId)
-                   .eq(MerchantPlacement::getStatus, "PLACED")
                    .eq(MerchantPlacement::getDeleted, 0)
+                   .and(w -> w
+                       // 模拟落位：PLACED状态
+                       .nested(n -> n.eq(MerchantPlacement::getStatus, "PLACED")
+                                     .and(nn -> nn.isNull(MerchantPlacement::getIsFormal)
+                                                  .or().eq(MerchantPlacement::getIsFormal, 0)))
+                       // 正式落位：所有未取消状态
+                       .or().nested(n -> n.eq(MerchantPlacement::getIsFormal, 1)
+                                          .ne(MerchantPlacement::getStatus, "CANCELLED"))
+                   )
+                   .orderByDesc(MerchantPlacement::getIsFormal)
                    .orderByAsc(MerchantPlacement::getPriority);
             List<MerchantPlacement> placements = this.list(wrapper);
             loadRelatedInfo(placements);
@@ -704,6 +749,24 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
                 log.warn("加载业态信息失败, businessTypeId: {}", placement.getBusinessTypeId());
             }
         }
+
+        if (placement.getMerchantId() != null && placement.getMerchant() == null) {
+            try {
+                com.mallmanagesystem.entity.MerchantInfo merchant = merchantInfoService.getMerchantById(placement.getMerchantId());
+                placement.setMerchant(merchant);
+            } catch (Exception e) {
+                log.warn("加载商户信息失败, merchantId: {}", placement.getMerchantId());
+            }
+        }
+
+        if (placement.getIntentionId() != null && placement.getIntention() == null) {
+            try {
+                com.mallmanagesystem.entity.MerchantIntention intention = merchantIntentionService.getIntentionById(placement.getIntentionId());
+                placement.setIntention(intention);
+            } catch (Exception e) {
+                log.warn("加载意向信息失败, intentionId: {}", placement.getIntentionId());
+            }
+        }
     }
 
     private void loadRelatedInfo(List<MerchantPlacement> placements) {
@@ -745,6 +808,242 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
             case "SECONDARY": return "次选";
             case "ALTERNATIVE": return "备选";
             default: return placementType;
+        }
+    }
+
+    // ========================================
+    // 正式落位相关方法实现
+    // ========================================
+
+    @Override
+    public List<MerchantPlacement> getCandidates() {
+        try {
+            // 查询已确认的意向（意向确认即可落位）
+            List<MerchantIntention> confirmedIntentions = merchantIntentionService.list(
+                new LambdaQueryWrapper<MerchantIntention>()
+                    .eq(MerchantIntention::getConfirmationStatus, "CONFIRMED")
+                    .eq(MerchantIntention::getIntentionStatus, "ACTIVE")
+                    .eq(MerchantIntention::getDeleted, 0)
+                    .orderByDesc(MerchantIntention::getCreateTime)
+            );
+
+            // 过滤掉已有正式落位的意向
+            List<MerchantPlacement> candidates = new ArrayList<>();
+            for (MerchantIntention intention : confirmedIntentions) {
+                long formalCount = this.count(
+                    new LambdaQueryWrapper<MerchantPlacement>()
+                        .eq(MerchantPlacement::getIntentionId, intention.getId())
+                        .eq(MerchantPlacement::getIsFormal, 1)
+                        .eq(MerchantPlacement::getDeleted, 0)
+                        .ne(MerchantPlacement::getStatus, "CANCELLED")
+                );
+                if (formalCount == 0) {
+                    MerchantPlacement p = new MerchantPlacement();
+                    p.setIntentionId(intention.getId());
+                    p.setShopId(intention.getAssetId());
+                    p.setMerchantId(intention.getMerchantId());
+                    p.setBrandId(intention.getBrandId());
+                    p.setProposedRent(intention.getProposedRent());
+                    p.setStatus("CANDIDATE");
+                    // 直接携带意向对象，Controller 从中取名称字段
+                    p.setIntention(intention);
+                    candidates.add(p);
+                }
+            }
+            return candidates;
+        } catch (Exception e) {
+            log.error("获取可落位意向列表失败", e);
+            throw BusinessException.systemError("获取可落位意向列表失败");
+        }
+    }
+
+    @Override
+    public String validatePlacement(Long intentionId, Long shopId) {
+        try {
+            if (intentionId == null) {
+                return "意向ID不能为空";
+            }
+            if (shopId == null) {
+                return "铺位ID不能为空";
+            }
+
+            MerchantIntention intention = merchantIntentionService.getIntentionById(intentionId);
+            if (intention == null) {
+                return "意向不存在";
+            }
+
+            // 校验1：意向确认状态必须为CONFIRMED
+            if (!"CONFIRMED".equals(intention.getConfirmationStatus())) {
+                return "意向确认状态必须为已确认";
+            }
+
+            // 校验2：铺位未被占用（已有正式落位且状态为PLACED）
+            if (hasActivePlacement(shopId)) {
+                return "铺位已被占用";
+            }
+
+            return null;
+        } catch (BusinessException e) {
+            return e.getMessage();
+        } catch (Exception e) {
+            log.error("校验正式落位前置条件失败, intentionId: {}, shopId: {}", intentionId, shopId, e);
+            return "校验失败";
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean createFormalPlacement(Long intentionId, Long shopId, LocalDate startDate,
+                                        String engineeringRequirements, String remark) {
+        try {
+            // 前置校验
+            String validationResult = validatePlacement(intentionId, shopId);
+            if (validationResult != null) {
+                throw BusinessException.badRequest(validationResult);
+            }
+
+            // 获取意向信息
+            MerchantIntention intention = merchantIntentionService.getIntentionById(intentionId);
+
+            // 检查是否已有正式落位
+            LambdaQueryWrapper<MerchantPlacement> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(MerchantPlacement::getIntentionId, intentionId)
+                    .eq(MerchantPlacement::getIsFormal, 1)
+                    .eq(MerchantPlacement::getDeleted, 0);
+            long count = this.count(queryWrapper);
+            if (count > 0) {
+                throw BusinessException.badRequest("该意向已存在正式落位");
+            }
+
+            // 获取铺位信息
+            AssetShop shop = assetShopService.getShopById(shopId);
+
+            // 创建正式落位
+            MerchantPlacement placement = new MerchantPlacement();
+            placement.setPlacementNo(generateFormalPlacementNo());
+            placement.setShopId(shopId);
+            placement.setBrandId(intention.getBrandId());
+            placement.setMerchantId(intention.getMerchantId());
+            // businessTypeId 优先从意向获取，若为空则从铺位获取
+            Long bizTypeId = intention.getBusinessTypeId();
+            if (bizTypeId == null && shop != null) {
+                bizTypeId = shop.getBusinessTypeId();
+            }
+            placement.setBusinessTypeId(bizTypeId);
+            placement.setPlacementType("PRIMARY");
+            placement.setPriority(1);
+            placement.setProposedRent(intention.getProposedRent());
+            placement.setRentCalculation(intention.getRentCalculation());
+            placement.setCommissionRate(intention.getCommissionRate());
+            placement.setGuaranteedAmount(intention.getGuaranteedAmount());
+            placement.setIntentionId(intentionId);
+            placement.setStatus("PLACED");
+            placement.setIsFormal(1);
+            placement.setFormalPlacementNo(placement.getPlacementNo());
+            placement.setStartDate(startDate);
+            placement.setEngineeringRequirements(engineeringRequirements);
+            placement.setWorkflowStatus("DRAFT");
+            placement.setRemark(remark);
+
+            return this.save(placement);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("发起正式落位失败, intentionId: {}, shopId: {}", intentionId, shopId, e);
+            throw BusinessException.systemError("发起正式落位失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean effectPlacement(Long id) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("落位ID不能为空");
+            }
+
+            // 检查落位是否存在
+            MerchantPlacement placement = getPlacementById(id);
+            if (placement == null) {
+                throw BusinessException.notFound("落位不存在");
+            }
+
+            // 检查是否为正式落位
+            if (placement.getIsFormal() == null || placement.getIsFormal() != 1) {
+                throw BusinessException.badRequest("只能对正式落位进行生效操作");
+            }
+
+            // 检查落位状态（PLACED状态才能生效）
+            if (!"PLACED".equals(placement.getStatus())) {
+                throw BusinessException.badRequest("当前状态不允许生效");
+            }
+
+            // 落位生效
+            placement.setStatus("EFFECTIVE");
+            placement.setEffectiveTime(LocalDateTime.now());
+            placement.setWorkflowStatus("EFFECTED");
+
+            return this.updateById(placement);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("落位生效失败, id: {}", id, e);
+            throw BusinessException.systemError("落位生效失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean cancelPlacement(Long id, String reason) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("落位ID不能为空");
+            }
+
+            // 检查落位是否存在
+            MerchantPlacement placement = getPlacementById(id);
+            if (placement == null) {
+                throw BusinessException.notFound("落位不存在");
+            }
+
+            // 检查状态：只有未生效的落位可以取消
+            if ("EFFECTED".equals(placement.getWorkflowStatus())) {
+                throw BusinessException.badRequest("已生效的落位不能取消");
+            }
+
+            // 取消落位
+            placement.setStatus("CANCELLED");
+            placement.setWorkflowStatus("CANCELLED");
+            placement.setRemark(reason);
+
+            return this.updateById(placement);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("取消落位失败, id: {}", id, e);
+            throw BusinessException.systemError("取消落位失败");
+        }
+    }
+
+    @Override
+    public String generateFormalPlacementNo() {
+        try {
+            // 生成格式: FP + yyyyMMdd + 4位序号
+            String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+            String prefix = "FP" + dateStr;
+
+            // 查询今天已生成的落位单数量
+            int count = Math.toIntExact(merchantPlacementMapper.selectCount(
+                    new LambdaQueryWrapper<MerchantPlacement>()
+                            .likeRight(MerchantPlacement::getFormalPlacementNo, prefix)
+            ));
+
+            // 生成新序号
+            String sequence = String.format("%04d", count + 1);
+            return prefix + sequence;
+        } catch (Exception e) {
+            log.error("生成正式落位编号失败", e);
+            throw BusinessException.systemError("生成落位编号失败");
         }
     }
 }

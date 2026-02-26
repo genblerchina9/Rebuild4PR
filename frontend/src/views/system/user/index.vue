@@ -73,6 +73,14 @@
             <el-tag v-else type="info" size="small">{{ t('systemMgmt.user.notSet') }}</el-tag>
           </template>
         </el-table-column>
+        <el-table-column prop="deptId" :label="t('systemMgmt.user.dept')" min-width="150">
+          <template #default="{ row }">
+            <span v-if="row.deptId">
+              {{ getDeptName(row.deptId) }}
+            </span>
+            <el-tag v-else type="info" size="small">{{ t('systemMgmt.user.notSet') }}</el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="email" :label="t('common.email')" min-width="180" show-overflow-tooltip />
         <el-table-column prop="phone" :label="t('common.phone')" min-width="130" show-overflow-tooltip />
         <el-table-column prop="status" :label="t('common.status')" width="80" align="center">
@@ -167,48 +175,25 @@
             <el-radio :value="0">{{ t('systemMgmt.user.female') }}</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item :label="t('systemMgmt.user.org')" prop="orgId">
-          <el-select
-            v-model="form.orgId"
-            :placeholder="t('systemMgmt.user.orgPlaceholder')"
-            filterable
-            clearable
-            :teleported="false"
-            style="width: 100%"
-          >
-            <el-option
-              v-for="org in orgList"
-              :key="org.id"
-              :label="org.orgName"
-              :value="org.id"
-            >
-              <span>{{ org.orgName }}</span>
-              <el-tag :type="org.orgLevel === 1 ? 'warning' : 'success'" size="small" style="margin-left: 8px">
-                {{ org.orgLevel === 1 ? t('systemMgmt.user.headquarters') : t('systemMgmt.user.store') }}
-              </el-tag>
-            </el-option>
-          </el-select>
-          <div class="form-tip">{{ t('systemMgmt.user.orgFilterTip') }}</div>
-        </el-form-item>
         <el-form-item :label="t('systemMgmt.user.dept')" prop="deptId">
           <el-tree-select
             v-model="form.deptId"
-            :data="filteredDeptTree"
+            :data="orgDeptCombinedTree"
             :render-after-expand="false"
             :props="{
-              label: 'deptName',
+              label: 'label',
               children: 'children',
-              value: 'id'
+              value: 'id',
+              disabled: 'disabled'
             }"
             :placeholder="t('systemMgmt.user.deptPlaceholder')"
             check-strictly
             filterable
             clearable
             :teleported="false"
-            :disabled="!form.orgId"
+            default-expand-all
             style="width: 100%"
           />
-          <div class="form-tip">{{ t('systemMgmt.user.deptFilterTip') }}</div>
         </el-form-item>
         <el-form-item :label="t('systemMgmt.user.role')" prop="roleIds">
           <el-checkbox-group v-model="form.roleIds">
@@ -269,7 +254,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { getUserList, createUser, updateUser, deleteUser, changeUserStatus, resetUserPassword, getUserRoles } from '@/api/user'
 import { getRoleList } from '@/api/role'
-import { getDeptTree } from '@/api/dept'
+import { getDeptList } from '@/api/dept'
 import { getOrgsForSelect } from '@/api/organization'
 
 const { t } = useI18n()
@@ -295,7 +280,6 @@ const submitting = ref(false)
 const formRef = ref()
 
 // 选项数据
-const deptTree = ref([])
 const roleList = ref([])
 const orgList = ref([])
 
@@ -345,9 +329,6 @@ const formRules = computed(() => ({
     { required: true, message: t('systemMgmt.user.realnameRequired'), trigger: 'blur' },
     { min: 2, max: 10, message: t('systemMgmt.user.realnameLength'), trigger: 'blur' }
   ],
-  orgId: [
-    { required: true, message: t('systemMgmt.user.orgRequired'), trigger: 'change' }
-  ],
   deptId: [
     { required: true, message: t('systemMgmt.user.deptRequired'), trigger: 'change' }
   ],
@@ -368,29 +349,82 @@ const formRules = computed(() => ({
   ]
 }))
 
-// 组织对应的部门树
-const orgDeptTree = ref([])
+// 组织-部门合并树（组织节点disabled不可选，部门节点可选）
+const allDeptList = ref([])
+const orgDeptCombinedTree = ref([])
 
-// 组织-部门级联逻辑：直接使用从后端按 orgId 加载的部门树
-const filteredDeptTree = computed(() => {
-  return orgDeptTree.value
-})
+// 构建组织-部门合并树
+const buildOrgDeptTree = () => {
+  if (!orgList.value.length || !allDeptList.value.length) return
 
-// 监听组织变化，重新加载该组织的部门树并清空部门选择
-watch(() => form.orgId, async (newOrgId, oldOrgId) => {
-  if (newOrgId !== oldOrgId) {
-    form.deptId = null
-    orgDeptTree.value = []
-    if (newOrgId) {
-      try {
-        const response = await getDeptTree(newOrgId)
-        if (response.code === 200) {
-          orgDeptTree.value = response.data || []
-        }
-      } catch (error) {
-        console.error('[User] loadOrgDeptTree failed:', error)
-      }
+  // 按orgId分组部门
+  const deptsByOrg = {}
+  const noOrgDepts = []
+  allDeptList.value.forEach(dept => {
+    const oid = dept.orgId
+    if (oid) {
+      const key = String(oid)
+      if (!deptsByOrg[key]) deptsByOrg[key] = []
+      deptsByOrg[key].push(dept)
+    } else {
+      noOrgDepts.push(dept)
     }
+  })
+
+  const tree = orgList.value.map(org => {
+    const orgDepts = deptsByOrg[String(org.id)] || []
+    // 收集本组织内所有部门ID
+    const orgDeptIds = new Set(orgDepts.map(d => String(d.id)))
+    // 根节点：parentId 不在本组织部门集合中的部门
+    const roots = orgDepts.filter(d => !orgDeptIds.has(String(d.parentId)))
+    const deptChildren = roots.map(d => buildDeptNode(orgDepts, d))
+    return {
+      id: 'org_' + org.id,
+      label: org.orgName,
+      disabled: true,
+      children: deptChildren
+    }
+  }).filter(node => node.children.length > 0)
+
+  // 未分配组织的部门
+  if (noOrgDepts.length > 0) {
+    const noOrgIds = new Set(noOrgDepts.map(d => String(d.id)))
+    const noOrgRoots = noOrgDepts.filter(d => !noOrgIds.has(String(d.parentId)))
+    if (noOrgRoots.length > 0) {
+      tree.push({
+        id: 'org_unassigned',
+        label: t('systemMgmt.user.unassignedOrg'),
+        disabled: true,
+        children: noOrgRoots.map(d => buildDeptNode(noOrgDepts, d))
+      })
+    }
+  }
+
+  orgDeptCombinedTree.value = tree
+}
+
+// 构建单个部门节点及其子节点（递归）
+const buildDeptNode = (orgDepts, dept) => {
+  const children = orgDepts
+    .filter(d => String(d.parentId) === String(dept.id))
+    .map(d => buildDeptNode(orgDepts, d))
+  return {
+    id: dept.id,
+    label: dept.deptName,
+    disabled: false,
+    children
+  }
+}
+
+// 监听部门变化，自动推导组织ID
+watch(() => form.deptId, (newDeptId) => {
+  if (newDeptId) {
+    const dept = allDeptList.value.find(d => String(d.id) === String(newDeptId))
+    if (dept && dept.orgId) {
+      form.orgId = dept.orgId
+    }
+  } else {
+    form.orgId = null
   }
 })
 
@@ -435,7 +469,7 @@ const fetchUsers = async () => {
     const response = await getUserList(params)
     if (response.code === 200) {
       userList.value = response.data?.records || []
-      total.value = response.data?.total || 0
+      total.value = Number(response.data?.total) || 0
     } else {
       ElMessage.error(response.message || t('systemMgmt.user.fetchFailed'))
     }
@@ -444,17 +478,6 @@ const fetchUsers = async () => {
     ElMessage.error(t('systemMgmt.user.fetchFailed'))
   } finally {
     loading.value = false
-  }
-}
-
-const loadDeptTree = async () => {
-  try {
-    const response = await getDeptTree()
-    if (response.code === 200) {
-      deptTree.value = response.data || []
-    }
-  } catch (error) {
-    console.error('loadDeptTree failed:', error)
   }
 }
 
@@ -474,6 +497,7 @@ const loadOrgs = async () => {
     const response = await getOrgsForSelect()
     if (response.code === 200) {
       orgList.value = response.data || []
+      buildOrgDeptTree()
     } else {
       ElMessage.warning(t('systemMgmt.user.orgLoadFailed'))
     }
@@ -483,14 +507,25 @@ const loadOrgs = async () => {
   }
 }
 
+const loadAllDepts = async () => {
+  try {
+    const response = await getDeptList()
+    if (response.code === 200) {
+      allDeptList.value = response.data || []
+      buildOrgDeptTree()
+    }
+  } catch (error) {
+    console.error('[User] loadAllDepts failed:', error)
+  }
+}
+
 // 新增
 const handleAdd = async () => {
-  console.log('[User] handleAdd 被调用')
   isEdit.value = false
 
-  // 确保部门、角色和组织数据已加载
-  if (!deptTree.value || deptTree.value.length === 0) {
-    await loadDeptTree()
+  // 确保数据已加载
+  if (!allDeptList.value.length) {
+    await loadAllDepts()
   }
   if (!roleList.value || roleList.value.length === 0) {
     await loadRoleList()
@@ -522,9 +557,9 @@ const handleAdd = async () => {
 const handleEdit = async (row) => {
   isEdit.value = true
 
-  // 确保部门、角色和组织数据已加载
-  if (!deptTree.value || deptTree.value.length === 0) {
-    await loadDeptTree()
+  // 确保数据已加载
+  if (!allDeptList.value.length) {
+    await loadAllDepts()
   }
   if (!roleList.value || roleList.value.length === 0) {
     await loadRoleList()
@@ -542,8 +577,8 @@ const handleEdit = async (row) => {
   form.phone = row.phone || ''
   form.email = row.email || ''
   form.gender = row.gender
-  form.deptId = row.deptId
   form.orgId = row.orgId || null
+  form.deptId = row.deptId
   form.status = row.status
   form.remark = row.remark || ''
   form.password = ''
@@ -558,18 +593,6 @@ const handleEdit = async (row) => {
     }
   } catch (e) {
     console.error('getUserRoles failed', e)
-  }
-
-  // 如果用户有所属组织，加载该组织的部门树
-  if (form.orgId) {
-    try {
-      const deptRes = await getDeptTree(form.orgId)
-      if (deptRes.code === 200) {
-        orgDeptTree.value = deptRes.data || []
-      }
-    } catch (e) {
-      console.error('loadOrgDeptTree failed', e)
-    }
   }
 
   dialogVisible.value = true
@@ -591,8 +614,8 @@ const submitForm = async () => {
         phone: form.phone || null,
         email: form.email || null,
         gender: form.gender,
-        deptId: Number(form.deptId),
-        orgId: form.orgId ? Number(form.orgId) : null,
+        deptId: form.deptId || null,
+        orgId: form.orgId || null,
         roleIds: form.roleIds,
         status: form.status,
         remark: form.remark || null
@@ -606,8 +629,8 @@ const submitForm = async () => {
         phone: form.phone || null,
         email: form.email || null,
         gender: form.gender,
-        deptId: Number(form.deptId),
-        orgId: form.orgId ? Number(form.orgId) : null,
+        deptId: form.deptId || null,
+        orgId: form.orgId || null,
         roleIds: form.roleIds,
         status: form.status,
         remark: form.remark || null
@@ -795,9 +818,16 @@ const getOrgName = (orgId) => {
   return org ? org.orgName : `ID: ${orgId}`
 }
 
+// 根据部门ID获取部门名称
+const getDeptName = (deptId) => {
+  if (!deptId) return t('systemMgmt.user.notSet')
+  const dept = allDeptList.value.find(d => String(d.id) === String(deptId))
+  return dept ? dept.deptName : `ID: ${deptId}`
+}
+
 onMounted(() => {
   fetchUsers()
-  loadDeptTree()
+  loadAllDepts()
   loadRoleList()
   loadOrgs()
 })
@@ -898,3 +928,4 @@ onMounted(() => {
   padding: 2px 4px !important;
 }
 </style>
+

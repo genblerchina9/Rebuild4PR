@@ -96,21 +96,18 @@ public class UserLoginOrgServiceImpl extends ServiceImpl<SysUserLoginOrgMapper, 
             // 分类组织信息
             List<SysOrganization> headquarters = new ArrayList<>();
             List<SysOrganization> stores = new ArrayList<>();
-            List<SysOrganization> departments = new ArrayList<>();
 
             for (SysOrganization org : availableOrgs) {
                 if (org.isHeadquarters()) {
                     headquarters.add(org);
                 } else if (org.isStore()) {
                     stores.add(org);
-                } else if (org.isDepartment()) {
-                    departments.add(org);
                 }
             }
 
             response.setHeadquarters(headquarters.isEmpty() ? null : headquarters.get(0));
             response.setStores(stores);
-            response.setDepartments(departments);
+            response.setDepartments(new ArrayList<>());
 
             // 构建组织权限信息
             List<UserAvailableOrgsResponse.OrgPermission> orgPermissions = new ArrayList<>();
@@ -145,8 +142,6 @@ public class UserLoginOrgServiceImpl extends ServiceImpl<SysUserLoginOrgMapper, 
                 return 1; // HQ_ALL
             case 2:
                 return 10; // STORE_ALL
-            case 3:
-                return 20; // DEPT_ALL
             default:
                 return 30; // SELF
         }
@@ -161,8 +156,6 @@ public class UserLoginOrgServiceImpl extends ServiceImpl<SysUserLoginOrgMapper, 
                 return "总部全部数据权限";
             case 2:
                 return "门店全部数据权限";
-            case 3:
-                return "部门全部数据权限";
             default:
                 return "个人数据权限";
         }

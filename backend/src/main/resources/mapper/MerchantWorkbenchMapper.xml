@@ -193,11 +193,11 @@
             mc.contract_start as contractStart,
             mc.contract_end as contractEnd,
 
-            <!-- 洽谈统计（通过意向关联的商户统计） -->
+            <!-- 洽谈统计（按铺位统计） -->
             (
                 SELECT COUNT(*)
                 FROM merchant_negotiation n
-                WHERE n.merchant_id = i.merchant_id
+                WHERE n.asset_id = a.id
                   AND n.deleted = 0
             ) as negotiationCount
 
@@ -224,19 +224,20 @@
             AND p.status = 1
             AND p.deleted = 0
 
-        <!-- 左连接：意向表 -->
+        <!-- 左连接：意向表（只取有效意向） -->
         LEFT JOIN merchant_intention i
             ON a.id = i.asset_id
             AND i.deleted = 0
+            AND i.intention_status = 'ACTIVE'
 
         <!-- 左连接：商户信息表 -->
         LEFT JOIN merchant_info mi
             ON i.merchant_id = mi.id
             AND mi.deleted = 0
 
-        <!-- 左连接：品牌表（通过商户关联） -->
+        <!-- 左连接：品牌表（通过意向关联） -->
         LEFT JOIN merchant_brand mb
-            ON mi.brand_id = mb.id
+            ON i.brand_id = mb.id
             AND mb.deleted = 0
 
         <!-- 左连接：合同表（取该铺位最新有效合同） -->

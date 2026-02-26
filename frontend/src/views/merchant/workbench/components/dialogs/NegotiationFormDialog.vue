@@ -53,6 +53,33 @@
         </div>
       </el-form-item>
 
+      <el-form-item :label="t('merchant.dialogs.brandLabel')">
+        <div style="display: flex; gap: 8px; width: 100%">
+          <el-select
+            v-model="formData.brandId"
+            :placeholder="t('merchant.dialogs.brandPlaceholder')"
+            filterable
+            clearable
+            :teleported="false"
+            style="flex: 1"
+            :loading="loadingBrands"
+          >
+            <el-option
+              v-for="brand in brandOptions"
+              :key="brand.id"
+              :label="brand.brandName"
+              :value="brand.id"
+            />
+          </el-select>
+          <el-button
+            v-if="userStore.hasPermission('merchant:brand:create')"
+            type="primary"
+            :icon="Plus"
+            @click="quickBrandVisible = true"
+          />
+        </div>
+      </el-form-item>
+
       <el-form-item :label="t('merchant.dialogs.negotiationType')" prop="negotiationType">
         <el-select v-model="formData.negotiationType" :placeholder="t('common.selectPlaceholder')" style="width: 100%" :teleported="false">
           <el-option :label="t('merchant.dialogs.negotiationTypePhone')" value="PHONE" />
@@ -124,6 +151,12 @@
     v-model="quickMerchantVisible"
     @success="handleMerchantCreated"
   />
+
+  <!-- 快速新建品牌二级弹窗 -->
+  <QuickBrandDialog
+    v-model="quickBrandVisible"
+    @success="handleBrandCreated"
+  />
 </template>
 
 <script setup>
@@ -135,6 +168,7 @@ import { getMerchantList } from '@/api/merchant/info'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import QuickMerchantDialog from './QuickMerchantDialog.vue'
+import QuickBrandDialog from './QuickBrandDialog.vue'
 
 const { t } = useI18n()
 
@@ -160,8 +194,11 @@ const visible = computed({
 const formRef = ref()
 const submitting = ref(false)
 const loadingMerchants = ref(false)
+const loadingBrands = ref(false)
 const merchantOptions = ref([])
+const brandOptions = ref([])
 const quickMerchantVisible = ref(false)
+const quickBrandVisible = ref(false)
 
 const handleMerchantCreated = (merchant) => {
   if (merchant) {
@@ -170,8 +207,16 @@ const handleMerchantCreated = (merchant) => {
   }
 }
 
+const handleBrandCreated = (brand) => {
+  if (brand) {
+    brandOptions.value.unshift(brand)
+    formData.value.brandId = brand.id
+  }
+}
+
 const formData = ref({
   merchantId: null,
+  brandId: null,
   negotiationType: 'FACE_TO_FACE',
   negotiationDate: new Date(),
   negotiationContent: '',
@@ -196,6 +241,20 @@ const loadMerchants = async () => {
     console.error('加载商户列表失败:', e)
   } finally {
     loadingMerchants.value = false
+  }
+}
+
+const loadBrands = async () => {
+  loadingBrands.value = true
+  try {
+    const { default: request } = await import('@/utils/request')
+    const res = await request({ url: '/merchant/brand/scene/NEGOTIATION', method: 'get' })
+    brandOptions.value = res.data || []
+  } catch (e) {
+    console.error('加载品牌列表失败:', e)
+    brandOptions.value = []
+  } finally {
+    loadingBrands.value = false
   }
 }
 
@@ -229,6 +288,7 @@ const handleSubmit = async () => {
 const resetForm = () => {
   formData.value = {
     merchantId: null,
+    brandId: null,
     negotiationType: 'FACE_TO_FACE',
     negotiationDate: new Date(),
     negotiationContent: '',
@@ -243,6 +303,7 @@ watch(visible, (val) => {
   if (val) {
     resetForm()
     loadMerchants()
+    loadBrands()
   }
 })
 </script>

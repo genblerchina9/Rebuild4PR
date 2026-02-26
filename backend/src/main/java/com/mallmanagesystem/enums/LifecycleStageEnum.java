@@ -25,24 +25,29 @@ public enum LifecycleStageEnum {
     MERCHANT_EXECUTION("MERCHANT_EXECUTION", "招商执行", "政策制定→计划→任务→洽谈→意向", 3),
 
     /**
-     * 阶段4: 签约入驻
+     * 阶段4: 正式落位
      */
-    CONTRACT_SIGNED("CONTRACT_SIGNED", "签约入驻", "正式签约和入驻准备", 4),
+    FORMAL_PLACEMENT("FORMAL_PLACEMENT", "正式落位", "意向确认后正式落位", 4),
 
     /**
-     * 阶段5: 账单缴费
+     * 阶段5: 签约入驻
      */
-    BILLING_PAYMENT("BILLING_PAYMENT", "账单缴费", "租金账单和缴费管理", 5),
+    CONTRACT_SIGNED("CONTRACT_SIGNED", "签约入驻", "正式签约和入驻准备", 5),
 
     /**
-     * 阶段6: 营运管理
+     * 阶段6: 账单缴费
      */
-    OPERATION_MGMT("OPERATION_MGMT", "营运管理", "进场/装修/开业/日常运营", 6),
+    BILLING_PAYMENT("BILLING_PAYMENT", "账单缴费", "租金账单和缴费管理", 6),
 
     /**
-     * 阶段7: 到期处理
+     * 阶段7: 营运管理
      */
-    CONTRACT_RENEWAL("CONTRACT_RENEWAL", "到期处理", "合约到期续约或退场", 7),
+    OPERATION_MGMT("OPERATION_MGMT", "营运管理", "进场/装修/开业/日常运营", 7),
+
+    /**
+     * 阶段8: 到期处理
+     */
+    CONTRACT_RENEWAL("CONTRACT_RENEWAL", "到期处理", "合约到期续约或退场", 8),
 
     /**
      * 未开始状态

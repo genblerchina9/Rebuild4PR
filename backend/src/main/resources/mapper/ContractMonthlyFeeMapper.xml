@@ -22,6 +22,9 @@
         <result column="is_free" property="isFree"/>
         <result column="is_increase_applied" property="isIncreaseApplied"/>
         <result column="increase_rate" property="increaseRate"/>
+        <result column="increase_type" property="increaseType"/>
+        <result column="month_start_date" property="monthStartDate"/>
+        <result column="month_end_date" property="monthEndDate"/>
         <result column="days_in_month" property="daysInMonth"/>
         <result column="actual_days" property="actualDays"/>
         <result column="status" property="status"/>
@@ -37,11 +40,17 @@
     </resultMap>
 
     <sql id="selectContractMonthlyFeeVo">
-        select id, contract_id, fee_source, fee_type, period_id, year_month, period_num, payment_plan_id, bill_date, due_date,
+        select id, contract_id, fee_source, fee_type, period_id, `year_month`, month_start_date, month_end_date,
+               period_num, payment_plan_id, bill_date, due_date,
                fee_item_id, fee_item_name, calc_type, original_amount, discount_rate, actual_amount,
-               is_free, is_increase_applied, increase_rate, days_in_month, actual_days,
+               is_free, is_increase_applied, increase_rate, increase_type, days_in_month, actual_days,
                status, paid_amount, paid_time, deleted, create_by, create_time, update_by, update_time, remark, created_by
         from contract_monthly_fee
     </sql>
+
+    <!-- 物理删除：分解表数据可重新生成，无需保留历史 -->
+    <delete id="physicalDeleteByContractId">
+        DELETE FROM contract_monthly_fee WHERE contract_id = #{contractId}
+    </delete>
 
 </mapper>

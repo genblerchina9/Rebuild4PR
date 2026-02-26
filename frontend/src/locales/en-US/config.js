@@ -139,6 +139,8 @@ export default {
       billingPaymentDesc: 'Rent billing and payment management',
       operationMgmt: 'Operation Mgmt',
       operationMgmtDesc: 'Move-in / Renovation / Opening / Daily operation',
+      formalPlacement: 'Formal Placement',
+      formalPlacementDesc: 'Formal placement after intention confirmation',
       contractRenewal: 'Expiry Handling',
       contractRenewalDesc: 'Contract expiry renewal or tenant exit',
     },
@@ -151,6 +153,7 @@ export default {
       merchantEnter: 'Tenant Move-in',
       viewRenovation: 'Renovation Mgmt',
       merchantExit: 'Tenant Move-out',
+      createPlacement: 'Create Placement',
     },
 
     // ==================== Context menu ====================

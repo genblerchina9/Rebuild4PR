@@ -61,7 +61,7 @@ public class ContractMonthlyFee implements Serializable {
     /**
      * 年月(YYYY-MM)
      */
-    @TableField("year_month")
+    @TableField("`year_month`")
     private String yearMonth;
 
     /**
@@ -143,6 +143,24 @@ public class ContractMonthlyFee implements Serializable {
      */
     @TableField("increase_rate")
     private BigDecimal increaseRate;
+
+    /**
+     * 递增类型(PERCENT/FIXED)
+     */
+    @TableField("increase_type")
+    private String increaseType;
+
+    /**
+     * 月度起始日期
+     */
+    @TableField("month_start_date")
+    private LocalDate monthStartDate;
+
+    /**
+     * 月度截止日期
+     */
+    @TableField("month_end_date")
+    private LocalDate monthEndDate;
 
     /**
      * 当月天数

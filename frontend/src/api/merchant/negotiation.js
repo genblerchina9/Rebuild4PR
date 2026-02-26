@@ -124,3 +124,11 @@ export function getNegotiationStatistics() {
     method: 'get'
   })
 }
+
+// 根据意向ID获取洽谈记录
+export function getNegotiationsByIntention(intentionId) {
+  return request({
+    url: `/merchant/negotiation/intention/${intentionId}`,
+    method: 'get'
+  })
+}

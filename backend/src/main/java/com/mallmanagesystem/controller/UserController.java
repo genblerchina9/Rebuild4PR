@@ -8,8 +8,10 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.PasswordResetRequest;
 import com.mallmanagesystem.dto.UserCreateRequest;
 import com.mallmanagesystem.dto.UserUpdateRequest;
+import com.mallmanagesystem.entity.SysDept;
 import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.SysUserMapper;
+import com.mallmanagesystem.service.IDeptService;
 import com.mallmanagesystem.service.IUserService;
 import com.mallmanagesystem.util.JwtUtil;
 import com.mallmanagesystem.util.PasswordValidator;
@@ -44,6 +46,7 @@ import java.util.stream.Collectors;
 public class UserController {
 
     private final IUserService userService;
+    private final IDeptService deptService;
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
@@ -131,6 +134,16 @@ public class UserController {
             user.setDeptId(request.getDeptId());
             user.setStatus(request.getStatus() != null ? request.getStatus() : 1);
 
+            // 设置组织信息：优先使用请求中的orgId，否则从部门推导
+            Long orgId = request.getOrgId();
+            if (orgId == null && request.getDeptId() != null) {
+                SysDept dept = deptService.getDeptById(request.getDeptId());
+                if (dept != null && dept.getOrgId() != null) {
+                    orgId = dept.getOrgId();
+                }
+            }
+            user.setOrgId(orgId);
+
             // 使用请求中的密码并加密
             user.setPassword(passwordEncoder.encode(request.getPassword()));
 
@@ -176,6 +189,16 @@ public class UserController {
             user.setDeptId(request.getDeptId());
             user.setStatus(request.getStatus());
             user.setRemark(request.getRemark());
+
+            // 设置组织信息：优先使用请求中的orgId，否则从部门推导
+            Long orgId = request.getOrgId();
+            if (orgId == null && request.getDeptId() != null) {
+                SysDept dept = deptService.getDeptById(request.getDeptId());
+                if (dept != null && dept.getOrgId() != null) {
+                    orgId = dept.getOrgId();
+                }
+            }
+            user.setOrgId(orgId);
 
             boolean result = userService.updateUser(user, request.getRoleIds());
             if (result) {

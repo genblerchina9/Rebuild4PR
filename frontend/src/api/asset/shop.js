@@ -102,6 +102,14 @@ export function getShopsByStatus(status) {
   })
 }
 
+// 获取已设置招商政策的铺位列表（用于意向管理）
+export function getShopsWithPolicy() {
+  return request({
+    url: '/asset/shop/with-policy',
+    method: 'get'
+  })
+}
+
 // 获取铺位统计信息
 export function getShopStatistics(params) {
   return request({

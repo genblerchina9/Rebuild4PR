@@ -159,7 +159,7 @@ export const LAYER_CONFIG = [
 // ==================== 生命周期阶段配置 ====================
 
 /**
- * 生命周期阶段定义（7个阶段）
+ * 生命周期阶段定义（8个阶段）
  */
 export const LIFECYCLE_STAGES = [
   {
@@ -196,6 +196,17 @@ export const LIFECYCLE_STAGES = [
   },
   {
     id: 4,
+    key: 'FORMAL_PLACEMENT',
+    name: 'config.lifecycle.formalPlacement',
+    icon: 'MapPin',
+    description: 'config.lifecycle.formalPlacementDesc',
+    color: '#00BFA5',
+    actions: [
+      { label: 'config.lifecycleAction.createPlacement', action: 'CREATE_FORMAL_PLACEMENT', type: 'primary', icon: 'MapPin', permission: 'merchant:placement:add' }
+    ]
+  },
+  {
+    id: 5,
     key: 'CONTRACT_SIGNED',
     name: 'config.lifecycle.contractSigned',
     icon: 'Document',
@@ -209,7 +220,7 @@ export const LIFECYCLE_STAGES = [
     ]
   },
   {
-    id: 5,
+    id: 6,
     key: 'BILLING_PAYMENT',
     name: 'config.lifecycle.billingPayment',
     icon: 'Wallet',
@@ -218,7 +229,7 @@ export const LIFECYCLE_STAGES = [
     actions: []
   },
   {
-    id: 6,
+    id: 7,
     key: 'OPERATION_MGMT',
     name: 'config.lifecycle.operationMgmt',
     icon: 'Monitor',
@@ -231,7 +242,7 @@ export const LIFECYCLE_STAGES = [
     ]
   },
   {
-    id: 7,
+    id: 8,
     key: 'CONTRACT_RENEWAL',
     name: 'config.lifecycle.contractRenewal',
     icon: 'RefreshRight',

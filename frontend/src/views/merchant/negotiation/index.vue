@@ -10,6 +10,16 @@
           @keyup.enter="handleQuery"
         />
       </el-form-item>
+      <el-form-item :label="t('merchant.intention.merchant')" prop="merchantId">
+        <el-select v-model="queryParams.merchantId" :placeholder="t('common.all')" clearable filterable style="width: 150px">
+          <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item :label="t('merchant.negotiation.brand')" prop="brandId">
+        <el-select v-model="queryParams.brandId" :placeholder="t('common.all')" clearable filterable style="width: 150px">
+          <el-option v-for="b in brandOptions" :key="b.id" :label="b.brandName" :value="b.id" />
+        </el-select>
+      </el-form-item>
       <el-form-item :label="t('merchant.negotiation.method')" prop="negotiationType">
         <el-select v-model="queryParams.negotiationType" :placeholder="t('common.all')" clearable style="width: 120px">
           <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -43,6 +53,8 @@
     <el-table v-loading="loading" :data="negotiationList" @selection-change="handleSelectionChange" border stripe>
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column :label="t('merchant.intention.merchant')" align="center" prop="merchantName" min-width="120" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.negotiation.brand')" align="center" prop="brandName" min-width="100" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.negotiation.shop')" align="center" prop="assetName" min-width="100" sortable show-overflow-tooltip />
       <el-table-column :label="t('merchant.negotiation.method')" align="center" prop="negotiationType" width="100" sortable>
         <template #default="scope">
           <el-tag size="small">{{ getTypeLabel(scope.row.negotiationType) }}</el-tag>
@@ -86,6 +98,10 @@
                     <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
+                  <el-dropdown-item command="createIntention" v-if="!scope.row.intentionId && hasAnyPermission(['merchant:intention:add'])">
+                    <Icon name="FileText" :size="14" style="margin-right: 6px; color: var(--success);" />
+                    {{ t('merchant.negotiation.createIntention') }}
+                  </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="hasAnyPermission(['merchant:negotiation:remove'])">
                     <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
                     {{ t('common.delete') }}
@@ -117,13 +133,31 @@
       <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
         <el-row>
           <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.merchantId')" prop="merchantId">
-              <el-input v-model="form.merchantId" :placeholder="t('merchant.negotiation.merchantIdPlaceholder')" />
+            <el-form-item :label="t('merchant.intention.merchant')" prop="merchantId">
+              <el-select v-model="form.merchantId" :placeholder="t('merchant.negotiation.selectMerchant')" filterable clearable style="width: 100%" :loading="loadingMerchants" :teleported="false">
+                <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.brand')">
+              <el-select v-model="form.brandId" :placeholder="t('common.selectPlaceholder')" filterable clearable style="width: 100%" :loading="loadingBrands" :teleported="false">
+                <el-option v-for="brand in brandOptions" :key="brand.id" :label="brand.brandName" :value="brand.id" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.shop')">
+              <el-select v-model="form.assetIds" :placeholder="t('merchant.negotiation.shopPlaceholder')" filterable clearable multiple collapse-tags collapse-tags-tooltip style="width: 100%" :loading="loadingShops" :teleported="false">
+                <el-option v-for="shop in shopOptions" :key="shop.id" :label="shop.shopName" :value="shop.id" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item :label="t('merchant.negotiation.method')" prop="negotiationType">
-              <el-select v-model="form.negotiationType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%">
+              <el-select v-model="form.negotiationType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
                 <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -132,7 +166,7 @@
         <el-row>
           <el-col :span="12">
             <el-form-item :label="t('merchant.negotiation.date')" prop="negotiationDate">
-              <el-date-picker v-model="form.negotiationDate" type="datetime" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DDTHH:mm:ss" />
+              <el-date-picker v-model="form.negotiationDate" type="datetime" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DDTHH:mm:ss" :teleported="false" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -184,7 +218,7 @@
         <el-row>
           <el-col :span="8">
             <el-form-item :label="t('merchant.negotiation.result')" prop="result">
-              <el-select v-model="form.result" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%">
+              <el-select v-model="form.result" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
                 <el-option v-for="item in resultOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </el-form-item>
@@ -196,7 +230,7 @@
           </el-col>
           <el-col :span="8">
             <el-form-item :label="t('merchant.negotiation.followUpDate')" prop="followUpDate">
-              <el-date-picker v-model="form.followUpDate" type="date" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DD" />
+              <el-date-picker v-model="form.followUpDate" type="date" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DD" :teleported="false" />
             </el-form-item>
           </el-col>
         </el-row>
@@ -214,10 +248,20 @@
       </template>
     </el-dialog>
 
+    <!-- 从洽谈创建意向弹窗 -->
+    <IntentionFormDialog
+      v-model="intentionDialogVisible"
+      :shop-list="currentNegotiationShopList"
+      :negotiation-data="currentNegotiationData"
+      @success="handleIntentionCreated"
+    />
+
     <!-- 洽谈详情对话框 -->
     <el-dialog :title="t('merchant.negotiation.negotiationDetail')" v-model="detailOpen" width="700px" append-to-body>
       <el-descriptions :column="2" border>
         <el-descriptions-item :label="t('merchant.intention.merchant')">{{ detailData.merchantName || detailData.merchantId || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.negotiation.brand')">{{ detailData.brandName || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.negotiation.shop')">{{ detailData.assetName || '-' }}</el-descriptions-item>
         <el-descriptions-item :label="t('merchant.negotiation.method')">{{ getTypeLabel(detailData.negotiationType) }}</el-descriptions-item>
         <el-descriptions-item :label="t('merchant.negotiation.date')">{{ formatDateTime(detailData.negotiationDate) }}</el-descriptions-item>
         <el-descriptions-item :label="t('merchant.negotiation.location')">{{ detailData.location || '-' }}</el-descriptions-item>
@@ -253,6 +297,7 @@
 <script setup name="MerchantNegotiation">
 import { ref, reactive, computed, toRefs } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Delete } from '@element-plus/icons-vue'
 import Icon from '@/components/Icon/index.vue'
@@ -262,8 +307,12 @@ import {
   createNegotiation, updateNegotiation,
   deleteNegotiation, updateNegotiationStatus
 } from '@/api/merchant/negotiation'
+import { getMerchantList } from '@/api/merchant/info'
+import { getShopsWithPolicy } from '@/api/asset/shop'
+import IntentionFormDialog from '@/views/merchant/intention/components/IntentionFormDialog.vue'
 
 const { t } = useI18n()
+const route = useRoute()
 const formRef = ref(null)
 const queryFormRef = ref(null)
 
@@ -275,6 +324,52 @@ const showSearch = ref(true)
 const ids = ref([])
 const single = ref(true)
 const multiple = ref(true)
+const loadingBrands = ref(false)
+const brandOptions = ref([])
+const loadingMerchants = ref(false)
+const merchantOptions = ref([])
+const loadingShops = ref(false)
+const shopOptions = ref([])
+const intentionDialogVisible = ref(false)
+const currentNegotiationData = ref(null)
+const currentNegotiationShopList = ref([])
+
+const loadBrands = async () => {
+  loadingBrands.value = true
+  try {
+    const { default: request } = await import('@/utils/request')
+    const res = await request({ url: '/merchant/brand/scene/NEGOTIATION', method: 'get' })
+    brandOptions.value = res.data || []
+  } catch (e) {
+    brandOptions.value = []
+  } finally {
+    loadingBrands.value = false
+  }
+}
+
+const loadMerchants = async () => {
+  loadingMerchants.value = true
+  try {
+    const res = await getMerchantList()
+    merchantOptions.value = res.data || []
+  } catch (e) {
+    merchantOptions.value = []
+  } finally {
+    loadingMerchants.value = false
+  }
+}
+
+const loadShops = async () => {
+  loadingShops.value = true
+  try {
+    const res = await getShopsWithPolicy()
+    shopOptions.value = res.data || []
+  } catch (e) {
+    shopOptions.value = []
+  } finally {
+    loadingShops.value = false
+  }
+}
 const total = ref(0)
 const dialogTitle = ref('')
 const detailData = ref({})
@@ -312,7 +407,8 @@ const getResultTagType = (val) => {
 const initFormData = () => ({
   id: null,
   merchantId: null,
-  assetId: null,
+  brandId: null,
+  assetIds: [],
   negotiationType: 'VISIT',
   negotiationDate: null,
   location: null,
@@ -336,11 +432,14 @@ const data = reactive({
     page: 1,
     size: 10,
     keyword: null,
+    merchantId: null,
+    brandId: null,
     negotiationType: null,
-    result: null
+    result: null,
+    assetId: null
   },
   rules: {
-    merchantId: [{ required: true, message: () => t('merchant.negotiation.merchantIdRequired'), trigger: 'blur' }],
+    merchantId: [{ required: true, message: () => t('merchant.negotiation.merchantRequired'), trigger: 'change' }],
     negotiationType: [{ required: true, message: () => t('merchant.negotiation.methodRequired'), trigger: 'change' }]
   }
 })
@@ -362,7 +461,7 @@ function getList() {
   loading.value = true
   getNegotiationPage(queryParams.value).then(response => {
     negotiationList.value = response.data?.records || []
-    total.value = response.data?.total || 0
+    total.value = Number(response.data?.total) || 0
   }).catch(() => {}).finally(() => {
     loading.value = false
   })
@@ -374,7 +473,7 @@ function handleQuery() {
 }
 
 function resetQuery() {
-  queryParams.value = { page: 1, size: 10, keyword: null, negotiationType: null, result: null }
+  queryParams.value = { page: 1, size: 10, keyword: null, merchantId: null, brandId: null, negotiationType: null, result: null }
   if (queryFormRef.value) queryFormRef.value.resetFields()
   getList()
 }
@@ -400,7 +499,10 @@ function handleView(row) {
 
 function handleUpdate(row) {
   getNegotiationById(row.id).then(response => {
-    form.value = response.data || {}
+    const data = response.data || {}
+    // 编辑时把 assetId 转为 assetIds 数组供多选组件使用
+    data.assetIds = data.assetId ? [data.assetId] : []
+    form.value = data
     dialogOpen.value = true
     dialogTitle.value = t('merchant.negotiation.editNegotiation')
   })
@@ -409,12 +511,42 @@ function handleUpdate(row) {
 function submitForm() {
   formRef.value.validate(valid => {
     if (!valid) return
-    const action = form.value.id != null ? updateNegotiation(form.value) : createNegotiation(form.value)
-    action.then(() => {
-      ElMessage.success(form.value.id != null ? t('merchant.common.editSuccess') : t('merchant.common.addSuccess'))
-      dialogOpen.value = false
-      getList()
-    })
+    if (form.value.id != null) {
+      // 编辑模式：取第一个铺位作为 assetId
+      const editData = { ...form.value }
+      editData.assetId = editData.assetIds?.[0] || null
+      delete editData.assetIds
+      updateNegotiation(editData).then(() => {
+        ElMessage.success(t('merchant.common.editSuccess'))
+        dialogOpen.value = false
+        getList()
+      })
+    } else {
+      // 新增模式：为每个铺位创建一条洽谈记录
+      const assetIds = form.value.assetIds || []
+      const baseData = { ...form.value }
+      delete baseData.assetIds
+
+      if (assetIds.length === 0) {
+        // 无铺位，创建一条不关联铺位的记录
+        createNegotiation({ ...baseData, assetId: null }).then(() => {
+          ElMessage.success(t('merchant.common.addSuccess'))
+          dialogOpen.value = false
+          getList()
+        })
+      } else {
+        // 多铺位，逐个创建
+        Promise.all(assetIds.map(assetId => createNegotiation({ ...baseData, assetId }))).then(() => {
+          ElMessage.success(assetIds.length > 1
+            ? t('merchant.negotiation.batchCreateSuccess', { count: assetIds.length })
+            : t('merchant.common.addSuccess'))
+          dialogOpen.value = false
+          getList()
+        }).catch(() => {
+          ElMessage.error(t('merchant.negotiation.addFailed'))
+        })
+      }
+    }
   })
 }
 
@@ -423,6 +555,8 @@ function handleCommand(command, row) {
     handleUpdate(row)
   } else if (command === 'delete') {
     handleDelete(row)
+  } else if (command === 'createIntention') {
+    handleCreateIntentionFromNeg(row)
   }
 }
 
@@ -464,8 +598,40 @@ function handleBatchDelete() {
   })
 }
 
+function handleCreateIntentionFromNeg(row) {
+  currentNegotiationData.value = {
+    id: row.id,
+    merchantId: row.merchantId,
+    merchantName: row.merchantName,
+    brandId: row.brandId,
+    brandName: row.brandName,
+    assetId: row.assetId
+  }
+  // 构造简单铺位对象用于独立模式
+  if (row.assetId) {
+    currentNegotiationShopList.value = [{ id: row.assetId, shopName: row.assetName || row.assetId }]
+  } else {
+    currentNegotiationShopList.value = []
+  }
+  intentionDialogVisible.value = true
+}
+
+function handleIntentionCreated() {
+  currentNegotiationData.value = null
+  intentionDialogVisible.value = false
+  getList()
+}
+
+// 从工作台跳转时，预设铺位过滤条件
+if (route.query.assetId) {
+  queryParams.value.assetId = route.query.assetId
+}
+
 // 初始化
 getList()
+loadBrands()
+loadMerchants()
+loadShops()
 </script>
 
 <style scoped>

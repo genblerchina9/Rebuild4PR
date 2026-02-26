@@ -67,13 +67,20 @@ public class ContractPeriod implements Serializable {
     // ========== 递增设置 ==========
 
     /**
-     * 递增类型（NONE-无递增，PERCENT-按比例，FIXED-按固定金额）
+     * 递增类型（NONE-无递增，PERCENT-按比例递增，FIXED-按固定金额递增）
+     * 注：此字段用于标识是否启用递增，具体递增方式见 increaseMethod
      */
     @TableField("increase_type")
     private String increaseType;
 
     /**
-     * 递增值（比例或金额）
+     * 递增方式（PERCENT-固定比例，FIXED-固定金额）
+     */
+    @TableField("increase_method")
+    private String increaseMethod;
+
+    /**
+     * 递增值（比例%或金额元）
      */
     @TableField("increase_value")
     private BigDecimal increaseValue;

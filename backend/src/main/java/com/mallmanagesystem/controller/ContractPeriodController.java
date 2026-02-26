@@ -2,7 +2,9 @@ package com.mallmanagesystem.controller;
 
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.ContractPeriod;
+import com.mallmanagesystem.entity.ContractPeriodCommission;
 import com.mallmanagesystem.service.IContractPeriodService;
+import com.mallmanagesystem.service.IContractPeriodCommissionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -29,6 +31,7 @@ import java.util.List;
 public class ContractPeriodController {
 
     private final IContractPeriodService periodService;
+    private final IContractPeriodCommissionService commissionService;
 
     /**
      * 根据合同ID获取分段列表
@@ -189,6 +192,42 @@ public class ContractPeriodController {
             return Result.success(periods);
         } catch (Exception e) {
             log.error("自动分段（按合同年）失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取分段阶梯扣率列表
+     */
+    @GetMapping("/{periodId}/commission-tiers")
+    @PreAuthorize("hasAuthority('merchant:contractPeriod:query')")
+    public Result<List<ContractPeriodCommission>> getCommissionTiers(@PathVariable @NotNull Long periodId) {
+        try {
+            List<ContractPeriodCommission> tiers = commissionService.getByPeriodId(periodId);
+            return Result.success(tiers);
+        } catch (Exception e) {
+            log.error("获取阶梯扣率列表失败, periodId: {}", periodId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 保存分段阶梯扣率
+     */
+    @PostMapping("/{periodId}/commission-tiers")
+    @PreAuthorize("hasAuthority('merchant:contractPeriod:edit')")
+    public Result<Void> saveCommissionTiers(
+            @PathVariable @NotNull Long periodId,
+            @RequestBody List<ContractPeriodCommission> tiers) {
+        try {
+            boolean result = commissionService.batchSave(periodId, tiers);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("保存阶梯扣率失败");
+            }
+        } catch (Exception e) {
+            log.error("保存阶梯扣率失败, periodId: {}", periodId, e);
             return Result.error(e.getMessage());
         }
     }

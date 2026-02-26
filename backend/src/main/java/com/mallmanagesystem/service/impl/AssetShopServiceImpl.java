@@ -402,6 +402,22 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
     }
 
     @Override
+    public List<AssetShop> getShopsWithPolicy() {
+        try {
+            LambdaQueryWrapper<AssetShop> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(AssetShop::getDeleted, 0)
+                      .isNotNull(AssetShop::getPolicyId)
+                      .orderByAsc(AssetShop::getSortOrder)
+                      .orderByDesc(AssetShop::getCreateTime);
+
+            return this.list(queryWrapper);
+        } catch (Exception e) {
+            log.error("获取有政策的铺位列表失败", e);
+            throw BusinessException.systemError("获取铺位列表失败");
+        }
+    }
+
+    @Override
     public Map<String, Object> getShopStatistics(Long floorId, Long buildingId) {
         try {
             Map<String, Object> statistics = new HashMap<>();
@@ -548,6 +564,20 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
         } catch (Exception e) {
             log.error("获取楼层铺位统计失败, floorId: {}", floorId, e);
             throw BusinessException.systemError("获取统计信息失败");
+        }
+    }
+
+    @Override
+    public List<AssetShop> getShopsByOrgId(Long orgId) {
+        try {
+            if (orgId == null) {
+                // 如果没有指定组织ID，返回所有铺位
+                return getAllShops();
+            }
+            return assetShopMapper.selectShopsByOrgId(orgId);
+        } catch (Exception e) {
+            log.error("根据组织ID获取铺位列表失败, orgId: {}", orgId, e);
+            throw BusinessException.systemError("获取铺位列表失败");
         }
     }
 

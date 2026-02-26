@@ -59,14 +59,27 @@ public class MerchantContract implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long brandId;
 
+    @TableField("brand_ids")
+    private String brandIdStr;
+
+    @TableField("main_brand_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long mainBrandId;
+
     @TableField("sign_company")
     private String signCompany;
+
+    @TableField("sign_company_ids")
+    private String signCompanyIdStr;
 
     // ========== 商铺信息 ==========
 
     @TableField("asset_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long assetId;
+
+    @TableField("asset_ids")
+    private String assetIdStr;
 
     @TableField("lease_area")
     private BigDecimal leaseArea;
@@ -92,6 +105,10 @@ public class MerchantContract implements Serializable {
 
     @TableField("payment_collection_type")
     private String paymentCollectionType;
+
+    /** 分解方式：NATURAL_YEAR(自然年) / CONTRACT_YEAR(合同年) */
+    @TableField("split_type")
+    private String splitType;
 
     // ========== 租金条款 ==========
 

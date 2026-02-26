@@ -118,6 +118,13 @@ public interface IAssetShopService extends IService<AssetShop> {
     List<AssetShop> getShopsByStatus(String status);
 
     /**
+     * 获取已设置招商政策的铺位列表
+     *
+     * @return 有政策的铺位列表
+     */
+    List<AssetShop> getShopsWithPolicy();
+
+    /**
      * 获取铺位统计信息
      *
      * @param floorId    楼层ID（可选）
@@ -159,4 +166,12 @@ public interface IAssetShopService extends IService<AssetShop> {
      * @return 统计信息
      */
     Map<String, Object> getFloorShopStatistics(Long floorId);
+
+    /**
+     * 根据组织ID获取铺位列表
+     *
+     * @param orgId 组织ID
+     * @return 铺位列表
+     */
+    List<AssetShop> getShopsByOrgId(Long orgId);
 }

@@ -68,7 +68,9 @@
           <MerchantPanel
             :asset-detail="assetDetail"
             :lifecycle-data="lifecycleData"
+            :intention-records="intentionRecords"
             :negotiation-records="negotiationRecords"
+            :placement-records="placementRecords"
             :pending-approvals="pendingApprovals"
             :loading="detailLoading"
             @close="handleClosePanel"
@@ -111,7 +113,8 @@
     <IntentionFormDialog
       v-model="intentionDialogVisible"
       :asset-detail="assetDetail"
-      @success="handleOperationSuccess"
+      :negotiation-data="currentNegotiationData"
+      @success="handleIntentionSuccess"
     />
 
     <!-- 签约弹窗 -->
@@ -171,7 +174,7 @@ import BusinessPlanningPanel from './components/BusinessPlanningPanel.vue'
 import PolicyDetail from '@/views/merchant/policy/components/PolicyDetail.vue'
 import PolicyForm from '@/views/merchant/policy/components/PolicyForm.vue'
 import NegotiationFormDialog from './components/dialogs/NegotiationFormDialog.vue'
-import IntentionFormDialog from './components/dialogs/IntentionFormDialog.vue'
+import IntentionFormDialog from '@/views/merchant/intention/components/IntentionFormDialog.vue'
 import IntentionConvertDialog from './components/dialogs/IntentionConvertDialog.vue'
 import ContractFormDialog from './components/dialogs/ContractFormDialog.vue'
 import MerchantEntryDialog from './components/dialogs/MerchantEntryDialog.vue'
@@ -188,7 +191,9 @@ const {
   selectedAssetId,
   assetDetail,
   lifecycleData,
+  intentionRecords,
   negotiationRecords,
+  placementRecords,
   pendingApprovals,
   loading,
   detailLoading,
@@ -217,6 +222,7 @@ const policyDetailVisible = ref(false)
 const policyFormVisible = ref(false)
 const negotiationDialogVisible = ref(false)
 const intentionDialogVisible = ref(false)
+const currentNegotiationData = ref(null)
 const convertDialogVisible = ref(false)
 const contractDialogVisible = ref(false)
 const entryDialogVisible = ref(false)
@@ -230,7 +236,8 @@ const handleAssetSelect = (asset) => {
   const assetId = typeof asset === 'object' ? asset.id : asset
   // 招商执行阶段才选中资产显示详情
   if (isProgressPhase.value) {
-    workbenchStore.selectAsset(parseInt(assetId))
+    // 注意：不要使用 parseInt，雪花 ID 会丢失精度
+    workbenchStore.selectAsset(assetId)
   }
 }
 
@@ -270,6 +277,11 @@ const handleAction = (actionObj) => {
       negotiationDetailVisible.value = true
       break
     case 'CREATE_INTENTION':
+      currentNegotiationData.value = null
+      intentionDialogVisible.value = true
+      break
+    case 'CREATE_INTENTION_FROM_NEGOTIATION':
+      currentNegotiationData.value = actionObj.data
       intentionDialogVisible.value = true
       break
     case 'CONVERT_CONTRACT':
@@ -284,9 +296,7 @@ const handleAction = (actionObj) => {
       }
       break
     case 'VIEW_INTENTION_DETAIL':
-      if (assetDetail.value?.intentionId) {
-        router.push({ path: '/merchant/intention', query: { id: assetDetail.value.intentionId } })
-      }
+      router.push({ path: '/merchant/intention', query: { assetId: selectedAssetId.value } })
       break
     case 'VIEW_NEGOTIATION_LIST':
       router.push({ path: '/merchant/negotiation', query: { assetId: selectedAssetId.value } })
@@ -308,6 +318,12 @@ const handleAction = (actionObj) => {
       break
     case 'VIEW_PLACEMENT':
       router.push({ path: '/merchant/placement' })
+      break
+    case 'VIEW_FORMAL_PLACEMENT':
+      router.push({ path: '/merchant/formalPlacement', query: { assetId: selectedAssetId.value } })
+      break
+    case 'CREATE_FORMAL_PLACEMENT':
+      router.push({ path: '/merchant/formalPlacement' })
       break
     case 'VIEW_BUSINESS_PLAN':
       router.push({ path: '/merchant/businessPlan' })
@@ -344,6 +360,11 @@ const handleCancelIntention = async () => {
  * 操作成功后统一刷新
  */
 const handleOperationSuccess = () => {
+  workbenchStore.refresh()
+}
+
+const handleIntentionSuccess = () => {
+  currentNegotiationData.value = null
   workbenchStore.refresh()
 }
 

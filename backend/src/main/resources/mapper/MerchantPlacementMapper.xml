@@ -171,4 +171,22 @@
         AND deleted = 0
     </select>
 
+    <!-- 获取可落位意向列表 -->
+    <select id="selectCandidates" resultMap="BaseResultMap">
+        SELECT p.*,
+               i.confirmation_status,
+               i.priority_level,
+               i.total_deposit_amount,
+               i.deposit_paid_amount
+        FROM merchant_placement p
+        INNER JOIN merchant_intention i ON p.intention_id = i.id
+        WHERE i.confirmation_status = 'CONFIRMED'
+          AND i.priority_level = 'HIGH'
+          AND i.deposit_paid_amount >= i.total_deposit_amount
+          AND p.deleted = 0
+          AND i.deleted = 0
+          AND (p.is_formal IS NULL OR p.is_formal = 0)
+        ORDER BY i.create_time DESC
+    </select>
+
 </mapper>

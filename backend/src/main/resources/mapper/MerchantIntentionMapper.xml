@@ -40,6 +40,23 @@
         <result column="create_time" property="createTime"/>
         <result column="update_by" property="updateBy"/>
         <result column="update_time" property="updateTime"/>
+        <!-- 意向确认相关字段 -->
+        <result column="confirmation_no" property="confirmationNo"/>
+        <result column="confirmation_status" property="confirmationStatus"/>
+        <result column="confirmation_date" property="confirmationDate"/>
+        <result column="confirmed_by" property="confirmedBy"/>
+        <!-- 意向金相关字段 -->
+        <result column="total_deposit_amount" property="totalDepositAmount"/>
+        <result column="deposit_due_date" property="depositDueDate"/>
+        <result column="deposit_refund_rule" property="depositRefundRule"/>
+        <!-- 意向等级相关字段 -->
+        <result column="priority_level" property="priorityLevel"/>
+        <result column="lock_days" property="lockDays"/>
+        <result column="lock_expire_date" property="lockExpireDate"/>
+        <!-- 品牌联系信息 -->
+        <result column="brand_contact" property="brandContact"/>
+        <result column="brand_phone" property="brandPhone"/>
+        <result column="brand_email" property="brandEmail"/>
     </resultMap>
 
     <!-- 基础列 -->
@@ -50,7 +67,11 @@
         guaranteed_amount, management_fee, annual_increase_rate, intention_deposit_status,
         deposit_paid_amount, business_plan, special_requirements, intention_status, expiry_date,
         contract_id, sort_order, status, remark, deleted,
-        create_by, create_time, update_by, update_time
+        create_by, create_time, update_by, update_time,
+        confirmation_no, confirmation_status, confirmation_date, confirmed_by,
+        total_deposit_amount, deposit_due_date, deposit_refund_rule,
+        priority_level, lock_days, lock_expire_date,
+        brand_contact, brand_phone, brand_email
     </sql>
 
     <!-- 检查意向书编号是否存在 -->
@@ -114,6 +135,25 @@
         SELECT <include refid="Base_Column_List"/>
         FROM merchant_intention
         WHERE intention_status IN ('ACTIVE', 'CONVERTED')
+        AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 检查意向确认单编号是否存在 -->
+    <select id="checkConfirmationNoExists" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention
+        WHERE confirmation_no = #{confirmationNo}
+        AND deleted = 0
+        <if test="excludeId != null">
+            AND id != #{excludeId}
+        </if>
+    </select>
+
+    <!-- 根据确认状态获取意向列表 -->
+    <select id="selectByConfirmationStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM merchant_intention
+        WHERE confirmation_status = #{confirmationStatus}
         AND deleted = 0
         ORDER BY create_time DESC
     </select>

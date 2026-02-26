@@ -9,6 +9,7 @@ import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 品牌落位VO
@@ -29,6 +30,21 @@ public class MerchantPlacementVO implements Serializable {
      * 落位ID
      */
     private Long id;
+
+    /**
+     * 落位编号
+     */
+    private String placementNo;
+
+    /**
+     * 关联意向ID
+     */
+    private Long intentionId;
+
+    /**
+     * 关联意向编号
+     */
+    private String intentionNo;
 
     /**
      * 铺位ID
@@ -234,4 +250,65 @@ public class MerchantPlacementVO implements Serializable {
      * 更新时间
      */
     private LocalDateTime updateTime;
+
+    /**
+     * 优先级 (1=首选, 2=次选, 3=备选)
+     */
+    private Integer priority;
+
+    /**
+     * 该铺位的所有落位品牌列表（包含首选、次选、备选）
+     */
+    private List<PlacementBrandInfo> allPlacements;
+
+    /**
+     * 落位品牌简要信息（用于列表展示）
+     */
+    @Data
+    @Builder
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class PlacementBrandInfo implements Serializable {
+        private static final long serialVersionUID = 1L;
+        /**
+         * 落位ID
+         */
+        private Long id;
+        /**
+         * 品牌ID
+         */
+        private Long brandId;
+        /**
+         * 品牌名称
+         */
+        private String brandName;
+        /**
+         * 品牌等级
+         */
+        private String brandLevel;
+        /**
+         * 品牌类型
+         */
+        private String brandType;
+        /**
+         * 商户ID
+         */
+        private Long merchantId;
+        /**
+         * 商户名称
+         */
+        private String merchantName;
+        /**
+         * 优先级 (1=首选, 2=次选, 3=备选)
+         */
+        private Integer priority;
+        /**
+         * 优先级名称
+         */
+        private String priorityName;
+        /**
+         * 拟议租金
+         */
+        private BigDecimal proposedRent;
+    }
 }

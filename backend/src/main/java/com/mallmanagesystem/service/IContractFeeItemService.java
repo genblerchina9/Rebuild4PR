@@ -55,4 +55,20 @@ public interface IContractFeeItemService extends IService<ContractFeeItem> {
      * @return 是否成功
      */
     boolean deleteByPeriodId(Long periodId);
+
+    /**
+     * 物理删除合同所有费用项（绕过逻辑删除）
+     *
+     * @param contractId 合同ID
+     * @return 是否成功
+     */
+    boolean physicalDeleteByContractId(Long contractId);
+
+    /**
+     * 物理删除分段所有费用项（绕过逻辑删除）
+     *
+     * @param periodId 分段ID
+     * @return 是否成功
+     */
+    boolean physicalDeleteByPeriodId(Long periodId);
 }

@@ -125,9 +125,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 const { t } = useI18n()
 import { getContractPage, getContractDetail, createContract, updateContract, deleteContract, updateContractStatus } from '@/api/merchant/contract'
+import { contractPeriodApi } from '@/api/merchant/contractPeriod'
 import { getMerchantList } from '@/api/merchant/info'
 import { getShopList } from '@/api/asset/shop'
-import { getOrganizationList } from '@/api/organization'
+import { getDeptList } from '@/api/dept'
+import { getAvailableSignCompanies } from '@/api/system/signCompany'
+import { useUserStore } from '@/stores/user'
 import { userApi } from '@/api/system/user'
 import SearchForm from './components/SearchForm.vue'
 import DataTable from './components/DataTable.vue'
@@ -139,6 +142,7 @@ import PaymentPlanTable from './components/PaymentPlanTable.vue'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 // ==================== 列表状态 ====================
 const showForm = ref(false)
@@ -200,6 +204,7 @@ const defaultFormData = () => ({
   renovationEnd: null,
   openingDate: null,
   paymentCollectionType: 'UNIFIED',
+  splitType: 'NATURAL_YEAR',
   rentCalculation: 'FIXED',
   standardRent: null,
   commissionRate: null,
@@ -222,6 +227,31 @@ const defaultFormData = () => ({
 })
 
 const formData = ref(defaultFormData())
+
+// 多选数据转换：后端字符串 → 前端数组
+const populateMultiSelectArrays = (data) => {
+  // brandIdStr → brandIds
+  if (data.brandIdStr) {
+    data.brandIds = data.brandIdStr.split(',').filter(Boolean)
+  } else if (data.brandId) {
+    data.brandIds = [String(data.brandId)]
+  }
+  // mainBrandId
+  if (!data.mainBrandId && data.brandIds?.length > 0) {
+    data.mainBrandId = data.brandIds[0]
+  }
+  // assetIdStr → assetIds
+  if (data.assetIdStr) {
+    data.assetIds = data.assetIdStr.split(',').filter(Boolean)
+  } else if (data.assetId) {
+    data.assetIds = [String(data.assetId)]
+  }
+  // signCompanyIdStr → signCompanyIds
+  if (data.signCompanyIdStr) {
+    data.signCompanyIds = data.signCompanyIdStr.split(',').filter(Boolean)
+  }
+  return data
+}
 
 const formRules = reactive({
   merchantId: [{ required: true, message: () => t('merchant.contract.merchantRequired'), trigger: 'change' }],
@@ -263,7 +293,7 @@ const loadData = async () => {
   try {
     const res = await getContractPage(queryParams)
     tableData.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total) || 0
   } catch (e) {
     console.error('加载合同列表失败:', e)
   } finally {
@@ -335,12 +365,18 @@ const loadAssets = async () => {
 const loadDepts = async () => {
   loadingDepts.value = true
   try {
-    const res = await getOrganizationList({ status: 1 })
-    // 过滤出可选的组织（level 1 和 level 2，即总部和门店/项目）
-    const orgs = (res.data || []).filter(org => org.orgLevel === 1 || org.orgLevel === 2)
-    deptOptions.value = orgs
+    const res = await getDeptList()
+    const allDepts = res.data || []
+    const orgLevel = Number(userStore.orgLevel)
+    if (orgLevel === 2) {
+      // 门店用户：只显示本门店的部门
+      deptOptions.value = allDepts.filter(d => String(d.orgId) === String(userStore.orgId))
+    } else {
+      // 总部用户：显示所有部门
+      deptOptions.value = allDepts
+    }
   } catch (e) {
-    console.error('加载组织列表失败:', e)
+    console.error('加载部门列表失败:', e)
   } finally {
     loadingDepts.value = false
   }
@@ -363,10 +399,8 @@ const loadSignPersons = async () => {
 const loadSignCompanies = async () => {
   loadingSignCompanies.value = true
   try {
-    const res = await getOrganizationList({ status: 1 })
-    // 签约公司通常是总部级别的组织（level 1）
-    const companies = (res.data || []).filter(org => org.orgLevel === 1)
-    signCompanyOptions.value = companies
+    const res = await getAvailableSignCompanies()
+    signCompanyOptions.value = res.data || []
   } catch (e) {
     console.error('加载签约公司列表失败:', e)
   } finally {
@@ -391,7 +425,7 @@ const handleAdd = () => {
 const handleView = async (row) => {
   try {
     const res = await getContractDetail(row.id)
-    formData.value = { ...defaultFormData(), ...res.data }
+    formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
     selectedId.value = row.id
     isEditing.value = false
     activeTab.value = 'basic'
@@ -428,18 +462,50 @@ const handleSave = async () => {
     await formRef.value?.validate()
     saving.value = true
 
+    // 数组 → 逗号分隔字符串（后端存储字段名）
+    const saveData = { ...formData.value }
+    saveData.brandIdStr = (saveData.brandIds || []).join(',') || null
+    saveData.assetIdStr = (saveData.assetIds || []).join(',') || null
+    saveData.signCompanyIdStr = (saveData.signCompanyIds || []).join(',') || null
+    // 同步单值字段（用于 JOIN 查询兼容）
+    saveData.brandId = saveData.mainBrandId || saveData.brandIds?.[0] || null
+    saveData.assetId = saveData.assetIds?.[0] || null
+    // 删除前端数组字段（Entity 无对应 @TableField）
+    delete saveData.brandIds
+    delete saveData.assetIds
+    delete saveData.signCompanyIds
+
+    let contractId = selectedId.value
+
     if (selectedId.value) {
-      await updateContract(formData.value)
-      ElMessage.success(t('merchant.contract.updateSuccess'))
+      await updateContract(saveData)
     } else {
-      await createContract(formData.value)
-      ElMessage.success(t('merchant.contract.createSuccess'))
+      const res = await createContract(saveData)
+      contractId = res.data?.id || res.data
+      selectedId.value = contractId
     }
+
+    // 保存分段数据
+    const periodsToSave = periodConfigRef.value?.getPeriodsForSave?.() || []
+    if (contractId && periodsToSave.length > 0) {
+      await contractPeriodApi.batchSavePeriods(contractId, periodsToSave)
+    }
+
+    ElMessage.success(selectedId.value ? t('merchant.contract.updateSuccess') : t('merchant.contract.createSuccess'))
     isEditing.value = false
+
     // 重新加载详情以获取最新数据
-    if (selectedId.value) {
-      const res = await getContractDetail(selectedId.value)
-      formData.value = { ...defaultFormData(), ...res.data }
+    if (contractId) {
+      const res = await getContractDetail(contractId)
+      formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
+      // 重新加载分段数据
+      if (periodConfigRef.value?.loadPeriods) {
+        await periodConfigRef.value.loadPeriods()
+      }
+      // 重新加载月度费用分解数据
+      if (monthlyFeeRef.value?.loadData) {
+        await monthlyFeeRef.value.loadData()
+      }
     } else {
       handleBackToList()
       loadData()
@@ -469,7 +535,7 @@ const handleStatusChange = async (status) => {
     await updateContractStatus(selectedId.value, status)
     ElMessage.success(t('merchant.contract.statusUpdateSuccess'))
     const res = await getContractDetail(selectedId.value)
-    formData.value = { ...defaultFormData(), ...res.data }
+    formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
   } catch (e) {
     if (e !== 'cancel') ElMessage.error(t('merchant.contract.statusUpdateFailed'))
   }

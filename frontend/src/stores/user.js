@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { login, logout, getUserInfo } from '@/api/auth'
-import { getToken, setToken as setAuthToken, removeToken, getRefreshToken, setRefreshToken, removeRefreshToken } from '@/utils/auth'
+import { getToken, setToken as setAuthToken, removeToken, getRefreshToken, setRefreshToken, removeRefreshToken, setUser, getUser } from '@/utils/auth'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -125,6 +125,24 @@ export const useUserStore = defineStore('user', {
         // 如果没有权限信息，为admin用户设置默认权限
         this.permissions = ['system:user:list', 'system:role:list', 'system:menu:list', 'system:dept:list', '*:*:*']
       }
+
+      // 同步到 localStorage，供 utils/auth.js 的 hasAnyPermission 使用
+      setUser({
+        id: this.id,
+        username: this.username,
+        realname: this.realname,
+        email: this.email,
+        phone: this.phone,
+        avatar: this.avatar,
+        deptId: this.deptId,
+        roles: this.roles,
+        permissions: this.permissions,
+        orgId: this.orgId,
+        orgCode: this.orgCode,
+        orgName: this.orgName,
+        orgLevel: this.orgLevel,
+        orgPath: this.orgPath
+      })
     },
 
     // 设置Token
@@ -173,6 +191,24 @@ export const useUserStore = defineStore('user', {
           this.permissions = ['system:user:list', 'system:role:list', 'system:menu:list', 'system:dept:list', '*:*:*']
         }
 
+        // 同步到 localStorage，供 utils/auth.js 的 hasAnyPermission 使用
+        setUser({
+          id: this.id,
+          username: this.username,
+          realname: this.realname,
+          email: this.email,
+          phone: this.phone,
+          avatar: this.avatar,
+          deptId: this.deptId,
+          roles: this.roles,
+          permissions: this.permissions,
+          orgId: this.orgId,
+          orgCode: this.orgCode,
+          orgName: this.orgName,
+          orgLevel: this.orgLevel,
+          orgPath: this.orgPath
+        })
+
         return Promise.resolve(data)
       } catch (error) {
         // 如果获取用户信息失败，设置默认值
@@ -194,6 +230,20 @@ export const useUserStore = defineStore('user', {
         this.orgName = '总公司'
         this.orgLevel = '1'
         this.orgPath = '/1/'
+
+        // 同步到 localStorage
+        setUser({
+          id: this.id,
+          username: this.username,
+          roles: this.roles,
+          permissions: this.permissions,
+          orgId: this.orgId,
+          orgCode: this.orgCode,
+          orgName: this.orgName,
+          orgLevel: this.orgLevel,
+          orgPath: this.orgPath
+        })
+
         return Promise.resolve({
           id: this.id,
           username: this.username,
