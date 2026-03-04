@@ -178,6 +178,11 @@ const legendItems = computed(() => {
   }))
 })
 
+// 获取画布描边颜色（适配暗色模式）
+function getCanvasStroke() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#333'
+}
+
 // 初始化 Fabric.js 画布
 function initCanvas() {
   if (!canvasWrapper.value) return
@@ -189,7 +194,7 @@ function initCanvas() {
   fabricCanvas.value = new fabric.Canvas('fabricCanvas', {
     width,
     height,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-section').trim(),
     selection: true,
     preserveObjectStacking: true
   })
@@ -437,7 +442,7 @@ function renderShops() {
       width: width,
       height: height,
       fill: statusColors[shop.status] || '#9CA3AF',
-      stroke: '#333',
+      stroke: getCanvasStroke(),
       strokeWidth: 1,
       selectable: editMode.value,
       hasControls: editMode.value,
@@ -611,8 +616,8 @@ onBeforeUnmount(() => {
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-base);
     gap: 16px;
 
     .toolbar-left,
@@ -627,7 +632,7 @@ onBeforeUnmount(() => {
   .canvas-wrapper {
     flex: 1;
     position: relative;
-    background: #f5f5f5;
+    background: var(--bg-section);
     overflow: hidden;
 
     canvas {
@@ -653,14 +658,14 @@ onBeforeUnmount(() => {
     top: 70px;
     left: 16px;
     padding: 12px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--bg-overlay);
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
     .legend-title {
       font-size: 14px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
       margin-bottom: 8px;
     }
 
@@ -679,17 +684,17 @@ onBeforeUnmount(() => {
           width: 16px;
           height: 16px;
           border-radius: 2px;
-          border: 1px solid #dcdfe6;
+          border: 1px solid var(--border-base);
         }
 
         .legend-label {
           font-size: 12px;
-          color: #606266;
+          color: var(--text-regular);
         }
 
         .legend-count {
           font-size: 12px;
-          color: #909399;
+          color: var(--text-secondary);
         }
       }
     }
@@ -700,7 +705,7 @@ onBeforeUnmount(() => {
     top: 70px;
     right: 16px;
     width: 280px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--bg-overlay);
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
@@ -709,13 +714,13 @@ onBeforeUnmount(() => {
       justify-content: space-between;
       align-items: center;
       padding: 12px;
-      border-bottom: 1px solid #e4e7ed;
+      border-bottom: 1px solid var(--border-base);
 
       h4 {
         margin: 0;
         font-size: 14px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
     }
 

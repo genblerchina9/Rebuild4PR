@@ -124,7 +124,7 @@ public class ContractPaymentPlan implements Serializable {
     private BigDecimal lateFeeAmount;
 
     /**
-     * 状态(PENDING/PAID/PARTIAL/OVERDUE)
+     * 状态(PENDING/CONFIRMED/PAID/PARTIAL/OVERDUE)
      */
     @TableField("status")
     private String status;

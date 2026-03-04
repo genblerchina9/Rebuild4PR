@@ -501,7 +501,7 @@ defineExpose({ open })
 .svg-import-stats {
   padding: 10px 14px;
   margin-bottom: 12px;
-  background: #f0f9ff;
+  background: var(--bg-info-light);
   border: 1px solid #d0e8ff;
   border-radius: 6px;
   display: flex;
@@ -511,11 +511,11 @@ defineExpose({ open })
 
   .stats-summary {
     font-size: 13px;
-    color: #606266;
+    color: var(--text-regular);
     flex-shrink: 0;
 
     strong {
-      color: #409EFF;
+      color: var(--primary);
       font-size: 16px;
     }
   }
@@ -537,19 +537,19 @@ defineExpose({ open })
     border: 1px solid;
 
     &--unmatched {
-      background: #FFF3E0 !important;
+      background: var(--bg-warning-light) !important;
       color: #E65100 !important;
       border-color: #FF9800 !important;
     }
 
     &--ignored {
-      background: #F5F5F5 !important;
-      color: #757575 !important;
-      border-color: #BDBDBD !important;
+      background: var(--bg-section) !important;
+      color: var(--text-secondary) !important;
+      border-color: var(--border-base) !important;
     }
 
     &--area {
-      background: #fdf6ec;
+      background: var(--bg-warning-light);
       color: #e6a23c;
       border-color: #e6a23c;
     }
@@ -567,7 +567,7 @@ defineExpose({ open })
   min-width: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--border-base);
   border-radius: 6px;
   overflow: hidden;
 
@@ -575,9 +575,9 @@ defineExpose({ open })
     padding: 8px 12px;
     font-size: 13px;
     font-weight: 600;
-    color: #303133;
-    background: #fafafa;
-    border-bottom: 1px solid #e4e7ed;
+    color: var(--text-primary);
+    background: var(--bg-muted);
+    border-bottom: 1px solid var(--border-base);
     display: flex;
     align-items: center;
     gap: 8px;
@@ -585,7 +585,7 @@ defineExpose({ open })
     .preview-hint {
       font-size: 11px;
       font-weight: 400;
-      color: #909399;
+      color: var(--text-secondary);
     }
   }
 
@@ -593,7 +593,7 @@ defineExpose({ open })
     flex: 1;
     padding: 12px;
     overflow: auto;
-    background: #fafafa;
+    background: var(--bg-muted);
 
     :deep(svg) {
       display: block;
@@ -609,14 +609,14 @@ defineExpose({ open })
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--border-base);
   border-radius: 6px;
   overflow: hidden;
 
   .list-header {
     padding: 8px 12px;
-    background: #fafafa;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-muted);
+    border-bottom: 1px solid var(--border-base);
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -625,7 +625,7 @@ defineExpose({ open })
     .list-title {
       font-size: 13px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
       flex-shrink: 0;
     }
 
@@ -636,7 +636,7 @@ defineExpose({ open })
 
       .batch-label {
         font-size: 12px;
-        color: #909399;
+        color: var(--text-secondary);
         white-space: nowrap;
       }
     }
@@ -654,10 +654,10 @@ defineExpose({ open })
   padding: 8px 10px;
   margin-bottom: 4px;
   border-radius: 6px;
-  background: #fff;
+  background: var(--bg-card);
   transition: all 0.15s;
   border-left: 3px solid transparent;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-light);
 
   &:last-child {
     margin-bottom: 0;
@@ -665,22 +665,22 @@ defineExpose({ open })
 
   &--matched {
     border-left: 3px solid #4CAF50;
-    background: #f6fff6;
+    background: var(--bg-success-light);
   }
 
   &--unmatched {
     border-left: 3px solid #FF9800;
-    background: #fffdf5;
+    background: var(--bg-card)df5;
   }
 
   &--ignored {
     border-left: 3px solid #BDBDBD;
-    background: #fafafa;
+    background: var(--bg-muted);
     opacity: 0.6;
   }
 
   &--hovered {
-    background: #e8f4fd !important;
+    background: var(--bg-info-light) !important;
     box-shadow: 0 1px 4px rgba(64, 158, 255, 0.2);
   }
 }
@@ -688,7 +688,7 @@ defineExpose({ open })
 .shape-index {
   font-size: 12px;
   font-weight: 700;
-  color: #909399;
+  color: var(--text-secondary);
   min-width: 24px;
   flex-shrink: 0;
 }
@@ -710,14 +710,14 @@ defineExpose({ open })
 .shape-id {
   font-size: 12px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   max-width: 120px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 
   &--empty {
-    color: #C0C4CC;
+    color: var(--text-placeholder);
     font-weight: 400;
     font-style: italic;
   }
@@ -733,13 +733,13 @@ defineExpose({ open })
   flex-shrink: 0;
 
   &--unknown {
-    background: #FFF3E0;
+    background: var(--bg-warning-light);
     color: #E65100;
   }
 
   &--ignored {
-    background: #F5F5F5;
-    color: #757575;
+    background: var(--bg-section);
+    color: var(--text-secondary);
   }
 }
 
@@ -751,14 +751,14 @@ defineExpose({ open })
 
 .shape-detail {
   font-size: 11px;
-  color: #606266;
+  color: var(--text-regular);
   max-width: 80px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 
   &--source {
-    color: #C0C4CC;
+    color: var(--text-placeholder);
     font-style: italic;
     max-width: none;
   }

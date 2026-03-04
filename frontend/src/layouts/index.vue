@@ -55,14 +55,21 @@
             <span class="org-name">{{ orgDisplayName }}</span>
           </div>
 
+          <!-- 主题切换 -->
+          <ThemeSwitch />
+
           <!-- 语言切换 -->
           <LangSwitch />
+
+          <!-- 消息通知 -->
+          <NotificationBell />
 
           <!-- 用户下拉菜单 -->
           <el-dropdown trigger="click" @command="handleCommand">
             <div class="user-dropdown">
               <div class="user-avatar">
-                <Icon name="User" :size="16" />
+                <img v-if="userStore.avatar" :src="avatarDisplayUrl" class="user-avatar-img" />
+                <Icon v-else name="User" :size="16" />
               </div>
               <span class="username">{{ username }}</span>
               <Icon name="ChevronDown" :size="14" />
@@ -116,6 +123,8 @@ import Icon from '@/components/Icon/index.vue'
 import DynamicMenu from '@/components/DynamicMenu/index.vue'
 import TagsView from '@/components/TagsView/index.vue'
 import LangSwitch from '@/components/LangSwitch/index.vue'
+import ThemeSwitch from '@/components/ThemeSwitch/index.vue'
+import NotificationBell from '@/components/NotificationBell/index.vue'
 
 // i18n
 const { t } = useI18n()
@@ -147,6 +156,13 @@ function patchComponentName(comp, route) {
 
 // 计算属性
 const username = computed(() => userStore.displayName || '管理员')
+const avatarDisplayUrl = computed(() => {
+  const av = userStore.avatar
+  if (!av) return ''
+  if (av.startsWith('http')) return av
+  const base = import.meta.env.VITE_API_BASE_URL || ''
+  return base.replace(/\/api$/, '') + av
+})
 const activeMenu = computed(() => route.path)
 const orgDisplayName = computed(() => userStore.orgDisplayName)
 const shouldShowMenu = computed(() => true)
@@ -531,6 +547,13 @@ const handleLogout = async () => {
   justify-content: center;
   color: white;
   flex-shrink: 0;
+  overflow: hidden;
+}
+
+.user-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .username {

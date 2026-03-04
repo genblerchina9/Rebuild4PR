@@ -1,5 +1,6 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.service.IContractApprovalService;
 import com.mallmanagesystem.util.SecurityUtils;
@@ -11,12 +12,14 @@ import org.springframework.web.bind.annotation.*;
 /**
  * 合同审批控制器
  * <p>
- * 提供合同审批流程的提交、通过、驳回接口。
- * 当前为桩实现，后续对接工作流引擎。
+ * 提交审批接口：调用 submitForApproval，自动判断是否走工作流。
+ * 审批通过/驳回接口：仅在无工作流时作为降级入口使用。
+ * 工作流场景下，审批人通过 /workflow/task/{id}/complete 操作，
+ * 引擎自动触发 ContractWorkflowCallback 回调驱动状态变更。
  * </p>
  *
  * @author system
- * @version 1.0.0
+ * @version 2.0.0
  * @since 2026-02-15
  */
 @Slf4j
@@ -29,12 +32,14 @@ public class ContractApprovalController {
 
     /**
      * 提交合同审批（DRAFT -> PENDING）
+     * <p>若已配置工作流，则启动审批流程；否则直接变更为待审批状态。</p>
      *
      * @param contractId 合同ID
      * @return 操作结果
      */
     @PostMapping("/submit/{contractId}")
     @PreAuthorize("hasAuthority('merchant:contract:status')")
+    @Log(module = "合同审批", function = "提交审批", description = "提交合同审批", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> submitForApproval(@PathVariable Long contractId) {
         try {
             Long currentUserId = SecurityUtils.getCurrentUserId();
@@ -48,7 +53,8 @@ public class ContractApprovalController {
     }
 
     /**
-     * 审批通过（PENDING -> ACTIVE）
+     * 审批通过（降级入口：PENDING -> ACTIVE）
+     * <p>工作流场景下，审批人应通过工作流待办页面操作，此接口仅供降级使用。</p>
      *
      * @param contractId 合同ID
      * @param remark     审批意见（可选）
@@ -56,6 +62,7 @@ public class ContractApprovalController {
      */
     @PostMapping("/approve/{contractId}")
     @PreAuthorize("hasAuthority('merchant:contract:approve')")
+    @Log(module = "合同审批", function = "审批通过", description = "审批通过合同", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> approve(@PathVariable Long contractId,
                                 @RequestParam(required = false) String remark) {
         try {
@@ -70,7 +77,8 @@ public class ContractApprovalController {
     }
 
     /**
-     * 审批驳回（PENDING -> DRAFT）
+     * 审批驳回（降级入口：PENDING -> DRAFT）
+     * <p>工作流场景下，审批人应通过工作流待办页面操作，此接口仅供降级使用。</p>
      *
      * @param contractId 合同ID
      * @param remark     驳回理由（可选）
@@ -78,6 +86,7 @@ public class ContractApprovalController {
      */
     @PostMapping("/reject/{contractId}")
     @PreAuthorize("hasAuthority('merchant:contract:approve')")
+    @Log(module = "合同审批", function = "审批驳回", description = "驳回合同审批", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> reject(@PathVariable Long contractId,
                                @RequestParam(required = false) String remark) {
         try {

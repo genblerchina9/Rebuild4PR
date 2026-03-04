@@ -120,6 +120,10 @@
     <!-- 工具栏 -->
     <vxe-toolbar ref="toolbarRef" export print custom>
       <template #buttons>
+        <el-button type="success" @click="manualGenerateVisible = true">
+          <Icon name="FilePlus" :size="14" />
+          {{ t('merchant.billing.manualGenerate') }}
+        </el-button>
         <el-button type="primary" :loading="refreshingOverdue" @click="handleRefreshOverdue">
           <Icon name="RefreshCcw" :size="14" />
           {{ t('merchant.paymentPlan.refreshOverdue') }}
@@ -143,16 +147,14 @@
         border
         stripe
         show-overflow="tooltip"
-        highlight-hover-row
-        highlight-current-row
-        resizable
         :height="tableHeight"
         :row-class-name="getRowClassName"
       >
         <vxe-column type="seq" :title="t('common.seq')" width="60" align="center" />
         <vxe-column field="billNo" :title="t('merchant.billing.billNo')" min-width="150" align="center">
           <template #default="{ row }">
-            <span class="bill-no">{{ row.billNo || '-' }}</span>
+            <span v-if="row.billNo" class="bill-no">{{ row.billNo }}</span>
+            <el-tag v-else type="info" size="small">{{ t('merchant.billing.planTag') }}</el-tag>
           </template>
         </vxe-column>
         <vxe-column field="contractNo" :title="t('merchant.billing.contractNo')" min-width="140" align="center" />
@@ -203,19 +205,49 @@
             </el-tag>
           </template>
         </vxe-column>
-        <vxe-column :title="t('merchant.billing.operation')" width="80" align="center" fixed="right">
+        <vxe-column :title="t('merchant.billing.operation')" width="120" align="center" fixed="right">
           <template #default="{ row }">
             <div class="op-cell">
-              <el-button
-                v-if="row.status !== 'PAID'"
-                link
-                type="primary"
-                size="small"
-                @click="handlePay(row)"
-              >
-                {{ t('merchant.paymentPlan.registerPay') }}
+              <el-button link type="primary" size="small" @click="handleViewDetail(row)">
+                {{ t('merchant.billing.viewDetail') }}
               </el-button>
-              <span v-else class="text-muted">-</span>
+              <el-dropdown trigger="click" @command="(cmd) => handleMoreCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <!-- 计划记录：生成账单 -->
+                    <el-dropdown-item v-if="!row.billNo" command="generateBill">
+                      <Icon name="FileText" :size="14" style="margin-right: 6px;" />
+                      {{ t('merchant.billing.generateBill') }}
+                    </el-dropdown-item>
+                    <!-- 正式账单操作 -->
+                    <template v-if="row.billNo">
+                      <el-dropdown-item v-if="row.status !== 'PAID' && row.status !== 'CONFIRMED'" command="pay">
+                        <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
+                        {{ t('merchant.paymentPlan.registerPay') }}
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status === 'PENDING' || row.status === 'OVERDUE'" command="regenerate">
+                        <Icon name="RefreshCw" :size="14" style="margin-right: 6px;" />
+                        {{ t('merchant.billing.regenerateBill') }}
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status === 'PENDING' || row.status === 'OVERDUE'" command="confirm">
+                        <Icon name="CheckCircle" :size="14" style="margin-right: 6px;" />
+                        {{ t('merchant.billing.confirmBillAction') }}
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="row.status === 'OVERDUE'" command="collection" divided>
+                        <Icon name="Bell" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                        催缴通知
+                      </el-dropdown-item>
+                    </template>
+                    <el-dropdown-item command="print" :divided="!!row.billNo">
+                      <Icon name="Printer" :size="14" style="margin-right: 6px;" />
+                      {{ t('merchant.billing.printSingle') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
             </div>
           </template>
         </vxe-column>
@@ -238,16 +270,52 @@
       :plan="currentPlan"
       @success="handlePaySuccess"
     />
+
+    <!-- 账单详情弹窗 -->
+    <BillDetailDialog
+      ref="detailDialogRef"
+      v-model:visible="detailDialogVisible"
+      :bill="currentBill"
+    />
+
+    <!-- 手动生成账单对话框 -->
+    <ManualBillGenerateDialog
+      v-model:visible="manualGenerateVisible"
+      @success="handleManualGenerateSuccess"
+    />
+
+    <!-- 催缴通知单打印预览 -->
+    <PrintPreviewDialog
+      v-model:visible="collectionPrintVisible"
+      title="催缴通知单"
+    >
+      <HiprintRenderer
+        v-if="collectionPrintVisible && collectionBills.length > 0 && collectionPrint.hasCustomTemplate.value"
+        :template-json="collectionPrint.customTemplate.value"
+        :print-data="collectionPrintData"
+      />
+      <CollectionNoticePrintTemplate
+        v-else-if="collectionPrintVisible && collectionBills.length > 0"
+        :bills="collectionBills"
+      />
+    </PrintPreviewDialog>
+
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { paymentPlanApi } from '@/api/merchant/paymentPlan'
 import PaymentDialog from '../contract/components/dialogs/PaymentDialog.vue'
+import BillDetailDialog from './components/BillDetailDialog.vue'
+import ManualBillGenerateDialog from './components/ManualBillGenerateDialog.vue'
+import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue'
+import CollectionNoticePrintTemplate from '@/components/PrintPreview/templates/CollectionNoticePrintTemplate.vue'
+import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
+import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
 
 const { t } = useI18n()
 
@@ -286,9 +354,26 @@ const summary = ref({
 const payDialogVisible = ref(false)
 const currentPlan = ref(null)
 
+// 详情弹窗
+const detailDialogVisible = ref(false)
+const detailDialogRef = ref()
+const currentBill = ref(null)
+
+// 手动生成对话框
+const manualGenerateVisible = ref(false)
+
+// 生成账单 loading
+const generatingBillId = ref(null)
+
+// 重新生成/确认 loading
+const regeneratingId = ref(null)
+const confirmingId = ref(null)
+
 // 状态选项
 const statusOptions = computed(() => [
+  { label: t('merchant.billing.statusPlan'), value: 'PLAN' },
   { label: t('merchant.billing.statusPending'), value: 'PENDING' },
+  { label: t('merchant.billing.statusConfirmed'), value: 'CONFIRMED' },
   { label: t('merchant.billing.statusPaid'), value: 'PAID' },
   { label: t('merchant.billing.statusPartial'), value: 'PARTIAL' },
   { label: t('merchant.billing.statusOverdue'), value: 'OVERDUE' }
@@ -296,7 +381,7 @@ const statusOptions = computed(() => [
 
 // 导出配置
 const exportConfig = {
-  types: ['xlsx', 'csv', 'html'],
+  types: ['csv', 'html'],
   modes: ['current', 'all']
 }
 
@@ -329,18 +414,22 @@ const getRowClassName = ({ row }) => {
 // 获取状态标签类型
 const getStatusType = (status) => {
   const types = {
+    PLAN: '',
     PENDING: 'info',
+    CONFIRMED: 'primary',
     PAID: 'success',
     PARTIAL: 'warning',
     OVERDUE: 'danger'
   }
-  return types[status] || 'info'
+  return types[status] ?? 'info'
 }
 
 // 获取状态标签
 const getStatusLabel = (status) => {
   const keyMap = {
+    PLAN: 'merchant.billing.statusPlan',
     PENDING: 'merchant.billing.statusPending',
+    CONFIRMED: 'merchant.billing.statusConfirmed',
     PAID: 'merchant.billing.statusPaid',
     PARTIAL: 'merchant.billing.statusPartial',
     OVERDUE: 'merchant.billing.statusOverdue'
@@ -365,7 +454,7 @@ const loadData = async () => {
     const res = await paymentPlanApi.getPlanPage(params)
     if (res.code === 200) {
       tableData.value = res.data?.records || []
-      total.value = res.data?.total || 0
+      total.value = Number(res.data?.total) || 0
     }
   } catch (error) {
     console.error('Load billing data failed:', error)
@@ -441,6 +530,12 @@ const toggleFullscreen = () => {
   tableHeight.value = isFullscreen.value ? window.innerHeight - 300 : 500
 }
 
+// 查看详情
+const handleViewDetail = (row) => {
+  currentBill.value = row
+  detailDialogVisible.value = true
+}
+
 // 收款
 const handlePay = (row) => {
   currentPlan.value = row
@@ -451,6 +546,143 @@ const handlePay = (row) => {
 const handlePaySuccess = () => {
   loadData()
   loadSummary()
+}
+
+// 手动生成账单成功
+const handleManualGenerateSuccess = () => {
+  loadData()
+  loadSummary()
+}
+
+// 生成账单（从计划记录）
+const handleGenerateBill = async (row) => {
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.billing.generateBillConfirm'),
+      t('common.confirm'),
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+
+  generatingBillId.value = row.id
+  try {
+    const res = await paymentPlanApi.generateBillFromPlan(row.id)
+    if (res.code === 200) {
+      ElMessage.success(t('merchant.billing.generateBillSuccess'))
+      loadData()
+      loadSummary()
+    } else {
+      ElMessage.error(res.message || t('merchant.billing.generateBillFailed'))
+    }
+  } catch (error) {
+    console.error('Generate bill failed:', error)
+    ElMessage.error(t('merchant.billing.generateBillFailed'))
+  } finally {
+    generatingBillId.value = null
+  }
+}
+
+// 更多操作分发
+const handleMoreCommand = (command, row) => {
+  currentBill.value = row
+  switch (command) {
+    case 'generateBill':
+      handleGenerateBill(row)
+      break
+    case 'pay':
+      handlePay(row)
+      break
+    case 'regenerate':
+      handleRegenerateBill(row)
+      break
+    case 'confirm':
+      handleConfirmBill(row)
+      break
+    case 'collection':
+      handleCollectionNotice(row)
+      break
+    case 'print':
+      detailDialogVisible.value = true
+      break
+  }
+}
+
+// 重新生成账单
+const handleRegenerateBill = async (row) => {
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.billing.regenerateConfirm'),
+      t('common.confirm'),
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+
+  regeneratingId.value = row.id
+  try {
+    const res = await paymentPlanApi.regenerateBill(row.id)
+    if (res.code === 200) {
+      ElMessage.success(t('merchant.billing.regenerateSuccess'))
+      loadData()
+      loadSummary()
+    } else {
+      ElMessage.error(res.message || t('merchant.billing.regenerateFailed'))
+    }
+  } catch (error) {
+    console.error('Regenerate bill failed:', error)
+    ElMessage.error(t('merchant.billing.regenerateFailed'))
+  } finally {
+    regeneratingId.value = null
+  }
+}
+
+// 确认账单
+const handleConfirmBill = async (row) => {
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.billing.confirmBillTip'),
+      t('merchant.billing.confirmBill'),
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+
+  confirmingId.value = row.id
+  try {
+    const res = await paymentPlanApi.confirmBill(row.id)
+    if (res.code === 200) {
+      ElMessage.success(t('merchant.billing.confirmBillSuccess'))
+      loadData()
+      loadSummary()
+    } else {
+      ElMessage.error(res.message || t('merchant.billing.confirmBillFailed'))
+    }
+  } catch (error) {
+    console.error('Confirm bill failed:', error)
+    ElMessage.error(t('merchant.billing.confirmBillFailed'))
+  } finally {
+    confirmingId.value = null
+  }
+}
+
+// ==================== 催缴通知 ====================
+const collectionPrintVisible = ref(false)
+const collectionBills = ref([])
+const collectionPrint = usePrintTemplate('COLLECTION_NOTICE')
+const collectionPrintData = ref({})
+
+const handleCollectionNotice = async (row) => {
+  // 将当前逾期账单作为催缴对象
+  collectionBills.value = [row]
+  await collectionPrint.loadCustomTemplate()
+  if (collectionPrint.hasCustomTemplate.value) {
+    collectionPrintData.value = collectionPrint.mapData([row])
+  }
+  collectionPrintVisible.value = true
 }
 
 // 绑定工具栏
@@ -473,15 +705,15 @@ onMounted(() => {
     .page-title {
       font-size: 18px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary);
       margin: 0;
     }
   }
 
   .filter-section {
     padding: 16px;
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     margin-bottom: 16px;
   }
@@ -495,8 +727,8 @@ onMounted(() => {
       align-items: center;
       gap: 12px;
       padding: 16px;
-      background: #fff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
       border-radius: 8px;
       transition: box-shadow 0.2s;
 
@@ -514,23 +746,23 @@ onMounted(() => {
         flex-shrink: 0;
 
         &.total {
-          background: #eff6ff;
-          color: #2563eb;
+          background: var(--bg-info-light);
+          color: var(--primary);
         }
 
         &.paid {
-          background: #f0fdf4;
-          color: #16a34a;
+          background: var(--bg-success-light);
+          color: var(--success);
         }
 
         &.remaining {
-          background: #fef3c7;
-          color: #d97706;
+          background: var(--bg-warning-light);
+          color: var(--warning);
         }
 
         &.overdue {
-          background: #fef2f2;
-          color: #dc2626;
+          background: var(--bg-danger-light);
+          color: var(--danger);
         }
       }
 
@@ -540,31 +772,31 @@ onMounted(() => {
 
         .summary-label {
           font-size: 12px;
-          color: #64748b;
+          color: var(--text-secondary);
           margin-bottom: 4px;
         }
 
         .summary-value {
           font-size: 18px;
           font-weight: 600;
-          color: #1e293b;
+          color: var(--text-primary);
 
           &.text-success {
-            color: #16a34a;
+            color: var(--success);
           }
 
           &.text-primary {
-            color: #2563eb;
+            color: var(--primary);
           }
 
           &.text-danger {
-            color: #dc2626;
+            color: var(--danger);
           }
         }
 
         .summary-sub {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--text-secondary);
           margin-top: 2px;
         }
       }
@@ -572,8 +804,8 @@ onMounted(() => {
   }
 
   .table-container {
-    background: #fff;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     margin-bottom: 16px;
 
@@ -587,34 +819,34 @@ onMounted(() => {
     }
 
     :deep(.overdue-row) {
-      background-color: #fef2f2 !important;
+      background-color: var(--bg-danger-light) !important;
 
       td {
-        border-color: #fecaca;
+        border-color: var(--danger-alpha, rgba(220, 38, 38, 0.2));
       }
     }
 
     :deep(.paid-row) {
-      background-color: #f0fdf4 !important;
+      background-color: var(--bg-success-light) !important;
     }
   }
 
   .text-danger {
-    color: #dc2626;
+    color: var(--danger);
     font-weight: 500;
   }
 
   .text-warning {
-    color: #d97706;
+    color: var(--warning);
     font-weight: 500;
   }
 
   .text-success {
-    color: #16a34a;
+    color: var(--success);
   }
 
   .text-muted {
-    color: #94a3b8;
+    color: var(--text-secondary);
   }
 
   .op-cell {

@@ -22,26 +22,26 @@ public class PageResult<T> implements Serializable {
     private List<T> records;
 
     /** 总记录数 */
-    private long total;
+    private int total;
 
     /** 每页记录数 */
-    private long size;
+    private int size;
 
     /** 当前页码 */
-    private long current;
+    private int current;
 
     /** 总页数 */
-    private long pages;
+    private int pages;
 
     public PageResult() {
     }
 
     public PageResult(List<T> records, long total, long size, long current) {
         this.records = records;
-        this.total = total;
-        this.size = size;
-        this.current = current;
-        this.pages = (total + size - 1) / size;
+        this.total = (int) total;
+        this.size = (int) size;
+        this.current = (int) current;
+        this.pages = this.size > 0 ? (int) ((total + size - 1) / size) : 0;
     }
 
     /**

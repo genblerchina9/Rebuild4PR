@@ -1,7 +1,9 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
@@ -84,6 +86,7 @@ public class ContractPaymentPlanController {
      */
     @PostMapping("/generate/{contractId}")
     @PreAuthorize("hasAuthority('merchant:paymentPlan:generate')")
+    @Log(module = "收付计划", function = "生成收付计划", description = "生成收付计划", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<Void> generatePaymentPlan(@PathVariable @NotNull Long contractId) {
         try {
             boolean result = paymentPlanService.generatePaymentPlan(contractId);
@@ -103,6 +106,7 @@ public class ContractPaymentPlanController {
      */
     @PutMapping("/pay/{id}")
     @PreAuthorize("hasAuthority('merchant:paymentPlan:pay')")
+    @Log(module = "收付计划", function = "登记收款", description = "登记收款", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> registerPayment(
             @PathVariable @NotNull Long id,
             @RequestParam @NotNull BigDecimal paidAmount,
@@ -125,6 +129,7 @@ public class ContractPaymentPlanController {
      */
     @DeleteMapping("/contract/{contractId}")
     @PreAuthorize("hasAuthority('merchant:paymentPlan:delete')")
+    @Log(module = "收付计划", function = "删除收付计划", description = "删除收付计划", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<Void> deleteByContractId(@PathVariable @NotNull Long contractId) {
         try {
             boolean result = paymentPlanService.deleteByContractId(contractId);
@@ -195,6 +200,7 @@ public class ContractPaymentPlanController {
      */
     @PostMapping("/generate-manual")
     @PreAuthorize("hasAuthority('merchant:paymentPlan:manual')")
+    @Log(module = "收付计划", function = "手动生成账单", description = "手动生成账单", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<ContractPaymentPlan> generateManualPlan(@RequestBody @Valid ManualPlanDTO dto) {
         try {
             ContractPaymentPlan plan = paymentPlanService.generateManualPlan(dto);
@@ -210,6 +216,7 @@ public class ContractPaymentPlanController {
      */
     @PostMapping("/register-payment")
     @PreAuthorize("hasAuthority('merchant:paymentPlan:pay')")
+    @Log(module = "收付计划", function = "登记收款", description = "登记收款(DTO)", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> registerPaymentWithDTO(@RequestBody @Valid PaymentRegisterDTO dto) {
         try {
             boolean result = paymentPlanService.registerPayment(dto);
@@ -249,6 +256,22 @@ public class ContractPaymentPlanController {
     }
 
     /**
+     * 从计划记录生成正式账单
+     */
+    @PostMapping("/generate-from-plan/{planId}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:manual')")
+    @Log(module = "收付计划", function = "生成正式账单", description = "从计划记录生成正式账单", businessType = Log.BusinessType.INSERT, operationType = "ADD")
+    public Result<ContractPaymentPlan> generateBillFromPlan(@PathVariable @NotNull Long planId) {
+        try {
+            ContractPaymentPlan plan = paymentPlanService.generateBillFromPlan(planId);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("从计划记录生成账单失败, planId: {}", planId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
      * 获取全局逾期汇总
      */
     @GetMapping("/overdue-summary")
@@ -259,6 +282,97 @@ public class ContractPaymentPlanController {
             return Result.success(summary);
         } catch (Exception e) {
             log.error("获取全局逾期汇总失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 调整账单金额
+     */
+    @PutMapping("/adjust/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:edit')")
+    @Log(module = "收付计划", function = "调整账单金额", description = "调整账单金额", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<ContractPaymentPlan> adjustBillAmount(
+            @PathVariable @NotNull Long id,
+            @RequestBody @Valid BillAdjustDTO dto) {
+        try {
+            ContractPaymentPlan plan = paymentPlanService.adjustBillAmount(id, dto);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("调整账单金额失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 重新生成账单（重新汇总关联费用）
+     */
+    @PostMapping("/regenerate/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:edit')")
+    @Log(module = "收付计划", function = "重新生成账单", description = "重新生成账单", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<ContractPaymentPlan> regenerateBill(@PathVariable @NotNull Long id) {
+        try {
+            ContractPaymentPlan plan = paymentPlanService.regenerateBill(id);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("重新生成账单失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 确认账单（PENDING → CONFIRMED）
+     */
+    @PutMapping("/confirm/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:edit')")
+    @Log(module = "收付计划", function = "确认账单", description = "确认账单", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<ContractPaymentPlan> confirmBill(@PathVariable @NotNull Long id) {
+        try {
+            ContractPaymentPlan plan = paymentPlanService.confirmBill(id);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("确认账单失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 手动批量生成账单
+     */
+    @PostMapping("/batch-generate-bill")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:generate')")
+    @Log(module = "收付计划", function = "手动批量生成账单", description = "手动批量生成账单",
+         businessType = Log.BusinessType.INSERT, operationType = "ADD")
+    public Result<List<ContractPaymentPlan>> batchGenerateBill(@RequestBody List<Long> planIds) {
+        try {
+            List<ContractPaymentPlan> plans = paymentPlanService.batchGenerateOrRegenerateBill(planIds);
+            return Result.success(plans);
+        } catch (Exception e) {
+            log.error("手动批量生成账单失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 向已有账单添加临时费用
+     */
+    @PostMapping("/{billId}/add-fee")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:edit')")
+    @Log(module = "收付计划", function = "添加费用到账单", description = "向已有账单添加临时费用", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<ContractPaymentPlan> addFeeToBill(
+            @PathVariable @NotNull Long billId,
+            @RequestBody Map<String, Object> body) {
+        try {
+            Long feeItemId = Long.valueOf(body.get("feeItemId").toString());
+            String feeItemName = (String) body.get("feeItemName");
+            BigDecimal amount = new BigDecimal(body.get("amount").toString());
+            String yearMonth = (String) body.get("yearMonth");
+            String remark = body.get("remark") != null ? body.get("remark").toString() : null;
+
+            ContractPaymentPlan plan = paymentPlanService.addFeeToBill(billId, feeItemId, feeItemName, amount, yearMonth, remark);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("向账单添加费用失败, billId: {}", billId, e);
             return Result.error(e.getMessage());
         }
     }

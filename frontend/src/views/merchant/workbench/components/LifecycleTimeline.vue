@@ -142,14 +142,14 @@ const formatTime = (time) => {
       .stage-name {
         font-size: 15px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
     }
 
     .stage-desc {
       margin: 0 0 12px 0;
       font-size: 13px;
-      color: #909399;
+      color: var(--text-secondary);
       line-height: 1.5;
     }
 
@@ -163,7 +163,7 @@ const formatTime = (time) => {
     .stage-time {
       margin-top: 8px;
       font-size: 12px;
-      color: #909399;
+      color: var(--text-secondary);
     }
   }
 }

@@ -11,6 +11,15 @@
           v-hasPermi="['merchant:contract:add']"
         >{{ t('merchant.contract.addContract') }}</el-button>
       </el-col>
+      <el-col :span="1.5">
+        <el-button
+          type="success"
+          plain
+          :icon="DocumentAdd"
+          @click="emit('create-from-intention')"
+          v-hasPermi="['merchant:contract:add']"
+        >{{ t('merchant.contract.createFromIntention') }}</el-button>
+      </el-col>
     </el-row>
 
     <!-- 表格 -->
@@ -23,6 +32,13 @@
       style="cursor: pointer"
     >
       <el-table-column :label="t('merchant.contract.contractNo')" prop="contractNo" min-width="160" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.contract.contractType')" prop="contractType" width="80" align="center">
+        <template #default="{ row }">
+          <el-tag :type="getContractTypeTagType(row.contractType)" size="small">
+            {{ getContractTypeLabel(row.contractType) }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.contract.manualContractNo')" prop="manualContractNo" min-width="140" sortable show-overflow-tooltip>
         <template #default="{ row }">
           {{ row.manualContractNo || '-' }}
@@ -69,6 +85,12 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
+      <el-table-column :label="t('merchant.contract.contractVersion')" prop="version" width="70" align="center">
+        <template #default="{ row }">
+          <span v-if="row.version && row.version > 1">v{{ row.version }}</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.contract.contractStatus')" prop="contractStatus" width="100" align="center" sortable>
         <template #default="{ row }">
           <el-tag :type="getStatusType(row.contractStatus)" size="small">
@@ -91,9 +113,21 @@
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="edit" v-if="hasAnyPermission(['merchant:contract:edit'])">
+                  <el-dropdown-item command="edit" v-if="canEdit(row)">
                     <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="renew" v-if="canRenew(row)" divided>
+                    <Icon name="RefreshCw" :size="14" style="margin-right: 6px;" />
+                    {{ t('merchant.contract.renew') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="amend" v-if="canAmend(row)">
+                    <Icon name="FileEdit" :size="14" style="margin-right: 6px;" />
+                    {{ t('merchant.contract.amend') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="history" v-if="canViewHistory(row)">
+                    <Icon name="Clock" :size="14" style="margin-right: 6px;" />
+                    {{ t('merchant.contract.history') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="canDelete(row)" divided>
                     <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
@@ -125,7 +159,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, DocumentAdd } from '@element-plus/icons-vue'
 import { hasAnyPermission } from '@/utils/auth'
 
 const { t } = useI18n()
@@ -136,13 +170,13 @@ const props = defineProps({
   total: { type: Number, default: 0 }
 })
 
-const emit = defineEmits(['add', 'view', 'edit', 'delete', 'page-change'])
+const emit = defineEmits(['add', 'view', 'edit', 'delete', 'page-change', 'create-from-intention', 'renew', 'amend', 'history'])
 
 const currentPage = ref(1)
 const pageSize = ref(20)
 
 const getStatusType = (status) => {
-  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', EXPIRED: '', TERMINATED: 'danger' }
+  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
   return map[status] || 'info'
 }
 
@@ -152,9 +186,39 @@ const getStatusLabel = (status) => {
     PENDING: t('merchant.contract.statusPending'),
     ACTIVE: t('merchant.contract.statusActive'),
     EXPIRED: t('merchant.contract.statusExpired'),
-    TERMINATED: t('merchant.contract.statusTerminated')
+    TERMINATED: t('merchant.contract.statusTerminated'),
+    ARCHIVED: t('merchant.contract.statusArchived')
   }
   return map[status] || t('common.unknown')
+}
+
+const getContractTypeLabel = (type) => {
+  if (type === 'RENEWAL') return t('merchant.contract.typeRenewal')
+  return t('merchant.contract.typeNew')
+}
+
+const getContractTypeTagType = (type) => {
+  return type === 'RENEWAL' ? 'warning' : 'info'
+}
+
+// 是否可以编辑：仅草稿状态
+const canEdit = (row) => {
+  return row.contractStatus === 'DRAFT' && hasAnyPermission(['merchant:contract:edit'])
+}
+
+// 是否可以续签：生效中或已到期
+const canRenew = (row) => {
+  return ['ACTIVE', 'EXPIRED'].includes(row.contractStatus) && hasAnyPermission(['merchant:contract:add'])
+}
+
+// 是否可以变更：仅生效中
+const canAmend = (row) => {
+  return row.contractStatus === 'ACTIVE' && hasAnyPermission(['merchant:contract:edit'])
+}
+
+// 是否可以查看历史：有版本号大于1 或 续签合同 或 已归档
+const canViewHistory = (row) => {
+  return ['ACTIVE', 'ARCHIVED', 'EXPIRED'].includes(row.contractStatus) && hasAnyPermission(['merchant:contract:query'])
 }
 
 // 判断合同是否可以删除：未生效（草稿、审批中）且有删除权限
@@ -177,6 +241,12 @@ const handleCommand = (cmd, row) => {
     emit('edit', row)
   } else if (cmd === 'delete') {
     emit('delete', row)
+  } else if (cmd === 'renew') {
+    emit('renew', row)
+  } else if (cmd === 'amend') {
+    emit('amend', row)
+  } else if (cmd === 'history') {
+    emit('history', row)
   }
 }
 

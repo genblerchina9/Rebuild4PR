@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import javax.annotation.PostConstruct;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -38,6 +39,47 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
     private final WfProcessDefinitionMapper processDefinitionMapper;
     private final WfNodeConfigMapper nodeConfigMapper;
     private final GraphParser graphParser;
+    private final com.mallmanagesystem.workflow.mapper.WfBusinessProcessMapper businessProcessMapper;
+
+    /**
+     * 启动时检查已部署的流程定义是否缺少 wf_business_process 绑定，自动补充；
+     * 同时修复已有绑定但缺少 callbackClass 的记录。
+     */
+    @PostConstruct
+    public void repairMissingBusinessProcessBindings() {
+        try {
+            LambdaQueryWrapper<WfProcessDefinition> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(WfProcessDefinition::getDeployed, 1)
+                   .eq(WfProcessDefinition::getStatus, 1)
+                   .isNotNull(WfProcessDefinition::getBusinessType)
+                   .ne(WfProcessDefinition::getBusinessType, "");
+            List<WfProcessDefinition> deployedDefs = this.list(wrapper);
+            for (WfProcessDefinition def : deployedDefs) {
+                List<com.mallmanagesystem.workflow.entity.WfBusinessProcess> bindings =
+                        businessProcessMapper.selectActiveByBusinessType(def.getBusinessType());
+                if (bindings == null || bindings.isEmpty()) {
+                    syncBusinessProcessBinding(def);
+                } else {
+                    // 修复已有绑定但缺少 callbackClass 的记录
+                    com.mallmanagesystem.workflow.entity.WfBusinessProcess bp = bindings.get(0);
+                    if (bp.getCallbackClass() == null && def.getBusinessType().contains("_")) {
+                        String parentType = def.getBusinessType().substring(0, def.getBusinessType().lastIndexOf("_"));
+                        List<com.mallmanagesystem.workflow.entity.WfBusinessProcess> parentBindings =
+                                businessProcessMapper.selectActiveByBusinessType(parentType);
+                        if (parentBindings != null && !parentBindings.isEmpty()
+                                && parentBindings.get(0).getCallbackClass() != null) {
+                            bp.setCallbackClass(parentBindings.get(0).getCallbackClass());
+                            businessProcessMapper.updateById(bp);
+                            log.info("修复业务流程绑定callbackClass: businessType={}, callbackClass={}",
+                                    def.getBusinessType(), bp.getCallbackClass());
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.warn("启动修复业务流程绑定失败: {}", e.getMessage());
+        }
+    }
 
     @Override
     public PageResult<WfProcessDefinition> getProcessDefinitionPage(Integer page, Integer size,
@@ -310,12 +352,71 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
             definition.setDeployTime(LocalDateTime.now());
             definition.setStatus(1); // 发布后自动启用
 
-            return this.updateById(definition);
+            boolean updated = this.updateById(definition);
+
+            // 自动同步 wf_business_process 绑定记录
+            if (updated && StringUtils.hasText(definition.getBusinessType())) {
+                syncBusinessProcessBinding(definition);
+            }
+
+            return updated;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
             log.error("发布流程定义失败, id: {}", id, e);
             throw BusinessException.systemError("发布流程定义失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 部署时自动同步 wf_business_process 绑定记录：
+     * 如果该业务类型已有绑定记录则更新，否则新建。
+     */
+    private void syncBusinessProcessBinding(WfProcessDefinition definition) {
+        try {
+            String businessType = definition.getBusinessType();
+            List<com.mallmanagesystem.workflow.entity.WfBusinessProcess> existing =
+                    businessProcessMapper.selectActiveByBusinessType(businessType);
+
+            if (existing != null && !existing.isEmpty()) {
+                // 已有绑定记录，更新第一条的流程定义指向
+                com.mallmanagesystem.workflow.entity.WfBusinessProcess bp = existing.get(0);
+                bp.setProcessDefinitionId(definition.getId());
+                bp.setProcessKey(definition.getProcessKey());
+                bp.setProcessName(definition.getProcessName());
+                businessProcessMapper.updateById(bp);
+                log.info("更新业务流程绑定: businessType={}, processKey={}", businessType, definition.getProcessKey());
+            } else {
+                // 新建绑定记录，尝试从父级业务类型继承 callbackClass
+                String callbackClass = null;
+                if (businessType.contains("_")) {
+                    String parentType = businessType.substring(0, businessType.lastIndexOf("_"));
+                    List<com.mallmanagesystem.workflow.entity.WfBusinessProcess> parentBindings =
+                            businessProcessMapper.selectActiveByBusinessType(parentType);
+                    if (parentBindings != null && !parentBindings.isEmpty()) {
+                        callbackClass = parentBindings.get(0).getCallbackClass();
+                    }
+                }
+
+                com.mallmanagesystem.workflow.entity.WfBusinessProcess bp =
+                        new com.mallmanagesystem.workflow.entity.WfBusinessProcess();
+                bp.setBusinessType(businessType);
+                bp.setBusinessTypeName(definition.getProcessName());
+                bp.setProcessDefinitionId(definition.getId());
+                bp.setProcessKey(definition.getProcessKey());
+                bp.setProcessName(definition.getProcessName());
+                bp.setTriggerEvent("SUBMIT");
+                bp.setAutoStart(0);
+                bp.setCallbackClass(callbackClass);
+                bp.setStatus(1);
+                bp.setSortOrder(0);
+                businessProcessMapper.insert(bp);
+                log.info("新建业务流程绑定: businessType={}, processKey={}, callbackClass={}",
+                        businessType, definition.getProcessKey(), callbackClass);
+            }
+        } catch (Exception e) {
+            // 绑定同步失败不影响部署本身
+            log.warn("同步业务流程绑定失败, businessType={}, error={}", definition.getBusinessType(), e.getMessage());
         }
     }
 

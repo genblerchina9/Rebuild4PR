@@ -17,6 +17,9 @@ import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.mapper.MerchantNegotiationMapper;
 import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.mallmanagesystem.dto.IntentionDepositFeeDTO;
+import com.mallmanagesystem.notification.NotificationHelper;
+import com.mallmanagesystem.service.IIntentionDepositFeeService;
 import com.mallmanagesystem.service.IMerchantIntentionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +52,8 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     private final MerchantBrandMapper merchantBrandMapper;
     private final MerchantNegotiationMapper merchantNegotiationMapper;
     private final AssetShopMapper assetShopMapper;
+    private final NotificationHelper notificationHelper;
+    private final IIntentionDepositFeeService intentionDepositFeeService;
 
     @Override
     public PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus, String confirmationStatus) {
@@ -242,6 +247,17 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
                         intention.getId(), intention.getAssetId(), intention.getMerchantId(), intention.getBrandId());
                 } catch (Exception e) {
                     log.warn("自动关联洽谈记录失败，但意向已创建成功", e);
+                }
+            }
+
+            // 自动保存意向费用明细
+            if (saved && intention.getId() != null && intention.getFeeItems() != null && !intention.getFeeItems().isEmpty()) {
+                try {
+                    intentionDepositFeeService.saveFees(intention.getId(), intention.getFeeItems());
+                    log.info("自动保存意向费用明细成功, intentionId: {}, feeCount: {}",
+                        intention.getId(), intention.getFeeItems().size());
+                } catch (Exception e) {
+                    log.warn("自动保存意向费用明细失败，但意向已创建成功", e);
                 }
             }
 
@@ -620,7 +636,12 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
             intention.setConfirmationStatus("PENDING");
             intention.setUpdateTime(LocalDateTime.now());
 
-            return this.updateById(intention);
+            boolean result = this.updateById(intention);
+            if (result) {
+                String bizNo = intention.getIntentionNo() != null ? intention.getIntentionNo() : confirmNo;
+                notificationHelper.notify("INTENTION_SUBMITTED", id, bizNo);
+            }
+            return result;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -653,7 +674,12 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
             intention.setRemark(remark);
             intention.setUpdateTime(LocalDateTime.now());
 
-            return this.updateById(intention);
+            boolean result = this.updateById(intention);
+            if (result) {
+                String bizNo = intention.getIntentionNo() != null ? intention.getIntentionNo() : String.valueOf(id);
+                notificationHelper.notify("INTENTION_CONFIRMED", id, bizNo, intention.getCreateBy());
+            }
+            return result;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -685,7 +711,12 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
             intention.setRemark(reason);
             intention.setUpdateTime(LocalDateTime.now());
 
-            return this.updateById(intention);
+            boolean result = this.updateById(intention);
+            if (result) {
+                String bizNo = intention.getIntentionNo() != null ? intention.getIntentionNo() : String.valueOf(id);
+                notificationHelper.notify("INTENTION_REJECTED", id, bizNo, intention.getCreateBy());
+            }
+            return result;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

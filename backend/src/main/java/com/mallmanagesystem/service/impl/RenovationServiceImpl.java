@@ -1,11 +1,16 @@
 package com.mallmanagesystem.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
+import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.entity.MerchantRenovation;
+import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.mapper.MerchantRenovationMapper;
+import com.mallmanagesystem.mapper.AssetShopMapper;
+import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IRenovationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,10 +21,9 @@ import java.time.LocalDate;
 import java.util.*;
 
 /**
- * 装修管理服务实现
+ * 开业筹备管理服务实现
  *
- * @author system
- * @since 2026-02-15
+ * 状态流转：PENDING_ENTRY → PENDING_REVIEW → REVIEW_APPROVED → RENOVATING → PENDING_OPENING → OPENED
  */
 @Slf4j
 @Service
@@ -28,6 +32,19 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
         implements IRenovationService {
 
     private final MerchantRenovationMapper renovationMapper;
+    private final MerchantContractMapper contractMapper;
+    private final AssetShopMapper shopMapper;
+    private final NotificationHelper notificationHelper;
+
+    private static final Map<String, List<String>> ALLOWED_TRANSITIONS = new HashMap<>();
+    static {
+        ALLOWED_TRANSITIONS.put("PENDING_ENTRY", Collections.singletonList("PENDING_REVIEW"));
+        ALLOWED_TRANSITIONS.put("PENDING_REVIEW", Arrays.asList("REVIEW_APPROVED", "REVIEW_REJECTED"));
+        ALLOWED_TRANSITIONS.put("REVIEW_REJECTED", Collections.singletonList("PENDING_REVIEW"));
+        ALLOWED_TRANSITIONS.put("REVIEW_APPROVED", Collections.singletonList("RENOVATING"));
+        ALLOWED_TRANSITIONS.put("RENOVATING", Collections.singletonList("PENDING_OPENING"));
+        ALLOWED_TRANSITIONS.put("PENDING_OPENING", Collections.singletonList("OPENED"));
+    }
 
     @Override
     public IPage<MerchantRenovation> selectPage(Page<MerchantRenovation> page, MerchantRenovation query, String keyword) {
@@ -35,174 +52,318 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
     }
 
     @Override
+    public MerchantRenovation getByIdWithDetails(Long id) {
+        return renovationMapper.selectRenovationById(id);
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public void createRenovation(MerchantRenovation renovation) {
-        try {
-            if (renovation.getShopId() == null) {
-                throw BusinessException.badRequest("铺位不能为空");
-            }
+        if (renovation.getShopId() == null) {
+            throw BusinessException.badRequest("铺位不能为空");
+        }
+        renovation.setStatus("PENDING_ENTRY");
+        if (renovation.getStatusFlag() == null) {
+            renovation.setStatusFlag(1);
+        }
+        if (renovation.getApplyDate() == null) {
+            renovation.setApplyDate(LocalDate.now());
+        }
+        boolean result = this.save(renovation);
+        if (!result) {
+            throw BusinessException.systemError("创建开业筹备记录失败");
+        }
+        log.info("创建开业筹备成功, id={}, shopId={}", renovation.getId(), renovation.getShopId());
+    }
 
-            // 设置默认值
-            if (renovation.getStatus() == null) {
-                renovation.setStatus("APPLIED");
-            }
-            if (renovation.getStatusFlag() == null) {
-                renovation.setStatusFlag(1);
-            }
-            if (renovation.getApplyDate() == null) {
-                renovation.setApplyDate(LocalDate.now());
-            }
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void createFromContract(MerchantContract contract) {
+        if (contract == null || contract.getId() == null) {
+            log.warn("合同为空，跳过创建开业筹备记录");
+            return;
+        }
+        // 幂等：同一合同不重复创建
+        LambdaQueryWrapper<MerchantRenovation> wrapper = new LambdaQueryWrapper<MerchantRenovation>();
+        wrapper.eq(MerchantRenovation::getContractId, contract.getId());
+        long existing = this.count(wrapper);
+        if (existing > 0) {
+            log.info("合同已有开业筹备记录，跳过创建, contractId={}", contract.getId());
+            return;
+        }
 
-            boolean result = this.save(renovation);
-            if (!result) {
-                throw BusinessException.systemError("创建装修申请失败");
-            }
+        MerchantRenovation renovation = new MerchantRenovation();
+        renovation.setContractId(contract.getId());
+        renovation.setShopId(contract.getAssetId());
+        renovation.setMerchantId(contract.getMerchantId());
+        renovation.setBrandId(contract.getBrandId());
+        renovation.setApplyDate(LocalDate.now());
+        renovation.setStatus("PENDING_ENTRY");
+        renovation.setStatusFlag(1);
+        renovation.setCreateBy(contract.getCreateBy() != null ? contract.getCreateBy() : "system");
+        this.save(renovation);
+        log.info("合同生效，自动创建开业筹备记录, contractId={}, renovationId={}", contract.getId(), renovation.getId());
+    }
 
-            log.info("创建装修申请成功, id={}, shopId={}", renovation.getId(), renovation.getShopId());
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("创建装修申请失败", e);
-            throw BusinessException.systemError("创建装修申请失败");
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void submitBlueprint(Long id, String submitBy, String blueprintAttachments) {
+        MerchantRenovation renovation = this.getById(id);
+        if (renovation == null) {
+            throw BusinessException.notFound("记录不存在");
+        }
+        String currentStatus = renovation.getStatus();
+        if (!"PENDING_ENTRY".equals(currentStatus) && !"REVIEW_REJECTED".equals(currentStatus)) {
+            throw BusinessException.badRequest(
+                    String.format("当前状态 %s 不允许提交审图", currentStatus));
+        }
+        if (blueprintAttachments == null || blueprintAttachments.trim().isEmpty() || "[]".equals(blueprintAttachments.trim())) {
+            throw BusinessException.badRequest("请上传图纸附件");
+        }
+
+        renovation.setStatus("PENDING_REVIEW");
+        renovation.setBlueprintAttachments(blueprintAttachments);
+        renovation.setBlueprintSubmitDate(LocalDate.now());
+        renovation.setBlueprintSubmitBy(submitBy);
+        Integer count = renovation.getBlueprintSubmissionCount();
+        renovation.setBlueprintSubmissionCount(count != null ? count + 1 : 1);
+        // 重新提交时清除旧审核结果
+        renovation.setBlueprintReviewDate(null);
+        renovation.setBlueprintReviewBy(null);
+        renovation.setBlueprintReviewResult(null);
+        renovation.setBlueprintRejectReason(null);
+        renovation.setBlueprintReviewRemark(null);
+
+        if (!this.updateById(renovation)) {
+            throw BusinessException.systemError("提交审图失败");
+        }
+        log.info("提交审图成功, id={}, submitBy={}, count={}", id, submitBy, renovation.getBlueprintSubmissionCount());
+
+        String shopLabel = renovation.getShopName() != null ? renovation.getShopName() : String.valueOf(id);
+        notificationHelper.notify("RENOVATION_BLUEPRINT_SUBMITTED", id, shopLabel);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void reviewBlueprint(Long id, String reviewBy, String result, String rejectReason, String reviewRemark) {
+        MerchantRenovation renovation = this.getById(id);
+        if (renovation == null) {
+            throw BusinessException.notFound("记录不存在");
+        }
+        if (!"PENDING_REVIEW".equals(renovation.getStatus())) {
+            throw BusinessException.badRequest("当前状态不允许执行审图审批");
+        }
+        if (!"APPROVED".equals(result) && !"REJECTED".equals(result)) {
+            throw BusinessException.badRequest("审图结果必须为 APPROVED 或 REJECTED");
+        }
+
+        renovation.setBlueprintReviewDate(LocalDate.now());
+        renovation.setBlueprintReviewBy(reviewBy);
+        renovation.setBlueprintReviewResult(result);
+        renovation.setBlueprintReviewRemark(reviewRemark);
+
+        if ("APPROVED".equals(result)) {
+            renovation.setStatus("REVIEW_APPROVED");
+            renovation.setBlueprintRejectReason(null);
+            log.info("审图通过, id={}", id);
+        } else {
+            if (rejectReason == null || rejectReason.trim().isEmpty()) {
+                throw BusinessException.badRequest("驳回原因不能为空");
+            }
+            renovation.setStatus("REVIEW_REJECTED");
+            renovation.setBlueprintRejectReason(rejectReason);
+            log.info("审图驳回, id={}, reason={}", id, rejectReason);
+        }
+
+        if (!this.updateById(renovation)) {
+            throw BusinessException.systemError("审图审批操作失败");
+        }
+
+        String shopLabel = renovation.getShopName() != null ? renovation.getShopName() : String.valueOf(id);
+        if ("APPROVED".equals(result)) {
+            notificationHelper.notify("RENOVATION_BLUEPRINT_APPROVED", id, shopLabel, renovation.getCreateBy());
+        } else {
+            notificationHelper.notify("RENOVATION_BLUEPRINT_REJECTED", id, shopLabel, renovation.getCreateBy());
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void permit(Long id, String permitBy) {
-        try {
-            MerchantRenovation renovation = this.getById(id);
-            if (renovation == null) {
-                throw BusinessException.notFound("装修记录不存在");
+    public void approveEntry(Long id, String entryBy, MerchantRenovation entryInfo) {
+        MerchantRenovation renovation = this.getById(id);
+        if (renovation == null) {
+            throw BusinessException.notFound("记录不存在");
+        }
+        validateTransition(renovation.getStatus(), "RENOVATING");
+
+        renovation.setStatus("RENOVATING");
+        renovation.setPermitDate(LocalDate.now());
+        renovation.setPermitBy(entryBy);
+        if (entryInfo != null) {
+            if (entryInfo.getRenovationManager() != null) {
+                renovation.setRenovationManager(entryInfo.getRenovationManager());
             }
-
-            validateStatusTransition(renovation.getStatus(), "PERMITTED");
-
-            renovation.setStatus("PERMITTED");
-            renovation.setPermitDate(LocalDate.now());
-            renovation.setPermitBy(permitBy);
-
-            boolean result = this.updateById(renovation);
-            if (!result) {
-                throw BusinessException.systemError("许可装修失败");
+            if (entryInfo.getRenovationManagerPhone() != null) {
+                renovation.setRenovationManagerPhone(entryInfo.getRenovationManagerPhone());
             }
+            if (entryInfo.getRenovationCompany() != null) {
+                renovation.setRenovationCompany(entryInfo.getRenovationCompany());
+            }
+            if (entryInfo.getConstructionPermit() != null) {
+                renovation.setConstructionPermit(entryInfo.getConstructionPermit());
+            }
+            if (entryInfo.getEntryNoticeConfirmed() != null) {
+                renovation.setEntryNoticeConfirmed(entryInfo.getEntryNoticeConfirmed());
+            }
+            if (entryInfo.getEntryRemark() != null) {
+                renovation.setEntryRemark(entryInfo.getEntryRemark());
+            }
+            if (entryInfo.getPlannedStartDate() != null) {
+                renovation.setPlannedStartDate(entryInfo.getPlannedStartDate());
+            }
+            if (entryInfo.getPlannedEndDate() != null) {
+                renovation.setPlannedEndDate(entryInfo.getPlannedEndDate());
+            }
+        }
+        renovation.setActualStartDate(LocalDate.now());
 
-            log.info("装修许可成功, id={}, permitBy={}", id, permitBy);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("许可装修失败, id={}", id, e);
-            throw BusinessException.systemError("许可装修失败");
+        if (!this.updateById(renovation)) {
+            throw BusinessException.systemError("核准进场失败");
+        }
+        log.info("核准进场成功, id={}, entryBy={}", id, entryBy);
+
+        String shopLabel = renovation.getShopName() != null ? renovation.getShopName() : String.valueOf(id);
+        notificationHelper.notify("RENOVATION_ENTRY_APPROVED", id, shopLabel);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void completeAndAccept(Long id, String acceptBy, String result, String rejectReason, MerchantRenovation extraInfo) {
+        MerchantRenovation renovation = this.getById(id);
+        if (renovation == null) {
+            throw BusinessException.notFound("记录不存在");
+        }
+        if (!"RENOVATING".equals(renovation.getStatus())) {
+            throw BusinessException.badRequest("当前状态不允许执行完工验收");
+        }
+        if (!"PASSED".equals(result) && !"FAILED".equals(result)) {
+            throw BusinessException.badRequest("验收结果必须为 PASSED 或 FAILED");
+        }
+
+        renovation.setAcceptanceDate(LocalDate.now());
+        renovation.setAcceptanceBy(acceptBy);
+        renovation.setAcceptanceResult(result);
+        renovation.setActualEndDate(LocalDate.now());
+
+        if (extraInfo != null) {
+            if (extraInfo.getAttachments() != null) {
+                renovation.setAttachments(extraInfo.getAttachments());
+            }
+            if (extraInfo.getAcceptanceChecklist() != null) {
+                renovation.setAcceptanceChecklist(extraInfo.getAcceptanceChecklist());
+            }
+            if (extraInfo.getAcceptanceRemark() != null) {
+                renovation.setAcceptanceRemark(extraInfo.getAcceptanceRemark());
+            }
+        }
+
+        if ("PASSED".equals(result)) {
+            renovation.setStatus("PENDING_OPENING");
+            renovation.setRejectReason(null);
+            renovation.setRectificationDeadline(null);
+            log.info("验收通过→待开业, id={}", id);
+        } else {
+            // 驳回：保持 RENOVATING 状态，允许重新装修后再次验收
+            renovation.setStatus("RENOVATING");
+            if (rejectReason == null || rejectReason.trim().isEmpty()) {
+                throw BusinessException.badRequest("驳回原因不能为空");
+            }
+            renovation.setRejectReason(rejectReason);
+            if (extraInfo != null && extraInfo.getRectificationDeadline() != null) {
+                renovation.setRectificationDeadline(extraInfo.getRectificationDeadline());
+            }
+            log.info("验收驳回→继续装修, id={}, reason={}", id, rejectReason);
+        }
+
+        if (!this.updateById(renovation)) {
+            throw BusinessException.systemError("完工验收操作失败");
+        }
+
+        String shopLabel = renovation.getShopName() != null ? renovation.getShopName() : String.valueOf(id);
+        if ("PASSED".equals(result)) {
+            notificationHelper.notify("RENOVATION_INSPECTION_PASSED", id, shopLabel);
+        } else {
+            notificationHelper.notify("RENOVATION_INSPECTION_FAILED", id, shopLabel);
         }
     }
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void startWork(Long id) {
-        try {
-            MerchantRenovation renovation = this.getById(id);
-            if (renovation == null) {
-                throw BusinessException.notFound("装修记录不存在");
-            }
-
-            validateStatusTransition(renovation.getStatus(), "IN_PROGRESS");
-
-            renovation.setStatus("IN_PROGRESS");
-            renovation.setActualStartDate(LocalDate.now());
-
-            boolean result = this.updateById(renovation);
-            if (!result) {
-                throw BusinessException.systemError("开始施工失败");
-            }
-
-            log.info("开始施工成功, id={}", id);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("开始施工失败, id={}", id, e);
-            throw BusinessException.systemError("开始施工失败");
+    public void confirmOpening(Long id, String openingBy, LocalDate openingDate, MerchantRenovation extraInfo) {
+        MerchantRenovation renovation = this.getById(id);
+        if (renovation == null) {
+            throw BusinessException.notFound("记录不存在");
         }
-    }
+        validateTransition(renovation.getStatus(), "OPENED");
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void completeWork(Long id) {
-        try {
-            MerchantRenovation renovation = this.getById(id);
-            if (renovation == null) {
-                throw BusinessException.notFound("装修记录不存在");
-            }
-
-            validateStatusTransition(renovation.getStatus(), "COMPLETED");
-
-            renovation.setStatus("COMPLETED");
-            renovation.setActualEndDate(LocalDate.now());
-
-            boolean result = this.updateById(renovation);
-            if (!result) {
-                throw BusinessException.systemError("完成施工失败");
-            }
-
-            log.info("完成施工成功, id={}", id);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("完成施工失败, id={}", id, e);
-            throw BusinessException.systemError("完成施工失败");
+        if (openingDate == null) {
+            throw BusinessException.badRequest("实际开业日期不能为空");
         }
-    }
 
-    @Override
-    @Transactional(rollbackFor = Exception.class)
-    public void accept(Long id, String acceptanceBy, String result, String remark) {
-        try {
-            MerchantRenovation renovation = this.getById(id);
-            if (renovation == null) {
-                throw BusinessException.notFound("装修记录不存在");
+        renovation.setStatus("OPENED");
+        renovation.setOpeningDate(openingDate);
+        renovation.setOpeningBy(openingBy);
+
+        if (extraInfo != null) {
+            if (extraInfo.getLicenseChecklist() != null) {
+                renovation.setLicenseChecklist(extraInfo.getLicenseChecklist());
             }
-
-            if (!"PASSED".equals(result) && !"FAILED".equals(result)) {
-                throw BusinessException.badRequest("验收结果必须为 PASSED 或 FAILED");
+            if (extraInfo.getOpeningRemark() != null) {
+                renovation.setOpeningRemark(extraInfo.getOpeningRemark());
             }
-
-            // COMPLETED -> ACCEPTED (if PASSED) or REJECTED (if FAILED)
-            String targetStatus = "PASSED".equals(result) ? "ACCEPTED" : "REJECTED";
-            validateStatusTransition(renovation.getStatus(), targetStatus);
-
-            renovation.setStatus(targetStatus);
-            renovation.setAcceptanceDate(LocalDate.now());
-            renovation.setAcceptanceBy(acceptanceBy);
-            renovation.setAcceptanceResult(result);
-            renovation.setAcceptanceRemark(remark);
-
-            boolean updateResult = this.updateById(renovation);
-            if (!updateResult) {
-                throw BusinessException.systemError("验收操作失败");
-            }
-
-            log.info("装修验收完成, id={}, result={}, acceptanceBy={}", id, result, acceptanceBy);
-        } catch (BusinessException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("验收操作失败, id={}", id, e);
-            throw BusinessException.systemError("验收操作失败");
         }
+
+        if (!this.updateById(renovation)) {
+            throw BusinessException.systemError("确认开业失败");
+        }
+
+        // 联动：回写合同开业日期
+        if (renovation.getContractId() != null) {
+            try {
+                contractMapper.updateOpeningDate(renovation.getContractId(), openingDate);
+                log.info("回写合同开业日期成功, contractId={}, openingDate={}", renovation.getContractId(), openingDate);
+            } catch (Exception e) {
+                log.warn("回写合同开业日期失败, contractId={}", renovation.getContractId(), e);
+            }
+        }
+
+        // 联动：更新铺位状态
+        if (renovation.getShopId() != null) {
+            try {
+                shopMapper.updateShopStatus(renovation.getShopId(), "OPERATING");
+                log.info("更新铺位状态成功, shopId={}, status=OPERATING", renovation.getShopId());
+            } catch (Exception e) {
+                log.warn("更新铺位状态失败, shopId={}", renovation.getShopId(), e);
+            }
+        }
+
+        log.info("确认开业成功, id={}, openingDate={}, openingBy={}", id, openingDate, openingBy);
+
+        String shopLabel = renovation.getShopName() != null ? renovation.getShopName() : String.valueOf(id);
+        notificationHelper.notify("RENOVATION_OPENED", id, shopLabel);
     }
 
     @Override
     public Map<String, Long> getStatistics() {
         List<Map<String, Object>> rawData = renovationMapper.selectCountByStatus();
-
-        // 初始化所有状态
         Map<String, Long> statistics = new LinkedHashMap<>();
-        statistics.put("APPLIED", 0L);
-        statistics.put("PERMITTED", 0L);
-        statistics.put("IN_PROGRESS", 0L);
-        statistics.put("COMPLETED", 0L);
-        statistics.put("ACCEPTED", 0L);
-        statistics.put("REJECTED", 0L);
-
-        // 填充实际数据
+        statistics.put("PENDING_ENTRY", 0L);
+        statistics.put("PENDING_REVIEW", 0L);
+        statistics.put("REVIEW_REJECTED", 0L);
+        statistics.put("REVIEW_APPROVED", 0L);
+        statistics.put("RENOVATING", 0L);
+        statistics.put("PENDING_OPENING", 0L);
+        statistics.put("OPENED", 0L);
         for (Map<String, Object> row : rawData) {
             String status = (String) row.get("status");
             Number count = (Number) row.get("count");
@@ -210,31 +371,29 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
                 statistics.put(status, count.longValue());
             }
         }
-
         return statistics;
     }
 
-    /**
-     * 校验状态流转是否合法
-     *
-     * 合法流转路径：
-     *   APPLIED -> PERMITTED
-     *   PERMITTED -> IN_PROGRESS
-     *   IN_PROGRESS -> COMPLETED
-     *   COMPLETED -> ACCEPTED
-     *   COMPLETED -> REJECTED
-     */
-    private void validateStatusTransition(String currentStatus, String targetStatus) {
-        Map<String, List<String>> allowedTransitions = new HashMap<>();
-        allowedTransitions.put("APPLIED", Collections.singletonList("PERMITTED"));
-        allowedTransitions.put("PERMITTED", Collections.singletonList("IN_PROGRESS"));
-        allowedTransitions.put("IN_PROGRESS", Collections.singletonList("COMPLETED"));
-        allowedTransitions.put("COMPLETED", Arrays.asList("ACCEPTED", "REJECTED"));
+    @Override
+    public List<Long> getExistingContractIds() {
+        LambdaQueryWrapper<MerchantRenovation> wrapper = new LambdaQueryWrapper<MerchantRenovation>();
+        wrapper.isNotNull(MerchantRenovation::getContractId)
+                .select(MerchantRenovation::getContractId);
+        List<MerchantRenovation> list = this.list(wrapper);
+        List<Long> ids = new ArrayList<>();
+        for (MerchantRenovation r : list) {
+            if (r.getContractId() != null) {
+                ids.add(r.getContractId());
+            }
+        }
+        return ids;
+    }
 
-        List<String> allowed = allowedTransitions.get(currentStatus);
-        if (allowed == null || !allowed.contains(targetStatus)) {
+    private void validateTransition(String current, String target) {
+        List<String> allowed = ALLOWED_TRANSITIONS.get(current);
+        if (allowed == null || !allowed.contains(target)) {
             throw BusinessException.badRequest(
-                    String.format("状态不允许从 %s 变更为 %s", currentStatus, targetStatus));
+                    String.format("状态不允许从 %s 变更为 %s", current, target));
         }
     }
 }

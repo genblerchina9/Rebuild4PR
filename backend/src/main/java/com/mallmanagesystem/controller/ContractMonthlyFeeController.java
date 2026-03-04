@@ -1,10 +1,14 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.BatchFeeDTO;
 import com.mallmanagesystem.dto.FeeImportResultDTO;
 import com.mallmanagesystem.dto.ManualFeeDTO;
 import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.ContractPaymentPlan;
 import com.mallmanagesystem.service.IContractMonthlyFeeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,6 +76,43 @@ public class ContractMonthlyFeeController {
     }
 
     /**
+     * 根据合同ID和期数获取月度费用列表
+     */
+    @GetMapping("/contract/{contractId}/period/{periodNum}")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:query')")
+    public Result<List<ContractMonthlyFee>> getByContractIdAndPeriodNum(
+            @PathVariable @NotNull Long contractId,
+            @PathVariable @NotNull Integer periodNum) {
+        try {
+            List<ContractMonthlyFee> list = monthlyFeeService.getByContractIdAndPeriodNum(contractId, periodNum);
+            return Result.success(list);
+        } catch (Exception e) {
+            log.error("获取月度费用列表失败, contractId: {}, periodNum: {}", contractId, periodNum, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 根据账单ID获取关联费用列表
+     */
+    @GetMapping("/bill/{billId}")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:query')")
+    public Result<List<ContractMonthlyFee>> getByBillId(@PathVariable @NotNull Long billId) {
+        try {
+            LambdaQueryWrapper<ContractMonthlyFee> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(ContractMonthlyFee::getPaymentPlanId, billId)
+                    .eq(ContractMonthlyFee::getDeleted, 0)
+                    .orderByAsc(ContractMonthlyFee::getYearMonth)
+                    .orderByAsc(ContractMonthlyFee::getFeeItemName);
+            List<ContractMonthlyFee> list = monthlyFeeService.list(wrapper);
+            return Result.success(list);
+        } catch (Exception e) {
+            log.error("获取账单关联费用列表失败, billId: {}", billId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
      * 根据分段ID获取月度费用列表
      */
     @GetMapping("/period/{periodId}")
@@ -91,6 +132,7 @@ public class ContractMonthlyFeeController {
      */
     @PostMapping("/generate/{contractId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:generate')")
+    @Log(module = "月度费用", function = "生成费用分解", description = "生成月度费用分解表", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<Void> generateMonthlyFee(@PathVariable @NotNull Long contractId) {
         try {
             boolean result = monthlyFeeService.generateMonthlyFee(contractId);
@@ -110,6 +152,7 @@ public class ContractMonthlyFeeController {
      */
     @PostMapping("/regenerate/{contractId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:generate')")
+    @Log(module = "月度费用", function = "重新生成费用分解", description = "重新生成月度费用分解表", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> regenerateMonthlyFee(@PathVariable @NotNull Long contractId) {
         try {
             boolean result = monthlyFeeService.generateMonthlyFee(contractId);
@@ -129,6 +172,7 @@ public class ContractMonthlyFeeController {
      */
     @DeleteMapping("/contract/{contractId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:delete')")
+    @Log(module = "月度费用", function = "删除费用分解", description = "删除月度费用分解表", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<Void> deleteByContractId(@PathVariable @NotNull Long contractId) {
         try {
             boolean result = monthlyFeeService.deleteByContractId(contractId);
@@ -173,6 +217,124 @@ public class ContractMonthlyFeeController {
         }
     }
 
+    // ========== 费用录入页面API ==========
+
+    /**
+     * 手动费用分页查询（全局）
+     */
+    @GetMapping("/manual/page")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:list')")
+    public Result<Page<Map<String, Object>>> getManualFeePage(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "20") Integer size,
+            @RequestParam(required = false) String contractNo,
+            @RequestParam(required = false) String merchantName,
+            @RequestParam(required = false) String yearMonth,
+            @RequestParam(required = false) String feeSource,
+            @RequestParam(required = false) String status) {
+        try {
+            Page<Map<String, Object>> pageParam = new Page<>(page, size);
+            Page<Map<String, Object>> result = monthlyFeeService.getManualFeePage(
+                    pageParam, contractNo, merchantName, yearMonth, feeSource, status);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("手动费用分页查询失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 审核确认费用（DRAFT → CONFIRMED）
+     */
+    @PostMapping("/confirm")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
+    @Log(module = "费用录入", function = "审核确认费用", description = "审核确认费用", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Integer> confirmFees(@RequestBody List<Long> feeIds) {
+        try {
+            int count = monthlyFeeService.confirmFees(feeIds);
+            return Result.success(count);
+        } catch (Exception e) {
+            log.error("审核确认费用失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 退还费用
+     */
+    @PostMapping("/{id}/refund")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
+    @Log(module = "费用录入", function = "退还费用", description = "退还费用", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> refundFee(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        try {
+            java.math.BigDecimal refundAmount = new java.math.BigDecimal(body.get("refundAmount").toString());
+            String remark = body.get("remark") != null ? body.get("remark").toString() : "";
+            boolean result = monthlyFeeService.refundFee(id, refundAmount, remark);
+            return result ? Result.success() : Result.error("退还失败");
+        } catch (Exception e) {
+            log.error("退还费用失败, feeId: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 将选中费用关联到已有账单
+     */
+    @PostMapping("/link-to-bill")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
+    @Log(module = "月度费用", function = "关联账单", description = "将费用关联到已有账单", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> linkFeesToBill(@RequestBody Map<String, Object> body) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Number> rawIds = (List<Number>) body.get("feeIds");
+            List<Long> feeIds = rawIds.stream().map(Number::longValue).collect(java.util.stream.Collectors.toList());
+            Long billId = Long.valueOf(body.get("billId").toString());
+            monthlyFeeService.linkFeesToBill(feeIds, billId);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("关联费用到账单失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 从选中费用生成独立账单
+     */
+    @PostMapping("/generate-bill")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
+    @Log(module = "月度费用", function = "生成账单", description = "从费用生成独立账单", businessType = Log.BusinessType.INSERT, operationType = "ADD")
+    public Result<ContractPaymentPlan> generateBillFromFees(@RequestBody Map<String, Object> body) {
+        try {
+            @SuppressWarnings("unchecked")
+            List<Number> rawIds = (List<Number>) body.get("feeIds");
+            List<Long> feeIds = rawIds.stream().map(Number::longValue).collect(java.util.stream.Collectors.toList());
+            ContractPaymentPlan plan = monthlyFeeService.generateBillFromFees(feeIds);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("从费用生成账单失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 重算扣点租金
+     */
+    @PostMapping("/recalculate-commission")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:generate')")
+    @Log(module = "月度费用", function = "重算扣点租金", description = "重新计算扣点租金",
+         businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Integer> recalculateCommission(
+            @RequestParam @NotNull Long contractId,
+            @RequestParam @NotNull String yearMonth) {
+        try {
+            int count = monthlyFeeService.recalculateCommissionFees(contractId, yearMonth);
+            return Result.success(count);
+        } catch (Exception e) {
+            log.error("重算扣点租金失败, contractId: {}, yearMonth: {}", contractId, yearMonth, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
     // ========== 手动费用录入相关API ==========
 
     /**
@@ -180,6 +342,7 @@ public class ContractMonthlyFeeController {
      */
     @PostMapping("/manual")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
+    @Log(module = "月度费用", function = "手动录入费用", description = "手动录入费用", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<ContractMonthlyFee> addManualFee(@RequestBody @Valid ManualFeeDTO dto) {
         try {
             ContractMonthlyFee fee = monthlyFeeService.addManualFee(dto);
@@ -195,6 +358,7 @@ public class ContractMonthlyFeeController {
      */
     @PostMapping("/batch")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:batch')")
+    @Log(module = "月度费用", function = "批量录入费用", description = "批量录入费用", businessType = Log.BusinessType.IMPORT, operationType = "IMPORT")
     public Result<Map<String, Object>> batchAddFee(@RequestBody @Valid BatchFeeDTO dto) {
         try {
             Map<String, Object> result = monthlyFeeService.batchAddFee(dto);
@@ -210,6 +374,7 @@ public class ContractMonthlyFeeController {
      */
     @DeleteMapping("/manual/{feeId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:delete')")
+    @Log(module = "月度费用", function = "删除手动费用", description = "删除手动录入的费用", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<Void> deleteManualFee(@PathVariable @NotNull Long feeId) {
         try {
             boolean result = monthlyFeeService.deleteManualFee(feeId);
@@ -265,6 +430,7 @@ public class ContractMonthlyFeeController {
      */
     @PostMapping("/import/confirm")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:import')")
+    @Log(module = "月度费用", function = "确认导入费用", description = "确认导入费用数据", businessType = Log.BusinessType.IMPORT, operationType = "IMPORT")
     public Result<FeeImportResultDTO> confirmImport(
             @RequestParam("importId") String importId,
             @RequestParam(value = "generateBill", defaultValue = "false") boolean generateBill) {

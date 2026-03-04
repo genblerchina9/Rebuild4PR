@@ -102,13 +102,37 @@ export function confirmImport(importId, generateBill = false) {
 }
 
 /**
+ * 根据合同ID和期数获取月度费用列表
+ * @param {number|string} contractId 合同ID
+ * @param {number} periodNum 期数
+ */
+export function getByContractIdAndPeriodNum(contractId, periodNum) {
+  return request({
+    url: `${BASE_URL}/contract/${contractId}/period/${periodNum}`,
+    method: 'get'
+  })
+}
+
+/**
+ * 根据账单ID获取关联费用列表
+ * @param {number|string} billId 账单ID
+ */
+export function getFeesByBillId(billId) {
+  return request({
+    url: `${BASE_URL}/bill/${billId}`,
+    method: 'get'
+  })
+}
+
+/**
  * 生成月度费用分解
  * @param {number|string} contractId 合同ID
  */
 export function generateMonthlyFees(contractId) {
   return request({
     url: `${BASE_URL}/generate/${contractId}`,
-    method: 'post'
+    method: 'post',
+    timeout: 60000
   })
 }
 
@@ -119,7 +143,8 @@ export function generateMonthlyFees(contractId) {
 export function regenerateMonthlyFees(contractId) {
   return request({
     url: `${BASE_URL}/regenerate/${contractId}`,
-    method: 'post'
+    method: 'post',
+    timeout: 60000
   })
 }
 
@@ -181,8 +206,95 @@ export function getMonthlyFeeSummary(contractId) {
   })
 }
 
+/**
+ * 手动费用分页查询（全局）
+ * @param {Object} params 查询参数
+ */
+export function getManualFeePage(params) {
+  return request({
+    url: `${BASE_URL}/manual/page`,
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 将选中费用关联到已有账单
+ * @param {Object} data { feeIds: [], billId: Long }
+ */
+export function linkFeesToBill(data) {
+  return request({
+    url: `${BASE_URL}/link-to-bill`,
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 从选中费用生成独立账单
+ * @param {Object} data { feeIds: [] }
+ */
+export function generateBillFromFees(data) {
+  return request({
+    url: `${BASE_URL}/generate-bill`,
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 删除手动录入的费用
+ * @param {number|string} feeId 费用ID
+ */
+export function deleteManualFee(feeId) {
+  return request({
+    url: `${BASE_URL}/manual/${feeId}`,
+    method: 'delete'
+  })
+}
+
+/**
+ * 审核确认费用（DRAFT → CONFIRMED）
+ * @param {Array<number|string>} feeIds 费用ID列表
+ */
+export function confirmFees(feeIds) {
+  return request({
+    url: `${BASE_URL}/confirm`,
+    method: 'post',
+    data: feeIds
+  })
+}
+
+/**
+ * 退还费用
+ * @param {number|string} id 费用ID
+ * @param {Object} data { refundAmount, remark }
+ */
+export function refundFee(id, data) {
+  return request({
+    url: `${BASE_URL}/${id}/refund`,
+    method: 'post',
+    data
+  })
+}
+
+/**
+ * 重算扣点租金
+ * @param {number|string} contractId 合同ID
+ * @param {string} yearMonth 年月(YYYY-MM)
+ */
+export function recalculateCommission(contractId, yearMonth) {
+  return request({
+    url: `${BASE_URL}/recalculate-commission`,
+    method: 'post',
+    params: { contractId, yearMonth }
+  })
+}
+
 export default {
   getMonthlyFeesByContractId,
+  getByContractIdAndPeriodNum,
+  getFeesByBillId,
   generateMonthlyFees,
   regenerateMonthlyFees,
   updateMonthlyFee,
@@ -194,11 +306,20 @@ export default {
   batchAddFee,
   downloadTemplate,
   validateImport,
-  confirmImport
+  confirmImport,
+  getManualFeePage,
+  linkFeesToBill,
+  generateBillFromFees,
+  deleteManualFee,
+  confirmFees,
+  refundFee,
+  recalculateCommission
 }
 
 export const contractMonthlyFeeApi = {
   getMonthlyFeesByContractId,
+  getByContractIdAndPeriodNum,
+  getFeesByBillId,
   generateMonthlyFees,
   regenerateMonthlyFees,
   updateMonthlyFee,
@@ -210,5 +331,12 @@ export const contractMonthlyFeeApi = {
   batchAddFee,
   downloadTemplate,
   validateImport,
-  confirmImport
+  confirmImport,
+  getManualFeePage,
+  linkFeesToBill,
+  generateBillFromFees,
+  deleteManualFee,
+  confirmFees,
+  refundFee,
+  recalculateCommission
 }

@@ -25,19 +25,19 @@ public class LifecycleStageVO implements Serializable {
 
     /**
      * 阶段编码
-     * 例如: MERCHANT_EXECUTION
+     * 例如: POLICY_SETTING, NEGOTIATION, INTENTION, FORMAL_PLACEMENT, CONTRACT_SIGNED
      */
     private String stageKey;
 
     /**
      * 阶段名称
-     * 例如: 招商执行
+     * 例如: 招商政策制定
      */
     private String stageName;
 
     /**
      * 阶段描述
-     * 例如: 政策制定→计划→任务→洽谈→意向
+     * 例如: 制定铺位招商政策
      */
     private String stageDescription;
 

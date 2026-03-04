@@ -25,7 +25,7 @@
             :value="user.id"
           >
             <span>{{ user.nickname || user.username }}</span>
-            <span style="color: #909399; margin-left: 10px;">{{ user.deptName }}</span>
+            <span style="color: var(--text-secondary); margin-left: 10px;">{{ user.deptName }}</span>
           </el-option>
         </el-select>
       </el-form-item>

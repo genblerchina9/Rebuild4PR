@@ -97,7 +97,7 @@ export function getIcon(icon) {
  * @example
  * // 空组件（目录占位）
  * componentLoader('Empty')
- * // => { template: '<router-view />' }
+ * // => () => import('@/views/EmptyView.vue')
  */
 export function componentLoader(componentPath) {
   // 1. 特殊组件：Layout（布局组件）
@@ -107,10 +107,7 @@ export function componentLoader(componentPath) {
 
   // 2. 特殊组件：Empty 或空值（目录占位组件）
   if (!componentPath || componentPath === 'Empty' || componentPath === 'null') {
-    return {
-      name: 'EmptyRouterView',
-      template: '<router-view />'
-    }
+    return () => import('@/views/EmptyView.vue')
   }
 
   // 3. 清理路径：移除开头的斜杠和.vue后缀

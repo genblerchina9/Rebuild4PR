@@ -5,6 +5,7 @@
     <resultMap id="ContractMonthlyFeeResult" type="com.mallmanagesystem.entity.ContractMonthlyFee">
         <id column="id" property="id"/>
         <result column="contract_id" property="contractId"/>
+        <result column="renovation_id" property="renovationId"/>
         <result column="fee_source" property="feeSource"/>
         <result column="fee_type" property="feeType"/>
         <result column="period_id" property="periodId"/>
@@ -16,6 +17,12 @@
         <result column="fee_item_id" property="feeItemId"/>
         <result column="fee_item_name" property="feeItemName"/>
         <result column="calc_type" property="calcType"/>
+        <result column="rent_calc_type" property="rentCalcType"/>
+        <result column="sales_amount" property="salesAmount"/>
+        <result column="commission_amount" property="commissionAmount"/>
+        <result column="fixed_rent_amount" property="fixedRentAmount"/>
+        <result column="guaranteed_amount" property="guaranteedAmount"/>
+        <result column="commission_settled" property="commissionSettled"/>
         <result column="original_amount" property="originalAmount"/>
         <result column="discount_rate" property="discountRate"/>
         <result column="actual_amount" property="actualAmount"/>
@@ -40,9 +47,11 @@
     </resultMap>
 
     <sql id="selectContractMonthlyFeeVo">
-        select id, contract_id, fee_source, fee_type, period_id, `year_month`, month_start_date, month_end_date,
+        select id, contract_id, renovation_id, fee_source, fee_type, period_id, `year_month`, month_start_date, month_end_date,
                period_num, payment_plan_id, bill_date, due_date,
-               fee_item_id, fee_item_name, calc_type, original_amount, discount_rate, actual_amount,
+               fee_item_id, fee_item_name, calc_type,
+               rent_calc_type, sales_amount, commission_amount, fixed_rent_amount, guaranteed_amount, commission_settled,
+               original_amount, discount_rate, actual_amount,
                is_free, is_increase_applied, increase_rate, increase_type, days_in_month, actual_days,
                status, paid_amount, paid_time, deleted, create_by, create_time, update_by, update_time, remark, created_by
         from contract_monthly_fee
@@ -52,5 +61,42 @@
     <delete id="physicalDeleteByContractId">
         DELETE FROM contract_monthly_fee WHERE contract_id = #{contractId}
     </delete>
+
+    <!-- 手动费用分页查询（JOIN 合同表获取合同编号和商户名称） -->
+    <select id="selectManualFeePage" resultType="java.util.Map">
+        SELECT f.id, f.contract_id AS contractId, f.fee_source AS feeSource, f.fee_type AS feeType,
+               f.`year_month` AS yearMonth, f.period_num AS periodNum, f.payment_plan_id AS paymentPlanId,
+               f.bill_date AS billDate, f.due_date AS dueDate,
+               f.fee_item_id AS feeItemId, f.fee_item_name AS feeItemName,
+               f.original_amount AS originalAmount, f.actual_amount AS actualAmount,
+               f.is_free AS isFree, f.status, f.remark,
+               f.rent_calc_type AS rentCalcType, f.sales_amount AS salesAmount,
+               f.commission_amount AS commissionAmount, f.commission_settled AS commissionSettled,
+               f.is_refundable AS isRefundable, f.refund_status AS refundStatus,
+               f.refund_amount AS refundAmount, f.refund_time AS refundTime,
+               f.create_time AS createTime, f.created_by AS createdBy,
+               c.contract_no AS contractNo, m.merchant_name AS merchantName
+        FROM contract_monthly_fee f
+        LEFT JOIN merchant_contract c ON f.contract_id = c.id
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        WHERE f.deleted = 0
+          AND f.fee_source IN ('MANUAL', 'IMPORTED', 'RENOVATION')
+        <if test="contractNo != null and contractNo != ''">
+            AND c.contract_no LIKE CONCAT('%', #{contractNo}, '%')
+        </if>
+        <if test="merchantName != null and merchantName != ''">
+            AND m.merchant_name LIKE CONCAT('%', #{merchantName}, '%')
+        </if>
+        <if test="yearMonth != null and yearMonth != ''">
+            AND f.`year_month` = #{yearMonth}
+        </if>
+        <if test="feeSource != null and feeSource != ''">
+            AND f.fee_source = #{feeSource}
+        </if>
+        <if test="status != null and status != ''">
+            AND f.status = #{status}
+        </if>
+        ORDER BY f.create_time DESC
+    </select>
 
 </mapper>

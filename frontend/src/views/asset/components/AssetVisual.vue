@@ -344,6 +344,11 @@ const statusLegend = computed(() => {
   }))
 })
 
+// 获取画布描边颜色（适配暗色模式）
+function getCanvasStroke() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#333'
+}
+
 // 初始化 Fabric.js 画布
 function initCanvas() {
   if (!canvasWrapper.value) return
@@ -355,7 +360,7 @@ function initCanvas() {
   canvas = new fabric.Canvas(fabricCanvas.value, {
     width,
     height,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-section').trim(),
     selection: true,
     preserveObjectStacking: true,
     renderOnAddRemove: true,
@@ -1110,7 +1115,7 @@ function renderAssets() {
       width: rectWidth,
       height: rectHeight,
       fill: fillColor,
-      stroke: typeConfig ? typeConfig.color : '#333',
+      stroke: typeConfig ? typeConfig.color : getCanvasStroke(),
       strokeWidth: 2,
       shapeParams: position.shapeParams
     })
@@ -1178,7 +1183,7 @@ function renderAssets() {
         if (innerShape) {
           const tc = ASSET_TYPES[asset.assetType]
           innerShape.set({
-            stroke: tc ? tc.color : '#333',
+            stroke: tc ? tc.color : getCanvasStroke(),
             strokeWidth: 2,
             strokeDashArray: null
           })
@@ -2075,7 +2080,7 @@ defineExpose({
   flex-direction: column;
   height: 100%;
   position: relative;
-  background: #f5f5f5;
+  background: var(--bg-section);
 
   // 全屏样式
   &:fullscreen,
@@ -2108,8 +2113,8 @@ defineExpose({
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-base);
     gap: 16px;
 
     .toolbar-left,
@@ -2132,7 +2137,7 @@ defineExpose({
   .canvas-wrapper {
     flex: 1;
     position: relative;
-    background: #f5f5f5;
+    background: var(--bg-section);
     overflow: hidden;
 
     canvas {
@@ -2187,7 +2192,7 @@ defineExpose({
     top: 70px;
     right: 16px;
     padding: 12px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--bg-overlay);
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
     min-width: 140px;
@@ -2195,7 +2200,7 @@ defineExpose({
     .filter-title {
       font-size: 14px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
       margin-bottom: 8px;
     }
 
@@ -2226,14 +2231,14 @@ defineExpose({
     top: 70px;
     left: 16px;
     padding: 12px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--bg-overlay);
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
     .legend-title {
       font-size: 14px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
       margin-bottom: 8px;
     }
 
@@ -2252,17 +2257,17 @@ defineExpose({
           width: 16px;
           height: 16px;
           border-radius: 2px;
-          border: 1px solid #dcdfe6;
+          border: 1px solid var(--border-base);
         }
 
         .legend-label {
           font-size: 12px;
-          color: #606266;
+          color: var(--text-regular);
         }
 
         .legend-count {
           font-size: 12px;
-          color: #909399;
+          color: var(--text-secondary);
         }
       }
     }
@@ -2273,7 +2278,7 @@ defineExpose({
     bottom: 16px;
     right: 16px;
     width: 280px;
-    background: rgba(255, 255, 255, 0.95);
+    background: var(--bg-overlay);
     border-radius: 4px;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 
@@ -2282,13 +2287,13 @@ defineExpose({
       justify-content: space-between;
       align-items: center;
       padding: 12px;
-      border-bottom: 1px solid #e4e7ed;
+      border-bottom: 1px solid var(--border-base);
 
       h4 {
         margin: 0;
         font-size: 14px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
     }
 

@@ -27,6 +27,11 @@ public class AssetMerchantDetailVO implements Serializable {
     private Long id;
 
     /**
+     * 资产编码
+     */
+    private String code;
+
+    /**
      * 资产名称
      */
     private String name;

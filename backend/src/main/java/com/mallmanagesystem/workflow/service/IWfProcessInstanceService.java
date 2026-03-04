@@ -128,4 +128,23 @@ public interface IWfProcessInstanceService extends IService<WfProcessInstance> {
      * @param result            审批结果
      */
     void completeProcessInstance(Long processInstanceId, String result);
+
+    /**
+     * 完成流程实例（带审批意见）
+     *
+     * @param processInstanceId 流程实例ID
+     * @param result            审批结果
+     * @param comment           审批意见
+     */
+    void completeProcessInstance(Long processInstanceId, String result, String comment);
+
+    /**
+     * 推进流程到下一个节点
+     */
+    void advanceProcess(Long processInstanceId, String currentNodeId, Map<String, Object> variables);
+
+    /**
+     * 推进流程到下一个节点（带审批意见）
+     */
+    void advanceProcess(Long processInstanceId, String currentNodeId, Map<String, Object> variables, String comment);
 }

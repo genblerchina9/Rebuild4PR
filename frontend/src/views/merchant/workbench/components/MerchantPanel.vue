@@ -47,34 +47,6 @@
                 </el-tag>
               </el-descriptions-item>
             </el-descriptions>
-            <!-- 业态选择（可编辑） -->
-            <div style="margin-top: 12px; padding: 0 12px;">
-              <div style="display: flex; align-items: center; gap: 8px;">
-                <span style="color: #606266; font-size: 13px; width: 60px;">{{ t('merchant.workbench.businessTypePlanning') }}</span>
-                <el-tree-select
-                  v-model="selectedBusinessTypeId"
-                  :data="businessTypeTree"
-                  :props="{ label: 'typeName', value: 'id', children: 'children' }"
-                  :placeholder="t('merchant.workbench.selectBusinessType')"
-                  clearable
-                  filterable
-                  check-strictly
-                  style="flex: 1"
-                  :teleported="false"
-                  @change="handleBusinessTypeChange"
-                >
-                  <template #default="{ data }">
-                    <span>
-                      <span
-                        class="color-dot"
-                        :style="{ backgroundColor: data.color || '#909399', width: '8px', height: '8px', borderRadius: '50%', display: 'inline-block', marginRight: '6px' }"
-                      />
-                      {{ data.typeName }}
-                    </span>
-                  </template>
-                </el-tree-select>
-              </div>
-            </div>
           </div>
         </el-collapse-transition>
       </el-card>
@@ -143,7 +115,7 @@
                   :value="policy.id"
                 >
                   <span>{{ policy.policyName }}</span>
-                  <span style="float: right; color: #909399; font-size: 12px">
+                  <span style="float: right; color: var(--text-secondary); font-size: 12px">
                     {{ policy.standardRent ? `${policy.standardRent}${t('merchant.policy.unitYuanPerSqmMonth')}` : '' }}
                   </span>
                 </el-option>
@@ -156,28 +128,31 @@
 
       <!-- 3. 业务卡片（并列显示，合同/意向/洽谈各自独立展示） -->
 
-      <!-- 3a. 合同信息卡片 -->
-      <el-card v-if="assetDetail?.contractId" class="info-card" shadow="never">
+      <!-- 3a. 合同信息卡片（列表模式，显示最新一条） -->
+      <el-card class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('contract')" style="cursor: pointer;">
             <el-icon><Document /></el-icon>
             <span>{{ t('merchant.workbench.contractInfo') }}</span>
+            <span v-if="contractRecords.length > 0" class="record-count">({{ contractRecords.length }})</span>
             <div class="card-actions" @click.stop>
               <el-button
+                v-if="contractRecords.length > 1"
                 type="primary"
                 text
                 size="small"
-                @click="emitAction('VIEW_CONTRACT')"
+                @click="emitAction('VIEW_CONTRACT_LIST')"
               >
-                {{ t('common.detail') }}
+                {{ t('common.viewAll') }}
               </el-button>
               <el-button
-                type="warning"
+                v-if="userStore.hasPermission('merchant:contract:add')"
+                type="success"
                 text
                 size="small"
-                @click="emitAction('VIEW_RENOVATION')"
+                @click="emitAction('SIGN_CONTRACT')"
               >
-                {{ t('merchant.workbench.renovation') }}
+                {{ t('common.add') }}
               </el-button>
             </div>
             <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.contract }">
@@ -187,22 +162,30 @@
         </template>
         <el-collapse-transition>
           <div v-show="!collapsedCards.contract">
-            <el-descriptions :column="1" size="small" border>
-              <el-descriptions-item :label="t('merchant.contract.contractNo')">
-                {{ assetDetail?.contractNo || '-' }}
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('merchant.contract.contractStatus')">
-                <el-tag :type="getContractStatusType(assetDetail?.contractStatus)" size="small">
-                  {{ getContractStatusLabel(assetDetail?.contractStatus) }}
-                </el-tag>
-              </el-descriptions-item>
-              <el-descriptions-item :label="t('merchant.contract.contractPeriod')">
-                <span v-if="assetDetail?.contractStart && assetDetail?.contractEnd">
-                  {{ assetDetail.contractStart }} {{ t('merchant.contract.periodTo') }} {{ assetDetail.contractEnd }}
-                </span>
-                <span v-else>-</span>
-              </el-descriptions-item>
-            </el-descriptions>
+            <template v-if="contractRecords.length > 0">
+              <div
+                v-for="(item, index) in displayedContracts"
+                :key="item.id"
+                class="record-item"
+                :class="{ 'record-item--border': index < displayedContracts.length - 1 }"
+              >
+                <div class="record-info">
+                  <span class="record-brand">{{ item.contractNo || '-' }}</span>
+                  <el-tag size="small" :type="getContractStatusType(item.contractStatus)">
+                    {{ getContractStatusLabel(item.contractStatus) }}
+                  </el-tag>
+                </div>
+                <el-button
+                  type="primary"
+                  text
+                  size="small"
+                  @click="emitAction('VIEW_CONTRACT')"
+                >
+                  {{ t('common.detail') }}
+                </el-button>
+              </div>
+            </template>
+            <el-empty v-else :description="t('merchant.workbench.noContract')" :image-size="60" />
           </div>
         </el-collapse-transition>
       </el-card>
@@ -287,7 +270,7 @@
             <span v-if="intentionRecords.length > 0" class="record-count">({{ intentionRecords.length }})</span>
             <div class="card-actions" @click.stop>
               <el-button
-                v-if="intentionRecords.length > 1"
+                v-if="intentionRecords.length > 3"
                 type="primary"
                 text
                 size="small"
@@ -434,8 +417,7 @@ import { Document, Tickets, UserFilled, Timer, ChatDotRound, ArrowUp, Close, Loc
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getPolicyList } from '@/api/merchant/policy'
-import { setAssetPolicy, setAssetBusinessType } from '@/api/merchant/workbench'
-import { businessTypeApi } from '@/api/system/businessType'
+import { setAssetPolicy } from '@/api/merchant/workbench'
 import LifecycleTimeline from './LifecycleTimeline.vue'
 
 const { t } = useI18n()
@@ -455,6 +437,10 @@ const props = defineProps({
     default: () => []
   },
   negotiationRecords: {
+    type: Array,
+    default: () => []
+  },
+  contractRecords: {
     type: Array,
     default: () => []
   },
@@ -515,43 +501,9 @@ const handlePolicySelect = async (policyId) => {
   }
 }
 
-// ==================== 业态选择器 ====================
-const businessTypeTree = ref([])
-const loadingBusinessTypes = ref(false)
-const selectedBusinessTypeId = ref(null)
-
-const loadBusinessTypes = async () => {
-  if (businessTypeTree.value.length > 0) return // 已加载过
-  loadingBusinessTypes.value = true
-  try {
-    const res = await businessTypeApi.getBusinessTypeTree()
-    businessTypeTree.value = res.data || []
-  } catch (e) {
-    console.error('加载业态列表失败:', e)
-  } finally {
-    loadingBusinessTypes.value = false
-  }
-}
-
-const handleBusinessTypeChange = async (typeId) => {
-  if (!props.assetDetail?.id) return
-  try {
-    await setAssetBusinessType(props.assetDetail.id, typeId || 0)
-    ElMessage.success(typeId ? t('merchant.workbench.businessTypeSet') : t('merchant.workbench.businessTypeCleared'))
-    emit('action', 'REFRESH')
-  } catch (e) {
-    ElMessage.error(t('merchant.workbench.businessTypeFailed'))
-  }
-}
-
-// 监听资产变化，同步业态选择器
-watch(() => props.assetDetail, (newVal) => {
+// 监听资产变化，重置政策选择器
+watch(() => props.assetDetail, () => {
   selectedPolicyId.value = null
-  selectedBusinessTypeId.value = newVal?.businessTypeId || null
-  // 预加载业态列表
-  if (newVal?.id && businessTypeTree.value.length === 0) {
-    loadBusinessTypes()
-  }
 }, { immediate: true })
 
 const toggleCard = (key) => {
@@ -559,9 +511,13 @@ const toggleCard = (key) => {
 }
 
 // ==================== 业务卡片数据 ====================
-// 默认每个面板只展示1条记录
+// 意向面板展示前3条记录（一个铺位可能有多条意向）
 const displayedIntentions = computed(() => {
-  return props.intentionRecords.slice(0, 1)
+  return props.intentionRecords.slice(0, 3)
+})
+
+const displayedContracts = computed(() => {
+  return props.contractRecords.slice(0, 1)
 })
 
 const displayedNegotiations = computed(() => {
@@ -581,7 +537,8 @@ const merchantProgress = computed(() => {
   const detail = props.assetDetail
   if (!detail) return { label: t('common.unknown'), type: 'info' }
 
-  if (detail.status === 'RENTED') return { label: t('merchant.workbench.progressEntered'), type: 'success' }
+  if (detail.status === 'PENDING_EXIT') return { label: t('merchant.workbench.statusPendingExit'), type: 'warning' }
+  if (detail.status === 'RENTED' || detail.status === 'OPERATING') return { label: t('merchant.workbench.progressEntered'), type: 'success' }
   if (detail.contractId) return { label: t('merchant.workbench.progressSigned'), type: 'primary' }
   if (props.intentionRecords.length > 0) return { label: t('merchant.workbench.progressActive'), type: 'warning' }
   if (props.negotiationRecords.length > 0 || detail.negotiationCount > 0) return { label: t('merchant.workbench.progressNegotiating'), type: 'info' }
@@ -596,7 +553,8 @@ const getStatusType = (status) => {
     RENTED: 'success',
     AVAILABLE: 'primary',
     RESERVED: 'warning',
-    MAINTENANCE: 'danger'
+    MAINTENANCE: 'danger',
+    OPERATING: 'success'
   }
   return map[status] || 'info'
 }
@@ -606,7 +564,8 @@ const getStatusLabel = (status) => {
     RENTED: t('merchant.workbench.statusRented'),
     AVAILABLE: t('merchant.workbench.statusAvailable'),
     RESERVED: t('merchant.workbench.statusReserved'),
-    MAINTENANCE: t('merchant.workbench.statusMaintenance')
+    MAINTENANCE: t('merchant.workbench.statusMaintenance'),
+    OPERATING: t('merchant.workbench.statusOperating')
   }
   return map[status] || t('common.unknown')
 }
@@ -708,11 +667,11 @@ const handleLifecycleAction = (action) => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: var(--bg-card);
 
   .panel-header {
     padding: 16px;
-    border-bottom: 1px solid #e4e7ed;
+    border-bottom: 1px solid var(--border-base);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -721,7 +680,7 @@ const handleLifecycleAction = (action) => {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
     }
   }
 
@@ -746,11 +705,11 @@ const handleLifecycleAction = (action) => {
         align-items: center;
         gap: 8px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
 
         .record-count {
           font-size: 12px;
-          color: #909399;
+          color: var(--text-secondary);
           font-weight: normal;
         }
 
@@ -767,7 +726,7 @@ const handleLifecycleAction = (action) => {
         .collapse-arrow {
           margin-left: 8px;
           transition: transform 0.3s;
-          color: #909399;
+          color: var(--text-secondary);
           flex-shrink: 0;
 
           &.is-collapsed {
@@ -778,7 +737,7 @@ const handleLifecycleAction = (action) => {
 
       :deep(.el-card__header) {
         padding: 12px 16px;
-        background: #fafafa;
+        background: var(--bg-muted);
       }
 
       :deep(.el-card__body) {
@@ -787,7 +746,7 @@ const handleLifecycleAction = (action) => {
 
       :deep(.el-descriptions__label) {
         width: 80px;
-        background: #fafafa;
+        background: var(--bg-muted);
       }
 
       :deep(.el-empty__description) {
@@ -823,7 +782,7 @@ const handleLifecycleAction = (action) => {
     .record-brand {
       font-size: 13px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

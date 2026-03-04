@@ -28,6 +28,11 @@ public class AssetLayerVO implements Serializable {
     private String name;
 
     /**
+     * 资产编码
+     */
+    private String code;
+
+    /**
      * 面积（平方米）
      */
     private BigDecimal area;
@@ -102,4 +107,9 @@ public class AssetLayerVO implements Serializable {
      * 洽谈记录数量
      */
     private Integer negotiationCount;
+
+    /**
+     * 招商进度状态（ENTERED/RENOVATING/SIGNED/ACTIVE/NEGOTIATING/RESERVED/MAINTENANCE/VACANT）
+     */
+    private String progressStatus;
 }

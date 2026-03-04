@@ -365,7 +365,7 @@ watch(() => props.visible, (val) => {
 .selection-info {
   margin-top: 12px;
   padding: 8px 12px;
-  background: #eff6ff;
+  background: var(--bg-info-light);
   border-radius: 4px;
   color: #2563eb;
   font-size: 13px;
@@ -374,7 +374,7 @@ watch(() => props.visible, (val) => {
 .preview-info {
   margin-top: 16px;
   padding: 12px 16px;
-  background: #f0fdf4;
+  background: var(--bg-success-light);
   border-radius: 8px;
   color: #16a34a;
   font-size: 14px;
@@ -383,7 +383,7 @@ watch(() => props.visible, (val) => {
 
 .amount-hint {
   margin-left: 8px;
-  color: #64748b;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 

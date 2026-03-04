@@ -109,6 +109,9 @@ public class MenuWebSocketHandler extends TextWebSocketHandler {
                 String pongMessage = JSON.toJSONString(pongMap);
                 session.sendMessage(new TextMessage(pongMessage));
                 log.debug("收到心跳PING, userId={}, 返回PONG", userId);
+            } else if ("NOTIFICATION_ACK".equals(type)) {
+                // 客户端确认已读通知（可选：前端也可直接调REST API）
+                log.debug("收到通知确认: userId={}, data={}", userId, data);
             } else {
                 log.debug("收到未知消息类型: type={}, userId={}", type, userId);
             }

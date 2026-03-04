@@ -12,7 +12,12 @@
         @edit="handleEdit"
         @delete="handleDelete"
         @page-change="handlePageChange"
+        @create-from-intention="handleCreateFromIntention"
+        @renew="handleRenew"
+        @amend="handleAmend"
+        @history="handleHistory"
       />
+      <IntentionSelectDialog ref="intentionDialogRef" @success="handleIntentionSuccess" />
     </div>
 
     <!-- 表单模式 -->
@@ -31,6 +36,12 @@
               <!-- 查看模式 -->
               <template v-if="!isEditing">
                 <el-button
+                  @click="handlePrintContract"
+                >
+                  <Printer :size="14" style="margin-right: 4px" />
+                  打印合同
+                </el-button>
+                <el-button
                   type="primary"
                   @click="isEditing = true"
                   v-if="formData.contractStatus === 'DRAFT'"
@@ -38,16 +49,39 @@
                 >{{ t('common.edit') }}</el-button>
                 <el-button
                   type="success"
-                  @click="handleStatusChange('ACTIVE')"
-                  v-if="formData.contractStatus === 'DRAFT' || formData.contractStatus === 'PENDING'"
+                  :loading="submittingApproval"
+                  @click="handleSubmitApproval"
+                  v-if="formData.contractStatus === 'DRAFT'"
                   v-hasPermi="['merchant:contract:status']"
-                >{{ t('merchant.contract.activate') }}</el-button>
+                >{{ t('merchant.contract.submitApproval') }}</el-button>
+                <el-button
+                  type="warning"
+                  @click="handleWithdrawApproval"
+                  v-if="formData.contractStatus === 'PENDING' && formData.approvalInstanceId && !approvalTaskId && isProcessInitiator"
+                  v-hasPermi="['merchant:contract:status']"
+                >{{ t('merchant.contract.withdrawApproval') }}</el-button>
+                <el-button
+                  type="success"
+                  @click="showApprovalDialog = true"
+                  v-if="approvalTaskId && formData.contractStatus === 'PENDING'"
+                >{{ t('merchant.contract.approve') }}</el-button>
+                <el-button
+                  type="warning"
+                  @click="handleRenew(formData)"
+                  v-if="['ACTIVE', 'EXPIRED'].includes(formData.contractStatus)"
+                  v-hasPermi="['merchant:contract:add']"
+                >{{ t('merchant.contract.renew') }}</el-button>
+                <el-button
+                  @click="handleAmend(formData)"
+                  v-if="formData.contractStatus === 'ACTIVE'"
+                  v-hasPermi="['merchant:contract:edit']"
+                >{{ t('merchant.contract.amend') }}</el-button>
                 <el-button
                   type="danger"
-                  @click="handleStatusChange('TERMINATED')"
+                  @click="handleInitTermination"
                   v-if="formData.contractStatus === 'ACTIVE'"
-                  v-hasPermi="['merchant:contract:status']"
-                >{{ t('merchant.contract.terminate') }}</el-button>
+                  v-hasPermi="['merchant:termination:add']"
+                >{{ t('merchant.termination.initTermination') }}</el-button>
               </template>
               <!-- 编辑模式 -->
               <template v-else>
@@ -57,6 +91,14 @@
             </div>
           </div>
         </template>
+
+        <!-- 续签对比横幅 -->
+        <RenewalCompare
+          v-if="formData.contractType === 'RENEWAL' && formData.parentContractId"
+          :compare-data="renewalCompareData"
+          :loading="renewalCompareLoading"
+          @load="handleLoadCompare"
+        />
 
         <el-form
           ref="formRef"
@@ -69,6 +111,7 @@
               <BasicInfo
                 :form-data="formData"
                 :is-editing="isEditing"
+
                 :merchant-options="merchantOptions"
                 :brand-options="brandOptions"
                 :asset-options="assetOptions"
@@ -98,6 +141,7 @@
                 :form-data="formData"
                 :periods="periodConfigRef?.periods || []"
                 :is-editing="isEditing"
+                :before-generate="handleBeforeGenerate"
               />
             </el-tab-pane>
             <el-tab-pane :label="t('merchant.paymentPlan.title')" name="paymentPlan">
@@ -109,9 +153,81 @@
             <el-tab-pane :label="t('merchant.contract.tabTerms')" name="terms">
               <ContractTerms :form-data="formData" :is-editing="isEditing" />
             </el-tab-pane>
+            <el-tab-pane
+              v-if="formData.contractStatus === 'ACTIVE'"
+              :label="t('merchant.contract.amendment')"
+              name="amendment"
+              lazy
+            >
+              <AmendmentPanel
+                :contract-id="formData.id"
+                :contract-status="formData.contractStatus"
+                :contract-data="formData"
+                @refresh="handleRefreshDetail"
+              />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="['ACTIVE', 'ARCHIVED', 'EXPIRED'].includes(formData.contractStatus)"
+              :label="t('merchant.contract.history')"
+              name="history"
+              lazy
+            >
+              <HistoryPanel
+                :contract-id="formData.id"
+                @view-contract="handleViewChainContract"
+              />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="formData.approvalInstanceId"
+              :label="t('merchant.contract.tabApprovalHistory')"
+              name="approvalHistory"
+              lazy
+            >
+              <ApprovalHistory :records="approvalRecords" :process-instance-id="formData.approvalInstanceId" />
+            </el-tab-pane>
+            <el-tab-pane
+              v-if="['ACTIVE', 'TERMINATING', 'TERMINATED'].includes(formData.contractStatus)"
+              :label="t('merchant.termination.tabTitle')"
+              name="termination"
+              lazy
+            >
+              <TerminationPanel
+                ref="terminationPanelRef"
+                :contract-id="formData.id"
+                @refresh="handleRefreshDetail"
+              />
+            </el-tab-pane>
           </el-tabs>
         </el-form>
       </el-card>
+
+      <!-- 审批对话框 -->
+      <ApprovalForm
+        v-model="showApprovalDialog"
+        :task-id="approvalTaskId"
+        task-name="合同审批"
+        @success="handleApprovalSuccess"
+      />
+
+      <!-- 退场对话框 -->
+      <TerminationDialog ref="terminationDialogRef" @success="handleTerminationCreated" />
+
+      <!-- 合同打印预览 -->
+      <PrintPreviewDialog
+        v-model:visible="printPreviewVisible"
+        title="招商租赁合同"
+      >
+        <HiprintRenderer
+          v-if="printPreviewVisible && contractPrint.hasCustomTemplate.value"
+          :template-json="contractPrint.customTemplate.value"
+          :print-data="contractPrintData"
+        />
+        <ContractPrintTemplate
+          v-else-if="printPreviewVisible"
+          :contract-data="formData"
+          :payment-plans="printPaymentPlans"
+        />
+      </PrintPreviewDialog>
     </div>
   </div>
 </template>
@@ -124,21 +240,38 @@ import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const { t } = useI18n()
-import { getContractPage, getContractDetail, createContract, updateContract, deleteContract, updateContractStatus } from '@/api/merchant/contract'
+import { getContractPage, getContractDetail, createContract, updateContract, deleteContract, updateContractStatus, submitForApproval, renewContract, getRenewalCompare } from '@/api/merchant/contract'
 import { contractPeriodApi } from '@/api/merchant/contractPeriod'
 import { getMerchantList } from '@/api/merchant/info'
 import { getShopList } from '@/api/asset/shop'
 import { getDeptList } from '@/api/dept'
 import { getAvailableSignCompanies } from '@/api/system/signCompany'
+import { getApprovalRecords, getInstanceById } from '@/api/workflow/instance'
+import { submitWithWorkflow } from '@/utils/workflowIntegration'
+import { withdrawProcess } from '@/api/workflow/instance'
+import { getMyTodoByBusiness } from '@/api/workflow/task'
 import { useUserStore } from '@/stores/user'
 import { userApi } from '@/api/system/user'
 import SearchForm from './components/SearchForm.vue'
 import DataTable from './components/DataTable.vue'
+import IntentionSelectDialog from './components/IntentionSelectDialog.vue'
+import RenewalCompare from './components/RenewalCompare.vue'
+import AmendmentPanel from './components/AmendmentPanel.vue'
+import HistoryPanel from './components/HistoryPanel.vue'
+import TerminationPanel from './components/TerminationPanel.vue'
+import TerminationDialog from './components/dialogs/TerminationDialog.vue'
 import BasicInfo from './components/BasicInfo.vue'
 import ContractTerms from './components/ContractTerms.vue'
 import { PeriodConfig } from './components/period'
 import MonthlyFeeTable from './components/MonthlyFeeTable.vue'
 import PaymentPlanTable from './components/PaymentPlanTable.vue'
+import ApprovalHistory from '@/components/workflow/ApprovalHistory.vue'
+import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
+import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue'
+import ContractPrintTemplate from '@/components/PrintPreview/templates/ContractPrintTemplate.vue'
+import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
+import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
+import { paymentPlanApi } from '@/api/merchant/paymentPlan'
 
 const route = useRoute()
 const router = useRouter()
@@ -154,6 +287,7 @@ const queryParams = reactive({
   size: 20,
   keyword: '',
   contractStatus: '',
+  contractType: '',
   merchantId: null
 })
 
@@ -161,10 +295,20 @@ const queryParams = reactive({
 const formRef = ref()
 const periodConfigRef = ref()
 const monthlyFeeRef = ref()
+const intentionDialogRef = ref()
+const terminationDialogRef = ref()
+const terminationPanelRef = ref()
 const activeTab = ref('basic')
 const isEditing = ref(false)
 const saving = ref(false)
+const submittingApproval = ref(false)
 const selectedId = ref(null)
+const approvalRecords = ref([])
+const approvalTaskId = ref(null)
+const isProcessInitiator = ref(false)
+const showApprovalDialog = ref(false)
+const renewalCompareData = ref(null)
+const renewalCompareLoading = ref(false)
 
 const merchantOptions = ref([])
 const brandOptions = ref([])
@@ -204,6 +348,8 @@ const defaultFormData = () => ({
   renovationEnd: null,
   openingDate: null,
   paymentCollectionType: 'UNIFIED',
+  salesCollectionMethod: null,
+  businessType: null,
   splitType: 'NATURAL_YEAR',
   rentCalculation: 'FIXED',
   standardRent: null,
@@ -219,6 +365,8 @@ const defaultFormData = () => ({
   depositMonths: null,
   paymentMethod: 'MONTHLY',
   contractStatus: 'DRAFT',
+  approvalStatus: null,
+  approvalInstanceId: null,
   specialTerms: '',
   attachments: '[]',
   remark: '',
@@ -272,7 +420,7 @@ const formRules = reactive({
 
 // ==================== 状态映射 ====================
 const getStatusType = (status) => {
-  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', EXPIRED: '', TERMINATED: 'danger' }
+  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', TERMINATING: 'warning', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
   return map[status] || 'info'
 }
 
@@ -282,7 +430,9 @@ const getStatusLabel = (status) => {
     PENDING: t('merchant.contract.statusPending'),
     ACTIVE: t('merchant.contract.statusActive'),
     EXPIRED: t('merchant.contract.statusExpired'),
-    TERMINATED: t('merchant.contract.statusTerminated')
+    TERMINATING: t('merchant.termination.statusTerminating'),
+    TERMINATED: t('merchant.contract.statusTerminated'),
+    ARCHIVED: t('merchant.contract.statusArchived')
   }
   return map[status] || t('common.unknown')
 }
@@ -304,6 +454,7 @@ const loadData = async () => {
 const handleSearch = (params) => {
   queryParams.keyword = params.keyword
   queryParams.contractStatus = params.contractStatus
+  queryParams.contractType = params.contractType || ''
   queryParams.merchantId = params.merchantId || null
   queryParams.page = 1
   loadData()
@@ -312,6 +463,7 @@ const handleSearch = (params) => {
 const handleReset = () => {
   queryParams.keyword = ''
   queryParams.contractStatus = ''
+  queryParams.contractType = ''
   queryParams.merchantId = null
   queryParams.page = 1
   loadData()
@@ -320,6 +472,19 @@ const handleReset = () => {
 const handlePageChange = ({ page, size }) => {
   queryParams.page = page
   queryParams.size = size
+  loadData()
+}
+
+// ==================== 从意向创建 ====================
+const handleCreateFromIntention = () => {
+  intentionDialogRef.value?.open()
+}
+
+const handleIntentionSuccess = async ({ id }) => {
+  if (id) {
+    await handleView({ id })
+    isEditing.value = true
+  }
   loadData()
 }
 
@@ -408,6 +573,7 @@ const loadSignCompanies = async () => {
   }
 }
 
+
 const handleAdd = () => {
   formData.value = defaultFormData()
   selectedId.value = null
@@ -436,6 +602,40 @@ const handleView = async (row) => {
     loadDepts()
     loadSignPersons()
     loadSignCompanies()
+    // 加载审批记录（如果存在审批流程）
+    if (formData.value.approvalInstanceId) {
+      loadApprovalRecords()
+    }
+    // 续签对比数据重置（按需加载）
+    renewalCompareData.value = null
+    // 重置流程发起人标记
+    isProcessInitiator.value = false
+    // 自动查询当前用户是否有该合同的待办审批任务 & 是否为流程发起人
+    if (formData.value.contractStatus === 'PENDING' && formData.value.approvalInstanceId) {
+      try {
+        let todoBizType = 'CONTRACT'
+        if (formData.value.contractType === 'RENEWAL') {
+          todoBizType = 'CONTRACT_RENEWAL'
+        } else if (formData.value.contractType === 'AMENDMENT') {
+          todoBizType = 'CONTRACT_AMENDMENT'
+        }
+        const taskRes = await getMyTodoByBusiness({ businessType: todoBizType, businessId: row.id })
+        if (taskRes.data) {
+          approvalTaskId.value = taskRes.data
+        }
+      } catch (e) {
+        // ignore - 无权限或无待办
+      }
+      // 查询流程实例，判断当前用户是否为发起人（用 initiatorName 与当前用户名比较）
+      try {
+        const instanceRes = await getInstanceById(formData.value.approvalInstanceId)
+        if (instanceRes.data && instanceRes.data.initiatorName) {
+          isProcessInitiator.value = instanceRes.data.initiatorName === userStore.username
+        }
+      } catch (e) {
+        // ignore - 无权限查询流程实例
+      }
+    }
   } catch (e) {
     ElMessage.error(t('merchant.contract.loadDetailFailed'))
   }
@@ -454,6 +654,61 @@ const handleDelete = async (row) => {
     loadData()
   } catch (e) {
     if (e !== 'cancel') ElMessage.error(t('common.deleteFailed'))
+  }
+}
+
+const loadRenewalCompare = async (contractId) => {
+  renewalCompareLoading.value = true
+  try {
+    const res = await getRenewalCompare(contractId)
+    renewalCompareData.value = res.data || null
+  } catch (e) {
+    renewalCompareData.value = null
+  } finally {
+    renewalCompareLoading.value = false
+  }
+}
+
+const handleLoadCompare = () => {
+  if (formData.value.id) {
+    loadRenewalCompare(formData.value.id)
+  }
+}
+
+// ==================== 续签/变更/历史 ====================
+const handleRenew = async (row) => {
+  try {
+    await ElMessageBox.confirm(t('merchant.contract.renewConfirm'), t('merchant.contract.confirmAction'), { type: 'warning' })
+    const res = await renewContract(row.id)
+    ElMessage.success(t('merchant.contract.renewSuccess'))
+    // 打开新建的续签合同草稿
+    if (res.data?.id) {
+      await handleView({ id: res.data.id })
+      isEditing.value = true
+    }
+    loadData()
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e.message || t('merchant.contract.renewFailed'))
+    }
+  }
+}
+
+const handleAmend = async (row) => {
+  await handleView(row)
+  activeTab.value = 'amendment'
+}
+
+const handleHistory = async (row) => {
+  await handleView(row)
+  activeTab.value = 'history'
+}
+
+// 生成月度费用前自动保存分段配置（确保编辑生效）
+const handleBeforeGenerate = async () => {
+  const periodsToSave = periodConfigRef.value?.getPeriodsForSave?.() || []
+  if (formData.value.id && periodsToSave.length > 0) {
+    await contractPeriodApi.batchSavePeriods(formData.value.id, periodsToSave)
   }
 }
 
@@ -498,14 +753,20 @@ const handleSave = async () => {
     if (contractId) {
       const res = await getContractDetail(contractId)
       formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
-      // 重新加载分段数据
-      if (periodConfigRef.value?.loadPeriods) {
-        await periodConfigRef.value.loadPeriods()
-      }
+      // 重新加载分段数据（独立 try/catch，不阻塞后续加载）
+      try {
+        if (periodConfigRef.value?.loadPeriods) {
+          await periodConfigRef.value.loadPeriods()
+        }
+      } catch (e) { console.warn('重新加载分段数据失败:', e) }
       // 重新加载月度费用分解数据
-      if (monthlyFeeRef.value?.loadData) {
-        await monthlyFeeRef.value.loadData()
-      }
+      try {
+        if (monthlyFeeRef.value?.loadData) {
+          await monthlyFeeRef.value.loadData()
+        }
+      } catch (e) { console.warn('重新加载月度费用失败:', e) }
+      // 续签对比数据重置（编辑后数据可能已变，清空旧的对比结果）
+      renewalCompareData.value = null
     } else {
       handleBackToList()
       loadData()
@@ -528,6 +789,97 @@ const handleCancel = () => {
   }
 }
 
+// ==================== 审批操作 ====================
+const handleSubmitApproval = async () => {
+  try {
+    await ElMessageBox.confirm(t('merchant.contract.submitApprovalConfirm'), t('merchant.contract.confirmAction'), { type: 'warning' })
+    submittingApproval.value = true
+
+    // 根据合同类型动态确定业务类型，支持子类型独立审批流程
+    let businessType = 'CONTRACT'
+    if (formData.value.contractType === 'RENEWAL') {
+      businessType = 'CONTRACT_RENEWAL'
+    } else if (formData.value.contractType === 'AMENDMENT') {
+      businessType = 'CONTRACT_AMENDMENT'
+    }
+
+    const result = await submitWithWorkflow({
+      businessType,
+      businessId: selectedId.value,
+      businessTitle: '合同审批-' + formData.value.contractNo,
+      businessUrl: '/contract/rent?id=' + selectedId.value,
+      directAction: () => submitForApproval(selectedId.value)
+    })
+
+    if (result.needApproval) {
+      ElMessage.success(t('merchant.contract.submitApprovalSuccess'))
+    } else {
+      ElMessage.success(t('merchant.contract.submitDirectSuccess'))
+    }
+
+    // 重新加载详情
+    const res = await getContractDetail(selectedId.value)
+    formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
+    // 提交审批后，当前用户即为流程发起人
+    if (formData.value.approvalInstanceId) {
+      isProcessInitiator.value = true
+    }
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e.message || t('merchant.contract.statusUpdateFailed'))
+    }
+  } finally {
+    submittingApproval.value = false
+  }
+}
+
+const handleWithdrawApproval = async () => {
+  try {
+    const { value: reason } = await ElMessageBox.prompt(
+      t('merchant.contract.withdrawApprovalConfirm'),
+      t('merchant.contract.confirmAction'),
+      { type: 'warning', inputPlaceholder: t('common.remark') }
+    )
+    await withdrawProcess(formData.value.approvalInstanceId, reason || '')
+    ElMessage.success(t('merchant.contract.withdrawSuccess'))
+    isProcessInitiator.value = false
+    approvalTaskId.value = null
+    approvalRecords.value = []
+
+    // 重新加载详情
+    const res = await getContractDetail(selectedId.value)
+    formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
+  } catch (e) {
+    if (e !== 'cancel') {
+      ElMessage.error(e.message || t('merchant.contract.withdrawFailed'))
+    }
+  }
+}
+
+const handleApprovalSuccess = async () => {
+  approvalTaskId.value = null
+  // 重新加载详情
+  const res = await getContractDetail(selectedId.value)
+  formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
+  loadApprovalRecords()
+}
+
+const loadApprovalRecords = async () => {
+  if (!selectedId.value) return
+  try {
+    // 按当前流程实例ID查询审批记录，避免混入旧的已取消流程记录
+    if (!formData.value.approvalInstanceId) {
+      approvalRecords.value = []
+      return
+    }
+    const res = await getApprovalRecords(formData.value.approvalInstanceId)
+    approvalRecords.value = res.data || []
+  } catch (e) {
+    console.error('加载审批记录失败:', e)
+    approvalRecords.value = []
+  }
+}
+
 const handleStatusChange = async (status) => {
   const labels = { ACTIVE: t('merchant.contract.activate'), TERMINATED: t('merchant.contract.terminate') }
   try {
@@ -541,19 +893,78 @@ const handleStatusChange = async (status) => {
   }
 }
 
+// ==================== 退场操作 ====================
+const handleInitTermination = () => {
+  terminationDialogRef.value?.open(formData.value)
+}
+
+const handleTerminationCreated = (data) => {
+  activeTab.value = 'termination'
+  terminationPanelRef.value?.refresh()
+}
+
+const handleViewChainContract = (node) => {
+  if (node?.id) {
+    handleView({ id: node.id })
+  }
+}
+
+const handleRefreshDetail = async () => {
+  if (selectedId.value) {
+    const res = await getContractDetail(selectedId.value)
+    formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
+  }
+}
+
 const handleBackToList = () => {
   showForm.value = false
   isEditing.value = false
   selectedId.value = null
 }
 
+// ==================== 打印合同 ====================
+const printPreviewVisible = ref(false)
+const printPaymentPlans = ref([])
+const contractPrint = usePrintTemplate('CONTRACT')
+const contractPrintData = ref({})
+
+const handlePrintContract = async () => {
+  // 加载费用计划数据
+  if (formData.value.id) {
+    try {
+      const res = await paymentPlanApi.getByContractId(formData.value.id)
+      if (res.code === 200) {
+        printPaymentPlans.value = res.data || []
+      }
+    } catch (e) {
+      console.error('加载费用计划失败:', e)
+      printPaymentPlans.value = []
+    }
+  }
+  // 尝试加载自定义模板
+  await contractPrint.loadCustomTemplate()
+  if (contractPrint.hasCustomTemplate.value) {
+    contractPrintData.value = contractPrint.mapData(formData.value, printPaymentPlans.value)
+  }
+  printPreviewVisible.value = true
+}
+
 // ==================== 路由参数处理 ====================
-onMounted(() => {
+onMounted(async () => {
   loadDropdowns()
   // 支持从工作台跳转时直接打开合同详情
   const contractId = route.query.id
+  const taskId = route.query.taskId
+  const tab = route.query.tab
+  if (taskId) {
+    approvalTaskId.value = taskId
+  }
   if (contractId) {
-    handleView({ id: contractId })
+    await handleView({ id: contractId })
+    // 支持通过 tab 参数切换到指定标签页
+    if (tab) {
+      activeTab.value = tab
+    }
   } else {
     loadData()
   }
@@ -575,7 +986,7 @@ onMounted(() => {
       .contract-no {
         font-size: 16px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
     }
 

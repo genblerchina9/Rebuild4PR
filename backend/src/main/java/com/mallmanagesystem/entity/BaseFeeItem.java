@@ -92,6 +92,12 @@ public class BaseFeeItem implements Serializable {
     private Integer status;
 
     /**
+     * 是否可退还(0否1是)
+     */
+    @TableField("is_refundable")
+    private Integer isRefundable;
+
+    /**
      * 删除标志（0未删除 1已删除）
      */
     @TableField(value = "deleted", fill = FieldFill.INSERT)

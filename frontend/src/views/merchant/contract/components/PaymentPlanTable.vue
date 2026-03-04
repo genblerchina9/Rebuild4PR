@@ -64,10 +64,6 @@
           <Icon name="RefreshCw" :size="14" />
           {{ t('merchant.paymentPlan.generatePlan') }}
         </el-button>
-        <el-button :loading="refreshingOverdue" :disabled="!hasData" @click="handleRefreshOverdue">
-          <Icon name="RefreshCcw" :size="14" />
-          {{ t('merchant.paymentPlan.refreshOverdue') }}
-        </el-button>
         <el-button :disabled="!hasData" @click="handleExport">
           <Icon name="Download" :size="14" />
           {{ t('common.export') }}
@@ -152,22 +148,6 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="80" align="center" fixed="right">
-          <template #default="{ row }">
-            <div class="op-cell">
-              <el-button
-                v-if="row.status !== 'PAID'"
-                link
-                type="primary"
-                size="small"
-                @click="handlePay(row)"
-              >
-                {{ t('merchant.paymentPlan.registerPay') }}
-              </el-button>
-              <span v-else class="text-muted">-</span>
-            </div>
-          </template>
-        </el-table-column>
       </el-table>
 
       <el-empty
@@ -177,12 +157,6 @@
       />
     </div>
 
-    <!-- 收款登记对话框 -->
-    <PaymentDialog
-      v-model:visible="payDialogVisible"
-      :plan="currentPlan"
-      @success="handlePaySuccess"
-    />
   </div>
 </template>
 
@@ -192,7 +166,6 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { paymentPlanApi } from '@/api/merchant/paymentPlan'
-import PaymentDialog from './dialogs/PaymentDialog.vue'
 
 const { t } = useI18n()
 
@@ -207,7 +180,6 @@ const emit = defineEmits(['refresh'])
 // 状态
 const loading = ref(false)
 const generating = ref(false)
-const refreshingOverdue = ref(false)
 const tableRef = ref()
 const tableData = ref([])
 const showOverdueOnly = ref(false)
@@ -221,10 +193,6 @@ const summary = ref({
   overdueCount: 0,
   totalLateFee: 0
 })
-
-// 收款登记
-const payDialogVisible = ref(false)
-const currentPlan = ref(null)
 
 // 计算属性
 const hasData = computed(() => tableData.value.length > 0)
@@ -367,40 +335,9 @@ const handleGenerate = async () => {
   }
 }
 
-// 刷新逾期状态
-const handleRefreshOverdue = async () => {
-  refreshingOverdue.value = true
-  try {
-    const res = await paymentPlanApi.updateOverdueStatus()
-    if (res.code === 200) {
-      ElMessage.success(t('merchant.paymentPlan.overdueUpdated'))
-      loadData()
-    } else {
-      ElMessage.error(res.message || t('common.operationFailed'))
-    }
-  } catch (error) {
-    console.error('Refresh overdue status failed:', error)
-    ElMessage.error(t('common.operationFailed'))
-  } finally {
-    refreshingOverdue.value = false
-  }
-}
-
 // 导出
 const handleExport = () => {
   ElMessage.info(t('common.featureDeveloping'))
-}
-
-// 收款登记
-const handlePay = (row) => {
-  currentPlan.value = row
-  payDialogVisible.value = true
-}
-
-// 收款成功
-const handlePaySuccess = () => {
-  loadData()
-  emit('refresh')
 }
 
 // 暴露方法
@@ -433,8 +370,8 @@ onMounted(() => {
       align-items: center;
       gap: 12px;
       padding: 16px;
-      background: #fff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
       border-radius: 8px;
       transition: box-shadow 0.2s;
 
@@ -452,23 +389,23 @@ onMounted(() => {
         flex-shrink: 0;
 
         &.total {
-          background: #eff6ff;
-          color: #2563eb;
+          background: var(--bg-info-light);
+          color: var(--primary);
         }
 
         &.paid {
-          background: #f0fdf4;
-          color: #16a34a;
+          background: var(--bg-success-light);
+          color: var(--success);
         }
 
         &.remaining {
-          background: #fef3c7;
-          color: #d97706;
+          background: var(--bg-warning-light);
+          color: var(--warning);
         }
 
         &.overdue {
-          background: #fef2f2;
-          color: #dc2626;
+          background: var(--bg-danger-light);
+          color: var(--danger);
         }
       }
 
@@ -478,31 +415,31 @@ onMounted(() => {
 
         .summary-label {
           font-size: 12px;
-          color: #64748b;
+          color: var(--text-secondary);
           margin-bottom: 4px;
         }
 
         .summary-value {
           font-size: 18px;
           font-weight: 600;
-          color: #1e293b;
+          color: var(--text-primary);
 
           &.text-success {
-            color: #16a34a;
+            color: var(--success);
           }
 
           &.text-primary {
-            color: #2563eb;
+            color: var(--primary);
           }
 
           &.text-danger {
-            color: #dc2626;
+            color: var(--danger);
           }
         }
 
         .summary-sub {
           font-size: 11px;
-          color: #94a3b8;
+          color: var(--text-secondary);
           margin-top: 2px;
         }
       }
@@ -514,8 +451,8 @@ onMounted(() => {
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-section);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     margin-bottom: 16px;
     flex-wrap: wrap;
@@ -529,12 +466,12 @@ onMounted(() => {
       .toolbar-title {
         font-size: 15px;
         font-weight: 600;
-        color: #1e293b;
+        color: var(--text-primary);
       }
 
       .toolbar-hint {
         font-size: 13px;
-        color: #64748b;
+        color: var(--text-secondary);
       }
     }
 
@@ -563,41 +500,31 @@ onMounted(() => {
 
     // 逾期行样式
     :deep(.overdue-row) {
-      background-color: #fef2f2 !important;
+      background-color: var(--bg-danger-light) !important;
 
       td {
-        border-color: #fecaca;
+        border-color: var(--danger-alpha, rgba(220, 38, 38, 0.2));
       }
     }
 
     // 已付行样式
     :deep(.paid-row) {
-      background-color: #f0fdf4 !important;
+      background-color: var(--bg-success-light) !important;
     }
   }
 
   .text-danger {
-    color: #dc2626;
+    color: var(--danger);
     font-weight: 500;
   }
 
   .text-warning {
-    color: #d97706;
+    color: var(--warning);
     font-weight: 500;
   }
 
   .text-success {
-    color: #16a34a;
-  }
-
-  .text-muted {
-    color: #94a3b8;
-  }
-
-  .op-cell {
-    display: inline-flex;
-    align-items: center;
-    gap: 2px;
+    color: var(--success);
   }
 }
 </style>

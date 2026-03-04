@@ -220,7 +220,7 @@ const fetchUsers = async () => {
     const response = await userApi.getUserList(searchParams)
     if (response.code === 200) {
       userList.value = response.data.rows || []
-      total.value = response.data.total || 0
+      total.value = Number(response.data.total) || 0
       await fetchTotalCount()
     } else {
       ElMessage.error(response.message || t('systemMgmt.user.fetchFailed'))
@@ -473,20 +473,20 @@ onMounted(() => {
 
     h2 {
       margin: 0 0 8px 0;
-      color: #303133;
+      color: var(--text-primary);
       font-size: 20px;
       font-weight: 500;
     }
 
     p {
       margin: 0;
-      color: #909399;
+      color: var(--text-secondary);
       font-size: 14px;
     }
   }
 
   .content-card {
-    background: #fff;
+    background: var(--bg-card);
     border-radius: 8px;
     padding: 20px;
     box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
@@ -518,20 +518,20 @@ onMounted(() => {
     justify-content: flex-end;
     margin-top: 20px;
     padding-top: 16px;
-    border-top: 1px solid #ebeef5;
+    border-top: 1px solid var(--border-light);
   }
 }
 
 :deep(.el-table) {
   .el-table__header-wrapper {
     .el-table__header {
-      background-color: #fafafa;
+      background-color: var(--bg-muted);
     }
   }
 
   .el-table__row {
     &:hover {
-      background-color: #f5f7fa;
+      background-color: var(--bg-section);
     }
   }
 }
@@ -543,7 +543,7 @@ onMounted(() => {
 
 :deep(.el-switch) {
   .el-switch__core {
-    border-color: #dcdfe6;
+    border-color: var(--border-base);
   }
 }
 

@@ -2,6 +2,7 @@ package com.mallmanagesystem.service;
 
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
@@ -129,9 +130,65 @@ public interface IContractPaymentPlanService extends IService<ContractPaymentPla
     Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, String dueDateStart, String dueDateEnd);
 
     /**
+     * 从计划记录生成正式账单
+     *
+     * @param planId 计划记录ID
+     * @return 生成的正式账单
+     */
+    ContractPaymentPlan generateBillFromPlan(Long planId);
+
+    /**
      * 获取全局逾期汇总
      *
      * @return 汇总数据
      */
     Map<String, Object> getGlobalOverdueSummary();
+
+    /**
+     * 调整账单金额
+     *
+     * @param id  账单ID
+     * @param dto 调整参数
+     * @return 更新后的账单
+     */
+    ContractPaymentPlan adjustBillAmount(Long id, BillAdjustDTO dto);
+
+    /**
+     * 向已有账单中添加临时费用
+     *
+     * @param billId      账单ID
+     * @param feeItemId   费用项目ID
+     * @param feeItemName 费用项目名称
+     * @param amount      金额
+     * @param yearMonth   年月
+     * @param remark      备注
+     * @return 更新后的账单
+     */
+    ContractPaymentPlan addFeeToBill(Long billId, Long feeItemId, String feeItemName,
+                                     BigDecimal amount, String yearMonth, String remark);
+
+    /**
+     * 重新生成账单（重新汇总关联费用）
+     *
+     * @param id 账单ID
+     * @return 更新后的账单
+     */
+    ContractPaymentPlan regenerateBill(Long id);
+
+    /**
+     * 确认账单（PENDING → CONFIRMED，锁定不可修改）
+     *
+     * @param id 账单ID
+     * @return 更新后的账单
+     */
+    ContractPaymentPlan confirmBill(Long id);
+
+    /**
+     * 批量生成或重新生成账单
+     * <p>无billNo的计划 → 生成新账单；有billNo且状态为PENDING/PARTIAL/OVERDUE → 重新关联费用并重算金额</p>
+     *
+     * @param planIds 计划ID列表（上限50条）
+     * @return 处理后的计划列表
+     */
+    List<ContractPaymentPlan> batchGenerateOrRegenerateBill(List<Long> planIds);
 }

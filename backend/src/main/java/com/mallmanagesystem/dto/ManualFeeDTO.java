@@ -41,15 +41,13 @@ public class ManualFeeDTO {
     private String yearMonth;
 
     /**
-     * 出单日期
+     * 出单日期（可选，跟随账单）
      */
-    @NotNull(message = "出单日期不能为空")
     private LocalDate billDate;
 
     /**
-     * 应付截止日
+     * 应付截止日（可选，跟随账单）
      */
-    @NotNull(message = "应付截止日不能为空")
     private LocalDate dueDate;
 
     /**
@@ -62,6 +60,11 @@ public class ManualFeeDTO {
      * 备注
      */
     private String remark;
+
+    /**
+     * 是否可退还（可选，覆盖费用项默认值）
+     */
+    private Integer isRefundable;
 
     /**
      * 是否立即生成账单

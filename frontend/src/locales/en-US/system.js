@@ -725,6 +725,67 @@ export default {
       deleteConfirm: 'Are you sure to delete sign company "{name}"?',
     },
 
+    // ======== Print Template ========
+    printTemplate: {
+      title: 'Print Template',
+      subtitle: 'Manage visual print templates with drag-and-drop designer',
+      addTemplate: 'Add Template',
+      editTemplate: 'Edit Template',
+      designTemplate: 'Design Template',
+      templateList: 'Template List',
+      templateName: 'Template Name',
+      templateKey: 'Business Type',
+      paperType: 'Paper Size',
+      orientation: 'Orientation',
+      isDefault: 'Default',
+      version: 'Version',
+      // Business type options
+      keyContract: 'Contract',
+      keyBill: 'Bill',
+      keyMonthlyFee: 'Monthly Fee',
+      keyRenovation: 'Renovation Notice',
+      keyCollection: 'Collection Notice',
+      // Paper options
+      paperA4: 'A4',
+      paperA5: 'A5',
+      paperCustom: 'Custom',
+      // Orientation options
+      portrait: 'Portrait',
+      landscape: 'Landscape',
+      // Placeholders
+      searchPlaceholder: 'Template name',
+      templateKeyPlaceholder: 'All Types',
+      statusPlaceholder: 'All Status',
+      templateNamePlaceholder: 'Enter template name',
+      remarkPlaceholder: 'Remark (optional)',
+      // Actions
+      setDefault: 'Set Default',
+      cloneTemplate: 'Clone',
+      design: 'Design',
+      preview: 'Preview',
+      // Designer
+      designerTitle: 'Template Designer',
+      dragHint: 'Drag elements from left panel to canvas',
+      basicElements: 'Basic Elements',
+      fieldPanel: 'Business Fields',
+      propertyPanel: 'Properties',
+      saveDesign: 'Save Design',
+      clearCanvas: 'Clear Canvas',
+      // Validation
+      templateNameRequired: 'Template name is required',
+      templateKeyRequired: 'Please select business type',
+      // Messages
+      fetchFailed: 'Failed to fetch template list',
+      createSuccess: 'Template created successfully',
+      updateSuccess: 'Template updated successfully',
+      deleteConfirm: 'Are you sure to delete template "{name}"?',
+      setDefaultSuccess: 'Set as default template',
+      cloneSuccess: 'Template cloned successfully',
+      saveDesignSuccess: 'Template design saved',
+      clearConfirm: 'Are you sure to clear canvas? This cannot be undone.',
+      noTemplate: 'No custom template, using default print style',
+    },
+
     // ======== Common (within system module) ========
     common: {
       keyword: 'Keyword',

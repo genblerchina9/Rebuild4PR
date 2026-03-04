@@ -7,11 +7,17 @@
         c.id,
         c.contract_no AS contractNo,
         c.manual_contract_no AS manualContractNo,
+        c.contract_type AS contractType,
+        c.parent_contract_id AS parentContractId,
+        c.root_contract_id AS rootContractId,
+        c.version,
+        pc.contract_no AS parentContractNo,
         c.org_id AS orgId,
         o.org_name AS orgName,
         c.dept_id AS deptId,
         d.dept_name AS deptName,
         c.sign_person AS signPerson,
+        c.sign_person_id AS signPersonId,
         c.merchant_id AS merchantId,
         m.merchant_name AS merchantName,
         c.brand_id AS brandId,
@@ -31,6 +37,8 @@
         c.opening_date AS openingDate,
         c.payment_collection_type AS paymentCollectionType,
         c.split_type AS splitType,
+        c.business_type AS businessType,
+        c.sales_collection_method AS salesCollectionMethod,
         c.rent_calculation AS rentCalculation,
         c.standard_rent AS standardRent,
         c.commission_rate AS commissionRate,
@@ -45,6 +53,8 @@
         c.deposit_months AS depositMonths,
         c.payment_method AS paymentMethod,
         c.contract_status AS contractStatus,
+        c.approval_status AS approvalStatus,
+        c.approval_instance_id AS approvalInstanceId,
         c.special_terms AS specialTerms,
         c.remark,
         c.intention_id AS intentionId,
@@ -65,6 +75,7 @@
         LEFT JOIN sys_organization o ON c.org_id = o.id
         LEFT JOIN sys_dept d ON c.dept_id = d.id AND d.deleted = 0
         LEFT JOIN merchant_policy p ON c.policy_id = p.id AND p.deleted = 0
+        LEFT JOIN merchant_contract pc ON c.parent_contract_id = pc.id
     </sql>
 
     <!-- 公共WHERE条件 -->
@@ -83,6 +94,12 @@
         </if>
         <if test="merchantId != null">
             AND c.merchant_id = #{merchantId}
+        </if>
+        <if test="assetId != null">
+            AND c.asset_id = #{assetId}
+        </if>
+        <if test="contractType != null and contractType != ''">
+            AND c.contract_type = #{contractType}
         </if>
     </sql>
 
@@ -127,6 +144,38 @@
         </if>
     </select>
 
+    <!-- 查询所有生效合同（用于开业筹备选铺位） -->
+    <select id="selectActiveContracts" resultType="com.mallmanagesystem.vo.ContractDetailVO">
+        SELECT
+            <include refid="contractDetailColumns"/>
+        FROM merchant_contract c
+        <include refid="contractJoins"/>
+        WHERE c.deleted = 0
+          AND c.contract_status = 'ACTIVE'
+        ORDER BY a.shop_name ASC, c.create_time DESC
+    </select>
+
+    <!-- 查询生效合同（支持关键字搜索：合同号、商户名、品牌名、商铺名） -->
+    <select id="selectActiveContractsByKeyword" resultType="com.mallmanagesystem.vo.ContractDetailVO">
+        SELECT
+            <include refid="contractDetailColumns"/>
+        FROM merchant_contract c
+        <include refid="contractJoins"/>
+        WHERE c.deleted = 0
+          AND c.contract_status = 'ACTIVE'
+        <if test="keyword != null and keyword != ''">
+            AND (
+                c.contract_no LIKE CONCAT('%', #{keyword}, '%')
+                OR c.manual_contract_no LIKE CONCAT('%', #{keyword}, '%')
+                OR m.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+                OR b.brand_name LIKE CONCAT('%', #{keyword}, '%')
+                OR a.shop_name LIKE CONCAT('%', #{keyword}, '%')
+            )
+        </if>
+        ORDER BY a.shop_name ASC, c.create_time DESC
+        LIMIT 100
+    </select>
+
     <!-- 根据资产ID查询有效合同 -->
     <select id="selectActiveContractByAssetId" resultType="com.mallmanagesystem.vo.ContractDetailVO">
         SELECT
@@ -138,6 +187,41 @@
           AND c.contract_status IN ('DRAFT', 'PENDING', 'ACTIVE')
         ORDER BY c.create_time DESC
         LIMIT 1
+    </select>
+
+    <!-- 查询合同链路（同一root_contract_id的所有合同） -->
+    <select id="selectContractChain" resultType="com.mallmanagesystem.entity.MerchantContract">
+        SELECT id, contract_no, contract_type, contract_status, version,
+               contract_start, contract_end, parent_contract_id, root_contract_id,
+               create_time
+        FROM merchant_contract
+        WHERE root_contract_id = #{rootContractId}
+          AND deleted = 0
+        ORDER BY create_time ASC
+    </select>
+
+    <!-- 统计续签序号 -->
+    <select id="countRenewals" resultType="int">
+        SELECT COUNT(1)
+        FROM merchant_contract
+        WHERE root_contract_id = #{rootContractId}
+          AND contract_type = 'RENEWAL'
+          AND deleted = 0
+    </select>
+
+    <!-- 查询已到期且有生效续签合同的原合同（定时归档用） -->
+    <select id="selectExpiredParentsWithRenewal" resultType="com.mallmanagesystem.entity.MerchantContract">
+        SELECT c.id, c.contract_no, c.contract_status, c.contract_end
+        FROM merchant_contract c
+        WHERE c.contract_status = 'ACTIVE'
+          AND c.contract_end &lt; CURDATE()
+          AND c.deleted = 0
+          AND EXISTS (
+            SELECT 1 FROM merchant_contract r
+            WHERE r.parent_contract_id = c.id
+              AND r.contract_status = 'ACTIVE'
+              AND r.deleted = 0
+          )
     </select>
 
 </mapper>

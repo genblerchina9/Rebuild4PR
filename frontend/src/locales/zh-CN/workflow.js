@@ -16,8 +16,11 @@ export default {
       receiveTime: '接收时间',
       approval: '审批',
       transfer: '转办',
-      // 业务类型映射
+      // 业务类型映射（已由 wf_business_type 字典表驱动，以下仅作 fallback）
       businessTypeContract: '合同',
+      businessTypeContractNew: '合同新签',
+      businessTypeContractRenewal: '合同续签',
+      businessTypeContractAmendment: '合同变更',
       businessTypeMerchant: '招商',
       businessTypeOther: '其他',
       // 状态映射
@@ -40,6 +43,13 @@ export default {
       actionReject: '驳回',
       actionTransfer: '转办',
       actionDelegate: '委托',
+      // 业务类型映射（已由 wf_business_type 字典表驱动，以下仅作 fallback）
+      businessTypeContract: '合同',
+      businessTypeContractNew: '合同新签',
+      businessTypeContractRenewal: '合同续签',
+      businessTypeContractAmendment: '合同变更',
+      businessTypeMerchant: '商户',
+      businessTypeOther: '其他',
     },
     // 已发起
     initiated: {
@@ -62,6 +72,7 @@ export default {
       withdrawFailed: '撤回失败',
       getApprovalRecordsFailed: '获取审批记录失败',
       progressDialogTitle: '流程进度',
+      noBusinessUrl: '暂无对应的业务详情页',
       // 流程状态映射
       statusAll: '全部',
       statusRunning: '进行中',
@@ -121,10 +132,16 @@ export default {
       disableSuccess: '停用成功',
       enableFailed: '启用失败',
       disableFailed: '停用失败',
-      // 业务类型
+      // 业务类型（已由 wf_business_type 字典表驱动，以下仅作 fallback）
       businessTypeContract: '合同',
+      businessTypeContractNew: '合同新签',
+      businessTypeContractRenewal: '合同续签',
+      businessTypeContractAmendment: '合同变更',
       businessTypeMerchant: '招商',
       businessTypeOther: '其他',
+      // 内页
+      backToList: '返回列表',
+      readonlyDeployed: '已发布，只读',
       // 必填校验
       processKeyRequired: '请输入流程标识',
       processNameRequired: '请输入流程名称',

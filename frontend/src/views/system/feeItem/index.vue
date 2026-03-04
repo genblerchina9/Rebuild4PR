@@ -378,7 +378,7 @@ const fetchList = async () => {
     const response = await feeItemApi.getFeeItemPage(queryParams)
     if (response.code === 200) {
       tableData.value = response.data?.records || []
-      total.value = response.data?.total || 0
+      total.value = Number(response.data?.total) || 0
     } else {
       ElMessage.error(response.message || t('systemMgmt.feeItem.fetchFailed'))
     }

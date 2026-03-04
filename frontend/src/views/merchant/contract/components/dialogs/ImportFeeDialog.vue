@@ -270,7 +270,7 @@ watch(() => props.visible, (val) => {
 
   p {
     font-size: 14px;
-    color: #64748b;
+    color: var(--text-secondary);
   }
 }
 
@@ -282,7 +282,7 @@ watch(() => props.visible, (val) => {
   }
 
   .upload-icon {
-    color: #c0c4cc;
+    color: var(--text-placeholder);
     margin-bottom: 8px;
   }
 }
@@ -293,7 +293,7 @@ watch(() => props.visible, (val) => {
   align-items: center;
   gap: 12px;
   padding: 40px 0;
-  color: #409eff;
+  color: var(--primary);
   font-size: 14px;
 }
 
@@ -310,7 +310,7 @@ watch(() => props.visible, (val) => {
 
     .error-header {
       padding: 8px 12px;
-      background: #fef2f2;
+      background: var(--bg-danger-light);
       color: #dc2626;
       font-size: 13px;
       font-weight: 500;
@@ -321,8 +321,8 @@ watch(() => props.visible, (val) => {
   .preview-section {
     .preview-header {
       padding: 8px 12px;
-      background: #f8fafc;
-      color: #64748b;
+      background: var(--bg-section);
+      color: var(--text-secondary);
       font-size: 13px;
       margin-bottom: 8px;
     }
@@ -331,7 +331,7 @@ watch(() => props.visible, (val) => {
   .import-options {
     margin-top: 16px;
     padding: 12px 16px;
-    background: #f8fafc;
+    background: var(--bg-section);
     border-radius: 8px;
   }
 }

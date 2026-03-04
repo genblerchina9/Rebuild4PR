@@ -243,7 +243,7 @@ const handleClose = () => {
     justify-content: flex-end;
     margin-top: 16px;
     padding-top: 16px;
-    border-top: 1px solid #ebeef5;
+    border-top: 1px solid var(--border-light);
   }
 
   .user-detail-content {

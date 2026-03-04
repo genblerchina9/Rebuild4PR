@@ -1,5 +1,6 @@
 package com.mallmanagesystem.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.MerchantIntention;
@@ -77,6 +78,8 @@ public class MerchantIntentionController {
 
     @PostMapping("/create")
     @PreAuthorize("hasAuthority('merchant:intention:create')")
+    @Log(module = "招商意向", function = "创建意向", description = "创建招商意向记录",
+         businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<Void> createIntention(@Valid @RequestBody MerchantIntention intention) {
         try {
             boolean result = merchantIntentionService.createIntention(intention);
@@ -93,6 +96,8 @@ public class MerchantIntentionController {
 
     @PutMapping("/update")
     @PreAuthorize("hasAuthority('merchant:intention:update')")
+    @Log(module = "招商意向", function = "更新意向", description = "更新招商意向记录",
+         businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> updateIntention(@Valid @RequestBody MerchantIntention intention) {
         try {
             boolean result = merchantIntentionService.updateIntention(intention);
@@ -109,6 +114,8 @@ public class MerchantIntentionController {
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('merchant:intention:delete')")
+    @Log(module = "招商意向", function = "删除意向", description = "删除招商意向记录",
+         businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<Void> deleteIntention(@PathVariable @NotNull Long id) {
         try {
             boolean result = merchantIntentionService.deleteIntention(id);

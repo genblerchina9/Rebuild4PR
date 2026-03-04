@@ -70,6 +70,11 @@ public class BatchFeeDTO {
     private String remark;
 
     /**
+     * 是否可退还（可选，覆盖费用项默认值）
+     */
+    private Integer isRefundable;
+
+    /**
      * 是否立即生成账单
      */
     private Boolean generateBill = false;

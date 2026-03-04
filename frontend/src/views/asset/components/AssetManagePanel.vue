@@ -556,8 +556,8 @@ defineExpose({
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-base);
     gap: 16px;
 
     .toolbar-left,
@@ -594,7 +594,7 @@ defineExpose({
 
         .stat-label {
           font-size: 12px;
-          color: #909399;
+          color: var(--text-secondary);
           margin-top: 2px;
         }
       }
@@ -621,7 +621,7 @@ defineExpose({
       align-items: center;
       justify-content: center;
       height: 100%;
-      color: #909399;
+      color: var(--text-secondary);
 
       p {
         margin-top: 12px;

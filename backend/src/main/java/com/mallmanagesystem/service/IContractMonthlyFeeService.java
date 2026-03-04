@@ -1,12 +1,15 @@
 package com.mallmanagesystem.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mallmanagesystem.dto.FeeImportResultDTO;
 import com.mallmanagesystem.dto.ManualFeeDTO;
 import com.mallmanagesystem.dto.BatchFeeDTO;
 import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.ContractPaymentPlan;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -35,6 +38,15 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @return 月度费用列表
      */
     List<ContractMonthlyFee> getByContractIdAndMonth(Long contractId, String yearMonth);
+
+    /**
+     * 根据合同ID和期数获取月度费用列表
+     *
+     * @param contractId 合同ID
+     * @param periodNum  期数
+     * @return 月度费用列表
+     */
+    List<ContractMonthlyFee> getByContractIdAndPeriodNum(Long contractId, Integer periodNum);
 
     /**
      * 根据分段ID获取月度费用列表
@@ -123,4 +135,63 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @return 导入结果
      */
     FeeImportResultDTO confirmImportData(String importId, boolean generateBill);
+
+    /**
+     * 手动费用分页查询（全局，支持关联合同信息）
+     *
+     * @param page         分页参数
+     * @param contractNo   合同编号
+     * @param merchantName 商户名称
+     * @param yearMonth    年月
+     * @param feeSource    费用来源
+     * @param status       状态筛选
+     * @return 分页结果
+     */
+    Page<Map<String, Object>> getManualFeePage(Page<Map<String, Object>> page,
+                                                String contractNo, String merchantName,
+                                                String yearMonth, String feeSource,
+                                                String status);
+
+    /**
+     * 审核确认费用（DRAFT → CONFIRMED）
+     *
+     * @param feeIds 费用ID列表
+     * @return 确认条数
+     */
+    int confirmFees(List<Long> feeIds);
+
+    /**
+     * 退还费用
+     *
+     * @param feeId        费用ID
+     * @param refundAmount 退还金额
+     * @param remark       退还备注
+     * @return 是否成功
+     */
+    boolean refundFee(Long feeId, BigDecimal refundAmount, String remark);
+
+    /**
+     * 重算扣点租金费用
+     *
+     * @param contractId 合同ID
+     * @param yearMonth  年月(YYYY-MM)
+     * @return 更新的费用条数
+     */
+    int recalculateCommissionFees(Long contractId, String yearMonth);
+
+    /**
+     * 将选中费用关联到已有账单
+     *
+     * @param feeIds 费用ID列表
+     * @param billId 账单ID
+     */
+    void linkFeesToBill(List<Long> feeIds, Long billId);
+
+    /**
+     * 从选中费用生成独立账单
+     *
+     * @param feeIds 费用ID列表
+     * @return 生成的账单
+     */
+    ContractPaymentPlan generateBillFromFees(List<Long> feeIds);
 }

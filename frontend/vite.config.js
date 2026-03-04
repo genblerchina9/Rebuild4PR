@@ -51,6 +51,10 @@ export default defineConfig(({ command, mode }) => {
           target: 'http://localhost:9092',
           changeOrigin: true,
           ws: true
+        },
+        '/uploads': {
+          target: 'http://localhost:9092',
+          changeOrigin: true
         }
       }
     },
@@ -95,7 +99,8 @@ export default defineConfig(({ command, mode }) => {
         'dayjs',
         'lodash-es',
         'vxe-table',
-        'vxe-pc-ui'
+        'vxe-pc-ui',
+        'jquery'
       ]
     },
     define: {

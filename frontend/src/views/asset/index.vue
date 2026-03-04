@@ -207,15 +207,15 @@ function refreshAll() {
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: #f5f7fa;
+  background: var(--bg-section);
 
   .page-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
     padding: 16px 20px;
-    background: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-base);
 
     .header-left {
       display: flex;
@@ -225,13 +225,13 @@ function refreshAll() {
         margin: 0;
         font-size: 18px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
 
       .page-subtitle {
         margin-left: 12px;
         font-size: 14px;
-        color: #909399;
+        color: var(--text-secondary);
       }
 
       .org-selector {
@@ -250,7 +250,7 @@ function refreshAll() {
     .building-panel {
       width: 280px;
       flex-shrink: 0;
-      background: #fff;
+      background: var(--bg-card);
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
       overflow: hidden;
@@ -259,7 +259,7 @@ function refreshAll() {
     .asset-manage-panel-wrapper {
       flex: 1;
       min-width: 0;
-      background: #fff;
+      background: var(--bg-card);
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
       overflow: hidden;
@@ -270,7 +270,7 @@ function refreshAll() {
       display: flex;
       align-items: center;
       justify-content: center;
-      background: #fff;
+      background: var(--bg-card);
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
     }

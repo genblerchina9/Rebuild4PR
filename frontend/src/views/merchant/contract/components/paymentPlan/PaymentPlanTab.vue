@@ -366,7 +366,7 @@ onMounted(() => {
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #f8fafc;
+    background: var(--bg-section);
     border: 1px solid #e2e8f0;
     border-radius: 8px;
     margin-bottom: 16px;
@@ -384,7 +384,7 @@ onMounted(() => {
 
       .toolbar-hint {
         font-size: 13px;
-        color: #64748b;
+        color: var(--text-secondary);
       }
     }
 
@@ -400,7 +400,7 @@ onMounted(() => {
     align-items: center;
     gap: 8px;
     padding: 10px 16px;
-    background: #fef3c7;
+    background: var(--bg-warning-light);
     border: 1px solid #fcd34d;
     border-radius: 6px;
     margin-bottom: 16px;

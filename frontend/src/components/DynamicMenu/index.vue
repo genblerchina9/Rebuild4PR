@@ -169,9 +169,14 @@ const iconMap = {
 
 // 根据图标名称获取图标组件
 const getIconComponent = (iconName) => {
-  // 先尝试直接使用图标名称
+  // 先尝试映射表
   if (iconMap[iconName]) {
     return iconMap[iconName]
+  }
+
+  // 再尝试直接使用图标名称（数据库中已存储 Lucide 图标名）
+  if (iconName && iconName !== '') {
+    return iconName
   }
 
   // 如果没有找到，返回默认图标
@@ -180,6 +185,10 @@ const getIconComponent = (iconName) => {
 
 // 获取菜单的完整路径用于导航
 const getMenuIndex = (menu) => {
+  // 优先使用 meta.fullPath（由 RouteBuilder 计算）
+  if (menu.meta?.fullPath) {
+    return menu.meta.fullPath
+  }
   // 如果path已经是绝对路径，直接使用
   if (menu.path && menu.path.startsWith('/')) {
     return menu.path
@@ -193,6 +202,10 @@ const getMenuIndex = (menu) => {
 
 // 获取子菜单的父路径
 const getChildParentPath = (menu) => {
+  // 优先使用 meta.fullPath 作为子菜单的父路径
+  if (menu.meta?.fullPath) {
+    return menu.meta.fullPath
+  }
   if (menu.path && menu.path.startsWith('/')) {
     return menu.path
   }

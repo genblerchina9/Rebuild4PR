@@ -37,22 +37,22 @@ public class PasswordValidator {
         }
 
         // 验证大写字母
-        if (!PATTERN_UPPERCASE.matcher(password).matches()) {
+        if (!PATTERN_UPPERCASE.matcher(password).find()) {
             return ValidationResult.error("密码必须包含至少1个大写字母");
         }
 
         // 验证小写字母
-        if (!PATTERN_LOWERCASE.matcher(password).matches()) {
+        if (!PATTERN_LOWERCASE.matcher(password).find()) {
             return ValidationResult.error("密码必须包含至少1个小写字母");
         }
 
         // 验证数字
-        if (!PATTERN_DIGIT.matcher(password).matches()) {
+        if (!PATTERN_DIGIT.matcher(password).find()) {
             return ValidationResult.error("密码必须包含至少1个数字");
         }
 
         // 验证特殊字符
-        if (!PATTERN_SPECIAL.matcher(password).matches()) {
+        if (!PATTERN_SPECIAL.matcher(password).find()) {
             return ValidationResult.error("密码必须包含至少1个特殊字符(!@#$%^&*()_+-=[]{};':\"|,.<>/? )");
         }
 
@@ -81,9 +81,9 @@ public class PasswordValidator {
         }
 
         // 验证包含字母和数字
-        boolean hasLetter = PATTERN_UPPERCASE.matcher(password).matches() ||
-                          PATTERN_LOWERCASE.matcher(password).matches();
-        boolean hasDigit = PATTERN_DIGIT.matcher(password).matches();
+        boolean hasLetter = PATTERN_UPPERCASE.matcher(password).find() ||
+                          PATTERN_LOWERCASE.matcher(password).find();
+        boolean hasDigit = PATTERN_DIGIT.matcher(password).find();
 
         if (!hasLetter || !hasDigit) {
             return ValidationResult.error("密码必须包含字母和数字");
@@ -200,10 +200,10 @@ public class PasswordValidator {
         if (password.length() >= 16) score += 10;
 
         // 字符类型评分
-        if (PATTERN_LOWERCASE.matcher(password).matches()) score += 10;
-        if (PATTERN_UPPERCASE.matcher(password).matches()) score += 10;
-        if (PATTERN_DIGIT.matcher(password).matches()) score += 10;
-        if (PATTERN_SPECIAL.matcher(password).matches()) score += 20;
+        if (PATTERN_LOWERCASE.matcher(password).find()) score += 10;
+        if (PATTERN_UPPERCASE.matcher(password).find()) score += 10;
+        if (PATTERN_DIGIT.matcher(password).find()) score += 10;
+        if (PATTERN_SPECIAL.matcher(password).find()) score += 20;
 
         // 复杂度评分
         if (getCharacterVariety(password) >= 3) score += 10;
@@ -221,10 +221,10 @@ public class PasswordValidator {
      */
     private static int getCharacterVariety(String password) {
         int variety = 0;
-        if (PATTERN_LOWERCASE.matcher(password).matches()) variety++;
-        if (PATTERN_UPPERCASE.matcher(password).matches()) variety++;
-        if (PATTERN_DIGIT.matcher(password).matches()) variety++;
-        if (PATTERN_SPECIAL.matcher(password).matches()) variety++;
+        if (PATTERN_LOWERCASE.matcher(password).find()) variety++;
+        if (PATTERN_UPPERCASE.matcher(password).find()) variety++;
+        if (PATTERN_DIGIT.matcher(password).find()) variety++;
+        if (PATTERN_SPECIAL.matcher(password).find()) variety++;
         return variety;
     }
 

@@ -250,7 +250,7 @@ watch(() => props.visible, (val) => {
       }
 
       .label {
-        color: #64748b;
+        color: var(--text-secondary);
         font-size: 13px;
       }
 
@@ -273,7 +273,7 @@ watch(() => props.visible, (val) => {
       padding: 10px 0;
 
       .label {
-        color: #64748b;
+        color: var(--text-secondary);
         font-size: 14px;
       }
 
@@ -296,7 +296,7 @@ watch(() => props.visible, (val) => {
       }
 
       &.highlight {
-        background: #fef2f2;
+        background: var(--bg-danger-light);
         margin: 0 -16px;
         padding: 10px 16px;
         border-radius: 4px;
@@ -306,7 +306,7 @@ watch(() => props.visible, (val) => {
 
   .form-hint {
     font-size: 12px;
-    color: #94a3b8;
+    color: var(--text-secondary);
     margin-top: 4px;
   }
 

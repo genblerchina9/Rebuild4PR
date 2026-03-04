@@ -217,7 +217,8 @@ const handleSubmitAndGenerate = async () => {
   try {
     const response = await addManualFee({
       contractId: props.contractId,
-      ...form.value
+      ...form.value,
+      generateBill: true
     })
     if (response.code === 200) {
       ElMessage.success(t('merchant.contract.monthlyFee.addFeeSuccess'))

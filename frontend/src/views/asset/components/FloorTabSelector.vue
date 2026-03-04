@@ -160,8 +160,8 @@ defineExpose({
   display: flex;
   align-items: center;
   padding: 0 12px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-base);
   min-height: 48px;
 
   .selector-content {
@@ -199,7 +199,7 @@ defineExpose({
       }
 
       &::-webkit-scrollbar-thumb {
-        background: #dcdfe6;
+        background: var(--border-base);
         border-radius: 2px;
       }
     }
@@ -208,14 +208,14 @@ defineExpose({
       padding: 0 16px;
       height: 36px;
       line-height: 36px;
-      border: 1px solid #e4e7ed;
+      border: 1px solid var(--border-base);
       border-radius: 4px 4px 0 0;
       margin-right: 4px;
 
       &.is-active {
-        background: #ecf5ff;
-        border-color: #409eff;
-        color: #409eff;
+        background: var(--bg-info-light);
+        border-color: var(--primary);
+        color: var(--primary);
       }
 
       &.is-disabled {
@@ -236,13 +236,13 @@ defineExpose({
 
     .more-icon {
       font-size: 14px;
-      color: #909399;
+      color: var(--text-secondary);
       cursor: pointer;
       opacity: 0;
       transition: opacity 0.2s;
 
       &:hover {
-        color: #409eff;
+        color: var(--primary);
       }
     }
   }
@@ -260,7 +260,7 @@ defineExpose({
   }
 
   .no-floors {
-    color: #909399;
+    color: var(--text-secondary);
     font-size: 14px;
     padding: 0 12px;
   }
@@ -276,11 +276,11 @@ defineExpose({
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(255, 255, 255, 0.8);
+    background: var(--bg-overlay);
 
     .el-icon {
       font-size: 20px;
-      color: #409eff;
+      color: var(--primary);
     }
   }
 }

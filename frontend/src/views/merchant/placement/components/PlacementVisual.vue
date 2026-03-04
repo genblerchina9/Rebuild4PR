@@ -163,6 +163,10 @@ const filteredShops = computed(() => {
 })
 
 // 获取落位颜色
+function getCanvasStroke() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#333'
+}
+
 function getPlacementColor(shop) {
   if (!shop.placed) return '#c0c4cc' // 灰色：未落位
   return '#67c23a' // 绿色：已落位
@@ -179,7 +183,7 @@ function initCanvas() {
   canvas = new fabric.Canvas(fabricCanvas.value, {
     width,
     height,
-    backgroundColor: '#f5f5f5',
+    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-section').trim(),
     selection: true,
     preserveObjectStacking: true
   })
@@ -258,7 +262,7 @@ function renderShops() {
       width: position.width || 80,
       height: position.height || 60,
       fill: fillColor,
-      stroke: '#333',
+      stroke: getCanvasStroke(),
       strokeWidth: 2,
       rx: 4,
       ry: 4
@@ -381,7 +385,7 @@ defineExpose({
   flex-direction: column;
   height: 100%;
   position: relative;
-  background: #f5f5f5;
+  background: var(--bg-section);
 }
 
 .visual-toolbar {
@@ -389,8 +393,8 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-base);
 }
 
 .toolbar-left,
@@ -404,7 +408,7 @@ defineExpose({
 .canvas-wrapper {
   flex: 1;
   position: relative;
-  background: #f5f5f5;
+  background: var(--bg-section);
   overflow: hidden;
 }
 
@@ -430,7 +434,7 @@ defineExpose({
   top: 70px;
   left: 16px;
   padding: 12px;
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--bg-overlay);
   border-radius: 4px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   z-index: 10;
@@ -439,7 +443,7 @@ defineExpose({
 .legend-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   margin-bottom: 8px;
 }
 
@@ -460,28 +464,28 @@ defineExpose({
 }
 
 .legend-item:hover {
-  background: #f5f7fa;
+  background: var(--bg-section);
 }
 
 .legend-item.active {
-  background: #e6f7ff;
+  background: var(--bg-info-light);
 }
 
 .legend-color {
   width: 16px;
   height: 16px;
   border-radius: 2px;
-  border: 1px solid #dcdfe6;
+  border: 1px solid var(--border-base);
 }
 
 .legend-label {
   font-size: 12px;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .legend-count {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-left: auto;
 }
 
@@ -491,7 +495,7 @@ defineExpose({
   right: -320px;
   width: 300px;
   height: calc(100% - 100px);
-  background: rgba(255, 255, 255, 0.95);
+  background: var(--bg-overlay);
   border-radius: 4px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
   transition: right 0.3s ease;
@@ -509,15 +513,15 @@ defineExpose({
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #e4e7ed;
-  background: #fafafa;
+  border-bottom: 1px solid var(--border-base);
+  background: var(--bg-muted);
 }
 
 .panel-header h4 {
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .panel-content {
@@ -534,19 +538,19 @@ defineExpose({
 .detail-label {
   width: 80px;
   font-size: 13px;
-  color: #909399;
+  color: var(--text-secondary);
   flex-shrink: 0;
 }
 
 .detail-value {
   flex: 1;
   font-size: 13px;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .brand-value {
   font-weight: 500;
-  color: #409eff;
+  color: var(--primary);
 }
 
 .detail-actions {
@@ -554,6 +558,6 @@ defineExpose({
   gap: 8px;
   margin-top: 16px;
   padding-top: 16px;
-  border-top: 1px solid #e4e7ed;
+  border-top: 1px solid var(--border-base);
 }
 </style>

@@ -344,7 +344,7 @@ const handleClose = () => {
   .template-section {
     margin-bottom: 20px;
     padding: 16px;
-    background: #f8f9fa;
+    background: var(--bg-section);
     border-radius: 6px;
     display: flex;
     align-items: center;
@@ -362,7 +362,7 @@ const handleClose = () => {
   .upload-progress {
     margin-bottom: 20px;
     padding: 16px;
-    background: #f8f9fa;
+    background: var(--bg-section);
     border-radius: 6px;
     text-align: center;
   }
@@ -374,7 +374,7 @@ const handleClose = () => {
       margin: 0 0 12px 0;
       font-size: 14px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-primary);
     }
   }
 
@@ -383,7 +383,7 @@ const handleClose = () => {
       margin: 0 0 12px 0;
       font-size: 14px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-primary);
     }
 
     .result-stats {
@@ -415,13 +415,13 @@ const handleClose = () => {
   transition: border-color 0.3s;
 
   &:hover {
-    border-color: #409eff;
+    border-color: var(--primary);
   }
 }
 
 :deep(.el-icon--upload) {
   font-size: 48px;
-  color: #c0c4cc;
+  color: var(--text-placeholder);
   margin-bottom: 16px;
 }
 

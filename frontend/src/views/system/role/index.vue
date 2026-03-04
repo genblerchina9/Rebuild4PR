@@ -173,7 +173,6 @@
                 show-checkbox
                 node-key="id"
                 default-expand-all
-                :check-strictly="true"
                 class="permission-tree"
               >
                 <template #default="{ node, data }">
@@ -658,7 +657,8 @@ const handleSavePermissions = async () => {
 
     if (permissionTreeRef.value) {
       const checkedKeys = permissionTreeRef.value.getCheckedKeys()
-      allPermissionIds = [...checkedKeys]
+      const halfCheckedKeys = permissionTreeRef.value.getHalfCheckedKeys()
+      allPermissionIds = [...checkedKeys, ...halfCheckedKeys]
     }
 
     const validPermissionIds = allPermissionIds.filter(id => id && id > 0)
@@ -736,11 +736,31 @@ const handleCancelPermissions = () => {
   permissionDialogVisible.value = false
 }
 
+// 收集树中所有叶子节点的ID
+const getLeafNodeIds = (nodes) => {
+  const leafIds = new Set()
+  const collect = (list) => {
+    for (const node of list) {
+      if (node.children && node.children.length > 0) {
+        collect(node.children)
+      } else {
+        leafIds.add(node.id)
+      }
+    }
+  }
+  collect(nodes)
+  return leafIds
+}
+
 const handleDialogOpened = () => {
   nextTick(() => {
     if (permissionTreeRef.value && currentRolePermissions.value.length > 0) {
       try {
-        permissionTreeRef.value.setCheckedKeys(currentRolePermissions.value)
+        // 非 check-strictly 模式下，setCheckedKeys 只对叶子节点生效
+        // 如果传入父节点ID会导致其所有子节点被自动全选，所以必须过滤掉非叶子节点
+        const leafIds = getLeafNodeIds(permissionTree.value)
+        const leafOnlyKeys = currentRolePermissions.value.filter(id => leafIds.has(id))
+        permissionTreeRef.value.setCheckedKeys(leafOnlyKeys)
 
         const checkedKeys = permissionTreeRef.value.getCheckedKeys()
         console.debug('Permission tree checked after dialog open:', checkedKeys)
@@ -958,18 +978,18 @@ onMounted(() => {
 
     h2 {
       margin: 0 0 8px 0;
-      color: #303133;
+      color: var(--text-primary);
     }
 
     p {
       margin: 0;
-      color: #909399;
+      color: var(--text-secondary);
       font-size: 14px;
     }
   }
 
   .content-card {
-    background: #fff;
+    background: var(--bg-card);
     border-radius: 8px;
     padding: 20px;
     box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
@@ -1005,18 +1025,18 @@ onMounted(() => {
     .section-header {
       margin-bottom: 20px;
       padding-bottom: 12px;
-      border-bottom: 1px solid #ebeef5;
+      border-bottom: 1px solid var(--border-light);
 
       h4 {
         margin: 0 0 6px 0;
-        color: #303133;
+        color: var(--text-primary);
         font-size: 16px;
         font-weight: 600;
       }
 
       .section-desc {
         margin: 0;
-        color: #909399;
+        color: var(--text-secondary);
         font-size: 13px;
         line-height: 1.4;
       }
@@ -1025,21 +1045,21 @@ onMounted(() => {
     .permission-tree {
       max-height: 400px;
       overflow-y: auto;
-      border: 1px solid #dcdfe6;
+      border: 1px solid var(--border-base);
       border-radius: 6px;
       padding: 12px;
-      background-color: #fafafa;
+      background-color: var(--bg-muted);
 
       :deep(.el-tree-node__content) {
         padding: 8px 4px;
 
         &:hover {
-          background-color: #f0f9ff;
+          background-color: var(--bg-info-light);
         }
       }
 
       :deep(.el-tree-node__expand-icon) {
-        color: #409eff;
+        color: var(--primary);
       }
     }
 
@@ -1061,22 +1081,22 @@ onMounted(() => {
         }
 
         &.icon-F {
-          color: #409eff;
+          color: var(--primary);
         }
       }
 
       .node-label {
         flex: 1;
-        color: #606266;
+        color: var(--text-regular);
         font-weight: 500;
       }
 
       .permission-tag {
         font-size: 11px;
         padding: 2px 6px;
-        background: #f0f9ff;
+        background: var(--bg-info-light);
         border-color: #b3d8ff;
-        color: #409eff;
+        color: var(--primary);
       }
 
       .menu-type-tag {
@@ -1091,23 +1111,23 @@ onMounted(() => {
     .radio-option {
       margin-bottom: 16px;
       padding: 16px;
-      border: 1px solid #dcdfe6;
+      border: 1px solid var(--border-base);
       border-radius: 8px;
       transition: all 0.3s;
 
       &:hover {
-        border-color: #409eff;
-        background-color: #f0f9ff;
+        border-color: var(--primary);
+        background-color: var(--bg-info-light);
       }
 
       .option-title {
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
         margin-bottom: 4px;
       }
 
       .option-desc {
-        color: #909399;
+        color: var(--text-secondary);
         font-size: 12px;
         line-height: 1.4;
       }
@@ -1116,24 +1136,24 @@ onMounted(() => {
     .custom-data-scope {
       .scope-tip {
         margin: 0 0 12px 0;
-        color: #606266;
+        color: var(--text-regular);
         font-size: 13px;
       }
 
       .dept-tree {
         max-height: 200px;
         overflow-y: auto;
-        border: 1px solid #dcdfe6;
+        border: 1px solid var(--border-base);
         border-radius: 6px;
         padding: 12px;
-        background-color: #fafafa;
+        background-color: var(--bg-muted);
       }
     }
   }
 
   .form-tip {
     font-size: 12px;
-    color: #909399;
+    color: var(--text-secondary);
     margin-top: 4px;
     line-height: 1.4;
   }

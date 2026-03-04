@@ -216,6 +216,15 @@
       direction="rtl"
       destroy-on-close
     >
+      <template #header>
+        <div class="drawer-header">
+          <span class="drawer-title">{{ t('merchant.intention.detailDrawer') }}</span>
+          <el-button size="small" @click="handlePrintIntention">
+            <Printer :size="14" style="margin-right: 4px" />
+            {{ t('merchant.intention.printIntention') }}
+          </el-button>
+        </div>
+      </template>
       <div v-loading="detailLoading">
         <!-- 详情 Tab -->
         <el-tabs v-model="detailActiveTab">
@@ -457,6 +466,21 @@
       :shop-list="shopOptions"
       @success="handleIntentionSuccess"
     />
+
+    <!-- 意向打印预览 -->
+    <PrintPreviewDialog
+      v-model:visible="printPreviewVisible"
+      :title="t('merchant.intention.printIntention')"
+    >
+      <HiprintRenderer
+        v-if="printPreviewVisible && intentionPrint.hasCustomTemplate.value"
+        :template-json="intentionPrint.customTemplate.value"
+        :print-data="intentionPrintData"
+      />
+      <div v-else-if="printPreviewVisible" style="padding: 20px; color: #e6a23c;">
+        {{ t('merchant.intention.noCustomTemplate') }}
+      </div>
+    </PrintPreviewDialog>
   </div>
 </template>
 
@@ -465,7 +489,7 @@ import { ref, reactive, computed, toRefs, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Clock, HelpCircle, DollarSign, CheckCircle, Search, RefreshCw, Plus, MoreVertical, Send, ThumbsUp, ThumbsDown } from 'lucide-vue-next'
+import { Clock, HelpCircle, DollarSign, CheckCircle, Search, RefreshCw, Plus, MoreVertical, Send, ThumbsUp, ThumbsDown, Printer } from 'lucide-vue-next'
 import {
   getIntentionPage,
   getIntentionById,
@@ -481,6 +505,10 @@ import { getShopsWithPolicy } from '@/api/asset/shop'
 import { getActiveBusinessTypes } from '@/api/system/businessType'
 import IntentionDepositPanel from './components/IntentionDepositPanel.vue'
 import IntentionFormDialog from './components/IntentionFormDialog.vue'
+import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue'
+import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
+import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
+import { getConfiguredFees } from '@/api/merchant/intentionDeposit'
 
 const { t } = useI18n()
 
@@ -491,6 +519,10 @@ const queryFormRef = ref(null)
 const intentionList = ref([])
 const intentionDialogVisible = ref(false)
 const detailDrawerVisible = ref(false)
+const printPreviewVisible = ref(false)
+const printFeeItems = ref([])
+const intentionPrint = usePrintTemplate('INTENTION')
+const intentionPrintData = ref({})
 const loading = ref(true)
 const detailLoading = ref(false)
 const total = ref(0)
@@ -791,6 +823,25 @@ function loadNegotiationRecords(intentionId) {
   })
 }
 
+// ==================== 打印 ====================
+async function handlePrintIntention() {
+  if (!detailData.value.id) return
+  // 加载费用明细
+  try {
+    var res = await getConfiguredFees(detailData.value.id)
+    if (res.code === 200) {
+      printFeeItems.value = res.data || []
+    }
+  } catch (e) {
+    console.error('加载意向费用失败:', e)
+    printFeeItems.value = []
+  }
+  // 加载自定义模板
+  await intentionPrint.loadCustomTemplate()
+  intentionPrintData.value = intentionPrint.mapData(detailData.value, printFeeItems.value)
+  printPreviewVisible.value = true
+}
+
 function handleAddNegotiation() {
   // Reset form
   negotiationForm.value = {
@@ -985,7 +1036,7 @@ onMounted(() => {
 <style scoped>
 .intention-workbench {
   padding: 20px;
-  background: #f5f7fa;
+  background: var(--bg-section);
   min-height: calc(100vh - 120px);
 }
 
@@ -998,7 +1049,7 @@ onMounted(() => {
 }
 
 .stat-card {
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   padding: 20px;
   display: flex;
@@ -1024,22 +1075,22 @@ onMounted(() => {
 }
 
 .stat-icon-warning {
-  background: #fff7e6;
+  background: var(--bg-card)7e6;
   color: #faad14;
 }
 
 .stat-icon-info {
-  background: #e6f7ff;
+  background: var(--bg-info-light);
   color: #1890ff;
 }
 
 .stat-icon-success {
-  background: #f6ffed;
+  background: var(--bg-success-light);
   color: #52c41a;
 }
 
 .stat-icon-primary {
-  background: #f0f5ff;
+  background: var(--bg-info-light);
   color: #597ef7;
 }
 
@@ -1050,19 +1101,19 @@ onMounted(() => {
 .stat-value {
   font-size: 28px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-primary);
   line-height: 1;
   margin-bottom: 8px;
 }
 
 .stat-label {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-secondary);
 }
 
 /* Filter Form */
 .filter-form {
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   padding: 16px 20px;
   margin-bottom: 16px;
@@ -1071,7 +1122,7 @@ onMounted(() => {
 
 /* Toolbar */
 .toolbar {
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   padding: 12px 20px;
   margin-bottom: 16px;
@@ -1080,7 +1131,7 @@ onMounted(() => {
 
 /* Table */
 .intention-table {
-  background: white;
+  background: var(--bg-card);
   border-radius: 8px;
   overflow: hidden;
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
@@ -1097,10 +1148,10 @@ onMounted(() => {
 .section-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-primary);
   margin: 24px 0 16px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid var(--border-base);
 }
 
 /* Negotiation Timeline */
@@ -1115,7 +1166,7 @@ onMounted(() => {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
-  color: #1f2937;
+  color: var(--text-primary);
 }
 
 .negotiation-timeline {
@@ -1135,12 +1186,12 @@ onMounted(() => {
 
 .record-negotiator {
   font-size: 14px;
-  color: #6b7280;
+  color: var(--text-secondary);
 }
 
 .record-content {
   font-size: 14px;
-  color: #374151;
+  color: var(--text-primary);
   line-height: 1.6;
   margin-bottom: 8px;
 }
@@ -1153,7 +1204,7 @@ onMounted(() => {
 .confirm-actions {
   margin-top: 20px;
   padding-top: 16px;
-  border-top: 1px solid #e5e7eb;
+  border-top: 1px solid var(--border-base);
   display: flex;
   gap: 12px;
 }
@@ -1167,5 +1218,17 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 2px;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.drawer-title {
+  font-size: 16px;
+  font-weight: 600;
 }
 </style>

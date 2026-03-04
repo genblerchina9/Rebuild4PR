@@ -365,12 +365,12 @@ const handleClose = () => {
       margin: 0 0 16px 0;
       font-size: 14px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-primary);
     }
 
     .form-tip {
       font-size: 12px;
-      color: #909399;
+      color: var(--text-secondary);
       margin-top: 6px;
       line-height: 1.4;
 
@@ -394,7 +394,7 @@ const handleClose = () => {
   .export-progress {
     margin-bottom: 20px;
     padding: 16px;
-    background: #f8f9fa;
+    background: var(--bg-section);
     border-radius: 6px;
     text-align: center;
 
@@ -402,7 +402,7 @@ const handleClose = () => {
       margin: 0 0 12px 0;
       font-size: 14px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-primary);
     }
   }
 

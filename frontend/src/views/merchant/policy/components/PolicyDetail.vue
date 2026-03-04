@@ -244,8 +244,8 @@ function formatDateTime(dateStr) {
 }
 .detail-card :deep(.el-card__header) {
   padding: 8px 16px;
-  background: #f5f7fa;
-  border-bottom: 1px solid #ebeef5;
+  background: var(--bg-section);
+  border-bottom: 1px solid var(--border-light);
 }
 .detail-card :deep(.el-card__body) {
   padding: 12px 16px;
@@ -253,10 +253,10 @@ function formatDateTime(dateStr) {
 .group-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
 }
 .field-unit {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 </style>

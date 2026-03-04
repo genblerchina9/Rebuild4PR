@@ -26,6 +26,15 @@ public class ContractDetailVO implements Serializable {
     private String contractNo;
     private String manualContractNo;
 
+    // 续签/变更
+    private String contractType;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long parentContractId;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long rootContractId;
+    private Integer version;
+    private String parentContractNo;
+
     // 甲方
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
@@ -34,6 +43,8 @@ public class ContractDetailVO implements Serializable {
     private Long deptId;
     private String deptName;
     private String signPerson;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signPersonId;
 
     // 乙方
     @JsonSerialize(using = ToStringSerializer.class)
@@ -68,6 +79,12 @@ public class ContractDetailVO implements Serializable {
     // 分解方式
     private String splitType;
 
+    // 业态
+    private String businessType;
+
+    // 销售采集方式
+    private String salesCollectionMethod;
+
     // 租金条款
     private String rentCalculation;
     private BigDecimal standardRent;
@@ -89,6 +106,9 @@ public class ContractDetailVO implements Serializable {
 
     // 状态
     private String contractStatus;
+    private String approvalStatus;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long approvalInstanceId;
 
     // 特殊约定
     private String specialTerms;

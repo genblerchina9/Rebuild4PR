@@ -16,9 +16,8 @@ import java.util.Map;
 public class ProcessStartDTO {
 
     /**
-     * 流程标识
+     * 流程标识（可选，为空时根据 businessType 自动查找）
      */
-    @NotBlank(message = "流程标识不能为空")
     private String processKey;
 
     /**

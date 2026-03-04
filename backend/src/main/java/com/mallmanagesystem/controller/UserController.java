@@ -383,6 +383,55 @@ public class UserController {
     }
 
     /**
+     * 修改个人资料（当前登录用户）
+     */
+    @PutMapping("/profile")
+    @Log(module = "个人中心", function = "修改个人资料", description = "修改个人资料", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> updateProfile(@RequestBody SysUser partial) {
+        try {
+            Long userId = com.mallmanagesystem.util.SecurityUtils.getCurrentUserId();
+            if (userId == null) {
+                return Result.error("无法获取当前用户信息");
+            }
+            boolean result = userService.updateProfile(userId, partial);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("修改个人资料失败");
+            }
+        } catch (Exception e) {
+            log.error("修改个人资料失败", e);
+            return Result.error("修改个人资料失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 修改密码（当前登录用户）
+     */
+    @PutMapping("/change-password")
+    @Log(module = "个人中心", function = "修改密码", description = "修改密码", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> changePassword(@RequestBody Map<String, String> params) {
+        try {
+            Long userId = com.mallmanagesystem.util.SecurityUtils.getCurrentUserId();
+            if (userId == null) {
+                return Result.error("无法获取当前用户信息");
+            }
+            String oldPassword = params.get("oldPassword");
+            String newPassword = params.get("newPassword");
+            if (oldPassword == null || newPassword == null) {
+                return Result.error("请输入旧密码和新密码");
+            }
+            userService.changePassword(userId, oldPassword, newPassword);
+            return Result.success();
+        } catch (RuntimeException e) {
+            return Result.error(e.getMessage());
+        } catch (Exception e) {
+            log.error("修改密码失败", e);
+            return Result.error("修改密码失败：" + e.getMessage());
+        }
+    }
+
+    /**
      * 检查用户名唯一性
      */
     @GetMapping("/check-username")

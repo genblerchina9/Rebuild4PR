@@ -27,7 +27,7 @@
             :value="policy.id"
           >
             <span>{{ policy.policyName }}</span>
-            <span style="float: right; color: #909399; font-size: 12px">
+            <span style="float: right; color: var(--text-secondary); font-size: 12px">
               {{ policy.standardRent ? `${policy.standardRent}${t('merchant.policy.unitYuanPerSqmMonth')}` : '' }}
             </span>
           </el-option>

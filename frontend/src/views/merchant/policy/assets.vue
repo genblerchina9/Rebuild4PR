@@ -364,7 +364,7 @@ onMounted(() => {
 .policy-header {
   margin-bottom: 20px;
   padding: 12px 0;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--border-light);
 }
 .header-title {
   font-size: 16px;
@@ -372,11 +372,11 @@ onMounted(() => {
 }
 .header-info {
   margin-left: 20px;
-  color: #606266;
+  color: var(--text-regular);
   font-size: 14px;
 }
 .header-info strong {
-  color: #409eff;
+  color: var(--primary);
   font-size: 16px;
 }
 .search-bar {
@@ -391,7 +391,7 @@ onMounted(() => {
   font-weight: 600;
 }
 .diff-same {
-  color: #909399;
+  color: var(--text-secondary);
 }
 .op-cell {
   display: inline-flex;

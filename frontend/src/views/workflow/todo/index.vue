@@ -114,14 +114,19 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import Icon from '@/components/Icon/index.vue'
 import { getTodoPage } from '@/api/workflow/task'
 import { parseTime } from '@/utils'
 import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
 import TransferDialog from '@/components/workflow/TransferDialog.vue'
+import { useBusinessTypes } from '@/composables/useBusinessTypes'
 
 const { t } = useI18n()
+const { getTypeName: getBusinessTypeName } = useBusinessTypes()
+const router = useRouter()
 
 const loading = ref(false)
 const showSearch = ref(true)
@@ -143,7 +148,7 @@ const getList = async () => {
   try {
     const res = await getTodoPage(queryParams.value)
     taskList.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total) || 0
   } catch (error) {
     console.error('获取待办任务列表失败', error)
   } finally {
@@ -194,18 +199,26 @@ const handleCommand = (command, row) => {
   }
 }
 
-const handleDetail = (row) => {
-  // TODO: 跳转到业务详情页或流程详情页
-  console.log('查看详情', row)
+const getBusinessUrl = (row) => {
+  // 合同类业务类型（CONTRACT / CONTRACT_NEW / CONTRACT_RENEWAL / CONTRACT_AMENDMENT）统一跳转合同详情
+  if (row.businessType && row.businessType.startsWith('CONTRACT')) {
+    return '/contract/rent?id=' + row.businessId + '&taskId=' + row.id
+  }
+  const urlMap = {
+    'INTENTION_CONVERT': '/merchant/workbench',
+    'MERCHANT_ENTRY': '/merchant/workbench',
+    'MERCHANT_EXIT': '/merchant/workbench'
+  }
+  return urlMap[row.businessType] || null
 }
 
-const getBusinessTypeName = (type) => {
-  const typeMap = {
-    'CONTRACT': t('workflow.todo.businessTypeContract'),
-    'MERCHANT': t('workflow.todo.businessTypeMerchant'),
-    'OTHER': t('workflow.todo.businessTypeOther')
+const handleDetail = (row) => {
+  const url = getBusinessUrl(row)
+  if (url) {
+    router.push(url)
+  } else {
+    ElMessage.info(t('workflow.initiated.noBusinessUrl'))
   }
-  return typeMap[type] || type
 }
 
 const getStatusType = (status) => {
@@ -213,7 +226,7 @@ const getStatusType = (status) => {
     'PENDING': 'warning',
     'CLAIMED': 'primary'
   }
-  return typeMap[status] || ''
+  return typeMap[status] || 'info'
 }
 
 const getStatusName = (status) => {

@@ -5,7 +5,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="overview-card">
           <div class="overview-card-body">
-            <div class="overview-icon" style="background: #ecf5ff; color: #409eff;">
+            <div class="overview-icon" style="background: var(--bg-info-light); color: var(--primary);">
               <Building2 :size="28" />
             </div>
             <div class="overview-info">
@@ -18,7 +18,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="overview-card">
           <div class="overview-card-body">
-            <div class="overview-icon" style="background: #f0f9eb; color: #67c23a;">
+            <div class="overview-icon" style="background: var(--bg-success-light); color: var(--success);">
               <CheckCircle :size="28" />
             </div>
             <div class="overview-info">
@@ -31,7 +31,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="overview-card">
           <div class="overview-card-body">
-            <div class="overview-icon" style="background: #f4f4f5; color: #909399;">
+            <div class="overview-icon" style="background: var(--bg-section); color: var(--text-secondary);">
               <Tag :size="28" />
             </div>
             <div class="overview-info">
@@ -44,7 +44,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="overview-card">
           <div class="overview-card-body">
-            <div class="overview-icon" style="background: #fdf6ec; color: #e6a23c;">
+            <div class="overview-icon" style="background: var(--bg-warning-light); color: var(--warning);">
               <Target :size="28" />
             </div>
             <div class="overview-info">
@@ -635,10 +635,11 @@ function formatRate(rate) {
 }
 
 function getProgressColor(percentage) {
-  if (percentage >= 80) return '#67c23a'
-  if (percentage >= 50) return '#409eff'
-  if (percentage >= 20) return '#e6a23c'
-  return '#909399'
+  const style = getComputedStyle(document.documentElement)
+  if (percentage >= 80) return style.getPropertyValue('--success').trim() || '#67c23a'
+  if (percentage >= 50) return style.getPropertyValue('--primary').trim() || '#409eff'
+  if (percentage >= 20) return style.getPropertyValue('--warning').trim() || '#e6a23c'
+  return style.getPropertyValue('--info').trim() || '#909399'
 }
 
 // --- Load dropdown options ---
@@ -1056,13 +1057,13 @@ onMounted(() => {
 .overview-value {
   font-size: 28px;
   font-weight: 700;
-  color: #303133;
+  color: var(--text-primary);
   line-height: 1.2;
 }
 
 .overview-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-top: 4px;
 }
 
@@ -1073,7 +1074,7 @@ onMounted(() => {
 .ratio-bar-title {
   font-weight: 600;
   font-size: 15px;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .ratio-bar-container {
@@ -1096,12 +1097,12 @@ onMounted(() => {
 }
 
 .ratio-bar-name {
-  color: #606266;
+  color: var(--text-regular);
   font-weight: 500;
 }
 
 .ratio-bar-nums {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 12px;
 }
 
@@ -1139,9 +1140,9 @@ onMounted(() => {
 
 .canvas-mode-container {
   min-height: 500px;
-  border: 1px solid #e4e7ed;
+  border: 1px solid var(--border-base);
   border-radius: 4px;
-  background: #fff;
+  background: var(--bg-card);
   overflow: hidden;
 }
 
@@ -1157,12 +1158,12 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   padding: 12px 16px;
-  border-bottom: 1px solid #e4e7ed;
-  background: #f5f7fa;
+  border-bottom: 1px solid var(--border-base);
+  background: var(--bg-section);
 }
 
 .toolbar-tip {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 

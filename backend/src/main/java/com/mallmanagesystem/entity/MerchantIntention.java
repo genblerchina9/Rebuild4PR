@@ -4,10 +4,13 @@ import com.baomidou.mybatisplus.annotation.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import com.mallmanagesystem.dto.IntentionDepositFeeDTO;
+
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 意向管理实体类
@@ -334,4 +337,10 @@ public class MerchantIntention implements Serializable {
      */
     @TableField("brand_email")
     private String brandEmail;
+
+    /**
+     * 意向费用明细列表（非数据库字段，创建时传入）
+     */
+    @TableField(exist = false)
+    private List<IntentionDepositFeeDTO> feeItems;
 }

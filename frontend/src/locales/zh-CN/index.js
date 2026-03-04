@@ -9,6 +9,9 @@ import asset from './asset'
 import workflow from './workflow'
 import operation from './operation'
 import config from './config'
+import report from './report'
+import dashboard from './dashboard'
+import property from './property'
 
 export default {
   ...common,
@@ -19,4 +22,7 @@ export default {
   ...workflow,
   ...operation,
   ...config,
+  ...report,
+  ...dashboard,
+  ...property,
 }

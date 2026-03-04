@@ -76,6 +76,13 @@ public interface WfTaskMapper extends BaseMapper<WfTask> {
     int cancelByProcessInstanceId(@Param("processInstanceId") Long processInstanceId);
 
     /**
+     * 查询指定用户在指定业务上的待办任务ID
+     */
+    Long selectTodoTaskIdByBusiness(@Param("assigneeId") Long assigneeId,
+                                     @Param("businessType") String businessType,
+                                     @Param("businessId") Long businessId);
+
+    /**
      * 根据流程实例ID和节点ID获取任务列表
      *
      * @param processInstanceId 流程实例ID

@@ -327,34 +327,34 @@ onBeforeUnmount(() => {
 
 <style scoped lang="scss">
 .statistics-charts {
-  background: #fff;
-  border-top: 1px solid #e4e7ed;
+  background: var(--bg-card);
+  height: 100%;
 
   .charts-header {
     padding: 12px 16px;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    border-bottom: 1px solid #e4e7ed;
+    border-bottom: 1px solid var(--border-base);
 
     h3 {
       margin: 0;
       font-size: 15px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
     }
   }
 
   .charts-container {
     display: flex;
-    padding: 16px;
-    gap: 16px;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    padding: 24px;
+    gap: 24px;
 
     .chart-item {
-      flex: 1;
-      min-width: 200px;
-      background: #fafafa;
+      flex: 1 1 280px;
+      min-width: 250px;
+      background: var(--bg-muted);
       border-radius: 8px;
       padding: 12px;
 
@@ -362,12 +362,12 @@ onBeforeUnmount(() => {
         margin: 0 0 8px 0;
         font-size: 13px;
         font-weight: 600;
-        color: #606266;
+        color: var(--text-regular);
         text-align: center;
       }
 
       .chart-canvas {
-        height: 180px;
+        height: 260px;
       }
     }
 
@@ -380,7 +380,7 @@ onBeforeUnmount(() => {
           justify-content: space-between;
           align-items: center;
           padding: 8px 0;
-          border-bottom: 1px dashed #e4e7ed;
+          border-bottom: 1px dashed var(--border-base);
 
           &:last-child {
             border-bottom: none;
@@ -388,13 +388,13 @@ onBeforeUnmount(() => {
 
           .stat-label {
             font-size: 13px;
-            color: #909399;
+            color: var(--text-secondary);
           }
 
           .stat-value {
             font-size: 15px;
             font-weight: 600;
-            color: #303133;
+            color: var(--text-primary);
 
             &.success {
               color: #67C23A;
@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
             }
 
             &.primary {
-              color: #409EFF;
+              color: var(--primary);
             }
           }
         }

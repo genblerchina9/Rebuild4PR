@@ -15,7 +15,7 @@
         border
         size="small"
         style="width: 100%"
-        :header-cell-style="{ background: '#f5f7fa', fontWeight: 'bold' }"
+        :header-cell-style="{ background: 'var(--bg-section)', fontWeight: 'bold' }"
       >
         <el-table-column :label="t('merchant.businessPlan.colBusinessType')" min-width="100">
           <template #default="{ row }">
@@ -366,7 +366,7 @@ onMounted(() => {
 
 .actual-ratio {
   font-weight: 500;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .deviation {
@@ -389,7 +389,7 @@ onMounted(() => {
   display: flex;
   gap: 8px;
   padding: 8px 0;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--border-light);
 }
 
 .summary-bar {
@@ -397,17 +397,17 @@ onMounted(() => {
   align-items: center;
   gap: 16px;
   padding: 8px 12px;
-  background: #f5f7fa;
+  background: var(--bg-section);
   border-radius: 4px;
   font-size: 13px;
 }
 
 .summary-item {
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .summary-item strong {
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .summary-item strong.text-danger {

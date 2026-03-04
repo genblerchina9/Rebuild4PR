@@ -89,19 +89,19 @@ import Icon from './index.vue'
 
 h2 {
   margin-bottom: 24px;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .test-section {
   margin-bottom: 32px;
   padding: 16px;
-  background: #f5f7fa;
+  background: var(--bg-section);
   border-radius: 8px;
 }
 
 h3 {
   margin-bottom: 16px;
-  color: #606266;
+  color: var(--text-regular);
   font-size: 16px;
 }
 

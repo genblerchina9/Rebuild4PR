@@ -25,12 +25,12 @@ public class AssetLifecycleVO implements Serializable {
 
     /**
      * 当前所处阶段编码
-     * 例如: MERCHANT_EXECUTION
+     * 例如: POLICY_SETTING, NEGOTIATION, INTENTION, FORMAL_PLACEMENT, CONTRACT_SIGNED
      */
     private String currentStage;
 
     /**
-     * 7个阶段的状态列表
+     * 5个阶段的状态列表
      */
     private List<LifecycleStageVO> stages;
 }

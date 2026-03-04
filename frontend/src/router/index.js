@@ -59,6 +59,25 @@ export const constantRoutes = [
     ]
   },
   {
+    path: '/profile',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: '',
+        name: 'Profile',
+        component: () => import('@/views/profile/index.vue'),
+        meta: { title: '个人中心' }
+      }
+    ]
+  },
+  {
+    path: '/system/printTemplate/designer',
+    name: 'PrintTemplateDesigner',
+    component: () => import('@/views/system/printTemplate/designer.vue'),
+    meta: { title: '模板设计器', hidden: true }
+  },
+  {
     path: '/redirect',
     component: Layout,
     meta: { hidden: true },

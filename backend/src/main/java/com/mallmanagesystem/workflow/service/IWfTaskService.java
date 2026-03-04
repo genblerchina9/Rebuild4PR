@@ -111,6 +111,16 @@ public interface IWfTaskService extends IService<WfTask> {
     Map<String, Object> countTodoByBusinessType(Long userId);
 
     /**
+     * 查询指定用户在指定业务上的待办任务ID
+     *
+     * @param userId       用户ID
+     * @param businessType 业务类型
+     * @param businessId   业务ID
+     * @return 任务ID，无待办返回null
+     */
+    Long getMyTodoTaskIdByBusiness(Long userId, String businessType, Long businessId);
+
+    /**
      * 创建任务记录
      *
      * @param task 任务实体

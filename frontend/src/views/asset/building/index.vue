@@ -284,7 +284,7 @@ function getList() {
   loading.value = true;
   getBuildingPage(queryParams.value).then(response => {
     buildingList.value = response.data.records;
-    total.value = response.data.total;
+    total.value = Number(response.data.total) || 0;
     loading.value = false;
   });
 }

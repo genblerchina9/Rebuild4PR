@@ -6,12 +6,16 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.entity.*;
+import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
+import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
+import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +42,10 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     private final IContractPeriodService periodService;
     private final IContractMonthlyFeeService monthlyFeeService;
     private final IMerchantContractService merchantContractService;
+    private final NotificationHelper notificationHelper;
+
+    @Autowired
+    private ContractMonthlyFeeMapper contractMonthlyFeeMapper;
 
     @Override
     public List<ContractPaymentPlan> getByContractId(Long contractId) {
@@ -62,6 +70,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         LocalDate today = LocalDate.now();
         LambdaQueryWrapper<ContractPaymentPlan> queryWrapper = new LambdaQueryWrapper<>();
         queryWrapper.eq(ContractPaymentPlan::getDeleted, 0)
+                .isNotNull(ContractPaymentPlan::getBillNo)
                 .in(ContractPaymentPlan::getStatus, "PENDING", "PARTIAL")
                 .lt(ContractPaymentPlan::getDueDate, today);
         return this.list(queryWrapper);
@@ -203,7 +212,30 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 .set(ContractPaymentPlan::getPaidTime, LocalDateTime.now())
                 .set(ContractPaymentPlan::getOverdueDays, 0);
 
-        return this.update(updateWrapper);
+        boolean updated = this.update(updateWrapper);
+
+        // 同步关联费用的状态
+        if (updated && ("PAID".equals(newStatus) || "PARTIAL".equals(newStatus))) {
+            List<ContractMonthlyFee> linkedFees = contractMonthlyFeeMapper.selectList(
+                    new LambdaQueryWrapper<ContractMonthlyFee>()
+                            .eq(ContractMonthlyFee::getPaymentPlanId, id)
+                            .eq(ContractMonthlyFee::getDeleted, 0));
+            for (ContractMonthlyFee fee : linkedFees) {
+                fee.setStatus(newStatus);
+                if ("PAID".equals(newStatus)) {
+                    fee.setPaidAmount(fee.getActualAmount());
+                    fee.setPaidTime(LocalDateTime.now());
+                }
+                contractMonthlyFeeMapper.updateById(fee);
+            }
+        }
+
+        if (updated && "PAID".equals(newStatus)) {
+            String bizNo = plan.getBillNo() != null ? plan.getBillNo() : plan.getContractNo();
+            notificationHelper.notify("BILL_CONFIRMED", id, bizNo);
+        }
+
+        return updated;
     }
 
     @Override
@@ -237,6 +269,16 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
             if (this.update(updateWrapper)) {
                 count++;
+                // 同步关联费用为 OVERDUE（已付清的除外）
+                List<ContractMonthlyFee> linkedFees = contractMonthlyFeeMapper.selectList(
+                        new LambdaQueryWrapper<ContractMonthlyFee>()
+                                .eq(ContractMonthlyFee::getPaymentPlanId, plan.getId())
+                                .eq(ContractMonthlyFee::getDeleted, 0)
+                                .ne(ContractMonthlyFee::getStatus, "PAID"));
+                for (ContractMonthlyFee fee : linkedFees) {
+                    fee.setStatus("OVERDUE");
+                    contractMonthlyFeeMapper.updateById(fee);
+                }
             }
         }
 
@@ -259,20 +301,17 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return BigDecimal.ZERO;
         }
 
-        // 【P3修复】从分段配置读取滞纳金规则
-        int graceDays = 3;           // 默认宽限3天
-        String feeType = "PERCENT_DAILY";  // 默认按日比例
-        BigDecimal feeValue = BigDecimal.valueOf(0.0005); // 默认0.05%/天
-        BigDecimal feeCap = null;    // 默认无上限
-
-        // 查找对应的分段配置
+        // 从分段配置读取滞纳金规则
         ContractPeriod period = findPeriodForPlan(plan);
-        if (period != null && period.getLateFeeEnabled() != null && period.getLateFeeEnabled() == 1) {
-            graceDays = period.getGraceDays() != null ? period.getGraceDays() : 3;
-            feeType = period.getLateFeeType() != null ? period.getLateFeeType() : "PERCENT_DAILY";
-            feeValue = period.getLateFeeValue() != null ? period.getLateFeeValue() : BigDecimal.valueOf(0.0005);
-            feeCap = period.getLateFeeCap();
+        // 未找到分段配置或未开启滞纳金 → 不计算
+        if (period == null || period.getLateFeeEnabled() == null || period.getLateFeeEnabled() != 1) {
+            return BigDecimal.ZERO;
         }
+
+        int graceDays = period.getGraceDays() != null ? period.getGraceDays() : 3;
+        String feeType = period.getLateFeeType() != null ? period.getLateFeeType() : "PERCENT_DAILY";
+        BigDecimal feeValue = period.getLateFeeValue() != null ? period.getLateFeeValue() : BigDecimal.valueOf(0.0005);
+        BigDecimal feeCap = period.getLateFeeCap();
 
         // 应用宽限期
         int overdueDays = Math.max(0, rawOverdueDays - graceDays);
@@ -422,44 +461,65 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return true;
         }
 
-        // 取首期的出单日和截止日
-        ContractMonthlyFee firstFee = firstPeriodFees.get(0);
+        // 查找是否已存在第1期预计划（无 billNo 的预计划记录）
+        LambdaQueryWrapper<ContractPaymentPlan> existingWrapper = new LambdaQueryWrapper<>();
+        existingWrapper.eq(ContractPaymentPlan::getContractId, contractId)
+                .eq(ContractPaymentPlan::getPeriodNum, 1)
+                .eq(ContractPaymentPlan::getDeleted, 0);
+        ContractPaymentPlan existingPlan = this.getOne(existingWrapper, false);
 
         // 生成账单编号
         String billNo = generateBillNo();
 
-        // 创建首期应付计划
-        ContractPaymentPlan plan = new ContractPaymentPlan();
-        plan.setBillNo(billNo);
-        plan.setFeeSource("CONTRACT");
-        plan.setContractId(contractId);
-        plan.setContractNo(contract.getContractNo());
-        plan.setMerchantName(contract.getMerchantName());
-        plan.setAssetName(contract.getAssetName());
-        plan.setPeriodNum(1);
-        plan.setBillDate(firstFee.getBillDate());
-        plan.setPlanDate(LocalDate.now());
-        plan.setDueDate(firstFee.getDueDate());
-        plan.setPeriodStart(firstFee.getYearMonth() != null ? parseYearMonth(firstFee.getYearMonth()) : null);
-        plan.setPeriodEnd(plan.getPeriodStart());
-        plan.setPlanAmount(planAmount);
-        plan.setPaidAmount(BigDecimal.ZERO);
-        plan.setLateFeeAmount(BigDecimal.ZERO);
-        plan.setStatus("PENDING");
-        plan.setOverdueDays(0);
-        plan.setDeleted(0);
+        ContractPaymentPlan plan;
 
-        boolean saved = this.save(plan);
-
-        // 更新月度费用的关联
-        if (saved) {
-            for (ContractMonthlyFee fee : firstPeriodFees) {
-                fee.setPaymentPlanId(plan.getId());
-                monthlyFeeService.updateById(fee);
-            }
+        if (existingPlan != null) {
+            // 已有预计划 → 升级为正式账单，避免重复创建
+            plan = existingPlan;
+            LambdaUpdateWrapper<ContractPaymentPlan> upgradeWrapper = new LambdaUpdateWrapper<>();
+            upgradeWrapper.eq(ContractPaymentPlan::getId, existingPlan.getId())
+                    .set(ContractPaymentPlan::getBillNo, billNo)
+                    .set(ContractPaymentPlan::getFeeSource, "CONTRACT")
+                    .set(ContractPaymentPlan::getContractNo, contract.getContractNo())
+                    .set(ContractPaymentPlan::getMerchantName, contract.getMerchantName())
+                    .set(ContractPaymentPlan::getAssetName, contract.getAssetName())
+                    .set(ContractPaymentPlan::getPlanDate, LocalDate.now())
+                    .set(ContractPaymentPlan::getPlanAmount, planAmount);
+            this.update(upgradeWrapper);
+            log.info("首期预计划已升级为正式账单, contractId={}, planId={}, billNo={}", contractId, existingPlan.getId(), billNo);
+        } else {
+            // 无预计划 → 新建正式账单
+            ContractMonthlyFee firstFee = firstPeriodFees.get(0);
+            plan = new ContractPaymentPlan();
+            plan.setBillNo(billNo);
+            plan.setFeeSource("CONTRACT");
+            plan.setContractId(contractId);
+            plan.setContractNo(contract.getContractNo());
+            plan.setMerchantName(contract.getMerchantName());
+            plan.setAssetName(contract.getAssetName());
+            plan.setPeriodNum(1);
+            plan.setBillDate(firstFee.getBillDate());
+            plan.setPlanDate(LocalDate.now());
+            plan.setDueDate(firstFee.getDueDate());
+            plan.setPeriodStart(firstFee.getYearMonth() != null ? parseYearMonth(firstFee.getYearMonth()) : null);
+            plan.setPeriodEnd(plan.getPeriodStart());
+            plan.setPlanAmount(planAmount);
+            plan.setPaidAmount(BigDecimal.ZERO);
+            plan.setLateFeeAmount(BigDecimal.ZERO);
+            plan.setStatus("PENDING");
+            plan.setOverdueDays(0);
+            plan.setDeleted(0);
+            this.save(plan);
+            log.info("首期正式账单已新建, contractId={}, planId={}, billNo={}", contractId, plan.getId(), billNo);
         }
 
-        return saved;
+        // 更新月度费用的关联
+        for (ContractMonthlyFee fee : firstPeriodFees) {
+            fee.setPaymentPlanId(plan.getId());
+            monthlyFeeService.updateById(fee);
+        }
+
+        return true;
     }
 
     @Override
@@ -493,16 +553,17 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 feesToBill.add(fee);
             }
         } else if (dto.getPeriodNum() != null) {
-            // 按期数获取
+            // 按期数获取（排除 DRAFT 状态的手动费用）
             List<ContractMonthlyFee> allFees = monthlyFeeService.getByContractId(dto.getContractId());
             feesToBill = allFees.stream()
-                    .filter(f -> dto.getPeriodNum().equals(f.getPeriodNum()) && f.getPaymentPlanId() == null)
+                    .filter(f -> dto.getPeriodNum().equals(f.getPeriodNum()) && f.getPaymentPlanId() == null
+                            && !"DRAFT".equals(f.getStatus()))
                     .collect(Collectors.toList());
         } else if (dto.getYearMonth() != null) {
-            // 按月份获取
+            // 按月份获取（排除 DRAFT 状态的手动费用）
             List<ContractMonthlyFee> allFees = monthlyFeeService.getByContractIdAndMonth(dto.getContractId(), dto.getYearMonth());
             feesToBill = allFees.stream()
-                    .filter(f -> f.getPaymentPlanId() == null)
+                    .filter(f -> f.getPaymentPlanId() == null && !"DRAFT".equals(f.getStatus()))
                     .collect(Collectors.toList());
         } else {
             throw BusinessException.badRequest("请指定费用ID列表、期数或月份");
@@ -550,10 +611,11 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         boolean saved = this.save(plan);
 
-        // 更新月度费用的关联
+        // 更新月度费用的关联并同步状态
         if (saved) {
             for (ContractMonthlyFee fee : feesToBill) {
                 fee.setPaymentPlanId(plan.getId());
+                fee.setStatus("PENDING");
                 monthlyFeeService.updateById(fee);
             }
         }
@@ -569,8 +631,25 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
     @Override
     public Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, String dueDateStart, String dueDateEnd) {
+        // status=PLAN：查询计划记录（bill_no IS NULL），走自定义 JOIN SQL
+        if ("PLAN".equals(status)) {
+            int offset = (int) ((page.getCurrent() - 1) * page.getSize());
+            int size = (int) page.getSize();
+            List<ContractPaymentPlan> records = baseMapper.selectPlanRecordsPage(
+                    null, contractNo, merchantName, dueDateStart, dueDateEnd, offset, size);
+            long total = baseMapper.selectPlanRecordsCount(
+                    null, contractNo, merchantName, dueDateStart, dueDateEnd);
+            // 将状态标记为 PLAN 以便前端识别
+            records.forEach(r -> r.setStatus("PLAN"));
+            page.setRecords(records);
+            page.setTotal(total);
+            return page;
+        }
+
+        // 其他状态（含空）：查询正式账单（bill_no IS NOT NULL）
         LambdaQueryWrapper<ContractPaymentPlan> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ContractPaymentPlan::getDeleted, 0);
+        wrapper.eq(ContractPaymentPlan::getDeleted, 0)
+               .isNotNull(ContractPaymentPlan::getBillNo);
 
         if (status != null && !status.isEmpty()) {
             wrapper.eq(ContractPaymentPlan::getStatus, status);
@@ -594,6 +673,108 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ContractPaymentPlan generateBillFromPlan(Long planId) {
+        if (planId == null) {
+            throw BusinessException.badRequest("计划ID不能为空");
+        }
+
+        ContractPaymentPlan plan = this.getById(planId);
+        if (plan == null || plan.getDeleted() == 1) {
+            throw BusinessException.notFound("计划记录不存在");
+        }
+        if (plan.getBillNo() != null) {
+            throw BusinessException.badRequest("该记录已是正式账单，无需重复生成");
+        }
+
+        // 获取合同详情（含 JOIN 的 merchantName/assetName）
+        com.mallmanagesystem.vo.ContractDetailVO contractDetail = merchantContractService.getContractDetail(plan.getContractId());
+        if (contractDetail == null) {
+            throw BusinessException.notFound("关联合同不存在");
+        }
+        if (!"ACTIVE".equals(contractDetail.getContractStatus())) {
+            throw BusinessException.badRequest("合同不是生效状态，无法生成账单");
+        }
+
+        // 生成账单编号
+        String billNo = generateBillNo();
+
+        // 更新计划记录为正式账单
+        LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(ContractPaymentPlan::getId, planId)
+                .set(ContractPaymentPlan::getBillNo, billNo)
+                .set(ContractPaymentPlan::getContractNo, contractDetail.getContractNo())
+                .set(ContractPaymentPlan::getMerchantName, contractDetail.getMerchantName())
+                .set(ContractPaymentPlan::getAssetName, contractDetail.getAssetName())
+                .set(ContractPaymentPlan::getFeeSource, "PLAN")
+                .set(ContractPaymentPlan::getPlanDate, LocalDate.now());
+        this.update(updateWrapper);
+
+        // 关联月度费用：同 contractId + periodNum、未关联、非免租、排除 DRAFT
+        // 同时包含 CONFIRMED 状态的手动/导入费用（periodNum 为 null，按 yearMonth 范围匹配）
+        final String planStartYM1 = plan.getPeriodStart() != null
+                ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
+        final String planEndYM1 = plan.getPeriodEnd() != null
+                ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
+        List<ContractMonthlyFee> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                .filter(f -> f.getPaymentPlanId() == null
+                        && (f.getIsFree() == null || f.getIsFree() == 0)
+                        && !"DRAFT".equals(f.getStatus())
+                        && ((plan.getPeriodNum() != null && plan.getPeriodNum().equals(f.getPeriodNum()))
+                            || (f.getPeriodNum() == null && "CONFIRMED".equals(f.getStatus())
+                                && f.getYearMonth() != null && planStartYM1 != null && planEndYM1 != null
+                                && f.getYearMonth().compareTo(planStartYM1) >= 0
+                                && f.getYearMonth().compareTo(planEndYM1) <= 0)))
+                .collect(Collectors.toList());
+
+        // 安全网：对未结算的扣点费用先触发重算
+        // 也包含 rent_calc_type = NULL 的旧数据（由 recalculateCommissionFees 内部通过 period 判断）
+        Set<String> recalcedMonths = new HashSet<>();
+        for (ContractMonthlyFee fee : unlinkedFees) {
+            if (fee.getFeeItemId() != null && fee.getFeeItemId() == -1L) {
+                boolean needsRecalc = false;
+                // 情况1：已标记为扣点类型但未结算
+                if (fee.getRentCalcType() != null && !"FIXED".equals(fee.getRentCalcType())
+                        && (fee.getCommissionSettled() == null || fee.getCommissionSettled() == 0)) {
+                    needsRecalc = true;
+                }
+                // 情况2：旧数据 rent_calc_type = NULL，需要由重算方法检查 period 判断
+                if (fee.getRentCalcType() == null) {
+                    needsRecalc = true;
+                }
+                if (needsRecalc) {
+                    String ym = fee.getYearMonth();
+                    if (ym != null && recalcedMonths.add(ym)) {
+                        monthlyFeeService.recalculateCommissionFees(plan.getContractId(), ym);
+                    }
+                }
+            }
+        }
+        // 重新加载费用（重算可能更新了金额）
+        if (!recalcedMonths.isEmpty()) {
+            unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                    .filter(f -> f.getPaymentPlanId() == null
+                            && (f.getIsFree() == null || f.getIsFree() == 0)
+                            && !"DRAFT".equals(f.getStatus())
+                            && ((plan.getPeriodNum() != null && plan.getPeriodNum().equals(f.getPeriodNum()))
+                                || (f.getPeriodNum() == null && "CONFIRMED".equals(f.getStatus())
+                                    && f.getYearMonth() != null && planStartYM1 != null && planEndYM1 != null
+                                    && f.getYearMonth().compareTo(planStartYM1) >= 0
+                                    && f.getYearMonth().compareTo(planEndYM1) <= 0)))
+                    .collect(Collectors.toList());
+        }
+
+        for (ContractMonthlyFee fee : unlinkedFees) {
+            fee.setPaymentPlanId(plan.getId());
+            fee.setStatus("PENDING");
+            monthlyFeeService.updateById(fee);
+        }
+
+        // 返回更新后的记录
+        return this.getById(planId);
+    }
+
+    @Override
     public Map<String, Object> getGlobalOverdueSummary() {
         List<ContractPaymentPlan> overduePlans = getOverduePlans();
 
@@ -611,6 +792,328 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         summary.put("totalLateFee", totalLateFee);
 
         return summary;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ContractPaymentPlan adjustBillAmount(Long id, BillAdjustDTO dto) {
+        if (id == null) {
+            throw BusinessException.badRequest("账单ID不能为空");
+        }
+
+        ContractPaymentPlan plan = this.getById(id);
+        if (plan == null || plan.getDeleted() == 1) {
+            throw BusinessException.notFound("账单不存在");
+        }
+        if (plan.getBillNo() == null) {
+            throw BusinessException.badRequest("只能对正式账单进行费用调整");
+        }
+        if ("PAID".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("已付清的账单不能调整");
+        }
+        if ("CONFIRMED".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("已确认的账单不能调整");
+        }
+
+        BigDecimal currentAmount = plan.getPlanAmount() != null ? plan.getPlanAmount() : BigDecimal.ZERO;
+        BigDecimal adjustAmount = dto.getAdjustAmount();
+        BigDecimal newAmount;
+
+        if ("INCREASE".equals(dto.getAdjustType())) {
+            newAmount = currentAmount.add(adjustAmount);
+        } else if ("DECREASE".equals(dto.getAdjustType())) {
+            newAmount = currentAmount.subtract(adjustAmount);
+        } else {
+            throw BusinessException.badRequest("调整类型无效");
+        }
+
+        if (newAmount.compareTo(BigDecimal.ZERO) < 0) {
+            throw BusinessException.badRequest("调整后金额不能为负数");
+        }
+
+        // 追加调整记录到 remark
+        String adjustRecord = String.format("[%s 费用调整: %s%s, 原因: %s]",
+                LocalDate.now().toString(),
+                "INCREASE".equals(dto.getAdjustType()) ? "+" : "-",
+                adjustAmount.toPlainString(),
+                dto.getAdjustReason() != null ? dto.getAdjustReason() : "");
+        String newRemark = plan.getRemark() != null ? plan.getRemark() + " " + adjustRecord : adjustRecord;
+
+        // 重算状态
+        BigDecimal paidAmount = plan.getPaidAmount() != null ? plan.getPaidAmount() : BigDecimal.ZERO;
+        String newStatus;
+        if (paidAmount.compareTo(newAmount) >= 0) {
+            newStatus = "PAID";
+        } else if (paidAmount.compareTo(BigDecimal.ZERO) > 0) {
+            newStatus = "PARTIAL";
+        } else {
+            newStatus = plan.getStatus();
+        }
+
+        LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(ContractPaymentPlan::getId, id)
+                .set(ContractPaymentPlan::getPlanAmount, newAmount)
+                .set(ContractPaymentPlan::getStatus, newStatus)
+                .set(ContractPaymentPlan::getRemark, newRemark);
+        this.update(updateWrapper);
+
+        return this.getById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ContractPaymentPlan addFeeToBill(Long billId, Long feeItemId, String feeItemName,
+                                             BigDecimal amount, String yearMonth, String remark) {
+        if (billId == null) {
+            throw BusinessException.badRequest("账单ID不能为空");
+        }
+
+        ContractPaymentPlan plan = this.getById(billId);
+        if (plan == null || plan.getDeleted() == 1) {
+            throw BusinessException.notFound("账单不存在");
+        }
+        if (plan.getBillNo() == null) {
+            throw BusinessException.badRequest("只能向正式账单中添加费用");
+        }
+        if ("PAID".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("已付清的账单不能添加费用");
+        }
+        if ("CONFIRMED".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("已确认的账单不能添加费用");
+        }
+
+        // 创建月度费用记录
+        ContractMonthlyFee fee = new ContractMonthlyFee();
+        fee.setContractId(plan.getContractId());
+        fee.setPaymentPlanId(billId);
+        fee.setFeeSource("MANUAL");
+        fee.setFeeType("SUPPLEMENT");
+        fee.setPeriodNum(plan.getPeriodNum());
+        fee.setFeeItemId(feeItemId);
+        fee.setFeeItemName(feeItemName);
+        fee.setYearMonth(yearMonth);
+        fee.setBillDate(plan.getBillDate());
+        fee.setDueDate(plan.getDueDate());
+        fee.setOriginalAmount(amount);
+        fee.setActualAmount(amount);
+        fee.setDiscountRate(BigDecimal.valueOf(100));
+        fee.setIsFree(0);
+        fee.setIsIncreaseApplied(0);
+        fee.setStatus("PENDING");
+        fee.setPaidAmount(BigDecimal.ZERO);
+        fee.setRemark(remark);
+        fee.setDeleted(0);
+
+        monthlyFeeService.save(fee);
+
+        // 更新账单金额
+        BigDecimal currentAmount = plan.getPlanAmount() != null ? plan.getPlanAmount() : BigDecimal.ZERO;
+        BigDecimal newAmount = currentAmount.add(amount);
+
+        LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(ContractPaymentPlan::getId, billId)
+                .set(ContractPaymentPlan::getPlanAmount, newAmount);
+        this.update(updateWrapper);
+
+        return this.getById(billId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ContractPaymentPlan regenerateBill(Long id) {
+        if (id == null) {
+            throw BusinessException.badRequest("账单ID不能为空");
+        }
+
+        ContractPaymentPlan plan = this.getById(id);
+        if (plan == null || plan.getDeleted() == 1) {
+            throw BusinessException.notFound("账单不存在");
+        }
+        if (plan.getBillNo() == null) {
+            throw BusinessException.badRequest("只能对正式账单进行重新生成");
+        }
+        if (!"PENDING".equals(plan.getStatus()) && !"OVERDUE".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("只有待付或逾期状态的账单可以重新生成");
+        }
+        BigDecimal paidAmount = plan.getPaidAmount() != null ? plan.getPaidAmount() : BigDecimal.ZERO;
+        if (paidAmount.compareTo(BigDecimal.ZERO) > 0) {
+            throw BusinessException.badRequest("已有收款记录的账单不能重新生成");
+        }
+
+        // 安全网：对已关联到该账单的租金费用，先触发扣点重算（处理旧数据 rent_calc_type=NULL）
+        List<ContractMonthlyFee> existingLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                .filter(f -> plan.getId().equals(f.getPaymentPlanId()))
+                .collect(Collectors.toList());
+        Set<String> recalcedMonths = new HashSet<>();
+        for (ContractMonthlyFee fee : existingLinkedFees) {
+            if (fee.getFeeItemId() != null && fee.getFeeItemId() == -1L) {
+                boolean needsRecalc = false;
+                // 情况1：已标记为扣点类型但未结算
+                if (fee.getRentCalcType() != null && !"FIXED".equals(fee.getRentCalcType())
+                        && (fee.getCommissionSettled() == null || fee.getCommissionSettled() == 0)) {
+                    needsRecalc = true;
+                }
+                // 情况2：旧数据 rent_calc_type = NULL
+                if (fee.getRentCalcType() == null) {
+                    needsRecalc = true;
+                }
+                if (needsRecalc) {
+                    String ym = fee.getYearMonth();
+                    if (ym != null && recalcedMonths.add(ym)) {
+                        monthlyFeeService.recalculateCommissionFees(plan.getContractId(), ym);
+                    }
+                }
+            }
+        }
+
+        // 关联同 contractId + periodNum 但 paymentPlanId 为空的费用（排除 DRAFT）
+        // 同时包含 CONFIRMED 状态的手动/导入费用（periodNum 为 null，按 yearMonth 范围匹配）
+        final String planStartYM2 = plan.getPeriodStart() != null
+                ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
+        final String planEndYM2 = plan.getPeriodEnd() != null
+                ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
+        List<ContractMonthlyFee> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                .filter(f -> f.getPaymentPlanId() == null
+                        && (f.getIsFree() == null || f.getIsFree() == 0)
+                        && !"DRAFT".equals(f.getStatus())
+                        && ((plan.getPeriodNum() != null && plan.getPeriodNum().equals(f.getPeriodNum()))
+                            || (f.getPeriodNum() == null && "CONFIRMED".equals(f.getStatus())
+                                && f.getYearMonth() != null && planStartYM2 != null && planEndYM2 != null
+                                && f.getYearMonth().compareTo(planStartYM2) >= 0
+                                && f.getYearMonth().compareTo(planEndYM2) <= 0)))
+                .collect(Collectors.toList());
+
+        for (ContractMonthlyFee fee : unlinkedFees) {
+            fee.setPaymentPlanId(plan.getId());
+            fee.setStatus("PENDING");
+            monthlyFeeService.updateById(fee);
+        }
+
+        // 重算 planAmount = SUM(所有关联费用的 actualAmount, 排除 isFree=1)
+        List<ContractMonthlyFee> allLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                .filter(f -> plan.getId().equals(f.getPaymentPlanId())
+                        && (f.getIsFree() == null || f.getIsFree() == 0))
+                .collect(Collectors.toList());
+
+        BigDecimal newPlanAmount = allLinkedFees.stream()
+                .map(f -> f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(ContractPaymentPlan::getId, id)
+                .set(ContractPaymentPlan::getPlanAmount, newPlanAmount);
+        this.update(updateWrapper);
+
+        return this.getById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public ContractPaymentPlan confirmBill(Long id) {
+        if (id == null) {
+            throw BusinessException.badRequest("账单ID不能为空");
+        }
+
+        ContractPaymentPlan plan = this.getById(id);
+        if (plan == null || plan.getDeleted() == 1) {
+            throw BusinessException.notFound("账单不存在");
+        }
+        if (plan.getBillNo() == null) {
+            throw BusinessException.badRequest("只能确认正式账单");
+        }
+        if (!"PENDING".equals(plan.getStatus()) && !"OVERDUE".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("只有待付或逾期状态的账单可以确认");
+        }
+
+        LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(ContractPaymentPlan::getId, id)
+                .set(ContractPaymentPlan::getStatus, "CONFIRMED");
+        this.update(updateWrapper);
+
+        return this.getById(id);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<ContractPaymentPlan> batchGenerateOrRegenerateBill(List<Long> planIds) {
+        if (planIds == null || planIds.isEmpty()) {
+            throw BusinessException.badRequest("请选择至少一条收付计划");
+        }
+        if (planIds.size() > 50) {
+            throw BusinessException.badRequest("单次最多处理50条记录");
+        }
+
+        List<ContractPaymentPlan> results = new ArrayList<>();
+
+        for (Long planId : planIds) {
+            ContractPaymentPlan plan = this.getById(planId);
+            if (plan == null || plan.getDeleted() == 1) {
+                throw BusinessException.notFound("计划记录不存在: " + planId);
+            }
+
+            if ("CONFIRMED".equals(plan.getStatus()) || "PAID".equals(plan.getStatus())) {
+                throw BusinessException.badRequest("已确认或已付清的账单不能重新生成: " + planId);
+            }
+
+            ContractPaymentPlan result;
+            if (plan.getBillNo() == null) {
+                // 无 billNo → 生成新账单
+                result = generateBillFromPlan(planId);
+            } else {
+                // 有 billNo → 重新关联费用并重算金额
+                result = doRegenerateBillForBatch(plan);
+            }
+            results.add(result);
+        }
+
+        return results;
+    }
+
+    /**
+     * 内部：重新生成账单（不检查PENDING状态限制，供批量操作使用）
+     */
+    private ContractPaymentPlan doRegenerateBillForBatch(ContractPaymentPlan plan) {
+        Long planId = plan.getId();
+
+        // 关联同 contractId + periodNum 但 paymentPlanId 为空的费用（排除 DRAFT）
+        // 同时包含 CONFIRMED 状态的手动/导入费用（periodNum 为 null，按 yearMonth 范围匹配）
+        final String planStartYM3 = plan.getPeriodStart() != null
+                ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
+        final String planEndYM3 = plan.getPeriodEnd() != null
+                ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
+        List<ContractMonthlyFee> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                .filter(f -> f.getPaymentPlanId() == null
+                        && (f.getIsFree() == null || f.getIsFree() == 0)
+                        && !"DRAFT".equals(f.getStatus())
+                        && ((plan.getPeriodNum() != null && plan.getPeriodNum().equals(f.getPeriodNum()))
+                            || (f.getPeriodNum() == null && "CONFIRMED".equals(f.getStatus())
+                                && f.getYearMonth() != null && planStartYM3 != null && planEndYM3 != null
+                                && f.getYearMonth().compareTo(planStartYM3) >= 0
+                                && f.getYearMonth().compareTo(planEndYM3) <= 0)))
+                .collect(Collectors.toList());
+
+        for (ContractMonthlyFee fee : unlinkedFees) {
+            fee.setPaymentPlanId(planId);
+            fee.setStatus("PENDING");
+            monthlyFeeService.updateById(fee);
+        }
+
+        // 重算 planAmount = SUM(所有关联费用的 actualAmount, 排除 isFree=1)
+        List<ContractMonthlyFee> allLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+                .filter(f -> planId.equals(f.getPaymentPlanId())
+                        && (f.getIsFree() == null || f.getIsFree() == 0))
+                .collect(Collectors.toList());
+
+        BigDecimal newPlanAmount = allLinkedFees.stream()
+                .map(f -> f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+        updateWrapper.eq(ContractPaymentPlan::getId, planId)
+                .set(ContractPaymentPlan::getPlanAmount, newPlanAmount);
+        this.update(updateWrapper);
+
+        return this.getById(planId);
     }
 
     /**

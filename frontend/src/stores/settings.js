@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
 export const useSettingsStore = defineStore('settings', () => {
   // 状态
-  const theme = ref('light')
+  const theme = ref('light') // 'light' | 'dark' | 'system'
+  const systemPrefersDark = ref(false)
   const sidebarCollapsed = ref(false)
   const showTagsView = ref(true)
   const showBreadcrumb = ref(true)
@@ -25,10 +26,19 @@ export const useSettingsStore = defineStore('settings', () => {
   // 主题配置
   const themeConfig = ref({ ...defaultTheme })
 
+  // 计算属性：解析实际主题（system 模式下根据系统偏好决定）
+  const resolvedTheme = computed(() => {
+    if (theme.value === 'system') {
+      return systemPrefersDark.value ? 'dark' : 'light'
+    }
+    return theme.value
+  })
+
   // 方法
   const setTheme = (newTheme) => {
     theme.value = newTheme
     themeConfig.value.theme = newTheme
+    applyTheme()
     saveSettings()
   }
 
@@ -213,25 +223,52 @@ export const useSettingsStore = defineStore('settings', () => {
   // 应用主题到DOM
   const applyTheme = () => {
     const root = document.documentElement
-    if (theme.value === 'dark') {
+    const isDark = resolvedTheme.value === 'dark'
+
+    // 添加过渡动画类
+    root.classList.add('theme-transition')
+
+    if (isDark) {
       root.classList.add('dark')
+      root.setAttribute('data-vxe-ui-theme', 'dark')
     } else {
       root.classList.remove('dark')
+      root.removeAttribute('data-vxe-ui-theme')
     }
 
     // 应用主题色
     root.style.setProperty('--el-color-primary', themeConfig.value.themeColor)
+
+    // 过渡结束后移除过渡类
+    setTimeout(() => {
+      root.classList.remove('theme-transition')
+    }, 350)
+  }
+
+  // 初始化系统主题偏好监听
+  const initSystemThemeListener = () => {
+    if (typeof window === 'undefined') return
+    const mql = window.matchMedia('(prefers-color-scheme: dark)')
+    systemPrefersDark.value = mql.matches
+    mql.addEventListener('change', (e) => {
+      systemPrefersDark.value = e.matches
+      if (theme.value === 'system') {
+        applyTheme()
+      }
+    })
   }
 
   // 初始化
   const init = () => {
     loadSettings()
+    initSystemThemeListener()
     applyTheme()
   }
 
   return {
     // 状态
     theme,
+    resolvedTheme,
     sidebarCollapsed,
     showTagsView,
     showBreadcrumb,

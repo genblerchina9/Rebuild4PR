@@ -261,7 +261,7 @@ const handleSubmit = async () => {
     .data-scope-tips {
       margin-top: 12px;
       padding: 12px;
-      background-color: #f0f9ff;
+      background-color: var(--bg-info-light);
       border: 1px solid #bfdbfe;
       border-radius: 6px;
 
@@ -286,7 +286,7 @@ const handleSubmit = async () => {
       gap: 6px;
       margin-top: 8px;
       font-size: 13px;
-      color: #6b7280;
+      color: var(--text-secondary);
     }
   }
 }
@@ -300,13 +300,13 @@ const handleSubmit = async () => {
 :deep(.el-radio) {
   margin-right: 0;
   padding: 8px 12px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--border-base);
   border-radius: 6px;
   transition: all 0.3s;
 
   &:hover {
     border-color: #3b82f6;
-    background-color: #f0f9ff;
+    background-color: var(--bg-info-light);
   }
 
   &.is-checked {

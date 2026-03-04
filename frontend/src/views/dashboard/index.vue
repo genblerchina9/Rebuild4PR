@@ -1,325 +1,667 @@
 <template>
-  <div class="dashboard-container">
-    <el-row :gutter="20">
-      <el-col :span="24">
-        <el-card class="welcome-card">
-          <div class="welcome-content">
-            <h1>{{ t('dashboard.welcome') }}</h1>
-            <p>{{ t('dashboard.subtitle') }}</p>
-            <div class="user-info">
-              <el-avatar :size="80" :src="userStore.avatar" />
-              <div class="user-details">
-                <h3>{{ userStore.displayName }}</h3>
-                <p>{{ userStore.email }}</p>
-                <p>{{ userStore.deptName }}</p>
+  <div class="workbench-container">
+    <!-- 顶部欢迎栏 -->
+    <div class="workbench-header">
+      <div class="header-left">
+        <h2 class="greeting">{{ greeting }}，{{ userStore.displayName || userStore.username }}</h2>
+        <p class="sub-text">{{ t('dashboard.title') }} · {{ todayText }}</p>
+      </div>
+      <div class="header-right">
+        <el-button :icon="RefreshCw" :loading="dashboardStore.refreshing" circle
+                   :title="t('dashboard.refresh')" @click="handleRefresh" />
+      </div>
+    </div>
+
+    <!-- KPI 卡片区 -->
+    <div class="kpi-section">
+      <div v-for="(kpi, index) in currentKpiConfig" :key="kpi.field"
+           class="kpi-card" :style="{ '--delay': index * 0.08 + 's' }">
+        <div class="kpi-icon" :style="{ backgroundColor: kpi.color + '18', color: kpi.color }">
+          <component :is="kpi.icon" :size="22" />
+        </div>
+        <div class="kpi-body">
+          <span class="kpi-value">{{ formatKpiValue(kpiData[kpi.field], kpi.unit) }}</span>
+          <span class="kpi-label">{{ t(kpi.label) }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 主内容区：待办 + 侧边栏 -->
+    <div class="main-content">
+      <!-- 左侧：待办事项（核心区域） -->
+      <div class="todo-section">
+        <div class="section-header">
+          <h3><ClipboardList :size="18" /> {{ t('dashboard.todo.title') }}</h3>
+          <div class="todo-tabs">
+            <span v-for="cat in todoCategories" :key="cat.key"
+                  :class="['tab-item', { active: currentCategory === cat.key, overdue: cat.key === 'overdue' }]"
+                  @click="switchCategory(cat.key)">
+              {{ t(cat.label) }}
+              <em v-if="todoCounts[cat.key] > 0" :class="{ 'count-overdue': cat.key === 'overdue' }">
+                {{ todoCounts[cat.key] }}
+              </em>
+            </span>
+          </div>
+        </div>
+
+        <div v-loading="dashboardStore.todoLoading" class="todo-list">
+          <div v-if="todoList.length === 0" class="todo-empty">
+            <CheckCircle :size="40" style="color: var(--text-placeholder);" />
+            <p>{{ t('dashboard.todo.empty') }}</p>
+          </div>
+
+          <div v-for="item in todoList" :key="item.id"
+               :class="['todo-item', { 'is-overdue': item.isOverdue }]"
+               @click="handleTodoClick(item)">
+            <div class="todo-indicator" :style="{ backgroundColor: getCategoryColor(item.category) }" />
+            <div class="todo-body">
+              <div class="todo-title">{{ item.title }}</div>
+              <div class="todo-desc">{{ item.description }}</div>
+            </div>
+            <div class="todo-meta">
+              <span v-if="item.isOverdue" class="overdue-badge">
+                <AlertCircle :size="12" />
+                {{ t('dashboard.todo.overdueDays', { days: item.overdueDays }) }}
+              </span>
+              <span v-else-if="item.dueDate" class="due-date">
+                <Clock :size="12" /> {{ item.dueDate }}
+              </span>
+              <ChevronRight :size="16" class="arrow-icon" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 待办分页 -->
+        <div v-if="todoList.length > 0" class="todo-pagination">
+          <el-pagination
+            v-model:current-page="dashboardStore.todoPage"
+            :page-size="dashboardStore.todoSize"
+            :total="todoCounts.total"
+            layout="prev, pager, next"
+            small
+            @current-change="handlePageChange"
+          />
+        </div>
+      </div>
+
+      <!-- 右侧边栏 -->
+      <div class="side-section">
+        <!-- 快捷入口 -->
+        <div class="quick-actions-card">
+          <h4>{{ t('dashboard.quick.title') }}</h4>
+          <div class="quick-grid">
+            <div v-for="action in currentQuickActions" :key="action.route"
+                 class="quick-item" @click="$router.push(action.route)">
+              <div class="quick-icon">
+                <component :is="action.icon" :size="20" />
               </div>
+              <span>{{ t(action.label) }}</span>
             </div>
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </div>
 
-    <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :span="6" v-for="stat in statistics" :key="stat.title">
-        <el-card class="stat-card" shadow="hover">
-          <div class="stat-content">
-            <div class="stat-icon" :style="{ backgroundColor: stat.color }">
-              <el-icon :size="32"><component :is="stat.icon" /></el-icon>
-            </div>
-            <div class="stat-info">
-              <h3>{{ stat.value }}</h3>
-              <p>{{ stat.title }}</p>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
-
-    <el-row :gutter="20" style="margin-top: 20px;">
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <span>{{ t('dashboard.systemStatus') }}</span>
-          </template>
-          <div class="chart-container">
-            <div class="status-item" v-for="status in systemStatus" :key="status.name">
-              <div class="status-indicator" :class="status.type"></div>
-              <span>{{ status.name }}</span>
-              <span>{{ status.value }}</span>
-            </div>
-          </div>
-        </el-card>
-      </el-col>
-
-      <el-col :span="12">
-        <el-card class="chart-card">
-          <template #header>
-            <span>{{ t('dashboard.quickActions') }}</span>
-          </template>
-          <div class="quick-actions">
-            <el-button
-              type="primary"
-              v-for="action in quickActions"
-              :key="action.name"
-              @click="handleQuickAction(action)"
-              style="margin: 5px;"
-            >
-              <el-icon><component :is="action.icon" /></el-icon>
-              {{ action.name }}
-            </el-button>
-          </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        <!-- 图表 -->
+        <div class="chart-card">
+          <h4>{{ t('dashboard.chart.shopOverview') }}</h4>
+          <div ref="chartRef" class="chart-container" />
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import {
-  House,
-  User,
-  Setting,
-  Document,
-  Money,
-  Monitor,
-  DataBoard,
-  Plus
-} from '@element-plus/icons-vue'
+import { useDashboardStore } from '@/stores/dashboard'
+import { ROLE_KPI_CONFIG, TODO_CATEGORIES, ROLE_QUICK_ACTIONS } from '@/config/workbenchConfig'
+import { RefreshCw } from 'lucide-vue-next'
+import * as echarts from 'echarts'
 
 const { t } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
+const dashboardStore = useDashboardStore()
 
-// 统计数据
-const statistics = computed(() => [
-  {
-    title: t('dashboard.totalAssets'),
-    value: '128',
-    icon: 'House',
-    color: '#409EFF'
-  },
-  {
-    title: t('dashboard.occupancyRate'),
-    value: '85%',
-    icon: 'Monitor',
-    color: '#67C23A'
-  },
-  {
-    title: t('dashboard.monthlyIncome'),
-    value: '¥125,000',
-    icon: 'Money',
-    color: '#E6A23C'
-  },
-  {
-    title: t('dashboard.maintenanceOrders'),
-    value: '12',
-    icon: 'Setting',
-    color: '#F56C6C'
+const chartRef = ref(null)
+let chartInstance = null
+
+// 当前待办分类
+const currentCategory = ref('all')
+
+// ========= 计算属性 =========
+
+const greeting = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 6) return '夜深了'
+  if (hour < 12) return '早上好'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+})
+
+const todayText = computed(() => {
+  const d = new Date()
+  const weekDays = ['日', '一', '二', '三', '四', '五', '六']
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 星期${weekDays[d.getDay()]}`
+})
+
+const currentKpiConfig = computed(() => {
+  return ROLE_KPI_CONFIG[dashboardStore.role] || ROLE_KPI_CONFIG.employee
+})
+
+const kpiData = computed(() => dashboardStore.kpiData)
+const todoList = computed(() => dashboardStore.todoList)
+const todoCounts = computed(() => dashboardStore.todoCounts)
+const todoCategories = computed(() => TODO_CATEGORIES)
+
+const currentQuickActions = computed(() => {
+  return ROLE_QUICK_ACTIONS[dashboardStore.role] || ROLE_QUICK_ACTIONS.employee
+})
+
+// ========= 方法 =========
+
+function formatKpiValue(val, unit) {
+  if (val == null) return '--'
+  if (unit === '%') return `${val}%`
+  if (unit === 'dashboard.kpi.unitYuan') {
+    return typeof val === 'number' ? `¥${val.toLocaleString()}` : `¥${val}`
   }
-])
-
-// 系统状态
-const systemStatus = computed(() => [
-  { name: t('dashboard.dbConnection'), value: t('dashboard.statusNormal'), type: 'success' },
-  { name: t('dashboard.serverStatus'), value: t('dashboard.statusNormal'), type: 'success' },
-  { name: t('dashboard.backupService'), value: t('dashboard.statusRunning'), type: 'warning' },
-  { name: t('dashboard.cacheService'), value: t('dashboard.statusNormal'), type: 'success' }
-])
-
-// 快速操作
-const quickActions = computed(() => [
-  { name: t('dashboard.addUser'), icon: 'User', path: '/system/user' },
-  { name: t('dashboard.addAsset'), icon: 'House', path: '/asset/shop' },
-  { name: t('dashboard.createContract'), icon: 'Document', path: '/contract/rent' },
-  { name: t('dashboard.generateReport'), icon: 'DataBoard', path: '/report/dashboard' }
-])
-
-// 处理快速操作
-const handleQuickAction = (action) => {
-  router.push(action.path)
+  return String(val)
 }
 
-// 页面加载时获取用户信息
-onMounted(async () => {
-  try {
-    if (userStore.token && !userStore.username) {
-      await userStore.getInfo()
-    }
-  } catch (error) {
-    console.error('获取用户信息失败:', error)
+function getCategoryColor(category) {
+  const cat = TODO_CATEGORIES.find(c => c.key === category)
+  return cat?.color || '#909399'
+}
+
+function switchCategory(category) {
+  currentCategory.value = category
+  dashboardStore.loadTodos(category, 1)
+}
+
+function handlePageChange(page) {
+  dashboardStore.loadTodos(undefined, page)
+}
+
+function handleTodoClick(item) {
+  if (!item.link) return
+  const resolved = router.resolve(item.link)
+  if (resolved.matched.length > 0) {
+    router.push(item.link)
+  } else {
+    ElMessage.warning('当前角色无该页面访问权限，请联系管理员分配菜单权限')
   }
+}
+
+async function handleRefresh() {
+  await dashboardStore.refreshAll()
+  renderChart()
+}
+
+// ========= 图表 =========
+
+function renderChart() {
+  if (!chartRef.value) return
+  const chartData = dashboardStore.chartData?.shopOverview
+  if (!chartData) return
+
+  if (!chartInstance) {
+    chartInstance = echarts.init(chartRef.value)
+  }
+
+  const option = {
+    tooltip: { trigger: 'item', formatter: '{b}: {c}' },
+    color: ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C'],
+    series: [{
+      type: 'pie',
+      radius: ['45%', '70%'],
+      center: ['50%', '50%'],
+      avoidLabelOverlap: true,
+      itemStyle: { borderRadius: 4, borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#fff', borderWidth: 2 },
+      label: { show: true, fontSize: 11 },
+      data: [
+        { value: chartData.vacant || 0, name: t('dashboard.kpi.vacantShops') },
+        { value: chartData.operating || 0, name: t('dashboard.kpi.operatingMerchants') },
+        { value: chartData.renovating || 0, name: t('dashboard.kpi.renovatingCount') },
+        { value: Math.max(0, (chartData.total || 0) - (chartData.vacant || 0) - (chartData.operating || 0) - (chartData.renovating || 0)), name: '其他' }
+      ].filter(d => d.value > 0)
+    }]
+  }
+  chartInstance.setOption(option, true)
+}
+
+// ========= 生命周期 =========
+
+onMounted(async () => {
+  await dashboardStore.init()
+  nextTick(() => renderChart())
+})
+
+// 图表数据变化时重绘
+watch(() => dashboardStore.chartData, () => {
+  nextTick(() => renderChart())
+}, { deep: true })
+
+// 窗口resize处理
+window.addEventListener('resize', () => {
+  chartInstance?.resize()
 })
 </script>
 
 <style lang="scss" scoped>
-.dashboard-container {
-  padding: 20px;
-  background-color: #f0f2f5;
-  min-height: 100vh;
+.workbench-container {
+  padding: 20px 24px;
+  background: var(--bg-section);
+  min-height: calc(100vh - 60px);
 }
 
-.welcome-card {
-  .welcome-content {
-    text-align: center;
-    padding: 40px 20px;
+/* ====== 顶部 ====== */
+.workbench-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
 
-    h1 {
-      font-size: 28px;
-      color: #303133;
-      margin-bottom: 10px;
+  .greeting {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 4px;
+  }
+
+  .sub-text {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin: 0;
+  }
+}
+
+/* ====== KPI 卡片 ====== */
+.kpi-section {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition: transform 0.2s, box-shadow 0.2s;
+  animation: fadeInUp 0.4s ease forwards;
+  animation-delay: var(--delay);
+  opacity: 0;
+
+  &:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .kpi-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .kpi-body {
+    display: flex;
+    flex-direction: column;
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.2;
     }
 
-    p {
-      font-size: 16px;
-      color: #909399;
-      margin-bottom: 30px;
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
     }
+  }
+}
 
-    .user-info {
+/* ====== 主内容区 ====== */
+.main-content {
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: 20px;
+}
+
+/* ====== 待办区域 ====== */
+.todo-section {
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+
+    h3 {
       display: flex;
       align-items: center;
-      justify-content: center;
-      margin-top: 30px;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+  }
 
-      .user-details {
-        margin-left: 20px;
-        text-align: left;
+  .todo-tabs {
+    display: flex;
+    gap: 4px;
 
-        h3 {
-          font-size: 18px;
-          color: #303133;
-          margin-bottom: 5px;
-        }
+    .tab-item {
+      padding: 4px 12px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.2s;
+      user-select: none;
 
-        p {
-          font-size: 14px;
-          color: #606266;
-          margin: 3px 0;
+      &:hover {
+        color: var(--primary);
+        background: var(--bg-info-light);
+      }
+
+      &.active {
+        color: var(--primary);
+        background: var(--bg-info-light);
+        font-weight: 500;
+      }
+
+      &.overdue.active {
+        color: var(--danger);
+        background: var(--bg-danger-light);
+      }
+
+      em {
+        font-style: normal;
+        font-size: 11px;
+        background: var(--border-base);
+        color: var(--text-regular);
+        padding: 1px 5px;
+        border-radius: 8px;
+        margin-left: 4px;
+
+        &.count-overdue {
+          background: var(--danger);
+          color: var(--text-inverse);
         }
       }
     }
   }
 }
 
-.stat-card {
-  .stat-content {
+.todo-list {
+  min-height: 200px;
+}
+
+.todo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 0;
+  color: var(--text-placeholder);
+
+  p {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-lighter);
+  cursor: pointer;
+  transition: background 0.15s;
+  border-radius: 4px;
+
+  &:hover {
+    background: var(--bg-page);
+  }
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &.is-overdue {
+    .todo-title {
+      color: var(--danger);
+    }
+  }
+
+  .todo-indicator {
+    width: 4px;
+    height: 32px;
+    border-radius: 2px;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+
+  .todo-body {
+    flex: 1;
+    min-width: 0;
+
+    .todo-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .todo-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+
+  .todo-meta {
     display: flex;
     align-items: center;
-    padding: 20px;
+    gap: 8px;
+    flex-shrink: 0;
+    margin-left: 12px;
 
-    .stat-icon {
-      width: 64px;
-      height: 64px;
-      border-radius: 50%;
+    .overdue-badge {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      color: var(--danger);
+      background: var(--bg-danger-light);
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .due-date {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .arrow-icon {
+      color: var(--text-placeholder);
+    }
+  }
+}
+
+.todo-pagination {
+  display: flex;
+  justify-content: center;
+  padding-top: 12px;
+}
+
+/* ====== 右侧边栏 ====== */
+.side-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quick-actions-card {
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+
+  h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 14px;
+  }
+
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+
+  .quick-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg-page);
+
+    &:hover {
+      background: var(--bg-info-light);
+      color: var(--primary);
+    }
+
+    .quick-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 6px;
+      background: var(--bg-card);
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-right: 20px;
-
-      .el-icon {
-        color: white;
-      }
+      color: var(--text-regular);
+      flex-shrink: 0;
     }
 
-    .stat-info {
-      flex: 1;
+    span {
+      font-size: 12px;
+      color: var(--text-regular);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
-      h3 {
-        font-size: 24px;
-        font-weight: bold;
-        color: #303133;
-        margin: 0 0 5px 0;
-      }
+    &:hover .quick-icon {
+      color: var(--primary);
+    }
 
-      p {
-        font-size: 14px;
-        color: #606266;
-        margin: 0;
-      }
+    &:hover span {
+      color: var(--primary);
     }
   }
 }
 
 .chart-card {
-  .chart-container {
-    height: 200px;
+  background: var(--bg-card);
+  border-radius: 8px;
+  padding: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 
-    .status-item {
-      display: flex;
-      align-items: center;
-      margin-bottom: 15px;
-
-      .status-indicator {
-        width: 12px;
-        height: 12px;
-        border-radius: 50%;
-        margin-right: 10px;
-
-        &.success {
-          background-color: #67C23A;
-        }
-
-        &.warning {
-          background-color: #E6A23C;
-        }
-
-        &.error {
-          background-color: #F56C6C;
-        }
-      }
-
-      span:first-of-type {
-        flex: 1;
-        font-size: 14px;
-        color: #303133;
-      }
-
-      span:last-of-type {
-        font-weight: bold;
-        color: #409EFF;
-      }
-    }
+  h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin: 0 0 14px;
   }
 
-  .quick-actions {
-    text-align: center;
+  .chart-container {
+    height: 240px;
+  }
+}
 
-    .el-button {
-      margin: 8px;
+/* ====== 动画 ====== */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ====== 响应式 ====== */
+@media (max-width: 1200px) {
+  .kpi-section {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .main-content {
+    grid-template-columns: 1fr;
+  }
+
+  .side-section {
+    flex-direction: row;
+
+    .quick-actions-card,
+    .chart-card {
+      flex: 1;
     }
   }
 }
 
 @media (max-width: 768px) {
-  .dashboard-container {
-    padding: 10px;
+  .workbench-container {
+    padding: 12px;
   }
 
-  .stat-card {
-    margin-bottom: 20px;
+  .kpi-section {
+    grid-template-columns: 1fr 1fr;
   }
 
-  .welcome-content {
-    padding: 20px 10px !important;
+  .side-section {
+    flex-direction: column;
+  }
 
-    h1 {
-      font-size: 24px !important;
-    }
-
-    .user-info {
-      flex-direction: column;
-      text-align: center;
-
-      .user-details {
-        margin-left: 0;
-        margin-top: 10px;
-        text-align: center;
-      }
-    }
+  .todo-section .section-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
   }
 }
 </style>

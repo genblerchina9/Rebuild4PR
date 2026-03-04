@@ -87,6 +87,17 @@
         GROUP BY business_type
     </select>
 
+    <select id="selectTodoTaskIdByBusiness" resultType="java.lang.Long">
+        SELECT id FROM wf_task
+        WHERE assignee_id = #{assigneeId}
+        AND business_type = #{businessType}
+        AND business_id = #{businessId}
+        AND task_status = 'PENDING'
+        AND deleted = 0
+        ORDER BY receive_time DESC
+        LIMIT 1
+    </select>
+
     <update id="cancelByProcessInstanceId">
         UPDATE wf_task SET task_status = 'CANCELLED'
         WHERE process_instance_id = #{processInstanceId}

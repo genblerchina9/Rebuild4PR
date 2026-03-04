@@ -7,6 +7,7 @@ import {
 } from '@/api/merchant/workbench'
 import { getNegotiationPage } from '@/api/merchant/negotiation'
 import { getIntentionPage } from '@/api/merchant/intention'
+import { getContractPage } from '@/api/merchant/contract'
 import { getShopPlacements } from '@/api/merchant/placement'
 import { checkRunningProcess } from '@/api/workflow/instance'
 import { getBuildingList } from '@/api/asset/building'
@@ -36,6 +37,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     lifecycleData: null,    // 生命周期数据
     intentionRecords: [],   // 当前铺位意向记录
     negotiationRecords: [], // 当前铺位最近洽谈记录
+    contractRecords: [],    // 当前铺位合同记录
     placementRecords: [],   // 当前铺位正式落位记录
     pendingApprovals: [],   // 当前铺位进行中的审批
 
@@ -52,7 +54,8 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     detailLoading: false,
     chartLoading: false,    // 统计图表加载状态
     chartsCollapsed: false, // 统计图表折叠状态
-    fullscreen: false
+    fullscreen: false,
+    viewMode: 'list'        // 'list' | 'canvas' 视图模式（默认列表）
   }),
 
   getters: {
@@ -113,14 +116,37 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
           }
         }
 
+        // 招商进度状态（优先后端计算值，前端 fallback）
+        let progressStatus = asset.progressStatus
+        if (!progressStatus) {
+          const s = asset.status
+          const is = asset.intentionStatus
+          if (s === 'RENTED' || s === 'OPERATING') {
+            progressStatus = 'ENTERED'
+          } else if (is === 'CONVERTED') {
+            progressStatus = 'SIGNED'
+          } else if (is === 'ACTIVE') {
+            progressStatus = 'ACTIVE'
+          } else if (asset.negotiationCount > 0) {
+            progressStatus = 'NEGOTIATING'
+          } else if (s === 'RESERVED') {
+            progressStatus = 'RESERVED'
+          } else if (s === 'MAINTENANCE') {
+            progressStatus = 'MAINTENANCE'
+          } else {
+            progressStatus = 'VACANT'
+          }
+        }
+
         return {
           ...asset,
           fill: asset.layerColor,  // 映射layerColor到fill属性
           id: asset.id.toString(), // 确保ID是字符串
           position: position,      // 确保position是对象
           assetType: asset.assetType || 'SHOP',
-          code: asset.name || `SHOP-${asset.id}`, // 确保有code
-          tooltip: asset.tooltip   // 传递后端生成的tooltip
+          code: asset.code || `SHOP-${asset.id}`, // 保留原始编码
+          tooltip: asset.tooltip,  // 传递后端生成的tooltip
+          progressStatus           // 招商进度状态
         }
       })
     },
@@ -208,6 +234,13 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       }
 
       this.currentLayerType = layerType
+
+      // 数据分析页签只需加载统计数据，不需加载楼层资产
+      if (layerType === LAYER_TYPES.ANALYTICS) {
+        await this.loadStatistics()
+        return
+      }
+
       await this.loadFloorAssets()
     },
 
@@ -284,21 +317,26 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.detailLoading = true
 
       try {
-        // 并行加载资产详情、生命周期、意向记录、洽谈记录、审批状态、落位记录
+        // 并行加载资产详情、生命周期、意向记录、洽谈记录、审批状态、落位记录、合同记录
         const results = await Promise.allSettled([
           getAssetDetail(assetId),
           getLifecycleData(assetId),
-          getIntentionPage({ assetId, page: 1, size: 10, intentionStatus: 'ACTIVE' }),
+          getIntentionPage({ assetId, page: 1, size: 20 }),
           getNegotiationPage({ assetId, page: 1, size: 3 }),
           checkRunningProcess({ businessId: assetId }),
-          getShopPlacements(assetId)
+          getShopPlacements(assetId),
+          getContractPage({ assetId, page: 1, size: 10 })
         ])
 
         this.assetDetail = results[0].status === 'fulfilled' ? results[0].value.data : null
         this.lifecycleData = results[1].status === 'fulfilled' ? results[1].value.data : null
-        this.intentionRecords = results[2].status === 'fulfilled'
+        const allIntentions = results[2].status === 'fulfilled'
           ? (results[2].value.data?.records || results[2].value.data?.list || [])
           : []
+        // 排除已取消和已过期的意向，保留 ACTIVE 和 CONVERTED
+        this.intentionRecords = allIntentions.filter(
+          item => !['CANCELLED', 'EXPIRED'].includes(item.intentionStatus)
+        )
         this.negotiationRecords = results[3].status === 'fulfilled'
           ? (results[3].value.data?.records || results[3].value.data?.list || [])
           : []
@@ -308,6 +346,13 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
         this.placementRecords = results[5].status === 'fulfilled'
           ? (Array.isArray(results[5].value.data) ? results[5].value.data : [])
           : []
+        // 合同记录（排除草稿，按时间倒序已由后端排序）
+        const allContracts = results[6].status === 'fulfilled'
+          ? (results[6].value.data?.records || results[6].value.data?.list || [])
+          : []
+        this.contractRecords = allContracts.filter(
+          item => item.contractStatus !== 'DRAFT'
+        )
 
         console.log('加载资产详情成功, assetId:', assetId)
       } catch (error) {
@@ -333,6 +378,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.lifecycleData = null
       this.intentionRecords = []
       this.negotiationRecords = []
+      this.contractRecords = []
       this.placementRecords = []
       this.pendingApprovals = []
     },
@@ -365,6 +411,13 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
      */
     toggleChartsCollapsed() {
       this.chartsCollapsed = !this.chartsCollapsed
+    },
+
+    /**
+     * 设置视图模式（列表/画布）
+     */
+    setViewMode(mode) {
+      this.viewMode = mode
     },
 
     /**
@@ -443,6 +496,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.chartLoading = false
       this.chartsCollapsed = false
       this.fullscreen = false
+      this.viewMode = 'list'
     }
   }
 })

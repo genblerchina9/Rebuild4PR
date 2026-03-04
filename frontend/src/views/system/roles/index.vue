@@ -223,7 +223,7 @@ const fetchRoles = async () => {
     const response = await roleApi.getRoleList(searchParams)
     if (response.code === 200) {
       roleList.value = response.data.rows || []
-      total.value = response.data.total || 0
+      total.value = Number(response.data.total) || 0
     } else {
       ElMessage.error(response.message || t('systemMgmt.role.fetchFailed'))
     }

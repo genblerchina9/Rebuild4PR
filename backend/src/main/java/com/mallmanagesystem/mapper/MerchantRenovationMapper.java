@@ -34,6 +34,14 @@ public interface MerchantRenovationMapper extends BaseMapper<MerchantRenovation>
     );
 
     /**
+     * 根据ID查询装修记录（含关联商户、品牌、铺位、合同信息）
+     *
+     * @param id 记录ID
+     * @return 装修记录（含关联信息）
+     */
+    MerchantRenovation selectRenovationById(@Param("id") Long id);
+
+    /**
      * 按状态统计装修记录数
      *
      * @return 各状态的数量

@@ -43,21 +43,10 @@ public class IntentionDepositFeeServiceImpl extends ServiceImpl<IntentionDeposit
     @Override
     public List<BaseFeeItem> getFeeItemList(Long intentionId) {
         try {
-            // 获取意向类别为INTENTION的可用费用项
-            List<BaseFeeItem> allFeeItems = baseFeeItemService.getFeeItemsByCategory("INTENTION");
+            // 获取所有启用的费用项（不限类别，支持灵活选择）
+            List<BaseFeeItem> allFeeItems = baseFeeItemService.getActiveFeeItems();
 
-            // 获取已配置的费用项ID
-            List<IntentionDepositFee> configuredFees = getConfiguredFees(intentionId);
-            List<Long> configuredFeeItemIds = configuredFees.stream()
-                    .map(IntentionDepositFee::getFeeItemId)
-                    .collect(Collectors.toList());
-
-            // 标记已配置的费用项
-            return allFeeItems.stream()
-                    .peek(item -> {
-                        // 这里可以添加额外字段标识是否已配置
-                    })
-                    .collect(Collectors.toList());
+            return allFeeItems;
         } catch (Exception e) {
             log.error("获取意向费用清单失败, intentionId: {}", intentionId, e);
             throw BusinessException.systemError("获取费用清单失败");

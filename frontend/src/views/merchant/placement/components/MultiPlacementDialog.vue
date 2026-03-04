@@ -515,7 +515,7 @@ defineExpose({
 
 <style scoped>
 .shop-info-section {
-  background: #f5f7fa;
+  background: var(--bg-section);
   padding: 16px;
   border-radius: 4px;
   margin-bottom: 20px;
@@ -524,7 +524,7 @@ defineExpose({
 .section-title {
   font-weight: 600;
   font-size: 14px;
-  color: #303133;
+  color: var(--text-primary);
   margin-bottom: 12px;
 }
 
@@ -535,13 +535,13 @@ defineExpose({
 }
 
 .info-label {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
   min-width: 80px;
 }
 
 .info-value {
-  color: #303133;
+  color: var(--text-primary);
   font-size: 13px;
   font-weight: 500;
 }
@@ -552,9 +552,9 @@ defineExpose({
 
 .existing-item {
   padding: 10px 12px;
-  background: #f0f9eb;
+  background: var(--bg-success-light);
   border-radius: 4px;
-  border: 1px solid #e1f3d8;
+  border: 1px solid var(--success);
   margin-bottom: 8px;
 }
 
@@ -565,12 +565,12 @@ defineExpose({
 .existing-brand-name {
   font-size: 14px;
   font-weight: 500;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .existing-rent {
   font-size: 13px;
-  color: #67c23a;
+  color: var(--success);
   font-weight: 500;
 }
 
@@ -581,9 +581,9 @@ defineExpose({
 .brand-option {
   margin-bottom: 16px;
   padding: 12px;
-  background: #fafafa;
+  background: var(--bg-muted);
   border-radius: 4px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-light);
 }
 
 .brand-option:last-child {
@@ -604,7 +604,7 @@ defineExpose({
 }
 
 .extra-label {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
   margin-right: 8px;
 }

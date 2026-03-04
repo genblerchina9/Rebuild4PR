@@ -10,20 +10,21 @@
         SELECT
             a.id,
             a.shop_name as name,
+            a.shop_code as code,
             a.area,
             a.position as positionData,
             a.status,
             a.business_type_id as businessTypeId,
-            bt.dict_label as businessTypeName,
+            COALESCE(bt.dict_label, cbt.dict_label) as businessTypeName,
 
             'SHOP' as assetType,
 
-            <!-- 招商信息 -->
+            <!-- 招商信息（优先从意向取，合同作为 fallback） -->
             i.id as intentionId,
             i.intention_status as intentionStatus,
-            i.merchant_id as merchantId,
-            m.merchant_name as merchantName,
-            b.brand_name as brandName,
+            COALESCE(i.merchant_id, c.merchant_id) as merchantId,
+            COALESCE(m.merchant_name, cm.merchant_name) as merchantName,
+            COALESCE(b.brand_name, cb.brand_name) as brandName,
 
             <!-- 洽谈统计（通过意向关联商户，再统计洽谈） -->
             COALESCE(n.negotiation_count, 0) as negotiationCount,
@@ -34,10 +35,10 @@
             <choose>
                 <!-- 图层1: 基础信息（按资产状态着色） -->
                 <when test="layerType == 'BASIC'">
-                    CASE a.status
-                        WHEN 'RENTED' THEN '#67C23A'
-                        WHEN 'RESERVED' THEN '#9B59B6'
-                        WHEN 'MAINTENANCE' THEN '#F56C6C'
+                    CASE
+                        WHEN a.status IN ('RENTED', 'OPERATING') THEN '#67C23A'
+                        WHEN a.status = 'RESERVED' THEN '#9B59B6'
+                        WHEN a.status = 'MAINTENANCE' THEN '#F56C6C'
                         ELSE '#409EFF'
                     END
                 </when>
@@ -56,7 +57,7 @@
                 <!-- 图层3: 招商进度管线（已开业 > 装修中 > 已签约 > 意向中 > 洽谈中 > 预留/维修 > 待招商） -->
                 <when test="layerType == 'PROGRESS'">
                     CASE
-                        WHEN a.status = 'RENTED' THEN '#67C23A'
+                        WHEN a.status IN ('RENTED', 'OPERATING') THEN '#67C23A'
                         WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN '#F39C12'
                         WHEN i.intention_status = 'CONVERTED' THEN '#409EFF'
                         WHEN i.intention_status = 'ACTIVE' THEN '#E6A23C'
@@ -74,6 +75,18 @@
             </choose>
             as layerColor,
 
+            <!-- 招商进度状态（独立于图层，始终计算） -->
+            CASE
+                WHEN a.status IN ('RENTED', 'OPERATING') THEN 'ENTERED'
+                WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN 'RENOVATING'
+                WHEN i.intention_status = 'CONVERTED' THEN 'SIGNED'
+                WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'
+                WHEN COALESCE(n.negotiation_count, 0) &gt; 0 THEN 'NEGOTIATING'
+                WHEN a.status = 'RESERVED' THEN 'RESERVED'
+                WHEN a.status = 'MAINTENANCE' THEN 'MAINTENANCE'
+                ELSE 'VACANT'
+            END as progressStatus,
+
             <!-- Tooltip悬浮提示内容 -->
             CONCAT(
                 a.shop_name,
@@ -82,6 +95,7 @@
                 '㎡ | ',
                 CASE a.status
                     WHEN 'RENTED' THEN '已出租'
+                    WHEN 'OPERATING' THEN '已开业'
                     WHEN 'RESERVED' THEN '预留'
                     WHEN 'MAINTENANCE' THEN '维修'
                     ELSE '空置'
@@ -145,6 +159,35 @@
             ) r2 ON r1.id = r2.max_id
         ) r ON a.id = r.shop_id
 
+        <!-- 左连接：合同表（取生效中的合同，用于 fallback 商户/品牌/业态） -->
+        LEFT JOIN (
+            SELECT c1.asset_id, c1.merchant_id, c1.brand_id, c1.business_type
+            FROM merchant_contract c1
+            INNER JOIN (
+                SELECT asset_id, MAX(id) as max_id
+                FROM merchant_contract
+                WHERE deleted = 0
+                  AND contract_status IN ('ACTIVE', 'PENDING')
+                GROUP BY asset_id
+            ) c2 ON c1.id = c2.max_id
+        ) c ON a.id = c.asset_id
+
+        <!-- 左连接：合同关联的商户 -->
+        LEFT JOIN merchant_info cm
+            ON c.merchant_id = cm.id
+            AND cm.deleted = 0
+
+        <!-- 左连接：合同关联的品牌 -->
+        LEFT JOIN merchant_brand cb
+            ON c.brand_id = cb.id
+            AND cb.deleted = 0
+
+        <!-- 左连接：合同业态字典（fallback） -->
+        LEFT JOIN sys_dict_item cbt
+            ON cbt.dict_id = d.id
+            AND cbt.dict_value = c.business_type
+            AND cbt.status = 1
+
         <!-- WHERE条件 -->
         WHERE a.floor_id = #{floorId}
           AND a.deleted = 0
@@ -161,6 +204,7 @@
         SELECT
             <!-- 资产基本信息 -->
             a.id,
+            a.shop_code as code,
             a.shop_name as name,
             a.area,
             a.status,
@@ -224,11 +268,11 @@
             AND p.status = 1
             AND p.deleted = 0
 
-        <!-- 左连接：意向表（只取有效意向） -->
+        <!-- 左连接：意向表（取有效意向和已转合同的意向） -->
         LEFT JOIN merchant_intention i
             ON a.id = i.asset_id
             AND i.deleted = 0
-            AND i.intention_status = 'ACTIVE'
+            AND i.intention_status IN ('ACTIVE', 'CONVERTED')
 
         <!-- 左连接：商户信息表 -->
         LEFT JOIN merchant_info mi
@@ -240,11 +284,11 @@
             ON i.brand_id = mb.id
             AND mb.deleted = 0
 
-        <!-- 左连接：合同表（取该铺位最新有效合同） -->
+        <!-- 左连接：合同表（取该铺位最新有效合同，排除草稿） -->
         LEFT JOIN merchant_contract mc
             ON a.id = mc.asset_id
             AND mc.deleted = 0
-            AND mc.contract_status IN ('DRAFT', 'PENDING', 'ACTIVE')
+            AND mc.contract_status IN ('PENDING', 'ACTIVE')
 
         <!-- WHERE条件 -->
         WHERE a.id = #{assetId}
@@ -261,7 +305,7 @@
     <select id="selectProgressDistribution" resultType="java.util.Map">
         SELECT
             CASE
-                WHEN a.status = 'RENTED' THEN 'ENTERED'
+                WHEN a.status IN ('RENTED', 'OPERATING') THEN 'ENTERED'
                 WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN 'RENOVATING'
                 WHEN i.intention_status = 'CONVERTED' THEN 'SIGNED'
                 WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'
@@ -293,7 +337,7 @@
           AND a.deleted = 0
         GROUP BY
             CASE
-                WHEN a.status = 'RENTED' THEN 'ENTERED'
+                WHEN a.status IN ('RENTED', 'OPERATING') THEN 'ENTERED'
                 WHEN r.renovation_status IN ('PERMITTED', 'IN_PROGRESS') THEN 'RENOVATING'
                 WHEN i.intention_status = 'CONVERTED' THEN 'SIGNED'
                 WHEN i.intention_status = 'ACTIVE' THEN 'ACTIVE'

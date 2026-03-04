@@ -5,79 +5,70 @@
 
     <!-- 主内容区 -->
     <div class="workbench-main">
-      <!-- 左侧图例面板（悬浮 overlay） -->
-      <LegendPanel class="legend-overlay" />
-
-      <!-- 画布区（占满） -->
-      <div class="canvas-area" v-loading="loading">
-        <div class="canvas-container">
-          <AssetVisual
-            v-if="enhancedAssets.length > 0"
-            :assets="enhancedAssets"
-            :read-only="true"
-            :show-legend="false"
-            :show-type-filter="false"
-            :selected-asset-id="selectedAssetId"
-            @asset-select="handleAssetSelect"
-            @contextmenu.prevent="handleCanvasContextMenu"
-          />
-          <el-empty
-            v-else
-            :description="t('merchant.workbench.noAssetData')"
-            :image-size="200"
-          />
-        </div>
-
-        <!-- 统计图表区（招商执行阶段显示） -->
-        <div v-if="isProgressPhase" class="statistics-area" :class="{ 'is-collapsed': chartsCollapsed }">
-          <div class="statistics-toggle" @click="handleToggleCharts">
-            <el-icon :class="{ 'is-collapsed': chartsCollapsed }">
-              <ArrowDown />
-            </el-icon>
-            <span>{{ chartsCollapsed ? t('merchant.workbench.expandCharts') : t('merchant.workbench.collapseCharts') }}</span>
-          </div>
-          <el-collapse-transition>
-            <StatisticsCharts
-              v-show="!chartsCollapsed"
-              :statistics="chartStatistics"
-              :loading="chartLoading"
-              @refresh="handleRefreshStatistics"
-            />
-          </el-collapse-transition>
-        </div>
+      <!-- 数据分析页签：全屏展示统计图表 -->
+      <div v-if="isAnalyticsPhase" class="analytics-area" v-loading="chartLoading">
+        <StatisticsCharts
+          :statistics="chartStatistics"
+          :loading="chartLoading"
+          @refresh="handleRefreshStatistics"
+        />
       </div>
 
-      <!-- 右侧面板（根据工作阶段显示不同内容） -->
-      <Transition name="slide-right">
-        <!-- 招商规划阶段：始终显示业态规划面板 -->
-        <div v-if="isPlanningPhase" class="info-panel-overlay">
-          <div class="panel-header">
-            <h3>{{ t('merchant.workbench.businessPlanning') }}</h3>
-            <el-button :icon="Close" text @click="handleClosePanel" />
+      <!-- 招商执行页签 -->
+      <template v-else>
+        <!-- 左侧图例面板（悬浮 overlay，仅画布模式） -->
+        <LegendPanel v-if="isCanvasMode" class="legend-overlay" />
+
+        <!-- 内容区 -->
+        <div class="canvas-area" v-loading="loading">
+          <!-- 列表模式 -->
+          <div v-if="isListMode" class="list-container">
+            <AssetListView
+              :assets="enhancedAssets"
+              :selected-asset-id="selectedAssetId"
+              @select="handleAssetSelect"
+              @contextmenu="handleListContextMenu"
+            />
           </div>
-          <div class="panel-content-wrapper">
-            <BusinessPlanningPanel
-              :floor-id="currentFloorId"
-              :org-id="currentOrgId"
+
+          <!-- 画布模式 -->
+          <div v-else class="canvas-container">
+            <AssetVisual
+              v-if="enhancedAssets.length > 0"
+              :assets="enhancedAssets"
+              :read-only="true"
+              :show-legend="false"
+              :show-type-filter="false"
+              :selected-asset-id="selectedAssetId"
+              @asset-select="handleAssetSelect"
+              @contextmenu.prevent="handleCanvasContextMenu"
+            />
+            <el-empty
+              v-else
+              :description="t('merchant.workbench.noAssetData')"
+              :image-size="200"
             />
           </div>
         </div>
 
-        <!-- 招商执行阶段：点击铺位后显示资产详情面板 -->
-        <div v-else-if="isProgressPhase && hasSelectedAsset" class="info-panel-overlay">
-          <MerchantPanel
-            :asset-detail="assetDetail"
-            :lifecycle-data="lifecycleData"
-            :intention-records="intentionRecords"
-            :negotiation-records="negotiationRecords"
-            :placement-records="placementRecords"
-            :pending-approvals="pendingApprovals"
-            :loading="detailLoading"
-            @close="handleClosePanel"
-            @action="handleAction"
-          />
-        </div>
-      </Transition>
+        <!-- 右侧面板：点击铺位后显示资产详情面板 -->
+        <Transition name="slide-right">
+          <div v-if="isProgressPhase && hasSelectedAsset" class="info-panel-overlay">
+            <MerchantPanel
+              :asset-detail="assetDetail"
+              :lifecycle-data="lifecycleData"
+              :intention-records="intentionRecords"
+              :negotiation-records="negotiationRecords"
+              :contract-records="contractRecords"
+              :placement-records="placementRecords"
+              :pending-approvals="pendingApprovals"
+              :loading="detailLoading"
+              @close="handleClosePanel"
+              @action="handleAction"
+            />
+          </div>
+        </Transition>
+      </template>
     </div>
 
     <!-- 右键菜单（招商执行阶段） -->
@@ -124,12 +115,6 @@
       @success="handleOperationSuccess"
     />
 
-    <!-- 审批业务弹窗 -->
-    <IntentionConvertDialog
-      v-model="convertDialogVisible"
-      :asset-detail="assetDetail"
-      @success="handleOperationSuccess"
-    />
     <MerchantEntryDialog
       v-model="entryDialogVisible"
       :asset-detail="assetDetail"
@@ -158,7 +143,6 @@ import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import { useUserStore } from '@/stores/user'
 import { cancelIntention } from '@/api/merchant/intention'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowDown, Close } from '@element-plus/icons-vue'
 import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
 // 布局组件
@@ -167,15 +151,14 @@ import LegendPanel from './components/LegendPanel.vue'
 import MerchantPanel from './components/MerchantPanel.vue'
 import StatisticsCharts from './components/StatisticsCharts.vue'
 import AssetVisual from '@/views/asset/components/AssetVisual.vue'
+import AssetListView from './components/AssetListView.vue'
 import ContextMenu from './components/ContextMenu.vue'
-import BusinessPlanningPanel from './components/BusinessPlanningPanel.vue'
 
 // 弹窗组件
 import PolicyDetail from '@/views/merchant/policy/components/PolicyDetail.vue'
 import PolicyForm from '@/views/merchant/policy/components/PolicyForm.vue'
 import NegotiationFormDialog from './components/dialogs/NegotiationFormDialog.vue'
 import IntentionFormDialog from '@/views/merchant/intention/components/IntentionFormDialog.vue'
-import IntentionConvertDialog from './components/dialogs/IntentionConvertDialog.vue'
 import ContractFormDialog from './components/dialogs/ContractFormDialog.vue'
 import MerchantEntryDialog from './components/dialogs/MerchantEntryDialog.vue'
 import MerchantExitDialog from './components/dialogs/MerchantExitDialog.vue'
@@ -193,25 +176,25 @@ const {
   lifecycleData,
   intentionRecords,
   negotiationRecords,
+  contractRecords,
   placementRecords,
   pendingApprovals,
   loading,
   detailLoading,
   chartStatistics,
   chartLoading,
-  chartsCollapsed,
   fullscreen,
   hasSelectedAsset,
   currentFloorId,
-  currentLayerType
+  currentLayerType,
+  viewMode
 } = storeToRefs(workbenchStore)
 
 // ==================== 工作阶段判断 ====================
-const isPlanningPhase = computed(() => currentLayerType.value === LAYER_TYPES.PLANNING)
+const isAnalyticsPhase = computed(() => currentLayerType.value === LAYER_TYPES.ANALYTICS)
 const isProgressPhase = computed(() => currentLayerType.value === LAYER_TYPES.PROGRESS)
-
-// 当前组织ID
-const currentOrgId = computed(() => userStore.orgId)
+const isListMode = computed(() => viewMode.value === 'list')
+const isCanvasMode = computed(() => viewMode.value === 'canvas')
 
 // ==================== 右键菜单状态 ====================
 const contextMenuVisible = ref(false)
@@ -223,7 +206,6 @@ const policyFormVisible = ref(false)
 const negotiationDialogVisible = ref(false)
 const intentionDialogVisible = ref(false)
 const currentNegotiationData = ref(null)
-const convertDialogVisible = ref(false)
 const contractDialogVisible = ref(false)
 const entryDialogVisible = ref(false)
 const exitDialogVisible = ref(false)
@@ -243,6 +225,13 @@ const handleAssetSelect = (asset) => {
 
 const handleCanvasContextMenu = (e) => {
   // 仅招商执行阶段且选中资产时显示右键菜单
+  if (!isProgressPhase.value || !hasSelectedAsset.value) return
+  contextMenuPosition.value = { x: e.clientX, y: e.clientY }
+  contextMenuVisible.value = true
+}
+
+const handleListContextMenu = (e) => {
+  // 列表模式右键菜单
   if (!isProgressPhase.value || !hasSelectedAsset.value) return
   contextMenuPosition.value = { x: e.clientX, y: e.clientY }
   contextMenuVisible.value = true
@@ -283,9 +272,6 @@ const handleAction = (actionObj) => {
     case 'CREATE_INTENTION_FROM_NEGOTIATION':
       currentNegotiationData.value = actionObj.data
       intentionDialogVisible.value = true
-      break
-    case 'CONVERT_CONTRACT':
-      convertDialogVisible.value = true
       break
     case 'SIGN_CONTRACT':
       contractDialogVisible.value = true
@@ -368,10 +354,6 @@ const handleIntentionSuccess = () => {
   workbenchStore.refresh()
 }
 
-const handleToggleCharts = () => {
-  workbenchStore.toggleChartsCollapsed()
-}
-
 const handleRefreshStatistics = () => {
   workbenchStore.loadStatistics()
 }
@@ -401,7 +383,7 @@ onBeforeUnmount(() => {
   height: calc(100vh - 50px);
   display: flex;
   flex-direction: column;
-  background: #f0f2f5;
+  background: var(--bg-section);
 
   &.fullscreen {
     position: fixed;
@@ -419,6 +401,14 @@ onBeforeUnmount(() => {
     overflow: hidden;
     min-height: 0;
 
+    // 数据分析全屏展示区
+    .analytics-area {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-card);
+      overflow-y: auto;
+    }
+
     // 左侧图例面板（悬浮 overlay）
     .legend-overlay {
       position: absolute;
@@ -428,73 +418,27 @@ onBeforeUnmount(() => {
       z-index: 20;
     }
 
-    // 画布区（占满整个区域）
+    // 内容区
     .canvas-area {
       width: 100%;
       height: 100%;
-      background: #fff;
+      background: var(--bg-card);
       position: relative;
       display: flex;
       flex-direction: column;
-      padding-left: 48px; // 给折叠图标栏让位
+
+      .list-container {
+        flex: 1;
+        width: 100%;
+        min-height: 0;
+        padding: 12px;
+      }
 
       .canvas-container {
         flex: 1;
         width: 100%;
         min-height: 0;
-      }
-
-      // 统计区域悬浮在画布底部
-      .statistics-area {
-        position: absolute;
-        bottom: 0;
-        left: 48px;
-        right: 0;
-        background: #fff;
-        box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.1);
-        z-index: 10;
-        max-height: 50%;
-        overflow: hidden;
-
-        &.is-collapsed {
-          left: auto;
-          right: 16px;
-          bottom: 16px;
-          width: auto;
-          border-radius: 6px;
-          box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
-
-          .statistics-toggle {
-            border-bottom: none;
-            border-radius: 6px;
-          }
-        }
-
-        .statistics-toggle {
-          padding: 8px 16px;
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          cursor: pointer;
-          color: #606266;
-          font-size: 13px;
-          user-select: none;
-          border-bottom: 1px solid #e4e7ed;
-          background: #fafafa;
-          transition: background 0.2s;
-
-          &:hover {
-            background: #f0f2f5;
-          }
-
-          .el-icon {
-            transition: transform 0.3s;
-
-            &.is-collapsed {
-              transform: rotate(180deg);
-            }
-          }
-        }
+        padding-left: 48px; // 给折叠图标栏让位
       }
     }
 
@@ -506,14 +450,14 @@ onBeforeUnmount(() => {
       bottom: 0;
       width: 400px;
       z-index: 20;
-      background: #fff;
+      background: var(--bg-card);
       box-shadow: -4px 0 16px rgba(0, 0, 0, 0.08);
       display: flex;
       flex-direction: column;
 
       .panel-header {
         padding: 16px;
-        border-bottom: 1px solid #e4e7ed;
+        border-bottom: 1px solid var(--border-base);
         display: flex;
         justify-content: space-between;
         align-items: center;
@@ -523,7 +467,7 @@ onBeforeUnmount(() => {
           margin: 0;
           font-size: 16px;
           font-weight: 600;
-          color: #303133;
+          color: var(--text-primary);
         }
       }
 

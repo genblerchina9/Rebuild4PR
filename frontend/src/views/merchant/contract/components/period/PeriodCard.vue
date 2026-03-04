@@ -353,17 +353,33 @@
               </template>
             </el-table-column>
           </el-table>
-          <el-button
-            type="primary"
-            link
-            size="small"
-            :disabled="!isEditing"
-            @click="addFee"
-            style="margin-top: 8px"
-          >
-            <Icon name="Plus" :size="14" />
-            {{ t('merchant.contract.period.addFee') }}
-          </el-button>
+          <div v-if="isEditing" style="margin-top: 8px">
+            <el-select
+              v-model="pendingFeeItemIds"
+              multiple
+              filterable
+              :placeholder="t('merchant.contract.period.selectFeeItems')"
+              size="small"
+              style="width: 260px; margin-right: 8px"
+              popper-class="table-inner-popper"
+            >
+              <el-option
+                v-for="item in availableFeeItemOptions"
+                :key="item.id"
+                :label="item.itemName"
+                :value="item.id"
+              />
+            </el-select>
+            <el-button
+              type="primary"
+              size="small"
+              :disabled="pendingFeeItemIds.length === 0"
+              @click="addSelectedFees"
+            >
+              <Icon name="Plus" :size="14" />
+              {{ t('merchant.contract.period.addFee') }}
+            </el-button>
+          </div>
         </div>
 
         <!-- 免租期设置 -->
@@ -724,18 +740,33 @@ const onIncreaseTypeChange = (val) => {
   emitUpdate()
 }
 
-// 添加费用项
-const addFee = () => {
+// 多选待添加的费用项ID
+const pendingFeeItemIds = ref([])
+
+// 可选费用项：过滤掉已在列表中的
+const availableFeeItemOptions = computed(() => {
+  const existingIds = new Set((localPeriod.value.fees || []).map(f => f.feeItemId).filter(Boolean))
+  return feeItemOptions.value.filter(item => !existingIds.has(item.id))
+})
+
+// 批量添加选中的费用项
+const addSelectedFees = () => {
   if (!localPeriod.value.fees) {
     localPeriod.value.fees = []
   }
-  localPeriod.value.fees.push({
-    feeItemId: null,
-    feeItemName: '',
-    calcType: 'SQM_MONTHLY',
-    amount: 0,
-    hasIncrease: 0
-  })
+  for (const feeItemId of pendingFeeItemIds.value) {
+    const selectedItem = feeItemOptions.value.find(item => item.id === feeItemId)
+    if (selectedItem) {
+      localPeriod.value.fees.push({
+        feeItemId: selectedItem.id,
+        feeItemName: selectedItem.itemName,
+        calcType: selectedItem.calcType || 'SQM_MONTHLY',
+        amount: selectedItem.defaultValue || 0,
+        hasIncrease: 0
+      })
+    }
+  }
+  pendingFeeItemIds.value = []
   emitUpdate()
 }
 
@@ -791,13 +822,13 @@ const handleDelete = () => {
 
 <style lang="scss" scoped>
 .period-card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-light);
   border-radius: 8px;
-  background: #fff;
+  background: var(--bg-card);
 
   &.expanded {
     .period-header {
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid var(--border-base);
     }
   }
 
@@ -809,7 +840,7 @@ const handleDelete = () => {
     transition: background 0.2s;
 
     &:hover {
-      background: #f8fafc;
+      background: var(--bg-section);
     }
 
     .period-info {
@@ -824,8 +855,8 @@ const handleDelete = () => {
         justify-content: center;
         width: 28px;
         height: 28px;
-        background: #3b82f6;
-        color: #fff;
+        background: var(--primary-light);
+        color: var(--text-inverse);
         border-radius: 50%;
         font-weight: 600;
         font-size: 14px;
@@ -833,13 +864,13 @@ const handleDelete = () => {
 
       .period-name {
         font-weight: 500;
-        color: #1e293b;
+        color: var(--text-primary);
         font-size: 14px;
       }
 
       .period-date {
         font-size: 12px;
-        color: #64748b;
+        color: var(--text-secondary);
         margin-top: 2px;
       }
     }
@@ -857,7 +888,7 @@ const handleDelete = () => {
 
       .expand-icon {
         margin-left: 8px;
-        color: #94a3b8;
+        color: var(--text-secondary);
       }
     }
   }
@@ -870,7 +901,7 @@ const handleDelete = () => {
 .config-block {
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px dashed #e2e8f0;
+  border-bottom: 1px dashed var(--border-light);
 
   &:last-child {
     margin-bottom: 0;
@@ -881,24 +912,24 @@ const handleDelete = () => {
   .config-block-title {
     font-size: 13px;
     font-weight: 600;
-    color: #334155;
+    color: var(--text-primary);
     margin-bottom: 12px;
     padding-left: 8px;
-    border-left: 3px solid #3b82f6;
+    border-left: 3px solid var(--primary-light);
   }
 }
 
 .calc-hint {
   font-size: 12px;
-  color: #64748b;
-  background: #f8fafc;
+  color: var(--text-secondary);
+  background: var(--bg-section);
   padding: 8px 12px;
   border-radius: 4px;
   margin-top: 8px;
   line-height: 1.6;
 
   strong {
-    color: #475569;
+    color: var(--text-regular);
   }
 }
 
@@ -907,10 +938,10 @@ const handleDelete = () => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #64748b;
+  color: var(--text-secondary);
   padding: 8px 12px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
+  background: var(--warning-alpha);
+  border: 1px solid var(--warning);
   border-radius: 4px;
   margin-top: 8px;
 }
@@ -920,10 +951,10 @@ const handleDelete = () => {
   align-items: center;
   gap: 6px;
   font-size: 12px;
-  color: #94a3b8;
+  color: var(--text-secondary);
   padding: 8px 12px;
-  background: #f1f5f9;
-  border: 1px solid #e2e8f0;
+  background: var(--bg-section);
+  border: 1px solid var(--border-light);
   border-radius: 4px;
   margin-top: 8px;
 }
@@ -931,20 +962,20 @@ const handleDelete = () => {
 .input-suffix {
   margin-left: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
 }
 
 .tiered-commission-wrapper {
   margin-top: 12px;
   padding: 12px;
-  background: #f8fafc;
+  background: var(--bg-section);
   border-radius: 6px;
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--border-light);
 
   .tiered-title {
     font-size: 13px;
     font-weight: 500;
-    color: #475569;
+    color: var(--text-regular);
     margin-bottom: 12px;
   }
 
@@ -960,7 +991,7 @@ const handleDelete = () => {
 .calc-type-hint {
   margin-top: 4px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   line-height: 1.5;
 }
 
@@ -969,17 +1000,17 @@ const handleDelete = () => {
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  background: #f8fafc;
+  background: var(--bg-section);
   border-radius: 6px;
   margin-bottom: 8px;
 
   .separator {
-    color: #cbd5e1;
+    color: var(--text-placeholder);
   }
 
   .fee-label {
     font-size: 13px;
-    color: #64748b;
+    color: var(--text-secondary);
   }
 
   .fee-checkbox-group {

@@ -78,13 +78,24 @@ function showMessage(options) {
 // response 拦截器
 service.interceptors.response.use(
   response => {
+    // 如果是blob类型响应（文件下载），直接返回
+    if (response.config.responseType === 'blob') {
+      return response.data
+    }
+
     const res = response.data
 
     // 如果自定义code不是200，则判断为错误
     if (res.code !== 200) {
-      // 401/403 交给 MessageBox 处理，不再弹 Message 避免重复
-      if (res.code === 401 || res.code === 403) {
+      // 401 登录过期 → 触发重新登录
+      if (res.code === 401) {
         handleLogout()
+      } else if (res.code === 403) {
+        // 403 权限不足 → 仅提示，不登出
+        showMessage({
+          message: res.message || '权限不足，拒绝访问',
+          type: 'warning'
+        })
       } else {
         showMessage({
           message: res.message || '系统错误',

@@ -34,13 +34,12 @@ VxeUI.setConfig({
     stripe: true,
     showOverflow: 'tooltip',
     showHeaderOverflow: 'tooltip',
-    highlightHoverRow: true,
-    highlightCurrentRow: true,
-    resizable: true,
     autoResize: true,
     size: 'medium',
     align: 'center',
     headerAlign: 'center',
+    rowConfig: { isCurrent: true, isHover: true },
+    columnConfig: { resizable: true },
   },
 
   // 分页全局默认
@@ -53,7 +52,7 @@ VxeUI.setConfig({
   // 工具栏全局默认
   // 注意：zoom 仅在 vxe-grid 中生效，standalone vxe-toolbar 需自行实现全屏按钮
   toolbar: {
-    export: { types: ['xlsx', 'csv', 'html'] },
+    export: { types: ['csv', 'html'] },
     print: true,
     custom: true,
   },

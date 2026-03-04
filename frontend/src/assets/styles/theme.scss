@@ -52,6 +52,15 @@
   --bg-sidebar-hover: #1A365D; // 侧边栏悬停
   --bg-header: #FFFFFF;       // 顶部导航栏
   --bg-input: #F7F8FA;        // 输入框默认背景
+  --bg-section: #f5f7fa;      // 区块/表头背景（比页面底色略深）
+  --bg-muted: #fafafa;        // 弱化区域背景
+  --bg-overlay: rgba(255, 255, 255, 0.95); // 浮动面板（画布上的图例/属性面板）
+
+  // 功能提示背景色（状态指示）
+  --bg-success-light: #f0fdf4;
+  --bg-warning-light: #fef3c7;
+  --bg-danger-light: #fef2f2;
+  --bg-info-light: #f0f9ff;
 
   // 边框色
   --border-base: #E2E8F0;     // 默认边框
@@ -151,6 +160,11 @@
   // 对话框
   --dialog-width: 520px;        // 对话框宽度
   --dialog-mask: rgba(15, 36, 64, 0.5); // 对话框遮罩层
+
+  // 辅助变量（用于暗色模式不透明色替换）
+  --table-fixed-hover-bg: #edf0f2;
+  --table-fixed-active-bg: #e8ebef;
+  --loading-mask-bg: rgba(255, 255, 255, 0.9);
 
   // ============================================
   // 过渡动画

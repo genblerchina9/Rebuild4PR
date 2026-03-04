@@ -144,7 +144,7 @@ const statistics = computed(() => {
 
 const statisticsDisplay = computed(() => {
   return {
-    total: { label: t('asset.manage.totalAssets'), value: statistics.value.total, color: '#303133' },
+    total: { label: t('asset.manage.totalAssets'), value: statistics.value.total, color: 'var(--text-primary)' },
     shop: { label: t('asset.manage.assetTypeShop'), value: statistics.value.shop, color: '#409EFF' },
     advertising: { label: t('asset.manage.assetTypeAdvertising'), value: statistics.value.advertising, color: '#E91E63' },
     sharedSpace: { label: t('asset.manage.assetTypeSharedSpace'), value: statistics.value.sharedSpace, color: '#9C27B0' },
@@ -304,8 +304,8 @@ defineExpose({
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    border-bottom: 1px solid #e4e7ed;
-    background: #fff;
+    border-bottom: 1px solid var(--border-base);
+    background: var(--bg-card);
 
     .header-left {
       display: flex;
@@ -316,7 +316,7 @@ defineExpose({
         margin: 0;
         font-size: 16px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
     }
   }
@@ -324,8 +324,8 @@ defineExpose({
   .statistics-bar {
     display: flex;
     padding: 12px 16px;
-    background: #fafafa;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-muted);
+    border-bottom: 1px solid var(--border-base);
     gap: 24px;
     flex-wrap: wrap;
 
@@ -343,7 +343,7 @@ defineExpose({
 
       .stat-label {
         font-size: 12px;
-        color: #909399;
+        color: var(--text-secondary);
         margin-top: 4px;
       }
     }
@@ -361,7 +361,7 @@ defineExpose({
       align-items: center;
       justify-content: center;
       height: 100%;
-      color: #909399;
+      color: var(--text-secondary);
 
       p {
         margin-top: 12px;

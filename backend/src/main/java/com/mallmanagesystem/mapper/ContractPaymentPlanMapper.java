@@ -3,6 +3,9 @@ package com.mallmanagesystem.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
 
 /**
  * 应收应付计划Mapper接口
@@ -13,4 +16,14 @@ import org.apache.ibatis.annotations.Mapper;
  */
 @Mapper
 public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPlan> {
+
+    List<ContractPaymentPlan> selectPlanRecordsPage(
+            @Param("status") String status, @Param("contractNo") String contractNo,
+            @Param("merchantName") String merchantName, @Param("dueDateStart") String dueDateStart,
+            @Param("dueDateEnd") String dueDateEnd, @Param("offset") int offset, @Param("size") int size);
+
+    long selectPlanRecordsCount(
+            @Param("status") String status, @Param("contractNo") String contractNo,
+            @Param("merchantName") String merchantName, @Param("dueDateStart") String dueDateStart,
+            @Param("dueDateEnd") String dueDateEnd);
 }

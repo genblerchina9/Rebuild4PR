@@ -314,12 +314,12 @@ watch(visible, (val) => {
   align-items: center;
   gap: 4px;
   padding: 10px 16px;
-  background: #f0f9ff;
+  background: var(--bg-info-light);
   border: 1px solid #b3d8ff;
   border-radius: 4px;
   margin-bottom: 16px;
   font-size: 13px;
-  color: #409eff;
+  color: var(--primary);
 
   .asset-info-label {
     font-weight: 600;

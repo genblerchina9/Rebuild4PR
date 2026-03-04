@@ -156,22 +156,22 @@ function formatFileSize(bytes) {
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   padding: 12px 0 8px;
   margin-bottom: 8px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--border-light);
 }
 .attachment-list {
   .attachment-item {
     margin-bottom: 4px;
     .file-size {
-      color: #909399;
+      color: var(--text-secondary);
       font-size: 12px;
     }
   }
 }
 .no-attachment {
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 </style>

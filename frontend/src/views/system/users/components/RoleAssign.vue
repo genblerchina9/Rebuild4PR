@@ -157,7 +157,7 @@ const handleSubmit = async () => {
       margin: 0 0 16px 0;
       font-size: 16px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-primary);
     }
 
     .role-list {
@@ -172,14 +172,14 @@ const handleSubmit = async () => {
     .role-item {
       margin: 0;
       padding: 12px;
-      border: 1px solid #e4e7ed;
+      border: 1px solid var(--border-base);
       border-radius: 6px;
       transition: all 0.3s;
       cursor: pointer;
 
       &:hover {
-        border-color: #409eff;
-        background-color: #f0f9ff;
+        border-color: var(--primary);
+        background-color: var(--bg-info-light);
       }
 
       .role-info {
@@ -188,19 +188,19 @@ const handleSubmit = async () => {
         .role-name {
           font-size: 14px;
           font-weight: 500;
-          color: #303133;
+          color: var(--text-primary);
           margin-bottom: 4px;
         }
 
         .role-key {
           font-size: 12px;
-          color: #909399;
+          color: var(--text-secondary);
           margin-bottom: 4px;
         }
 
         .role-desc {
           font-size: 12px;
-          color: #606266;
+          color: var(--text-regular);
           line-height: 1.4;
           word-break: break-all;
         }
@@ -217,8 +217,8 @@ const handleSubmit = async () => {
 
 :deep(.el-checkbox__input.is-checked + .el-checkbox__label) {
   .role-item {
-    border-color: #409eff;
-    background-color: #f0f9ff;
+    border-color: var(--primary);
+    background-color: var(--bg-info-light);
   }
 }
 </style>

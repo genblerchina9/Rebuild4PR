@@ -4,6 +4,19 @@
  */
 import { useUserStore } from '@/stores/user'
 
+/**
+ * 权限检查函数（用于 v-if 场景，如 el-dropdown-item 等组件上不能用指令时）
+ * 用法: v-if="checkPermi(['system:user:add'])"
+ */
+export function checkPermi(value) {
+  const userStore = useUserStore()
+  const all_permissions = '*:*:*'
+  const permissionFlag = Array.isArray(value) ? value : [value]
+  return userStore.permissions.some(permission => {
+    return all_permissions === permission || permissionFlag.includes(permission)
+  })
+}
+
 export default {
   mounted(el, binding) {
     const { value } = binding

@@ -78,6 +78,15 @@ export function getTasksByProcessInstanceId(processInstanceId) {
   })
 }
 
+// 查询当前用户在指定业务上的待办任务ID
+export function getMyTodoByBusiness(params) {
+  return request({
+    url: '/workflow/task/todo/by-business',
+    method: 'get',
+    params
+  })
+}
+
 // 统计我的待办任务数量
 export function countTodo() {
   return request({

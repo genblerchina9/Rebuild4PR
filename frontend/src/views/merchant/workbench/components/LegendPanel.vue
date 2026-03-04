@@ -89,12 +89,12 @@ const totalCount = computed(() => {
 <style scoped lang="scss">
 .legend-panel {
   width: 48px;
-  background: #fff;
+  background: var(--bg-card);
   display: flex;
   flex-direction: column;
   transition: width 0.2s ease, box-shadow 0.2s ease;
   overflow: hidden;
-  border-right: 1px solid #e4e7ed;
+  border-right: 1px solid var(--border-base);
 
   &.expanded {
     width: 220px;
@@ -130,7 +130,7 @@ const totalCount = computed(() => {
       margin-top: 12px;
       font-size: 13px;
       font-weight: 600;
-      color: #409eff;
+      color: var(--primary);
     }
   }
 
@@ -143,19 +143,19 @@ const totalCount = computed(() => {
 
     .panel-header {
       padding: 16px;
-      border-bottom: 1px solid #e4e7ed;
+      border-bottom: 1px solid var(--border-base);
 
       h3 {
         margin: 0 0 6px 0;
         font-size: 15px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
       }
 
       .desc {
         margin: 0;
         font-size: 12px;
-        color: #909399;
+        color: var(--text-secondary);
         line-height: 1.5;
       }
     }
@@ -181,29 +181,29 @@ const totalCount = computed(() => {
 
         .label {
           flex: 1;
-          color: #606266;
+          color: var(--text-regular);
         }
 
         .count {
           font-weight: 600;
-          color: #303133;
+          color: var(--text-primary);
         }
       }
     }
 
     .panel-footer {
       padding: 12px 16px;
-      border-top: 1px solid #e4e7ed;
+      border-top: 1px solid var(--border-base);
 
       .total-info {
         display: flex;
         justify-content: space-between;
         font-size: 13px;
         font-weight: 600;
-        color: #303133;
+        color: var(--text-primary);
 
         .total-count {
-          color: #409eff;
+          color: var(--primary);
         }
       }
     }

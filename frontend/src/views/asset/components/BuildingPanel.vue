@@ -181,13 +181,13 @@ defineExpose({
     justify-content: space-between;
     align-items: center;
     padding: 16px;
-    border-bottom: 1px solid #e4e7ed;
+    border-bottom: 1px solid var(--border-base);
 
     .panel-title {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
     }
   }
 
@@ -211,17 +211,17 @@ defineExpose({
         align-items: center;
         padding: 12px;
         margin-bottom: 8px;
-        background: #f5f7fa;
+        background: var(--bg-section);
         border-radius: 4px;
         cursor: pointer;
         transition: all 0.2s;
 
         &:hover {
-          background: #e9ecf0;
+          background: var(--bg-section);
         }
 
         &.is-selected {
-          background: #ecf5ff;
+          background: var(--bg-info-light);
           border: 1px solid #409eff;
         }
 
@@ -231,9 +231,9 @@ defineExpose({
           display: flex;
           align-items: center;
           justify-content: center;
-          background: #fff;
+          background: var(--bg-card);
           border-radius: 4px;
-          color: #409eff;
+          color: var(--primary);
           font-size: 20px;
         }
 
@@ -245,13 +245,13 @@ defineExpose({
           .building-name {
             font-size: 14px;
             font-weight: 500;
-            color: #303133;
+            color: var(--text-primary);
             margin-bottom: 4px;
           }
 
           .building-meta {
             font-size: 12px;
-            color: #909399;
+            color: var(--text-secondary);
 
             .el-divider {
               margin: 0 4px;

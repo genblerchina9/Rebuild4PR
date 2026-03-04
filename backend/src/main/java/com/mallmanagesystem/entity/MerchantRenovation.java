@@ -63,6 +63,46 @@ public class MerchantRenovation implements Serializable {
     @TableField("renovation_description")
     private String renovationDescription;
 
+    /** 装修类型：STANDARD/SIMPLE/MAJOR */
+    @TableField("renovation_type")
+    private String renovationType;
+
+    /** 装修预算（万元） */
+    @TableField("renovation_budget")
+    private java.math.BigDecimal renovationBudget;
+
+    /** 商户联系人 */
+    @TableField("merchant_contact")
+    private String merchantContact;
+
+    /** 商户联系电话 */
+    @TableField("merchant_contact_phone")
+    private String merchantContactPhone;
+
+    /** 装修负责人 */
+    @TableField("renovation_manager")
+    private String renovationManager;
+
+    /** 装修负责人电话 */
+    @TableField("renovation_manager_phone")
+    private String renovationManagerPhone;
+
+    /** 装修公司名称 */
+    @TableField("renovation_company")
+    private String renovationCompany;
+
+    /** 施工许可证号 */
+    @TableField("construction_permit")
+    private String constructionPermit;
+
+    /** 进场须知已确认：0否 1是 */
+    @TableField("entry_notice_confirmed")
+    private Integer entryNoticeConfirmed;
+
+    /** 进场备注 */
+    @TableField("entry_remark")
+    private String entryRemark;
+
     /** 许可日期 */
     @TableField("permit_date")
     private LocalDate permitDate;
@@ -95,13 +135,77 @@ public class MerchantRenovation implements Serializable {
     @TableField("acceptance_remark")
     private String acceptanceRemark;
 
-    /** 装修状态：APPLIED/PERMITTED/IN_PROGRESS/COMPLETED/ACCEPTED/REJECTED */
+    /** 验收检查项JSON */
+    @TableField("acceptance_checklist")
+    private String acceptanceChecklist;
+
+    /** 整改期限（验收驳回时） */
+    @TableField("rectification_deadline")
+    private LocalDate rectificationDeadline;
+
+    /** 证照核验JSON */
+    @TableField("license_checklist")
+    private String licenseChecklist;
+
+    /** 开业备注 */
+    @TableField("opening_remark")
+    private String openingRemark;
+
+    /** 实际开业日期 */
+    @TableField("opening_date")
+    private LocalDate openingDate;
+
+    /** 开业确认人 */
+    @TableField("opening_by")
+    private String openingBy;
+
+    /** 验收驳回原因 */
+    @TableField("reject_reason")
+    private String rejectReason;
+
+    /** 状态：PENDING_ENTRY/RENOVATING/PENDING_OPENING/OPENED */
     @TableField("status")
     private String status;
 
     /** 附件JSON */
     @TableField("attachments")
     private String attachments;
+
+    /** 图纸附件JSON [{name,url,size}] */
+    @TableField("blueprint_attachments")
+    private String blueprintAttachments;
+
+    /** 图纸提交日期 */
+    @TableField("blueprint_submit_date")
+    private LocalDate blueprintSubmitDate;
+
+    /** 图纸提交人 */
+    @TableField("blueprint_submit_by")
+    private String blueprintSubmitBy;
+
+    /** 图纸提交次数 */
+    @TableField("blueprint_submission_count")
+    private Integer blueprintSubmissionCount;
+
+    /** 审图日期 */
+    @TableField("blueprint_review_date")
+    private LocalDate blueprintReviewDate;
+
+    /** 审图审核人 */
+    @TableField("blueprint_review_by")
+    private String blueprintReviewBy;
+
+    /** 审图结果：APPROVED/REJECTED */
+    @TableField("blueprint_review_result")
+    private String blueprintReviewResult;
+
+    /** 审图驳回原因 */
+    @TableField("blueprint_reject_reason")
+    private String blueprintRejectReason;
+
+    /** 审图审核备注 */
+    @TableField("blueprint_review_remark")
+    private String blueprintReviewRemark;
 
     /** 启用状态：0停用 1正常 */
     @TableField("status_flag")

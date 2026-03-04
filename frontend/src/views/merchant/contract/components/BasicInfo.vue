@@ -3,17 +3,17 @@
     <!-- 区块1: 合同基础 -->
     <div class="section-title">{{ t('merchant.contract.basicInfo') }}</div>
     <el-row :gutter="20">
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.contractNo')">
           <el-input v-model="formData.contractNo" disabled :placeholder="t('merchant.contract.autoGenerate')" />
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.manualContractNo')">
           <el-input v-model="formData.manualContractNo" :disabled="!isEditing" :placeholder="t('common.inputPlaceholder')" />
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.signingDept')">
           <el-select
             v-model="formData.deptId"
@@ -35,7 +35,7 @@
           </el-select>
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.signingPerson')">
           <el-select
             v-model="formData.signPersonId"
@@ -62,7 +62,7 @@
     <!-- 区块2: 商户信息 -->
     <div class="section-title">{{ t('merchant.contract.merchantInfo') }}</div>
     <el-row :gutter="20">
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.merchant')" prop="merchantId">
           <el-select
             v-model="formData.merchantId"
@@ -82,7 +82,25 @@
           </el-select>
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.businessType')">
+          <el-select
+            v-model="formData.businessType"
+            :disabled="!isEditing"
+            :placeholder="t('common.selectPlaceholder')"
+            style="width: 100%"
+            :teleported="false"
+            clearable
+          >
+            <el-option :label="t('config.businessType.retail')" value="RETAIL" />
+            <el-option :label="t('config.businessType.food')" value="FOOD" />
+            <el-option :label="t('config.businessType.entertainment')" value="ENTERTAINMENT" />
+            <el-option :label="t('config.businessType.service')" value="SERVICE" />
+            <el-option :label="t('config.businessType.mixed')" value="MIXED" />
+          </el-select>
+        </el-form-item>
+      </el-col>
+      <el-col :span="24">
         <el-form-item :label="t('merchant.contract.brandName')">
           <!-- 品牌多选区域 -->
           <div class="multi-select-area" v-if="isEditing">
@@ -138,7 +156,9 @@
           </div>
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+    </el-row>
+    <el-row :gutter="20">
+      <el-col :span="24">
         <el-form-item :label="t('merchant.contract.signingCompany')">
           <!-- 签约公司多选区域 -->
           <div class="multi-select-area" v-if="isEditing">
@@ -262,7 +282,7 @@
       </el-col>
     </el-row>
     <el-row :gutter="20">
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.leaseArea')">
           <el-input-number
             v-model="computedLeaseArea"
@@ -280,7 +300,7 @@
     <!-- 区块4: 合同期限 -->
     <div class="section-title">{{ t('merchant.contract.periodInfo') }}</div>
     <el-row :gutter="20">
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.contractStart')" prop="contractStart">
           <el-date-picker
             v-model="formData.contractStart"
@@ -293,7 +313,7 @@
           />
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.contractEnd')" prop="contractEnd">
           <el-date-picker
             v-model="formData.contractEnd"
@@ -306,7 +326,7 @@
           />
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.renovationStart')">
           <el-date-picker
             v-model="formData.renovationStart"
@@ -319,7 +339,7 @@
           />
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.renovationEnd')">
           <el-date-picker
             v-model="formData.renovationEnd"
@@ -332,7 +352,7 @@
           />
         </el-form-item>
       </el-col>
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.openingDate')">
           <el-date-picker
             v-model="formData.openingDate"
@@ -347,10 +367,16 @@
       </el-col>
     </el-row>
 
-    <!-- 区块5: 收款方式 -->
-    <div class="section-title">{{ t('merchant.contract.paymentCollectionInfo') }}</div>
+    <!-- 区块5: 收款方式 & 商品信息 -->
+    <div class="section-title" style="display: flex; align-items: center; justify-content: space-between;">
+      <span>{{ t('merchant.contract.paymentCollectionInfo') }}</span>
+      <el-button type="primary" plain size="small" @click="openProductDialog" :disabled="!formData.id">
+        <Icon name="Package" :size="14" />
+        {{ t('merchant.product.viewProductList') }}
+      </el-button>
+    </div>
     <el-row :gutter="20">
-      <el-col :span="12">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.paymentCollectionType')">
           <el-select
             v-model="formData.paymentCollectionType"
@@ -370,13 +396,68 @@
           </el-select>
         </el-form-item>
       </el-col>
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.salesCollectionMethod')">
+          <el-select
+            v-model="formData.salesCollectionMethod"
+            :disabled="!isEditing"
+            :placeholder="t('common.selectPlaceholder')"
+            style="width: 100%"
+            :teleported="false"
+            clearable
+          >
+            <el-option :label="t('merchant.contract.salesMethodPOS')" value="POS" />
+            <el-option :label="t('merchant.contract.salesMethodMerchant')" value="MERCHANT_REPORT" />
+            <el-option :label="t('merchant.contract.salesMethodAuto')" value="AUTO_COLLECT" />
+            <el-option :label="t('merchant.contract.salesMethodOther')" value="OTHER" />
+          </el-select>
+        </el-form-item>
+      </el-col>
     </el-row>
+
+    <!-- 商品列表弹窗 -->
+    <el-dialog
+      v-model="productDialogVisible"
+      :title="t('merchant.product.title')"
+      width="720px"
+      destroy-on-close
+    >
+      <el-table
+        v-loading="productDialogLoading"
+        :data="productDialogData"
+        border
+        size="small"
+        style="width: 100%"
+      >
+        <el-table-column :label="t('merchant.product.productCode')" prop="productCode" width="140" />
+        <el-table-column :label="t('merchant.product.productName')" prop="productName" min-width="160" />
+        <el-table-column :label="t('merchant.product.commissionRate')" prop="commissionRate" width="100" align="center">
+          <template #default="{ row }">
+            {{ row.commissionRate != null ? row.commissionRate + '%' : '-' }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('merchant.product.settlementMethod')" prop="settlementMethod" width="100" align="center">
+          <template #default="{ row }">
+            {{ getSettlementLabel(row.settlementMethod) }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('merchant.product.isDefault')" prop="isDefault" width="80" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.isDefault === 1" type="success" size="small">{{ t('merchant.product.yes') }}</el-tag>
+            <span v-else>-</span>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="!productDialogLoading && productDialogData.length === 0" :image-size="80" />
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import Icon from '@/components/Icon/index.vue'
+import { getProductListByContract } from '@/api/merchant/product'
 
 const { t } = useI18n()
 
@@ -570,6 +651,36 @@ const updateSignCompanyField = () => {
   props.formData.signCompany = names.join(',')
 }
 
+// ==================== 商品列表弹窗（按需加载） ====================
+const productDialogVisible = ref(false)
+const productDialogLoading = ref(false)
+const productDialogData = ref([])
+
+const openProductDialog = async () => {
+  productDialogVisible.value = true
+  productDialogLoading.value = true
+  productDialogData.value = []
+  try {
+    const res = await getProductListByContract(props.formData.id)
+    if (res.code === 200) {
+      productDialogData.value = res.data || []
+    }
+  } catch (e) {
+    console.error('加载商品列表失败:', e)
+  } finally {
+    productDialogLoading.value = false
+  }
+}
+
+const getSettlementLabel = (method) => {
+  const map = {
+    RENT: t('merchant.product.settlementRent'),
+    COMMISSION: t('merchant.product.settlementCommission'),
+    PURCHASE: t('merchant.product.settlementPurchase')
+  }
+  return map[method] || method || '-'
+}
+
 // ==================== 初始化数据兼容（兜底） ====================
 // 主要数据由 index.vue 的 populateMultiSelectArrays() 处理
 // 以下 watch 仅作为兜底，处理旧数据或从意向转换等场景
@@ -619,14 +730,14 @@ watch(
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   padding: 12px 0 8px;
   margin-bottom: 8px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--border-light);
 }
 .unit-text {
   margin-left: 8px;
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 
@@ -636,10 +747,10 @@ watch(
   flex-wrap: wrap;
   gap: 8px;
   padding: 12px;
-  border: 1px dashed #dcdfe6;
+  border: 1px dashed var(--border-base);
   border-radius: 8px;
   min-height: 50px;
-  background: #fafafa;
+  background: var(--bg-muted);
   width: 100%;
 
   .select-tag {
@@ -647,15 +758,15 @@ watch(
     align-items: center;
     gap: 6px;
     padding: 4px 10px;
-    background: #fff;
-    border: 1px solid #409eff;
+    background: var(--bg-card);
+    border: 1px solid var(--primary);
     border-radius: 16px;
     font-size: 13px;
-    color: #409eff;
+    color: var(--primary);
     cursor: default;
 
     .star-mark {
-      color: #f59e0b;
+      color: var(--warning);
       font-weight: bold;
     }
 
@@ -671,12 +782,12 @@ watch(
     }
 
     &.primary {
-      background: #409eff;
-      color: #fff;
-      border-color: #409eff;
+      background: var(--primary);
+      color: var(--text-inverse);
+      border-color: var(--primary);
 
       .close {
-        color: #fff;
+        color: var(--text-inverse);
       }
     }
   }
@@ -685,21 +796,21 @@ watch(
     min-width: 100px;
     :deep(.el-input__wrapper) {
       background: transparent;
-      border: 1px dashed #dcdfe6;
+      border: 1px dashed var(--border-base);
       border-radius: 16px;
       box-shadow: none;
       padding: 1px 10px;
 
       &:hover {
-        border-color: #409eff;
+        border-color: var(--primary);
       }
     }
     :deep(.el-input__inner) {
       font-size: 13px;
-      color: #909399;
+      color: var(--text-secondary);
 
       &::placeholder {
-        color: #909399;
+        color: var(--text-secondary);
       }
     }
   }
@@ -711,24 +822,24 @@ watch(
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  background: linear-gradient(135deg, var(--bg-info-light) 0%, var(--primary-lightest) 100%);
   border-radius: 8px;
   margin-top: 10px;
-  border: 1px solid #bfdbfe;
+  border: 1px solid var(--primary-lightest);
 
   .label {
     font-size: 13px;
-    color: #64748b;
+    color: var(--text-secondary);
   }
 
   .value {
     font-size: 16px;
     font-weight: 600;
-    color: #2563eb;
+    color: var(--primary);
   }
 
   .separator {
-    color: #cbd5e1;
+    color: var(--text-placeholder);
   }
 }
 
@@ -736,7 +847,7 @@ watch(
 .brand-hint {
   margin-top: 6px;
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
 }
 
 // 非编辑模式下的展示样式
@@ -752,8 +863,9 @@ watch(
 
 // 主品牌标签样式
 .main-brand-tag {
-  background-color: #409eff;
-  color: #fff;
-  border-color: #409eff;
+  background-color: var(--primary);
+  color: var(--text-inverse);
+  border-color: var(--primary);
 }
+
 </style>

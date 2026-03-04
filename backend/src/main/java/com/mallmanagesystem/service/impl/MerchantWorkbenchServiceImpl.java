@@ -193,9 +193,11 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
     private String getStatusColor(String status) {
         if (status == null) return "#DCDFE6";
         switch (status) {
-            case "RENTED": return "#67C23A";
+            case "RENTED":
+            case "OPERATING": return "#67C23A";
             case "RESERVED": return "#9B59B6";
             case "MAINTENANCE": return "#F56C6C";
+            case "PENDING_EXIT": return "#E6A23C";
             default: return "#DCDFE6";
         }
     }
@@ -214,6 +216,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
             case "RENTED": sb.append("已出租"); break;
             case "RESERVED": sb.append("预留"); break;
             case "MAINTENANCE": sb.append("维修"); break;
+            case "PENDING_EXIT": sb.append("待退场"); break;
             default: sb.append("空置"); break;
         }
         sb.append(" | ").append(typeLabel);
@@ -281,78 +284,82 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
 
     /**
      * 计算当前生命周期阶段（核心算法）
+     * 从高到低优先匹配：合同 → 正式落位 → 意向 → 洽谈 → 政策 → 未开始
      */
     private String calculateCurrentStage(AssetMerchantDetailVO detail) {
-        // 阶段5: 签约入驻（意向已转合同）
-        if ("CONVERTED".equals(detail.getIntentionStatus())) {
-            log.debug("当前阶段: 签约入驻");
+        // 优先级1: 有合同 → CONTRACT_SIGNED
+        if (detail.getContractId() != null) {
+            log.debug("当前阶段: 正式签约（有合同, contractStatus={}）", detail.getContractStatus());
             return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
         }
 
-        // 阶段4: 正式落位（有正式落位记录且未取消）
+        // 优先级2: 有正式落位（isFormal=1 且未取消）
         try {
             List<com.mallmanagesystem.entity.MerchantPlacement> placements =
                     merchantPlacementService.getActivePlacementsByShopId(detail.getId());
-            boolean hasFormalPlacement = placements != null && placements.stream()
-                    .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
-            if (hasFormalPlacement) {
-                // 检查是否有已生效的正式落位
-                boolean hasEffectivePlacement = placements.stream()
+            if (placements != null) {
+                // 检查是否有已生效的正式落位 → 推进到 CONTRACT_SIGNED
+                boolean hasEffectiveFormalPlacement = placements.stream()
                         .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && "EFFECTIVE".equals(p.getStatus()));
-                if (hasEffectivePlacement) {
-                    // 正式落位已生效，进入下一阶段：签约入驻
-                    log.debug("当前阶段: 签约入驻（正式落位已生效）");
+                if (hasEffectiveFormalPlacement) {
+                    log.debug("当前阶段: 正式签约（正式落位已生效）");
                     return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
                 }
-                log.debug("当前阶段: 正式落位");
-                return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+                // 检查是否有进行中的正式落位 → FORMAL_PLACEMENT
+                boolean hasFormalPlacement = placements.stream()
+                        .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
+                if (hasFormalPlacement) {
+                    log.debug("当前阶段: 正式落位");
+                    return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+                }
             }
         } catch (Exception e) {
             log.warn("查询正式落位记录失败, assetId: {}", detail.getId(), e);
         }
 
-        // 阶段3: 招商执行（有意向或洽谈记录）
+        // 优先级3: 有意向（ACTIVE 或 CONVERTED） → INTENTION
         if ("ACTIVE".equals(detail.getIntentionStatus()) ||
-            (detail.getNegotiationCount() != null && detail.getNegotiationCount() > 0)) {
-            log.debug("当前阶段: 招商执行");
-            return LifecycleStageEnum.MERCHANT_EXECUTION.getCode();
+            "CONVERTED".equals(detail.getIntentionStatus())) {
+            log.debug("当前阶段: 招商意向（intentionStatus={}）", detail.getIntentionStatus());
+            return LifecycleStageEnum.INTENTION.getCode();
         }
 
-        // 阶段2: 业态规划（有业态且有政策）
-        if (detail.getBusinessTypeId() != null && detail.getPolicyId() != null) {
-            log.debug("当前阶段: 业态规划");
-            return LifecycleStageEnum.BUSINESS_PLANNING.getCode();
+        // 优先级4: 有洽谈记录 → NEGOTIATION
+        if (detail.getNegotiationCount() != null && detail.getNegotiationCount() > 0) {
+            log.debug("当前阶段: 招商洽谈（negotiationCount={}）", detail.getNegotiationCount());
+            return LifecycleStageEnum.NEGOTIATION.getCode();
         }
 
-        // 阶段1: 资产维护（有基本信息）
-        if (detail.getStatus() != null && detail.getArea() != null) {
-            log.debug("当前阶段: 资产维护");
-            return LifecycleStageEnum.ASSET_SETUP.getCode();
+        // 优先级5: 有招商政策 → POLICY_SETTING
+        if (detail.getPolicyId() != null) {
+            log.debug("当前阶段: 招商政策制定");
+            return LifecycleStageEnum.POLICY_SETTING.getCode();
         }
 
-        // 未开始
+        // 以上都不满足 → NOT_STARTED
         log.debug("当前阶段: 未开始");
         return LifecycleStageEnum.NOT_STARTED.getCode();
     }
 
     /**
-     * 构建生命周期阶段列表
+     * 构建生命周期阶段列表（5阶段）
      */
     private List<LifecycleStageVO> buildLifecycleStages(
             AssetMerchantDetailVO detail,
             String currentStage
     ) {
-        // 阶段顺序列表（排除NOT_STARTED）
+        // 5个阶段顺序列表
         List<LifecycleStageEnum> stageOrder = Arrays.asList(
-                LifecycleStageEnum.ASSET_SETUP,
-                LifecycleStageEnum.BUSINESS_PLANNING,
-                LifecycleStageEnum.MERCHANT_EXECUTION,
+                LifecycleStageEnum.POLICY_SETTING,
+                LifecycleStageEnum.NEGOTIATION,
+                LifecycleStageEnum.INTENTION,
                 LifecycleStageEnum.FORMAL_PLACEMENT,
-                LifecycleStageEnum.CONTRACT_SIGNED,
-                LifecycleStageEnum.BILLING_PAYMENT,
-                LifecycleStageEnum.OPERATION_MGMT,
-                LifecycleStageEnum.CONTRACT_RENEWAL
+                LifecycleStageEnum.CONTRACT_SIGNED
         );
+
+        // 特殊逻辑：合同已生效时，所有阶段标记为 COMPLETED
+        boolean allCompleted = detail.getContractId() != null
+                && "ACTIVE".equals(detail.getContractStatus());
 
         // 获取当前阶段的索引
         int currentIndex = -1;
@@ -370,7 +377,9 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
 
             // 确定状态
             String status;
-            if (i < currentIndex) {
+            if (allCompleted) {
+                status = "COMPLETED";
+            } else if (i < currentIndex) {
                 status = "COMPLETED";
             } else if (i == currentIndex) {
                 status = "IN_PROGRESS";
@@ -548,6 +557,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         colorMap.put("NEGOTIATING", "#F9C74F");
         colorMap.put("RESERVED", "#9B59B6");
         colorMap.put("MAINTENANCE", "#F56C6C");
+        colorMap.put("PENDING_EXIT", "#E6A23C");
         colorMap.put("VACANT", "#909399");
 
         Map<String, String> nameMap = new HashMap<>();
@@ -558,6 +568,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         nameMap.put("NEGOTIATING", "洽谈中");
         nameMap.put("RESERVED", "预留");
         nameMap.put("MAINTENANCE", "维修中");
+        nameMap.put("PENDING_EXIT", "待退场");
         nameMap.put("VACANT", "待招商");
 
         // 初始化所有状态

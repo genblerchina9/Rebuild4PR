@@ -74,7 +74,7 @@
     </el-row>
 
     <!-- 数据表格 -->
-    <el-table v-loading="loading" :data="policyList" @selection-change="handleSelectionChange" border stripe>
+    <el-table v-loading="loading" :data="policyList" row-key="id" @selection-change="handleSelectionChange" border stripe>
       <el-table-column type="selection" width="55" align="center" />
       <el-table-column :label="t('merchant.policy.policyName')" align="center" prop="policyName" min-width="180" sortable show-overflow-tooltip />
       <el-table-column :label="t('merchant.policy.year')" align="center" prop="year" width="80" sortable>
@@ -106,29 +106,29 @@
         <template #default="scope">
           <div class="op-cell">
             <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:policy:query']">{{ t('common.detail') }}</el-button>
-            <el-dropdown trigger="click" @command="(command) => handleCommand(command, scope.row)">
+            <el-dropdown trigger="click">
               <el-button link type="info" size="small" class="op-more">
                 <Icon name="MoreVertical" :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="edit" v-if="hasAnyPermission(['merchant:policy:edit'])">
+                  <el-dropdown-item v-if="hasAnyPermission(['merchant:policy:edit'])" @click="handleUpdate(scope.row)">
                     <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="assetPricing" v-if="hasAnyPermission(['merchant:policy:list'])">
+                  <el-dropdown-item v-if="hasAnyPermission(['merchant:policy:list'])" @click="handleAssetPricing(scope.row)">
                     <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.policy.resourcePolicy') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>
+                  <el-dropdown-item v-if="scope.row.status === 0" divided @click="handleStatusChange(scope.row, 1)">
                     <Icon name="ToggleRight" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                     {{ t('common.enable') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="disable" v-if="scope.row.status === 1" divided>
+                  <el-dropdown-item v-if="scope.row.status === 1" divided @click="handleStatusChange(scope.row, 0)">
                     <Icon name="ToggleLeft" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('common.disable') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="delete" divided>
+                  <el-dropdown-item divided @click="handleDelete(scope.row)">
                     <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
@@ -241,7 +241,7 @@ function getList() {
   loading.value = true
   getPolicyPage(queryParams.value).then(response => {
     policyList.value = response.data?.records || []
-    total.value = response.data?.total || 0
+    total.value = Number(response.data?.total) || 0
     loading.value = false
   }).catch(() => {
     loading.value = false
@@ -333,25 +333,12 @@ function handleBatchDelete() {
   }).catch(() => {})
 }
 
-/** 更多操作 */
-function handleCommand(command, row) {
-  if (command === 'edit') {
-    handleUpdate(row)
-  } else if (command === 'assetPricing') {
-    handleAssetPricing(row)
-  } else if (command === 'enable') {
-    updatePolicyStatus(row.id, 1).then(() => {
-      ElMessage.success(t('merchant.policy.enableSuccess'))
-      getList()
-    })
-  } else if (command === 'disable') {
-    updatePolicyStatus(row.id, 0).then(() => {
-      ElMessage.success(t('merchant.policy.disableSuccess'))
-      getList()
-    })
-  } else if (command === 'delete') {
-    handleDelete(row)
-  }
+/** 启用/停用 */
+function handleStatusChange(row, status) {
+  updatePolicyStatus(row.id, status).then(() => {
+    ElMessage.success(status === 1 ? t('merchant.policy.enableSuccess') : t('merchant.policy.disableSuccess'))
+    getList()
+  })
 }
 
 // 初始化

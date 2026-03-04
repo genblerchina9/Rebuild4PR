@@ -998,7 +998,7 @@ function toggleFullscreen(tab) {
   if (!document.fullscreenElement) {
     el.requestFullscreen().then(() => {
       isFullscreen.value = true
-      el.style.background = '#fff'
+      el.style.background = getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim()
       el.style.padding = '16px'
       el.style.overflow = 'auto'
     }).catch(() => {})
@@ -1040,15 +1040,15 @@ onMounted(() => {
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .filter-bar {
   margin-bottom: 12px;
   padding: 12px 16px;
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 4px;
-  border: 1px solid #ebeef5;
+  border: 1px solid var(--border-light);
 }
 
 .filter-bar .el-form-item {
@@ -1061,8 +1061,8 @@ onMounted(() => {
 }
 
 .stat-card {
-  background: #fff;
-  border: 1px solid #ebeef5;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
   border-radius: 6px;
   padding: 16px 20px;
   text-align: center;
@@ -1070,14 +1070,14 @@ onMounted(() => {
 
 .stat-label {
   font-size: 13px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-bottom: 8px;
 }
 
 .stat-value {
   font-size: 24px;
   font-weight: 700;
-  color: #303133;
+  color: var(--text-primary);
 }
 
 /* 比例可视化条 */
@@ -1090,7 +1090,7 @@ onMounted(() => {
   height: 28px;
   border-radius: 4px;
   overflow: hidden;
-  background: #f0f2f5;
+  background: var(--bg-section);
 }
 
 .ratio-bar-segment {
@@ -1123,7 +1123,7 @@ onMounted(() => {
   align-items: center;
   gap: 4px;
   font-size: 12px;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .legend-color {
@@ -1178,7 +1178,7 @@ onMounted(() => {
 /* 实际比例 */
 .actual-ratio {
   font-weight: 500;
-  color: #606266;
+  color: var(--text-regular);
 }
 
 /* 偏差 */
@@ -1205,17 +1205,17 @@ onMounted(() => {
   gap: 20px;
   padding: 10px 16px;
   margin-top: 12px;
-  background: #f5f7fa;
+  background: var(--bg-section);
   border-radius: 4px;
   font-size: 13px;
 }
 
 .summary-item {
-  color: #606266;
+  color: var(--text-regular);
 }
 
 .summary-item strong {
-  color: #303133;
+  color: var(--text-primary);
 }
 
 .text-danger {
@@ -1248,7 +1248,7 @@ onMounted(() => {
   align-items: center;
   padding: 12px 0;
   margin-top: 8px;
-  border-top: 1px solid #ebeef5;
+  border-top: 1px solid var(--border-light);
 }
 
 .action-left {

@@ -786,6 +786,67 @@ export default {
       deleteConfirm: '确定要删除签约公司 "{name}" 吗？',
     },
 
+    // ======== 打印模板 printTemplate ========
+    printTemplate: {
+      title: '打印模板管理',
+      subtitle: '管理可视化打印模板，支持拖拽设计和自定义布局',
+      addTemplate: '新增模板',
+      editTemplate: '编辑模板',
+      designTemplate: '设计模板',
+      templateList: '模板列表',
+      templateName: '模板名称',
+      templateKey: '业务类型',
+      paperType: '纸张规格',
+      orientation: '打印方向',
+      isDefault: '默认模板',
+      version: '版本',
+      // 业务类型选项
+      keyContract: '招商合同',
+      keyBill: '缴费账单',
+      keyMonthlyFee: '月度费用',
+      keyRenovation: '装修通知',
+      keyCollection: '催缴通知',
+      // 纸张选项
+      paperA4: 'A4',
+      paperA5: 'A5',
+      paperCustom: '自定义',
+      // 方向选项
+      portrait: '纵向',
+      landscape: '横向',
+      // 占位符
+      searchPlaceholder: '模板名称',
+      templateKeyPlaceholder: '全部类型',
+      statusPlaceholder: '全部状态',
+      templateNamePlaceholder: '请输入模板名称',
+      remarkPlaceholder: '备注信息（选填）',
+      // 操作
+      setDefault: '设为默认',
+      cloneTemplate: '克隆',
+      design: '设计',
+      preview: '预览',
+      // 设计器
+      designerTitle: '模板设计器',
+      dragHint: '拖拽左侧元素到画布',
+      basicElements: '基础元素',
+      fieldPanel: '业务字段',
+      propertyPanel: '属性设置',
+      saveDesign: '保存设计',
+      clearCanvas: '清空画布',
+      // 验证
+      templateNameRequired: '请输入模板名称',
+      templateKeyRequired: '请选择业务类型',
+      // 消息
+      fetchFailed: '获取模板列表失败',
+      createSuccess: '模板创建成功',
+      updateSuccess: '模板更新成功',
+      deleteConfirm: '确定要删除模板 "{name}" 吗？',
+      setDefaultSuccess: '已设为默认模板',
+      cloneSuccess: '模板克隆成功',
+      saveDesignSuccess: '模板设计保存成功',
+      clearConfirm: '确定要清空画布吗？此操作不可恢复。',
+      noTemplate: '暂无自定义模板，使用默认打印样式',
+    },
+
     // ======== 通用 (系统管理范围内) ========
     common: {
       keyword: '关键词',

@@ -535,14 +535,14 @@ function handleClose() {
 .section-block {
   margin-bottom: 8px;
   padding: 12px 16px 2px;
-  background: #fff;
-  border: 1px solid #ebeef5;
+  background: var(--bg-card);
+  border: 1px solid var(--border-light);
   border-radius: 4px;
 }
 .section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   margin-bottom: 12px;
   padding-bottom: 8px;
   border-bottom: 1px solid #f0f0f0;
@@ -552,13 +552,13 @@ function handleClose() {
 }
 .section-tip {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   font-weight: normal;
 }
 
 .field-unit {
   font-size: 12px;
-  color: #909399;
+  color: var(--text-secondary);
   margin-left: 4px;
   white-space: nowrap;
 }

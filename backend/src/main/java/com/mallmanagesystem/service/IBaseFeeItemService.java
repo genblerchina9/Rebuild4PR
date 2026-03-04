@@ -106,4 +106,9 @@ public interface IBaseFeeItemService extends IService<BaseFeeItem> {
      * @return 是否存在
      */
     boolean checkItemCodeExists(String itemCode, Long excludeId);
+
+    /**
+     * 根据费用编码获取费用项目
+     */
+    BaseFeeItem getByItemCode(String itemCode);
 }

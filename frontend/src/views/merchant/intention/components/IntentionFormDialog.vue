@@ -263,52 +263,71 @@
       </el-row>
 
       <!-- 分组4: 费用信息 -->
-      <div class="form-section-title">{{ t('merchant.dialogs.feeInfo') }}</div>
-      <el-row :gutter="16">
-        <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.depositAmount')">
-            <el-input-number
-              v-model="formData.depositAmount"
-              :min="0"
-              :precision="2"
-              controls-position="right"
-              :placeholder="t('merchant.contract.unitYuan')"
-              style="width: 100%"
-            />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.paymentMethod')">
-            <el-select v-model="formData.paymentMethod" :placeholder="t('common.selectPlaceholder')" style="width: 100%" :teleported="false">
-              <el-option :label="t('merchant.dialogs.payMonthly')" value="MONTHLY" />
-              <el-option :label="t('merchant.dialogs.payQuarterly')" value="QUARTERLY" />
-              <el-option :label="t('merchant.dialogs.payYearly')" value="YEARLY" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.intentionDepositStatus')">
-            <el-select v-model="formData.intentionDepositStatus" style="width: 100%" :teleported="false">
-              <el-option :label="t('merchant.dialogs.depositUnpaid')" value="UNPAID" />
-              <el-option :label="t('merchant.dialogs.depositPaid')" value="PAID" />
-              <el-option :label="t('merchant.dialogs.depositRefunded')" value="REFUNDED" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.depositPaidAmount')">
-            <el-input-number
-              v-model="formData.depositPaidAmount"
-              :min="0"
-              :precision="2"
-              controls-position="right"
-              :placeholder="t('merchant.contract.unitYuan')"
-              style="width: 100%"
-              :disabled="formData.intentionDepositStatus === 'UNPAID'"
-            />
-          </el-form-item>
-        </el-col>
-      </el-row>
+      <div class="form-section-title">
+        {{ t('merchant.dialogs.feeInfo') }}
+        <el-button type="primary" link style="float: right; margin-top: -2px;" @click="handleAddFeeItem">
+          <Plus :size="14" style="margin-right: 4px;" />
+          {{ t('merchant.dialogs.addFeeItem') }}
+        </el-button>
+      </div>
+      <div class="fee-table-wrapper">
+        <el-table :data="formData.feeItems" border size="small" v-if="formData.feeItems.length > 0">
+          <el-table-column :label="t('merchant.dialogs.feeItemName')" min-width="180">
+            <template #default="{ row, $index }">
+              <el-select
+                v-model="row.feeItemId"
+                :placeholder="t('merchant.dialogs.feeItemSelectPlaceholder')"
+                popper-class="table-inner-popper"
+                style="width: 100%"
+                @change="(val) => handleFeeItemChange(val, $index)"
+              >
+                <el-option
+                  v-for="item in feeItemOptions"
+                  :key="item.id"
+                  :label="item.itemName"
+                  :value="item.id"
+                  :disabled="isFeeItemSelected(item.id, $index)"
+                />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('merchant.dialogs.feeItemAmount')" width="140">
+            <template #default="{ row }">
+              <el-input-number
+                v-model="row.amount"
+                :min="0"
+                :precision="2"
+                controls-position="right"
+                style="width: 100%"
+                size="small"
+              />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('merchant.dialogs.feeItemRefundable')" width="60" align="center">
+            <template #default="{ row }">
+              <el-tag :type="row.isRefundable ? 'success' : 'info'" size="small">
+                {{ row.isRefundable ? t('common.yes') : t('common.no') }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('merchant.dialogs.feeItemRemark')" min-width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.remark" :placeholder="t('common.remarkPlaceholder')" size="small" />
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('common.operation')" width="60" align="center">
+            <template #default="{ $index }">
+              <el-button type="danger" link size="small" @click="handleRemoveFeeItem($index)">
+                <Trash2 :size="14" />
+              </el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div v-else class="fee-empty-tip">{{ t('merchant.dialogs.feeItemEmpty') }}</div>
+        <div class="fee-total" v-if="formData.feeItems.length > 0">
+          {{ t('merchant.dialogs.feeItemTotal') }}：<span class="fee-total-amount">¥ {{ feeTotalAmount }}</span>
+        </div>
+      </div>
 
       <!-- 分组5: 其他 -->
       <div class="form-section-title">{{ t('merchant.dialogs.otherInfo') }}</div>
@@ -356,10 +375,12 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Plus } from '@element-plus/icons-vue'
+import { Plus, Trash2 } from 'lucide-vue-next'
 import { quickCreateIntention, batchCreateIntention } from '@/api/merchant/workbench'
 import { createIntention, getIntentionById } from '@/api/merchant/intention'
 import { getMerchantList } from '@/api/merchant/info'
+import { getActiveFeeItems } from '@/api/system/feeItem'
+import { saveFees, getConfiguredFees } from '@/api/merchant/intentionDeposit'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
@@ -461,6 +482,8 @@ const handleMerchantCreated = (merchant) => {
 
 // ==================== 表单数据 ====================
 
+const feeItemOptions = ref([])
+
 const initFormData = () => ({
   assetIds: [],
   merchantId: null,
@@ -478,10 +501,7 @@ const initFormData = () => ({
   proposedEndDate: null,
   rentFreePeriod: 0,
   annualIncreaseRate: null,
-  depositAmount: null,
-  paymentMethod: 'MONTHLY',
-  intentionDepositStatus: 'UNPAID',
-  depositPaidAmount: null,
+  feeItems: [],
   businessPlan: '',
   specialRequirements: '',
   remark: ''
@@ -521,6 +541,55 @@ const loadBrands = async () => {
   } finally {
     loadingBrands.value = false
   }
+}
+
+// ==================== 费用项操作 ====================
+
+const loadFeeItems = async () => {
+  try {
+    var res = await getActiveFeeItems()
+    feeItemOptions.value = res.data || []
+  } catch (e) {
+    console.error('加载费用项列表失败:', e)
+    feeItemOptions.value = []
+  }
+}
+
+const feeTotalAmount = computed(() => {
+  return formData.value.feeItems
+    .reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+    .toFixed(2)
+})
+
+const handleAddFeeItem = () => {
+  formData.value.feeItems.push({
+    feeItemId: null,
+    feeItemName: '',
+    amount: null,
+    isRefundable: false,
+    remark: '',
+    sortOrder: formData.value.feeItems.length
+  })
+}
+
+const handleRemoveFeeItem = (index) => {
+  formData.value.feeItems.splice(index, 1)
+}
+
+const handleFeeItemChange = (feeItemId, index) => {
+  var selected = feeItemOptions.value.find(item => item.id === feeItemId)
+  if (selected) {
+    var row = formData.value.feeItems[index]
+    row.feeItemName = selected.itemName
+    row.isRefundable = selected.isRefundable === 1
+    if (selected.defaultValue && !row.amount) {
+      row.amount = Number(selected.defaultValue)
+    }
+  }
+}
+
+const isFeeItemSelected = (feeItemId, currentIndex) => {
+  return formData.value.feeItems.some((item, idx) => idx !== currentIndex && item.feeItemId === feeItemId)
 }
 
 // ==================== 表单操作 ====================
@@ -595,6 +664,7 @@ watch(visible, async (val) => {
     resetForm()
     loadMerchants()
     loadBrands()
+    loadFeeItems()
 
     // 编辑模式：加载意向详情
     if (props.intentionId) {
@@ -619,13 +689,28 @@ watch(visible, async (val) => {
             proposedEndDate: data.proposedEndDate,
             rentFreePeriod: data.rentFreePeriod || 0,
             annualIncreaseRate: data.annualIncreaseRate,
-            depositAmount: data.depositAmount,
-            paymentMethod: data.paymentMethod || 'MONTHLY',
-            intentionDepositStatus: data.intentionDepositStatus || 'UNPAID',
-            depositPaidAmount: data.depositPaidAmount,
+            feeItems: [],
             businessPlan: data.businessPlan || '',
             specialRequirements: data.specialRequirements || '',
             remark: data.remark || ''
+          }
+          // 加载已配置的费用明细
+          try {
+            var feeRes = await getConfiguredFees(props.intentionId)
+            if (feeRes.data && feeRes.data.length > 0) {
+              formData.value.feeItems = feeRes.data.map(function(fee) {
+                return {
+                  feeItemId: fee.feeItemId,
+                  feeItemName: fee.feeItemName,
+                  amount: fee.amount,
+                  isRefundable: false,
+                  remark: fee.remark || '',
+                  sortOrder: fee.sortOrder || 0
+                }
+              })
+            }
+          } catch (feeErr) {
+            console.error('加载意向费用明细失败:', feeErr)
           }
         }
       } catch (e) {
@@ -690,7 +775,7 @@ watch(visible, async (val) => {
   .asset-select-tip {
     padding: 6px 12px;
     margin-top: 4px;
-    background: #fdf6ec;
+    background: var(--bg-warning-light);
     border: 1px solid #faecd8;
     border-radius: 4px;
     font-size: 12px;
@@ -724,7 +809,7 @@ watch(visible, async (val) => {
     align-items: center;
     gap: 6px;
     margin-left: 8px;
-    color: #909399;
+    color: var(--text-secondary);
     font-size: 12px;
   }
 }
@@ -732,13 +817,40 @@ watch(visible, async (val) => {
 .form-section-title {
   font-size: 14px;
   font-weight: 600;
-  color: #303133;
+  color: var(--text-primary);
   padding: 8px 0;
   margin: 12px 0 8px;
-  border-bottom: 1px solid #ebeef5;
+  border-bottom: 1px solid var(--border-light);
+  overflow: hidden;
 
   &:first-child {
     margin-top: 0;
+  }
+}
+
+.fee-table-wrapper {
+  margin-bottom: 16px;
+
+  .fee-empty-tip {
+    padding: 20px;
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+    border: 1px dashed var(--border-light);
+    border-radius: 4px;
+  }
+
+  .fee-total {
+    text-align: right;
+    padding: 8px 12px;
+    font-size: 13px;
+    color: var(--text-regular);
+
+    .fee-total-amount {
+      font-weight: 600;
+      color: var(--el-color-primary);
+      font-size: 15px;
+    }
   }
 }
 </style>
@@ -747,5 +859,9 @@ watch(visible, async (val) => {
 .intention-form-dialog .el-dialog__body {
   max-height: calc(90vh - 120px);
   overflow-y: auto;
+}
+
+.table-inner-popper {
+  z-index: 9999 !important;
 }
 </style>

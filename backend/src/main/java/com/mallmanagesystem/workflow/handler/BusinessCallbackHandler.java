@@ -2,6 +2,7 @@ package com.mallmanagesystem.workflow.handler;
 
 import com.mallmanagesystem.workflow.entity.WfTask;
 import com.mallmanagesystem.workflow.event.*;
+import com.mallmanagesystem.workflow.service.IWfBusinessTypeService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,6 +34,9 @@ public class BusinessCallbackHandler {
 
     @Autowired
     private ApplicationEventPublisher eventPublisher;
+
+    @Autowired(required = false)
+    private IWfBusinessTypeService wfBusinessTypeService;
 
     private final Map<String, WorkflowBusinessCallback> callbackMap = new ConcurrentHashMap<>();
 
@@ -70,12 +74,27 @@ public class BusinessCallbackHandler {
 
     /**
      * 获取业务回调
+     * <p>
+     * 支持父类型回退：当 businessType 为 "CONTRACT_RENEWAL" 且未找到精确匹配时，
+     * 自动回退到父类型 "CONTRACT" 查找回调。
+     * </p>
      *
      * @param businessType 业务类型
      * @return 业务回调实现
      */
     public WorkflowBusinessCallback getCallback(String businessType) {
-        return callbackMap.get(businessType);
+        WorkflowBusinessCallback callback = callbackMap.get(businessType);
+        // 父类型回退：通过业务类型字典表查找父级编码
+        if (callback == null && businessType != null && wfBusinessTypeService != null) {
+            String parentType = wfBusinessTypeService.getParentCode(businessType);
+            if (parentType != null) {
+                callback = callbackMap.get(parentType);
+                if (callback != null) {
+                    log.debug("业务回调父类型回退: {} → {}", businessType, parentType);
+                }
+            }
+        }
+        return callback;
     }
 
     /**

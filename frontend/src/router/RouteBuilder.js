@@ -55,7 +55,7 @@ export class RouteBuilder {
 
     // 目录类型（M）- 一级菜单容器
     if (menu.menuType === 'M') {
-      return this.buildDirectoryRoute(menu)
+      return this.buildDirectoryRoute(menu, parentPath)
     }
 
     // 菜单类型（C）- 具体页面
@@ -69,20 +69,26 @@ export class RouteBuilder {
   }
 
   /**
-   * 构建目录类型路由（一级菜单）
+   * 构建目录类型路由（一级菜单或二级目录）
    *
    * @param {Object} menu - 目录菜单项
+   * @param {string} parentPath - 父级路径（用于二级目录嵌套）
    * @returns {Object} 路由配置
    *
    * @private
    */
-  buildDirectoryRoute(menu) {
-    const routePath = this.normalizePath(menu.path, true)
+  buildDirectoryRoute(menu, parentPath = '') {
+    // 如果有父级路径，二级目录作为嵌套路由处理
+    const isNested = !!parentPath
+    const routePath = isNested ? menu.path : this.normalizePath(menu.path, true)
+    // 计算完整路径，用于菜单导航
+    const fullPath = isNested ? `${parentPath}/${menu.path}` : routePath
 
     const route = {
       path: routePath,
       name: this.generateRouteName(menu),
-      component: componentLoader('Layout'),
+      // 一级目录用 Layout，二级目录用 Empty（router-view 占位）
+      component: componentLoader(isNested ? 'Empty' : 'Layout'),
       meta: {
         title: menu.menuName,
         icon: getIcon(menu.icon),
@@ -91,21 +97,23 @@ export class RouteBuilder {
         menuType: 'M',
         menuId: menu.id,
         parentId: menu.parentId,
-        orderNum: menu.orderNum
+        orderNum: menu.orderNum,
+        fullPath: fullPath  // 添加完整路径
       }
     }
 
     // 处理子菜单
     if (menu.children && menu.children.length > 0) {
+      // 子路由使用相对路径，但传递 fullPath 用于计算子路由的 fullPath
       const childRoutes = menu.children
         .filter(child => child.menuType !== 'F')
-        .map(child => this.transformMenuItem(child, routePath))
+        .map(child => this.transformMenuItem(child, fullPath))  // 传递完整路径
         .filter(child => child !== null)
 
       if (childRoutes.length > 0) {
         route.children = childRoutes
-        // 设置默认重定向到第一个子路由
-        route.redirect = `${routePath}/${childRoutes[0].path}`
+        // 设置默认重定向到第一个子路由（使用相对路径）
+        route.redirect = childRoutes[0].path
       }
     }
 

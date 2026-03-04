@@ -28,11 +28,9 @@ public class DeptController {
     private final IDeptService deptService;
 
     /**
-     * 获取部门列表
+     * 获取部门列表（所有认证用户可访问，部门是基础参考数据）
      */
     @GetMapping("/list")
-    @RequirePermission(resource = "dept", operation = "view", permissions = {"system:dept:list"})
-    @PreAuthorize("hasAuthority('system:dept:list')")
     public Result<List<SysDept>> list() {
         log.info("获取部门列表");
         try {
@@ -45,11 +43,9 @@ public class DeptController {
     }
 
     /**
-     * 获取部门树形结构
+     * 获取部门树形结构（所有认证用户可访问，部门是基础参考数据）
      */
     @GetMapping("/tree")
-    @RequirePermission(resource = "dept", operation = "view", permissions = {"system:dept:list"})
-    @PreAuthorize("hasAuthority('system:dept:list')")
     public Result<List<SysDept>> tree(@RequestParam(required = false) Long orgId) {
         log.info("获取部门树形结构, orgId={}", orgId);
         try {

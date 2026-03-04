@@ -741,7 +741,7 @@ onMounted(async () => {
 }
 
 .main-tabs {
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 8px;
   padding: 16px;
 }

@@ -157,7 +157,7 @@
   border-radius: var(--radius-base);
   border: 1px solid var(--border-light);
   box-shadow: var(--shadow-lg);
-  background-color: #FFFFFF;
+  background-color: var(--bg-card);
 
   .vxe-context-menu--link {
     color: var(--text-regular);
@@ -177,19 +177,19 @@
 
 .vxe-modal--wrapper {
   .vxe-modal--header {
-    background-color: #FFFFFF;
+    background-color: var(--bg-card);
     border-bottom: 1px solid var(--border-light);
     color: var(--text-primary);
     font-weight: var(--font-weight-semibold);
   }
 
   .vxe-modal--body {
-    background-color: #FFFFFF;
+    background-color: var(--bg-card);
     color: var(--text-regular);
   }
 
   .vxe-modal--footer {
-    background-color: #FFFFFF;
+    background-color: var(--bg-card);
     border-top: 1px solid var(--border-light);
   }
 }

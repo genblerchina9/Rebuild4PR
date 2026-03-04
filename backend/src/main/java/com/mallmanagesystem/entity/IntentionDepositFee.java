@@ -99,4 +99,10 @@ public class IntentionDepositFee implements Serializable {
      */
     @TableField("remark")
     private String remark;
+
+    /**
+     * 排序号
+     */
+    @TableField("sort_order")
+    private Integer sortOrder;
 }

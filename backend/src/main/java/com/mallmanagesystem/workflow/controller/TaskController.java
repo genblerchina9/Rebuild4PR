@@ -1,5 +1,6 @@
 package com.mallmanagesystem.workflow.controller;
 
+import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.security.LoginUser;
@@ -104,6 +105,7 @@ public class TaskController {
      */
     @PostMapping("/{id}/claim")
     @PreAuthorize("hasAuthority('workflow:task:claim')")
+    @Log(module = "工作流任务", function = "签收任务", description = "签收任务", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> claimTask(@PathVariable @NotNull Long id) {
         try {
             Long userId = getCurrentUserId();
@@ -124,6 +126,7 @@ public class TaskController {
      */
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasAuthority('workflow:task:complete')")
+    @Log(module = "工作流任务", function = "完成任务", description = "完成审批任务", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> completeTask(
             @PathVariable @NotNull Long id,
             @Valid @RequestBody TaskCompleteDTO dto) {
@@ -146,6 +149,7 @@ public class TaskController {
      */
     @PostMapping("/{id}/transfer")
     @PreAuthorize("hasAuthority('workflow:task:transfer')")
+    @Log(module = "工作流任务", function = "转办任务", description = "转办任务", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> transferTask(
             @PathVariable @NotNull Long id,
             @Valid @RequestBody TaskTransferDTO dto) {
@@ -168,6 +172,7 @@ public class TaskController {
      */
     @PostMapping("/{id}/delegate")
     @PreAuthorize("hasAuthority('workflow:task:delegate')")
+    @Log(module = "工作流任务", function = "委托任务", description = "委托任务", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> delegateTask(
             @PathVariable @NotNull Long id,
             @Valid @RequestBody TaskTransferDTO dto) {
@@ -190,6 +195,7 @@ public class TaskController {
      */
     @PostMapping("/{id}/return")
     @PreAuthorize("hasAuthority('workflow:task:complete')")
+    @Log(module = "工作流任务", function = "退回任务", description = "退回任务到发起人", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> returnToInitiator(
             @PathVariable @NotNull Long id,
             @RequestParam(required = false) String comment) {
@@ -218,6 +224,24 @@ public class TaskController {
         } catch (Exception e) {
             log.error("获取流程实例的任务列表失败, processInstanceId: {}", processInstanceId, e);
             return Result.error("获取任务列表失败");
+        }
+    }
+
+    /**
+     * 查询当前用户在指定业务上的待办任务ID
+     */
+    @GetMapping("/todo/by-business")
+    @PreAuthorize("hasAuthority('workflow:task:list')")
+    public Result<Long> getMyTodoByBusiness(
+            @RequestParam String businessType,
+            @RequestParam Long businessId) {
+        try {
+            Long userId = getCurrentUserId();
+            Long taskId = taskService.getMyTodoTaskIdByBusiness(userId, businessType, businessId);
+            return Result.success(taskId);
+        } catch (Exception e) {
+            log.error("查询业务待办任务失败, businessType={}, businessId={}", businessType, businessId, e);
+            return Result.error("查询失败");
         }
     }
 

@@ -37,6 +37,7 @@ export async function submitWithWorkflow({
   businessType,
   businessId,
   businessTitle,
+  businessUrl,
   directAction,
   variables = {}
 }) {
@@ -55,7 +56,7 @@ export async function submitWithWorkflow({
       businessType,
       businessId: String(businessId),
       businessTitle,
-      businessUrl: `/merchant/workbench`,
+      businessUrl: businessUrl || '/merchant/workbench',
       variables
     })
     return { needApproval: true, processInstanceId: result.data }

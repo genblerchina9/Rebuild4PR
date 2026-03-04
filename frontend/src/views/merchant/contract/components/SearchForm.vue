@@ -21,6 +21,18 @@
         <el-option :label="t('merchant.contract.statusActive')" value="ACTIVE" />
         <el-option :label="t('merchant.contract.statusExpired')" value="EXPIRED" />
         <el-option :label="t('merchant.contract.statusTerminated')" value="TERMINATED" />
+        <el-option :label="t('merchant.contract.statusArchived')" value="ARCHIVED" />
+      </el-select>
+    </el-form-item>
+    <el-form-item :label="t('merchant.contract.contractType')">
+      <el-select
+        v-model="searchForm.contractType"
+        :placeholder="t('common.all')"
+        clearable
+        style="width: 100px"
+      >
+        <el-option :label="t('merchant.contract.typeNew')" value="NEW" />
+        <el-option :label="t('merchant.contract.typeRenewal')" value="RENEWAL" />
       </el-select>
     </el-form-item>
     <el-form-item :label="t('merchant.contract.merchant')">
@@ -62,6 +74,7 @@ const emit = defineEmits(['search', 'reset'])
 const searchForm = reactive({
   keyword: '',
   contractStatus: '',
+  contractType: '',
   merchantId: null
 })
 
@@ -72,6 +85,7 @@ const handleSearch = () => {
 const handleReset = () => {
   searchForm.keyword = ''
   searchForm.contractStatus = ''
+  searchForm.contractType = ''
   searchForm.merchantId = null
   emit('reset')
 }

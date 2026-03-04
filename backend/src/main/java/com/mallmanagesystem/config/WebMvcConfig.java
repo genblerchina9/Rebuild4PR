@@ -4,9 +4,11 @@ import com.mallmanagesystem.interceptor.ApiLogInterceptor;
 import com.mallmanagesystem.interceptor.JwtInterceptor;
 import com.mallmanagesystem.interceptor.PerformanceMonitorInterceptor;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
@@ -23,6 +25,9 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final JwtInterceptor jwtInterceptor;
     private final ApiLogInterceptor apiLogInterceptor;
     private final PerformanceMonitorInterceptor performanceMonitorInterceptor;
+
+    @Value("${system.upload-path:D:/upload}")
+    private String uploadPath;
 
     /**
      * 添加拦截器
@@ -54,5 +59,15 @@ public class WebMvcConfig implements WebMvcConfigurer {
                 .allowedHeaders("*")
                 .allowCredentials(true)
                 .maxAge(3600);
+    }
+
+    /**
+     * 静态资源配置 - 上传文件访问
+     */
+    @Override
+    public void addResourceHandlers(ResourceHandlerRegistry registry) {
+        // 配置上传文件的访问路径
+        registry.addResourceHandler("/uploads/**")
+                .addResourceLocations("file:" + uploadPath + "/");
     }
 }

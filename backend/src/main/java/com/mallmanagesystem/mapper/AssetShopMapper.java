@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.mallmanagesystem.entity.AssetShop;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
 
 import java.util.List;
 import java.util.Map;
@@ -86,4 +87,10 @@ public interface AssetShopMapper extends BaseMapper<AssetShop> {
      * @return 铺位列表
      */
     List<AssetShop> selectShopsByOrgId(@Param("orgId") Long orgId);
+
+    /**
+     * 更新铺位状态（开业联动）
+     */
+    @Update("UPDATE asset_shop SET status = #{status}, update_time = NOW() WHERE id = #{shopId} AND deleted = 0")
+    int updateShopStatus(@Param("shopId") Long shopId, @Param("status") String status);
 }

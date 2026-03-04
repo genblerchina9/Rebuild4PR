@@ -297,4 +297,14 @@ public class BaseFeeItemServiceImpl extends ServiceImpl<BaseFeeItemMapper, BaseF
             return false;
         }
     }
+
+    @Override
+    public BaseFeeItem getByItemCode(String itemCode) {
+        if (!StringUtils.hasText(itemCode)) {
+            return null;
+        }
+        LambdaQueryWrapper<BaseFeeItem> w = new LambdaQueryWrapper<>();
+        w.eq(BaseFeeItem::getItemCode, itemCode).eq(BaseFeeItem::getDeleted, 0).last("LIMIT 1");
+        return this.getOne(w);
+    }
 }

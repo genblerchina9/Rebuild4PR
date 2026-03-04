@@ -1,5 +1,9 @@
 package com.mallmanagesystem.workflow.engine;
 
+import com.mallmanagesystem.entity.SysRole;
+import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.SysRoleMapper;
+import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.workflow.engine.GraphParser.*;
 import com.mallmanagesystem.workflow.entity.WfNodeConfig;
 import com.mallmanagesystem.workflow.entity.WfProcessDefinition;
@@ -26,6 +30,8 @@ import java.util.*;
 public class WorkflowEngine {
 
     private final GraphParser graphParser;
+    private final SysRoleMapper sysRoleMapper;
+    private final SysUserMapper sysUserMapper;
 
     /**
      * 获取流程的第一个任务节点
@@ -141,30 +147,51 @@ public class WorkflowEngine {
         List<Long> assigneeIds = new ArrayList<>();
         List<String> assigneeNames = new ArrayList<>();
 
-        if (nodeConfig != null && StringUtils.hasText(nodeConfig.getAssigneeIds())) {
-            String[] ids = nodeConfig.getAssigneeIds().split(",");
-            String[] names = nodeConfig.getAssigneeNames() != null ?
-                    nodeConfig.getAssigneeNames().split(",") : new String[ids.length];
+        String assigneeType = nodeConfig != null ? nodeConfig.getAssigneeType() :
+                (node.getAssigneeType() != null ? node.getAssigneeType() : "USER");
+        String rawIds = nodeConfig != null ? nodeConfig.getAssigneeIds() : node.getAssigneeIds();
 
-            for (int i = 0; i < ids.length; i++) {
-                try {
-                    assigneeIds.add(Long.parseLong(ids[i].trim()));
-                    assigneeNames.add(i < names.length ? names[i].trim() : "");
-                } catch (NumberFormatException e) {
-                    log.warn("无效的审批人ID: {}", ids[i]);
+        if ("ROLE".equals(assigneeType) && StringUtils.hasText(rawIds)) {
+            // 角色类型：解析角色key获取用户列表
+            String[] roleKeys = rawIds.split(",");
+            for (String roleKey : roleKeys) {
+                SysRole role = sysRoleMapper.selectRoleByKey(roleKey.trim());
+                if (role != null) {
+                    List<SysUser> users = sysUserMapper.selectUsersByRoleId(role.getId());
+                    for (SysUser user : users) {
+                        if (!assigneeIds.contains(user.getId())) {
+                            assigneeIds.add(user.getId());
+                            assigneeNames.add(user.getRealname() != null ? user.getRealname() : user.getUsername());
+                        }
+                    }
+                } else {
+                    log.warn("未找到角色: {}", roleKey.trim());
                 }
             }
-        } else if (node.getAssigneeIds() != null) {
-            String[] ids = node.getAssigneeIds().split(",");
-            String[] names = node.getAssigneeNames() != null ?
-                    node.getAssigneeNames().split(",") : new String[ids.length];
+        } else if ("INITIATOR".equals(assigneeType)) {
+            assigneeIds.add(processInstance.getInitiatorId());
+            assigneeNames.add(processInstance.getInitiatorName() != null ? processInstance.getInitiatorName() : "");
+        } else if (StringUtils.hasText(rawIds)) {
+            // 指定用户：支持用户ID或用户名
+            String rawNames = nodeConfig != null ? nodeConfig.getAssigneeNames() : node.getAssigneeNames();
+            String[] ids = rawIds.split(",");
+            String[] names = rawNames != null ? rawNames.split(",") : new String[ids.length];
 
             for (int i = 0; i < ids.length; i++) {
+                String idOrName = ids[i].trim();
                 try {
-                    assigneeIds.add(Long.parseLong(ids[i].trim()));
+                    assigneeIds.add(Long.parseLong(idOrName));
                     assigneeNames.add(i < names.length ? names[i].trim() : "");
                 } catch (NumberFormatException e) {
-                    log.warn("无效的审批人ID: {}", ids[i]);
+                    // 非数字，尝试按用户名查找
+                    SysUser user = sysUserMapper.selectUserByUsername(idOrName);
+                    if (user != null) {
+                        assigneeIds.add(user.getId());
+                        assigneeNames.add(user.getRealname() != null ? user.getRealname() : user.getUsername());
+                        log.info("审批人用户名解析成功: {} → userId={}", idOrName, user.getId());
+                    } else {
+                        log.warn("无效的审批人，未找到用户: {}", idOrName);
+                    }
                 }
             }
         }
@@ -319,17 +346,12 @@ public class WorkflowEngine {
             // 发起人
             task.setAssigneeId(instance.getInitiatorId());
             task.setAssigneeName(instance.getInitiatorName());
+        } else if ("ROLE".equals(assigneeType) && StringUtils.hasText(config.getAssigneeIds())) {
+            // 角色：根据角色key查找用户
+            resolveRoleAssignee(task, config.getAssigneeIds().trim());
         } else if (StringUtils.hasText(config.getAssigneeIds())) {
-            // 指定用户：取第一个
-            String[] ids = config.getAssigneeIds().split(",");
-            String[] names = config.getAssigneeNames() != null ?
-                    config.getAssigneeNames().split(",") : new String[0];
-            try {
-                task.setAssigneeId(Long.parseLong(ids[0].trim()));
-                task.setAssigneeName(names.length > 0 ? names[0].trim() : "");
-            } catch (NumberFormatException e) {
-                log.warn("无效的审批人ID: {}", ids[0]);
-            }
+            // 指定用户：支持用户ID或用户名
+            resolveUserAssignee(task, config.getAssigneeIds(), config.getAssigneeNames());
         }
     }
 
@@ -339,16 +361,53 @@ public class WorkflowEngine {
         if ("INITIATOR".equals(assigneeType)) {
             task.setAssigneeId(instance.getInitiatorId());
             task.setAssigneeName(instance.getInitiatorName());
+        } else if ("ROLE".equals(assigneeType) && StringUtils.hasText(node.getAssigneeIds())) {
+            resolveRoleAssignee(task, node.getAssigneeIds().trim());
         } else if (StringUtils.hasText(node.getAssigneeIds())) {
-            String[] ids = node.getAssigneeIds().split(",");
-            String[] names = node.getAssigneeNames() != null ?
-                    node.getAssigneeNames().split(",") : new String[0];
-            try {
-                task.setAssigneeId(Long.parseLong(ids[0].trim()));
-                task.setAssigneeName(names.length > 0 ? names[0].trim() : "");
-            } catch (NumberFormatException e) {
-                log.warn("无效的审批人ID: {}", ids[0]);
+            // 指定用户：支持用户ID或用户名
+            resolveUserAssignee(task, node.getAssigneeIds(), node.getAssigneeNames());
+        }
+    }
+
+    /**
+     * 解析指定用户并分配给任务（支持用户ID或用户名）
+     */
+    private void resolveUserAssignee(WfTask task, String rawIds, String rawNames) {
+        String[] ids = rawIds.split(",");
+        String[] names = rawNames != null ? rawNames.split(",") : new String[0];
+        String idOrName = ids[0].trim();
+        try {
+            task.setAssigneeId(Long.parseLong(idOrName));
+            task.setAssigneeName(names.length > 0 ? names[0].trim() : "");
+        } catch (NumberFormatException e) {
+            // 非数字，尝试按用户名查找
+            SysUser user = sysUserMapper.selectUserByUsername(idOrName);
+            if (user != null) {
+                task.setAssigneeId(user.getId());
+                task.setAssigneeName(user.getRealname() != null ? user.getRealname() : user.getUsername());
+            } else {
+                log.warn("无效的审批人，未找到用户: {}", idOrName);
             }
+        }
+    }
+
+    /**
+     * 根据角色key解析第一个匹配用户并分配给任务
+     */
+    private void resolveRoleAssignee(WfTask task, String roleKey) {
+        SysRole role = sysRoleMapper.selectRoleByKey(roleKey);
+        if (role == null) {
+            log.warn("未找到角色: {}", roleKey);
+            return;
+        }
+        List<SysUser> users = sysUserMapper.selectUsersByRoleId(role.getId());
+        if (users != null && !users.isEmpty()) {
+            SysUser firstUser = users.get(0);
+            task.setAssigneeId(firstUser.getId());
+            task.setAssigneeName(firstUser.getRealname() != null ? firstUser.getRealname() : firstUser.getUsername());
+            log.info("角色[{}]解析到审批人: {} ({})", roleKey, firstUser.getRealname(), firstUser.getId());
+        } else {
+            log.warn("角色[{}]下没有用户", roleKey);
         }
     }
 }

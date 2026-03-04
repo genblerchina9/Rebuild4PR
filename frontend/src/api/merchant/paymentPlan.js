@@ -85,6 +85,17 @@ export const paymentPlanApi = {
   },
 
   /**
+   * 从计划记录生成正式账单
+   * @param {number|string} planId 计划记录ID
+   */
+  generateBillFromPlan(planId) {
+    return request({
+      url: `${BASE_URL}/generate-from-plan/${planId}`,
+      method: 'post'
+    })
+  },
+
+  /**
    * 获取逾期汇总
    */
   getOverdueSummary() {
@@ -148,6 +159,69 @@ export const paymentPlanApi = {
     return request({
       url: `${BASE_URL}/summary/${contractId}`,
       method: 'get'
+    })
+  },
+
+  /**
+   * 调整账单金额
+   * @param {number|string} id 账单ID
+   * @param {Object} data 调整参数
+   * @param {string} data.adjustType INCREASE/DECREASE
+   * @param {number} data.adjustAmount 调整金额
+   * @param {string} [data.adjustReason] 调整原因
+   */
+  adjustBillAmount(id, data) {
+    return request({
+      url: `${BASE_URL}/adjust/${id}`,
+      method: 'put',
+      data
+    })
+  },
+
+  /**
+   * 向已有账单添加临时费用
+   * @param {number|string} billId 账单ID
+   * @param {Object} data 费用数据
+   */
+  addFeeToBill(billId, data) {
+    return request({
+      url: `${BASE_URL}/${billId}/add-fee`,
+      method: 'post',
+      data
+    })
+  },
+
+  /**
+   * 重新生成账单（重新汇总关联费用）
+   * @param {number|string} id 账单ID
+   */
+  regenerateBill(id) {
+    return request({
+      url: `${BASE_URL}/regenerate/${id}`,
+      method: 'post'
+    })
+  },
+
+  /**
+   * 手动批量生成账单
+   * @param {Array<number|string>} planIds 计划ID列表
+   */
+  batchGenerateBill(planIds) {
+    return request({
+      url: `${BASE_URL}/batch-generate-bill`,
+      method: 'post',
+      data: planIds
+    })
+  },
+
+  /**
+   * 确认账单（PENDING → CONFIRMED）
+   * @param {number|string} id 账单ID
+   */
+  confirmBill(id) {
+    return request({
+      url: `${BASE_URL}/confirm/${id}`,
+      method: 'put'
     })
   }
 }

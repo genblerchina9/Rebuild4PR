@@ -389,7 +389,7 @@ onMounted(() => {
    ============================================ */
 .form-section {
   width: var(--login-form-width);
-  background: white;
+  background: var(--bg-card);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,7 +467,7 @@ onMounted(() => {
       }
 
       &.is-focus {
-        background: white;
+        background: var(--bg-card);
         border-color: var(--primary);
         box-shadow: var(--shadow-focus);
       }
@@ -505,7 +505,7 @@ onMounted(() => {
       }
 
       &.is-focus {
-        background: white;
+        background: var(--bg-card);
         border-color: var(--primary);
         box-shadow: var(--shadow-focus);
       }
@@ -546,7 +546,7 @@ onMounted(() => {
 
     &:hover {
       border-color: var(--primary);
-      background: white;
+      background: var(--bg-card);
     }
   }
 }

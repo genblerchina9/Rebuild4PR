@@ -199,12 +199,7 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
     private void handleProcessAdvancement(WfTask task, WfProcessInstance processInstance, TaskCompleteDTO dto) {
         // 如果是驳回操作，流程结束
         if ("REJECT".equals(dto.getAction())) {
-            if (processInstanceService instanceof WfProcessInstanceServiceImpl) {
-                ((WfProcessInstanceServiceImpl) processInstanceService)
-                        .completeProcessInstance(processInstance.getId(), "REJECTED", dto.getComment());
-            } else {
-                processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED");
-            }
+            processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED", dto.getComment());
             return;
         }
 
@@ -234,12 +229,7 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
 
             if (hasReject) {
                 // 有人驳回，流程结束
-                if (processInstanceService instanceof WfProcessInstanceServiceImpl) {
-                    ((WfProcessInstanceServiceImpl) processInstanceService)
-                            .completeProcessInstance(processInstance.getId(), "REJECTED", rejectComment);
-                } else {
-                    processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED");
-                }
+                processInstanceService.completeProcessInstance(processInstance.getId(), "REJECTED", rejectComment);
                 return;
             }
         }
@@ -250,10 +240,7 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
         variables.put("lastComment", dto.getComment());
 
         // 调用流程推进（传递审批意见）
-        if (processInstanceService instanceof WfProcessInstanceServiceImpl) {
-            ((WfProcessInstanceServiceImpl) processInstanceService)
-                    .advanceProcess(processInstance.getId(), task.getNodeId(), variables, dto.getComment());
-        }
+        processInstanceService.advanceProcess(processInstance.getId(), task.getNodeId(), variables, dto.getComment());
     }
 
     @Override
@@ -374,6 +361,16 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
     }
 
     @Override
+    public Long getMyTodoTaskIdByBusiness(Long userId, String businessType, Long businessId) {
+        try {
+            return taskMapper.selectTodoTaskIdByBusiness(userId, businessType, businessId);
+        } catch (Exception e) {
+            log.error("查询业务待办任务失败, userId={}, businessType={}, businessId={}", userId, businessType, businessId, e);
+            return null;
+        }
+    }
+
+    @Override
     @Transactional(rollbackFor = Exception.class)
     public WfTask createTask(WfTask task) {
         try {
@@ -388,7 +385,7 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
                         task.getBusinessType(),
                         task.getBusinessId(),
                         task.getProcessInstanceId(),
-                        null, // businessTitle - 可以从processInstance获取
+                        task.getBusinessTitle(),
                         null, // variables
                         task.getId(),
                         task.getTaskName(),

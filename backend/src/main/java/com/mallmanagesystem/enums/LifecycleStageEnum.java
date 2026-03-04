@@ -1,28 +1,28 @@
 package com.mallmanagesystem.enums;
 
 /**
- * 生命周期阶段枚举
+ * 招商生命周期阶段枚举（5阶段）
  *
  * @author system
- * @version 1.0.0
- * @since 2026-02-02
+ * @version 2.0.0
+ * @since 2026-02-27
  */
 public enum LifecycleStageEnum {
 
     /**
-     * 阶段1: 资产维护
+     * 阶段1: 招商政策制定
      */
-    ASSET_SETUP("ASSET_SETUP", "资产维护", "资产档案初始化", 1),
+    POLICY_SETTING("POLICY_SETTING", "招商政策制定", "制定铺位招商政策", 1),
 
     /**
-     * 阶段2: 业态规划
+     * 阶段2: 招商洽谈
      */
-    BUSINESS_PLANNING("BUSINESS_PLANNING", "业态规划", "业态定位和招商策略", 2),
+    NEGOTIATION("NEGOTIATION", "招商洽谈", "商户洽谈沟通", 2),
 
     /**
-     * 阶段3: 招商执行
+     * 阶段3: 招商意向
      */
-    MERCHANT_EXECUTION("MERCHANT_EXECUTION", "招商执行", "政策制定→计划→任务→洽谈→意向", 3),
+    INTENTION("INTENTION", "招商意向", "确认招商意向", 3),
 
     /**
      * 阶段4: 正式落位
@@ -30,29 +30,14 @@ public enum LifecycleStageEnum {
     FORMAL_PLACEMENT("FORMAL_PLACEMENT", "正式落位", "意向确认后正式落位", 4),
 
     /**
-     * 阶段5: 签约入驻
+     * 阶段5: 正式签约
      */
-    CONTRACT_SIGNED("CONTRACT_SIGNED", "签约入驻", "正式签约和入驻准备", 5),
-
-    /**
-     * 阶段6: 账单缴费
-     */
-    BILLING_PAYMENT("BILLING_PAYMENT", "账单缴费", "租金账单和缴费管理", 6),
-
-    /**
-     * 阶段7: 营运管理
-     */
-    OPERATION_MGMT("OPERATION_MGMT", "营运管理", "进场/装修/开业/日常运营", 7),
-
-    /**
-     * 阶段8: 到期处理
-     */
-    CONTRACT_RENEWAL("CONTRACT_RENEWAL", "到期处理", "合约到期续约或退场", 8),
+    CONTRACT_SIGNED("CONTRACT_SIGNED", "正式签约", "正式签约完成", 5),
 
     /**
      * 未开始状态
      */
-    NOT_STARTED("NOT_STARTED", "未开始", "资产尚未进入生命周期", 0);
+    NOT_STARTED("NOT_STARTED", "未开始", "尚未开始招商流程", 0);
 
     private final String code;
     private final String name;

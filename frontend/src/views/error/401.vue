@@ -24,7 +24,7 @@ const goHome = () => {
   justify-content: center;
   align-items: center;
   min-height: 100vh;
-  background-color: #f5f7fa;
+  background-color: var(--bg-section);
 }
 
 .error-content {
@@ -34,14 +34,14 @@ const goHome = () => {
 .error-code {
   font-size: 120px;
   font-weight: bold;
-  color: #409eff;
+  color: var(--primary);
   margin: 0;
   line-height: 1;
 }
 
 .error-message {
   font-size: 18px;
-  color: #606266;
+  color: var(--text-regular);
   margin: 20px 0 30px;
 }
 </style>

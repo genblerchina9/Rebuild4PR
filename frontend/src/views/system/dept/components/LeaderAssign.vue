@@ -273,7 +273,7 @@ const handleSubmit = async () => {
         gap: 6px;
         margin-top: 8px;
         font-size: 13px;
-        color: #6b7280;
+        color: var(--text-secondary);
         line-height: 1.5;
 
         .el-icon {
@@ -290,13 +290,13 @@ const handleSubmit = async () => {
         .user-name {
           font-size: 14px;
           font-weight: 500;
-          color: #1f2937;
+          color: var(--text-primary);
           margin-bottom: 2px;
         }
 
         .user-detail {
           font-size: 12px;
-          color: #6b7280;
+          color: var(--text-secondary);
         }
       }
     }
@@ -305,13 +305,13 @@ const handleSubmit = async () => {
   .history-section {
     margin-top: 24px;
     padding-top: 24px;
-    border-top: 1px solid #e5e7eb;
+    border-top: 1px solid var(--border-base);
 
     h4 {
       margin: 0 0 16px 0;
       font-size: 16px;
       font-weight: 500;
-      color: #374151;
+      color: var(--text-primary);
     }
 
     .leader-timeline {
@@ -323,7 +323,7 @@ const handleSubmit = async () => {
       .leader-name {
         font-size: 14px;
         font-weight: 500;
-        color: #1f2937;
+        color: var(--text-primary);
         margin-bottom: 4px;
       }
 
@@ -332,13 +332,13 @@ const handleSubmit = async () => {
         .phone {
           display: inline-block;
           font-size: 13px;
-          color: #6b7280;
+          color: var(--text-secondary);
           margin-right: 12px;
 
           &::before {
             content: '|';
             margin-right: 8px;
-            color: #d1d5db;
+            color: var(--text-placeholder);
           }
 
           &:first-child::before {

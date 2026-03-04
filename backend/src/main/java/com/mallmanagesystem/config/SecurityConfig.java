@@ -109,6 +109,7 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/swagger-resources/**"), // Swagger资源
                     new AntPathRequestMatcher("/error"),                // 错误页面
                     new AntPathRequestMatcher("/ws/**"),                // WebSocket端点（Token通过Query参数验证）
+                    new AntPathRequestMatcher("/uploads/**"),           // 上传文件静态资源
                     new AntPathRequestMatcher("/base/fee-item/list")    // 费用项列表（下拉选择用）
                 ).permitAll()
                 // 其他所有请求都需要身份验证和授权

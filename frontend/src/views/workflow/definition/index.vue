@@ -1,220 +1,272 @@
 <template>
   <div class="app-container">
-    <!-- 搜索区域 -->
-    <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
-      <el-form-item :label="t('workflow.definition.processName')" prop="keyword">
-        <el-input
-          v-model="queryParams.keyword"
-          :placeholder="t('workflow.definition.processNamePlaceholder')"
-          clearable
-          style="width: 240px"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item :label="t('workflow.definition.businessType')" prop="businessType">
-        <el-select
-          v-model="queryParams.businessType"
-          :placeholder="t('workflow.definition.businessTypePlaceholder')"
-          clearable
-          style="width: 150px"
-        >
-          <el-option :label="t('common.all')" value="" />
-          <el-option :label="t('workflow.definition.businessTypeContract')" value="CONTRACT" />
-          <el-option :label="t('workflow.definition.businessTypeMerchant')" value="MERCHANT" />
-          <el-option :label="t('workflow.definition.businessTypeOther')" value="OTHER" />
-        </el-select>
-      </el-form-item>
-      <el-form-item>
-        <el-button type="primary" @click="handleQuery">
-          <el-icon><Search /></el-icon>{{ t('common.search') }}
-        </el-button>
-        <el-button @click="resetQuery">
-          <el-icon><Refresh /></el-icon>{{ t('common.reset') }}
-        </el-button>
-      </el-form-item>
-    </el-form>
-
-    <!-- 工具栏 -->
-    <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button type="primary" plain @click="handleAdd">
-          <el-icon><Plus /></el-icon>{{ t('common.add') }}
-        </el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button type="info" plain @click="handleRefresh">
-          <el-icon><Refresh /></el-icon>{{ t('common.refresh') }}
-        </el-button>
-      </el-col>
-    </el-row>
-
-    <!-- 表格 -->
-    <el-table v-loading="loading" :data="definitionList">
-      <el-table-column :label="t('workflow.definition.processKey')" prop="processKey" width="150" sortable show-overflow-tooltip />
-      <el-table-column :label="t('workflow.definition.processName')" prop="processName" min-width="200" sortable show-overflow-tooltip />
-      <el-table-column :label="t('workflow.definition.processVersion')" prop="processVersion" width="80" align="center">
-        <template #default="{ row }">
-          <el-tag size="small">V{{ row.processVersion }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('workflow.definition.businessType')" prop="businessType" width="100" align="center">
-        <template #default="{ row }">
-          <el-tag>{{ getBusinessTypeName(row.businessType) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('common.status')" prop="status" width="100" align="center">
-        <template #default="{ row }">
-          <el-tag :type="row.status === 1 ? 'success' : 'info'">
-            {{ row.status === 1 ? t('workflow.definition.enabled') : t('workflow.definition.notEnabled') }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('workflow.definition.deployStatus')" width="100" align="center">
-        <template #default="{ row }">
-          <el-tag :type="row.deployed === 1 ? 'success' : 'warning'">
-            {{ row.deployed === 1 ? t('workflow.definition.deployed') : t('workflow.definition.notDeployed') }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('common.createTime')" prop="createTime" width="180" align="center" sortable>
-        <template #default="{ row }">
-          {{ parseTime(row.createTime) }}
-        </template>
-      </el-table-column>
-      <el-table-column :label="t('common.operation')" width="120" align="center" fixed="right">
-        <template #default="{ row }">
-          <div class="op-cell">
-            <el-button type="primary" link size="small" @click="handleDesign(row)">
-              {{ t('workflow.definition.design') }}
-            </el-button>
-            <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-              <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item command="edit">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
-                    {{ t('common.edit') }}
-                  </el-dropdown-item>
-                  <el-dropdown-item command="deploy" v-if="row.deployed !== 1">
-                    <Icon name="Rocket" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
-                    {{ t('workflow.definition.deploy') }}
-                  </el-dropdown-item>
-                  <el-dropdown-item command="toggleStatus" v-if="row.deployed === 1">
-                    <Icon name="ToggleLeft" :size="14" style="margin-right: 6px;" />
-                    {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
-                  </el-dropdown-item>
-                  <el-dropdown-item command="delete" divided>
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
-                    {{ t('common.delete') }}
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown>
-          </div>
-        </template>
-      </el-table-column>
-    </el-table>
-
-    <!-- 分页 -->
-    <div class="pagination-container" v-show="total > 0">
-      <el-pagination
-        v-model:current-page="queryParams.page"
-        v-model:page-size="queryParams.size"
-        :page-sizes="[10, 20, 50, 100]"
-        :total="total"
-        layout="total, sizes, prev, pager, next, jumper"
-        @size-change="getList"
-        @current-change="getList"
-      />
-    </div>
-
-    <!-- 新增/编辑基本信息弹窗 -->
-    <el-dialog
-      :title="dialogTitle"
-      v-model="dialogVisible"
-      width="600px"
-      append-to-body
-      @close="handleDialogClose"
-    >
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-form-item :label="t('workflow.definition.processKey')" prop="processKey">
+    <!-- ==================== 列表模式 ==================== -->
+    <div v-if="!showDesigner">
+      <!-- 搜索区域 -->
+      <el-form :model="queryParams" ref="queryRef" :inline="true" v-show="showSearch">
+        <el-form-item :label="t('workflow.definition.processName')" prop="keyword">
           <el-input
-            v-model="form.processKey"
-            :placeholder="t('workflow.definition.processKeyPlaceholder')"
-            :disabled="form.id != null"
+            v-model="queryParams.keyword"
+            :placeholder="t('workflow.definition.processNamePlaceholder')"
+            clearable
+            style="width: 240px"
+            @keyup.enter="handleQuery"
           />
-        </el-form-item>
-        <el-form-item :label="t('workflow.definition.processName')" prop="processName">
-          <el-input v-model="form.processName" :placeholder="t('workflow.definition.processNamePlaceholder')" />
         </el-form-item>
         <el-form-item :label="t('workflow.definition.businessType')" prop="businessType">
-          <el-select v-model="form.businessType" :placeholder="t('workflow.definition.businessTypePlaceholder')" style="width: 100%">
-            <el-option :label="t('workflow.definition.businessTypeContract')" value="CONTRACT" />
-            <el-option :label="t('workflow.definition.businessTypeMerchant')" value="MERCHANT" />
-            <el-option :label="t('workflow.definition.businessTypeOther')" value="OTHER" />
+          <el-select
+            v-model="queryParams.businessType"
+            :placeholder="t('workflow.definition.businessTypePlaceholder')"
+            clearable
+            style="width: 150px"
+          >
+            <el-option :label="t('common.all')" value="" />
+            <template v-for="group in groupedTypes" :key="group.label || group.children[0]?.typeCode">
+              <el-option-group v-if="group.label" :label="group.label">
+                <el-option
+                  v-for="item in group.children"
+                  :key="item.typeCode"
+                  :label="item.label"
+                  :value="item.typeCode"
+                />
+              </el-option-group>
+              <template v-else>
+                <el-option
+                  v-for="item in group.children"
+                  :key="item.typeCode"
+                  :label="item.label"
+                  :value="item.typeCode"
+                />
+              </template>
+            </template>
           </el-select>
         </el-form-item>
-        <el-form-item :label="t('workflow.definition.category')" prop="category">
-          <el-input v-model="form.category" :placeholder="t('workflow.definition.categoryPlaceholder')" />
-        </el-form-item>
-        <el-form-item :label="t('workflow.definition.processDescription')" prop="description">
-          <el-input
-            v-model="form.description"
-            type="textarea"
-            :rows="3"
-            :placeholder="t('workflow.definition.processDescriptionPlaceholder')"
-          />
-        </el-form-item>
-        <el-form-item :label="t('common.remark')" prop="remark">
-          <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('workflow.definition.remarkPlaceholder')" />
+        <el-form-item>
+          <el-button type="primary" @click="handleQuery">
+            <el-icon><Search /></el-icon>{{ t('common.search') }}
+          </el-button>
+          <el-button @click="resetQuery">
+            <el-icon><Refresh /></el-icon>{{ t('common.reset') }}
+          </el-button>
         </el-form-item>
       </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
-          <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
-            {{ t('common.confirm') }}
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
 
-    <!-- 流程设计器弹窗 -->
-    <el-dialog
-      :title="t('workflow.definition.designerTitle')"
-      v-model="designerVisible"
-      width="90%"
-      top="5vh"
-      append-to-body
-      destroy-on-close
-      @close="handleDesignerClose"
-    >
-      <div class="designer-wrapper">
-        <ProcessDesigner
-          ref="processDesignerRef"
-          v-model="currentGraphData"
-          :readonly="isDesignerReadonly"
-          @save="handleDesignerSave"
+      <!-- 工具栏 -->
+      <el-row :gutter="10" class="mb8">
+        <el-col :span="1.5">
+          <el-button type="primary" plain @click="handleAdd">
+            <el-icon><Plus /></el-icon>{{ t('common.add') }}
+          </el-button>
+        </el-col>
+        <el-col :span="1.5">
+          <el-button type="info" plain @click="handleRefresh">
+            <el-icon><Refresh /></el-icon>{{ t('common.refresh') }}
+          </el-button>
+        </el-col>
+      </el-row>
+
+      <!-- 表格 -->
+      <el-table v-loading="loading" :data="definitionList">
+        <el-table-column :label="t('workflow.definition.processKey')" prop="processKey" width="150" sortable show-overflow-tooltip />
+        <el-table-column :label="t('workflow.definition.processName')" prop="processName" min-width="200" sortable show-overflow-tooltip />
+        <el-table-column :label="t('workflow.definition.processVersion')" prop="processVersion" width="80" align="center">
+          <template #default="{ row }">
+            <el-tag size="small">V{{ row.processVersion }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('workflow.definition.businessType')" prop="businessType" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag>{{ getBusinessTypeName(row.businessType) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('common.status')" prop="status" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.status === 1 ? 'success' : 'info'">
+              {{ row.status === 1 ? t('workflow.definition.enabled') : t('workflow.definition.notEnabled') }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('workflow.definition.deployStatus')" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.deployed === 1 ? 'success' : 'warning'">
+              {{ row.deployed === 1 ? t('workflow.definition.deployed') : t('workflow.definition.notDeployed') }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('common.createTime')" prop="createTime" width="180" align="center" sortable>
+          <template #default="{ row }">
+            {{ parseTime(row.createTime) }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('common.operation')" width="120" align="center" fixed="right">
+          <template #default="{ row }">
+            <div class="op-cell">
+              <el-button type="primary" link size="small" @click="handleDesign(row)">
+                {{ t('workflow.definition.design') }}
+              </el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item command="edit">
+                      <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                      {{ t('common.edit') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="deploy" v-if="row.deployed !== 1">
+                      <Icon name="Rocket" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                      {{ t('workflow.definition.deploy') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="toggleStatus" v-if="row.deployed === 1">
+                      <Icon name="ToggleLeft" :size="14" style="margin-right: 6px;" />
+                      {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" divided>
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <!-- 分页 -->
+      <div class="pagination-container" v-show="total > 0">
+        <el-pagination
+          v-model:current-page="queryParams.page"
+          v-model:page-size="queryParams.size"
+          :page-sizes="[10, 20, 50, 100]"
+          :total="total"
+          layout="total, sizes, prev, pager, next, jumper"
+          @size-change="getList"
+          @current-change="getList"
         />
       </div>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="designerVisible = false">{{ t('common.close') }}</el-button>
-          <el-button type="primary" @click="handleSaveDesign" :loading="designSaveLoading" v-if="!isDesignerReadonly">
-            {{ t('workflow.definition.saveProcess') }}
-          </el-button>
+
+      <!-- 新增/编辑基本信息弹窗 -->
+      <el-dialog
+        :title="dialogTitle"
+        v-model="dialogVisible"
+        width="600px"
+        append-to-body
+        @close="handleDialogClose"
+      >
+        <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+          <el-form-item :label="t('workflow.definition.processKey')" prop="processKey">
+            <el-input
+              v-model="form.processKey"
+              :placeholder="t('workflow.definition.processKeyPlaceholder')"
+              :disabled="form.id != null"
+            />
+          </el-form-item>
+          <el-form-item :label="t('workflow.definition.processName')" prop="processName">
+            <el-input v-model="form.processName" :placeholder="t('workflow.definition.processNamePlaceholder')" />
+          </el-form-item>
+          <el-form-item :label="t('workflow.definition.businessType')" prop="businessType">
+            <el-select v-model="form.businessType" :placeholder="t('workflow.definition.businessTypePlaceholder')" style="width: 100%" :teleported="false">
+              <template v-for="group in groupedTypes" :key="group.label || group.children[0]?.typeCode">
+                <el-option-group v-if="group.label" :label="group.label">
+                  <el-option
+                    v-for="item in group.children"
+                    :key="item.typeCode"
+                    :label="item.label"
+                    :value="item.typeCode"
+                  />
+                </el-option-group>
+                <template v-else>
+                  <el-option
+                    v-for="item in group.children"
+                    :key="item.typeCode"
+                    :label="item.label"
+                    :value="item.typeCode"
+                  />
+                </template>
+              </template>
+            </el-select>
+          </el-form-item>
+          <el-form-item :label="t('workflow.definition.category')" prop="category">
+            <el-input v-model="form.category" :placeholder="t('workflow.definition.categoryPlaceholder')" />
+          </el-form-item>
+          <el-form-item :label="t('workflow.definition.processDescription')" prop="description">
+            <el-input
+              v-model="form.description"
+              type="textarea"
+              :rows="3"
+              :placeholder="t('workflow.definition.processDescriptionPlaceholder')"
+            />
+          </el-form-item>
+          <el-form-item :label="t('common.remark')" prop="remark">
+            <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('workflow.definition.remarkPlaceholder')" />
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button @click="dialogVisible = false">{{ t('common.cancel') }}</el-button>
+            <el-button type="primary" @click="handleSubmit" :loading="submitLoading">
+              {{ t('common.confirm') }}
+            </el-button>
+          </div>
+        </template>
+      </el-dialog>
+    </div>
+
+    <!-- ==================== 设计器内页模式 ==================== -->
+    <div v-else class="designer-page">
+      <el-card shadow="never">
+        <template #header>
+          <div class="designer-header">
+            <div class="header-left">
+              <el-button :icon="ArrowLeft" @click="handleBackToList">{{ t('workflow.definition.backToList') }}</el-button>
+              <span class="process-name">{{ currentDefinition.processName }}</span>
+              <el-tag type="info" size="small">{{ currentDefinition.processKey }}</el-tag>
+              <el-tag v-if="currentDefinition.businessType" size="small">{{ getBusinessTypeName(currentDefinition.businessType) }}</el-tag>
+              <el-tag v-if="currentDefinition.deployed === 1" type="warning" size="small">{{ t('workflow.definition.readonlyDeployed') }}</el-tag>
+            </div>
+            <div class="header-actions">
+              <!-- 查看模式：显示编辑按钮（已发布流程不可编辑） -->
+              <el-button
+                v-if="!isEditing && currentDefinition.deployed !== 1"
+                type="primary"
+                plain
+                @click="isEditing = true"
+              >
+                <el-icon><EditPen /></el-icon>
+                {{ t('common.edit') }}
+              </el-button>
+              <!-- 编辑模式：显示保存和取消 -->
+              <template v-if="isEditing">
+                <el-button @click="isEditing = false">{{ t('common.cancel') }}</el-button>
+                <el-button
+                  type="primary"
+                  :loading="designSaveLoading"
+                  @click="handleSaveDesign"
+                >{{ t('workflow.definition.saveProcess') }}</el-button>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <div class="designer-content">
+          <ProcessDesigner
+            ref="processDesignerRef"
+            v-model="currentGraphData"
+            :readonly="!isEditing"
+            @save="handleDesignerSave"
+          />
         </div>
-      </template>
-    </el-dialog>
+      </el-card>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { Search, Refresh, Plus } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, ArrowLeft, EditPen } from '@element-plus/icons-vue'
 import Icon from '@/components/Icon/index.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -229,9 +281,12 @@ import {
 } from '@/api/workflow/definition'
 import { parseTime } from '@/utils'
 import ProcessDesigner from '@/components/workflow/ProcessDesigner.vue'
+import { useBusinessTypes } from '@/composables/useBusinessTypes'
 
 const { t } = useI18n()
+const { getTypeName: getBusinessTypeName, groupedTypes } = useBusinessTypes()
 
+// ==================== 列表状态 ====================
 const loading = ref(false)
 const showSearch = ref(true)
 const total = ref(0)
@@ -241,12 +296,13 @@ const dialogTitle = ref('')
 const submitLoading = ref(false)
 const formRef = ref(null)
 
-// 设计器相关
-const designerVisible = ref(false)
+// ==================== 设计器状态 ====================
+const showDesigner = ref(false)
 const processDesignerRef = ref(null)
 const currentGraphData = ref('')
 const currentDefinitionId = ref(null)
-const isDesignerReadonly = ref(false)
+const currentDefinition = ref({})
+const isEditing = ref(false)
 const designSaveLoading = ref(false)
 
 const queryParams = ref({
@@ -277,12 +333,13 @@ const rules = {
   ]
 }
 
+// ==================== 列表操作 ====================
 const getList = async () => {
   loading.value = true
   try {
     const res = await getDefinitionPage(queryParams.value)
     definitionList.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total) || 0
   } catch (error) {
     console.error('获取流程定义列表失败', error)
   } finally {
@@ -340,27 +397,8 @@ const handleEdit = async (row) => {
   }
 }
 
-// 打开流程设计器
-const handleDesign = async (row) => {
-  try {
-    const res = await getDefinitionById(row.id)
-    const definition = res.data || {}
-    currentDefinitionId.value = definition.id
-    currentGraphData.value = definition.graphData || ''
-    isDesignerReadonly.value = definition.deployed === 1
-    designerVisible.value = true
-  } catch (error) {
-    ElMessage.error(t('workflow.definition.getDetailFailed'))
-  }
-}
-
 const handleDialogClose = () => {
   formRef.value?.resetFields()
-}
-
-const handleDesignerClose = () => {
-  currentDefinitionId.value = null
-  currentGraphData.value = ''
 }
 
 const handleSubmit = async () => {
@@ -388,6 +426,32 @@ const handleSubmit = async () => {
   })
 }
 
+// ==================== 设计器操作 ====================
+
+// 进入设计器内页
+const handleDesign = async (row) => {
+  try {
+    const res = await getDefinitionById(row.id)
+    const definition = res.data || {}
+    currentDefinitionId.value = definition.id
+    currentDefinition.value = definition
+    currentGraphData.value = definition.graphData || ''
+    isEditing.value = false
+    showDesigner.value = true
+  } catch (error) {
+    ElMessage.error(t('workflow.definition.getDetailFailed'))
+  }
+}
+
+// 返回列表
+const handleBackToList = () => {
+  showDesigner.value = false
+  isEditing.value = false
+  currentDefinitionId.value = null
+  currentDefinition.value = {}
+  currentGraphData.value = ''
+}
+
 // 保存流程设计
 const handleSaveDesign = async () => {
   if (!processDesignerRef.value || !currentDefinitionId.value) return
@@ -402,7 +466,6 @@ const handleSaveDesign = async () => {
     })
 
     ElMessage.success(t('workflow.definition.processSaveSuccess'))
-    getList()
   } catch (error) {
     ElMessage.error(error.message || t('workflow.definition.saveFailed'))
   } finally {
@@ -415,6 +478,7 @@ const handleDesignerSave = (graphJson) => {
   currentGraphData.value = graphJson
 }
 
+// ==================== 其他操作 ====================
 const handleCommand = (command, row) => {
   switch (command) {
     case 'edit':
@@ -483,15 +547,6 @@ const handleStatusChange = (row) => {
   }).catch(() => {})
 }
 
-const getBusinessTypeName = (type) => {
-  const typeMap = {
-    'CONTRACT': t('workflow.definition.businessTypeContract'),
-    'MERCHANT': t('workflow.definition.businessTypeMerchant'),
-    'OTHER': t('workflow.definition.businessTypeOther')
-  }
-  return typeMap[type] || type || '-'
-}
-
 onMounted(() => {
   getList()
 })
@@ -504,10 +559,6 @@ onMounted(() => {
 
 .dialog-footer {
   text-align: right;
-}
-
-.designer-wrapper {
-  height: 70vh;
 }
 
 .pagination-container {
@@ -524,5 +575,60 @@ onMounted(() => {
 
 .op-more {
   padding: 2px 4px !important;
+}
+
+/* ==================== 设计器内页样式 ==================== */
+/* 布局：navbar(56px) + tagsView(34px) + app-main padding(20px*2) = 130px */
+.designer-page {
+  height: calc(100vh - 130px);
+  display: flex;
+  flex-direction: column;
+}
+
+.designer-page :deep(.el-card) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.designer-page :deep(.el-card__header) {
+  flex-shrink: 0;
+}
+
+.designer-page :deep(.el-card__body) {
+  flex: 1;
+  overflow: hidden;
+  padding: 0;
+}
+
+.designer-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.process-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.header-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.designer-content {
+  height: 100%;
+}
+
+.designer-content :deep(.process-designer) {
+  height: 100%;
 }
 </style>

@@ -16,6 +16,16 @@
         <result column="planned_start_date" property="plannedStartDate" />
         <result column="planned_end_date" property="plannedEndDate" />
         <result column="renovation_description" property="renovationDescription" />
+        <result column="renovation_type" property="renovationType" />
+        <result column="renovation_budget" property="renovationBudget" />
+        <result column="merchant_contact" property="merchantContact" />
+        <result column="merchant_contact_phone" property="merchantContactPhone" />
+        <result column="renovation_manager" property="renovationManager" />
+        <result column="renovation_manager_phone" property="renovationManagerPhone" />
+        <result column="renovation_company" property="renovationCompany" />
+        <result column="construction_permit" property="constructionPermit" />
+        <result column="entry_notice_confirmed" property="entryNoticeConfirmed" />
+        <result column="entry_remark" property="entryRemark" />
         <result column="permit_date" property="permitDate" />
         <result column="permit_by" property="permitBy" />
         <result column="actual_start_date" property="actualStartDate" />
@@ -24,8 +34,24 @@
         <result column="acceptance_by" property="acceptanceBy" />
         <result column="acceptance_result" property="acceptanceResult" />
         <result column="acceptance_remark" property="acceptanceRemark" />
+        <result column="acceptance_checklist" property="acceptanceChecklist" />
+        <result column="rectification_deadline" property="rectificationDeadline" />
+        <result column="license_checklist" property="licenseChecklist" />
+        <result column="opening_remark" property="openingRemark" />
+        <result column="opening_date" property="openingDate" />
+        <result column="opening_by" property="openingBy" />
+        <result column="reject_reason" property="rejectReason" />
         <result column="status" property="status" />
         <result column="attachments" property="attachments" />
+        <result column="blueprint_attachments" property="blueprintAttachments" />
+        <result column="blueprint_submit_date" property="blueprintSubmitDate" />
+        <result column="blueprint_submit_by" property="blueprintSubmitBy" />
+        <result column="blueprint_submission_count" property="blueprintSubmissionCount" />
+        <result column="blueprint_review_date" property="blueprintReviewDate" />
+        <result column="blueprint_review_by" property="blueprintReviewBy" />
+        <result column="blueprint_review_result" property="blueprintReviewResult" />
+        <result column="blueprint_reject_reason" property="blueprintRejectReason" />
+        <result column="blueprint_review_remark" property="blueprintReviewRemark" />
         <result column="status_flag" property="statusFlag" />
         <result column="deleted" property="deleted" />
         <result column="create_by" property="createBy" />
@@ -51,6 +77,16 @@
             r.planned_start_date,
             r.planned_end_date,
             r.renovation_description,
+            r.renovation_type,
+            r.renovation_budget,
+            r.merchant_contact,
+            r.merchant_contact_phone,
+            r.renovation_manager,
+            r.renovation_manager_phone,
+            r.renovation_company,
+            r.construction_permit,
+            r.entry_notice_confirmed,
+            r.entry_remark,
             r.permit_date,
             r.permit_by,
             r.actual_start_date,
@@ -59,8 +95,24 @@
             r.acceptance_by,
             r.acceptance_result,
             r.acceptance_remark,
+            r.acceptance_checklist,
+            r.rectification_deadline,
+            r.license_checklist,
+            r.opening_remark,
+            r.opening_date,
+            r.opening_by,
+            r.reject_reason,
             r.status,
             r.attachments,
+            r.blueprint_attachments,
+            r.blueprint_submit_date,
+            r.blueprint_submit_by,
+            r.blueprint_submission_count,
+            r.blueprint_review_date,
+            r.blueprint_review_by,
+            r.blueprint_review_result,
+            r.blueprint_reject_reason,
+            r.blueprint_review_remark,
             r.status_flag,
             r.deleted,
             r.create_by,
@@ -124,6 +176,25 @@
         </where>
 
         ORDER BY r.create_time DESC
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 根据ID查询装修记录（含关联信息）                   -->
+    <!-- =============================================== -->
+
+    <select id="selectRenovationById" resultMap="renovationResultMap">
+        SELECT
+            r.*,
+            mi.merchant_name AS merchantName,
+            mb.brand_name AS brandName,
+            s.shop_name AS shopName,
+            mc.contract_no AS contractNo
+        FROM merchant_renovation r
+        LEFT JOIN merchant_info mi ON r.merchant_id = mi.id AND mi.deleted = 0
+        LEFT JOIN merchant_brand mb ON r.brand_id = mb.id AND mb.deleted = 0
+        LEFT JOIN asset_shop s ON r.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN merchant_contract mc ON r.contract_id = mc.id AND mc.deleted = 0
+        WHERE r.id = #{id} AND r.deleted = 0
     </select>
 
     <!-- =============================================== -->

@@ -245,8 +245,8 @@ function handleRowClick(row) {
     display: flex;
     gap: 12px;
     padding: 12px 16px;
-    background: #fff;
-    border-bottom: 1px solid #e4e7ed;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-base);
     flex-shrink: 0;
   }
 
@@ -254,7 +254,7 @@ function handleRowClick(row) {
     flex: 1;
 
     :deep(.el-table__header th) {
-      background: #f5f7fa;
+      background: var(--bg-section);
       font-weight: 600;
     }
 
@@ -262,7 +262,7 @@ function handleRowClick(row) {
       cursor: pointer;
 
       &:hover {
-        background: #ecf5ff;
+        background: var(--bg-info-light);
       }
     }
   }

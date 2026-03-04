@@ -12,6 +12,7 @@ export const useUserStore = defineStore('user', {
     email: '',
     phone: '',
     avatar: '',
+    sex: '',
     deptId: '',
     roles: [],
     permissions: [],
@@ -102,6 +103,7 @@ export const useUserStore = defineStore('user', {
       this.email = userInfo.email
       this.phone = userInfo.phone
       this.avatar = userInfo.avatar
+      this.sex = userInfo.sex || ''
       this.deptId = userInfo.deptId
 
       // 设置组织信息
@@ -156,7 +158,7 @@ export const useUserStore = defineStore('user', {
       try {
         const { data } = await getUserInfo()
 
-        const { id, username, realname, email, phone, avatar, deptId, roles, permissions } = data
+        const { id, username, realname, email, phone, avatar, sex, deptId, roles, permissions } = data
 
         this.id = id
         this.username = username
@@ -164,6 +166,7 @@ export const useUserStore = defineStore('user', {
         this.email = email
         this.phone = phone
         this.avatar = avatar
+        this.sex = sex || ''
         this.deptId = deptId
 
         // 设置组织信息
@@ -270,6 +273,7 @@ export const useUserStore = defineStore('user', {
         this.email = ''
         this.phone = ''
         this.avatar = ''
+        this.sex = ''
         this.deptId = ''
         this.roles = []
         this.permissions = []
@@ -305,6 +309,7 @@ export const useUserStore = defineStore('user', {
       this.email = ''
       this.phone = ''
       this.avatar = ''
+      this.sex = ''
       this.deptId = ''
       this.roles = []
       this.permissions = []

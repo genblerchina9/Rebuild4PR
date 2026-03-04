@@ -99,7 +99,7 @@ const handleClose = () => {
 .context-menu {
   position: fixed;
   min-width: 180px;
-  background: #fff;
+  background: var(--bg-card);
   border-radius: 4px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   padding: 4px 0;
@@ -112,15 +112,15 @@ const handleClose = () => {
     padding: 8px 16px;
     cursor: pointer;
     font-size: 13px;
-    color: #303133;
+    color: var(--text-primary);
     transition: background 0.15s;
 
     &:hover {
-      background: #f5f7fa;
+      background: var(--bg-section);
     }
 
     &.is-disabled {
-      color: #c0c4cc;
+      color: var(--text-placeholder);
       cursor: not-allowed;
 
       &:hover {
@@ -130,7 +130,7 @@ const handleClose = () => {
 
     .menu-icon {
       font-size: 14px;
-      color: #606266;
+      color: var(--text-regular);
     }
 
     .menu-label {
@@ -145,14 +145,14 @@ const handleClose = () => {
 
   .context-menu-divider {
     height: 1px;
-    background: #ebeef5;
+    background: var(--border-light);
     margin: 4px 0;
   }
 
   .context-menu-empty {
     padding: 12px 16px;
     text-align: center;
-    color: #909399;
+    color: var(--text-secondary);
     font-size: 13px;
   }
 }

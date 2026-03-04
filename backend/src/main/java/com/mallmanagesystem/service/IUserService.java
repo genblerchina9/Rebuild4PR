@@ -129,6 +129,25 @@ public interface IUserService extends IService<SysUser> {
      */
     boolean validatePassword(SysUser user, String password);
 
+    /**
+     * 更新个人资料
+     *
+     * @param userId 用户ID
+     * @param partial 部分更新字段
+     * @return 是否成功
+     */
+    boolean updateProfile(Long userId, SysUser partial);
+
+    /**
+     * 修改密码
+     *
+     * @param userId 用户ID
+     * @param oldPassword 旧密码
+     * @param newPassword 新密码
+     * @return 是否成功
+     */
+    boolean changePassword(Long userId, String oldPassword, String newPassword);
+
     // TODO: 暂时注释掉导入导出功能，待后续完善
     /*
     void generateImportTemplate(HttpServletResponse response) throws IOException;

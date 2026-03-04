@@ -122,6 +122,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { Search, Refresh } from '@element-plus/icons-vue'
 import Icon from '@/components/Icon/index.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -130,6 +131,7 @@ import { parseTime } from '@/utils'
 import ApprovalHistory from '@/components/workflow/ApprovalHistory.vue'
 
 const { t } = useI18n()
+const router = useRouter()
 
 const loading = ref(false)
 const showSearch = ref(true)
@@ -150,7 +152,7 @@ const getList = async () => {
   try {
     const res = await getMyInitiatedPage(queryParams.value)
     instanceList.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total) || 0
   } catch (error) {
     console.error('获取我发起的流程列表失败', error)
   } finally {
@@ -217,8 +219,11 @@ const handleCommand = (command, row) => {
 }
 
 const handleDetail = (row) => {
-  // TODO: 跳转到业务详情页
-  console.log('查看详情', row)
+  if (row.businessUrl) {
+    router.push(row.businessUrl)
+  } else {
+    ElMessage.info(t('workflow.initiated.noBusinessUrl'))
+  }
 }
 
 const getStatusType = (status) => {
@@ -229,7 +234,7 @@ const getStatusType = (status) => {
     'CANCELLED': 'info',
     'SUSPENDED': 'warning'
   }
-  return typeMap[status] || ''
+  return typeMap[status] || 'info'
 }
 
 const getStatusName = (status) => {

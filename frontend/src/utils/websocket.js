@@ -10,6 +10,7 @@ import { useUserStore } from '@/stores/user'
 import { usePermissionStore } from '@/stores/permission'
 import { ElNotification } from 'element-plus'
 import router from '@/router'
+import { useDashboardStore } from '@/stores/dashboard'
 
 /**
  * 获取WebSocket基础URL
@@ -126,6 +127,10 @@ export class MenuWebSocket {
         this.handleMenuUpdate(data)
         break
 
+      case 'NOTIFICATION':
+        this.handleNotification(data)
+        break
+
       case 'PONG':
         // 心跳响应，不需要处理
         console.debug('[WebSocket] 收到心跳响应')
@@ -176,6 +181,35 @@ export class MenuWebSocket {
         })
       }
     }, 1000)
+  }
+
+  /**
+   * 处理通知推送消息
+   */
+  handleNotification(data) {
+    const payload = data.data || {}
+    console.debug('[WebSocket] 收到通知推送:', payload)
+
+    // 显示桌面通知
+    ElNotification({
+      title: payload.title || '新消息',
+      message: payload.content || '',
+      type: payload.priority === 'HIGH' ? 'warning' : 'info',
+      duration: 5000,
+      onClick: () => {
+        if (payload.link) {
+          router.push(payload.link)
+        }
+      }
+    })
+
+    // 更新dashboard store未读数
+    try {
+      const dashboardStore = useDashboardStore()
+      dashboardStore.handleNotificationPush()
+    } catch (e) {
+      // store可能未初始化，忽略
+    }
   }
 
   /**

@@ -79,8 +79,8 @@
   position: relative !important;
   margin: 0 auto !important;
   display: inline-block !important;
-  /* 白色实体背景，不透明 */
-  background-color: #ffffff !important;
+  /* 实体背景，不透明 */
+  background-color: var(--bg-card) !important;
   /* 尺寸 */
   width: 420px !important;
   min-width: 340px !important;
@@ -93,7 +93,7 @@
   padding: 24px !important;
   /* 文字 */
   font-size: 14px !important;
-  color: #303133 !important;
+  color: var(--text-primary) !important;
   text-align: left !important;
   /* 防止溢出 */
   box-sizing: border-box !important;
@@ -116,7 +116,7 @@
 .el-message-box__title {
   font-size: 17px !important;
   font-weight: 600 !important;
-  color: #303133 !important;
+  color: var(--text-primary) !important;
   line-height: 1.4 !important;
 }
 
@@ -131,7 +131,7 @@
   padding: 8px 0 !important;
   font-size: 14px !important;
   line-height: 1.6 !important;
-  color: #606266 !important;
+  color: var(--text-regular) !important;
 }
 
 .el-message-box__message p {
@@ -170,9 +170,9 @@
 
 .el-dialog {
   margin: 0 auto !important;
-  background-color: #ffffff !important;
+  background-color: var(--bg-card) !important;
   border-radius: 12px !important;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15) !important;
+  box-shadow: var(--shadow-xl) !important;
 }
 
 /* ============ 防止body滚动 ============ */

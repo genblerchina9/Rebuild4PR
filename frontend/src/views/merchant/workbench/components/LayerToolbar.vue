@@ -36,9 +36,9 @@
       <!-- 工作阶段切换（核心功能区） -->
       <div class="toolbar-center">
         <el-radio-group v-model="currentPhase" size="default" @change="handlePhaseChange">
-          <el-radio-button value="PLANNING">
+          <el-radio-button value="ANALYTICS">
             <el-icon><PieChart /></el-icon>
-            {{ t('merchant.workbench.phasePlanning') }}
+            {{ t('merchant.workbench.phaseAnalytics') }}
           </el-radio-button>
           <el-radio-button value="PROGRESS">
             <el-icon><Promotion /></el-icon>
@@ -48,6 +48,23 @@
       </div>
 
       <div class="toolbar-right">
+        <!-- 视图切换（招商执行阶段显示） -->
+        <el-radio-group
+          v-if="currentPhase === 'PROGRESS'"
+          v-model="viewMode"
+          size="small"
+          class="view-mode-toggle"
+        >
+          <el-radio-button value="list">
+            <el-icon><List /></el-icon>
+            {{ t('merchant.workbench.viewList') }}
+          </el-radio-button>
+          <el-radio-button value="canvas">
+            <el-icon><Monitor /></el-icon>
+            {{ t('merchant.workbench.viewCanvas') }}
+          </el-radio-button>
+        </el-radio-group>
+
         <!-- 筛选切换按钮 -->
         <el-button
           :type="showFilters ? 'primary' : 'default'"
@@ -110,9 +127,9 @@
           <el-option :label="t('merchant.workbench.assetTypeAdvertising')" value="ADVERTISING" />
         </el-select>
 
-        <!-- 业态筛选（招商规划阶段显示） -->
+        <!-- 业态筛选（招商执行阶段显示） -->
         <el-select
-          v-if="currentPhase === 'PLANNING'"
+          v-if="currentPhase === 'PROGRESS'"
           v-model="businessType"
           :placeholder="t('merchant.workbench.businessTypeFilter')"
           clearable
@@ -164,7 +181,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import { useUserStore } from '@/stores/user'
-import { Filter, Search, PieChart, Promotion, Refresh, FullScreen, Close } from '@element-plus/icons-vue'
+import { Filter, Search, PieChart, Promotion, Refresh, FullScreen, Close, List, Monitor } from '@element-plus/icons-vue'
 import { debounce } from 'lodash-es'
 import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
@@ -172,7 +189,7 @@ const { t } = useI18n()
 const workbenchStore = useMerchantWorkbenchStore()
 const userStore = useUserStore()
 
-const { currentBuildingId, currentFloorId, buildings, floors, loading, fullscreen, filters, currentLayerType } = storeToRefs(workbenchStore)
+const { currentBuildingId, currentFloorId, buildings, floors, loading, fullscreen, filters, currentLayerType, viewMode: storeViewMode } = storeToRefs(workbenchStore)
 
 const currentBuilding = computed({
   get: () => currentBuildingId.value,
@@ -184,13 +201,19 @@ const currentFloor = computed({
   set: (val) => workbenchStore.switchFloor(val)
 })
 
-// 工作阶段（规划/执行）
+// 工作阶段（数据分析/执行）
 const currentPhase = computed({
-  get: () => currentLayerType.value === LAYER_TYPES.PLANNING ? 'PLANNING' : 'PROGRESS',
+  get: () => currentLayerType.value === LAYER_TYPES.ANALYTICS ? 'ANALYTICS' : 'PROGRESS',
   set: (val) => {
-    const layerType = val === 'PLANNING' ? LAYER_TYPES.PLANNING : LAYER_TYPES.PROGRESS
+    const layerType = val === 'ANALYTICS' ? LAYER_TYPES.ANALYTICS : LAYER_TYPES.PROGRESS
     workbenchStore.switchLayer(layerType)
   }
+})
+
+// 视图模式（列表/画布）
+const viewMode = computed({
+  get: () => storeViewMode.value,
+  set: (val) => workbenchStore.setViewMode(val)
 })
 
 // 筛选面板显示状态
@@ -254,7 +277,7 @@ const handleFloorChange = (floorId) => {
 }
 
 const handlePhaseChange = (phase) => {
-  const layerType = phase === 'PLANNING' ? LAYER_TYPES.PLANNING : LAYER_TYPES.PROGRESS
+  const layerType = phase === 'ANALYTICS' ? LAYER_TYPES.ANALYTICS : LAYER_TYPES.PROGRESS
   workbenchStore.switchLayer(layerType)
   // 切换阶段时清空选中状态
   workbenchStore.clearSelection()
@@ -302,8 +325,8 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .layer-toolbar {
-  background: #fff;
-  border-bottom: 1px solid #e4e7ed;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-base);
 
   .toolbar-row {
     display: flex;
@@ -319,6 +342,17 @@ onMounted(() => {
       display: flex;
       align-items: center;
       gap: 12px;
+
+      .view-mode-toggle {
+        :deep(.el-radio-button__inner) {
+          padding: 6px 12px;
+
+          .el-icon {
+            margin-right: 4px;
+            vertical-align: middle;
+          }
+        }
+      }
     }
 
     .toolbar-center {
@@ -342,7 +376,7 @@ onMounted(() => {
   .toolbar-filters {
     gap: 12px;
     padding-top: 0;
-    border-top: 1px dashed #e4e7ed;
+    border-top: 1px dashed var(--border-base);
   }
 
   .filter-badge {

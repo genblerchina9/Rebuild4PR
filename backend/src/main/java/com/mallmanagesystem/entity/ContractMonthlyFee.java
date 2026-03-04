@@ -40,7 +40,14 @@ public class ContractMonthlyFee implements Serializable {
     private Long contractId;
 
     /**
-     * 费用来源: CONTRACT-合同生成, MANUAL-手动录入
+     * 关联装修筹备ID（费用来源为RENOVATION时）
+     */
+    @TableField("renovation_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long renovationId;
+
+    /**
+     * 费用来源: CONTRACT-合同生成, MANUAL-手动录入, RENOVATION-装修费用
      */
     @TableField("fee_source")
     private String feeSource;
@@ -109,6 +116,42 @@ public class ContractMonthlyFee implements Serializable {
     private String calcType;
 
     /**
+     * 租金计算类型(FIXED/COMMISSION/FIXED_COMMISSION/GUARANTEED_HIGHER)
+     */
+    @TableField("rent_calc_type")
+    private String rentCalcType;
+
+    /**
+     * 当月已审核销售额
+     */
+    @TableField("sales_amount")
+    private BigDecimal salesAmount;
+
+    /**
+     * 扣点金额
+     */
+    @TableField("commission_amount")
+    private BigDecimal commissionAmount;
+
+    /**
+     * 固定租金部分
+     */
+    @TableField("fixed_rent_amount")
+    private BigDecimal fixedRentAmount;
+
+    /**
+     * 保底金额
+     */
+    @TableField("guaranteed_amount")
+    private BigDecimal guaranteedAmount;
+
+    /**
+     * 扣点是否已结算(0待销售数据 1已结算)
+     */
+    @TableField("commission_settled")
+    private Integer commissionSettled;
+
+    /**
      * 原金额
      */
     @TableField("original_amount")
@@ -175,10 +218,40 @@ public class ContractMonthlyFee implements Serializable {
     private Integer actualDays;
 
     /**
-     * 状态(PENDING/PAID/OVERDUE)
+     * 状态(DRAFT/CONFIRMED/PENDING/PARTIAL/PAID/OVERDUE)
      */
     @TableField("status")
     private String status;
+
+    /**
+     * 是否可退还(0否1是)
+     */
+    @TableField("is_refundable")
+    private Integer isRefundable;
+
+    /**
+     * 退还状态(NONE/PENDING_REFUND/REFUNDED)
+     */
+    @TableField("refund_status")
+    private String refundStatus;
+
+    /**
+     * 退还金额
+     */
+    @TableField("refund_amount")
+    private BigDecimal refundAmount;
+
+    /**
+     * 退还时间
+     */
+    @TableField("refund_time")
+    private LocalDateTime refundTime;
+
+    /**
+     * 退还备注
+     */
+    @TableField("refund_remark")
+    private String refundRemark;
 
     /**
      * 已付金额

@@ -16,9 +16,8 @@ import java.util.Map;
 public class TaskCompleteDTO {
 
     /**
-     * 任务ID
+     * 任务ID（由Controller从路径变量设置，请求体中无需传递）
      */
-    @NotNull(message = "任务ID不能为空")
     private Long taskId;
 
     /**

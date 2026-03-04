@@ -36,6 +36,24 @@ public class MerchantContract implements Serializable {
     @TableField("manual_contract_no")
     private String manualContractNo;
 
+    /** 合同类型: NEW-新签, RENEWAL-续签 */
+    @TableField("contract_type")
+    private String contractType;
+
+    /** 原合同ID(续签时指向被续签的合同) */
+    @TableField("parent_contract_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long parentContractId;
+
+    /** 根合同ID(合同链路首节点) */
+    @TableField("root_contract_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long rootContractId;
+
+    /** 合同版本号(每次变更+1) */
+    @TableField("version")
+    private Integer version;
+
     // ========== 甲方信息 ==========
 
     @TableField("org_id")
@@ -48,6 +66,10 @@ public class MerchantContract implements Serializable {
 
     @TableField("sign_person")
     private String signPerson;
+
+    @TableField("sign_person_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signPersonId;
 
     // ========== 乙方信息 ==========
 
@@ -109,6 +131,14 @@ public class MerchantContract implements Serializable {
     /** 分解方式：NATURAL_YEAR(自然年) / CONTRACT_YEAR(合同年) */
     @TableField("split_type")
     private String splitType;
+
+    /** 业态：RETAIL/FOOD/ENTERTAINMENT/SERVICE/MIXED */
+    @TableField("business_type")
+    private String businessType;
+
+    /** 销售采集方式：POS/MERCHANT_REPORT/AUTO_COLLECT/OTHER */
+    @TableField("sales_collection_method")
+    private String salesCollectionMethod;
 
     // ========== 租金条款 ==========
 

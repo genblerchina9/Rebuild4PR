@@ -339,19 +339,19 @@ onMounted(() => {
     justify-content: space-between;
     align-items: center;
     padding: 16px;
-    border-bottom: 1px solid #e4e7ed;
+    border-bottom: 1px solid var(--border-base);
 
     .panel-title {
       margin: 0;
       font-size: 16px;
       font-weight: 600;
-      color: #303133;
+      color: var(--text-primary);
 
       .panel-subtitle {
         margin-left: 8px;
         font-size: 14px;
         font-weight: normal;
-        color: #909399;
+        color: var(--text-secondary);
       }
     }
   }
@@ -366,32 +366,32 @@ onMounted(() => {
       display: flex;
       gap: 16px;
       padding: 16px;
-      background: #f5f7fa;
-      border-bottom: 1px solid #e4e7ed;
+      background: var(--bg-section);
+      border-bottom: 1px solid var(--border-base);
 
       .stat-item {
         display: flex;
         flex-direction: column;
         align-items: center;
         padding: 8px 16px;
-        background: #fff;
+        background: var(--bg-card);
         border-radius: 4px;
 
         .stat-label {
           font-size: 12px;
-          color: #909399;
+          color: var(--text-secondary);
         }
 
         .stat-value {
           font-size: 18px;
           font-weight: 600;
-          color: #303133;
+          color: var(--text-primary);
         }
 
         &.stat-available .stat-value { color: #67c23a; }
-        &.stat-rented .stat-value { color: #409eff; }
+        &.stat-rented .stat-value { color: var(--primary); }
         &.stat-maintenance .stat-value { color: #e6a23c; }
-        &.stat-reserved .stat-value { color: #909399; }
+        &.stat-reserved .stat-value { color: var(--text-secondary); }
       }
     }
 

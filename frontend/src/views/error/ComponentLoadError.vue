@@ -125,7 +125,7 @@ const handleGoHome = () => {
 .reason-list {
   margin: 8px 0 0 0;
   padding-left: 20px;
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.8;
 }
@@ -137,7 +137,7 @@ const handleGoHome = () => {
 .action-tips {
   margin-top: 24px;
   text-align: center;
-  color: #909399;
+  color: var(--text-secondary);
   font-size: 13px;
 }
 

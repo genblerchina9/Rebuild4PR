@@ -612,7 +612,7 @@ const loadDepartmentManagers = async () => {
     const response = await request.get('/rm/department-managers', { params })
     if (response.code === 200) {
       departmentManagers.value = response.data.records
-      departmentPage.total = response.data.total
+      departmentPage.total = Number(response.data.total) || 0
     }
   } catch (error) {
     ElMessage.error(t('systemMgmt.permAssign.fetchDeptPermFailed'))

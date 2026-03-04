@@ -36,6 +36,13 @@
           </el-button>
         </el-button-group>
         <el-button
+          :disabled="!isEditing || periods.length < 2"
+          @click="handleSyncFirstPeriod"
+        >
+          <Icon name="CopyCheck" :size="14" />
+          {{ t('merchant.contract.period.syncFirstPeriod') }}
+        </el-button>
+        <el-button
           type="primary"
           plain
           :disabled="!isEditing"
@@ -299,11 +306,12 @@ const createDefaultPeriod = (overrides = {}) => {
     startDate: overrides.startDate || '',
     endDate: overrides.endDate || '',
     months: overrides.months || 0,
-    // 租金设置
-    rentCalcType: 'FIXED', // FIXED, COMMISSION, FIXED_OR_COMMISSION, FIXED_PLUS_COMMISSION
+    // 租金设置 - 从合同级字段读取默认值
+    rentCalcType: props.formData.rentCalculation || 'FIXED', // FIXED, COMMISSION, FIXED_OR_COMMISSION, FIXED_PLUS_COMMISSION
     rentCalcDimension: 'SQM_MONTHLY', // SQM_MONTHLY, SQM_DAILY, YEARLY
     standardRent: props.formData.standardRent || 0,
     monthlyRent: 0,
+    commissionRate: props.formData.commissionRate || null,
     // 递增设置 - P3修复：使用正确的字段名
     increaseType: 'NONE', // NONE, PERCENT, FIXED
     increaseMethod: 'PERCENT', // PERCENT, FIXED
@@ -315,8 +323,8 @@ const createDefaultPeriod = (overrides = {}) => {
     ],
     // 免租期
     freeRents: [],
-    // 付款方式
-    paymentCycle: 'MONTHLY',
+    // 付款方式 - 从合同级字段读取默认值
+    paymentCycle: props.formData.paymentMethod || 'MONTHLY',
     billTiming: 'CURRENT',
     billMonthType: 'FIRST',
     billDay: 10,
@@ -403,6 +411,71 @@ const handleCopyPeriod = (index) => {
   }
   periods.value.push(copy)
   ElMessage.success(t('merchant.contract.period.copySuccess'))
+}
+
+// 同步首段设置到其他分段
+const handleSyncFirstPeriod = async () => {
+  if (periods.value.length < 2) return
+
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.contract.period.syncFirstPeriodConfirm'),
+      t('common.warning'),
+      { type: 'warning' }
+    )
+
+    const source = periods.value[0]
+    // 需要保留的字段（每个分段独有的）
+    const preserveKeys = ['id', 'periodName', 'startDate', 'endDate', 'months', 'sortOrder']
+
+    for (let i = 1; i < periods.value.length; i++) {
+      const target = periods.value[i]
+      // 保存需要保留的值
+      const preserved = {}
+      preserveKeys.forEach(key => { preserved[key] = target[key] })
+
+      // 复制租金设置
+      target.rentCalcType = source.rentCalcType
+      target.rentCalcDimension = source.rentCalcDimension
+      target.standardRent = source.standardRent
+      target.monthlyRent = source.monthlyRent
+      // 复制扣点设置
+      target.commissionCalcType = source.commissionCalcType
+      target.commissionRate = source.commissionRate
+      target.commissionTiers = source.commissionTiers ? JSON.parse(JSON.stringify(source.commissionTiers)) : source.commissionTiers
+      // 复制递增设置（最后一段重置为 NONE）
+      if (i < periods.value.length - 1) {
+        target.increaseType = source.increaseType
+        target.increaseMethod = source.increaseMethod
+        target.increaseValue = source.increaseValue
+      } else {
+        target.increaseType = 'NONE'
+        target.increaseMethod = null
+        target.increaseValue = null
+      }
+      // 复制费用项（深拷贝）
+      target.fees = source.fees ? JSON.parse(JSON.stringify(source.fees)) : []
+      // 不复制 freeRents（免租期与分段日期相关）
+      // 复制付款设置
+      target.paymentCycle = source.paymentCycle
+      target.billTiming = source.billTiming
+      target.billMonthType = source.billMonthType
+      target.billDay = source.billDay
+      target.paymentDays = source.paymentDays
+      // 复制滞纳金
+      target.lateFeeEnabled = source.lateFeeEnabled
+      target.lateFeeRate = source.lateFeeRate
+      target.lateFeeCap = source.lateFeeCap
+      target.graceDays = source.graceDays
+
+      // 恢复保留字段
+      preserveKeys.forEach(key => { target[key] = preserved[key] })
+    }
+
+    ElMessage.success(t('merchant.contract.period.syncSuccess'))
+  } catch (e) {
+    // 用户取消
+  }
 }
 
 // 计算月租金
@@ -602,11 +675,11 @@ onMounted(() => {
     align-items: flex-start;
     gap: 12px;
     padding: 12px 16px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    background: var(--bg-info-light);
+    border: 1px solid var(--border-base);
     border-radius: 8px;
     margin-bottom: 16px;
-    color: #1e40af;
+    color: var(--primary-light);
     font-size: 13px;
     line-height: 1.6;
 
@@ -620,8 +693,8 @@ onMounted(() => {
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-section);
+    border: 1px solid var(--border-base);
     border-radius: 8px;
     margin-bottom: 16px;
 
@@ -633,12 +706,12 @@ onMounted(() => {
       .toolbar-title {
         font-size: 15px;
         font-weight: 600;
-        color: #1e293b;
+        color: var(--text-primary);
       }
 
       .toolbar-hint {
         font-size: 13px;
-        color: #64748b;
+        color: var(--text-secondary);
       }
     }
 

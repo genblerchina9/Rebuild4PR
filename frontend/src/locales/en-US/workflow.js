@@ -16,8 +16,11 @@ export default {
       receiveTime: 'Received',
       approval: 'Approve',
       transfer: 'Transfer',
-      // Business type mapping
+      // Business type mapping (now driven by wf_business_type dict table, kept as fallback)
       businessTypeContract: 'Contract',
+      businessTypeContractNew: 'New Contract',
+      businessTypeContractRenewal: 'Contract Renewal',
+      businessTypeContractAmendment: 'Contract Amendment',
       businessTypeMerchant: 'Merchant',
       businessTypeOther: 'Other',
       // Status mapping
@@ -40,6 +43,13 @@ export default {
       actionReject: 'Rejected',
       actionTransfer: 'Transferred',
       actionDelegate: 'Delegated',
+      // Business type mapping (now driven by wf_business_type dict table, kept as fallback)
+      businessTypeContract: 'Contract',
+      businessTypeContractNew: 'New Contract',
+      businessTypeContractRenewal: 'Contract Renewal',
+      businessTypeContractAmendment: 'Contract Amendment',
+      businessTypeMerchant: 'Merchant',
+      businessTypeOther: 'Other',
     },
     // Initiated
     initiated: {
@@ -62,6 +72,7 @@ export default {
       withdrawFailed: 'Withdraw failed',
       getApprovalRecordsFailed: 'Failed to get approval records',
       progressDialogTitle: 'Process Progress',
+      noBusinessUrl: 'No business detail page available',
       // Process status mapping
       statusAll: 'All',
       statusRunning: 'Running',
@@ -121,10 +132,16 @@ export default {
       disableSuccess: 'Disabled successfully',
       enableFailed: 'Enable failed',
       disableFailed: 'Disable failed',
-      // Business types
+      // Business types (now driven by wf_business_type dict table, kept as fallback)
       businessTypeContract: 'Contract',
+      businessTypeContractNew: 'New Contract',
+      businessTypeContractRenewal: 'Contract Renewal',
+      businessTypeContractAmendment: 'Contract Amendment',
       businessTypeMerchant: 'Merchant',
       businessTypeOther: 'Other',
+      // Inner page
+      backToList: 'Back to List',
+      readonlyDeployed: 'Deployed (Read-only)',
       // Validation
       processKeyRequired: 'Please enter process key',
       processNameRequired: 'Please enter process name',

@@ -14,7 +14,7 @@
  */
 export const LAYER_TYPES = {
   BASIC: 'BASIC',         // 基础信息
-  PLANNING: 'PLANNING',   // 招商规划
+  ANALYTICS: 'ANALYTICS', // 数据分析
   PROGRESS: 'PROGRESS',   // 招商进度
   OPERATION: 'OPERATION'  // 经营状况
 }
@@ -55,9 +55,9 @@ export const LAYER_CONFIG = [
     }
   },
   {
-    type: LAYER_TYPES.PLANNING,
-    label: 'config.layer.planning',
-    description: 'config.layerDescription.planning',
+    type: LAYER_TYPES.ANALYTICS,
+    label: 'config.layer.analytics',
+    description: 'config.layerDescription.analytics',
     permission: 'merchant:workbench:layer:planning',
     icon: 'PieChart',
     colors: {
@@ -164,33 +164,34 @@ export const LAYER_CONFIG = [
 export const LIFECYCLE_STAGES = [
   {
     id: 1,
-    key: 'ASSET_SETUP',
-    name: 'config.lifecycle.assetSetup',
-    icon: 'Document',
-    description: 'config.lifecycle.assetSetupDesc',
-    color: '#909399',
-    actions: []
-  },
-  {
-    id: 2,
-    key: 'BUSINESS_PLANNING',
-    name: 'config.lifecycle.businessPlanning',
-    icon: 'PieChart',
-    description: 'config.lifecycle.businessPlanningDesc',
+    key: 'POLICY_SETTING',
+    name: 'config.lifecycle.policySetting',
+    icon: 'Tickets',
+    description: 'config.lifecycle.policySettingDesc',
     color: '#409EFF',
     actions: [
       { label: 'config.lifecycleAction.setPolicy', action: 'SET_POLICY', type: 'primary', icon: 'Tickets', permission: 'merchant:policy:add' }
     ]
   },
   {
-    id: 3,
-    key: 'MERCHANT_EXECUTION',
-    name: 'config.lifecycle.merchantExecution',
-    icon: 'Promotion',
-    description: 'config.lifecycle.merchantExecutionDesc',
+    id: 2,
+    key: 'NEGOTIATION',
+    name: 'config.lifecycle.negotiation',
+    icon: 'ChatDotRound',
+    description: 'config.lifecycle.negotiationDesc',
     color: '#E6A23C',
     actions: [
-      { label: 'config.lifecycleAction.addNegotiation', action: 'ADD_NEGOTIATION', type: 'default', icon: 'ChatDotRound', permission: 'merchant:negotiation:add' },
+      { label: 'config.lifecycleAction.addNegotiation', action: 'ADD_NEGOTIATION', type: 'primary', icon: 'ChatDotRound', permission: 'merchant:negotiation:add' }
+    ]
+  },
+  {
+    id: 3,
+    key: 'INTENTION',
+    name: 'config.lifecycle.intention',
+    icon: 'Promotion',
+    description: 'config.lifecycle.intentionDesc',
+    color: '#F56C6C',
+    actions: [
       { label: 'config.lifecycleAction.createIntention', action: 'CREATE_INTENTION', type: 'primary', icon: 'Plus', permission: 'merchant:intention:add' }
     ]
   },
@@ -212,43 +213,9 @@ export const LIFECYCLE_STAGES = [
     icon: 'Document',
     description: 'config.lifecycle.contractSignedDesc',
     color: '#67C23A',
-    needWorkflow: true,
-    businessType: 'INTENTION_CONVERT',
     actions: [
-      { label: 'config.lifecycleAction.signContract', action: 'SIGN_CONTRACT', type: 'primary', icon: 'Document', permission: 'merchant:contract:add' },
-      { label: 'config.lifecycleAction.convertContract', action: 'CONVERT_CONTRACT', type: 'success', icon: 'Document', permission: 'merchant:intention:edit', workflow: true }
+      { label: 'config.lifecycleAction.createContract', action: 'SIGN_CONTRACT', type: 'primary', icon: 'Document', permission: 'merchant:contract:add' }
     ]
-  },
-  {
-    id: 6,
-    key: 'BILLING_PAYMENT',
-    name: 'config.lifecycle.billingPayment',
-    icon: 'Wallet',
-    description: 'config.lifecycle.billingPaymentDesc',
-    color: '#F56C6C',
-    actions: []
-  },
-  {
-    id: 7,
-    key: 'OPERATION_MGMT',
-    name: 'config.lifecycle.operationMgmt',
-    icon: 'Monitor',
-    description: 'config.lifecycle.operationMgmtDesc',
-    color: '#9B59B6',
-    actions: [
-      { label: 'config.lifecycleAction.merchantEnter', action: 'MERCHANT_ENTER', type: 'success', icon: 'Upload', permission: 'merchant:workbench:enter', workflow: true, businessType: 'MERCHANT_ENTRY' },
-      { label: 'config.lifecycleAction.viewRenovation', action: 'VIEW_RENOVATION', type: 'warning', icon: 'Hammer', permission: 'operation:renovation:list' },
-      { label: 'config.lifecycleAction.merchantExit', action: 'MERCHANT_EXIT', type: 'danger', icon: 'Download', permission: 'merchant:workbench:exit', workflow: true, businessType: 'MERCHANT_EXIT' }
-    ]
-  },
-  {
-    id: 8,
-    key: 'CONTRACT_RENEWAL',
-    name: 'config.lifecycle.contractRenewal',
-    icon: 'RefreshRight',
-    description: 'config.lifecycle.contractRenewalDesc',
-    color: '#909399',
-    actions: []
   }
 ]
 

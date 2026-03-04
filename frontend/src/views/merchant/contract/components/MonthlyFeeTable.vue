@@ -76,32 +76,18 @@
           {{ hasData ? t('merchant.contract.monthlyFee.regenerate') : t('merchant.contract.monthlyFee.generate') }}
         </el-button>
         <el-button
-          v-if="hasData && isEditing"
-          @click="handleAddFee"
-        >
-          <Icon name="Plus" :size="14" />
-          {{ t('merchant.contract.monthlyFee.addFee') }}
-        </el-button>
-        <el-button
-          v-if="hasData && isEditing"
-          @click="handleBatchAddFee"
-        >
-          <Icon name="ListPlus" :size="14" />
-          {{ t('merchant.contract.monthlyFee.batchAddFee') }}
-        </el-button>
-        <el-button
-          v-if="hasData && isEditing"
-          @click="handleImport"
-        >
-          <Icon name="Upload" :size="14" />
-          {{ t('merchant.contract.monthlyFee.importFee') }}
-        </el-button>
-        <el-button
           :disabled="!hasData"
           @click="handleExport"
         >
           <Icon name="Download" :size="14" />
           {{ t('merchant.contract.monthlyFee.exportExcel') }}
+        </el-button>
+        <el-button
+          :disabled="!hasData"
+          @click="handlePrintFees"
+        >
+          <Printer :size="14" />
+          打印
         </el-button>
       </div>
     </div>
@@ -129,17 +115,6 @@
           </el-table-column>
           <el-table-column prop="billDate" :label="t('merchant.contract.monthlyFee.billDate')" width="110" align="center" header-align="center" />
 
-          <!-- 来源列 -->
-          <el-table-column :label="t('merchant.contract.monthlyFee.feeSource')" width="100" align="center" header-align="center">
-            <template #default="{ row }">
-              <el-tag :type="row.feeSource === 'MANUAL' ? 'warning' : 'info'" size="small">
-                {{ row.feeSource === 'MANUAL'
-                  ? t('merchant.contract.monthlyFee.feeSourceManual')
-                  : t('merchant.contract.monthlyFee.feeSourceContract') }}
-              </el-tag>
-            </template>
-          </el-table-column>
-
           <!-- 费用列 - 动态生成 -->
           <el-table-column
             v-for="feeItem in feeItemColumns"
@@ -150,8 +125,32 @@
             align="right"
             header-align="center"
           >
-            <template #default="{ row }">
-              <div class="fee-cell" :class="{ 'free-row': row.fees[feeItem.key]?.isFree, 'increase-row': row.fees[feeItem.key]?.isIncreaseApplied }">
+            <template #default="{ row, $index }">
+              <!-- 行内编辑模式 -->
+              <div v-if="isCellEditing($index, feeItem.key)" class="fee-cell-edit">
+                <el-input-number
+                  v-model="editingValue"
+                  :precision="2"
+                  :min="0"
+                  :controls="false"
+                  size="small"
+                  style="width: 100%"
+                  @keyup.enter="handleCellConfirm($index, feeItem.key)"
+                  @keyup.escape="handleCellCancel"
+                  @blur="handleCellConfirm($index, feeItem.key)"
+                />
+              </div>
+              <!-- 展示模式 -->
+              <div
+                v-else
+                class="fee-cell"
+                :class="{
+                  'free-row': row.fees[feeItem.key]?.isFree,
+                  'increase-row': row.fees[feeItem.key]?.isIncreaseApplied,
+                  'editable': isEditing
+                }"
+                @click="handleCellClick($index, feeItem.key)"
+              >
                 <span :class="{ 'free-fee': row.fees[feeItem.key]?.isFree }">
                   {{ formatMoney(row.fees[feeItem.key]?.amount) }}
                 </span>
@@ -170,6 +169,16 @@
                   effect="light"
                 >
                   +{{ row.fees[feeItem.key]?.increaseRate || 0 }}{{ row.fees[feeItem.key]?.increaseType === 'FIXED' ? '元' : '%' }}
+                </el-tag>
+                <el-tag
+                  v-if="row.fees[feeItem.key]?.rentCalcType && row.fees[feeItem.key]?.rentCalcType !== 'FIXED'"
+                  :type="row.fees[feeItem.key]?.commissionSettled ? 'success' : 'warning'"
+                  size="small"
+                  effect="light"
+                >
+                  {{ row.fees[feeItem.key]?.commissionSettled
+                     ? t('merchant.contract.monthlyFee.commissionSettled')
+                     : t('merchant.contract.monthlyFee.commissionPending') }}
                 </el-tag>
               </div>
             </template>
@@ -226,29 +235,29 @@
         <el-tag type="warning" size="small">{{ t('merchant.contract.monthlyFee.feeSourceManual') }}</el-tag>
         {{ t('merchant.contract.monthlyFee.feeSourceManual') }}
       </span>
+      <span class="legend-item">
+        <el-tag type="success" size="small">{{ t('merchant.contract.monthlyFee.commissionSettled') }}</el-tag>
+        {{ t('merchant.contract.monthlyFee.commissionLegend') }}
+      </span>
     </div>
 
-    <!-- 费用录入弹窗 -->
-    <FeeEntryDialog
-      v-model:visible="showFeeEntryDialog"
-      :contract-id="contractId"
-      :form-data="formData"
-      @success="handleFeeEntrySuccess"
-    />
+    <!-- 月度费用打印预览 -->
+    <PrintPreviewDialog
+      v-model:visible="printDialogVisible"
+      title="月度费用明细表"
+    >
+      <HiprintRenderer
+        v-if="printDialogVisible && monthlyFeePrint.hasCustomTemplate.value"
+        :template-json="monthlyFeePrint.customTemplate.value"
+        :print-data="monthlyFeePrintData"
+      />
+      <MonthlyFeePrintTemplate
+        v-else-if="printDialogVisible"
+        :contract-info="printContractInfo"
+        :fees="printFeeList"
+      />
+    </PrintPreviewDialog>
 
-    <!-- 批量录入弹窗 -->
-    <BatchFeeDialog
-      v-model:visible="showBatchFeeDialog"
-      :contract-id="contractId"
-      @success="handleBatchFeeSuccess"
-    />
-
-    <!-- 导入弹窗 -->
-    <ImportFeeDialog
-      v-model:visible="showImportDialog"
-      :contract-id="contractId"
-      @success="handleImportSuccess"
-    />
   </div>
 </template>
 
@@ -258,9 +267,10 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { contractMonthlyFeeApi } from '@/api/merchant/contractMonthlyFee'
-import FeeEntryDialog from './dialogs/FeeEntryDialog.vue'
-import BatchFeeDialog from './dialogs/BatchFeeDialog.vue'
-import ImportFeeDialog from './dialogs/ImportFeeDialog.vue'
+import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue'
+import MonthlyFeePrintTemplate from '@/components/PrintPreview/templates/MonthlyFeePrintTemplate.vue'
+import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
+import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
 
 const { t } = useI18n()
 
@@ -268,7 +278,8 @@ const props = defineProps({
   contractId: { type: [String, Number], default: null },
   formData: { type: Object, required: true },
   periods: { type: Array, default: () => [] },
-  isEditing: { type: Boolean, default: false }
+  isEditing: { type: Boolean, default: false },
+  beforeGenerate: { type: Function, default: null }
 })
 
 // Emit
@@ -287,10 +298,9 @@ const summary = ref({
   totalIncreaseAmount: 0
 })
 
-// 弹窗状态
-const showFeeEntryDialog = ref(false)
-const showBatchFeeDialog = ref(false)
-const showImportDialog = ref(false)
+// 行内编辑状态
+const editingCell = ref(null) // { rowIndex, feeKey }
+const editingValue = ref(null)
 
 // 计算属性
 const hasData = computed(() => tableData.value.length > 0)
@@ -414,6 +424,11 @@ const handleGenerate = async () => {
 
   generating.value = true
   try {
+    // 生成前先保存分段配置（确保编辑内容生效）
+    if (props.beforeGenerate) {
+      await props.beforeGenerate()
+    }
+
     const api = hasData.value
       ? contractMonthlyFeeApi.regenerateMonthlyFees
       : contractMonthlyFeeApi.generateMonthlyFees
@@ -461,16 +476,21 @@ const generateMockData = () => {
   const managementFee = props.formData.managementFee || 5
   const promotionFund = props.formData.promotionFund || 500
 
-  // 计算各分段的累计递增倍数（递增只影响后续分段）
+  // 计算各分段的累计递增（递增只影响后续分段）
+  // periodIncreaseMap 存储：{ rate: 累计百分比倍率, fixedAmount: 累计固定金额 }
   const periodIncreaseMap = new Map()
   let cumulativeRate = 1
+  let cumulativeFixed = 0
   const sortedPeriods = [...props.periods].sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0))
   for (const period of sortedPeriods) {
-    // 先记录本分段使用的倍数（进入时的累计值）
-    periodIncreaseMap.set(period, cumulativeRate)
-    // 然后才累乘本分段的递增配置（影响下一分段）
+    // 先记录本分段使用的累计值（进入时的累计值）
+    periodIncreaseMap.set(period, { rate: cumulativeRate, fixedAmount: cumulativeFixed })
+    // 然后才累积本分段的递增配置（影响下一分段）
     if (period.increaseType === 'PERCENT' && period.increaseValue > 0) {
       cumulativeRate *= (1 + period.increaseValue / 100)
+    }
+    if (period.increaseType === 'FIXED' && period.increaseValue > 0) {
+      cumulativeFixed += period.increaseValue
     }
   }
 
@@ -478,7 +498,7 @@ const generateMockData = () => {
 
   const data = []
   let currentDate = new Date(startDate)
-  let periodNum = 1
+  let periodNum = 0
   let totalOriginal = 0
   let totalFree = 0
   let totalActual = 0
@@ -487,15 +507,44 @@ const generateMockData = () => {
   // 辅助：计算两个日期之间的天数（含首尾）
   const daysBetween = (d1, d2) => Math.round((d2 - d1) / (1000 * 60 * 60 * 24)) + 1
 
+  // 付款周期月数映射
+  const getCycleMths = (cycle) => {
+    const map = { MONTHLY: 1, QUARTERLY: 3, SEMI_ANNUAL: 6, YEARLY: 12 }
+    return map[cycle] || 1
+  }
+
+  // 出单日 / 期数追踪
+  let cycleBillDate = null
+  let periodMonthCount = 0
+  let lastPeriodKey = null // 追踪分段切换以重置 periodMonthCount
+
   // 辅助：生成单月行数据
   const buildMonthRow = (monthStart, monthEnd, daysInMonth, actualDays, isNonFullMonth) => {
     const year = monthStart.getFullYear()
     const month = monthStart.getMonth() + 1
 
-    // 查找当前月份所属分段及其递增倍数
+    // 查找当前月份所属分段及其累计递增
     const matchedPeriod = findPeriodForDate(monthStart, sortedPeriods)
-    const increaseRate = matchedPeriod ? (periodIncreaseMap.get(matchedPeriod) || 1) : 1
-    const hasIncrease = increaseRate > 1
+    const increaseInfo = matchedPeriod ? (periodIncreaseMap.get(matchedPeriod) || { rate: 1, fixedAmount: 0 }) : { rate: 1, fixedAmount: 0 }
+    const hasPercentIncrease = increaseInfo.rate > 1
+    const hasFixedIncrease = increaseInfo.fixedAmount > 0
+    const hasIncrease = hasPercentIncrease || hasFixedIncrease
+
+    // 检测分段切换：重置 periodMonthCount
+    const periodKey = matchedPeriod ? (matchedPeriod.startDate + '-' + matchedPeriod.endDate) : null
+    if (periodKey !== lastPeriodKey) {
+      periodMonthCount = 0
+      lastPeriodKey = periodKey
+    }
+
+    // 付款周期出单日：仅在周期首月重新计算
+    const cycleMonths = matchedPeriod ? getCycleMths(matchedPeriod.paymentCycle) : 1
+    if (cycleMonths > 0 && periodMonthCount % cycleMonths === 0) {
+      periodNum++
+      // 出单日 = 当月1号（简化计算，与后端 calculateBillDate 逻辑一致）
+      cycleBillDate = new Date(year, month - 1, 1)
+    }
+    periodMonthCount++
 
     // 计算基础费用
     const dayRatio = actualDays / daysInMonth
@@ -503,19 +552,38 @@ const generateMockData = () => {
     const baseMgmt = managementFee * leaseArea * dayRatio
     const basePromo = promotionFund * dayRatio
 
-    // 应用递增
-    const rentAmount = hasIncrease ? baseRent * increaseRate : baseRent
-    const managementAmount = hasIncrease ? baseMgmt * increaseRate : baseMgmt
+    // 应用累计递增
+    let rentAmount = baseRent
+    let managementAmount = baseMgmt
+    if (hasPercentIncrease) {
+      rentAmount = baseRent * increaseInfo.rate
+      managementAmount = baseMgmt * increaseInfo.rate
+    }
+    if (hasFixedIncrease) {
+      rentAmount += increaseInfo.fixedAmount
+      managementAmount += increaseInfo.fixedAmount
+    }
     const promotionAmount = basePromo
     const rowTotal = rentAmount + managementAmount + promotionAmount
 
-    // 计算出单日
-    const billDate = new Date(year, month - 1, 10)
+    // 构建递增备注
+    let remark = ''
+    if (hasIncrease) {
+      const parts = []
+      if (hasPercentIncrease) {
+        const pctValue = ((increaseInfo.rate - 1) * 100).toFixed(1).replace(/\.0$/, '')
+        parts.push(`递增${pctValue}%`)
+      }
+      if (hasFixedIncrease) {
+        parts.push(`递增${increaseInfo.fixedAmount}元`)
+      }
+      remark = parts.join(' + ')
+    }
 
     data.push({
       yearMonth: `${year}-${String(month).padStart(2, '0')}`,
-      periodNum: periodNum++,
-      billDate: formatDateForDisplay(billDate),
+      periodNum,
+      billDate: formatDateForDisplay(cycleBillDate || new Date(year, month - 1, 1)),
       feeSource: 'CONTRACT',
       monthStartDate: formatDateForDisplay(monthStart),
       monthEndDate: formatDateForDisplay(monthEnd),
@@ -525,16 +593,16 @@ const generateMockData = () => {
           originalAmount: baseRent,
           isFree: false,
           isIncreaseApplied: hasIncrease,
-          increaseRate: hasIncrease ? matchedPeriod?.increaseValue : 0,
-          increaseType: hasIncrease ? matchedPeriod?.increaseType : null
+          increaseRate: hasPercentIncrease ? ((increaseInfo.rate - 1) * 100) : (hasFixedIncrease ? increaseInfo.fixedAmount : 0),
+          increaseType: hasPercentIncrease ? 'PERCENT' : (hasFixedIncrease ? 'FIXED' : null)
         },
         managementFee: {
           amount: managementAmount,
           originalAmount: baseMgmt,
           isFree: false,
           isIncreaseApplied: hasIncrease,
-          increaseRate: hasIncrease ? matchedPeriod?.increaseValue : 0,
-          increaseType: hasIncrease ? matchedPeriod?.increaseType : null
+          increaseRate: hasPercentIncrease ? ((increaseInfo.rate - 1) * 100) : (hasFixedIncrease ? increaseInfo.fixedAmount : 0),
+          increaseType: hasPercentIncrease ? 'PERCENT' : (hasFixedIncrease ? 'FIXED' : null)
         },
         promotionFund: {
           amount: promotionAmount,
@@ -549,11 +617,7 @@ const generateMockData = () => {
       isNonFullMonth,
       hasFreePeriod: false,
       isAllFree: false,
-      remark: hasIncrease
-        ? (matchedPeriod?.increaseType === 'FIXED'
-          ? `递增${matchedPeriod?.increaseValue}元`
-          : `递增${matchedPeriod?.increaseValue}%`)
-        : ''
+      remark
     })
 
     totalOriginal += baseRent + baseMgmt + basePromo
@@ -646,37 +710,86 @@ const formatDateForDisplay = (date) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-// 费用录入
-const handleAddFee = () => {
-  showFeeEntryDialog.value = true
+// 行内编辑：点击费用单元格进入编辑
+const handleCellClick = (rowIndex, feeKey) => {
+  if (!props.isEditing) return
+  const row = tableData.value[rowIndex]
+  if (!row || !row.fees[feeKey]) return
+  editingCell.value = { rowIndex, feeKey }
+  editingValue.value = row.fees[feeKey].amount
 }
 
-// 批量录入
-const handleBatchAddFee = () => {
-  showBatchFeeDialog.value = true
+// 行内编辑：确认修改
+const handleCellConfirm = (rowIndex, feeKey) => {
+  const row = tableData.value[rowIndex]
+  if (!row || !row.fees[feeKey]) return
+
+  const newAmount = Number(editingValue.value)
+  if (isNaN(newAmount) || newAmount < 0) {
+    ElMessage.warning(t('merchant.contract.monthlyFee.invalidAmount'))
+    editingCell.value = null
+    return
+  }
+
+  const oldAmount = row.fees[feeKey].amount || 0
+  row.fees[feeKey].amount = newAmount
+
+  // 如果金额与原始金额不同，在备注中标记手动修改
+  if (newAmount !== oldAmount) {
+    const feeName = getFeeItemLabel(feeKey)
+    const manualNote = `${feeName}${t('merchant.contract.monthlyFee.manualModified')}`
+    if (!row.remark) {
+      row.remark = manualNote
+    } else if (!row.remark.includes(manualNote)) {
+      row.remark = row.remark + '；' + manualNote
+    }
+  }
+
+  // 重新计算行合计
+  row.totalAmount = Object.values(row.fees).reduce((sum, fee) => sum + (fee.amount || 0), 0)
+
+  // 重新计算汇总
+  recalcSummary()
+
+  editingCell.value = null
 }
 
-// 导入
-const handleImport = () => {
-  showImportDialog.value = true
+// 行内编辑：取消
+const handleCellCancel = () => {
+  editingCell.value = null
+  editingValue.value = null
 }
 
-// 费用录入成功
-const handleFeeEntrySuccess = () => {
-  loadData()
-  emit('refresh')
+// 判断某个单元格是否正在编辑
+const isCellEditing = (rowIndex, feeKey) => {
+  return editingCell.value?.rowIndex === rowIndex && editingCell.value?.feeKey === feeKey
 }
 
-// 批量录入成功
-const handleBatchFeeSuccess = () => {
-  loadData()
-  emit('refresh')
-}
+// 重新计算汇总
+const recalcSummary = () => {
+  let totalOriginal = 0
+  let totalActual = 0
+  let totalFree = 0
+  let totalIncrease = 0
 
-// 导入成功
-const handleImportSuccess = () => {
-  loadData()
-  emit('refresh')
+  tableData.value.forEach(row => {
+    Object.values(row.fees || {}).forEach(fee => {
+      totalOriginal += fee.originalAmount || 0
+      totalActual += fee.amount || 0
+      if (fee.isFree) totalFree += fee.originalAmount || 0
+      if (fee.isIncreaseApplied) {
+        totalIncrease += (fee.amount || 0) - (fee.originalAmount || 0)
+      }
+    })
+  })
+
+  summary.value = {
+    totalMonths: tableData.value.length,
+    totalOriginalAmount: totalOriginal,
+    totalFreeAmount: totalFree,
+    totalActualAmount: totalActual,
+    totalIncreaseAmount: totalIncrease
+  }
 }
 
 // 导出Excel
@@ -703,6 +816,57 @@ const handleExport = async () => {
     console.error('Export failed:', error)
     ElMessage.error(t('merchant.contract.monthlyFee.exportFailed'))
   }
+}
+
+// ==================== 打印 ====================
+const printDialogVisible = ref(false)
+
+const printContractInfo = computed(() => ({
+  contractNo: props.formData.contractNo,
+  merchantName: props.formData.merchantName,
+  brandName: props.formData.brandName,
+  assetName: props.formData.assetName,
+  leaseArea: props.formData.leaseArea,
+  contractStart: props.formData.contractStart,
+  contractEnd: props.formData.contractEnd
+}))
+
+const printFeeList = computed(() => {
+  // 将 tableData 中的行级数据展开为打印模板所需的平铺费用列表
+  const list = []
+  tableData.value.forEach(row => {
+    if (row.fees) {
+      Object.keys(row.fees).forEach(feeKey => {
+        const fee = row.fees[feeKey]
+        if (fee) {
+          list.push({
+            yearMonth: row.yearMonth,
+            periodNum: row.periodNum,
+            feeItemName: feeKey,
+            feeType: fee.feeType || 'NORMAL',
+            feeSource: fee.feeSource || 'CONTRACT',
+            originalAmount: fee.originalAmount || fee.amount,
+            discountRate: fee.discountRate,
+            actualAmount: fee.amount,
+            isFree: fee.isFree ? 1 : 0,
+            isIncreaseApplied: fee.isIncreaseApplied ? 1 : 0
+          })
+        }
+      })
+    }
+  })
+  return list
+})
+
+const monthlyFeePrint = usePrintTemplate('MONTHLY_FEE')
+const monthlyFeePrintData = ref({})
+
+const handlePrintFees = async () => {
+  await monthlyFeePrint.loadCustomTemplate()
+  if (monthlyFeePrint.hasCustomTemplate.value) {
+    monthlyFeePrintData.value = monthlyFeePrint.mapData(printContractInfo.value, printFeeList.value)
+  }
+  printDialogVisible.value = true
 }
 
 // 合计行
@@ -801,11 +965,23 @@ const transformToGroupedData = (flatData) => {
       isFree: item.isFree === 1,
       isIncreaseApplied: item.isIncreaseApplied === 1,
       increaseRate: item.increaseRate,
-      increaseType: item.increaseType
+      increaseType: item.increaseType,
+      // 扣点字段
+      rentCalcType: item.rentCalcType,
+      salesAmount: item.salesAmount,
+      commissionAmount: item.commissionAmount,
+      fixedRentAmount: item.fixedRentAmount,
+      guaranteedAmount: item.guaranteedAmount,
+      commissionSettled: item.commissionSettled
     }
 
     // 累加总金额
     row.totalAmount += item.actualAmount || 0
+
+    // 更新备注：取该月所有费用项中第一个非空 remark
+    if (item.remark && !row.remark) {
+      row.remark = item.remark
+    }
 
     // 更新免租状态
     if (item.isFree !== 1) {
@@ -895,11 +1071,11 @@ watch(
     align-items: flex-start;
     gap: 12px;
     padding: 12px 16px;
-    background: #eff6ff;
-    border: 1px solid #bfdbfe;
+    background: var(--bg-info-light);
+    border: 1px solid var(--primary-lightest);
     border-radius: 8px;
     margin-bottom: 16px;
-    color: #1e40af;
+    color: var(--primary-dark);
     font-size: 13px;
     line-height: 1.6;
 
@@ -917,8 +1093,8 @@ watch(
       align-items: center;
       gap: 12px;
       padding: 16px;
-      background: #fff;
-      border: 1px solid #e2e8f0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-light);
       border-radius: 8px;
       transition: box-shadow 0.2s;
 
@@ -936,23 +1112,23 @@ watch(
         flex-shrink: 0;
 
         &.total {
-          background: #eff6ff;
-          color: #2563eb;
+          background: var(--bg-info-light);
+          color: var(--primary);
         }
 
         &.free {
-          background: #f0fdf4;
-          color: #16a34a;
+          background: var(--bg-success-light);
+          color: var(--success);
         }
 
         &.actual {
-          background: #fef3c7;
-          color: #d97706;
+          background: var(--bg-warning-light);
+          color: var(--warning);
         }
 
         &.increase {
-          background: #fef2f2;
-          color: #dc2626;
+          background: var(--bg-danger-light);
+          color: var(--danger);
         }
       }
 
@@ -962,25 +1138,25 @@ watch(
 
         .summary-label {
           font-size: 12px;
-          color: #64748b;
+          color: var(--text-secondary);
           margin-bottom: 4px;
         }
 
         .summary-value {
           font-size: 18px;
           font-weight: 600;
-          color: #1e293b;
+          color: var(--text-primary);
 
           &.text-success {
-            color: #16a34a;
+            color: var(--success);
           }
 
           &.text-primary {
-            color: #2563eb;
+            color: var(--primary);
           }
 
           &.text-warning {
-            color: #d97706;
+            color: var(--warning);
           }
         }
       }
@@ -992,8 +1168,8 @@ watch(
     justify-content: space-between;
     align-items: center;
     padding: 12px 16px;
-    background: #f8fafc;
-    border: 1px solid #e2e8f0;
+    background: var(--bg-section);
+    border: 1px solid var(--border-light);
     border-radius: 8px;
     margin-bottom: 16px;
     flex-wrap: wrap;
@@ -1007,12 +1183,12 @@ watch(
       .toolbar-title {
         font-size: 15px;
         font-weight: 600;
-        color: #1e293b;
+        color: var(--text-primary);
       }
 
       .toolbar-hint {
         font-size: 13px;
-        color: #64748b;
+        color: var(--text-secondary);
       }
     }
 
@@ -1029,25 +1205,25 @@ watch(
     // 免租行样式
     :deep(.free-row) {
       .free-fee {
-        color: #16a34a;
+        color: var(--success);
         text-decoration: line-through;
       }
     }
 
     // 递增行样式
     :deep(.increase-row) {
-      background-color: #f0fdf4 !important;
+      background-color: var(--bg-success-light) !important;
     }
 
     // 手动录入行样式
     :deep(.manual-fee-row) {
-      background-color: #fffbeb !important;
+      background-color: var(--bg-warning-light) !important;
     }
 
     // 全免行样式
     :deep(.all-free-row) {
-      background-color: #f0fdf4 !important;
-      color: #16a34a;
+      background-color: var(--bg-success-light) !important;
+      color: var(--success);
     }
 
     .fee-cell {
@@ -1056,14 +1232,34 @@ watch(
       justify-content: flex-end;
       gap: 4px;
       flex-wrap: wrap;
+
+      &.editable {
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 2px 4px;
+        margin: -2px -4px;
+        transition: background-color 0.15s;
+
+        &:hover {
+          background-color: var(--bg-info-light);
+        }
+      }
+    }
+
+    .fee-cell-edit {
+      :deep(.el-input-number) {
+        .el-input__inner {
+          text-align: right;
+        }
+      }
     }
 
     .total-amount {
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary);
 
       &.free-row {
-        color: #16a34a;
+        color: var(--success);
         text-decoration: line-through;
       }
     }
@@ -1076,7 +1272,7 @@ watch(
 
       .remark-text {
         font-size: 12px;
-        color: #64748b;
+        color: var(--text-secondary);
         margin-left: 4px;
       }
     }
@@ -1086,11 +1282,11 @@ watch(
     display: flex;
     gap: 16px;
     padding: 12px 16px;
-    background: #f8fafc;
+    background: var(--bg-section);
     border-radius: 8px;
     margin-top: 16px;
     font-size: 12px;
-    color: #64748b;
+    color: var(--text-secondary);
     flex-wrap: wrap;
 
     .legend-item {
@@ -1099,5 +1295,13 @@ watch(
       gap: 6px;
     }
   }
+}
+</style>
+
+<style lang="scss">
+html.dark .monthly-fee-table .info-tip {
+  background: rgba(96, 165, 250, 0.15) !important;
+  border-color: rgba(96, 165, 250, 0.25) !important;
+  color: #93C5FD !important;
 }
 </style>

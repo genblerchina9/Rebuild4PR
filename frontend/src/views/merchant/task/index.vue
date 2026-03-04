@@ -359,7 +359,7 @@ function getList() {
   loading.value = true
   getTaskPage(queryParams.value).then(res => {
     taskList.value = res.data?.records || []
-    total.value = res.data?.total || 0
+    total.value = Number(res.data?.total) || 0
     loading.value = false
   }).catch(() => { loading.value = false })
 }

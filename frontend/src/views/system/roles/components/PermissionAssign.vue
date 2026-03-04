@@ -44,10 +44,9 @@
         <el-tree
           ref="permissionTree"
           :data="permissionTreeData"
-          :props="{ children: 'children', label: 'label' }"
+          :props="{ children: 'children', label: 'menuName' }"
           show-checkbox
           node-key="id"
-          :default-checked-keys="selectedPermissions"
           :default-expanded-keys="expandedKeys"
           class="permission-tree-component"
           @check="handleCheckChange"
@@ -63,7 +62,7 @@
           @close="handleRemovePermission(permission.id)"
           class="permission-tag"
         >
-          {{ permission.label }}
+          {{ permission.menuName }}
         </el-tag>
         <div v-if="selectedPermissionLabels.length === 0" class="empty-tip">
           {{ t('systemMgmt.role.noPermissionSelected') }}
@@ -161,11 +160,27 @@ const fetchRolePermissions = async () => {
   try {
     const response = await roleApi.getRolePermissions(props.role.id)
     if (response.code === 200) {
-      selectedPermissions.value = (response.data || []).map(perm => perm.menuId)
+      selectedPermissions.value = response.data || []
     }
   } catch (error) {
     console.error('Failed to fetch role permissions:', error)
   }
+}
+
+// 收集树中所有叶子节点的ID
+const getLeafNodeIds = (nodes) => {
+  const leafIds = new Set()
+  const collect = (list) => {
+    for (const node of list) {
+      if (node.children && node.children.length > 0) {
+        collect(node.children)
+      } else {
+        leafIds.add(node.id)
+      }
+    }
+  }
+  collect(nodes)
+  return leafIds
 }
 
 watch(
@@ -176,7 +191,15 @@ watch(
       await fetchRolePermissions()
       nextTick(() => {
         if (permissionTree.value) {
-          permissionTree.value.setCheckedKeys(selectedPermissions.value)
+          // el-tree 非 check-strictly 模式下，setCheckedKeys 只对叶子节点生效
+          // 如果传入父节点ID会导致其所有子节点被自动全选，所以必须过滤掉非叶子节点
+          const leafIds = getLeafNodeIds(permissionTreeData.value)
+          const leafOnlyKeys = selectedPermissions.value.filter(id => leafIds.has(id))
+          permissionTree.value.setCheckedKeys(leafOnlyKeys)
+          // 设置完后重新同步（包含半选父节点）
+          const checkedKeys = permissionTree.value.getCheckedKeys()
+          const halfCheckedKeys = permissionTree.value.getHalfCheckedKeys()
+          selectedPermissions.value = [...checkedKeys, ...halfCheckedKeys]
         }
       })
     }
@@ -228,7 +251,10 @@ const handleUncheckAll = () => {
 }
 
 const handleCheckChange = (data, checked) => {
-  selectedPermissions.value = permissionTree.value.getCheckedKeys()
+  // 必须同时获取全选和半选的key，否则半选的父目录不会保存，导致子菜单变成孤儿节点
+  const checkedKeys = permissionTree.value.getCheckedKeys()
+  const halfCheckedKeys = permissionTree.value.getHalfCheckedKeys()
+  selectedPermissions.value = [...checkedKeys, ...halfCheckedKeys]
 }
 
 const handleRemovePermission = (permissionId) => {
@@ -236,6 +262,10 @@ const handleRemovePermission = (permissionId) => {
   nextTick(() => {
     if (permissionTree.value) {
       permissionTree.value.setCheckedKeys(selectedPermissions.value)
+      // 重新同步半选状态
+      const checkedKeys = permissionTree.value.getCheckedKeys()
+      const halfCheckedKeys = permissionTree.value.getHalfCheckedKeys()
+      selectedPermissions.value = [...checkedKeys, ...halfCheckedKeys]
     }
   })
 }
@@ -288,7 +318,7 @@ const handleSubmit = async () => {
         margin: 0;
         font-size: 16px;
         font-weight: 500;
-        color: #303133;
+        color: var(--text-primary);
       }
 
       .tree-actions {
@@ -300,7 +330,7 @@ const handleSubmit = async () => {
     .permission-tree-component {
       max-height: 400px;
       overflow-y: auto;
-      border: 1px solid #e4e7ed;
+      border: 1px solid var(--border-base);
       border-radius: 4px;
       padding: 8px;
     }
@@ -311,7 +341,7 @@ const handleSubmit = async () => {
       margin: 0 0 12px 0;
       font-size: 16px;
       font-weight: 500;
-      color: #303133;
+      color: var(--text-primary);
     }
 
     .permission-tag {
@@ -319,11 +349,11 @@ const handleSubmit = async () => {
     }
 
     .empty-tip {
-      color: #909399;
+      color: var(--text-secondary);
       font-size: 14px;
       text-align: center;
       padding: 20px 0;
-      background-color: #f5f7fa;
+      background-color: var(--bg-section);
       border-radius: 4px;
     }
   }
@@ -340,12 +370,12 @@ const handleSubmit = async () => {
     height: 36px;
 
     &:hover {
-      background-color: #f5f7fa;
+      background-color: var(--bg-section);
     }
   }
 
   .el-tree-node__expand-icon {
-    color: #c0c4cc;
+    color: var(--text-placeholder);
 
     &.is-leaf {
       visibility: hidden;

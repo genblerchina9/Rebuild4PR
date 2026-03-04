@@ -11,9 +11,11 @@ import com.mallmanagesystem.workflow.engine.GraphParser.GraphNode;
 import com.mallmanagesystem.workflow.engine.WorkflowEngine;
 import com.mallmanagesystem.workflow.entity.*;
 import com.mallmanagesystem.workflow.handler.BusinessCallbackHandler;
+import com.mallmanagesystem.workflow.mapper.WfBusinessProcessMapper;
 import com.mallmanagesystem.workflow.mapper.WfNodeConfigMapper;
 import com.mallmanagesystem.workflow.mapper.WfProcessInstanceMapper;
 import com.mallmanagesystem.workflow.service.IWfApprovalRecordService;
+import com.mallmanagesystem.workflow.service.IWfBusinessTypeService;
 import com.mallmanagesystem.workflow.service.IWfProcessDefinitionService;
 import com.mallmanagesystem.workflow.service.IWfProcessInstanceService;
 import com.mallmanagesystem.workflow.service.IWfTaskService;
@@ -47,6 +49,8 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
     private final WfNodeConfigMapper nodeConfigMapper;
     private final WorkflowEngine workflowEngine;
     private final BusinessCallbackHandler callbackHandler;
+    private final WfBusinessProcessMapper businessProcessMapper;
+    private final IWfBusinessTypeService wfBusinessTypeService;
 
     private IWfTaskService taskService;
 
@@ -70,6 +74,25 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
         try {
             if (dto == null) {
                 throw BusinessException.badRequest("流程启动信息不能为空");
+            }
+
+            // 如果未指定 processKey，根据 businessType 自动查找
+            if (!StringUtils.hasText(dto.getProcessKey())) {
+                List<WfBusinessProcess> bpList = businessProcessMapper.selectActiveByBusinessType(dto.getBusinessType());
+                // 父类型回退：通过业务类型字典表查找父级编码
+                if ((bpList == null || bpList.isEmpty()) && dto.getBusinessType() != null) {
+                    String parentType = wfBusinessTypeService.getParentCode(dto.getBusinessType());
+                    if (parentType != null) {
+                        bpList = businessProcessMapper.selectActiveByBusinessType(parentType);
+                        if (bpList != null && !bpList.isEmpty()) {
+                            log.info("流程配置父类型回退: {} → {}, processKey={}", dto.getBusinessType(), parentType, bpList.get(0).getProcessKey());
+                        }
+                    }
+                }
+                if (bpList == null || bpList.isEmpty()) {
+                    throw BusinessException.notFound("未找到业务类型[" + dto.getBusinessType() + "]对应的流程配置");
+                }
+                dto.setProcessKey(bpList.get(0).getProcessKey());
             }
 
             // 获取流程定义
@@ -254,9 +277,9 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             progress.setProcessInstance(instance);
 
             // 获取当前待处理任务
-            List<WfTask> currentTasks = taskService.getTasksByProcessInstanceId(processInstanceId);
+            List<WfTask> allTasks = taskService.getTasksByProcessInstanceId(processInstanceId);
             List<WfTask> pendingTasks = new ArrayList<>();
-            for (WfTask task : currentTasks) {
+            for (WfTask task : allTasks) {
                 if ("PENDING".equals(task.getTaskStatus())) {
                     pendingTasks.add(task);
                 }
@@ -267,6 +290,9 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             List<WfApprovalRecord> approvalRecords = approvalRecordService.getByProcessInstanceId(processInstanceId);
             progress.setApprovalRecords(approvalRecords);
 
+            // 构建节点进度列表
+            progress.setNodeList(buildNodeList(instance, allTasks, approvalRecords));
+
             return progress;
         } catch (BusinessException e) {
             throw e;
@@ -274,6 +300,75 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             log.error("获取流程进度失败, processInstanceId: {}", processInstanceId, e);
             throw BusinessException.systemError("获取流程进度失败");
         }
+    }
+
+    /**
+     * 构建节点进度列表：从流程定义中提取所有审批节点，结合任务和审批记录计算每个节点的状态
+     */
+    private List<ProcessProgressDTO.NodeProgressDTO> buildNodeList(
+            WfProcessInstance instance, List<WfTask> allTasks, List<WfApprovalRecord> approvalRecords) {
+
+        List<ProcessProgressDTO.NodeProgressDTO> nodeList = new ArrayList<>();
+
+        // 获取流程定义的所有审批节点（已按顺序排列）
+        WfProcessDefinition definition = processDefinitionService.getById(instance.getProcessDefinitionId());
+        if (definition == null || !StringUtils.hasText(definition.getGraphData())) {
+            return nodeList;
+        }
+        List<GraphNode> taskNodes = workflowEngine.getAllTaskNodes(definition.getGraphData());
+
+        // 按 nodeId 索引任务（取最新的一条）
+        Map<String, WfTask> taskByNodeId = new HashMap<>();
+        for (WfTask task : allTasks) {
+            taskByNodeId.put(task.getNodeId(), task);
+        }
+
+        // 按 nodeId 索引审批记录（排除 START，取最新）
+        Map<String, WfApprovalRecord> recordByNodeId = new HashMap<>();
+        for (WfApprovalRecord record : approvalRecords) {
+            if (record.getNodeId() != null && !"START".equals(record.getAction())) {
+                recordByNodeId.put(record.getNodeId(), record);
+            }
+        }
+
+        String currentNodeId = instance.getCurrentNodeId();
+        boolean isCompleted = "COMPLETED".equals(instance.getInstanceStatus());
+        boolean isCancelled = "CANCELLED".equals(instance.getInstanceStatus());
+
+        for (GraphNode node : taskNodes) {
+            ProcessProgressDTO.NodeProgressDTO dto = new ProcessProgressDTO.NodeProgressDTO();
+            dto.setNodeId(node.getId());
+            dto.setNodeName(node.getName());
+
+            WfTask task = taskByNodeId.get(node.getId());
+            WfApprovalRecord record = recordByNodeId.get(node.getId());
+
+            if (record != null) {
+                // 有审批记录 → 已处理
+                if ("REJECT".equals(record.getAction())) {
+                    dto.setStatus("REJECTED");
+                } else {
+                    dto.setStatus("COMPLETED");
+                }
+                dto.setAssigneeName(record.getOperatorName());
+                dto.setCompleteTime(record.getOperateTime() != null ? record.getOperateTime().toString() : null);
+                dto.setComment(record.getComment());
+            } else if (task != null && "PENDING".equals(task.getTaskStatus())) {
+                // 有待处理任务 → 当前节点
+                dto.setStatus("CURRENT");
+                dto.setAssigneeName(task.getAssigneeName());
+            } else if (isCompleted || isCancelled) {
+                // 流程已结束但该节点无记录 → 跳过的节点标记为 PENDING
+                dto.setStatus("PENDING");
+            } else {
+                // 未到达
+                dto.setStatus("PENDING");
+            }
+
+            nodeList.add(dto);
+        }
+
+        return nodeList;
     }
 
     @Override
