@@ -88,3 +88,9 @@ Desktop.ini
 *.db
 *.sqlite
 *.sqlite3
+# 敏感信息
+腾讯云OCR-SecretKey.csv
+*.SecretKey*
+
+# Windows 特殊文件
+nul
