@@ -97,3 +97,7 @@ nul
 对话历史文件
 *.对话.md
 *complete-conversation-history*
+backend/src/main/resources/application.yml
+miniprogram/node_modules/
+miniprogram/dist/
+miniprogram/.hbuilderx/

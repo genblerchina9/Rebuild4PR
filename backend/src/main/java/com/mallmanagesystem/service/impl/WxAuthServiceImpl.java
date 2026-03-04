@@ -1,0 +1,224 @@
+package com.mallmanagesystem.service.impl;
+
+import cn.binarywang.wx.miniapp.api.WxMaService;
+import cn.binarywang.wx.miniapp.bean.WxMaJscode2SessionResult;
+import com.mallmanagesystem.exception.BusinessException;
+import com.mallmanagesystem.dto.LoginResponse;
+import com.mallmanagesystem.dto.WxBindRequest;
+import com.mallmanagesystem.dto.WxLoginResponse;
+import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.SysUserMapper;
+import com.mallmanagesystem.service.ILoginService;
+import com.mallmanagesystem.service.IWxAuthService;
+import com.mallmanagesystem.util.JwtUtil;
+import io.jsonwebtoken.Claims;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import me.chanjar.weixin.common.error.WxErrorException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 微信小程序认证服务实现
+ *
+ * @author system
+ * @since 2026-03-04
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class WxAuthServiceImpl implements IWxAuthService {
+
+    private final WxMaService wxMaService;
+    private final SysUserMapper sysUserMapper;
+    private final JwtUtil jwtUtil;
+    private final PasswordEncoder passwordEncoder;
+    private final ILoginService loginService;
+
+    /**
+     * 移动端访问权限标识
+     */
+    private static final String MOBILE_ACCESS_PERMISSION = "mobile:access";
+
+    /**
+     * 临时令牌有效期：10分钟（秒）
+     */
+    private static final long TEMP_TOKEN_EXPIRATION = 600L;
+
+    @Override
+    public WxLoginResponse wxLogin(String code) {
+        // 1. 调用微信 code2session
+        String openid;
+        try {
+            WxMaJscode2SessionResult session = wxMaService.getUserService()
+                    .getSessionInfo(code);
+            openid = session.getOpenid();
+        } catch (WxErrorException e) {
+            log.error("微信code2session调用失败: {}", e.getMessage(), e);
+            throw new BusinessException("微信登录失败: " + e.getMessage());
+        }
+
+        if (openid == null || openid.isEmpty()) {
+            throw new BusinessException("获取微信openid失败");
+        }
+
+        log.info("微信登录 code2session 成功, openid: {}***",
+                openid.substring(0, Math.min(6, openid.length())));
+
+        // 2. 查询是否已绑定系统用户
+        SysUser user = sysUserMapper.selectUserByWxOpenid(openid);
+
+        WxLoginResponse response = new WxLoginResponse();
+
+        if (user != null) {
+            // 已绑定 -> 检查状态
+            if (user.getStatus() == null || user.getStatus() != 1) {
+                throw new BusinessException("账号已被禁用，请联系管理员");
+            }
+
+            // 检查移动端访问权限
+            checkMobileAccessPermission(user);
+
+            // 构建登录响应
+            buildLoginResponse(response, user);
+
+            log.info("微信登录成功（已绑定）, userId: {}, username: {}",
+                    user.getId(), user.getUsername());
+        } else {
+            // 未绑定 -> 生成临时令牌
+            Map<String, Object> claims = new HashMap<>();
+            claims.put("openid", openid);
+            claims.put("tokenType", "wx_temp");
+            String tempToken = jwtUtil.generateToken(claims, TEMP_TOKEN_EXPIRATION);
+
+            response.setNeedBind(true);
+            response.setTempToken(tempToken);
+
+            log.info("微信登录需要绑定, openid: {}***",
+                    openid.substring(0, Math.min(6, openid.length())));
+        }
+
+        return response;
+    }
+
+    @Override
+    public WxLoginResponse wxBind(WxBindRequest request) {
+        // 1. 解析临时令牌获取 openid
+        String openid;
+        try {
+            Claims claims = jwtUtil.getClaimsFromToken(request.getTempToken());
+            String tokenType = claims.get("tokenType", String.class);
+            if (!"wx_temp".equals(tokenType)) {
+                throw new BusinessException("无效的临时令牌");
+            }
+            openid = claims.get("openid", String.class);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("解析临时令牌失败: {}", e.getMessage());
+            throw new BusinessException("临时令牌无效或已过期");
+        }
+
+        if (openid == null || openid.isEmpty()) {
+            throw new BusinessException("临时令牌中未包含openid");
+        }
+
+        // 2. 检查 openid 是否已被其他账号绑定
+        SysUser existingBound = sysUserMapper.selectUserByWxOpenid(openid);
+        if (existingBound != null) {
+            throw new BusinessException("该微信已绑定其他账号");
+        }
+
+        // 3. 验证系统账号密码
+        SysUser user = sysUserMapper.selectUserByUsername(request.getUsername());
+        if (user == null) {
+            throw new BusinessException("用户名或密码错误");
+        }
+        if (user.getStatus() == null || user.getStatus() != 1) {
+            throw new BusinessException("账号已被禁用，请联系管理员");
+        }
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
+            throw new BusinessException("用户名或密码错误");
+        }
+
+        // 4. 检查移动端访问权限
+        checkMobileAccessPermission(user);
+
+        // 5. 检查该账号是否已绑定其他微信
+        if (user.getWxOpenid() != null && !user.getWxOpenid().isEmpty()) {
+            throw new BusinessException("该账号已绑定其他微信，请先解绑");
+        }
+
+        // 6. 绑定 openid
+        user.setWxOpenid(openid);
+        sysUserMapper.updateById(user);
+
+        log.info("微信绑定成功, userId: {}, username: {}", user.getId(), user.getUsername());
+
+        // 7. 构建登录响应
+        WxLoginResponse response = new WxLoginResponse();
+        buildLoginResponse(response, user);
+
+        return response;
+    }
+
+    @Override
+    public void wxUnbind(Long userId) {
+        SysUser user = sysUserMapper.selectUserById(userId);
+        if (user == null) {
+            throw new BusinessException("用户不存在");
+        }
+        if (user.getWxOpenid() == null || user.getWxOpenid().isEmpty()) {
+            throw new BusinessException("当前账号未绑定微信");
+        }
+
+        user.setWxOpenid(null);
+        sysUserMapper.updateById(user);
+
+        log.info("微信解绑成功, userId: {}", userId);
+    }
+
+    /**
+     * 检查用户是否有移动端访问权限
+     * admin 角色自动拥有所有权限，其他角色需要分配 mobile:access
+     */
+    private void checkMobileAccessPermission(SysUser user) {
+        List<String> roles = sysUserMapper.selectRolesByUserId(user.getId());
+        // admin 角色拥有所有权限
+        if (roles != null && roles.contains("admin")) {
+            return;
+        }
+
+        List<String> permissions = sysUserMapper.selectPermissionsByUserId(user.getId());
+        if (permissions == null || !permissions.contains(MOBILE_ACCESS_PERMISSION)) {
+            throw new BusinessException("您没有移动端访问权限，请联系管理员开通");
+        }
+    }
+
+    /**
+     * 构建登录成功响应（复用代码）
+     */
+    private void buildLoginResponse(WxLoginResponse response, SysUser user) {
+        LoginResponse userInfo = loginService.getUserInfo(user.getUsername());
+
+        String accessToken = jwtUtil.generateAccessToken(user.getUsername(), user.getId());
+        String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), user.getId());
+
+        response.setNeedBind(false);
+        response.setAccessToken(accessToken);
+        response.setRefreshToken(refreshToken);
+        response.setAccessTokenExpireTime(jwtUtil.getAccessTokenExpirationTimestamp());
+        response.setRefreshTokenExpireTime(jwtUtil.getRefreshTokenExpirationTimestamp());
+        response.setUserId(user.getId());
+        response.setUsername(user.getUsername());
+        response.setRealname(user.getRealname());
+        response.setAvatar(user.getAvatar());
+        response.setRoles(userInfo.getRoles());
+        response.setPermissions(userInfo.getPermissions());
+    }
+}

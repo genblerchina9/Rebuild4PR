@@ -149,6 +149,12 @@ public class SysUser {
     private String remark;
 
     /**
+     * 微信小程序openid
+     */
+    @TableField("wx_openid")
+    private String wxOpenid;
+
+    /**
      * 关联的部门信息（非数据库字段）
      */
     @TableField(exist = false)

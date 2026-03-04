@@ -25,6 +25,7 @@
         <result column="update_by" property="updateBy" />
         <result column="update_time" property="updateTime" />
         <result column="remark" property="remark" />
+        <result column="wx_openid" property="wxOpenid" />
     </resultMap>
 
     <!-- 带关联信息的查询映射结果 -->
@@ -58,12 +59,12 @@
     <sql id="Base_Column_List">
         id, username, password, realname, email, phone, sex, avatar,
         dept_id, org_id, org_path, org_level, status, deleted,
-        login_ip, login_date, create_by, create_time, update_by, update_time, remark
+        login_ip, login_date, create_by, create_time, update_by, update_time, remark, wx_openid
     </sql>
 
     <!-- 简化查询结果列 -->
     <sql id="Simple_Column_List">
-        id, username, password, realname, email, status
+        id, username, password, realname, email, status, wx_openid
     </sql>
 
     <!-- 根据用户名查询用户 -->
@@ -253,5 +254,14 @@
             (#{userId}, #{roleId})
         </foreach>
     </insert>
+
+    <!-- 根据微信openid查询用户 -->
+    <select id="selectUserByWxOpenid" parameterType="string" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE wx_openid = #{wxOpenid}
+          AND deleted = 0
+        LIMIT 1
+    </select>
 
 </mapper>

@@ -148,6 +148,13 @@
             <version>3.1.1</version>
         </dependency>
 
+        <!-- 微信小程序 SDK -->
+        <dependency>
+            <groupId>com.github.binarywang</groupId>
+            <artifactId>weixin-java-miniapp</artifactId>
+            <version>4.4.0</version>
+        </dependency>
+
         <!-- AspectJ 依赖 -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

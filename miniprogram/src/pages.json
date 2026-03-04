@@ -1,0 +1,156 @@
+{
+  "pages": [
+    {
+      "path": "pages/login/index",
+      "style": {
+        "navigationBarTitleText": "物管通",
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/bind/index",
+      "style": {
+        "navigationBarTitleText": "绑定账号"
+      }
+    },
+    {
+      "path": "pages/home/index",
+      "style": {
+        "navigationBarTitleText": "工作台",
+        "navigationStyle": "custom",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/workorder/list",
+      "style": {
+        "navigationBarTitleText": "工单",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/message/index",
+      "style": {
+        "navigationBarTitleText": "消息",
+        "enablePullDownRefresh": true
+      }
+    },
+    {
+      "path": "pages/profile/index",
+      "style": {
+        "navigationBarTitleText": "我的",
+        "navigationStyle": "custom"
+      }
+    }
+  ],
+  "subPackages": [
+    {
+      "root": "pagesWorkorder",
+      "pages": [
+        {
+          "path": "workorder/create",
+          "style": { "navigationBarTitleText": "创建工单" }
+        },
+        {
+          "path": "workorder/detail",
+          "style": { "navigationBarTitleText": "工单详情" }
+        }
+      ]
+    },
+    {
+      "root": "pagesApproval",
+      "pages": [
+        {
+          "path": "approval/list",
+          "style": { "navigationBarTitleText": "审批" }
+        },
+        {
+          "path": "approval/detail",
+          "style": { "navigationBarTitleText": "审批详情" }
+        }
+      ]
+    },
+    {
+      "root": "pagesBusiness",
+      "pages": [
+        {
+          "path": "renovation/list",
+          "style": { "navigationBarTitleText": "开业筹备" }
+        },
+        {
+          "path": "renovation/detail",
+          "style": { "navigationBarTitleText": "筹备详情" }
+        },
+        {
+          "path": "finance/overview",
+          "style": { "navigationBarTitleText": "收付管理" }
+        },
+        {
+          "path": "finance/payment",
+          "style": { "navigationBarTitleText": "账单详情" }
+        },
+        {
+          "path": "intention/list",
+          "style": { "navigationBarTitleText": "招商意向" }
+        },
+        {
+          "path": "intention/detail",
+          "style": { "navigationBarTitleText": "意向详情" }
+        },
+        {
+          "path": "contract/list",
+          "style": { "navigationBarTitleText": "合同管理" }
+        }
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/workorder/list": {
+      "network": "all",
+      "packages": ["pagesWorkorder"]
+    },
+    "pages/home/index": {
+      "network": "wifi",
+      "packages": ["pagesApproval", "pagesBusiness"]
+    }
+  },
+  "tabBar": {
+    "color": "#8E8EA0",
+    "selectedColor": "#2B5AED",
+    "borderStyle": "white",
+    "backgroundColor": "#FFFFFF",
+    "list": [
+      {
+        "pagePath": "pages/home/index",
+        "text": "工作台",
+        "iconPath": "static/tab/home.png",
+        "selectedIconPath": "static/tab/home-active.png"
+      },
+      {
+        "pagePath": "pages/workorder/list",
+        "text": "工单",
+        "iconPath": "static/tab/order.png",
+        "selectedIconPath": "static/tab/order-active.png"
+      },
+      {
+        "pagePath": "pages/message/index",
+        "text": "消息",
+        "iconPath": "static/tab/message.png",
+        "selectedIconPath": "static/tab/message-active.png"
+      },
+      {
+        "pagePath": "pages/profile/index",
+        "text": "我的",
+        "iconPath": "static/tab/profile.png",
+        "selectedIconPath": "static/tab/profile-active.png"
+      }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "物管通",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#F5F6FA",
+    "backgroundTextStyle": "dark"
+  }
+}

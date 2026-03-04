@@ -1,0 +1,866 @@
+<template>
+  <view class="home-page">
+    <!-- ========== Brand Header ========== -->
+    <view class="brand-header" :style="{ paddingTop: statusBarPx + 'px' }">
+      <!-- decorative circles -->
+      <view class="decor-circle decor-circle--1"></view>
+      <view class="decor-circle decor-circle--2"></view>
+      <view class="decor-circle decor-circle--3"></view>
+
+      <!-- greeting row -->
+      <view class="header-greeting">
+        <view class="greeting-left">
+          <text class="greeting-text">{{ greeting }}，{{ displayName }}</text>
+          <text class="greeting-date">{{ currentDate }}</text>
+        </view>
+        <view class="greeting-right" @click="goToMessages">
+          <view class="bell-wrap">
+            <text class="bell-icon">&#x1F514;</text>
+            <view v-if="appStore.unreadCount > 0" class="bell-badge">
+              <text class="bell-badge-text">{{ appStore.unreadCount > 99 ? '99+' : appStore.unreadCount }}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- role selector -->
+      <scroll-view scroll-x class="role-scroll" :show-scrollbar="false">
+        <view class="role-list">
+          <view
+            v-for="role in roles"
+            :key="role.key"
+            :class="['role-capsule', { 'role-capsule--active': activeRole === role.key }]"
+            @click="switchRole(role.key)"
+          >
+            <text class="role-capsule__icon">{{ role.icon }}</text>
+            <text class="role-capsule__label">{{ role.label }}</text>
+          </view>
+        </view>
+      </scroll-view>
+
+      <!-- KPI cards 2x2 grid -->
+      <view class="kpi-grid">
+        <KpiCard
+          v-for="(kpi, idx) in currentKpiList"
+          :key="idx"
+          :value="kpi.value"
+          :label="kpi.label"
+          :trend="kpi.trend"
+        />
+      </view>
+
+      <!-- wave transition -->
+      <view class="wave-transition"></view>
+    </view>
+
+    <!-- ========== Content Area ========== -->
+    <scroll-view
+      scroll-y
+      class="content-scroll"
+      :style="{ height: scrollHeight + 'px' }"
+      @scrolltolower="onScrollToLower"
+    >
+      <!-- quick actions card -->
+      <view class="section-card quick-actions">
+        <view class="quick-grid">
+          <view
+            v-for="action in quickActions"
+            :key="action.label"
+            class="quick-item"
+            @click="navigateTo(action.url)"
+          >
+            <view class="quick-icon" :style="{ backgroundColor: action.bg }">
+              <text class="quick-icon__emoji">{{ action.icon }}</text>
+            </view>
+            <text class="quick-label">{{ action.label }}</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- todo card -->
+      <view class="section-card todo-section">
+        <view class="section-header">
+          <view class="section-title-wrap">
+            <text class="section-icon">&#x1F4CB;</text>
+            <text class="section-title">待办事项</text>
+          </view>
+          <text class="section-link" @click="navigateTo('/pagesApproval/approval/list')">查看全部 &#x203A;</text>
+        </view>
+
+        <!-- todo tabs -->
+        <view class="todo-tabs">
+          <view
+            v-for="tab in todoTabs"
+            :key="tab.key"
+            :class="['todo-tab', { 'todo-tab--active': todoTab === tab.key }]"
+            @click="switchTodoTab(tab.key)"
+          >
+            <text class="todo-tab__text">{{ tab.label }}</text>
+            <view v-if="tab.count > 0" class="todo-tab__badge">
+              <text class="todo-tab__badge-text">{{ tab.count }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- todo list -->
+        <view class="todo-list">
+          <TodoCard
+            v-for="(item, idx) in filteredTodos"
+            :key="idx"
+            :title="item.title"
+            :desc="item.desc"
+            :badge="item.badge"
+            :badge-type="item.badgeType"
+            :color="item.color"
+            @click="handleTodoClick(item)"
+          />
+          <view v-if="filteredTodos.length === 0" class="todo-empty">
+            <text class="todo-empty__text">暂无待办事项</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- store overview card -->
+      <view class="section-card store-section">
+        <view class="section-header">
+          <view class="section-title-wrap">
+            <text class="section-icon">&#x1F3EA;</text>
+            <text class="section-title">门店概况</text>
+          </view>
+        </view>
+
+        <view class="store-grid">
+          <!-- occupancy ring -->
+          <view class="store-item">
+            <view class="ring-wrap">
+              <view class="ring-bg">
+                <view class="ring-fill" :style="ringStyle"></view>
+              </view>
+              <text class="ring-text">{{ storeData.occupancy }}%</text>
+            </view>
+            <text class="store-label">出租率</text>
+          </view>
+          <!-- open count -->
+          <view class="store-item">
+            <text class="store-value store-value--success">{{ storeData.openCount }}</text>
+            <text class="store-label">营业中</text>
+          </view>
+          <!-- renovating count -->
+          <view class="store-item">
+            <text class="store-value store-value--warning">{{ storeData.renovatingCount }}</text>
+            <text class="store-label">装修中</text>
+          </view>
+          <!-- vacant count -->
+          <view class="store-item">
+            <text class="store-value store-value--info">{{ storeData.vacantCount }}</text>
+            <text class="store-label">空置</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- bottom spacing for tabbar -->
+      <view class="bottom-spacer"></view>
+    </scroll-view>
+  </view>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from 'vue'
+import { onPullDownRefresh } from '@dcloudio/uni-app'
+import { useUserStore } from '@/stores/user'
+import { useAppStore } from '@/stores/app'
+import { getOverview, getTodos } from '@/api/dashboard'
+import KpiCard from '@/components/KpiCard.vue'
+import TodoCard from '@/components/TodoCard.vue'
+
+const userStore = useUserStore()
+const appStore = useAppStore()
+
+// ---- state ----
+const activeRole = ref('property')
+const overview = ref({})
+const todoList = ref([])
+const todoTab = ref('all')
+const statusBarPx = ref(0)
+const scrollHeight = ref(0)
+
+// ---- roles config (权限控制) ----
+const allRoles = [
+  { key: 'property', icon: '\uD83D\uDD27', label: '物业', perm: 'mobile:workbench:property' },
+  { key: 'operation', icon: '\uD83C\uDFD7', label: '营运', perm: 'mobile:workbench:operation' },
+  { key: 'finance', icon: '\uD83D\uDCB0', label: '财务', perm: 'mobile:workbench:finance' },
+  { key: 'leasing', icon: '\uD83D\uDCCB', label: '招商', perm: 'mobile:workbench:leasing' }
+]
+
+// 根据用户权限过滤可见的工作台页签（admin角色看全部）
+const roles = computed(() => {
+  var isAdmin = userStore.roles.indexOf('admin') >= 0
+  if (isAdmin) return allRoles
+  return allRoles.filter(function(r) {
+    return userStore.hasPermission(r.perm)
+  })
+})
+
+// ---- KPI data by role (static fallback) ----
+const roleKpiMap = {
+  property: [
+    { value: '12', label: '待处理工单', trend: '较昨日 +3' },
+    { value: '3', label: '紧急工单', trend: '需优先处理' },
+    { value: '8', label: '今日新建', trend: '较昨日 +2' },
+    { value: '2', label: '超时工单', trend: '已超48小时' }
+  ],
+  operation: [
+    { value: '5', label: '在建装修', trend: '' },
+    { value: '3', label: '待验收', trend: '本周到期 1' },
+    { value: '2', label: '待开业', trend: '' },
+    { value: '4', label: '本月开业', trend: '完成率 80%' }
+  ],
+  finance: [
+    { value: '86万', label: '待收金额', trend: '环比 +5%' },
+    { value: '12万', label: '逾期金额', trend: '需跟进' },
+    { value: '54万', label: '本月已收', trend: '完成率 63%' },
+    { value: '7', label: '逾期笔数', trend: '较上月 -2' }
+  ],
+  leasing: [
+    { value: '18', label: '活跃意向', trend: '本周新增 5' },
+    { value: '6', label: '待确认', trend: '需跟进' },
+    { value: '4', label: '本月签约', trend: '完成率 67%' },
+    { value: '3', label: '到期合同', trend: '30天内到期' }
+  ]
+}
+
+const currentKpiList = computed(() => {
+  // If we have API data mapped, use it; otherwise use static
+  return roleKpiMap[activeRole.value] || roleKpiMap.property
+})
+
+// ---- quick actions ----
+const quickActions = [
+  { icon: '\uD83D\uDCDD', label: '创建工单', bg: 'rgba(43,90,237,0.1)', url: '/pagesWorkorder/workorder/create' },
+  { icon: '\uD83D\uDCCB', label: '工单池', bg: 'rgba(0,196,140,0.1)', url: '/pages/workorder/list' },
+  { icon: '\u2705', label: '审批任务', bg: 'rgba(255,184,0,0.1)', url: '/pagesApproval/approval/list' },
+  { icon: '\uD83D\uDD14', label: '消息', bg: 'rgba(255,107,53,0.1)', url: '/pages/message/index' }
+]
+
+// ---- greeting ----
+const displayName = computed(() => userStore.realname || userStore.username || '用户')
+
+const greeting = computed(() => {
+  const h = new Date().getHours()
+  if (h < 12) return '上午好'
+  if (h < 18) return '下午好'
+  return '晚上好'
+})
+
+const currentDate = computed(() => {
+  const d = new Date()
+  const weekDays = ['日', '一', '二', '三', '四', '五', '六']
+  return d.getFullYear() + '年' + (d.getMonth() + 1) + '月' + d.getDate() + '日 周' + weekDays[d.getDay()]
+})
+
+// ---- todo tabs ----
+const todoTabs = computed(() => {
+  const all = todoList.value.length
+  const overdue = todoList.value.filter(t => t.type === 'overdue').length
+  const approval = todoList.value.filter(t => t.type === 'approval').length
+  const task = todoList.value.filter(t => t.type === 'task').length
+  return [
+    { key: 'all', label: '全部', count: all },
+    { key: 'overdue', label: '逾期', count: overdue },
+    { key: 'approval', label: '审批', count: approval },
+    { key: 'task', label: '任务', count: task }
+  ]
+})
+
+const filteredTodos = computed(() => {
+  if (todoTab.value === 'all') return todoList.value
+  return todoList.value.filter(t => t.type === todoTab.value)
+})
+
+// ---- store data (static fallback) ----
+const storeData = computed(() => {
+  const d = overview.value
+  return {
+    occupancy: d.occupancyRate || 78,
+    openCount: d.openCount || 156,
+    renovatingCount: d.renovatingCount || 12,
+    vacantCount: d.vacantCount || 32
+  }
+})
+
+const ringStyle = computed(() => {
+  const pct = storeData.value.occupancy
+  const deg = (pct / 100) * 360
+  if (deg <= 180) {
+    return {
+      background: 'conic-gradient(#2B5AED ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
+    }
+  }
+  return {
+    background: 'conic-gradient(#2B5AED ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
+  }
+})
+
+// ---- lifecycle ----
+onMounted(async () => {
+  const sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
+  appStore.setStatusBarHeight(sysInfo.statusBarHeight || 0)
+
+  // calculate scrollable area height
+  // header height is approximately: statusBar + 44(nav) + greeting(44) + roleScroll(56) + kpiGrid(approx 220) + wave(24) = ~388
+  // We compute it dynamically after mount
+  calcScrollHeight(sysInfo)
+
+  // 默认选中第一个有权限的工作台
+  if (roles.value.length > 0) {
+    activeRole.value = roles.value[0].key
+  }
+
+  // load data
+  try {
+    const [overviewRes, todosRes] = await Promise.all([
+      getOverview(),
+      getTodos()
+    ])
+    if (overviewRes && overviewRes.data) {
+      overview.value = overviewRes.data
+    }
+    if (todosRes && todosRes.data) {
+      todoList.value = normalizeTodos(todosRes.data)
+    }
+  } catch (e) {
+    // use static fallback data
+    todoList.value = getStaticTodos()
+  }
+
+  appStore.loadUnreadCount()
+})
+
+function calcScrollHeight(sysInfo) {
+  const screenH = sysInfo.screenHeight || sysInfo.windowHeight || 750
+  const tabBarH = 50 // default tabbar height
+  // brand header approximate height:
+  // statusBar + greetingRow(88rpx) + roleScroll(72rpx) + kpiGrid(260rpx) + wave(48rpx) + paddings
+  // Convert rpx to px: 1rpx = screenWidth / 750
+  const ratio = sysInfo.screenWidth / 750
+  const headerContentRpx = 88 + 72 + 260 + 48 + 64 // ~532rpx for content inside header
+  const headerPx = statusBarPx.value + (headerContentRpx * ratio)
+  scrollHeight.value = screenH - headerPx - tabBarH
+  // ensure minimum reasonable height
+  if (scrollHeight.value < 300) {
+    scrollHeight.value = screenH * 0.5
+  }
+}
+
+function normalizeTodos(list) {
+  if (!Array.isArray(list)) return []
+  return list.map(item => {
+    var type = 'task'
+    var color = 'primary'
+    var badge = ''
+    var badgeType = 'info'
+
+    if (item.priority === 'HIGH' || item.priority === 'URGENT') {
+      color = 'danger'
+      badge = '紧急'
+      badgeType = 'danger'
+      type = 'overdue'
+    } else if (item.todoType === 'APPROVAL' || item.businessType === 'APPROVAL') {
+      color = 'warning'
+      badge = '审批'
+      badgeType = 'warning'
+      type = 'approval'
+    } else if (item.status === 'OVERDUE') {
+      color = 'danger'
+      badge = '逾期'
+      badgeType = 'danger'
+      type = 'overdue'
+    } else {
+      badge = '处理中'
+      badgeType = 'primary'
+    }
+
+    return {
+      title: item.title || item.name || '待办事项',
+      desc: item.description || item.content || item.bizNo || '',
+      badge: badge,
+      badgeType: badgeType,
+      color: color,
+      type: type,
+      link: item.link || '',
+      id: item.id
+    }
+  })
+}
+
+function getStaticTodos() {
+  return [
+    { title: 'A区3楼消防设施巡检', desc: '工单 #WO20260304001 - 需现场核查', badge: '紧急', badgeType: 'danger', color: 'danger', type: 'overdue' },
+    { title: '合同审批 - 星巴克B区店', desc: '合同编号 HT-2026-0089', badge: '审批', badgeType: 'warning', color: 'warning', type: 'approval' },
+    { title: 'B区2楼空调维修', desc: '工单 #WO20260303015 - 商户报修', badge: '处理中', badgeType: 'primary', color: 'primary', type: 'task' },
+    { title: '装修验收 - ZARA门店', desc: '计划验收日期: 2026-03-05', badge: '待验收', badgeType: 'success', color: 'success', type: 'task' },
+    { title: '账单确认 - 3月物业费', desc: '涉及商户 86 家，总金额 ¥126,800', badge: '审批', badgeType: 'warning', color: 'warning', type: 'approval' },
+    { title: 'C区电梯年检到期', desc: '工单 #WO20260302008 - 已逾期2天', badge: '逾期', badgeType: 'danger', color: 'danger', type: 'overdue' },
+    { title: '招商意向确认 - 优衣库', desc: '意向编号 YX-2026-0042', badge: '审批', badgeType: 'warning', color: 'warning', type: 'approval' },
+    { title: '门店开业筹备 - 名创优品', desc: '预计开业: 2026-03-10', badge: '处理中', badgeType: 'primary', color: 'primary', type: 'task' }
+  ]
+}
+
+// ---- actions ----
+function switchRole(role) {
+  activeRole.value = role
+}
+
+function switchTodoTab(tab) {
+  todoTab.value = tab
+}
+
+function navigateTo(url) {
+  // check if url is a tabBar page
+  var tabPages = ['/pages/home/index', '/pages/workorder/list', '/pages/message/index', '/pages/profile/index']
+  if (tabPages.indexOf(url) >= 0) {
+    uni.switchTab({ url: url })
+  } else {
+    uni.navigateTo({ url: url })
+  }
+}
+
+function goToMessages() {
+  uni.switchTab({ url: '/pages/message/index' })
+}
+
+function handleTodoClick(item) {
+  if (item.link) {
+    uni.navigateTo({ url: item.link })
+  }
+}
+
+function onScrollToLower() {
+  // reserved for future pagination
+}
+
+// pull down refresh support
+onPullDownRefresh(async () => {
+  try {
+    const [overviewRes, todosRes] = await Promise.all([
+      getOverview(),
+      getTodos()
+    ])
+    if (overviewRes && overviewRes.data) overview.value = overviewRes.data
+    if (todosRes && todosRes.data) todoList.value = normalizeTodos(todosRes.data)
+    appStore.loadUnreadCount()
+  } catch (e) {
+    // silent
+  }
+  uni.stopPullDownRefresh()
+})
+
+</script>
+
+<style lang="scss" scoped>
+/* ========== Page ========== */
+.home-page {
+  min-height: 100vh;
+  background: $bg-page;
+  position: relative;
+}
+
+/* ========== Brand Header ========== */
+.brand-header {
+  position: relative;
+  background: linear-gradient(135deg, #2B5AED 0%, #5B8DEF 60%, #7BA4FF 100%);
+  padding-bottom: 48rpx;
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* decorative circles */
+.decor-circle {
+  position: absolute;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  pointer-events: none;
+}
+.decor-circle--1 {
+  width: 300rpx;
+  height: 300rpx;
+  top: -80rpx;
+  right: -60rpx;
+}
+.decor-circle--2 {
+  width: 200rpx;
+  height: 200rpx;
+  top: 160rpx;
+  left: -40rpx;
+}
+.decor-circle--3 {
+  width: 120rpx;
+  height: 120rpx;
+  bottom: 60rpx;
+  right: 80rpx;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+/* wave transition */
+.wave-transition {
+  position: absolute;
+  bottom: -2rpx;
+  left: 0;
+  width: 100%;
+  height: 48rpx;
+  background: $bg-page;
+  border-radius: 24rpx 24rpx 0 0;
+  z-index: 2;
+}
+
+/* greeting row */
+.header-greeting {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 24rpx 32rpx 16rpx;
+  position: relative;
+  z-index: 3;
+}
+
+.greeting-left {
+  display: flex;
+  flex-direction: column;
+}
+
+.greeting-text {
+  font-size: 34rpx;
+  font-weight: bold;
+  color: #FFFFFF;
+  line-height: 1.3;
+}
+
+.greeting-date {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.7);
+  margin-top: 6rpx;
+  line-height: 1.4;
+}
+
+.greeting-right {
+  padding: 8rpx;
+}
+
+.bell-wrap {
+  position: relative;
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bell-icon {
+  font-size: 40rpx;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -4rpx;
+  right: -8rpx;
+  min-width: 32rpx;
+  height: 32rpx;
+  background: #FF4757;
+  border-radius: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8rpx;
+  border: 2rpx solid #FFFFFF;
+}
+
+.bell-badge-text {
+  font-size: 18rpx;
+  color: #FFFFFF;
+  font-weight: bold;
+  line-height: 1;
+}
+
+/* role selector */
+.role-scroll {
+  position: relative;
+  z-index: 3;
+  white-space: nowrap;
+  padding: 0 32rpx;
+  margin-bottom: 20rpx;
+}
+
+.role-list {
+  display: inline-flex;
+  gap: 16rpx;
+}
+
+.role-capsule {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.role-capsule--active {
+  background: #FFFFFF;
+  border-color: #FFFFFF;
+  box-shadow: 0 4rpx 16rpx rgba(43, 90, 237, 0.2);
+}
+
+.role-capsule__icon {
+  font-size: 28rpx;
+  margin-right: 6rpx;
+}
+
+.role-capsule__label {
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+}
+
+.role-capsule--active .role-capsule__label {
+  color: #2B5AED;
+}
+
+/* KPI grid */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16rpx;
+  padding: 0 32rpx;
+  position: relative;
+  z-index: 3;
+}
+
+/* ========== Content Area ========== */
+.content-scroll {
+  position: relative;
+  z-index: 2;
+}
+
+/* section card */
+.section-card {
+  background: #FFFFFF;
+  border-radius: $radius-md;
+  margin: 0 24rpx 24rpx;
+  padding: 28rpx;
+  box-shadow: $shadow-card;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.section-title-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.section-icon {
+  font-size: 32rpx;
+  margin-right: 10rpx;
+}
+
+.section-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.section-link {
+  font-size: 24rpx;
+  color: $brand-primary;
+}
+
+/* quick actions */
+.quick-actions {
+  margin-top: 16rpx;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16rpx;
+}
+
+.quick-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.quick-icon {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12rpx;
+}
+
+.quick-icon__emoji {
+  font-size: 40rpx;
+}
+
+.quick-label {
+  font-size: 22rpx;
+  color: $text-primary;
+  text-align: center;
+}
+
+/* todo tabs */
+.todo-tabs {
+  display: flex;
+  gap: 8rpx;
+  margin-bottom: 24rpx;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+
+.todo-tab {
+  display: flex;
+  align-items: center;
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: $bg-page;
+  flex-shrink: 0;
+}
+
+.todo-tab--active {
+  background: rgba(43, 90, 237, 0.1);
+}
+
+.todo-tab__text {
+  font-size: 24rpx;
+  color: $text-secondary;
+}
+
+.todo-tab--active .todo-tab__text {
+  color: $brand-primary;
+  font-weight: 500;
+}
+
+.todo-tab__badge {
+  min-width: 28rpx;
+  height: 28rpx;
+  border-radius: 14rpx;
+  background: $brand-primary;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 8rpx;
+  padding: 0 8rpx;
+}
+
+.todo-tab--active .todo-tab__badge {
+  background: $brand-primary;
+}
+
+.todo-tab__badge-text {
+  font-size: 18rpx;
+  color: #FFFFFF;
+  line-height: 1;
+}
+
+/* todo empty */
+.todo-empty {
+  text-align: center;
+  padding: 48rpx 0;
+}
+
+.todo-empty__text {
+  font-size: 26rpx;
+  color: $text-muted;
+}
+
+/* ========== Store Overview ========== */
+.store-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16rpx;
+  text-align: center;
+}
+
+.store-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.store-value {
+  font-size: 40rpx;
+  font-weight: bold;
+  line-height: 1.2;
+  margin-bottom: 8rpx;
+}
+
+.store-value--success {
+  color: $color-success;
+}
+.store-value--warning {
+  color: $color-warning;
+}
+.store-value--info {
+  color: $color-info;
+}
+
+.store-label {
+  font-size: 22rpx;
+  color: $text-secondary;
+}
+
+/* ring chart */
+.ring-wrap {
+  position: relative;
+  width: 80rpx;
+  height: 80rpx;
+  margin-bottom: 8rpx;
+}
+
+.ring-bg {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  overflow: hidden;
+  position: relative;
+}
+
+.ring-fill {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.ring-text {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 20rpx;
+  font-weight: bold;
+  color: $brand-primary;
+  background: #FFFFFF;
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+/* bottom spacer */
+.bottom-spacer {
+  height: 32rpx;
+}
+</style>

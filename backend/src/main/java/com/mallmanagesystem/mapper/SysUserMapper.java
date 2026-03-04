@@ -171,4 +171,12 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @return 插入数量
      */
     int batchInsertUserRoles(@Param("userId") Long userId, @Param("roleIds") List<Long> roleIds);
+
+    /**
+     * 根据微信openid查询用户
+     *
+     * @param wxOpenid 微信小程序openid
+     * @return 用户信息
+     */
+    SysUser selectUserByWxOpenid(@Param("wxOpenid") String wxOpenid);
 }
