@@ -94,3 +94,6 @@ Desktop.ini
 
 # Windows 特殊文件
 nul
+对话历史文件
+*.对话.md
+*complete-conversation-history*
