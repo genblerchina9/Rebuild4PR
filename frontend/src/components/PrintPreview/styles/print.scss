@@ -1,0 +1,402 @@
+/**
+ * 统一打印样式
+ * 用于业务单据打印模板的排版和打印输出控制
+ */
+
+// ============================================
+// 1. 打印页面设置
+// ============================================
+
+@page {
+  size: A4;
+  margin: 15mm;
+}
+
+// ============================================
+// 2. A4 纸张模拟
+// ============================================
+
+.print-page {
+  width: 210mm;
+  min-height: 297mm;
+  padding: 15mm;
+  margin: 0 auto 20px;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  box-sizing: border-box;
+  color: #000;
+  font-family: 'SimSun', 'Songti SC', serif;
+  font-size: 12pt;
+  line-height: 1.8;
+
+  &.landscape {
+    width: 297mm;
+    min-height: 210mm;
+  }
+}
+
+// ============================================
+// 3. 公司抬头区
+// ============================================
+
+.print-header {
+  text-align: center;
+  margin-bottom: 20px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #000;
+
+  .company-name {
+    font-size: 18pt;
+    font-weight: bold;
+    letter-spacing: 4px;
+    margin-bottom: 4px;
+  }
+
+  .company-sub {
+    font-size: 10pt;
+    color: #666;
+  }
+}
+
+// ============================================
+// 4. 标题
+// ============================================
+
+.print-title {
+  text-align: center;
+  font-size: 16pt;
+  font-weight: bold;
+  margin: 16px 0;
+  letter-spacing: 2px;
+}
+
+.print-subtitle {
+  text-align: center;
+  font-size: 11pt;
+  color: #333;
+  margin-bottom: 16px;
+}
+
+// ============================================
+// 5. 文档编号
+// ============================================
+
+.print-doc-no {
+  text-align: right;
+  font-size: 10pt;
+  color: #333;
+  margin-bottom: 12px;
+  font-family: monospace, 'SimSun', serif;
+}
+
+// ============================================
+// 6. 两列信息网格
+// ============================================
+
+.print-info-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 24px;
+  margin-bottom: 16px;
+  font-size: 11pt;
+
+  .info-item {
+    display: flex;
+    line-height: 2;
+
+    .info-label {
+      flex-shrink: 0;
+      color: #333;
+      min-width: 5em;
+
+      &::after {
+        content: '：';
+      }
+    }
+
+    .info-value {
+      flex: 1;
+      word-break: break-all;
+    }
+
+    &.full-width {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+// 三列信息网格
+.print-info-grid-3 {
+  @extend .print-info-grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+// 致函头部
+.print-letter-to {
+  font-size: 11pt;
+  margin-bottom: 12px;
+  line-height: 2;
+
+  .letter-merchant {
+    font-weight: bold;
+    text-decoration: underline;
+  }
+}
+
+// ============================================
+// 7. 章节标题
+// ============================================
+
+.print-section {
+  margin-bottom: 12px;
+
+  .section-title {
+    font-weight: bold;
+    font-size: 12pt;
+    margin-bottom: 6px;
+  }
+
+  .section-content {
+    text-indent: 2em;
+    font-size: 11pt;
+    line-height: 1.8;
+  }
+}
+
+// ============================================
+// 8. 表格样式
+// ============================================
+
+.print-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 12px 0;
+  font-size: 10pt;
+
+  th,
+  td {
+    border: 1px solid #000;
+    padding: 6px 8px;
+    text-align: center;
+    vertical-align: middle;
+    word-break: break-all;
+  }
+
+  th {
+    background-color: #f0f0f0;
+    font-weight: bold;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  // 金额列右对齐
+  .col-amount {
+    text-align: right;
+    font-family: monospace, 'SimSun', serif;
+  }
+
+  // 左对齐列
+  .col-left {
+    text-align: left;
+  }
+
+  // 合计行
+  .row-total {
+    font-weight: bold;
+    background-color: #fafafa;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  // 防止表格行被分页截断
+  tr {
+    page-break-inside: avoid;
+  }
+}
+
+// ============================================
+// 9. 签章区
+// ============================================
+
+.signature-block {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 40px;
+  padding-top: 20px;
+
+  .signature-party {
+    width: 45%;
+
+    .party-title {
+      font-weight: bold;
+      font-size: 11pt;
+      margin-bottom: 24px;
+    }
+
+    .signature-line {
+      display: flex;
+      align-items: baseline;
+      margin-bottom: 16px;
+      font-size: 11pt;
+
+      .sig-label {
+        flex-shrink: 0;
+
+        &::after {
+          content: '：';
+        }
+      }
+
+      .sig-placeholder {
+        flex: 1;
+        border-bottom: 1px dashed #999;
+        min-width: 120px;
+        height: 24px;
+        margin-left: 4px;
+      }
+    }
+  }
+}
+
+// 单方签章（出具单位 + 日期）
+.signature-single {
+  text-align: right;
+  margin-top: 40px;
+  font-size: 11pt;
+  line-height: 2.5;
+
+  .sig-unit {
+    margin-bottom: 8px;
+  }
+
+  .sig-date {
+    .sig-placeholder {
+      display: inline-block;
+      border-bottom: 1px dashed #999;
+      min-width: 80px;
+      height: 20px;
+    }
+  }
+}
+
+// ============================================
+// 10. 回执区
+// ============================================
+
+.receipt-block {
+  margin-top: 32px;
+  padding-top: 16px;
+  border-top: 2px dashed #999;
+
+  .receipt-title {
+    text-align: center;
+    font-weight: bold;
+    font-size: 12pt;
+    margin-bottom: 12px;
+  }
+
+  .receipt-content {
+    font-size: 11pt;
+    line-height: 2;
+  }
+
+  .receipt-signature {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 24px;
+
+    .receipt-line {
+      font-size: 11pt;
+
+      .sig-placeholder {
+        display: inline-block;
+        border-bottom: 1px dashed #999;
+        min-width: 100px;
+        height: 20px;
+      }
+    }
+  }
+}
+
+// ============================================
+// 11. 大写金额
+// ============================================
+
+.print-amount-cn {
+  font-size: 11pt;
+  margin: 8px 0;
+
+  .amount-label {
+    font-weight: bold;
+  }
+
+  .amount-value {
+    font-weight: bold;
+    text-decoration: underline;
+  }
+}
+
+// ============================================
+// 12. 段落正文
+// ============================================
+
+.print-paragraph {
+  text-indent: 2em;
+  font-size: 11pt;
+  line-height: 1.8;
+  margin-bottom: 8px;
+}
+
+// 固定条款列表
+.print-terms {
+  margin: 8px 0;
+  padding-left: 2em;
+  font-size: 10pt;
+  line-height: 1.8;
+
+  li {
+    margin-bottom: 4px;
+    list-style-type: decimal;
+  }
+}
+
+// ============================================
+// 13. 分页控制
+// ============================================
+
+.page-break {
+  page-break-before: always;
+}
+
+// ============================================
+// 14. 打印输出样式（@media print）
+// ============================================
+
+@media print {
+  // 去掉纸张模拟的阴影和外边距
+  .print-page {
+    box-shadow: none;
+    margin: 0;
+    padding: 0; // 由 @page margin 控制
+  }
+
+  // 强制白底黑字（覆盖暗色模式）
+  body,
+  .print-page {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  // 表头背景
+  .print-table th {
+    background-color: #f0f0f0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-table .row-total {
+    background-color: #fafafa !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

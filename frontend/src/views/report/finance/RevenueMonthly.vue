@@ -1,0 +1,569 @@
+<template>
+  <div class="revenue-monthly-page">
+    <!-- KPI 卡片行 -->
+    <el-row :gutter="16" class="kpi-cards">
+      <el-col :span="6">
+        <div class="kpi-card receivable">
+          <div class="kpi-icon">
+            <Icon name="Receipt" :size="22" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">{{ t('report.revenue.receivableTotal') }}</div>
+            <div class="kpi-value">{{ formatMoney(kpiData.receivableTotal) }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="6">
+        <div class="kpi-card received">
+          <div class="kpi-icon">
+            <Icon name="CheckCircle" :size="22" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">{{ t('report.revenue.receivedAmount') }}</div>
+            <div class="kpi-value">{{ formatMoney(kpiData.receivedAmount) }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="6">
+        <div class="kpi-card arrears">
+          <div class="kpi-icon">
+            <Icon name="AlertCircle" :size="22" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">{{ t('report.revenue.arrearsAmount') }}</div>
+            <div class="kpi-value">{{ formatMoney(kpiData.arrearsAmount) }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="6">
+        <div class="kpi-card collection-rate">
+          <div class="kpi-icon">
+            <Icon name="TrendingUp" :size="22" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">{{ t('report.revenue.collectionRate') }}</div>
+            <div class="kpi-value">{{ formatPercent(kpiData.collectionRate) }}</div>
+          </div>
+        </div>
+      </el-col>
+    </el-row>
+
+    <!-- 图表区（两列布局） -->
+    <el-row :gutter="16" class="chart-row">
+      <el-col :span="14">
+        <div class="chart-card">
+          <div class="chart-title">{{ t('report.revenue.trendTitle') }}</div>
+          <div ref="trendChartRef" class="chart-canvas"></div>
+        </div>
+      </el-col>
+      <el-col :span="10">
+        <div class="chart-card">
+          <div class="chart-title">{{ t('report.revenue.compositionTitle') }}</div>
+          <div ref="pieChartRef" class="chart-canvas"></div>
+        </div>
+      </el-col>
+    </el-row>
+
+    <!-- 楼层收入对比柱状图 -->
+    <div class="chart-card floor-chart-card">
+      <div class="chart-title">{{ t('report.revenue.floorCompareTitle') }}</div>
+      <div ref="floorChartRef" class="chart-canvas"></div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
+import * as echarts from 'echarts'
+import { getRevenueMonthly } from '@/api/report/index'
+import Icon from '@/components/Icon/index.vue'
+
+const { t } = useI18n()
+
+// KPI 数据
+const kpiData = ref({
+  receivableTotal: 0,
+  receivedAmount: 0,
+  arrearsAmount: 0,
+  collectionRate: 0
+})
+
+// 图表 DOM 引用
+const trendChartRef = ref(null)
+const pieChartRef = ref(null)
+const floorChartRef = ref(null)
+
+// 图表实例
+let trendChart = null
+let pieChart = null
+let floorChart = null
+
+// 格式化金额（千分位）
+const formatMoney = (amount) => {
+  if (amount === null || amount === undefined) return '--'
+  return Number(amount).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+}
+
+// 格式化百分比
+const formatPercent = (rate) => {
+  if (rate === null || rate === undefined) return '--'
+  return `${Number(rate).toFixed(1)}%`
+}
+
+// tooltip 金额格式化器
+const tooltipMoneyFormatter = (value) => {
+  if (value === null || value === undefined) return '--'
+  return Number(value).toLocaleString('zh-CN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2
+  })
+}
+
+// 初始化月度趋势折线图
+function initTrendChart(data) {
+  if (!trendChartRef.value) return
+
+  trendChart = echarts.init(trendChartRef.value)
+
+  const months = data?.months || []
+  const receivableData = data?.receivable || []
+  const receivedData = data?.received || []
+
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params) => {
+        let html = `<div style="font-weight:600;margin-bottom:4px;">${params[0].axisValue}</div>`
+        params.forEach((item) => {
+          html += `<div style="display:flex;align-items:center;gap:6px;">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${item.color};"></span>
+            <span>${item.seriesName}:&nbsp;<b>${tooltipMoneyFormatter(item.value)}</b> ${t('common.yuan')}</span>
+          </div>`
+        })
+        return html
+      }
+    },
+    legend: {
+      data: [t('report.revenue.receivable'), t('report.revenue.received')],
+      bottom: 0,
+      itemWidth: 14,
+      itemHeight: 10,
+      textStyle: { fontSize: 12, color: '#606266' }
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '14%',
+      top: '10%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: months,
+      axisLabel: { fontSize: 11, color: '#909399' },
+      axisLine: { lineStyle: { color: '#E4E7ED' } }
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: {
+        fontSize: 11,
+        color: '#909399',
+        formatter: (value) => {
+          if (value >= 10000) return (value / 10000).toFixed(0) + t('report.revenue.tenThousand')
+          return value
+        }
+      },
+      splitLine: { lineStyle: { color: '#F2F6FC', type: 'dashed' } }
+    },
+    series: [
+      {
+        name: t('report.revenue.receivable'),
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 6,
+        lineStyle: { width: 2, color: '#409EFF' },
+        itemStyle: { color: '#409EFF' },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(64,158,255,0.25)' },
+            { offset: 1, color: 'rgba(64,158,255,0.02)' }
+          ])
+        },
+        data: receivableData
+      },
+      {
+        name: t('report.revenue.received'),
+        type: 'line',
+        smooth: true,
+        symbol: 'circle',
+        symbolSize: 6,
+        lineStyle: { width: 2, color: '#67C23A' },
+        itemStyle: { color: '#67C23A' },
+        areaStyle: {
+          color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+            { offset: 0, color: 'rgba(103,194,58,0.25)' },
+            { offset: 1, color: 'rgba(103,194,58,0.02)' }
+          ])
+        },
+        data: receivedData
+      }
+    ]
+  }
+
+  trendChart.setOption(option)
+}
+
+// 初始化费用项目构成饼图
+function initPieChart(data) {
+  if (!pieChartRef.value) return
+
+  pieChart = echarts.init(pieChartRef.value)
+
+  const pieData = data?.composition || [
+    { name: t('report.revenue.fixedRent'), value: 0 },
+    { name: t('report.revenue.propertyFee'), value: 0 },
+    { name: t('report.revenue.promotionFund'), value: 0 },
+    { name: t('report.revenue.otherFee'), value: 0 }
+  ]
+
+  const colorPalette = ['#409EFF', '#67C23A', '#E6A23C', '#F56C6C']
+
+  const option = {
+    tooltip: {
+      trigger: 'item',
+      formatter: (params) => {
+        return `<div style="font-weight:600;margin-bottom:4px;">${params.name}</div>
+          <div>${tooltipMoneyFormatter(params.value)} ${t('common.yuan')} (${params.percent}%)</div>`
+      }
+    },
+    legend: {
+      orient: 'horizontal',
+      bottom: 0,
+      itemWidth: 12,
+      itemHeight: 12,
+      textStyle: { fontSize: 12, color: '#606266' }
+    },
+    series: [
+      {
+        type: 'pie',
+        radius: ['40%', '70%'],
+        center: ['50%', '45%'],
+        roseType: 'area',
+        avoidLabelOverlap: true,
+        label: {
+          show: true,
+          formatter: '{b}\n{d}%',
+          fontSize: 11,
+          color: '#606266'
+        },
+        labelLine: {
+          show: true,
+          length: 10,
+          length2: 12
+        },
+        data: pieData.map((item, index) => ({
+          name: item.name,
+          value: item.value,
+          itemStyle: { color: colorPalette[index % colorPalette.length] }
+        }))
+      }
+    ]
+  }
+
+  pieChart.setOption(option)
+}
+
+// 初始化楼层收入对比柱状图
+function initFloorChart(data) {
+  if (!floorChartRef.value) return
+
+  floorChart = echarts.init(floorChartRef.value)
+
+  const floors = data?.floors || []
+  const floorReceivable = data?.floorReceivable || []
+  const floorReceived = data?.floorReceived || []
+
+  const option = {
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      formatter: (params) => {
+        let html = `<div style="font-weight:600;margin-bottom:4px;">${params[0].axisValue}</div>`
+        params.forEach((item) => {
+          html += `<div style="display:flex;align-items:center;gap:6px;">
+            <span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${item.color};"></span>
+            <span>${item.seriesName}:&nbsp;<b>${tooltipMoneyFormatter(item.value)}</b> ${t('common.yuan')}</span>
+          </div>`
+        })
+        return html
+      }
+    },
+    legend: {
+      data: [t('report.revenue.receivable'), t('report.revenue.received')],
+      bottom: 0,
+      itemWidth: 14,
+      itemHeight: 10,
+      textStyle: { fontSize: 12, color: '#606266' }
+    },
+    grid: {
+      left: '3%',
+      right: '4%',
+      bottom: '14%',
+      top: '10%',
+      containLabel: true
+    },
+    xAxis: {
+      type: 'category',
+      data: floors,
+      axisLabel: { fontSize: 11, color: '#909399' },
+      axisLine: { lineStyle: { color: '#E4E7ED' } }
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: {
+        fontSize: 11,
+        color: '#909399',
+        formatter: (value) => {
+          if (value >= 10000) return (value / 10000).toFixed(0) + t('report.revenue.tenThousand')
+          return value
+        }
+      },
+      splitLine: { lineStyle: { color: '#F2F6FC', type: 'dashed' } }
+    },
+    series: [
+      {
+        name: t('report.revenue.receivable'),
+        type: 'bar',
+        barWidth: 20,
+        itemStyle: {
+          color: '#409EFF',
+          borderRadius: [3, 3, 0, 0]
+        },
+        data: floorReceivable
+      },
+      {
+        name: t('report.revenue.received'),
+        type: 'bar',
+        barWidth: 20,
+        itemStyle: {
+          color: '#67C23A',
+          borderRadius: [3, 3, 0, 0]
+        },
+        data: floorReceived
+      }
+    ]
+  }
+
+  floorChart.setOption(option)
+}
+
+// 加载数据
+const loadData = async () => {
+  try {
+    const res = await getRevenueMonthly()
+    const data = res.data || res
+    if (!data) return
+
+    // KPI 数据 — backend: totalReceivable / totalReceived / outstanding / collectionRate
+    kpiData.value = {
+      receivableTotal: data.totalReceivable ?? 0,
+      receivedAmount: data.totalReceived ?? 0,
+      arrearsAmount: data.outstanding ?? 0,
+      collectionRate: data.collectionRate ?? 0
+    }
+
+    // 转换 monthlyTrends[] → { months, receivable, received }
+    const trends = data.monthlyTrends || []
+    const trendData = {
+      months: trends.map(t => t.yearMonth),
+      receivable: trends.map(t => Number(t.receivable || 0)),
+      received: trends.map(t => Number(t.received || 0))
+    }
+
+    // 转换 feeItemBreakdowns[] → composition[]
+    const breakdowns = data.feeItemBreakdowns || []
+    const pieData = {
+      composition: breakdowns.map(b => ({ name: b.feeItemName, value: Number(b.amount || 0) }))
+    }
+
+    // 转换 floorRevenues[] → { floors, floorReceivable, floorReceived }
+    const floors = data.floorRevenues || []
+    const floorData = {
+      floors: floors.map(f => f.floorName),
+      floorReceivable: floors.map(f => Number(f.receivable || 0)),
+      floorReceived: floors.map(f => Number(f.received || 0))
+    }
+
+    // 初始化图表
+    nextTick(() => {
+      initTrendChart(trendData)
+      initPieChart(pieData)
+      initFloorChart(floorData)
+    })
+  } catch (error) {
+    console.error('Load revenue monthly data failed:', error)
+    // 即使失败也初始化空图表
+    nextTick(() => {
+      initTrendChart(null)
+      initPieChart(null)
+      initFloorChart(null)
+    })
+  }
+}
+
+// 窗口 resize 处理
+function handleResize() {
+  trendChart?.resize()
+  pieChart?.resize()
+  floorChart?.resize()
+}
+
+onMounted(() => {
+  loadData()
+  window.addEventListener('resize', handleResize)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', handleResize)
+  trendChart?.dispose()
+  pieChart?.dispose()
+  floorChart?.dispose()
+})
+</script>
+
+<style lang="scss" scoped>
+.revenue-monthly-page {
+  padding: 16px;
+  background: var(--bg-section);
+  min-height: 100%;
+
+  // KPI 卡片行
+  .kpi-cards {
+    margin-bottom: 16px;
+
+    .kpi-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 20px;
+      background: var(--bg-card);
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      transition: box-shadow 0.2s;
+
+      &:hover {
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+      }
+
+      .kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .kpi-content {
+        flex: 1;
+        min-width: 0;
+
+        .kpi-label {
+          font-size: 13px;
+          color: var(--text-secondary);
+          margin-bottom: 6px;
+        }
+
+        .kpi-value {
+          font-size: 22px;
+          font-weight: 700;
+          color: #1e293b;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+
+      // 应收 - 蓝色
+      &.receivable {
+        .kpi-icon {
+          background: var(--bg-info-light);
+          color: #2563eb;
+        }
+        .kpi-value {
+          color: #2563eb;
+        }
+      }
+
+      // 已收 - 绿色
+      &.received {
+        .kpi-icon {
+          background: var(--bg-success-light);
+          color: #16a34a;
+        }
+        .kpi-value {
+          color: #16a34a;
+        }
+      }
+
+      // 欠收 - 红色
+      &.arrears {
+        .kpi-icon {
+          background: var(--bg-danger-light);
+          color: #dc2626;
+        }
+        .kpi-value {
+          color: #dc2626;
+        }
+      }
+
+      // 收缴率 - 默认
+      &.collection-rate {
+        .kpi-icon {
+          background: #f5f3ff;
+          color: #7c3aed;
+        }
+        .kpi-value {
+          color: #1e293b;
+        }
+      }
+    }
+  }
+
+  // 图表区
+  .chart-row {
+    margin-bottom: 16px;
+  }
+
+  .chart-card {
+    background: var(--bg-card);
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 16px;
+
+    .chart-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1e293b;
+      margin-bottom: 12px;
+      padding-left: 8px;
+      border-left: 3px solid #409EFF;
+    }
+
+    .chart-canvas {
+      height: 350px;
+    }
+  }
+
+  .floor-chart-card {
+    margin-bottom: 16px;
+  }
+}
+</style>

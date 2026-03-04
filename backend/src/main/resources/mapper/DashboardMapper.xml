@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.DashboardMapper">
+
+    <!-- ============ 待办：即将到期合同 ============ -->
+    <select id="selectExpiringContracts" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('CONTRACT_EXPIRING_', c.id) AS id,
+            'expiring' AS category,
+            CONCAT(COALESCE(m.merchant_name, ''), ' - ', c.contract_no) AS title,
+            CONCAT('合同将于 ', c.contract_end, ' 到期') AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            DATE_FORMAT(c.contract_end, '%Y-%m-%d') AS dueDate,
+            CONCAT('/contract/rent?id=', c.id) AS link,
+            'CONTRACT' AS bizType,
+            c.id AS bizId,
+            c.create_time AS createTime
+        FROM merchant_contract c
+        LEFT JOIN merchant_info m ON m.id = c.merchant_id AND m.deleted = 0
+        WHERE c.contract_status = 'ACTIVE'
+          AND c.contract_end >= CURDATE()
+          AND c.contract_end &lt;= DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+          AND c.deleted = 0
+        ORDER BY c.contract_end ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countExpiringContracts" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_contract
+        WHERE contract_status = 'ACTIVE'
+          AND contract_end >= CURDATE()
+          AND contract_end &lt;= DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+          AND deleted = 0
+    </select>
+
+    <!-- ============ 待办：已逾期合同 ============ -->
+    <select id="selectOverdueContracts" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('CONTRACT_OVERDUE_', c.id) AS id,
+            'overdue' AS category,
+            CONCAT(COALESCE(m.merchant_name, ''), ' - ', c.contract_no) AS title,
+            CONCAT('合同已于 ', c.contract_end, ' 到期，逾期 ', DATEDIFF(CURDATE(), c.contract_end), ' 天') AS description,
+            TRUE AS isOverdue,
+            DATEDIFF(CURDATE(), c.contract_end) AS overdueDays,
+            DATE_FORMAT(c.contract_end, '%Y-%m-%d') AS dueDate,
+            CONCAT('/contract/rent?id=', c.id) AS link,
+            'CONTRACT' AS bizType,
+            c.id AS bizId,
+            c.create_time AS createTime
+        FROM merchant_contract c
+        LEFT JOIN merchant_info m ON m.id = c.merchant_id AND m.deleted = 0
+        WHERE c.contract_status = 'ACTIVE'
+          AND c.contract_end &lt; CURDATE()
+          AND c.deleted = 0
+        ORDER BY c.contract_end ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countOverdueContracts" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_contract
+        WHERE contract_status = 'ACTIVE'
+          AND contract_end &lt; CURDATE()
+          AND deleted = 0
+    </select>
+
+    <!-- ============ 待办：待审批合同（仅返回分配给当前用户的审批任务） ============ -->
+    <select id="selectPendingApprovalContracts" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('CONTRACT_APPROVAL_', c.id) AS id,
+            'approval' AS category,
+            CONCAT(COALESCE(m.merchant_name, ''), ' - ', c.contract_no) AS title,
+            '合同待审批' AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            NULL AS dueDate,
+            CONCAT('/contract/rent?id=', c.id, '&amp;taskId=', wt.id) AS link,
+            'CONTRACT' AS bizType,
+            c.id AS bizId,
+            c.create_time AS createTime
+        FROM merchant_contract c
+        INNER JOIN wf_task wt ON wt.business_type COLLATE utf8mb4_unicode_ci IN (
+                SELECT type_code COLLATE utf8mb4_unicode_ci FROM wf_business_type
+                WHERE (type_code = 'CONTRACT' OR parent_code = 'CONTRACT')
+                  AND status = 1 AND deleted = 0
+            )
+            AND wt.business_id = c.id
+            AND wt.task_status = 'PENDING'
+            AND wt.deleted = 0
+        LEFT JOIN merchant_info m ON m.id = c.merchant_id AND m.deleted = 0
+        WHERE c.approval_status = 'PENDING'
+          AND c.deleted = 0
+          <if test="userId != null">
+              AND wt.assignee_id = #{userId}
+          </if>
+        ORDER BY c.create_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPendingApprovalContracts" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_contract c
+        INNER JOIN wf_task wt ON wt.business_type COLLATE utf8mb4_unicode_ci IN (
+                SELECT type_code COLLATE utf8mb4_unicode_ci FROM wf_business_type
+                WHERE (type_code = 'CONTRACT' OR parent_code = 'CONTRACT')
+                  AND status = 1 AND deleted = 0
+            )
+            AND wt.business_id = c.id
+            AND wt.task_status = 'PENDING'
+            AND wt.deleted = 0
+        WHERE c.approval_status = 'PENDING'
+          AND c.deleted = 0
+          <if test="userId != null">
+              AND wt.assignee_id = #{userId}
+          </if>
+    </select>
+
+    <!-- ============ 待办：被驳回合同（仅返回当前用户提交的被驳回合同） ============ -->
+    <select id="selectRejectedContracts" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('CONTRACT_REJECTED_', c.id) AS id,
+            'rejected' AS category,
+            CONCAT(COALESCE(m.merchant_name, ''), ' - ', c.contract_no) AS title,
+            CONCAT('审批被驳回：', COALESCE(
+                (SELECT ar.comment FROM wf_approval_record ar
+                 WHERE ar.business_type = 'CONTRACT' AND ar.business_id = c.id AND ar.action = 'REJECT'
+                 ORDER BY ar.operate_time DESC LIMIT 1),
+                '未填写原因')) AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            NULL AS dueDate,
+            CONCAT('/contract/rent?id=', c.id) AS link,
+            'CONTRACT' AS bizType,
+            c.id AS bizId,
+            c.update_time AS createTime
+        FROM merchant_contract c
+        LEFT JOIN merchant_info m ON m.id = c.merchant_id AND m.deleted = 0
+        LEFT JOIN wf_process_instance pi ON pi.id = c.approval_instance_id
+        WHERE c.approval_status = 'REJECTED'
+          AND c.contract_status = 'DRAFT'
+          AND c.deleted = 0
+          <if test="userId != null">
+              AND pi.initiator_id = #{userId}
+          </if>
+        ORDER BY c.update_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countRejectedContracts" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_contract c
+        LEFT JOIN wf_process_instance pi ON pi.id = c.approval_instance_id
+        WHERE c.approval_status = 'REJECTED'
+          AND c.contract_status = 'DRAFT'
+          AND c.deleted = 0
+          <if test="userId != null">
+              AND pi.initiator_id = #{userId}
+          </if>
+    </select>
+
+    <!-- ============ 待办：逾期账单 ============ -->
+    <select id="selectOverdueBills" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('BILLING_OVERDUE_', p.id) AS id,
+            'overdue' AS category,
+            CONCAT(COALESCE(p.merchant_name, ''), ' - ', p.bill_no) AS title,
+            CONCAT('账单已逾期 ', DATEDIFF(CURDATE(), p.due_date), ' 天，欠款 ', ROUND(p.plan_amount - COALESCE(p.paid_amount, 0), 2), ' 元') AS description,
+            TRUE AS isOverdue,
+            DATEDIFF(CURDATE(), p.due_date) AS overdueDays,
+            DATE_FORMAT(p.due_date, '%Y-%m-%d') AS dueDate,
+            CONCAT('/payment/billing?id=', p.id) AS link,
+            'BILLING' AS bizType,
+            p.id AS bizId,
+            p.create_time AS createTime
+        FROM contract_payment_plan p
+        WHERE p.status IN ('PENDING', 'CONFIRMED', 'PARTIAL', 'OVERDUE')
+          AND p.due_date &lt; CURDATE()
+          AND p.deleted = 0
+        ORDER BY p.due_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countOverdueBills" resultType="long">
+        SELECT COUNT(*)
+        FROM contract_payment_plan
+        WHERE status IN ('PENDING', 'CONFIRMED', 'PARTIAL', 'OVERDUE')
+          AND due_date &lt; CURDATE()
+          AND deleted = 0
+    </select>
+
+    <!-- ============ 待办：即将到期的意向 ============ -->
+    <select id="selectExpiringIntentions" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('INTENTION_EXPIRING_', i.id) AS id,
+            'expiring' AS category,
+            CONCAT(COALESCE(m.merchant_name, ''), ' - ', i.intention_no) AS title,
+            CONCAT('意向将于 ', i.expiry_date, ' 到期') AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            DATE_FORMAT(i.expiry_date, '%Y-%m-%d') AS dueDate,
+            CONCAT('/merchant/intention?id=', i.id) AS link,
+            'INTENTION' AS bizType,
+            i.id AS bizId,
+            i.create_time AS createTime
+        FROM merchant_intention i
+        LEFT JOIN merchant_info m ON m.id = i.merchant_id AND m.deleted = 0
+        WHERE i.intention_status = 'ACTIVE'
+          AND i.expiry_date >= CURDATE()
+          AND i.expiry_date &lt;= DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+          AND i.deleted = 0
+        ORDER BY i.expiry_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countExpiringIntentions" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_intention
+        WHERE intention_status = 'ACTIVE'
+          AND expiry_date >= CURDATE()
+          AND expiry_date &lt;= DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+          AND deleted = 0
+    </select>
+
+    <!-- ============ 待办：逾期未开业装修 ============ -->
+    <select id="selectOverdueRenovations" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('RENOVATION_OVERDUE_', r.id) AS id,
+            'overdue' AS category,
+            CONCAT(COALESCE(s.shop_name, ''), ' - 装修逾期') AS title,
+            CONCAT('计划完工 ', r.planned_end_date, '，已逾期 ', DATEDIFF(CURDATE(), r.planned_end_date), ' 天') AS description,
+            TRUE AS isOverdue,
+            DATEDIFF(CURDATE(), r.planned_end_date) AS overdueDays,
+            DATE_FORMAT(r.planned_end_date, '%Y-%m-%d') AS dueDate,
+            CONCAT('/operation/renovation?id=', r.id) AS link,
+            'RENOVATION' AS bizType,
+            r.id AS bizId,
+            r.create_time AS createTime
+        FROM merchant_renovation r
+        LEFT JOIN asset_shop s ON s.id = r.shop_id AND s.deleted = 0
+        WHERE r.status IN ('RENOVATING', 'PENDING_OPENING')
+          AND r.planned_end_date &lt; CURDATE()
+          AND r.deleted = 0
+        ORDER BY r.planned_end_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countOverdueRenovations" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_renovation
+        WHERE status IN ('RENOVATING', 'PENDING_OPENING')
+          AND planned_end_date &lt; CURDATE()
+          AND deleted = 0
+    </select>
+
+    <!-- ============ 待办：待完成任务 ============ -->
+    <select id="selectPendingTasks" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('TASK_', t.id) AS id,
+            CASE
+                WHEN t.deadline &lt; CURDATE() THEN 'overdue'
+                WHEN t.deadline &lt;= DATE_ADD(CURDATE(), INTERVAL 7 DAY) THEN 'expiring'
+                ELSE 'task'
+            END AS category,
+            t.task_name AS title,
+            CASE
+                WHEN t.deadline &lt; CURDATE()
+                    THEN CONCAT('任务已逾期 ', DATEDIFF(CURDATE(), t.deadline), ' 天')
+                ELSE CONCAT('截止日期 ', t.deadline, '，进度 ', COALESCE(t.progress, 0), '%')
+            END AS description,
+            (t.deadline &lt; CURDATE()) AS isOverdue,
+            CASE
+                WHEN t.deadline &lt; CURDATE() THEN DATEDIFF(CURDATE(), t.deadline)
+                ELSE 0
+            END AS overdueDays,
+            DATE_FORMAT(t.deadline, '%Y-%m-%d') AS dueDate,
+            NULL AS link,
+            'TASK' AS bizType,
+            t.id AS bizId,
+            t.create_time AS createTime
+        FROM merchant_task t
+        WHERE t.task_status NOT IN ('COMPLETED', 'CANCELLED')
+          AND t.deleted = 0
+          <if test="assignedTo != null and assignedTo != ''">
+              AND t.assigned_to = #{assignedTo}
+          </if>
+        ORDER BY
+            CASE WHEN t.deadline &lt; CURDATE() THEN 0 ELSE 1 END,
+            t.deadline ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countPendingTasks" resultType="long">
+        SELECT COUNT(*)
+        FROM merchant_task
+        WHERE task_status NOT IN ('COMPLETED', 'CANCELLED')
+          AND deleted = 0
+          <if test="assignedTo != null and assignedTo != ''">
+              AND assigned_to = #{assignedTo}
+          </if>
+    </select>
+
+    <!-- ============ KPI: 招商相关 ============ -->
+    <select id="selectSigningRate" resultType="java.math.BigDecimal">
+        SELECT
+            CASE
+                WHEN (SELECT COUNT(*) FROM asset_shop WHERE deleted = 0) = 0 THEN 0
+                ELSE ROUND(
+                    (SELECT COUNT(DISTINCT asset_id) FROM merchant_contract WHERE contract_status = 'ACTIVE' AND deleted = 0)
+                    * 100.0
+                    / (SELECT COUNT(*) FROM asset_shop WHERE deleted = 0),
+                    2
+                )
+            END
+    </select>
+
+    <select id="selectActiveIntentionCount" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention
+        WHERE intention_status = 'ACTIVE' AND deleted = 0
+    </select>
+
+    <select id="selectNewContractsThisMonth" resultType="int">
+        SELECT COUNT(*) FROM merchant_contract
+        WHERE DATE_FORMAT(create_time, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')
+          AND deleted = 0
+    </select>
+
+    <select id="selectVacantShopCount" resultType="int">
+        SELECT COUNT(*) FROM asset_shop
+        WHERE status = 'VACANT' AND deleted = 0
+    </select>
+
+    <select id="selectTotalShopCount" resultType="int">
+        SELECT COUNT(*) FROM asset_shop WHERE deleted = 0
+    </select>
+
+    <!-- ============ KPI: 财务相关 ============ -->
+    <select id="selectMonthlyReceivable" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(plan_amount), 0) FROM contract_payment_plan
+        WHERE DATE_FORMAT(due_date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')
+          AND deleted = 0
+    </select>
+
+    <select id="selectMonthlyReceived" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(paid_amount), 0) FROM contract_payment_plan
+        WHERE DATE_FORMAT(due_date, '%Y-%m') = DATE_FORMAT(CURDATE(), '%Y-%m')
+          AND status = 'PAID'
+          AND deleted = 0
+    </select>
+
+    <select id="selectOverdueAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(plan_amount - COALESCE(paid_amount, 0)), 0) FROM contract_payment_plan
+        WHERE status IN ('PENDING', 'CONFIRMED', 'PARTIAL', 'OVERDUE')
+          AND due_date &lt; CURDATE()
+          AND deleted = 0
+    </select>
+
+    <!-- ============ KPI: 运营相关 ============ -->
+    <select id="selectOperatingMerchantCount" resultType="int">
+        SELECT COUNT(DISTINCT r.merchant_id) FROM merchant_renovation r
+        WHERE r.status = 'OPENED' AND r.deleted = 0
+    </select>
+
+    <select id="selectRenovatingCount" resultType="int">
+        SELECT COUNT(*) FROM merchant_renovation
+        WHERE status IN ('PENDING_ENTRY', 'RENOVATING') AND deleted = 0
+    </select>
+
+    <select id="selectOpeningRate" resultType="java.math.BigDecimal">
+        SELECT
+            CASE
+                WHEN (SELECT COUNT(*) FROM merchant_renovation WHERE deleted = 0) = 0 THEN 0
+                ELSE ROUND(
+                    (SELECT COUNT(*) FROM merchant_renovation WHERE status = 'OPENED' AND deleted = 0)
+                    * 100.0
+                    / (SELECT COUNT(*) FROM merchant_renovation WHERE deleted = 0),
+                    2
+                )
+            END
+    </select>
+
+</mapper>

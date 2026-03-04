@@ -1,0 +1,220 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantSalesReportMapper">
+
+    <!-- =============================================== -->
+    <!-- 销售上报记录分页查询（含关联信息）                  -->
+    <!-- =============================================== -->
+
+    <resultMap id="reportResultMap" type="com.mallmanagesystem.entity.MerchantSalesReport">
+        <id column="id" property="id" />
+        <result column="merchant_id" property="merchantId" />
+        <result column="shop_id" property="shopId" />
+        <result column="contract_id" property="contractId" />
+        <result column="report_month" property="reportMonth" />
+        <result column="period_type" property="periodType" />
+        <result column="report_date" property="reportDate" />
+        <result column="attachments" property="attachments" />
+        <result column="sales_amount" property="salesAmount" />
+        <result column="report_type" property="reportType" />
+        <result column="reported_by" property="reportedBy" />
+        <result column="report_time" property="reportTime" />
+        <result column="status" property="status" />
+        <result column="reviewer" property="reviewer" />
+        <result column="review_time" property="reviewTime" />
+        <result column="reject_reason" property="rejectReason" />
+        <result column="remark" property="remark" />
+        <result column="status_flag" property="statusFlag" />
+        <result column="deleted" property="deleted" />
+        <result column="create_by" property="createBy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="update_time" property="updateTime" />
+        <!-- 非数据库字段（关联查询） -->
+        <result column="merchantName" property="merchantName" />
+        <result column="brandName" property="brandName" />
+        <result column="shopName" property="shopName" />
+        <result column="contractNo" property="contractNo" />
+        <result column="product_id" property="productId" />
+        <result column="productName" property="productName" />
+    </resultMap>
+
+    <select id="selectReportPage" resultMap="reportResultMap">
+        SELECT
+            r.id,
+            r.merchant_id,
+            r.shop_id,
+            r.contract_id,
+            r.report_month,
+            r.period_type,
+            r.report_date,
+            r.attachments,
+            r.sales_amount,
+            r.report_type,
+            r.reported_by,
+            r.report_time,
+            r.status,
+            r.reviewer,
+            r.review_time,
+            r.reject_reason,
+            r.remark,
+            r.status_flag,
+            r.deleted,
+            r.create_by,
+            r.create_time,
+            r.update_by,
+            r.update_time,
+            r.product_id,
+
+            <!-- 关联字段 -->
+            mi.merchant_name AS merchantName,
+            mb.brand_name AS brandName,
+            s.shop_name AS shopName,
+            mc.contract_no AS contractNo,
+            mp.product_name AS productName
+
+        FROM merchant_sales_report r
+
+        <!-- 左连接：商户信息表 -->
+        LEFT JOIN merchant_info mi
+            ON r.merchant_id = mi.id
+            AND mi.deleted = 0
+
+        <!-- 左连接：合同表 -->
+        LEFT JOIN merchant_contract mc
+            ON r.contract_id = mc.id
+            AND mc.deleted = 0
+
+        <!-- 左连接：品牌表（优先从合同取，合同无则从商户取） -->
+        LEFT JOIN merchant_brand mb
+            ON mb.id = COALESCE(mc.brand_id, mi.brand_id)
+            AND mb.deleted = 0
+
+        <!-- 左连接：铺位表 -->
+        LEFT JOIN asset_shop s
+            ON r.shop_id = s.id
+            AND s.deleted = 0
+
+        <!-- 左连接：商品表 -->
+        LEFT JOIN merchant_product mp
+            ON r.product_id = mp.id
+            AND mp.deleted = 0
+
+        <!-- WHERE条件 -->
+        <where>
+            r.deleted = 0
+            <if test="query != null and query.status != null and query.status != ''">
+                AND r.status = #{query.status}
+            </if>
+            <if test="query != null and query.reportMonth != null and query.reportMonth != ''">
+                AND r.report_month = #{query.reportMonth}
+            </if>
+            <if test="query != null and query.shopId != null">
+                AND r.shop_id = #{query.shopId}
+            </if>
+            <if test="query != null and query.merchantId != null">
+                AND r.merchant_id = #{query.merchantId}
+            </if>
+            <if test="query != null and query.reportType != null and query.reportType != ''">
+                AND r.report_type = #{query.reportType}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    mi.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR s.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR mc.contract_no LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+
+        ORDER BY r.create_time DESC
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 根据ID查询销售上报详情（含关联信息）                -->
+    <!-- =============================================== -->
+
+    <select id="selectReportDetail" resultMap="reportResultMap">
+        SELECT
+            r.id,
+            r.merchant_id,
+            r.shop_id,
+            r.contract_id,
+            r.report_month,
+            r.period_type,
+            r.report_date,
+            r.attachments,
+            r.sales_amount,
+            r.report_type,
+            r.reported_by,
+            r.report_time,
+            r.status,
+            r.reviewer,
+            r.review_time,
+            r.reject_reason,
+            r.remark,
+            r.status_flag,
+            r.deleted,
+            r.create_by,
+            r.create_time,
+            r.update_by,
+            r.update_time,
+
+            r.product_id,
+
+            mi.merchant_name AS merchantName,
+            mb.brand_name AS brandName,
+            s.shop_name AS shopName,
+            mc.contract_no AS contractNo,
+            mp.product_name AS productName
+
+        FROM merchant_sales_report r
+
+        LEFT JOIN merchant_info mi
+            ON r.merchant_id = mi.id AND mi.deleted = 0
+
+        LEFT JOIN merchant_contract mc
+            ON r.contract_id = mc.id AND mc.deleted = 0
+
+        LEFT JOIN merchant_brand mb
+            ON mb.id = COALESCE(mc.brand_id, mi.brand_id) AND mb.deleted = 0
+
+        LEFT JOIN asset_shop s
+            ON r.shop_id = s.id AND s.deleted = 0
+
+        LEFT JOIN merchant_product mp
+            ON r.product_id = mp.id AND mp.deleted = 0
+
+        WHERE r.id = #{id} AND r.deleted = 0
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 按状态统计销售上报记录数                           -->
+    <!-- =============================================== -->
+
+    <select id="selectCountByStatus" resultType="java.util.Map">
+        SELECT
+            r.status AS status,
+            COUNT(*) AS count
+        FROM merchant_sales_report r
+        WHERE r.deleted = 0
+        GROUP BY r.status
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 统计指定月份未上报的商户数量                        -->
+    <!-- =============================================== -->
+
+    <select id="selectCountUnreported" resultType="int">
+        SELECT COUNT(*) FROM merchant_info mi
+        WHERE mi.deleted = 0
+            AND mi.id NOT IN (
+                SELECT sr.merchant_id
+                FROM merchant_sales_report sr
+                WHERE sr.deleted = 0
+                    AND sr.report_month = #{reportMonth}
+                    AND sr.status IN ('PENDING', 'APPROVED')
+            )
+    </select>
+
+</mapper>

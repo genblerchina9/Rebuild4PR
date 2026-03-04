@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>销售数据管理 - UI设计稿</title>
+<link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/element-plus"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #f0f2f5; }
+
+.mock-header { background: #1d1e1f; color: #fff; height: 50px; display: flex; align-items: center; padding: 0 20px; font-size: 14px; }
+.mock-header .logo { font-weight: 700; font-size: 16px; margin-right: 30px; color: #409eff; }
+.mock-header .breadcrumb { color: #a0a0a0; }
+.mock-header .breadcrumb span { color: #fff; }
+
+.mock-layout { display: flex; min-height: calc(100vh - 50px); }
+
+.mock-sidebar { width: 200px; background: #fff; border-right: 1px solid #e6e6e6; padding-top: 8px; flex-shrink: 0; }
+.menu-group-title { padding: 10px 20px; font-size: 12px; color: #909399; letter-spacing: 1px; }
+.menu-item { padding: 11px 20px 11px 28px; font-size: 14px; color: #303133; cursor: pointer; transition: all .15s; }
+.menu-item:hover { background: #f5f7fa; color: #409eff; }
+.menu-item.active { background: #ecf5ff; color: #409eff; font-weight: 600; border-right: 3px solid #409eff; }
+
+.mock-main { flex: 1; padding: 20px; overflow-y: auto; }
+
+.design-badge { position: fixed; top: 60px; right: 20px; background: #409eff; color: #fff; padding: 5px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 9999; box-shadow: 0 2px 8px rgba(64,158,255,.4); }
+
+/* 统计卡片 */
+.stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 8px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor: default; transition: box-shadow .2s; }
+.stat-card:hover { box-shadow: 0 3px 12px rgba(0,0,0,.1); }
+.stat-card .info .label { font-size: 14px; color: #909399; margin-bottom: 10px; }
+.stat-card .info .val { font-size: 30px; font-weight: 700; line-height: 1; }
+.stat-card .ico { font-size: 28px; opacity: .8; }
+.stat-card.c-warn .val { color: #e6a23c; }
+.stat-card.c-ok .val { color: #67c23a; }
+.stat-card.c-err .val { color: #f56c6c; }
+.stat-card.c-gray .val { color: #909399; }
+
+/* 内容白卡 */
+.content-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.06); padding: 16px 20px; margin-bottom: 16px; }
+.toolbar-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; flex-wrap: wrap; gap: 8px; }
+.toolbar-row .left { display: flex; align-items: center; gap: 10px; }
+.toolbar-row .right { display: flex; align-items: center; gap: 10px; }
+.batch-tip { font-size: 13px; color: #909399; }
+.batch-tip em { font-style: normal; color: #409eff; font-weight: 600; }
+
+.pager-row { display: flex; justify-content: flex-end; padding-top: 16px; }
+
+/* 金额列 */
+.amt { font-weight: 600; font-variant-numeric: tabular-nums; color: #303133; }
+
+/* 汇总条 */
+.summary-bar { background: #fafafa; padding: 10px 20px; border-top: 1px solid #ebeef5; display: flex; justify-content: flex-end; gap: 24px; font-size: 13px; color: #606266; }
+.summary-bar strong { font-size: 15px; color: #303133; }
+
+/* 自动带出信息 */
+.auto-info { background: #f5f7fa; border-radius: 6px; padding: 12px 16px; margin-bottom: 4px; }
+.auto-info .row { display: flex; gap: 20px; font-size: 13px; color: #606266; }
+.auto-info .row .lbl { color: #909399; }
+
+/* 注释 */
+.note { background: #e8f4ff; border: 1px dashed #409eff; border-radius: 4px; padding: 8px 12px; margin-top: 12px; font-size: 12px; color: #3a8ee6; line-height: 1.6; }
+.note::before { content: '设计说明：'; font-weight: 600; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="design-badge">UI 设计稿 v2 - 销售数据管理（合并版）</div>
+
+  <div class="mock-header">
+    <div class="logo">购物中心管理系统</div>
+    <div class="breadcrumb">营运管理 / <span>销售数据管理</span></div>
+  </div>
+
+  <div class="mock-layout">
+    <div class="mock-sidebar">
+      <div class="menu-group-title">营运管理</div>
+      <div class="menu-item">开业筹备</div>
+      <div class="menu-item active">销售数据管理</div>
+    </div>
+
+    <div class="mock-main">
+      <!-- 统计卡片 -->
+      <div class="stat-cards">
+        <div class="stat-card c-warn"><div class="info"><div class="label">待审核</div><div class="val">8</div></div><div class="ico">⏳</div></div>
+        <div class="stat-card c-ok"><div class="info"><div class="label">已通过</div><div class="val">42</div></div><div class="ico">✅</div></div>
+        <div class="stat-card c-err"><div class="info"><div class="label">已驳回</div><div class="val">3</div></div><div class="ico">❌</div></div>
+        <div class="stat-card c-gray"><div class="info"><div class="label">本月未上报</div><div class="val">15</div></div><div class="ico">📊</div></div>
+      </div>
+
+      <!-- 搜索 + 工具栏 + 表格 -->
+      <div class="content-card">
+        <!-- 搜索行 -->
+        <el-form :inline="true" style="margin-bottom: 12px;">
+          <el-form-item label="商户">
+            <el-input v-model="kw" placeholder="搜索商户名称" clearable style="width:200px;" />
+          </el-form-item>
+          <el-form-item label="上报月份">
+            <el-date-picker v-model="month" type="month" placeholder="选择月份" format="YYYY-MM" value-format="YYYY-MM" style="width:150px;" />
+          </el-form-item>
+          <el-form-item label="状态">
+            <el-select v-model="sf" placeholder="全部" clearable style="width:120px;">
+              <el-option label="待审核" value="PENDING" />
+              <el-option label="已通过" value="APPROVED" />
+              <el-option label="已驳回" value="REJECTED" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary">搜索</el-button>
+            <el-button>重置</el-button>
+          </el-form-item>
+        </el-form>
+
+        <!-- 工具栏 -->
+        <div class="toolbar-row">
+          <div class="left">
+            <!-- 上报权限按钮 -->
+            <el-button type="primary" @click="dlgReport=true">
+              <el-icon style="margin-right:4px;"><plus/></el-icon>代报上报
+            </el-button>
+            <!-- 审核权限按钮 -->
+            <el-button type="success" :disabled="sel.length===0" @click="dlgBatch=true">
+              批量通过
+            </el-button>
+            <el-button plain @click="handleExport">
+              导出 Excel
+            </el-button>
+            <span class="batch-tip" v-if="sel.length>0">已选 <em>{{sel.length}}</em> 条</span>
+          </div>
+          <div class="right">
+            <span style="font-size:13px;color:#909399;">当前筛选销售额合计：</span>
+            <span style="font-size:17px;font-weight:700;color:#303133;">¥ 2,763,000.00</span>
+          </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <el-table :data="rows" border stripe highlight-current-row table-layout="fixed" style="width:100%;" @selection-change="onSel">
+          <el-table-column type="selection" width="45" :selectable="r=>r.status==='PENDING'" />
+          <el-table-column label="商户" min-width="160">
+            <template #default="{row}">
+              <div style="font-weight:500;">{{ row.merchant }}</div>
+              <div style="font-size:12px;color:#909399;">{{ row.brand }}</div>
+            </template>
+          </el-table-column>
+          <el-table-column prop="shop" label="铺位" width="80" align="center" />
+          <el-table-column prop="month" label="上报月份" width="110" align="center" sortable />
+          <el-table-column label="销售金额(元)" width="150" align="right" sortable>
+            <template #default="{row}"><span class="amt">{{ row.amount }}</span></template>
+          </el-table-column>
+          <el-table-column label="上报方式" width="100" align="center">
+            <template #default="{row}">
+              <el-tag size="small" type="info">{{ row.type==='PROXY'?'营运代报':'商户自报' }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="reporter" label="上报人" width="90" align="center" />
+          <el-table-column prop="reportTime" label="上报时间" width="160" align="center" sortable />
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="{row}">
+              <el-tag :type="AS[row.status].t" size="small" :effect="row.status==='APPROVED'?'dark':'light'">{{ AS[row.status].l }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="200" align="center" fixed="right">
+            <template #default="{row}">
+              <el-button link type="primary" size="small" @click="dlgDetailOpen=true">详情</el-button>
+              <!-- 上报权限：编辑/撤回（仅PENDING） -->
+              <el-button link type="primary" size="small" v-if="row.status==='PENDING'" @click="dlgReport=true">编辑</el-button>
+              <el-popconfirm title="确定撤回此上报？" v-if="row.status==='PENDING'">
+                <template #reference><el-button link type="warning" size="small">撤回</el-button></template>
+              </el-popconfirm>
+              <!-- 审核权限：通过/驳回（仅PENDING） -->
+              <el-popconfirm :title="'确认通过 '+row.merchant+' '+row.month+' 的销售数据？'" v-if="row.status==='PENDING'">
+                <template #reference><el-button link type="success" size="small">通过</el-button></template>
+              </el-popconfirm>
+              <el-button link type="danger" size="small" v-if="row.status==='PENDING'" @click="dlgReject=true">驳回</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <!-- 汇总 -->
+        <div class="summary-bar">
+          <span>当前页 {{ rows.length }} 条 / 共 53 条</span>
+          <span>页金额合计：<strong>¥ 2,763,000.00</strong></span>
+        </div>
+
+        <div class="pager-row">
+          <el-pagination :current-page="1" :page-size="10" :total="53" layout="total, sizes, prev, pager, next, jumper" :page-sizes="[10,20,50,100]" background small />
+        </div>
+      </div>
+
+      <div class="note">
+        合并方案：上报与审核在同一页面。通过权限控制操作可见性：<br>
+        - <b>operation:sales:add</b> → 显示"代报上报"按钮、编辑/撤回操作<br>
+        - <b>operation:sales:audit</b> → 显示"批量通过"按钮、通过/驳回操作<br>
+        - <b>operation:sales:export</b> → 显示"导出Excel"按钮<br>
+        - 多选复选框仅"待审核"行可选，用于批量通过。
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== 弹窗：代报上报 / 编辑 ====== -->
+  <el-dialog v-model="dlgReport" title="代报销售数据" width="560px" top="8vh" destroy-on-close>
+    <el-form label-width="100px">
+      <el-form-item label="商户" required>
+        <el-select v-model="rptMerchant" placeholder="请选择商户" filterable style="width:100%;" :teleported="false">
+          <el-option label="星巴克（中国）- A101" value="1" />
+          <el-option label="优衣库 - A102" value="2" />
+          <el-option label="海底捞 - B201" value="3" />
+          <el-option label="肯德基 - B202" value="4" />
+          <el-option label="周大福 - C301" value="5" />
+        </el-select>
+      </el-form-item>
+      <!-- 自动带出信息 -->
+      <div class="auto-info" v-if="rptMerchant">
+        <div class="row">
+          <span><span class="lbl">铺位：</span>A101</span>
+          <span><span class="lbl">品牌：</span>STARBUCKS</span>
+          <span><span class="lbl">合同：</span>HT-2026-001</span>
+        </div>
+      </div>
+      <el-form-item label="上报月份" required style="margin-top:12px;">
+        <el-date-picker v-model="rptMonth" type="month" placeholder="请选择" format="YYYY年MM月" value-format="YYYY-MM" style="width:100%;" :teleported="false" />
+      </el-form-item>
+      <el-form-item label="销售金额" required>
+        <el-input v-model="rptAmount" placeholder="请输入销售金额">
+          <template #prepend>¥</template>
+          <template #append>元</template>
+        </el-input>
+      </el-form-item>
+      <el-form-item label="备注">
+        <el-input type="textarea" :rows="2" placeholder="备注信息（可选）" />
+      </el-form-item>
+    </el-form>
+    <div class="note">PRD要求：必填仅"上报月份 + 销售金额"。选商户后自动带出铺位、品牌、合同。同一商户同一月份只能有一条有效记录。</div>
+    <template #footer>
+      <el-button @click="dlgReport=false">取消</el-button>
+      <el-button type="primary" @click="dlgReport=false">提交上报</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：审核驳回 ====== -->
+  <el-dialog v-model="dlgReject" title="审核驳回" width="480px" top="10vh" destroy-on-close>
+    <el-alert type="warning" :closable="false" show-icon style="margin-bottom:16px;">驳回后商户/营运可重新提交该月份销售数据。</el-alert>
+    <el-form label-width="100px">
+      <el-form-item label="商户"><el-input value="周大福 - C301" disabled /></el-form-item>
+      <el-form-item label="上报月份"><el-input value="2026年02月" disabled /></el-form-item>
+      <el-form-item label="销售金额"><el-input value="¥ 890,000.00" disabled /></el-form-item>
+      <el-form-item label="驳回原因" required>
+        <el-input type="textarea" :rows="3" placeholder="请输入驳回原因（必填）" />
+      </el-form-item>
+    </el-form>
+    <template #footer>
+      <el-button @click="dlgReject=false">取消</el-button>
+      <el-button type="danger" @click="dlgReject=false">确认驳回</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：批量通过 ====== -->
+  <el-dialog v-model="dlgBatch" title="批量审核通过" width="520px" top="8vh" destroy-on-close>
+    <el-alert type="info" :closable="false" show-icon style="margin-bottom:16px;">
+      即将批量通过以下 <strong>{{ sel.length }}</strong> 条销售上报数据。
+    </el-alert>
+    <el-table :data="selRows" border size="small" max-height="280" table-layout="fixed" style="width:100%;">
+      <el-table-column prop="merchant" label="商户" />
+      <el-table-column prop="month" label="月份" width="100" align="center" />
+      <el-table-column label="金额(元)" width="140" align="right">
+        <template #default="{row}"><span class="amt">{{ row.amount }}</span></template>
+      </el-table-column>
+    </el-table>
+    <div style="margin-top:12px;text-align:right;font-size:14px;">
+      合计：<strong style="font-size:16px;">¥ {{ batchSum }}</strong>
+    </div>
+    <template #footer>
+      <el-button @click="dlgBatch=false">取消</el-button>
+      <el-button type="success" @click="dlgBatch=false">确认全部通过</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：详情 ====== -->
+  <el-dialog v-model="dlgDetailOpen" title="销售上报详情" width="560px" top="8vh">
+    <el-descriptions :column="2" border>
+      <el-descriptions-item label="商户名称">星巴克（中国）</el-descriptions-item>
+      <el-descriptions-item label="铺位">A101</el-descriptions-item>
+      <el-descriptions-item label="品牌">STARBUCKS</el-descriptions-item>
+      <el-descriptions-item label="合同号">HT-2026-001</el-descriptions-item>
+      <el-descriptions-item label="上报月份">2026年02月</el-descriptions-item>
+      <el-descriptions-item label="销售金额">
+        <span style="font-size:18px;font-weight:700;color:#303133;">¥ 158,000.00</span>
+      </el-descriptions-item>
+      <el-descriptions-item label="上报方式"><el-tag size="small" type="info">营运代报</el-tag></el-descriptions-item>
+      <el-descriptions-item label="上报人">王营运</el-descriptions-item>
+      <el-descriptions-item label="上报时间">2026-03-02 10:30:00</el-descriptions-item>
+      <el-descriptions-item label="审核状态"><el-tag type="warning" size="small">待审核</el-tag></el-descriptions-item>
+      <el-descriptions-item label="备注" :span="2">无</el-descriptions-item>
+    </el-descriptions>
+    <template #footer>
+      <el-button @click="dlgDetailOpen=false">关闭</el-button>
+    </template>
+  </el-dialog>
+</div>
+
+<script>
+const {createApp,ref,computed} = Vue
+createApp({
+  setup(){
+    const kw=ref(''), month=ref(''), sf=ref('')
+    const dlgReport=ref(false), dlgReject=ref(false), dlgBatch=ref(false), dlgDetailOpen=ref(false)
+    const rptMerchant=ref(''), rptMonth=ref(''), rptAmount=ref('')
+    const sel=ref([]), selRows=ref([])
+
+    const AS = {
+      PENDING:{l:'待审核',t:'warning'},
+      APPROVED:{l:'已通过',t:'success'},
+      REJECTED:{l:'已驳回',t:'danger'}
+    }
+
+    const rows = [
+      {id:'1',merchant:'星巴克（中国）',brand:'STARBUCKS',shop:'A101',month:'2026-02',amount:'158,000.00',type:'PROXY',reporter:'王营运',reportTime:'2026-03-02 10:30',status:'PENDING'},
+      {id:'2',merchant:'优衣库',brand:'UNIQLO',shop:'A102',month:'2026-02',amount:'520,300.00',type:'PROXY',reporter:'王营运',reportTime:'2026-03-01 14:20',status:'APPROVED'},
+      {id:'3',merchant:'海底捞',brand:'海底捞',shop:'B201',month:'2026-02',amount:'380,000.00',type:'PROXY',reporter:'李专员',reportTime:'2026-03-03 09:15',status:'PENDING'},
+      {id:'4',merchant:'肯德基',brand:'KFC',shop:'B202',month:'2026-02',amount:'210,500.00',type:'PROXY',reporter:'王营运',reportTime:'2026-03-01 16:45',status:'APPROVED'},
+      {id:'5',merchant:'周大福',brand:'周大福',shop:'C301',month:'2026-02',amount:'890,000.00',type:'PROXY',reporter:'王营运',reportTime:'2026-03-02 11:00',status:'PENDING'},
+      {id:'6',merchant:'ZARA',brand:'ZARA',shop:'C302',month:'2026-02',amount:'445,200.00',type:'PROXY',reporter:'李专员',reportTime:'2026-03-02 14:30',status:'REJECTED'},
+      {id:'7',merchant:'太平鸟',brand:'PEACEBIRD',shop:'C303',month:'2026-02',amount:'159,000.00',type:'PROXY',reporter:'王营运',reportTime:'2026-03-03 10:00',status:'PENDING'},
+    ]
+
+    const batchSum = computed(()=>{
+      return selRows.value.reduce((s,r)=>s+parseFloat(r.amount.replace(/,/g,'')),0).toLocaleString('en-US',{minimumFractionDigits:2})
+    })
+
+    const onSel = (r)=>{ sel.value=r.map(i=>i.id); selRows.value=r }
+    const handleExport = ()=>{ ElementPlus.ElMessage.info('调用后端接口导出Excel') }
+
+    return {kw,month,sf,AS,rows,sel,selRows,batchSum,onSel,handleExport,dlgReport,dlgReject,dlgBatch,dlgDetailOpen,rptMerchant,rptMonth,rptAmount}
+  }
+}).use(ElementPlus).mount('#app')
+</script>
+</body>
+</html>

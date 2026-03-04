@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+  "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.PrintTemplateMapper">
+
+    <!-- 列表查询不返回 template_json 大字段 -->
+    <sql id="listColumns">
+        id, template_key, template_name, paper_type, orientation,
+        is_default, version, status, remark,
+        create_by, create_time, update_by, update_time
+    </sql>
+
+    <sql id="queryCondition">
+        <where>
+            deleted = 0
+            <if test="templateKey != null and templateKey != ''">
+                AND template_key = #{templateKey}
+            </if>
+            <if test="templateName != null and templateName != ''">
+                AND template_name LIKE CONCAT('%', #{templateName}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectTemplatePage" resultType="com.mallmanagesystem.entity.PrintTemplate">
+        SELECT <include refid="listColumns" />
+        FROM print_template
+        <include refid="queryCondition" />
+        ORDER BY is_default DESC, update_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="selectTemplateCount" resultType="long">
+        SELECT COUNT(*)
+        FROM print_template
+        <include refid="queryCondition" />
+    </select>
+
+    <select id="selectDefaultByKey" resultType="com.mallmanagesystem.entity.PrintTemplate">
+        SELECT id, template_key, template_name, template_json, paper_type, orientation,
+               is_default, version, status, remark,
+               create_by, create_time, update_by, update_time
+        FROM print_template
+        WHERE deleted = 0 AND template_key = #{templateKey} AND is_default = 1 AND status = 1
+        LIMIT 1
+    </select>
+
+</mapper>

@@ -1,0 +1,258 @@
+/**
+ * hiprint 设计器样式覆盖
+ * 限定在 .hiprint-designer 容器内，防止全局污染
+ *
+ * hiprint 面板 DOM 结构：
+ *   <div id="panel" class="rect-printElement-types">   ← 容器
+ *     <ul class="hiprint-printElement-type">            ← 分组列表
+ *       <li>
+ *         <span class="title">分组名</span>            ← 分组标题
+ *         <ul>
+ *           <li><a draggable>                           ← 可拖拽元素
+ *             <span class="glyphicon-class">元素名</span>
+ *           </a></li>
+ *         </ul>
+ *       </li>
+ *     </ul>
+ *   </div>
+ */
+.hiprint-designer {
+  display: flex;
+  height: calc(100vh - 120px);
+  background: #f5f7fa;
+  border: 1px solid #e4e7ed;
+  border-radius: 4px;
+  overflow: hidden;
+
+  // ============ 左侧面板 ============
+  .designer-left {
+    width: 260px;
+    background: #fff;
+    border-right: 1px solid #e4e7ed;
+    overflow-y: auto;
+    flex-shrink: 0;
+
+    .panel-section {
+      border-bottom: 2px solid #e4e7ed;
+
+      &:last-child {
+        border-bottom: none;
+      }
+    }
+
+    .panel-title {
+      padding: 10px 16px;
+      font-weight: 600;
+      font-size: 13px;
+      color: #303133;
+      border-bottom: 1px solid #e4e7ed;
+      background: #fafafa;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    // ---- 基础元素面板（rect 网格卡片模式）----
+    .rect-printElement-types {
+      padding: 8px;
+
+      .hiprint-printElement-type {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+
+        // 分组标题
+        > li > .title {
+          display: block;
+          padding: 6px 8px;
+          font-size: 12px;
+          color: #909399;
+          font-weight: 500;
+          clear: both;
+        }
+
+        // 元素网格容器
+        > li > ul {
+          list-style: none;
+          padding: 0;
+          margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 6px;
+          padding: 4px 4px 8px;
+
+          // 每个可拖拽元素
+          > li {
+            width: calc(50% - 3px);
+            float: none;
+            max-width: none;
+
+            > a {
+              display: flex;
+              flex-direction: column;
+              align-items: center;
+              justify-content: center;
+              height: 44px;
+              padding: 4px 2px;
+              border: 1px solid #e4e7ed;
+              border-radius: 4px;
+              background: #fafbfc;
+              cursor: move;
+              text-decoration: none;
+              color: #606266;
+              transition: all 0.15s;
+              user-select: none;
+
+              &:hover {
+                border-color: #409eff;
+                background: #ecf5ff;
+                color: #409eff;
+                box-shadow: 0 1px 4px rgba(64, 158, 255, 0.15);
+              }
+
+              .glyphicon-class {
+                font-size: 10px;
+                text-align: center;
+                word-break: break-all;
+                line-height: 1.2;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // ---- 业务字段面板（small 紧凑列表模式）----
+    .small-printElement-types {
+      .hiprint-printElement-type {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+
+        // 分组标题
+        > li > .title {
+          display: block;
+          padding: 8px 16px 4px;
+          font-size: 12px;
+          color: #909399;
+          font-weight: 500;
+          background: #f8f9fa;
+          clear: both;
+        }
+
+        // 元素列表容器
+        > li > ul {
+          list-style: none;
+          padding: 0 8px 4px;
+          margin: 0;
+          display: flex;
+          flex-wrap: wrap;
+          gap: 4px;
+
+          > li {
+            width: calc(50% - 2px);
+            float: none;
+            padding: 0;
+
+            > a {
+              display: block;
+              height: auto;
+              padding: 5px 8px;
+              font-size: 12px;
+              line-height: 1.4;
+              color: #606266;
+              background: #fff;
+              border: 1px solid #e4e7ed;
+              border-radius: 4px;
+              cursor: move;
+              text-decoration: none;
+              white-space: nowrap;
+              overflow: hidden;
+              text-overflow: ellipsis;
+              transition: all 0.15s;
+              user-select: none;
+
+              &:hover {
+                border-color: #409eff;
+                background: #ecf5ff;
+                color: #409eff;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // ============ 中间画布区域 ============
+  .designer-center {
+    flex: 1;
+    overflow: auto;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+
+    .hiprint-printPaper {
+      background: #fff;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+      position: relative;
+    }
+
+    // 元素选中样式
+    .hiprint-printElement {
+      &.hiprint-printElement-selected {
+        outline: 2px solid #409eff;
+        outline-offset: 1px;
+      }
+    }
+  }
+
+  // ============ 右侧属性面板 ============
+  .designer-right {
+    width: 260px;
+    background: #fff;
+    border-left: 1px solid #e4e7ed;
+    overflow-y: auto;
+    flex-shrink: 0;
+
+    .panel-title {
+      padding: 12px 16px;
+      font-weight: 600;
+      font-size: 14px;
+      color: #303133;
+      border-bottom: 1px solid #e4e7ed;
+      background: #fafafa;
+    }
+
+    // hiprint 属性输入框
+    .hiprint-option-item {
+      padding: 4px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+
+      .hiprint-option-item-label {
+        min-width: 60px;
+        color: #606266;
+      }
+
+      .hiprint-option-item-field {
+        flex: 1;
+
+        input, select, textarea {
+          width: 100%;
+          padding: 4px 8px;
+          border: 1px solid #dcdfe6;
+          border-radius: 4px;
+          font-size: 12px;
+          outline: none;
+
+          &:focus {
+            border-color: #409eff;
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物管通 — Style B 深色沉浸科技风</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ========================================
+   RESET & FOUNDATION
+   ======================================== */
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #05050A;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========================================
+   PAGE NAVIGATOR
+   ======================================== */
+.page-navigator {
+  width: 375px;
+  margin-bottom: 20px;
+  display: flex;
+  gap: 0;
+  background: #12121A;
+  border-radius: 12px;
+  padding: 4px;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.page-navigator .nav-btn {
+  flex: 1;
+  padding: 10px 4px;
+  border: none;
+  background: transparent;
+  color: #71717A;
+  font-size: 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.page-navigator .nav-btn:hover {
+  color: #A5B4FC;
+}
+
+.page-navigator .nav-btn.active {
+  background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(6,182,212,0.2));
+  color: #E4E4E7;
+  box-shadow: 0 0 12px rgba(99,102,241,0.15);
+  border: 1px solid rgba(99,102,241,0.3);
+}
+
+/* ========================================
+   PHONE FRAME — Dark Metallic
+   ======================================== */
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #0A0A0F;
+  border-radius: 44px;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.08),
+    0 0 0 3px #1A1A2E,
+    0 0 0 4px rgba(255,255,255,0.04),
+    0 20px 60px rgba(0,0,0,0.5),
+    0 8px 20px rgba(0,0,0,0.3),
+    0 0 40px rgba(99,102,241,0.05);
+}
+
+/* Dynamic Island */
+.phone-frame::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 34px;
+  background: #000000;
+  border-radius: 0 0 22px 22px;
+  z-index: 100;
+}
+
+/* Home indicator */
+.phone-frame::after {
+  content: '';
+  position: absolute;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 134px;
+  height: 5px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 100px;
+  z-index: 100;
+}
+
+/* ========================================
+   SCREEN CONTAINER
+   ======================================== */
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: none;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.screen.active {
+  display: flex;
+}
+
+.screen-body {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.screen-body::-webkit-scrollbar {
+  display: none;
+}
+
+/* ========================================
+   STATUS BAR (Dark)
+   ======================================== */
+.status-bar {
+  height: 44px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 28px 6px;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+}
+
+.status-bar .time {
+  font-size: 15px;
+  font-weight: 600;
+  color: #E4E4E7;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.5px;
+}
+
+.status-bar .icons {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #E4E4E7;
+  font-size: 12px;
+}
+
+/* ========================================
+   DARK NAV BAR
+   ======================================== */
+.dark-nav {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.dark-nav .nav-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #E4E4E7;
+}
+
+.dark-nav .nav-back {
+  position: absolute;
+  left: 16px;
+  font-size: 20px;
+  color: #A5B4FC;
+  cursor: pointer;
+}
+
+/* ========================================
+   DARK TAB BAR
+   ======================================== */
+.tab-bar {
+  height: 72px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding-top: 8px;
+  background: #0A0A0F;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+}
+
+.tab-bar::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99,102,241,0.3), rgba(6,182,212,0.3), transparent);
+}
+
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  position: relative;
+}
+
+.tab-item .tab-icon {
+  font-size: 22px;
+  line-height: 1;
+  filter: grayscale(100%) opacity(0.5);
+  transition: all 0.3s ease;
+}
+
+.tab-item .tab-label {
+  font-size: 10px;
+  color: #3F3F46;
+  font-weight: 500;
+  transition: all 0.3s ease;
+}
+
+.tab-item.active .tab-icon {
+  filter: none;
+}
+
+.tab-item.active .tab-label {
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-weight: 600;
+}
+
+.tab-item.active::before {
+  content: '';
+  position: absolute;
+  top: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 2px;
+  background: linear-gradient(90deg, #6366F1, #06B6D4);
+  border-radius: 1px;
+  box-shadow: 0 0 8px rgba(99,102,241,0.4);
+}
+
+.tab-badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  background: #EF4444;
+  color: #FFF;
+  font-size: 9px;
+  font-weight: 700;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  box-shadow: 0 0 8px rgba(239,68,68,0.4);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+/* ========================================
+   UTILITY CLASSES
+   ======================================== */
+.mono { font-family: 'JetBrains Mono', monospace; }
+.gradient-text {
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.glass-card {
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 14px;
+  backdrop-filter: blur(10px);
+}
+
+.glow-card {
+  box-shadow: 0 0 20px rgba(99,102,241,0.08);
+}
+
+.gradient-btn {
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  border: none;
+  color: #FFF;
+  font-weight: 600;
+  font-family: 'Noto Sans SC', sans-serif;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(99,102,241,0.3), 0 0 40px rgba(6,182,212,0.1);
+  transition: all 0.3s ease;
+}
+
+.gradient-btn:hover {
+  box-shadow: 0 4px 24px rgba(99,102,241,0.4), 0 0 50px rgba(6,182,212,0.15);
+  transform: translateY(-1px);
+}
+
+.gradient-outline-btn {
+  background: transparent;
+  border: 1px solid rgba(99,102,241,0.4);
+  color: #A5B4FC;
+  font-weight: 500;
+  font-family: 'Noto Sans SC', sans-serif;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.gradient-outline-btn:hover {
+  border-color: rgba(99,102,241,0.6);
+  box-shadow: 0 0 16px rgba(99,102,241,0.15);
+}
+
+/* ========================================
+   SCREEN 1: LOGIN
+   ======================================== */
+#screen-login {
+  background: #0A0A0F;
+}
+
+#screen-login .screen-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.login-glow {
+  position: absolute;
+  top: -80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(ellipse at center, rgba(99,102,241,0.15) 0%, rgba(6,182,212,0.08) 40%, transparent 70%);
+  pointer-events: none;
+}
+
+.login-logo-wrap {
+  margin-top: 100px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+
+.login-logo {
+  width: 80px;
+  height: 80px;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  position: relative;
+  background: rgba(255,255,255,0.03);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+.login-logo::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  z-index: -1;
+  opacity: 0.6;
+}
+
+.login-logo::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 26px;
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  z-index: -2;
+  filter: blur(16px);
+  opacity: 0.3;
+}
+
+.login-app-name {
+  font-size: 28px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-top: 20px;
+  letter-spacing: 2px;
+}
+
+.login-subtitle {
+  font-size: 13px;
+  color: #3F3F46;
+  margin-top: 6px;
+  letter-spacing: 1px;
+}
+
+.login-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 48px;
+  padding: 0 32px;
+  position: relative;
+  z-index: 1;
+}
+
+.login-feature-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 20px;
+  backdrop-filter: blur(8px);
+}
+
+.login-feature-badge .feat-icon {
+  font-size: 14px;
+  filter: drop-shadow(0 0 4px rgba(99,102,241,0.4));
+}
+
+.login-feature-badge .feat-text {
+  font-size: 12px;
+  color: #71717A;
+  font-weight: 500;
+}
+
+.login-action {
+  margin-top: auto;
+  padding: 0 32px 40px;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.login-btn {
+  width: 100%;
+  height: 52px;
+  border-radius: 14px;
+  font-size: 16px;
+  letter-spacing: 1px;
+}
+
+.login-footer {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 12px;
+  color: #3F3F46;
+}
+
+/* ========================================
+   SCREEN 2: HOME / WORKBENCH
+   ======================================== */
+#screen-home {
+  background: #0A0A0F;
+}
+
+.home-header {
+  padding: 12px 20px 16px;
+  position: relative;
+}
+
+.home-header::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 120px;
+  background: radial-gradient(ellipse at top, rgba(99,102,241,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.home-greeting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 1;
+}
+
+.home-greeting {
+  font-size: 20px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.home-date {
+  font-size: 12px;
+  color: #3F3F46;
+  margin-top: 2px;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.home-bell {
+  position: relative;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.home-bell .bell-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  background: #EF4444;
+  color: #FFF;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: 'JetBrains Mono', monospace;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 10px rgba(239,68,68,0.5);
+}
+
+/* Role Selector */
+.role-selector {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px;
+  margin-bottom: 16px;
+}
+
+.role-pill {
+  padding: 6px 16px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #71717A;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.role-pill:hover {
+  color: #A5B4FC;
+  border-color: rgba(99,102,241,0.2);
+}
+
+.role-pill.active {
+  color: #E4E4E7;
+  border-color: rgba(99,102,241,0.5);
+  background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(6,182,212,0.08));
+  box-shadow: 0 0 16px rgba(99,102,241,0.12);
+}
+
+/* KPI Cards */
+.kpi-section {
+  padding: 0 20px;
+  margin-bottom: 16px;
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.kpi-card {
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--kpi-glow, rgba(99,102,241,0.3)), transparent);
+}
+
+.kpi-card .kpi-label {
+  font-size: 11px;
+  color: #71717A;
+  font-weight: 400;
+  margin-bottom: 6px;
+}
+
+.kpi-card .kpi-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.kpi-card .kpi-value.gradient {
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.kpi-card .kpi-value.cyan { color: #06B6D4; }
+.kpi-card .kpi-value.amber { color: #F59E0B; }
+.kpi-card .kpi-value.red { color: #EF4444; }
+.kpi-card .kpi-value.green { color: #22C55E; }
+.kpi-card .kpi-value.indigo { color: #A5B4FC; }
+
+.kpi-card .kpi-unit {
+  font-size: 12px;
+  color: #71717A;
+  font-weight: 400;
+  font-family: 'Noto Sans SC', sans-serif;
+}
+
+/* Quick Actions */
+.quick-section {
+  padding: 0 20px;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #E4E4E7;
+  margin-bottom: 10px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.quick-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.quick-card:hover {
+  background: rgba(255,255,255,0.05);
+  box-shadow: 0 0 16px rgba(99,102,241,0.1);
+}
+
+.quick-card .q-icon {
+  font-size: 24px;
+  filter: drop-shadow(0 0 6px rgba(99,102,241,0.3));
+}
+
+.quick-card .q-label {
+  font-size: 11px;
+  color: #71717A;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* Todo Section */
+.todo-section {
+  padding: 0 20px;
+  margin-bottom: 20px;
+}
+
+.todo-tabs {
+  display: flex;
+  gap: 20px;
+  margin-bottom: 12px;
+  position: relative;
+}
+
+.todo-tab {
+  font-size: 13px;
+  font-weight: 500;
+  color: #3F3F46;
+  cursor: pointer;
+  padding-bottom: 8px;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.todo-tab.active {
+  color: #E4E4E7;
+}
+
+.todo-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #6366F1, #06B6D4);
+  border-radius: 1px;
+  box-shadow: 0 0 8px rgba(99,102,241,0.3);
+}
+
+.todo-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.todo-item:hover {
+  background: rgba(255,255,255,0.04);
+}
+
+.todo-glow-bar {
+  width: 3px;
+  height: 36px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.todo-glow-bar.red {
+  background: #EF4444;
+  box-shadow: 0 0 8px rgba(239,68,68,0.4);
+}
+
+.todo-glow-bar.amber {
+  background: #F59E0B;
+  box-shadow: 0 0 8px rgba(245,158,11,0.4);
+}
+
+.todo-glow-bar.indigo {
+  background: #6366F1;
+  box-shadow: 0 0 8px rgba(99,102,241,0.4);
+}
+
+.todo-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: #E4E4E7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.todo-meta {
+  font-size: 11px;
+  color: #3F3F46;
+  margin-top: 2px;
+}
+
+.todo-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.todo-badge.red {
+  background: rgba(239,68,68,0.12);
+  color: #EF4444;
+  box-shadow: 0 0 8px rgba(239,68,68,0.1);
+}
+
+.todo-badge.amber {
+  background: rgba(245,158,11,0.12);
+  color: #F59E0B;
+}
+
+.todo-badge.indigo {
+  background: rgba(99,102,241,0.12);
+  color: #A5B4FC;
+}
+
+/* ========================================
+   SCREEN 3: WORK ORDER LIST
+   ======================================== */
+#screen-orders {
+  background: #0A0A0F;
+}
+
+.wo-tabs {
+  display: flex;
+  gap: 0;
+  padding: 0 20px;
+  margin: 12px 0;
+}
+
+.wo-tab {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #3F3F46;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.wo-tab.active {
+  color: #E4E4E7;
+}
+
+.wo-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 20%;
+  right: 20%;
+  height: 2px;
+  background: linear-gradient(90deg, #6366F1, #06B6D4);
+  border-radius: 1px;
+  box-shadow: 0 0 8px rgba(99,102,241,0.3);
+}
+
+.wo-tab .wo-tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  background: rgba(255,255,255,0.06);
+  border-radius: 9px;
+  font-size: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  margin-left: 4px;
+  padding: 0 4px;
+  vertical-align: middle;
+}
+
+.wo-tab.active .wo-tab-count {
+  background: linear-gradient(135deg, rgba(99,102,241,0.2), rgba(6,182,212,0.2));
+  color: #A5B4FC;
+}
+
+.wo-search {
+  margin: 0 20px 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.wo-search .search-icon {
+  font-size: 14px;
+  color: #3F3F46;
+}
+
+.wo-search .search-text {
+  font-size: 13px;
+  color: #3F3F46;
+}
+
+.wo-list {
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wo-card {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.wo-card:hover {
+  background: rgba(255,255,255,0.05);
+}
+
+.wo-card .wo-glow-left {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  bottom: 12px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+}
+
+.wo-glow-left.red {
+  background: #EF4444;
+  box-shadow: 0 0 10px rgba(239,68,68,0.4);
+}
+
+.wo-glow-left.indigo {
+  background: #6366F1;
+  box-shadow: 0 0 10px rgba(99,102,241,0.4);
+}
+
+.wo-glow-left.dim {
+  background: #3F3F46;
+  box-shadow: 0 0 6px rgba(63,63,70,0.3);
+}
+
+.wo-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  padding-left: 10px;
+}
+
+.wo-card-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #E4E4E7;
+}
+
+.wo-card-badge {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.wo-card-badge.red {
+  background: rgba(239,68,68,0.12);
+  color: #EF4444;
+  box-shadow: 0 0 8px rgba(239,68,68,0.1);
+}
+
+.wo-card-badge.indigo {
+  background: rgba(99,102,241,0.12);
+  color: #A5B4FC;
+}
+
+.wo-card-badge.dim {
+  background: rgba(255,255,255,0.04);
+  color: #71717A;
+}
+
+.wo-card-tags {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-left: 10px;
+}
+
+.wo-tag {
+  font-size: 10px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.04);
+  color: #71717A;
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.wo-tag.urgent {
+  color: #EF4444;
+  background: rgba(239,68,68,0.06);
+  border-color: rgba(239,68,68,0.15);
+}
+
+.wo-card-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 10px;
+}
+
+.wo-card-location {
+  font-size: 11px;
+  color: #3F3F46;
+}
+
+.wo-card-time {
+  font-size: 11px;
+  color: #3F3F46;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.wo-fab {
+  position: absolute;
+  bottom: 84px;
+  right: 20px;
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  color: #FFF;
+  z-index: 10;
+}
+
+/* ========================================
+   SCREEN 4: WORK ORDER DETAIL
+   ======================================== */
+#screen-detail {
+  background: #0A0A0F;
+}
+
+.detail-body {
+  padding: 16px 20px 20px;
+}
+
+.detail-wo-no {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  color: #71717A;
+  letter-spacing: 1px;
+}
+
+.detail-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-left: 10px;
+  background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(6,182,212,0.15));
+  color: #A5B4FC;
+  border: 1px solid rgba(99,102,241,0.2);
+}
+
+.detail-status-badge .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background: #6366F1;
+  box-shadow: 0 0 6px rgba(99,102,241,0.5);
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes pulse-glow {
+  0%, 100% { opacity: 1; box-shadow: 0 0 6px rgba(99,102,241,0.5); }
+  50% { opacity: 0.6; box-shadow: 0 0 12px rgba(99,102,241,0.8); }
+}
+
+.detail-info-section {
+  margin-top: 16px;
+}
+
+.detail-info-card {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+}
+
+.detail-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.detail-info-row:last-child {
+  border-bottom: none;
+}
+
+.detail-info-label {
+  font-size: 12px;
+  color: #3F3F46;
+  flex-shrink: 0;
+}
+
+.detail-info-value {
+  font-size: 13px;
+  color: #E4E4E7;
+  font-weight: 500;
+  text-align: right;
+}
+
+.detail-info-value .priority-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.priority-dot.red {
+  background: #EF4444;
+  box-shadow: 0 0 6px rgba(239,68,68,0.5);
+}
+
+.detail-desc-section {
+  margin-top: 16px;
+}
+
+.detail-desc-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #E4E4E7;
+  margin-bottom: 8px;
+}
+
+.detail-desc-text {
+  font-size: 13px;
+  color: #71717A;
+  line-height: 1.6;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.02);
+  border: 1px solid rgba(255,255,255,0.04);
+}
+
+.detail-photos {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.detail-photo-placeholder {
+  width: 72px;
+  height: 72px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px dashed rgba(255,255,255,0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #3F3F46;
+}
+
+/* Timeline */
+.detail-timeline-section {
+  margin-top: 20px;
+}
+
+.timeline-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: #E4E4E7;
+  margin-bottom: 12px;
+}
+
+.timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding-left: 12px;
+}
+
+.timeline-item {
+  display: flex;
+  gap: 14px;
+  position: relative;
+  padding-bottom: 20px;
+}
+
+.timeline-item:last-child {
+  padding-bottom: 0;
+}
+
+.timeline-item::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 0;
+  width: 1px;
+  background: rgba(255,255,255,0.06);
+}
+
+.timeline-item:last-child::before {
+  display: none;
+}
+
+.timeline-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.timeline-dot.gradient {
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  box-shadow: 0 0 8px rgba(99,102,241,0.4);
+}
+
+.timeline-dot.dim {
+  background: #3F3F46;
+  border: 2px solid #1A1A2E;
+}
+
+.timeline-content {
+  flex: 1;
+}
+
+.timeline-time {
+  font-size: 11px;
+  color: #3F3F46;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.timeline-text {
+  font-size: 12px;
+  color: #71717A;
+  margin-top: 2px;
+}
+
+.timeline-actor {
+  color: #A5B4FC;
+  font-weight: 500;
+}
+
+/* Detail Actions */
+.detail-actions {
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  flex-shrink: 0;
+  background: #0A0A0F;
+}
+
+.detail-actions .btn-transfer {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.detail-actions .btn-complete {
+  flex: 2;
+  height: 44px;
+  border-radius: 12px;
+  font-size: 14px;
+  letter-spacing: 0.5px;
+}
+
+/* ========================================
+   SCREEN 5: PROFILE
+   ======================================== */
+#screen-profile {
+  background: #0A0A0F;
+}
+
+.profile-header {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+.profile-header::before {
+  content: '';
+  position: absolute;
+  top: -20px;
+  left: 0;
+  right: 0;
+  height: 140px;
+  background: linear-gradient(180deg, rgba(99,102,241,0.08) 0%, transparent 100%);
+  pointer-events: none;
+}
+
+.profile-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: #FFF;
+  position: relative;
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  box-shadow: 0 4px 20px rgba(99,102,241,0.3);
+  z-index: 1;
+}
+
+.profile-avatar::after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 23px;
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  z-index: -1;
+  opacity: 0.3;
+  filter: blur(8px);
+}
+
+.profile-name {
+  font-size: 18px;
+  font-weight: 700;
+  color: #FFFFFF;
+  margin-top: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-role {
+  font-size: 12px;
+  color: #71717A;
+  margin-top: 4px;
+  position: relative;
+  z-index: 1;
+}
+
+.profile-org {
+  font-size: 11px;
+  color: #3F3F46;
+  margin-top: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+/* Profile Stats */
+.profile-stats {
+  display: flex;
+  gap: 10px;
+  padding: 0 20px;
+  margin-bottom: 20px;
+}
+
+.profile-stat-card {
+  flex: 1;
+  padding: 14px 10px;
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  text-align: center;
+}
+
+.profile-stat-value {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 22px;
+  font-weight: 700;
+  color: #E4E4E7;
+}
+
+.profile-stat-value.gradient {
+  background: linear-gradient(135deg, #6366F1, #06B6D4);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.profile-stat-label {
+  font-size: 11px;
+  color: #3F3F46;
+  margin-top: 4px;
+}
+
+/* Profile Menu */
+.profile-menu {
+  padding: 0 20px;
+  margin-bottom: 16px;
+}
+
+.profile-menu-card {
+  border-radius: 14px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.06);
+  overflow: hidden;
+}
+
+.profile-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.profile-menu-item:last-child {
+  border-bottom: none;
+}
+
+.profile-menu-item:hover {
+  background: rgba(255,255,255,0.02);
+}
+
+.profile-menu-item .menu-icon {
+  font-size: 18px;
+  width: 24px;
+  text-align: center;
+}
+
+.profile-menu-item .menu-text {
+  flex: 1;
+  font-size: 14px;
+  color: #E4E4E7;
+  font-weight: 400;
+}
+
+.profile-menu-item .menu-arrow {
+  font-size: 14px;
+  color: #3F3F46;
+}
+
+.profile-logout {
+  margin: 0 20px 20px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(239,68,68,0.08);
+  border: 1px solid rgba(239,68,68,0.15);
+  color: #EF4444;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: 'Noto Sans SC', sans-serif;
+  cursor: pointer;
+  width: calc(100% - 40px);
+  transition: all 0.3s ease;
+}
+
+.profile-logout:hover {
+  background: rgba(239,68,68,0.12);
+  box-shadow: 0 0 16px rgba(239,68,68,0.1);
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.screen.active .screen-body > * {
+  animation: fadeIn 0.3s ease forwards;
+}
+
+/* Glow animations for KPI */
+@keyframes kpi-shimmer {
+  0% { opacity: 0.8; }
+  50% { opacity: 1; }
+  100% { opacity: 0.8; }
+}
+
+/* Scrollbar styling for dark theme */
+.screen-body {
+  scrollbar-width: none;
+}
+</style>
+</head>
+<body>
+
+<!-- Page Navigator -->
+<div class="page-navigator">
+  <button class="nav-btn active" onclick="showScreen('login')">登录</button>
+  <button class="nav-btn" onclick="showScreen('home')">工作台</button>
+  <button class="nav-btn" onclick="showScreen('orders')">工单列表</button>
+  <button class="nav-btn" onclick="showScreen('detail')">工单详情</button>
+  <button class="nav-btn" onclick="showScreen('profile')">个人中心</button>
+</div>
+
+<!-- Phone Frame -->
+<div class="phone-frame">
+
+  <!-- ==========================================
+       SCREEN 1: LOGIN
+       ========================================== -->
+  <div id="screen-login" class="screen active">
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8h2v4H1zM5 5h2v7H5zM9 3h2v9H9zM13 0h2v12h-2z" fill="#E4E4E7"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3C5.8 3 3.8 3.8 2.3 5.1l1.4 1.4C5 5.3 6.4 4.7 8 4.7s3 .6 4.3 1.8l1.4-1.4C12.2 3.8 10.2 3 8 3zm0 4c-1.1 0-2.1.5-2.8 1.2L8 11l2.8-2.8C10.1 7.5 9.1 7 8 7z" fill="#E4E4E7"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2" stroke="#E4E4E7" stroke-opacity="0.4"/><rect x="2" y="2.5" width="16" height="7" rx="1" fill="#E4E4E7"/><path d="M23 4.5v3a1.5 1.5 0 000-3z" fill="#E4E4E7" fill-opacity="0.4"/></svg>
+      </span>
+    </div>
+    <div class="screen-body">
+      <div class="login-glow"></div>
+      <div class="login-logo-wrap">
+        <div class="login-logo">🏢</div>
+        <div class="login-app-name">物管通</div>
+        <div class="login-subtitle">智慧物业管理平台</div>
+      </div>
+      <div class="login-features">
+        <div class="login-feature-badge">
+          <span class="feat-icon">📋</span>
+          <span class="feat-text">工单管理</span>
+        </div>
+        <div class="login-feature-badge">
+          <span class="feat-icon">🔔</span>
+          <span class="feat-text">实时通知</span>
+        </div>
+        <div class="login-feature-badge">
+          <span class="feat-icon">📊</span>
+          <span class="feat-text">数据看板</span>
+        </div>
+        <div class="login-feature-badge">
+          <span class="feat-icon">✅</span>
+          <span class="feat-text">审批协同</span>
+        </div>
+      </div>
+      <div class="login-action">
+        <button class="gradient-btn login-btn" onclick="showScreen('home')">微信一键登录</button>
+        <div class="login-footer">首次登录需绑定系统账号</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       SCREEN 2: HOME / WORKBENCH
+       ========================================== -->
+  <div id="screen-home" class="screen">
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8h2v4H1zM5 5h2v7H5zM9 3h2v9H9zM13 0h2v12h-2z" fill="#E4E4E7"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3C5.8 3 3.8 3.8 2.3 5.1l1.4 1.4C5 5.3 6.4 4.7 8 4.7s3 .6 4.3 1.8l1.4-1.4C12.2 3.8 10.2 3 8 3zm0 4c-1.1 0-2.1.5-2.8 1.2L8 11l2.8-2.8C10.1 7.5 9.1 7 8 7z" fill="#E4E4E7"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2" stroke="#E4E4E7" stroke-opacity="0.4"/><rect x="2" y="2.5" width="16" height="7" rx="1" fill="#E4E4E7"/><path d="M23 4.5v3a1.5 1.5 0 000-3z" fill="#E4E4E7" fill-opacity="0.4"/></svg>
+      </span>
+    </div>
+    <div class="screen-body">
+      <!-- Header -->
+      <div class="home-header">
+        <div class="home-greeting-row">
+          <div>
+            <div class="home-greeting">上午好，张物业</div>
+            <div class="home-date">2026-03-04 周三</div>
+          </div>
+          <div class="home-bell" onclick="showScreen('orders')">
+            🔔
+            <span class="bell-badge">3</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role Selector -->
+      <div class="role-selector">
+        <span class="role-pill active" onclick="switchRole(this, 'property')">物业</span>
+        <span class="role-pill" onclick="switchRole(this, 'operation')">营运</span>
+        <span class="role-pill" onclick="switchRole(this, 'finance')">财务</span>
+        <span class="role-pill" onclick="switchRole(this, 'investment')">招商</span>
+      </div>
+
+      <!-- KPI Section -->
+      <div class="kpi-section">
+        <div id="kpi-grid" class="kpi-grid">
+          <!-- Filled by JS -->
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="quick-section">
+        <div class="section-title">快捷操作</div>
+        <div class="quick-grid">
+          <div class="quick-card" onclick="showScreen('orders')">
+            <span class="q-icon">📝</span>
+            <span class="q-label">创建工单</span>
+          </div>
+          <div class="quick-card" onclick="showScreen('orders')">
+            <span class="q-icon">📥</span>
+            <span class="q-label">工单池</span>
+          </div>
+          <div class="quick-card">
+            <span class="q-icon">✅</span>
+            <span class="q-label">审批任务</span>
+          </div>
+          <div class="quick-card">
+            <span class="q-icon">💬</span>
+            <span class="q-label">消息</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Todo Section -->
+      <div class="todo-section">
+        <div class="todo-tabs">
+          <span class="todo-tab active" onclick="switchTodoTab(this)">待办事项</span>
+          <span class="todo-tab" onclick="switchTodoTab(this)">已办事项</span>
+          <span class="todo-tab" onclick="switchTodoTab(this)">我发起的</span>
+        </div>
+        <div class="todo-list">
+          <div class="todo-item" onclick="showScreen('detail')">
+            <div class="todo-glow-bar red"></div>
+            <div class="todo-content">
+              <div class="todo-title">A栋3F-301 水管漏水报修</div>
+              <div class="todo-meta">工单 · 03-04 09:30</div>
+            </div>
+            <span class="todo-badge red">超时</span>
+          </div>
+          <div class="todo-item">
+            <div class="todo-glow-bar amber"></div>
+            <div class="todo-content">
+              <div class="todo-title">瑞幸咖啡合同审批</div>
+              <div class="todo-meta">审批 · 03-04 08:15</div>
+            </div>
+            <span class="todo-badge amber">待审</span>
+          </div>
+          <div class="todo-item">
+            <div class="todo-glow-bar indigo"></div>
+            <div class="todo-content">
+              <div class="todo-title">B栋2F 电梯异响巡检</div>
+              <div class="todo-meta">工单 · 03-03 16:40</div>
+            </div>
+            <span class="todo-badge indigo">处理中</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item active" onclick="setTab('home')">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label">工作台</span>
+      </div>
+      <div class="tab-item" onclick="setTab('orders')">
+        <span class="tab-icon">📋</span>
+        <span class="tab-label">工单</span>
+      </div>
+      <div class="tab-item" onclick="setTab('messages')">
+        <span class="tab-icon" style="position:relative">💬<span class="tab-badge">5</span></span>
+        <span class="tab-label">消息</span>
+      </div>
+      <div class="tab-item" onclick="setTab('profile')">
+        <span class="tab-icon">👤</span>
+        <span class="tab-label">我的</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       SCREEN 3: WORK ORDER LIST
+       ========================================== -->
+  <div id="screen-orders" class="screen">
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8h2v4H1zM5 5h2v7H5zM9 3h2v9H9zM13 0h2v12h-2z" fill="#E4E4E7"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3C5.8 3 3.8 3.8 2.3 5.1l1.4 1.4C5 5.3 6.4 4.7 8 4.7s3 .6 4.3 1.8l1.4-1.4C12.2 3.8 10.2 3 8 3zm0 4c-1.1 0-2.1.5-2.8 1.2L8 11l2.8-2.8C10.1 7.5 9.1 7 8 7z" fill="#E4E4E7"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2" stroke="#E4E4E7" stroke-opacity="0.4"/><rect x="2" y="2.5" width="16" height="7" rx="1" fill="#E4E4E7"/><path d="M23 4.5v3a1.5 1.5 0 000-3z" fill="#E4E4E7" fill-opacity="0.4"/></svg>
+      </span>
+    </div>
+    <div class="dark-nav">
+      <span class="nav-title">工单管理</span>
+    </div>
+    <div class="screen-body">
+      <!-- Tabs -->
+      <div class="wo-tabs">
+        <span class="wo-tab active" onclick="switchWoTab(this)">待办<span class="wo-tab-count">6</span></span>
+        <span class="wo-tab" onclick="switchWoTab(this)">我创建<span class="wo-tab-count">3</span></span>
+        <span class="wo-tab" onclick="switchWoTab(this)">工单池<span class="wo-tab-count">12</span></span>
+      </div>
+
+      <!-- Search -->
+      <div class="wo-search">
+        <span class="search-icon">🔍</span>
+        <span class="search-text">搜索工单编号、位置、描述</span>
+      </div>
+
+      <!-- Work Order List -->
+      <div class="wo-list">
+        <div class="wo-card" onclick="showScreen('detail')">
+          <div class="wo-glow-left red"></div>
+          <div class="wo-card-header">
+            <span class="wo-card-title">A栋3F-301 水管漏水</span>
+            <span class="wo-card-badge red">超时</span>
+          </div>
+          <div class="wo-card-tags">
+            <span class="wo-tag urgent">紧急</span>
+            <span class="wo-tag">报修</span>
+          </div>
+          <div class="wo-card-info">
+            <span class="wo-card-location">创建人：张物业</span>
+            <span class="wo-card-time">03-04 09:30</span>
+          </div>
+        </div>
+
+        <div class="wo-card">
+          <div class="wo-glow-left indigo"></div>
+          <div class="wo-card-header">
+            <span class="wo-card-title">B栋2F 电梯异响</span>
+            <span class="wo-card-badge indigo">处理中</span>
+          </div>
+          <div class="wo-card-tags">
+            <span class="wo-tag">一般</span>
+            <span class="wo-tag">巡检</span>
+          </div>
+          <div class="wo-card-info">
+            <span class="wo-card-location">创建人：王巡检</span>
+            <span class="wo-card-time">03-03 16:40</span>
+          </div>
+        </div>
+
+        <div class="wo-card">
+          <div class="wo-glow-left dim"></div>
+          <div class="wo-card-header">
+            <span class="wo-card-title">C栋1F 空调不制冷</span>
+            <span class="wo-card-badge dim">待接单</span>
+          </div>
+          <div class="wo-card-tags">
+            <span class="wo-tag">一般</span>
+            <span class="wo-tag">维修</span>
+          </div>
+          <div class="wo-card-info">
+            <span class="wo-card-location">创建人：李租户</span>
+            <span class="wo-card-time">03-03 14:20</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAB -->
+    <div class="wo-fab gradient-btn" style="cursor:pointer">＋</div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="setTab('home')">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label">工作台</span>
+      </div>
+      <div class="tab-item active" onclick="setTab('orders')">
+        <span class="tab-icon">📋</span>
+        <span class="tab-label">工单</span>
+      </div>
+      <div class="tab-item" onclick="setTab('messages')">
+        <span class="tab-icon" style="position:relative">💬<span class="tab-badge">5</span></span>
+        <span class="tab-label">消息</span>
+      </div>
+      <div class="tab-item" onclick="setTab('profile')">
+        <span class="tab-icon">👤</span>
+        <span class="tab-label">我的</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       SCREEN 4: WORK ORDER DETAIL
+       ========================================== -->
+  <div id="screen-detail" class="screen">
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8h2v4H1zM5 5h2v7H5zM9 3h2v9H9zM13 0h2v12h-2z" fill="#E4E4E7"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3C5.8 3 3.8 3.8 2.3 5.1l1.4 1.4C5 5.3 6.4 4.7 8 4.7s3 .6 4.3 1.8l1.4-1.4C12.2 3.8 10.2 3 8 3zm0 4c-1.1 0-2.1.5-2.8 1.2L8 11l2.8-2.8C10.1 7.5 9.1 7 8 7z" fill="#E4E4E7"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2" stroke="#E4E4E7" stroke-opacity="0.4"/><rect x="2" y="2.5" width="16" height="7" rx="1" fill="#E4E4E7"/><path d="M23 4.5v3a1.5 1.5 0 000-3z" fill="#E4E4E7" fill-opacity="0.4"/></svg>
+      </span>
+    </div>
+    <div class="dark-nav">
+      <span class="nav-back" onclick="showScreen('orders')">←</span>
+      <span class="nav-title">工单详情</span>
+    </div>
+    <div class="screen-body">
+      <div class="detail-body">
+        <!-- WO Number & Status -->
+        <div style="display:flex;align-items:center;margin-bottom:16px;">
+          <span class="detail-wo-no">WO2026030001</span>
+          <span class="detail-status-badge"><span class="dot"></span>处理中</span>
+        </div>
+
+        <!-- Info Card -->
+        <div class="detail-info-section">
+          <div class="detail-info-card">
+            <div class="detail-info-row">
+              <span class="detail-info-label">工单类型</span>
+              <span class="detail-info-value">报修</span>
+            </div>
+            <div class="detail-info-row">
+              <span class="detail-info-label">工单位置</span>
+              <span class="detail-info-value">A栋3层301室</span>
+            </div>
+            <div class="detail-info-row">
+              <span class="detail-info-label">优先级</span>
+              <span class="detail-info-value"><span class="priority-dot red"></span>紧急</span>
+            </div>
+            <div class="detail-info-row">
+              <span class="detail-info-label">创建人</span>
+              <span class="detail-info-value">张物业</span>
+            </div>
+            <div class="detail-info-row">
+              <span class="detail-info-label">创建时间</span>
+              <span class="detail-info-value mono" style="font-size:12px;">2026-03-04 09:30</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="detail-desc-section">
+          <div class="detail-desc-title">问题描述</div>
+          <div class="detail-desc-text">卫生间水管漏水，已用水桶暂时接水，需要尽快维修。</div>
+          <div class="detail-photos">
+            <div class="detail-photo-placeholder">📷</div>
+            <div class="detail-photo-placeholder">📷</div>
+            <div class="detail-photo-placeholder" style="border-color:rgba(255,255,255,0.06);">
+              <span style="font-size:14px;color:#3F3F46;">+</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="detail-timeline-section">
+          <div class="timeline-title">处理进度</div>
+          <div class="timeline-list">
+            <div class="timeline-item">
+              <div class="timeline-dot gradient"></div>
+              <div class="timeline-content">
+                <div class="timeline-time">10:15</div>
+                <div class="timeline-text"><span class="timeline-actor">李维修</span> 已接单</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot dim"></div>
+              <div class="timeline-content">
+                <div class="timeline-time">09:45</div>
+                <div class="timeline-text"><span class="timeline-actor">系统</span> 自动派单至维修组</div>
+              </div>
+            </div>
+            <div class="timeline-item">
+              <div class="timeline-dot dim"></div>
+              <div class="timeline-content">
+                <div class="timeline-time">09:30</div>
+                <div class="timeline-text"><span class="timeline-actor">张物业</span> 创建工单</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="detail-actions">
+      <button class="gradient-outline-btn btn-transfer">转办</button>
+      <button class="gradient-btn btn-complete">处理完成</button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       SCREEN 5: PROFILE
+       ========================================== -->
+  <div id="screen-profile" class="screen">
+    <div class="status-bar">
+      <span class="time">9:41</span>
+      <span class="icons">
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M1 8h2v4H1zM5 5h2v7H5zM9 3h2v9H9zM13 0h2v12h-2z" fill="#E4E4E7"/></svg>
+        <svg width="16" height="12" viewBox="0 0 16 12" fill="none"><path d="M8 3C5.8 3 3.8 3.8 2.3 5.1l1.4 1.4C5 5.3 6.4 4.7 8 4.7s3 .6 4.3 1.8l1.4-1.4C12.2 3.8 10.2 3 8 3zm0 4c-1.1 0-2.1.5-2.8 1.2L8 11l2.8-2.8C10.1 7.5 9.1 7 8 7z" fill="#E4E4E7"/></svg>
+        <svg width="25" height="12" viewBox="0 0 25 12" fill="none"><rect x="0.5" y="1" width="21" height="10" rx="2" stroke="#E4E4E7" stroke-opacity="0.4"/><rect x="2" y="2.5" width="16" height="7" rx="1" fill="#E4E4E7"/><path d="M23 4.5v3a1.5 1.5 0 000-3z" fill="#E4E4E7" fill-opacity="0.4"/></svg>
+      </span>
+    </div>
+    <div class="screen-body">
+      <!-- Profile Header -->
+      <div class="profile-header">
+        <div class="profile-avatar">张</div>
+        <div class="profile-name">张物业</div>
+        <div class="profile-role">物业主管 · 设施管理部</div>
+        <div class="profile-org">XX购物中心物业管理有限公司</div>
+      </div>
+
+      <!-- Stats -->
+      <div class="profile-stats">
+        <div class="profile-stat-card">
+          <div class="profile-stat-value mono gradient">24</div>
+          <div class="profile-stat-label">本月工单</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-value mono" style="color:#22C55E;">18</div>
+          <div class="profile-stat-label">已完成</div>
+        </div>
+        <div class="profile-stat-card">
+          <div class="profile-stat-value mono" style="color:#06B6D4;">75<span style="font-size:12px;color:#71717A;">%</span></div>
+          <div class="profile-stat-label">完成率</div>
+        </div>
+      </div>
+
+      <!-- Menu -->
+      <div class="profile-menu">
+        <div class="profile-menu-card">
+          <div class="profile-menu-item">
+            <span class="menu-icon">👤</span>
+            <span class="menu-text">个人信息</span>
+            <span class="menu-arrow">›</span>
+          </div>
+          <div class="profile-menu-item">
+            <span class="menu-icon">🔒</span>
+            <span class="menu-text">修改密码</span>
+            <span class="menu-arrow">›</span>
+          </div>
+          <div class="profile-menu-item">
+            <span class="menu-icon">🔔</span>
+            <span class="menu-text">消息设置</span>
+            <span class="menu-arrow">›</span>
+          </div>
+          <div class="profile-menu-item">
+            <span class="menu-icon">ℹ️</span>
+            <span class="menu-text">关于物管通</span>
+            <span class="menu-arrow">›</span>
+          </div>
+          <div class="profile-menu-item">
+            <span class="menu-icon">🔗</span>
+            <span class="menu-text">解绑微信</span>
+            <span class="menu-arrow">›</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Logout -->
+      <button class="profile-logout">退出登录</button>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item" onclick="setTab('home')">
+        <span class="tab-icon">🏠</span>
+        <span class="tab-label">工作台</span>
+      </div>
+      <div class="tab-item" onclick="setTab('orders')">
+        <span class="tab-icon">📋</span>
+        <span class="tab-label">工单</span>
+      </div>
+      <div class="tab-item" onclick="setTab('messages')">
+        <span class="tab-icon" style="position:relative">💬<span class="tab-badge">5</span></span>
+        <span class="tab-label">消息</span>
+      </div>
+      <div class="tab-item active" onclick="setTab('profile')">
+        <span class="tab-icon">👤</span>
+        <span class="tab-label">我的</span>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /phone-frame -->
+
+<script>
+/* ========================================
+   KPI DATA SETS
+   ======================================== */
+var kpiData = {
+  property: [
+    { label: '待处理工单', value: '12', cls: 'gradient', unit: '' },
+    { label: '紧急工单', value: '3', cls: 'red', unit: '' },
+    { label: '今日新建', value: '8', cls: 'cyan', unit: '' },
+    { label: '超时工单', value: '2', cls: 'amber', unit: '' }
+  ],
+  operation: [
+    { label: '在建装修', value: '5', cls: 'gradient', unit: '' },
+    { label: '待验收', value: '3', cls: 'amber', unit: '' },
+    { label: '待开业', value: '2', cls: 'cyan', unit: '' },
+    { label: '本月开业', value: '4', cls: 'green', unit: '' }
+  ],
+  finance: [
+    { label: '待收金额', value: '86', cls: 'gradient', unit: '万' },
+    { label: '逾期金额', value: '12', cls: 'red', unit: '万' },
+    { label: '已收金额', value: '54', cls: 'green', unit: '万' },
+    { label: '逾期笔数', value: '7', cls: 'amber', unit: '' }
+  ],
+  investment: [
+    { label: '活跃意向', value: '18', cls: 'gradient', unit: '' },
+    { label: '待确认', value: '6', cls: 'amber', unit: '' },
+    { label: '本月签约', value: '4', cls: 'green', unit: '' },
+    { label: '到期合同', value: '3', cls: 'red', unit: '' }
+  ]
+};
+
+var kpiGlowColors = {
+  gradient: 'rgba(99,102,241,0.3)',
+  red: 'rgba(239,68,68,0.3)',
+  cyan: 'rgba(6,182,212,0.3)',
+  amber: 'rgba(245,158,11,0.3)',
+  green: 'rgba(34,197,94,0.3)',
+  indigo: 'rgba(99,102,241,0.3)'
+};
+
+function renderKPI(role) {
+  var grid = document.getElementById('kpi-grid');
+  var data = kpiData[role] || kpiData.property;
+  var html = '';
+  for (var i = 0; i < data.length; i++) {
+    var item = data[i];
+    var glowColor = kpiGlowColors[item.cls] || kpiGlowColors.gradient;
+    html += '<div class="kpi-card" style="--kpi-glow:' + glowColor + '">'
+          + '<div class="kpi-label">' + item.label + '</div>'
+          + '<div class="kpi-value ' + item.cls + '">'
+          + item.value
+          + (item.unit ? '<span class="kpi-unit">' + item.unit + '</span>' : '')
+          + '</div>'
+          + '</div>';
+  }
+  grid.innerHTML = html;
+}
+
+/* ========================================
+   SCREEN NAVIGATION
+   ======================================== */
+function showScreen(id) {
+  var screens = document.querySelectorAll('.screen');
+  for (var i = 0; i < screens.length; i++) {
+    screens[i].classList.remove('active');
+  }
+  var target = document.getElementById('screen-' + id);
+  if (target) {
+    target.classList.add('active');
+  }
+
+  // Update navigator
+  var navBtns = document.querySelectorAll('.page-navigator .nav-btn');
+  for (var j = 0; j < navBtns.length; j++) {
+    navBtns[j].classList.remove('active');
+  }
+  var screenNames = ['login', 'home', 'orders', 'detail', 'profile'];
+  var idx = screenNames.indexOf(id);
+  if (idx >= 0 && navBtns[idx]) {
+    navBtns[idx].classList.add('active');
+  }
+}
+
+/* ========================================
+   TAB BAR
+   ======================================== */
+function setTab(name) {
+  var tabMap = {
+    'home': 'home',
+    'orders': 'orders',
+    'messages': 'home',
+    'profile': 'profile'
+  };
+  showScreen(tabMap[name] || 'home');
+}
+
+/* ========================================
+   ROLE SWITCHER
+   ======================================== */
+function switchRole(el, role) {
+  var pills = document.querySelectorAll('.role-pill');
+  for (var i = 0; i < pills.length; i++) {
+    pills[i].classList.remove('active');
+  }
+  el.classList.add('active');
+  renderKPI(role);
+}
+
+/* ========================================
+   TODO TABS
+   ======================================== */
+function switchTodoTab(el) {
+  var tabs = document.querySelectorAll('.todo-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.remove('active');
+  }
+  el.classList.add('active');
+}
+
+/* ========================================
+   WORK ORDER TABS
+   ======================================== */
+function switchWoTab(el) {
+  var tabs = document.querySelectorAll('.wo-tab');
+  for (var i = 0; i < tabs.length; i++) {
+    tabs[i].classList.remove('active');
+  }
+  el.classList.add('active');
+}
+
+/* ========================================
+   INIT
+   ======================================== */
+renderKPI('property');
+</script>
+</body>
+</html>

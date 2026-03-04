@@ -1,0 +1,4 @@
+-- 合同表新增业态和销售采集方式字段
+ALTER TABLE merchant_contract
+  ADD COLUMN business_type VARCHAR(30) DEFAULT NULL COMMENT '业态(RETAIL/FOOD/ENTERTAINMENT/SERVICE/MIXED)' AFTER split_type,
+  ADD COLUMN sales_collection_method VARCHAR(30) DEFAULT NULL COMMENT '销售采集方式(POS/MERCHANT_REPORT/AUTO_COLLECT/OTHER)' AFTER business_type;

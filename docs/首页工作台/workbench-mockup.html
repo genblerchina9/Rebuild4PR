@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>个人工作台 - 购物中心管理系统</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&family=DIN+Alternate:wght@700&display=swap');
+
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --primary: #3B82F6;
+  --primary-light: #EFF6FF;
+  --primary-border: #BFDBFE;
+  --success: #10B981;
+  --success-light: #ECFDF5;
+  --warning: #F59E0B;
+  --warning-light: #FFFBEB;
+  --danger: #EF4444;
+  --danger-light: #FEF2F2;
+  --neutral: #6B7280;
+  --neutral-light: #F3F4F6;
+
+  --text-primary: #111827;
+  --text-secondary: #6B7280;
+  --text-tertiary: #9CA3AF;
+
+  --bg-page: #F0F2F5;
+  --bg-card: #FFFFFF;
+  --bg-sidebar: #1E293B;
+
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.08);
+
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-lg: 14px;
+
+  --sidebar-width: 220px;
+  --header-height: 56px;
+
+  --font-display: 'DIN Alternate', 'Noto Sans SC', system-ui, sans-serif;
+  --font-body: 'Noto Sans SC', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  font-family: var(--font-body);
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========== LAYOUT SHELL ========== */
+.app-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+  width: var(--sidebar-width);
+  background: var(--bg-sidebar);
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 100;
+}
+
+.sidebar-logo {
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+
+.sidebar-logo .logo-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, var(--primary), #6366F1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #fff;
+  font-weight: 700;
+}
+
+.sidebar-logo .logo-text {
+  color: #F1F5F9;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+
+.sidebar-menu {
+  flex: 1;
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+
+.menu-group-label {
+  font-size: 11px;
+  color: #64748B;
+  padding: 16px 10px 6px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 7px;
+  color: #94A3B8;
+  cursor: pointer;
+  transition: all 0.15s;
+  font-size: 13.5px;
+  margin-bottom: 2px;
+}
+
+.menu-item:hover {
+  background: rgba(255,255,255,0.06);
+  color: #E2E8F0;
+}
+
+.menu-item.active {
+  background: rgba(59,130,246,0.15);
+  color: #60A5FA;
+  font-weight: 500;
+}
+
+.menu-item svg {
+  width: 18px;
+  height: 18px;
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.menu-item.active svg { opacity: 1; }
+
+/* Main Area */
+.main-area {
+  flex: 1;
+  margin-left: var(--sidebar-width);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Header / Navbar */
+.navbar {
+  height: var(--header-height);
+  background: var(--bg-card);
+  border-bottom: 1px solid #E5E7EB;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 90;
+}
+
+.navbar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.navbar-left .breadcrumb-sep { color: #D1D5DB; }
+.navbar-left .breadcrumb-current { color: var(--text-primary); font-weight: 500; }
+
+.navbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Role Switcher (Demo) */
+.role-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border: 1px dashed #D1D5DB;
+  border-radius: 20px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  background: #FAFAFA;
+  transition: all 0.2s;
+}
+
+.role-switcher:hover { border-color: var(--primary); color: var(--primary); }
+
+.role-switcher select {
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--primary);
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+}
+
+/* Notification Bell */
+.notification-bell {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  color: var(--text-secondary);
+}
+
+.notification-bell:hover { background: var(--neutral-light); color: var(--text-primary); }
+
+.notification-bell svg { width: 20px; height: 20px; }
+
+.bell-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  line-height: 1;
+}
+
+/* Notification Dropdown */
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(0,0,0,0.04);
+  z-index: 200;
+  display: none;
+  animation: dropIn 0.2s ease;
+}
+
+.notification-dropdown.show { display: block; }
+
+@keyframes dropIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.notif-header {
+  padding: 14px 16px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.notif-header h4 { font-size: 15px; font-weight: 600; }
+
+.notif-tabs {
+  display: flex;
+  gap: 0;
+  padding: 10px 16px 0;
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.notif-tab {
+  padding: 6px 14px 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+
+.notif-tab:hover { color: var(--text-primary); }
+.notif-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 500; }
+.notif-tab .count { font-size: 11px; color: var(--text-tertiary); margin-left: 2px; }
+
+.notif-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.notif-item {
+  padding: 12px 16px;
+  border-bottom: 1px solid #F9FAFB;
+  cursor: pointer;
+  transition: background 0.1s;
+  display: flex;
+  gap: 10px;
+}
+
+.notif-item:hover { background: #F9FAFB; }
+
+.notif-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.notif-dot.urgent { background: var(--danger); }
+
+.notif-content { flex: 1; }
+.notif-content .notif-title { font-size: 13px; color: var(--text-primary); line-height: 1.4; }
+.notif-content .notif-time { font-size: 11px; color: var(--text-tertiary); margin-top: 3px; }
+
+.notif-footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 16px;
+  border-top: 1px solid #F3F4F6;
+}
+
+.notif-footer a {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.notif-footer a:hover { color: var(--primary); }
+
+/* User Avatar in Navbar */
+.navbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.navbar-user:hover { background: var(--neutral-light); }
+
+.navbar-user .avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366F1, #8B5CF6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.navbar-user .user-name { font-size: 13px; font-weight: 500; }
+
+/* ========== DASHBOARD CONTENT ========== */
+.dashboard-content {
+  flex: 1;
+  padding: 20px 24px 32px;
+  max-width: 1400px;
+  width: 100%;
+}
+
+/* Greeting Bar */
+.greeting-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.greeting-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.greeting-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #6366F1, #8B5CF6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(99,102,241,0.25);
+}
+
+.greeting-text h2 {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.greeting-text .greeting-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.role-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--primary-light);
+  color: var(--primary);
+  border: 1px solid var(--primary-border);
+}
+
+.greeting-right {
+  text-align: right;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.greeting-right .org-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+/* ========== TODO PANEL (CORE) ========== */
+.todo-panel {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  margin-bottom: 20px;
+  border: 1px solid #E5E7EB;
+  overflow: hidden;
+}
+
+.todo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px 0;
+}
+
+.todo-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.todo-header h3 svg { width: 18px; height: 18px; color: var(--primary); }
+
+.refresh-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border: 1px solid #E5E7EB;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.refresh-btn:hover { border-color: var(--primary); color: var(--primary); }
+.refresh-btn svg { width: 14px; height: 14px; }
+
+.todo-tabs {
+  display: flex;
+  gap: 0;
+  padding: 12px 20px 0;
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.todo-tab {
+  padding: 8px 16px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.todo-tab:hover { color: var(--text-primary); }
+
+.todo-tab.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 500;
+}
+
+.todo-tab .tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 4px;
+  background: var(--neutral-light);
+  color: var(--text-secondary);
+}
+
+.todo-tab.active .tab-count {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.todo-tab[data-category="overdue"] .tab-count {
+  background: var(--danger-light);
+  color: var(--danger);
+}
+
+.todo-list {
+  padding: 4px 0;
+}
+
+.todo-item {
+  display: flex;
+  align-items: flex-start;
+  padding: 14px 20px;
+  border-bottom: 1px solid #F9FAFB;
+  transition: background 0.1s;
+  cursor: pointer;
+  gap: 12px;
+}
+
+.todo-item:last-child { border-bottom: none; }
+.todo-item:hover { background: #FAFBFC; }
+
+.todo-indicator {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #D1D5DB;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+
+.todo-item.overdue .todo-indicator {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px var(--danger-light);
+}
+
+.todo-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.todo-title {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.todo-meta {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  margin-top: 3px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.todo-category-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  background: var(--neutral-light);
+  color: var(--text-secondary);
+}
+
+.todo-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.todo-status {
+  font-size: 12px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.todo-item.overdue .todo-status {
+  color: var(--danger);
+  font-weight: 500;
+}
+
+.todo-action {
+  font-size: 13px;
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  text-decoration: none;
+  transition: opacity 0.15s;
+}
+
+.todo-action:hover { opacity: 0.8; }
+.todo-action svg { width: 14px; height: 14px; }
+
+.todo-footer {
+  text-align: center;
+  padding: 12px;
+  border-top: 1px solid #F3F4F6;
+}
+
+.todo-footer a {
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.15s;
+}
+
+.todo-footer a:hover { color: var(--primary); }
+
+/* ========== KPI CARDS ========== */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.kpi-card {
+  background: var(--bg-card);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid #E5E7EB;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.kpi-card:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.kpi-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-icon svg { width: 20px; height: 20px; }
+
+.kpi-info { flex: 1; }
+
+.kpi-label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.kpi-value {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.1;
+}
+
+.kpi-trend {
+  font-size: 11px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.kpi-trend.up { color: var(--success); }
+.kpi-trend.down { color: var(--danger); }
+.kpi-trend.flat { color: var(--text-tertiary); }
+
+/* ========== BOTTOM ROW ========== */
+.bottom-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid #E5E7EB;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #F3F4F6;
+}
+
+.card-header h3 {
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.card-header h3 svg { width: 16px; height: 16px; color: var(--text-tertiary); }
+
+.card-body { padding: 20px; }
+
+/* Chart Area */
+.chart-area {
+  height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+/* Donut Chart (SVG) */
+.donut-chart {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  width: 100%;
+  padding: 0 8px;
+}
+
+.donut-svg-wrapper {
+  position: relative;
+  width: 170px;
+  height: 170px;
+  flex-shrink: 0;
+}
+
+.donut-center-label {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.donut-center-label .dcl-value {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.donut-center-label .dcl-label {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.donut-legend {
+  flex: 1;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-size: 13px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.legend-label { flex: 1; color: var(--text-secondary); }
+.legend-value { font-weight: 600; color: var(--text-primary); }
+.legend-pct { font-size: 12px; color: var(--text-tertiary); width: 40px; text-align: right; }
+
+/* Bar Chart (CSS) */
+.bar-chart {
+  width: 100%;
+  padding: 0 4px;
+}
+
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.bar-label {
+  width: 48px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.bar-track {
+  flex: 1;
+  height: 24px;
+  background: #F3F4F6;
+  border-radius: 5px;
+  overflow: hidden;
+  position: relative;
+}
+
+.bar-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.8s ease;
+  display: flex;
+  align-items: center;
+  padding-left: 8px;
+}
+
+.bar-fill-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.bar-value {
+  width: 40px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: right;
+  flex-shrink: 0;
+}
+
+/* Line Chart (CSS) */
+.line-chart-area {
+  width: 100%;
+  height: 200px;
+  position: relative;
+}
+
+.line-chart-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.line-chart-labels {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 4px 0;
+}
+
+.line-chart-labels span {
+  font-size: 11px;
+  color: var(--text-tertiary);
+}
+
+.chart-legend-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 12px 0 4px;
+}
+
+.chart-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.chart-legend-dot {
+  width: 10px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+/* ========== QUICK ACTIONS ========== */
+.quick-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.qa-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 10px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+  color: var(--text-primary);
+  border: 1px solid transparent;
+}
+
+.qa-item:hover {
+  background: #F8FAFC;
+  border-color: #E5E7EB;
+}
+
+.qa-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+}
+
+.qa-label {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* ========== TRANSITION ========== */
+.fade-switch {
+  animation: fadeSwitch 0.3s ease;
+}
+
+@keyframes fadeSwitch {
+  0% { opacity: 0; transform: translateY(6px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Refresh spin */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.refresh-btn.spinning svg { animation: spin 0.6s linear; }
+
+/* ========== SCROLLBAR ========== */
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+
+/* Click outside overlay */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: none;
+}
+.overlay.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="app-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">M</div>
+      <span class="logo-text">购物中心管理</span>
+    </div>
+    <nav class="sidebar-menu">
+      <div class="menu-item active">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        工作台
+      </div>
+      <div class="menu-group-label">业务管理</div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        资产管理
+      </div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        招商管理
+      </div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        合同管理
+      </div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        营运管理
+      </div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        费用管理
+      </div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+        报表中心
+      </div>
+      <div class="menu-group-label">系统</div>
+      <div class="menu-item">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        系统管理
+      </div>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <div class="main-area">
+    <!-- Navbar -->
+    <header class="navbar">
+      <div class="navbar-left">
+        <span>首页</span>
+        <span class="breadcrumb-sep">/</span>
+        <span class="breadcrumb-current">工作台</span>
+      </div>
+      <div class="navbar-right">
+        <!-- Role Switcher (Demo) -->
+        <div class="role-switcher">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          演示切换：
+          <select id="roleSwitcher" onchange="switchRole(this.value)">
+            <option value="recruitment_manager">招商经理</option>
+            <option value="operation_manager">运营经理</option>
+            <option value="finance_manager">财务经理</option>
+            <option value="admin">超级管理员</option>
+            <option value="employee">普通员工</option>
+          </select>
+        </div>
+
+        <!-- Bell -->
+        <div class="notification-bell" id="bellBtn" onclick="toggleNotifPanel()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="bell-badge" id="bellBadge">3</span>
+          <!-- Dropdown -->
+          <div class="notification-dropdown" id="notifDropdown">
+            <div class="notif-header">
+              <h4>消息通知</h4>
+            </div>
+            <div class="notif-tabs">
+              <div class="notif-tab active" onclick="switchNotifTab(this,'business')">业务<span class="count">(2)</span></div>
+              <div class="notif-tab" onclick="switchNotifTab(this,'approval')">审批<span class="count">(1)</span></div>
+              <div class="notif-tab" onclick="switchNotifTab(this,'system')">系统<span class="count">(0)</span></div>
+            </div>
+            <div class="notif-list" id="notifList">
+              <div class="notif-item">
+                <div class="notif-dot urgent"></div>
+                <div class="notif-content">
+                  <div class="notif-title">XX品牌装修费逾期12天，应收¥45,000</div>
+                  <div class="notif-time">2分钟前</div>
+                </div>
+              </div>
+              <div class="notif-item">
+                <div class="notif-dot"></div>
+                <div class="notif-content">
+                  <div class="notif-title">星巴克合同将于15天后到期，请及时跟进续签</div>
+                  <div class="notif-time">1小时前</div>
+                </div>
+              </div>
+              <div class="notif-item">
+                <div class="notif-dot"></div>
+                <div class="notif-content">
+                  <div class="notif-title">合同审批 — 优衣库入驻合同 待您审批</div>
+                  <div class="notif-time">3小时前</div>
+                </div>
+              </div>
+            </div>
+            <div class="notif-footer">
+              <a onclick="event.stopPropagation()">全部标为已读</a>
+              <a onclick="event.stopPropagation()">查看全部 →</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- User -->
+        <div class="navbar-user">
+          <div class="avatar" id="navAvatar">张</div>
+          <span class="user-name" id="navUserName">张经理</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Overlay for closing dropdown -->
+    <div class="overlay" id="overlay" onclick="closeNotifPanel()"></div>
+
+    <!-- Dashboard -->
+    <div class="dashboard-content" id="dashboardContent">
+      <!-- Filled by JS -->
+    </div>
+  </div>
+</div>
+
+<script>
+// ==================== ROLE DATA CONFIG ====================
+const ROLES = {
+  recruitment_manager: {
+    label: '招商经理',
+    userName: '张经理',
+    avatar: '张',
+    greeting: '早上好，张经理',
+    org: '星光购物中心',
+    kpi: [
+      { label: '签约率', value: '72%', icon: 'sign', color: '#3B82F6', bg: '#EFF6FF', trend: '↑ 5.2%', trendDir: 'up' },
+      { label: '活跃意向', value: '15', icon: 'users', color: '#10B981', bg: '#ECFDF5', trend: '↑ 3', trendDir: 'up' },
+      { label: '本月新签', value: '3', icon: 'file-plus', color: '#F59E0B', bg: '#FFFBEB', trend: '与上月持平', trendDir: 'flat' },
+      { label: '空置铺位', value: '28', icon: 'door', color: '#6B7280', bg: '#F3F4F6', trend: '↓ 2', trendDir: 'up' },
+    ],
+    todos: {
+      summary: { total: 18, overdue: 3, expiring: 5, approval: 4, task: 6 },
+      list: [
+        { title: '星巴克合同即将到期', desc: '合同到期 · 到期日 2026-03-15', status: '剩余15天', category: '合同到期', overdue: false },
+        { title: '海底捞意向待跟进', desc: '意向跟进 · 最后跟进 2026-02-21', status: '7天未跟进', category: '意向跟进', overdue: false },
+        { title: 'XX品牌装修费逾期', desc: '逾期账单 · 应收 ¥45,000', status: '逾期12天', category: '逾期账单', overdue: true },
+        { title: '合同审批 — 优衣库入驻合同', desc: '审批通知 · 提交人：李经理', status: '待审批', category: '审批', overdue: false },
+        { title: 'ZARA续租合同即将到期', desc: '合同到期 · 到期日 2026-03-22', status: '剩余22天', category: '合同到期', overdue: false },
+        { title: '3楼C区铺位招商任务逾期', desc: '招商任务 · 截止 2026-02-20', status: '逾期8天', category: '招商任务', overdue: true },
+      ]
+    },
+    chart: {
+      type: 'donut',
+      title: '招商进度分布',
+      data: [
+        { label: '已入驻', value: 98, pct: '63%', color: '#10B981' },
+        { label: '装修中', value: 12, pct: '8%', color: '#F59E0B' },
+        { label: '已签约', value: 18, pct: '12%', color: '#3B82F6' },
+        { label: '洽谈中', value: 8, pct: '5%', color: '#8B5CF6' },
+        { label: '空置', value: 20, pct: '13%', color: '#D1D5DB' },
+      ],
+      centerValue: '156',
+      centerLabel: '铺位总数'
+    },
+    quickActions: [
+      { label: '招商工作台', icon: '🏢', bg: '#EFF6FF' },
+      { label: '新建意向', icon: '📝', bg: '#ECFDF5' },
+      { label: '合同管理', icon: '📄', bg: '#FFFBEB' },
+      { label: '招商进度', icon: '📊', bg: '#F0F0FF' },
+      { label: '出租率分析', icon: '📈', bg: '#FFF5F5' },
+      { label: '收缴率报表', icon: '💰', bg: '#F0FDF4' },
+    ]
+  },
+
+  operation_manager: {
+    label: '运营经理',
+    userName: '王经理',
+    avatar: '王',
+    greeting: '早上好，王经理',
+    org: '星光购物中心',
+    kpi: [
+      { label: '在营商户', value: '98', icon: 'store', color: '#10B981', bg: '#ECFDF5', trend: '↑ 2', trendDir: 'up' },
+      { label: '装修中', value: '5', icon: 'hammer', color: '#F59E0B', bg: '#FFFBEB', trend: '↓ 1', trendDir: 'up' },
+      { label: '本月销售额', value: '235万', icon: 'trending', color: '#3B82F6', bg: '#EFF6FF', trend: '↑ 8.3%', trendDir: 'up' },
+      { label: '开业率', value: '85%', icon: 'check', color: '#8B5CF6', bg: '#F5F3FF', trend: '↑ 2%', trendDir: 'up' },
+    ],
+    todos: {
+      summary: { total: 14, overdue: 2, expiring: 4, approval: 3, task: 5 },
+      list: [
+        { title: 'B栋3楼装修验收 — 名创优品', desc: '装修验收 · 装修完工日 2026-02-25', status: '待验收', category: '装修验收', overdue: false },
+        { title: '开业筹备节点 — 消防验收', desc: '开业筹备 · 节点截止 2026-03-01', status: '剩余1天', category: '开业筹备', overdue: false },
+        { title: '2月销售数据待审核', desc: '销售数据 · 提交人：各门店', status: '3份待审', category: '销售审核', overdue: false },
+        { title: 'A栋1楼商户巡检逾期', desc: '巡检任务 · 截止 2026-02-24', status: '逾期4天', category: '巡检任务', overdue: true },
+        { title: '喜茶装修进度滞后', desc: '装修管理 · 计划完工 2026-02-20', status: '逾期8天', category: '装修管理', overdue: true },
+      ]
+    },
+    chart: {
+      type: 'bar',
+      title: '各楼层月度销售额（万元）',
+      data: [
+        { label: 'F1', value: 82, color: '#3B82F6' },
+        { label: 'F2', value: 65, color: '#3B82F6' },
+        { label: 'F3', value: 48, color: '#3B82F6' },
+        { label: 'B1', value: 28, color: '#3B82F6' },
+        { label: 'B2', value: 12, color: '#3B82F6' },
+      ],
+      maxValue: 100,
+    },
+    quickActions: [
+      { label: '开业筹备', icon: '🚀', bg: '#EFF6FF' },
+      { label: '销售数据', icon: '📊', bg: '#ECFDF5' },
+      { label: '装修管理', icon: '🔨', bg: '#FFFBEB' },
+      { label: '营运报表', icon: '📈', bg: '#F0F0FF' },
+      { label: '商户巡检', icon: '🔍', bg: '#FFF5F5' },
+      { label: '活动管理', icon: '🎉', bg: '#F0FDF4' },
+    ]
+  },
+
+  finance_manager: {
+    label: '财务经理',
+    userName: '李经理',
+    avatar: '李',
+    greeting: '早上好，李经理',
+    org: '星光购物中心',
+    kpi: [
+      { label: '本月应收', value: '85万', icon: 'dollar', color: '#3B82F6', bg: '#EFF6FF', trend: '↑ 3.2%', trendDir: 'up' },
+      { label: '已收金额', value: '72万', icon: 'check-circle', color: '#10B981', bg: '#ECFDF5', trend: '↑ 5.1%', trendDir: 'up' },
+      { label: '收缴率', value: '84.7%', icon: 'percent', color: '#F59E0B', bg: '#FFFBEB', trend: '↓ 1.2%', trendDir: 'down' },
+      { label: '逾期金额', value: '13万', icon: 'alert', color: '#6B7280', bg: '#F3F4F6', trend: '↑ 2.1万', trendDir: 'down' },
+    ],
+    todos: {
+      summary: { total: 16, overdue: 4, expiring: 3, approval: 5, task: 4 },
+      list: [
+        { title: 'XX品牌装修费逾期催收', desc: '逾期账单 · 应收 ¥45,000 · 逾期12天', status: '逾期12天', category: '逾期催收', overdue: true },
+        { title: '海底捞3月租金确认', desc: '待确认收款 · 金额 ¥128,000', status: '待确认', category: '收款确认', overdue: false },
+        { title: '优衣库费用调整待审', desc: '费用调整 · 物业费减免申请', status: '待审批', category: '费用审批', overdue: false },
+        { title: 'A栋物业费账单生成', desc: '账单生成 · 2026年3月账单', status: '待生成', category: '账单生成', overdue: false },
+        { title: '星巴克2月租金逾期', desc: '逾期账单 · 应收 ¥35,000 · 逾期5天', status: '逾期5天', category: '逾期催收', overdue: true },
+        { title: 'B栋推广基金逾期', desc: '逾期账单 · 应收 ¥18,500 · 逾期20天', status: '逾期20天', category: '逾期催收', overdue: true },
+      ]
+    },
+    chart: {
+      type: 'line',
+      title: '近6月收缴趋势',
+      labels: ['9月', '10月', '11月', '12月', '1月', '2月'],
+      series: [
+        { label: '应收', color: '#3B82F6', data: [80, 82, 85, 83, 84, 85] },
+        { label: '实收', color: '#10B981', data: [68, 71, 76, 74, 72, 72] },
+      ],
+      unit: '万',
+    },
+    quickActions: [
+      { label: '账单管理', icon: '📋', bg: '#EFF6FF' },
+      { label: '费用录入', icon: '✏️', bg: '#ECFDF5' },
+      { label: '收缴率报表', icon: '📊', bg: '#FFFBEB' },
+      { label: '租金月报', icon: '📈', bg: '#F0F0FF' },
+      { label: '逾期催收', icon: '⚠️', bg: '#FEF2F2' },
+      { label: '费用调整', icon: '🔧', bg: '#F0FDF4' },
+    ]
+  },
+
+  admin: {
+    label: '超级管理员',
+    userName: '管理员',
+    avatar: '管',
+    greeting: '早上好，管理员',
+    org: '星光购物中心',
+    kpi: [
+      { label: '铺位总数', value: '156', icon: 'grid', color: '#3B82F6', bg: '#EFF6FF', trend: '', trendDir: 'flat' },
+      { label: '整体出租率', value: '82%', icon: 'percent', color: '#10B981', bg: '#ECFDF5', trend: '↑ 3%', trendDir: 'up' },
+      { label: '本月收入', value: '72万', icon: 'dollar', color: '#F59E0B', bg: '#FFFBEB', trend: '↑ 5.1%', trendDir: 'up' },
+      { label: '待处理事项', value: '18', icon: 'alert', color: '#EF4444', bg: '#FEF2F2', trend: '较昨日 +3', trendDir: 'down' },
+    ],
+    todos: {
+      summary: { total: 22, overdue: 5, expiring: 6, approval: 7, task: 4 },
+      list: [
+        { title: 'XX品牌装修费逾期催收', desc: '逾期账单 · 应收 ¥45,000', status: '逾期12天', category: '逾期账单', overdue: true },
+        { title: '合同审批 — 优衣库入驻合同', desc: '审批通知 · 提交人：李经理', status: '待审批', category: '审批', overdue: false },
+        { title: '星巴克合同即将到期', desc: '合同到期 · 到期日 2026-03-15', status: '剩余15天', category: '合同到期', overdue: false },
+        { title: '3楼C区招商任务逾期', desc: '招商任务 · 截止 2026-02-20', status: '逾期8天', category: '招商任务', overdue: true },
+        { title: '系统数据备份提醒', desc: '系统任务 · 上次备份 2026-02-25', status: '3天未备份', category: '系统', overdue: false },
+        { title: 'A栋商户巡检逾期', desc: '巡检任务 · 截止 2026-02-24', status: '逾期4天', category: '巡检任务', overdue: true },
+      ]
+    },
+    chart: {
+      type: 'bar',
+      title: '各楼层出租率',
+      data: [
+        { label: 'F1', value: 95, color: '#10B981' },
+        { label: 'F2', value: 82, color: '#3B82F6' },
+        { label: 'F3', value: 68, color: '#F59E0B' },
+        { label: 'B1', value: 90, color: '#10B981' },
+        { label: 'B2', value: 75, color: '#3B82F6' },
+      ],
+      maxValue: 100,
+      unit: '%'
+    },
+    quickActions: [
+      { label: '用户管理', icon: '👤', bg: '#EFF6FF' },
+      { label: '角色管理', icon: '🛡️', bg: '#ECFDF5' },
+      { label: '报表中心', icon: '📊', bg: '#FFFBEB' },
+      { label: '系统日志', icon: '📝', bg: '#F0F0FF' },
+      { label: '数据备份', icon: '💾', bg: '#F5F3FF' },
+      { label: '系统配置', icon: '⚙️', bg: '#F0FDF4' },
+    ]
+  },
+
+  employee: {
+    label: '普通员工',
+    userName: '小陈',
+    avatar: '陈',
+    greeting: '早上好，小陈',
+    org: '星光购物中心',
+    kpi: [
+      { label: '我的任务', value: '12', icon: 'list', color: '#3B82F6', bg: '#EFF6FF', trend: '', trendDir: 'flat' },
+      { label: '已完成', value: '8', icon: 'check', color: '#10B981', bg: '#ECFDF5', trend: '本周 +3', trendDir: 'up' },
+      { label: '本周截止', value: '3', icon: 'clock', color: '#F59E0B', bg: '#FFFBEB', trend: '', trendDir: 'flat' },
+      { label: '完成率', value: '67%', icon: 'percent', color: '#8B5CF6', bg: '#F5F3FF', trend: '↑ 5%', trendDir: 'up' },
+    ],
+    todos: {
+      summary: { total: 6, overdue: 1, expiring: 2, approval: 0, task: 3 },
+      list: [
+        { title: '完成B栋3楼铺位信息更新', desc: '资产任务 · 截止 2026-03-01', status: '剩余1天', category: '数据任务', overdue: false },
+        { title: '跟进名创优品装修进度', desc: '招商任务 · 截止 2026-03-05', status: '剩余5天', category: '招商任务', overdue: false },
+        { title: '提交1月销售数据报表', desc: '报表任务 · 截止 2026-02-25', status: '逾期3天', category: '报表任务', overdue: true },
+        { title: '更新商户联系信息', desc: '数据任务 · 截止 2026-03-10', status: '剩余10天', category: '数据任务', overdue: false },
+      ]
+    },
+    chart: {
+      type: 'line',
+      title: '近30天任务完成趋势',
+      labels: ['第1周', '第2周', '第3周', '第4周'],
+      series: [
+        { label: '完成数', color: '#10B981', data: [2, 3, 1, 2] },
+        { label: '新增数', color: '#3B82F6', data: [3, 2, 4, 3] },
+      ],
+      unit: '个',
+    },
+    quickActions: [
+      { label: '我的任务', icon: '✅', bg: '#EFF6FF' },
+      { label: '消息中心', icon: '📬', bg: '#ECFDF5' },
+      { label: '个人设置', icon: '⚙️', bg: '#FFFBEB' },
+    ]
+  },
+};
+
+// ==================== RENDER ====================
+let currentRole = 'recruitment_manager';
+
+function switchRole(role) {
+  currentRole = role;
+  const cfg = ROLES[role];
+  // Update navbar
+  document.getElementById('navAvatar').textContent = cfg.avatar;
+  document.getElementById('navUserName').textContent = cfg.userName;
+  renderDashboard(cfg);
+}
+
+function renderDashboard(cfg) {
+  const el = document.getElementById('dashboardContent');
+  el.innerHTML = '';
+  el.className = 'dashboard-content fade-switch';
+
+  // 1. Greeting
+  const today = new Date();
+  const weekDays = ['日','一','二','三','四','五','六'];
+  const dateStr = `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日 星期${weekDays[today.getDay()]}`;
+
+  el.innerHTML += `
+    <div class="greeting-bar">
+      <div class="greeting-left">
+        <div class="greeting-avatar">${cfg.avatar}</div>
+        <div class="greeting-text">
+          <h2>${cfg.greeting}</h2>
+          <div class="greeting-sub">
+            <span class="role-badge">${cfg.label}</span>
+            <span>今日有 <strong>${cfg.todos.summary.total}</strong> 项待办事项${cfg.todos.summary.overdue > 0 ? '，其中 <strong style="color:var(--danger)">' + cfg.todos.summary.overdue + '</strong> 项已逾期' : ''}</span>
+          </div>
+        </div>
+      </div>
+      <div class="greeting-right">
+        <div class="org-name">${cfg.org}</div>
+        <div>${dateStr}</div>
+      </div>
+    </div>
+  `;
+
+  // 2. Todo Panel
+  const tabs = [
+    { key: 'all', label: '全部', count: cfg.todos.summary.total },
+    { key: 'overdue', label: '逾期', count: cfg.todos.summary.overdue },
+    { key: 'expiring', label: '即将到期', count: cfg.todos.summary.expiring },
+    { key: 'approval', label: '待审批', count: cfg.todos.summary.approval },
+    { key: 'task', label: '任务', count: cfg.todos.summary.task },
+  ];
+
+  let tabsHtml = tabs.map((t, i) =>
+    `<div class="todo-tab ${i===0?'active':''}" data-category="${t.key}" onclick="switchTodoTab(this)">
+      ${t.label}<span class="tab-count">${t.count}</span>
+    </div>`
+  ).join('');
+
+  let todosHtml = cfg.todos.list.map(item => `
+    <div class="todo-item ${item.overdue ? 'overdue' : ''}">
+      <div class="todo-indicator"></div>
+      <div class="todo-body">
+        <div class="todo-title">${item.title}</div>
+        <div class="todo-meta">
+          <span class="todo-category-tag">${item.category}</span>
+          <span>${item.desc.split(' · ').slice(1).join(' · ')}</span>
+        </div>
+      </div>
+      <div class="todo-right">
+        <span class="todo-status">${item.status}</span>
+        <a class="todo-action">去处理 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></a>
+      </div>
+    </div>
+  `).join('');
+
+  el.innerHTML += `
+    <div class="todo-panel">
+      <div class="todo-header">
+        <h3>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/></svg>
+          我的待办
+        </h3>
+        <button class="refresh-btn" onclick="handleRefresh(this)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          刷新
+        </button>
+      </div>
+      <div class="todo-tabs">${tabsHtml}</div>
+      <div class="todo-list">${todosHtml}</div>
+      <div class="todo-footer"><a>查看全部 ${cfg.todos.summary.total} 项待办 →</a></div>
+    </div>
+  `;
+
+  // 3. KPI Cards
+  let kpiHtml = cfg.kpi.map(k => `
+    <div class="kpi-card">
+      <div class="kpi-icon" style="background:${k.bg}; color:${k.color}">
+        ${getKpiIcon(k.icon)}
+      </div>
+      <div class="kpi-info">
+        <div class="kpi-label">${k.label}</div>
+        <div class="kpi-value">${k.value}</div>
+        ${k.trend ? `<div class="kpi-trend ${k.trendDir}">${k.trend}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+
+  el.innerHTML += `<div class="kpi-row">${kpiHtml}</div>`;
+
+  // 4. Bottom Row
+  let chartHtml = '';
+  if (cfg.chart.type === 'donut') {
+    chartHtml = renderDonutChart(cfg.chart);
+  } else if (cfg.chart.type === 'bar') {
+    chartHtml = renderBarChart(cfg.chart);
+  } else if (cfg.chart.type === 'line') {
+    chartHtml = renderLineChart(cfg.chart);
+  }
+
+  let qaHtml = cfg.quickActions.map(qa => `
+    <a class="qa-item">
+      <div class="qa-icon" style="background:${qa.bg}">${qa.icon}</div>
+      <div class="qa-label">${qa.label}</div>
+    </a>
+  `).join('');
+
+  const qaGrid = cfg.quickActions.length <= 3
+    ? `<div class="quick-actions-grid" style="grid-template-columns: repeat(3, 1fr)">${qaHtml}</div>`
+    : `<div class="quick-actions-grid">${qaHtml}</div>`;
+
+  el.innerHTML += `
+    <div class="bottom-row">
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/></svg>
+            ${cfg.chart.title}
+          </h3>
+        </div>
+        <div class="card-body">
+          <div class="chart-area">${chartHtml}</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            快捷入口
+          </h3>
+        </div>
+        <div class="card-body">
+          ${qaGrid}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== CHARTS ====================
+function renderDonutChart(chart) {
+  const total = chart.data.reduce((s, d) => s + d.value, 0);
+  let cumulative = 0;
+  const size = 170;
+  const cx = size / 2, cy = size / 2;
+  const outerR = 78, innerR = 50;
+
+  let paths = '';
+  chart.data.forEach((d, i) => {
+    const startAngle = (cumulative / total) * 360 - 90;
+    cumulative += d.value;
+    const endAngle = (cumulative / total) * 360 - 90;
+    const largeArc = (endAngle - startAngle) > 180 ? 1 : 0;
+
+    const x1o = cx + outerR * Math.cos(startAngle * Math.PI / 180);
+    const y1o = cy + outerR * Math.sin(startAngle * Math.PI / 180);
+    const x2o = cx + outerR * Math.cos(endAngle * Math.PI / 180);
+    const y2o = cy + outerR * Math.sin(endAngle * Math.PI / 180);
+
+    const x1i = cx + innerR * Math.cos(endAngle * Math.PI / 180);
+    const y1i = cy + innerR * Math.sin(endAngle * Math.PI / 180);
+    const x2i = cx + innerR * Math.cos(startAngle * Math.PI / 180);
+    const y2i = cy + innerR * Math.sin(startAngle * Math.PI / 180);
+
+    paths += `<path d="M${x1o},${y1o} A${outerR},${outerR} 0 ${largeArc},1 ${x2o},${y2o} L${x1i},${y1i} A${innerR},${innerR} 0 ${largeArc},0 ${x2i},${y2i} Z" fill="${d.color}" opacity="0.9">
+      <animate attributeName="opacity" from="0" to="0.9" dur="0.5s" begin="${i*0.08}s" fill="freeze"/>
+    </path>`;
+  });
+
+  const legendHtml = chart.data.map(d => `
+    <div class="legend-item">
+      <div class="legend-dot" style="background:${d.color}"></div>
+      <span class="legend-label">${d.label}</span>
+      <span class="legend-value">${d.value}</span>
+      <span class="legend-pct">${d.pct}</span>
+    </div>
+  `).join('');
+
+  return `
+    <div class="donut-chart">
+      <div class="donut-svg-wrapper">
+        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${paths}</svg>
+        <div class="donut-center-label">
+          <div class="dcl-value">${chart.centerValue}</div>
+          <div class="dcl-label">${chart.centerLabel}</div>
+        </div>
+      </div>
+      <div class="donut-legend">${legendHtml}</div>
+    </div>
+  `;
+}
+
+function renderBarChart(chart) {
+  const max = chart.maxValue || Math.max(...chart.data.map(d => d.value));
+  const unit = chart.unit || '';
+  return `
+    <div class="bar-chart">
+      ${chart.data.map(d => {
+        const pct = (d.value / max * 100).toFixed(0);
+        const barColor = d.value >= 80 ? '#10B981' : d.value >= 60 ? '#3B82F6' : '#F59E0B';
+        return `
+          <div class="bar-row">
+            <div class="bar-label">${d.label}</div>
+            <div class="bar-track">
+              <div class="bar-fill" style="width:${pct}%; background:${chart.unit === '%' ? barColor : d.color}">
+                <span class="bar-fill-label">${pct >= 25 ? d.value + unit : ''}</span>
+              </div>
+            </div>
+            <div class="bar-value">${d.value}${unit}</div>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
+function renderLineChart(chart) {
+  const allValues = chart.series.flatMap(s => s.data);
+  const maxVal = Math.max(...allValues);
+  const minVal = Math.min(...allValues) * 0.8;
+  const range = maxVal - minVal || 1;
+
+  const w = 440, h = 180;
+  const padL = 10, padR = 10, padT = 10, padB = 30;
+  const chartW = w - padL - padR;
+  const chartH = h - padT - padB;
+  const n = chart.labels.length;
+
+  let gridLines = '';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (chartH / 4) * i;
+    gridLines += `<line x1="${padL}" y1="${y}" x2="${w-padR}" y2="${y}" stroke="#F3F4F6" stroke-width="1"/>`;
+  }
+
+  let seriesSvg = '';
+  chart.series.forEach((s, si) => {
+    const points = s.data.map((v, i) => {
+      const x = padL + (i / (n - 1)) * chartW;
+      const y = padT + chartH - ((v - minVal) / range) * chartH;
+      return `${x},${y}`;
+    });
+
+    // Area
+    const firstX = padL;
+    const lastX = padL + chartW;
+    const bottomY = padT + chartH;
+    seriesSvg += `<polygon points="${points.join(' ')} ${lastX},${bottomY} ${firstX},${bottomY}" fill="${s.color}" opacity="0.06"/>`;
+
+    // Line
+    seriesSvg += `<polyline points="${points.join(' ')}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    // Dots
+    s.data.forEach((v, i) => {
+      const x = padL + (i / (n - 1)) * chartW;
+      const y = padT + chartH - ((v - minVal) / range) * chartH;
+      seriesSvg += `<circle cx="${x}" cy="${y}" r="4" fill="#fff" stroke="${s.color}" stroke-width="2"/>`;
+    });
+  });
+
+  // X labels
+  let xLabels = chart.labels.map((l, i) => {
+    const x = padL + (i / (n - 1)) * chartW;
+    return `<text x="${x}" y="${h - 4}" text-anchor="middle" font-size="11" fill="#9CA3AF">${l}</text>`;
+  }).join('');
+
+  const legendRow = chart.series.map(s =>
+    `<div class="chart-legend-item"><div class="chart-legend-dot" style="background:${s.color}"></div>${s.label}</div>`
+  ).join('');
+
+  return `
+    <div style="width:100%">
+      <svg width="100%" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet">
+        ${gridLines}
+        ${seriesSvg}
+        ${xLabels}
+      </svg>
+      <div class="chart-legend-row">${legendRow}</div>
+    </div>
+  `;
+}
+
+// ==================== KPI ICONS ====================
+function getKpiIcon(type) {
+  const icons = {
+    'sign': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>',
+    'users': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    'file-plus': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>',
+    'door': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"/><path d="M2 20h20"/><path d="M14 12v.01"/></svg>',
+    'store': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/><path d="M2 7h20"/><path d="M22 7v3a2 2 0 0 1-2 2v0a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12v0a2 2 0 0 1-2-2V7"/></svg>',
+    'hammer': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 12-8.5 8.5c-.83.83-2.17.83-3 0 0 0 0 0 0 0a2.12 2.12 0 0 1 0-3L12 9"/><path d="M17.64 15 22 10.64"/><path d="m20.91 11.7-1.25-1.25c-.6-.6-.93-1.4-.93-2.25v-.86L16.01 4.6a5.56 5.56 0 0 0-3.94-1.64H9l.92.82A6.18 6.18 0 0 1 12 8.4v1.56l2 2h2.47l2.26 1.91"/></svg>',
+    'trending': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>',
+    'check': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    'dollar': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
+    'check-circle': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>',
+    'percent': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="5" x2="5" y2="19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/></svg>',
+    'alert': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+    'grid': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>',
+    'list': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
+    'clock': '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+  };
+  return icons[type] || icons['grid'];
+}
+
+// ==================== INTERACTIONS ====================
+function switchTodoTab(el) {
+  el.parentElement.querySelectorAll('.todo-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+function handleRefresh(btn) {
+  btn.classList.add('spinning');
+  setTimeout(() => btn.classList.remove('spinning'), 600);
+}
+
+function toggleNotifPanel() {
+  const dd = document.getElementById('notifDropdown');
+  const ov = document.getElementById('overlay');
+  const show = !dd.classList.contains('show');
+  dd.classList.toggle('show', show);
+  ov.classList.toggle('show', show);
+}
+
+function closeNotifPanel() {
+  document.getElementById('notifDropdown').classList.remove('show');
+  document.getElementById('overlay').classList.remove('show');
+}
+
+function switchNotifTab(el, type) {
+  el.parentElement.querySelectorAll('.notif-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ==================== INIT ====================
+document.addEventListener('DOMContentLoaded', () => {
+  switchRole('recruitment_manager');
+});
+</script>
+</body>
+</html>

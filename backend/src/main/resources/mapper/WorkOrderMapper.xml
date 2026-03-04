@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.WorkOrderMapper">
+
+    <!-- 通用列 -->
+    <sql id="baseColumns">
+        w.id, w.order_no, w.order_type, w.subtype, w.title, w.description,
+        w.priority, w.status, w.source,
+        w.building_id, w.floor_id, w.shop_id, w.location_desc,
+        w.merchant_id, w.contract_id, w.renovation_id,
+        w.creator_id, w.creator_name, w.creator_phone,
+        w.assigned_to, w.assigned_name, w.assigned_dept_id,
+        w.deadline, w.assigned_at, w.accepted_at, w.completed_at, w.closed_at,
+        w.images, w.approval_instance_id, w.approval_status, w.query_code,
+        w.create_by, w.create_time, w.update_by, w.update_time, w.remark
+    </sql>
+
+    <!-- 关联查询列 -->
+    <sql id="joinColumns">
+        mi.merchant_name AS merchantName,
+        s.shop_name AS shopName,
+        b.building_name AS buildingName,
+        f.floor_name AS floorName,
+        d.dept_name AS assignedDeptName
+    </sql>
+
+    <!-- 关联表 -->
+    <sql id="joinTables">
+        LEFT JOIN merchant_info mi ON w.merchant_id = mi.id AND mi.deleted = 0
+        LEFT JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN asset_building b ON w.building_id = b.id AND b.deleted = 0
+        LEFT JOIN asset_floor f ON w.floor_id = f.id AND f.deleted = 0
+        LEFT JOIN sys_dept d ON w.assigned_dept_id = d.id AND d.deleted = 0
+    </sql>
+
+    <!-- 分页查询 -->
+    <select id="selectPageWithJoin" resultType="com.mallmanagesystem.entity.WorkOrder">
+        SELECT
+            <include refid="baseColumns"/>,
+            <include refid="joinColumns"/>
+        FROM wo_work_order w
+        <include refid="joinTables"/>
+        <where>
+            w.deleted = 0
+            <if test="orderType != null and orderType != ''">
+                AND w.order_type = #{orderType}
+            </if>
+            <if test="status != null and status != ''">
+                AND w.status = #{status}
+            </if>
+            <if test="priority != null and priority != ''">
+                AND w.priority = #{priority}
+            </if>
+            <if test="assignedTo != null">
+                AND w.assigned_to = #{assignedTo}
+            </if>
+            <if test="creatorId != null">
+                AND w.creator_id = #{creatorId}
+            </if>
+            <if test="startTime != null and startTime != ''">
+                AND w.create_time &gt;= #{startTime}
+            </if>
+            <if test="endTime != null and endTime != ''">
+                AND w.create_time &lt;= #{endTime}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    w.order_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR w.title LIKE CONCAT('%', #{keyword}, '%')
+                    OR w.creator_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR w.assigned_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR mi.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+                    OR s.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY
+            FIELD(w.priority, 'URGENT', 'HIGH', 'NORMAL', 'LOW'),
+            w.create_time DESC
+    </select>
+
+    <!-- 查询详情 -->
+    <select id="selectDetailById" resultType="com.mallmanagesystem.entity.WorkOrder">
+        SELECT
+            <include refid="baseColumns"/>,
+            <include refid="joinColumns"/>
+        FROM wo_work_order w
+        <include refid="joinTables"/>
+        WHERE w.id = #{id} AND w.deleted = 0
+    </select>
+
+    <!-- 统计各状态数量 -->
+    <select id="selectStatusCounts" resultType="java.util.Map">
+        SELECT w.status AS status, COUNT(*) AS count
+        FROM wo_work_order w
+        WHERE w.deleted = 0
+        GROUP BY w.status
+    </select>
+
+    <!-- 统计超时工单 -->
+    <select id="selectOverdueCount" resultType="int">
+        SELECT COUNT(*)
+        FROM wo_work_order w
+        WHERE w.deleted = 0
+          AND w.deadline IS NOT NULL
+          AND w.deadline &lt; NOW()
+          AND w.status NOT IN ('COMPLETED', 'VERIFIED', 'CLOSED')
+    </select>
+
+    <!-- 今日新建 -->
+    <select id="selectTodayCreatedCount" resultType="int">
+        SELECT COUNT(*)
+        FROM wo_work_order w
+        WHERE w.deleted = 0
+          AND DATE(w.create_time) = CURDATE()
+    </select>
+
+    <!-- 今日完成 -->
+    <select id="selectTodayCompletedCount" resultType="int">
+        SELECT COUNT(*)
+        FROM wo_work_order w
+        WHERE w.deleted = 0
+          AND DATE(w.completed_at) = CURDATE()
+    </select>
+
+    <!-- 紧急工单 -->
+    <select id="selectUrgentCount" resultType="int">
+        SELECT COUNT(*)
+        FROM wo_work_order w
+        WHERE w.deleted = 0
+          AND w.priority = 'URGENT'
+          AND w.status NOT IN ('COMPLETED', 'VERIFIED', 'CLOSED')
+    </select>
+
+    <!-- 指定用户处理中工单数 -->
+    <select id="selectProcessingCountByUser" resultType="int">
+        SELECT COUNT(*)
+        FROM wo_work_order w
+        WHERE w.deleted = 0
+          AND w.assigned_to = #{userId}
+          AND w.status IN ('ASSIGNED', 'PROCESSING')
+    </select>
+
+    <!-- 查询当天最大序号 -->
+    <select id="selectMaxSeqToday" resultType="java.lang.Integer">
+        SELECT MAX(CAST(SUBSTRING(w.order_no, LENGTH(#{prefix}) + 1) AS UNSIGNED))
+        FROM wo_work_order w
+        WHERE w.order_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+</mapper>

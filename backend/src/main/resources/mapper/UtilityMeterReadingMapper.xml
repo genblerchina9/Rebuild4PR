@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.UtilityMeterReadingMapper">
+
+    <select id="selectReadingPage" resultType="com.mallmanagesystem.vo.UtilityReadingVO">
+        SELECT
+            r.id, r.meter_id, r.reading_month,
+            r.previous_reading, r.current_reading, r.usage_amount,
+            r.multiplier, r.unit_price, r.fee_amount,
+            r.shop_id, r.contract_id, r.merchant_id,
+            r.meter_type, r.meter_usage,
+            r.reading_source, r.reading_time, r.reader,
+            r.is_abnormal, r.abnormal_reason,
+            r.status, r.monthly_fee_id,
+            r.remark, r.create_time, r.create_by,
+            m.meter_code, m.meter_name,
+            s.shop_code, s.shop_name,
+            mc.contract_no,
+            mi.merchant_name
+        FROM utility_meter_reading r
+        LEFT JOIN utility_meter m ON r.meter_id = m.id
+        LEFT JOIN asset_shop s ON r.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN merchant_contract mc ON r.contract_id = mc.id AND mc.deleted = 0
+        LEFT JOIN merchant_intention mi ON r.merchant_id = mi.id AND mi.deleted = 0
+        WHERE r.deleted = 0
+        <if test="meterType != null and meterType != ''">
+            AND r.meter_type = #{meterType}
+        </if>
+        <if test="readingMonth != null and readingMonth != ''">
+            AND r.reading_month = #{readingMonth}
+        </if>
+        <if test="status != null and status != ''">
+            AND r.status = #{status}
+        </if>
+        <if test="meterUsage != null and meterUsage != ''">
+            AND r.meter_usage = #{meterUsage}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (m.meter_code LIKE CONCAT('%', #{keyword}, '%')
+              OR m.meter_name LIKE CONCAT('%', #{keyword}, '%')
+              OR s.shop_code LIKE CONCAT('%', #{keyword}, '%')
+              OR mi.merchant_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY r.reading_month DESC, m.meter_code ASC
+    </select>
+
+    <select id="sumUsageByShopAndMonth" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(r.usage_amount), 0)
+        FROM utility_meter_reading r
+        WHERE r.deleted = 0
+          AND r.shop_id = #{shopId}
+          AND r.reading_month = #{readingMonth}
+          AND r.meter_type = #{meterType}
+          AND r.meter_usage = 'PRIVATE'
+          AND r.status IN ('CONFIRMED', 'FEE_GENERATED')
+    </select>
+
+</mapper>

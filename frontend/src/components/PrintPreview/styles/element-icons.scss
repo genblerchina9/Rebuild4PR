@@ -1,0 +1,39 @@
+/**
+ * 基础元素可视化图标
+ * 通过 CSS ::before 伪元素给 hiprint 默认元素添加图标
+ * 使用 tid 属性选择器匹配具体元素类型
+ */
+.rect-printElement-types {
+  // 所有基础元素的图标通用样式
+  a.ep-draggable-item {
+    flex-direction: column;
+    gap: 2px;
+
+    &::before {
+      font-size: 15px;
+      line-height: 1;
+      display: block;
+      opacity: 0.7;
+    }
+
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+
+  // ---- 各元素类型的图标 ----
+
+  a[tid="defaultModule.text"]::before { content: "T"; font-weight: 700; font-family: Georgia, serif; }
+  a[tid="defaultModule.longText"]::before { content: "¶"; }
+  a[tid="defaultModule.customText"]::before { content: "Tx"; font-weight: 600; font-size: 13px; font-family: Georgia, serif; }
+  a[tid="defaultModule.image"]::before { content: "🖼"; font-size: 14px; }
+  a[tid="defaultModule.table"]::before { content: "▦"; font-size: 17px; }
+  a[tid="defaultModule.emptyTable"]::before { content: "▤"; font-size: 17px; }
+  a[tid="defaultModule.html"]::before { content: "</>"; font-size: 11px; font-weight: 700; font-family: monospace; }
+  a[tid="defaultModule.hline"]::before { content: ""; display: block; width: 22px; height: 2px; background: currentColor; border-radius: 1px; }
+  a[tid="defaultModule.vline"]::before { content: ""; display: block; width: 2px; height: 16px; background: currentColor; border-radius: 1px; }
+  a[tid="defaultModule.rect"]::before { content: ""; display: block; width: 18px; height: 13px; border: 2px solid currentColor; border-radius: 2px; }
+  a[tid="defaultModule.oval"]::before { content: ""; display: block; width: 18px; height: 13px; border: 2px solid currentColor; border-radius: 50%; }
+  a[tid="defaultModule.barcode"]::before { content: ""; display: block; width: 22px; height: 14px; background: repeating-linear-gradient(90deg, currentColor 0px, currentColor 2px, transparent 2px, transparent 4px, currentColor 4px, currentColor 5px, transparent 5px, transparent 8px); opacity: 0.7; }
+  a[tid="defaultModule.qrcode"]::before { content: ""; display: block; width: 15px; height: 15px; background: linear-gradient(90deg, currentColor 33%, transparent 33%, transparent 66%, currentColor 66%) 0 0 / 100% 33%, linear-gradient(90deg, currentColor 33%, transparent 33%, transparent 66%, currentColor 66%) 0 33% / 100% 34%, linear-gradient(90deg, currentColor 33%, transparent 33%, transparent 66%, currentColor 66%) 0 67% / 100% 33%; background-repeat: no-repeat; opacity: 0.7; }
+}

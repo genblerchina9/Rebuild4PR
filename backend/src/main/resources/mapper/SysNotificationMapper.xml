@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysNotificationMapper">
+
+    <!-- 通知列表查询 -->
+    <select id="selectNotificationPage" resultType="com.mallmanagesystem.vo.NotificationVO">
+        SELECT id, type, title, content, link, biz_type AS bizType,
+               biz_id AS bizId, read_status AS readStatus, priority,
+               create_time AS createTime, read_time AS readTime
+        FROM sys_notification
+        WHERE user_id = #{userId}
+        <if test="type != null and type != ''">
+            AND type = #{type}
+        </if>
+        <if test="readStatus != null">
+            AND read_status = #{readStatus}
+        </if>
+        ORDER BY create_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 通知总数 -->
+    <select id="selectNotificationCount" resultType="long">
+        SELECT COUNT(*)
+        FROM sys_notification
+        WHERE user_id = #{userId}
+        <if test="type != null and type != ''">
+            AND type = #{type}
+        </if>
+        <if test="readStatus != null">
+            AND read_status = #{readStatus}
+        </if>
+    </select>
+
+    <!-- 未读数量 -->
+    <select id="selectUnreadCount" resultType="long">
+        SELECT COUNT(*)
+        FROM sys_notification
+        WHERE user_id = #{userId} AND read_status = 0
+    </select>
+
+    <!-- 按类型未读数量 -->
+    <select id="selectUnreadCountByType" resultType="long">
+        SELECT COUNT(*)
+        FROM sys_notification
+        WHERE user_id = #{userId} AND read_status = 0 AND type = #{type}
+    </select>
+
+    <!-- 批量标记已读 -->
+    <update id="batchMarkAsRead">
+        UPDATE sys_notification
+        SET read_status = 1, read_time = NOW()
+        WHERE user_id = #{userId} AND read_status = 0
+        AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 去重查询：指定业务在N小时内是否已发过同类型通知 -->
+    <select id="countByBizAndType" resultType="int">
+        SELECT COUNT(*)
+        FROM sys_notification
+        WHERE biz_type = #{bizType}
+          AND biz_id = #{bizId}
+          AND type = #{type}
+          AND create_time >= DATE_SUB(NOW(), INTERVAL #{hoursAgo} HOUR)
+    </select>
+
+</mapper>

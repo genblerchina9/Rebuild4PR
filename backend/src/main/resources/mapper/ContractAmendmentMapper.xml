@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ContractAmendmentMapper">
+
+    <select id="selectByContractId" resultType="com.mallmanagesystem.entity.ContractAmendment">
+        SELECT *
+        FROM contract_amendment
+        WHERE contract_id = #{contractId}
+          AND deleted = 0
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

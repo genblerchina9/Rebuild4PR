@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.OrderLogMapper">
+
+    <!-- 查询工单所有日志(按时间升序) -->
+    <select id="selectByOrderId" resultType="com.mallmanagesystem.entity.OrderLog">
+        SELECT id, order_id, action, old_status, new_status,
+               operator_id, operator_name, remark, images, extra_data, create_time
+        FROM wo_order_log
+        WHERE order_id = #{orderId}
+        ORDER BY create_time ASC
+    </select>
+
+</mapper>

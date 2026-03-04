@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantProductContractMapper">
+
+    <!-- 查询合同下的商品绑定列表 -->
+    <select id="selectByContractId" resultType="com.mallmanagesystem.entity.MerchantProductContract">
+        SELECT pc.*,
+               p.product_name AS productName,
+               p.product_code AS productCode,
+               mc.contract_no AS contractNo,
+               mc.contract_status AS contractStatus,
+               mc.contract_end AS contractEnd,
+               mc.asset_id AS assetId,
+               a.shop_name AS assetName,
+               mi.merchant_name AS merchantName
+        FROM merchant_product_contract pc
+        LEFT JOIN merchant_product p ON p.id = pc.product_id AND p.deleted = 0
+        LEFT JOIN merchant_contract mc ON mc.id = pc.contract_id AND mc.deleted = 0
+        LEFT JOIN asset_shop a ON a.id = mc.asset_id AND a.deleted = 0
+        LEFT JOIN merchant_info mi ON mi.id = pc.merchant_id AND mi.deleted = 0
+        WHERE pc.contract_id = #{contractId} AND pc.deleted = 0
+        ORDER BY pc.is_default DESC, pc.sort_order ASC, pc.create_time ASC
+    </select>
+
+    <!-- 查询合同的默认商品绑定 -->
+    <select id="selectDefaultByContractId" resultType="com.mallmanagesystem.entity.MerchantProductContract">
+        SELECT pc.*,
+               p.product_name AS productName,
+               p.product_code AS productCode
+        FROM merchant_product_contract pc
+        LEFT JOIN merchant_product p ON p.id = pc.product_id AND p.deleted = 0
+        WHERE pc.contract_id = #{contractId}
+          AND pc.is_default = 1
+          AND pc.deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 查询商品的所有合同绑定（含合同状态、铺位名称） -->
+    <select id="selectByProductId" resultType="com.mallmanagesystem.entity.MerchantProductContract">
+        SELECT pc.*,
+               p.product_name AS productName,
+               p.product_code AS productCode,
+               mc.contract_no AS contractNo,
+               mc.contract_status AS contractStatus,
+               mc.contract_end AS contractEnd,
+               mc.asset_id AS assetId,
+               a.shop_name AS assetName,
+               mi.merchant_name AS merchantName
+        FROM merchant_product_contract pc
+        LEFT JOIN merchant_product p ON p.id = pc.product_id AND p.deleted = 0
+        LEFT JOIN merchant_contract mc ON mc.id = pc.contract_id AND mc.deleted = 0
+        LEFT JOIN asset_shop a ON a.id = mc.asset_id AND a.deleted = 0
+        LEFT JOIN merchant_info mi ON mi.id = pc.merchant_id AND mi.deleted = 0
+        WHERE pc.product_id = #{productId} AND pc.deleted = 0
+        ORDER BY pc.is_default DESC, pc.create_time DESC
+    </select>
+
+</mapper>

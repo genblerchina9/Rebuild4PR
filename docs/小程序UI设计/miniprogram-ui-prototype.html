@@ -1,0 +1,1458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>物管通 - 小程序UI原型（品牌渐变活力风）</title>
+<style>
+/* ============================================
+   物管通 WeChat Mini-Program UI Prototype
+   Style D: 品牌渐变活力风
+   Primary: #2B5AED → #5B8DEF gradient
+   ============================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --primary: #2B5AED;
+  --primary-light: #E8EEFF;
+  --primary-dark: #1A3CB8;
+  --primary-gradient: linear-gradient(135deg, #2B5AED 0%, #5B8DEF 60%, #7BA4FF 100%);
+  --accent: #FF6B35;
+  --success: #00C48C;
+  --warning: #FFB800;
+  --danger: #FF4757;
+  --info: #748DA6;
+  --bg: #F5F6FA;
+  --card: #FFFFFF;
+  --text: #1A1A2E;
+  --text-secondary: #8E8EA0;
+  --text-tertiary: #B8B8CC;
+  --border: #E8E8F0;
+  --shadow: 0 2px 12px rgba(43,90,237,0.08);
+  --shadow-lg: 0 8px 32px rgba(43,90,237,0.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-lg: 16px;
+  --glass: rgba(255,255,255,0.18);
+  --glass-border: rgba(255,255,255,0.3);
+}
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+  background: #1A1A2E;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 20px;
+  color: var(--text);
+}
+
+/* ---- Phone Frame ---- */
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #000;
+  border-radius: 52px;
+  padding: 12px;
+  position: relative;
+  box-shadow: 0 0 0 2px #333, 0 0 0 4px #1a1a1a, 0 20px 60px rgba(0,0,0,0.5), inset 0 0 0 2px #444;
+}
+
+.phone-screen {
+  width: 100%;
+  height: 100%;
+  background: var(--bg);
+  border-radius: 40px;
+  overflow: hidden;
+  position: relative;
+}
+
+.phone-screen::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 32px;
+  background: #000;
+  border-radius: 0 0 20px 20px;
+  z-index: 100;
+}
+
+.status-bar {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  font-size: 12px;
+  font-weight: 600;
+  position: relative;
+  z-index: 99;
+  color: #333;
+}
+
+.status-bar.light { color: #fff; }
+.status-bar-right { display: flex; align-items: center; gap: 4px; }
+
+/* ---- Screens ---- */
+.screen {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 40px;
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+  animation: fadeIn 0.25s ease;
+}
+
+.screen.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateX(12px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ---- Tab Bar ---- */
+.tab-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 82px;
+  background: #fff;
+  display: flex;
+  align-items: flex-start;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  z-index: 50;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  position: relative;
+}
+
+.tab-item .tab-icon { font-size: 20px; color: var(--text-tertiary); transition: color 0.2s; }
+.tab-item .tab-label { font-size: 10px; color: var(--text-tertiary); font-weight: 500; }
+.tab-item.active .tab-icon { color: var(--primary); }
+.tab-item.active .tab-label { color: var(--primary); font-weight: 600; }
+
+.tab-badge {
+  position: absolute;
+  top: -2px;
+  right: 50%;
+  margin-right: -18px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10px;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+/* ---- Nav Bar ---- */
+.nav-bar {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 16px;
+  background: #fff;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.nav-bar-title { font-size: 16px; font-weight: 600; color: var(--text); }
+
+.nav-back {
+  position: absolute;
+  left: 16px;
+  cursor: pointer;
+  font-size: 20px;
+  color: var(--text);
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.nav-back:hover { background: var(--bg); }
+
+.nav-right {
+  position: absolute;
+  right: 16px;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.scroll-content {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 90px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-content::-webkit-scrollbar { display: none; }
+
+/* ---- Offline Bar ---- */
+.offline-bar {
+  background: linear-gradient(135deg, #FFB800, #FF9500);
+  color: #fff;
+  font-size: 12px;
+  padding: 6px 16px;
+  text-align: center;
+  font-weight: 500;
+  display: none;
+  flex-shrink: 0;
+}
+
+.offline-bar.show { display: block; }
+
+/* ---- Common ---- */
+.section-title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  padding: 16px 16px 8px;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  margin: 8px 16px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.card:active { transform: scale(0.985); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.badge-primary { background: var(--primary-light); color: var(--primary); }
+.badge-success { background: #E6FFF5; color: var(--success); }
+.badge-warning { background: #FFF8E6; color: #D49800; }
+.badge-danger { background: #FFE8EB; color: var(--danger); }
+.badge-info { background: #F0F2F5; color: var(--info); }
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:active { background: var(--primary-dark); }
+.btn-success { background: var(--success); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+.btn-block { width: 100%; }
+.btn-sm { padding: 8px 16px; font-size: 13px; border-radius: 6px; }
+
+/* ---- Brand Gradient Header ---- */
+.brand-header {
+  background: var(--primary-gradient);
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.brand-header::before {
+  content: '';
+  position: absolute;
+  top: -60px;
+  right: -40px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+}
+
+.brand-header::after {
+  content: '';
+  position: absolute;
+  bottom: 20px;
+  left: -30px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+
+.brand-wave {
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 100%;
+  z-index: 2;
+}
+
+/* Glass Card */
+.glass-card {
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius);
+  padding: 12px;
+  color: #fff;
+}
+
+/* KPI in brand header */
+.kpi-grid-glass {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 0 16px;
+  position: relative;
+  z-index: 3;
+}
+
+.kpi-glass {
+  background: rgba(255,255,255,0.15);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.25);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  color: #fff;
+}
+
+.kpi-glass-value { font-size: 24px; font-weight: 700; line-height: 1.1; }
+.kpi-glass-label { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+.kpi-glass-trend { font-size: 10px; opacity: 0.7; margin-top: 4px; }
+
+/* Quick Actions */
+.quick-actions {
+  display: flex;
+  gap: 0;
+  padding: 8px 0;
+}
+
+.quick-action {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  padding: 10px 0;
+}
+
+.quick-action-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.quick-action-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+
+/* Segment Control */
+.segment-control {
+  display: flex;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  margin: 0 16px 12px;
+}
+
+.segment-item {
+  flex: 1;
+  text-align: center;
+  padding: 8px 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.segment-item.active {
+  background: #fff;
+  color: var(--primary);
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+/* Filter Tabs */
+.filter-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+
+.filter-tabs::-webkit-scrollbar { display: none; }
+
+.filter-tab {
+  white-space: nowrap;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: #fff;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.filter-tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+/* Form */
+.form-group { padding: 0 16px; margin-bottom: 16px; }
+.form-label { font-size: 14px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
+
+.form-input {
+  width: 100%;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 0 14px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+  outline: none;
+}
+
+.form-input:focus { border-color: var(--primary); }
+.form-input::placeholder { color: var(--text-tertiary); }
+.form-textarea { height: 100px; padding: 12px 14px; resize: none; }
+
+.form-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%238E8EA0' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+
+/* Photo Upload */
+.photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 0 16px; }
+
+.photo-item {
+  aspect-ratio: 1;
+  background: #F0F2F5;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.photo-add {
+  border: 2px dashed var(--border);
+  background: #FAFBFF;
+  cursor: pointer;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
+
+/* Timeline */
+.timeline { padding: 0 16px; }
+
+.timeline-item { display: flex; gap: 12px; position: relative; padding-bottom: 20px; }
+
+.timeline-item:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 28px;
+  bottom: 0;
+  width: 2px;
+  background: var(--border);
+}
+
+.timeline-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary-light);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-size: 12px;
+}
+
+.timeline-dot.success { background: #E6FFF5; color: var(--success); }
+.timeline-dot.warning { background: #FFF8E6; color: var(--warning); }
+.timeline-dot.danger { background: #FFE8EB; color: var(--danger); }
+.timeline-dot.active { background: var(--primary); color: #fff; }
+
+.timeline-content { flex: 1; min-width: 0; }
+.timeline-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.timeline-time { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
+.timeline-desc { font-size: 13px; color: var(--text-secondary); margin-top: 4px; line-height: 1.5; }
+.timeline-photos { display: flex; gap: 6px; margin-top: 8px; }
+.timeline-photo { width: 64px; height: 64px; border-radius: 6px; background: #F0F2F5; }
+
+/* Steps */
+.steps-bar { display: flex; align-items: center; padding: 16px; background: #fff; }
+
+.step { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; position: relative; }
+
+.step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 12px;
+  left: 55%;
+  right: -45%;
+  height: 2px;
+  background: var(--border);
+}
+
+.step.done:not(:last-child)::after { background: var(--success); }
+.step.current:not(:last-child)::after { background: linear-gradient(90deg, var(--primary), var(--border)); }
+
+.step-dot {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  color: #fff;
+  z-index: 1;
+}
+
+.step.done .step-dot { background: var(--success); }
+.step.current .step-dot { background: var(--primary); box-shadow: 0 0 0 4px rgba(43,90,237,0.2); }
+.step-label { font-size: 10px; color: var(--text-tertiary); text-align: center; }
+.step.done .step-label { color: var(--success); }
+.step.current .step-label { color: var(--primary); font-weight: 600; }
+
+/* Info rows */
+.info-section { background: #fff; margin: 8px 16px; border-radius: var(--radius); padding: 2px 0; }
+.info-row { display: flex; padding: 10px 14px; font-size: 13px; }
+.info-row:not(:last-child) { border-bottom: 1px solid var(--bg); }
+.info-key { color: var(--text-secondary); width: 80px; flex-shrink: 0; }
+.info-val { color: var(--text); flex: 1; text-align: right; font-weight: 500; }
+
+/* Notification */
+.notif-item { display: flex; gap: 12px; padding: 14px 16px; background: #fff; cursor: pointer; position: relative; }
+.notif-item:active { background: var(--bg); }
+.notif-item + .notif-item { border-top: 1px solid var(--bg); }
+.notif-icon { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+.notif-content { flex: 1; min-width: 0; }
+.notif-title { font-size: 14px; font-weight: 500; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notif-desc { font-size: 12px; color: var(--text-secondary); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notif-time { font-size: 11px; color: var(--text-tertiary); flex-shrink: 0; }
+
+.notif-unread::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+/* Progress bar */
+.progress-bar { height: 6px; background: var(--bg); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+.progress-fill { height: 100%; border-radius: 3px; }
+.progress-fill.primary { background: var(--primary); }
+.progress-fill.success { background: var(--success); }
+.progress-fill.warning { background: var(--warning); }
+
+/* Priority */
+.priority { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; }
+.priority-dot { width: 8px; height: 8px; border-radius: 50%; }
+.priority-high .priority-dot { background: var(--danger); }
+.priority-medium .priority-dot { background: var(--warning); }
+.priority-low .priority-dot { background: var(--success); }
+
+/* Bottom actions */
+.bottom-actions {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 12px 16px 34px;
+  display: flex;
+  gap: 10px;
+  box-shadow: 0 -2px 12px rgba(0,0,0,0.06);
+  z-index: 49;
+}
+
+.bottom-actions .btn { flex: 1; }
+
+/* WO card */
+.wo-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.wo-card-title { font-size: 14px; font-weight: 600; color: var(--text); flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-right: 8px; }
+.wo-card-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--text-secondary); }
+.wo-card-meta-item { display: flex; align-items: center; gap: 4px; }
+.wo-card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--bg); }
+
+/* Profile menu */
+.profile-menu { margin: 12px 16px; background: #fff; border-radius: var(--radius); overflow: hidden; }
+.profile-menu-item { display: flex; align-items: center; padding: 14px 16px; font-size: 14px; color: var(--text); cursor: pointer; }
+.profile-menu-item:active { background: var(--bg); }
+.profile-menu-item:not(:last-child) { border-bottom: 1px solid var(--bg); }
+.profile-menu-icon { width: 28px; font-size: 18px; color: var(--text-secondary); }
+.profile-menu-arrow { margin-left: auto; color: var(--text-tertiary); font-size: 14px; }
+
+/* Checklist */
+.checklist-item { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: #fff; margin: 4px 16px; border-radius: var(--radius-sm); }
+.checklist-check { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 12px; color: transparent; flex-shrink: 0; }
+.checklist-check.checked { background: var(--success); border-color: var(--success); color: #fff; }
+.checklist-text { font-size: 13px; color: var(--text); flex: 1; }
+
+/* Card row */
+.card-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.card-row:last-child { margin-bottom: 0; }
+
+/* Amount display */
+.amount-display { text-align: center; padding: 20px; }
+.amount-display .amount { font-size: 32px; font-weight: 700; color: var(--primary); }
+.amount-display .label { font-size: 13px; color: var(--text-secondary); margin-top: 4px; }
+
+/* Chart placeholder */
+.chart-placeholder {
+  margin: 8px 16px;
+  height: 160px;
+  background: #fff;
+  border-radius: var(--radius);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-tertiary);
+  font-size: 13px;
+  position: relative;
+  overflow: hidden;
+}
+
+.chart-placeholder::before {
+  content: '';
+  position: absolute;
+  bottom: 20px;
+  left: 20px;
+  right: 20px;
+  height: 80px;
+  background: linear-gradient(180deg, transparent 0%, rgba(43,90,237,0.05) 100%);
+  clip-path: polygon(0 80%, 15% 40%, 30% 60%, 45% 20%, 60% 45%, 75% 15%, 90% 50%, 100% 30%, 100% 100%, 0 100%);
+}
+
+/* Comment input */
+.comment-input { display: flex; gap: 8px; padding: 12px 16px; background: #fff; margin: 8px 16px; border-radius: var(--radius); }
+.comment-input input { flex: 1; height: 36px; border: 1px solid var(--border); border-radius: 18px; padding: 0 14px; font-size: 13px; outline: none; font-family: inherit; }
+.comment-input input:focus { border-color: var(--primary); }
+
+/* ---- Nav Sidebar ---- */
+.nav-sidebar {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1000;
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 8px;
+  background: rgba(255,255,255,0.95);
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+
+.nav-sidebar::-webkit-scrollbar { width: 0; }
+
+.nav-sidebar-title { font-size: 12px; font-weight: 700; color: var(--primary); padding: 4px 12px 6px; border-bottom: 1px solid #eee; margin-bottom: 4px; }
+
+.nav-link {
+  padding: 6px 12px;
+  font-size: 11px;
+  color: #666;
+  cursor: pointer;
+  border-radius: 6px;
+  white-space: nowrap;
+  transition: all 0.15s;
+  font-family: 'Noto Sans SC', sans-serif;
+}
+
+.nav-link:hover { background: var(--primary-light); color: var(--primary); }
+.nav-link.active { background: var(--primary); color: #fff; font-weight: 600; }
+.nav-divider { height: 1px; background: #eee; margin: 4px 0; }
+
+/* Offline toggle */
+.offline-toggle {
+  position: fixed;
+  left: 20px;
+  bottom: 20px;
+  background: #fff;
+  padding: 10px 16px;
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  cursor: pointer;
+  font-size: 12px;
+  font-family: 'Noto Sans SC', sans-serif;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 1000;
+  user-select: none;
+}
+
+.offline-toggle:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(0,0,0,0.2); }
+.offline-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+.offline-dot.offline { background: var(--warning); }
+
+/* ========= LOGIN ========= */
+.login-screen-bg {
+  background: #fff;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.login-gradient {
+  position: relative;
+  height: 320px;
+  background: var(--primary-gradient);
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.login-gradient::before {
+  content: '';
+  position: absolute;
+  top: -50px;
+  right: -50px;
+  width: 200px;
+  height: 200px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+}
+
+.login-gradient::after {
+  content: '';
+  position: absolute;
+  bottom: 40px;
+  left: -20px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.05);
+}
+
+.login-logo-wrap {
+  position: absolute;
+  bottom: 60px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  z-index: 3;
+}
+
+.login-logo {
+  width: 72px;
+  height: 72px;
+  background: rgba(255,255,255,0.2);
+  backdrop-filter: blur(12px);
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin: 0 auto 10px;
+  border: 1px solid rgba(255,255,255,0.3);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+}
+
+.login-app-name { font-size: 24px; font-weight: 700; color: #fff; letter-spacing: 3px; }
+.login-app-desc { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 4px; }
+
+.login-wave { position: absolute; bottom: -2px; left: 0; width: 100%; z-index: 2; }
+
+.login-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0 40px;
+}
+
+.login-features { display: flex; gap: 24px; margin-bottom: 32px; }
+
+.login-feature { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+
+.login-feature-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+}
+
+.login-feature-text { font-size: 11px; color: var(--text-secondary); }
+
+.login-wx-btn {
+  width: 260px;
+  height: 48px;
+  background: #07C160;
+  border-radius: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(7,193,96,0.3);
+  transition: transform 0.15s;
+}
+
+.login-wx-btn:active { transform: scale(0.96); }
+
+.login-hint { margin-top: 14px; font-size: 11px; color: var(--text-tertiary); }
+.login-ver { padding-bottom: 36px; text-align: center; font-size: 10px; color: var(--text-tertiary); }
+
+/* ========= BIND ========= */
+.bind-gradient {
+  background: var(--primary-gradient);
+  padding: 60px 24px 30px;
+  color: #fff;
+  text-align: center;
+  position: relative;
+}
+
+.bind-form { padding: 24px 20px; margin-top: -12px; background: var(--bg); border-radius: 12px 12px 0 0; }
+
+/* ========= Role Selector ========= */
+.role-selector { display: flex; gap: 8px; padding: 12px 16px 4px; overflow-x: auto; }
+.role-selector::-webkit-scrollbar { display: none; }
+
+.role-chip {
+  padding: 6px 14px;
+  border-radius: 18px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.15);
+  color: rgba(255,255,255,0.9);
+  transition: all 0.2s;
+}
+
+.role-chip.active {
+  background: #fff;
+  color: var(--primary);
+  border-color: #fff;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<!-- Nav Sidebar -->
+<div class="nav-sidebar">
+  <div class="nav-sidebar-title">物管通 原型导航</div>
+  <div class="nav-link active" onclick="showScreen('login')">1. 登录页</div>
+  <div class="nav-link" onclick="showScreen('bind')">2. 绑定账号</div>
+  <div class="nav-divider"></div>
+  <div class="nav-link" onclick="showScreen('home')">3. 工作台首页</div>
+  <div class="nav-link" onclick="showScreen('work-orders')">4. 工单列表</div>
+  <div class="nav-link" onclick="showScreen('work-approvals')">5. 审批列表</div>
+  <div class="nav-link" onclick="showScreen('wo-create')">6. 创建工单</div>
+  <div class="nav-link" onclick="showScreen('wo-detail')">7. 工单详情</div>
+  <div class="nav-link" onclick="showScreen('approval-detail')">8. 审批详情</div>
+  <div class="nav-divider"></div>
+  <div class="nav-link" onclick="showScreen('renovation-list')">9. 筹备列表</div>
+  <div class="nav-link" onclick="showScreen('renovation-detail')">10. 筹备详情</div>
+  <div class="nav-link" onclick="showScreen('finance-overview')">11. 收付总览</div>
+  <div class="nav-link" onclick="showScreen('payment-detail')">12. 账单详情</div>
+  <div class="nav-link" onclick="showScreen('intention-list')">13. 意向列表</div>
+  <div class="nav-link" onclick="showScreen('intention-detail')">14. 意向详情</div>
+  <div class="nav-link" onclick="showScreen('contract-list')">15. 合同列表</div>
+  <div class="nav-divider"></div>
+  <div class="nav-link" onclick="showScreen('messages')">16. 消息</div>
+  <div class="nav-link" onclick="showScreen('profile')">17. 我的</div>
+</div>
+
+<!-- Offline Toggle -->
+<div class="offline-toggle" onclick="toggleOffline()">
+  <div class="offline-dot" id="offlineDot"></div>
+  <span id="offlineLabel">在线模式</span>
+</div>
+
+<!-- Phone Frame -->
+<div class="phone-frame">
+<div class="phone-screen" id="phoneScreen">
+
+<!-- ====== 1. LOGIN ====== -->
+<div class="screen active" id="screen-login">
+  <div class="login-screen-bg">
+    <div class="status-bar light" style="position:absolute; top:0; left:0; right:0; z-index:10">
+      <span>9:41</span>
+      <div class="status-bar-right"><span>📶</span><span>🔋</span></div>
+    </div>
+    <div class="login-gradient">
+      <div class="login-logo-wrap">
+        <div class="login-logo">🏢</div>
+        <div class="login-app-name">物管通</div>
+        <div class="login-app-desc">购物中心智慧物业管理平台</div>
+      </div>
+      <svg class="login-wave" viewBox="0 0 375 40" preserveAspectRatio="none">
+        <path d="M0,20 C80,45 150,0 200,20 C250,40 320,10 375,25 L375,40 L0,40 Z" fill="#fff"/>
+      </svg>
+    </div>
+    <div class="login-body">
+      <div class="login-features">
+        <div class="login-feature">
+          <div class="login-feature-icon" style="background:#E8EEFF; color:var(--primary)">📋</div>
+          <div class="login-feature-text">工单管理</div>
+        </div>
+        <div class="login-feature">
+          <div class="login-feature-icon" style="background:#E6FFF5; color:var(--success)">✅</div>
+          <div class="login-feature-text">审批流转</div>
+        </div>
+        <div class="login-feature">
+          <div class="login-feature-icon" style="background:#FFF8E6; color:#D49800">💰</div>
+          <div class="login-feature-text">收付管理</div>
+        </div>
+        <div class="login-feature">
+          <div class="login-feature-icon" style="background:#FFE8EB; color:var(--danger)">🏗</div>
+          <div class="login-feature-text">开业筹备</div>
+        </div>
+      </div>
+      <div class="login-wx-btn" onclick="showScreen('bind')">💬 微信快捷登录</div>
+      <div class="login-hint">首次登录需绑定系统账号</div>
+    </div>
+    <div class="login-ver">v1.0.0</div>
+  </div>
+</div>
+
+<!-- ====== 2. BIND ====== -->
+<div class="screen" id="screen-bind">
+  <div class="bind-gradient">
+    <div class="status-bar light"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+    <h2 style="font-size:20px; font-weight:600">绑定系统账号</h2>
+    <p style="font-size:13px; opacity:0.8; margin-top:6px">首次登录请绑定已有的管理系统账号</p>
+  </div>
+  <div class="bind-form">
+    <div class="form-group"><div class="form-label">用户名</div><input class="form-input" placeholder="请输入系统登录用户名" value="zhangsan" /></div>
+    <div class="form-group"><div class="form-label">密码</div><input class="form-input" type="password" placeholder="请输入密码" value="••••••••" /></div>
+    <div class="form-group"><div class="form-label">所属组织</div><select class="form-input form-select"><option>万象城购物中心</option><option>星光天地</option></select></div>
+    <div class="form-group" style="margin-top:24px"><div class="btn btn-primary btn-block" onclick="showScreen('home'); setTab('home')">绑定并登录</div></div>
+    <div style="text-align:center; margin-top:12px"><span style="font-size:12px; color:var(--text-tertiary); cursor:pointer" onclick="showScreen('login')">← 返回登录</span></div>
+  </div>
+</div>
+
+<!-- ====== 3. HOME / WORKBENCH ====== -->
+<div class="screen" id="screen-home">
+  <div class="offline-bar" id="offlineBar">⚠️ 当前处于离线模式，操作将在恢复网络后同步</div>
+
+  <!-- Brand Gradient Header with KPIs -->
+  <div class="brand-header" style="padding-bottom:40px">
+    <div class="status-bar light"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+    <!-- Greeting -->
+    <div style="padding:4px 16px 12px; position:relative; z-index:3; display:flex; align-items:center; justify-content:space-between">
+      <div>
+        <div style="font-size:17px; font-weight:700; color:#fff">上午好，张物业 👋</div>
+        <div style="font-size:12px; color:rgba(255,255,255,0.7); margin-top:2px">2026年3月4日 周三</div>
+      </div>
+      <div style="position:relative; cursor:pointer" onclick="showScreen('messages'); setTab('message')">
+        <span style="font-size:22px; filter:brightness(10)">🔔</span>
+        <span style="position:absolute; top:-4px; right:-6px; width:16px; height:16px; background:var(--danger); color:#fff; font-size:10px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700">3</span>
+      </div>
+    </div>
+    <!-- Role Selector -->
+    <div class="role-selector" style="padding-bottom:12px">
+      <div class="role-chip active" onclick="switchRole(this, 'property')">🔧 物业</div>
+      <div class="role-chip" onclick="switchRole(this, 'operation')">🏗 营运</div>
+      <div class="role-chip" onclick="switchRole(this, 'finance')">💰 财务</div>
+      <div class="role-chip" onclick="switchRole(this, 'leasing')">📋 招商</div>
+    </div>
+    <!-- KPI Cards (Glass) -->
+    <div id="kpiArea">
+      <div class="kpi-grid-glass" id="kpi-property">
+        <div class="kpi-glass"><div class="kpi-glass-value">12</div><div class="kpi-glass-label">待处理工单</div><div class="kpi-glass-trend">↑ 较昨日 +3</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">3</div><div class="kpi-glass-label">紧急工单</div><div class="kpi-glass-trend">↓ 较昨日 -1</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">8</div><div class="kpi-glass-label">今日新建</div><div class="kpi-glass-trend">↑ 较昨日 +2</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">2</div><div class="kpi-glass-label">超时工单</div><div class="kpi-glass-trend">↓ 较昨日 -1</div></div>
+      </div>
+      <div class="kpi-grid-glass" id="kpi-operation" style="display:none">
+        <div class="kpi-glass"><div class="kpi-glass-value">5</div><div class="kpi-glass-label">在建装修</div><div class="kpi-glass-trend">↑ +2</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">3</div><div class="kpi-glass-label">待验收</div><div class="kpi-glass-trend">↑ +1</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">2</div><div class="kpi-glass-label">待开业</div><div class="kpi-glass-trend">—</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">4</div><div class="kpi-glass-label">本月开业</div><div class="kpi-glass-trend">↑ +2</div></div>
+      </div>
+      <div class="kpi-grid-glass" id="kpi-finance" style="display:none">
+        <div class="kpi-glass"><div class="kpi-glass-value">86万</div><div class="kpi-glass-label">待收金额</div><div class="kpi-glass-trend">↓ -5万</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">12万</div><div class="kpi-glass-label">逾期金额</div><div class="kpi-glass-trend">↑ +2万</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">54万</div><div class="kpi-glass-label">本月已收</div><div class="kpi-glass-trend">↑ +8万</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">7</div><div class="kpi-glass-label">逾期笔数</div><div class="kpi-glass-trend">↓ -2</div></div>
+      </div>
+      <div class="kpi-grid-glass" id="kpi-leasing" style="display:none">
+        <div class="kpi-glass"><div class="kpi-glass-value">18</div><div class="kpi-glass-label">活跃意向</div><div class="kpi-glass-trend">↑ +3</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">6</div><div class="kpi-glass-label">待确认</div><div class="kpi-glass-trend">↑ +2</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">4</div><div class="kpi-glass-label">本月签约</div><div class="kpi-glass-trend">↑ +1</div></div>
+        <div class="kpi-glass"><div class="kpi-glass-value">3</div><div class="kpi-glass-label">到期合同</div><div class="kpi-glass-trend">—</div></div>
+      </div>
+    </div>
+    <!-- Wave -->
+    <svg class="brand-wave" viewBox="0 0 375 24" preserveAspectRatio="none">
+      <path d="M0,12 C60,24 120,0 187,12 C254,24 315,4 375,16 L375,24 L0,24 Z" fill="#F5F6FA"/>
+    </svg>
+  </div>
+
+  <div class="scroll-content" style="margin-top:-8px">
+    <!-- Quick Actions Card -->
+    <div style="background:#fff; margin:0 16px 8px; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden">
+      <div class="quick-actions">
+        <div class="quick-action" onclick="showScreen('wo-create')">
+          <div class="quick-action-icon" style="background:#E8EEFF; color:var(--primary)">📝</div>
+          <div class="quick-action-label">创建工单</div>
+        </div>
+        <div class="quick-action" onclick="showScreen('work-orders'); setTab('work')">
+          <div class="quick-action-icon" style="background:#FFF8E6; color:#D49800">📋</div>
+          <div class="quick-action-label">工单池</div>
+        </div>
+        <div class="quick-action" onclick="showScreen('work-approvals'); setTab('work')">
+          <div class="quick-action-icon" style="background:#E6FFF5; color:var(--success)">✅</div>
+          <div class="quick-action-label">审批任务</div>
+        </div>
+        <div class="quick-action" onclick="showScreen('messages'); setTab('message')">
+          <div class="quick-action-icon" style="background:#FFE8EB; color:var(--danger)">🔔</div>
+          <div class="quick-action-label">消息</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Todo Card -->
+    <div style="background:#fff; margin:0 16px 8px; border-radius:var(--radius); box-shadow:var(--shadow); overflow:hidden">
+      <div style="display:flex; align-items:center; justify-content:space-between; padding:14px 14px 0">
+        <div style="font-size:15px; font-weight:600; color:var(--text); display:flex; align-items:center; gap:6px">📋 待办事项</div>
+        <span style="font-size:12px; color:var(--primary); cursor:pointer" onclick="showScreen('work-orders'); setTab('work')">查看全部 ›</span>
+      </div>
+      <!-- Tabs -->
+      <div style="display:flex; gap:0; padding:10px 14px 0; border-bottom:1px solid var(--bg)">
+        <div class="todo-tab" onclick="switchTodoTab(this)" style="flex:1; text-align:center; padding:6px 0 10px; font-size:12px; font-weight:600; color:var(--primary); border-bottom:2px solid var(--primary); cursor:pointer">全部 <span style="font-size:10px; background:var(--primary-light); padding:1px 5px; border-radius:8px">8</span></div>
+        <div class="todo-tab" onclick="switchTodoTab(this)" style="flex:1; text-align:center; padding:6px 0 10px; font-size:12px; font-weight:500; color:var(--text-secondary); border-bottom:2px solid transparent; cursor:pointer">逾期 <span style="font-size:10px; background:#FFE8EB; color:var(--danger); padding:1px 5px; border-radius:8px">2</span></div>
+        <div class="todo-tab" onclick="switchTodoTab(this)" style="flex:1; text-align:center; padding:6px 0 10px; font-size:12px; font-weight:500; color:var(--text-secondary); border-bottom:2px solid transparent; cursor:pointer">审批 <span style="font-size:10px; background:#FFF8E6; color:#D49800; padding:1px 5px; border-radius:8px">3</span></div>
+        <div class="todo-tab" onclick="switchTodoTab(this)" style="flex:1; text-align:center; padding:6px 0 10px; font-size:12px; font-weight:500; color:var(--text-secondary); border-bottom:2px solid transparent; cursor:pointer">任务 <span style="font-size:10px; background:#E8EEFF; color:var(--primary); padding:1px 5px; border-radius:8px">3</span></div>
+      </div>
+      <!-- Items -->
+      <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--bg)" onclick="showScreen('wo-detail')">
+        <div style="width:4px; height:36px; border-radius:2px; background:var(--danger); flex-shrink:0"></div>
+        <div style="flex:1; min-width:0">
+          <div style="font-size:13px; font-weight:500; color:var(--danger); overflow:hidden; text-overflow:ellipsis; white-space:nowrap">A栋3F-301 水管漏水报修</div>
+          <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px">紧急 · 超时2小时</div>
+        </div>
+        <span class="badge badge-danger" style="flex-shrink:0">超时</span>
+        <span style="color:var(--text-tertiary)">›</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--bg)" onclick="showScreen('approval-detail')">
+        <div style="width:4px; height:36px; border-radius:2px; background:var(--warning); flex-shrink:0"></div>
+        <div style="flex:1; min-width:0">
+          <div style="font-size:13px; font-weight:500; color:var(--text)">瑞幸咖啡合同审批</div>
+          <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px">合同审批 · 李招商提交 · 2小时前</div>
+        </div>
+        <span class="badge badge-warning" style="flex-shrink:0">待审</span>
+        <span style="color:var(--text-tertiary)">›</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--bg)" onclick="showScreen('wo-detail')">
+        <div style="width:4px; height:36px; border-radius:2px; background:var(--primary); flex-shrink:0"></div>
+        <div style="flex:1; min-width:0">
+          <div style="font-size:13px; font-weight:500; color:var(--text)">B栋2F 电梯异响巡检</div>
+          <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px">巡检 · 处理中 · 30分钟前</div>
+        </div>
+        <span class="badge badge-primary" style="flex-shrink:0">处理中</span>
+        <span style="color:var(--text-tertiary)">›</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--bg)" onclick="showScreen('approval-detail')">
+        <div style="width:4px; height:36px; border-radius:2px; background:var(--warning); flex-shrink:0"></div>
+        <div style="flex:1; min-width:0">
+          <div style="font-size:13px; font-weight:500; color:var(--text)">ZARA装修进场审批</div>
+          <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px">进场审批 · 王营运提交 · 3小时前</div>
+        </div>
+        <span class="badge badge-warning" style="flex-shrink:0">待审</span>
+        <span style="color:var(--text-tertiary)">›</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer; border-bottom:1px solid var(--bg)" onclick="showScreen('renovation-detail')">
+        <div style="width:4px; height:36px; border-radius:2px; background:var(--success); flex-shrink:0"></div>
+        <div style="flex:1; min-width:0">
+          <div style="font-size:13px; font-weight:500; color:var(--text)">星巴克装修验收</div>
+          <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px">开业筹备 · 待验收 · 今天截止</div>
+        </div>
+        <span class="badge badge-success" style="flex-shrink:0">待验收</span>
+        <span style="color:var(--text-tertiary)">›</span>
+      </div>
+      <div style="display:flex; align-items:center; gap:10px; padding:12px 14px; cursor:pointer" onclick="showScreen('payment-detail')">
+        <div style="width:4px; height:36px; border-radius:2px; background:var(--danger); flex-shrink:0"></div>
+        <div style="flex:1; min-width:0">
+          <div style="font-size:13px; font-weight:500; color:var(--danger)">周大福2月租金逾期催收</div>
+          <div style="font-size:11px; color:var(--text-tertiary); margin-top:2px">逾期 · ¥45,000 · 逾期15天</div>
+        </div>
+        <span class="badge badge-danger" style="flex-shrink:0">逾期</span>
+        <span style="color:var(--text-tertiary)">›</span>
+      </div>
+    </div>
+
+    <!-- Shop Overview -->
+    <div style="background:#fff; margin:0 16px 16px; border-radius:var(--radius); box-shadow:var(--shadow); padding:14px">
+      <div style="font-size:14px; font-weight:600; color:var(--text); margin-bottom:10px">门店概况</div>
+      <div style="display:flex; justify-content:space-around; text-align:center">
+        <div>
+          <div style="width:44px; height:44px; border-radius:50%; border:3px solid var(--success); display:flex; align-items:center; justify-content:center; margin:0 auto; font-size:14px; font-weight:700; color:var(--success)">78%</div>
+          <div style="font-size:11px; color:var(--text-secondary); margin-top:4px">出租率</div>
+        </div>
+        <div><div style="font-size:20px; font-weight:700; color:var(--success)">156</div><div style="font-size:11px; color:var(--text-secondary); margin-top:2px">营业中</div></div>
+        <div><div style="font-size:20px; font-weight:700; color:var(--warning)">12</div><div style="font-size:11px; color:var(--text-secondary); margin-top:2px">装修中</div></div>
+        <div><div style="font-size:20px; font-weight:700; color:var(--primary)">32</div><div style="font-size:11px; color:var(--text-secondary); margin-top:2px">空置</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-bar" id="tabBar">
+    <div class="tab-item active" data-tab="home" onclick="setTab('home'); showScreen('home')"><div class="tab-icon">🏠</div><div class="tab-label">首页</div></div>
+    <div class="tab-item" data-tab="work" onclick="setTab('work'); showScreen('work-orders')"><div class="tab-icon">📋</div><div class="tab-label">工作台</div><div class="tab-badge">5</div></div>
+    <div class="tab-item" data-tab="message" onclick="setTab('message'); showScreen('messages')"><div class="tab-icon">💬</div><div class="tab-label">消息</div><div class="tab-badge">3</div></div>
+    <div class="tab-item" data-tab="me" onclick="setTab('me'); showScreen('profile')"><div class="tab-icon">👤</div><div class="tab-label">我的</div></div>
+  </div>
+</div>
+
+<!-- ====== 4. WORK ORDERS ====== -->
+<div class="screen" id="screen-work-orders">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="offline-bar" id="offlineBar2">⚠️ 当前处于离线模式，操作将在恢复网络后同步</div>
+  <div class="nav-bar"><div class="nav-bar-title">工作台</div></div>
+  <div class="segment-control">
+    <div class="segment-item active" onclick="showScreen('work-orders')">工单</div>
+    <div class="segment-item" onclick="showScreen('work-approvals')">审批</div>
+  </div>
+  <div class="filter-tabs">
+    <div class="filter-tab active">待办</div>
+    <div class="filter-tab">我创建的</div>
+    <div class="filter-tab">工单池</div>
+  </div>
+  <div class="scroll-content">
+    <div class="card" onclick="showScreen('wo-detail')"><div class="wo-card-header"><div class="wo-card-title">A栋3F-301 水管漏水</div><span class="badge badge-danger">紧急</span></div><div class="wo-card-meta"><span class="wo-card-meta-item">📍 A栋3楼301室</span><span class="wo-card-meta-item">🔧 报修</span></div><div class="wo-card-footer"><div class="priority priority-high"><div class="priority-dot"></div>紧急</div><span style="font-size:12px; color:var(--text-tertiary)">10分钟前</span></div></div>
+    <div class="card" onclick="showScreen('wo-detail')"><div class="wo-card-header"><div class="wo-card-title">B栋2F 电梯异响</div><span class="badge badge-warning">处理中</span></div><div class="wo-card-meta"><span class="wo-card-meta-item">📍 B栋2楼电梯间</span><span class="wo-card-meta-item">🔍 巡检</span></div><div class="wo-card-footer"><div class="priority priority-medium"><div class="priority-dot"></div>一般</div><span style="font-size:12px; color:var(--text-tertiary)">30分钟前</span></div></div>
+    <div class="card" onclick="showScreen('wo-detail')"><div class="wo-card-header"><div class="wo-card-title">C栋1F 大堂灯光故障</div><span class="badge badge-primary">待派单</span></div><div class="wo-card-meta"><span class="wo-card-meta-item">📍 C栋1楼大堂</span><span class="wo-card-meta-item">🔧 报修</span></div><div class="wo-card-footer"><div class="priority priority-low"><div class="priority-dot"></div>低</div><span style="font-size:12px; color:var(--text-tertiary)">1小时前</span></div></div>
+    <div class="card" onclick="showScreen('wo-detail')"><div class="wo-card-header"><div class="wo-card-title">A栋5F 空调不制冷</div><span class="badge badge-success">已完成</span></div><div class="wo-card-meta"><span class="wo-card-meta-item">📍 A栋5楼502室</span><span class="wo-card-meta-item">🔧 报修</span></div><div class="wo-card-footer"><div class="priority priority-medium"><div class="priority-dot"></div>一般</div><span style="font-size:12px; color:var(--text-tertiary)">昨天 15:30</span></div></div>
+  </div>
+  <div style="position:absolute; bottom:100px; right:20px; width:52px; height:52px; background:var(--primary); border-radius:50%; display:flex; align-items:center; justify-content:center; color:#fff; font-size:24px; cursor:pointer; box-shadow:var(--shadow-lg); z-index:48" onclick="showScreen('wo-create')">+</div>
+  <div class="tab-bar"><div class="tab-item" data-tab="home" onclick="setTab('home'); showScreen('home')"><div class="tab-icon">🏠</div><div class="tab-label">首页</div></div><div class="tab-item active" data-tab="work" onclick="setTab('work'); showScreen('work-orders')"><div class="tab-icon">📋</div><div class="tab-label">工作台</div><div class="tab-badge">5</div></div><div class="tab-item" data-tab="message" onclick="setTab('message'); showScreen('messages')"><div class="tab-icon">💬</div><div class="tab-label">消息</div><div class="tab-badge">3</div></div><div class="tab-item" data-tab="me" onclick="setTab('me'); showScreen('profile')"><div class="tab-icon">👤</div><div class="tab-label">我的</div></div></div>
+</div>
+
+<!-- ====== 5. APPROVALS ====== -->
+<div class="screen" id="screen-work-approvals">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-bar-title">工作台</div></div>
+  <div class="segment-control"><div class="segment-item" onclick="showScreen('work-orders')">工单</div><div class="segment-item active" onclick="showScreen('work-approvals')">审批</div></div>
+  <div class="scroll-content">
+    <div class="card" onclick="showScreen('approval-detail')"><div class="wo-card-header"><span class="badge badge-primary">合同审批</span><span class="badge badge-warning">待审核</span></div><div style="font-size:14px; font-weight:500; margin:6px 0">瑞幸咖啡 - 新签合同</div><div class="wo-card-meta"><span class="wo-card-meta-item">👤 李招商</span><span class="wo-card-meta-item">⏰ 2小时前</span></div></div>
+    <div class="card" onclick="showScreen('approval-detail')"><div class="wo-card-header"><span class="badge badge-info">进场审批</span><span class="badge badge-warning">待审核</span></div><div style="font-size:14px; font-weight:500; margin:6px 0">ZARA - 装修进场申请</div><div class="wo-card-meta"><span class="wo-card-meta-item">👤 王营运</span><span class="wo-card-meta-item">⏰ 3小时前</span></div></div>
+    <div class="card" onclick="showScreen('approval-detail')"><div class="wo-card-header"><span class="badge badge-primary">合同审批</span><span class="badge badge-success">已通过</span></div><div style="font-size:14px; font-weight:500; margin:6px 0">海底捞 - 续签合同</div><div class="wo-card-meta"><span class="wo-card-meta-item">👤 张招商</span><span class="wo-card-meta-item">⏰ 昨天 16:00</span></div></div>
+  </div>
+  <div class="tab-bar"><div class="tab-item" data-tab="home" onclick="setTab('home'); showScreen('home')"><div class="tab-icon">🏠</div><div class="tab-label">首页</div></div><div class="tab-item active" data-tab="work"><div class="tab-icon">📋</div><div class="tab-label">工作台</div><div class="tab-badge">5</div></div><div class="tab-item" data-tab="message" onclick="setTab('message'); showScreen('messages')"><div class="tab-icon">💬</div><div class="tab-label">消息</div><div class="tab-badge">3</div></div><div class="tab-item" data-tab="me" onclick="setTab('me'); showScreen('profile')"><div class="tab-icon">👤</div><div class="tab-label">我的</div></div></div>
+</div>
+
+<!-- ====== 6. WO CREATE ====== -->
+<div class="screen" id="screen-wo-create">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('work-orders')">‹</div><div class="nav-bar-title">创建工单</div></div>
+  <div class="scroll-content" style="padding-bottom:100px">
+    <div style="height:12px"></div>
+    <div class="form-group"><div class="form-label">工单标题 <span style="color:var(--danger)">*</span></div><input class="form-input" placeholder="请简要描述问题" /></div>
+    <div class="form-group"><div class="form-label">工单类型 <span style="color:var(--danger)">*</span></div><div style="display:flex; gap:8px"><div class="filter-tab active" style="flex:1; text-align:center">🔧 报修</div><div class="filter-tab" style="flex:1; text-align:center">🔍 巡检</div><div class="filter-tab" style="flex:1; text-align:center">📦 其他</div></div></div>
+    <div class="form-group"><div class="form-label">优先级 <span style="color:var(--danger)">*</span></div><div style="display:flex; gap:8px"><div class="filter-tab" style="flex:1; text-align:center; color:var(--danger); border-color:var(--danger)">🔴 紧急</div><div class="filter-tab active" style="flex:1; text-align:center">🟡 一般</div><div class="filter-tab" style="flex:1; text-align:center">🟢 低</div></div></div>
+    <div class="form-group"><div class="form-label">位置</div><select class="form-input form-select" style="margin-bottom:8px"><option>A栋 - 万象城主楼</option><option>B栋 - 东翼</option></select><div style="display:flex; gap:8px"><select class="form-input form-select" style="flex:1"><option>3楼</option><option>2楼</option></select><select class="form-input form-select" style="flex:1"><option>301室</option><option>302室</option></select></div></div>
+    <div class="form-group"><div class="form-label">问题描述</div><textarea class="form-input form-textarea" placeholder="请详细描述问题情况..."></textarea></div>
+    <div class="form-group"><div class="form-label">现场照片</div></div>
+    <div class="photo-grid"><div class="photo-item" style="background:linear-gradient(135deg,#ddd,#bbb)"></div><div class="photo-item" style="background:linear-gradient(135deg,#ccc,#aaa)"></div><div class="photo-item photo-add"><div style="font-size:28px; color:var(--text-tertiary)">📷</div>拍照/相册</div></div>
+  </div>
+  <div class="bottom-actions"><div class="btn btn-primary btn-block" onclick="showScreen('work-orders')">提交工单</div></div>
+</div>
+
+<!-- ====== 7. WO DETAIL ====== -->
+<div class="screen" id="screen-wo-detail">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('work-orders')">‹</div><div class="nav-bar-title">工单详情</div></div>
+  <div class="steps-bar"><div class="step done"><div class="step-dot">✓</div><div class="step-label">创建</div></div><div class="step done"><div class="step-dot">✓</div><div class="step-label">派单</div></div><div class="step current"><div class="step-dot">3</div><div class="step-label">处理中</div></div><div class="step"><div class="step-dot">4</div><div class="step-label">完成</div></div><div class="step"><div class="step-dot">5</div><div class="step-label">验收</div></div></div>
+  <div class="scroll-content" style="padding-bottom:120px">
+    <div class="info-section"><div class="info-row"><div class="info-key">工单编号</div><div class="info-val">WO20260304001</div></div><div class="info-row"><div class="info-key">类型</div><div class="info-val">🔧 报修</div></div><div class="info-row"><div class="info-key">优先级</div><div class="info-val"><span class="priority priority-high"><span class="priority-dot"></span> 紧急</span></div></div><div class="info-row"><div class="info-key">位置</div><div class="info-val">A栋 3楼 301室</div></div><div class="info-row"><div class="info-key">处理人</div><div class="info-val">王维修</div></div><div class="info-row"><div class="info-key">创建时间</div><div class="info-val">2026-03-04 09:15</div></div></div>
+    <div class="section-title">问题描述</div>
+    <div style="margin:0 16px; background:#fff; border-radius:var(--radius); padding:12px 14px; font-size:13px; color:var(--text-secondary); line-height:1.6">A栋3楼301室洗手间水管接口处持续漏水，已影响到下层商户天花板，需紧急维修。</div>
+    <div class="section-title">处理记录</div>
+    <div class="timeline">
+      <div class="timeline-item"><div class="timeline-dot active">⚡</div><div class="timeline-content"><div class="timeline-title">已到达现场</div><div class="timeline-time">今天 10:30 · 王维修</div><div class="timeline-desc">初步判断为水管老化导致接口松动，准备更换配件。</div><div class="timeline-photos"><div class="timeline-photo" style="background:linear-gradient(135deg,#c4d4ff,#a0b8ff)"></div><div class="timeline-photo" style="background:linear-gradient(135deg,#d4c4ff,#b8a0ff)"></div></div></div></div>
+      <div class="timeline-item"><div class="timeline-dot success">✓</div><div class="timeline-content"><div class="timeline-title">已派单</div><div class="timeline-time">今天 09:20 · 系统自动</div><div class="timeline-desc">已自动派单给维修组王维修</div></div></div>
+      <div class="timeline-item"><div class="timeline-dot" style="background:#E8EEFF; color:var(--primary)">📝</div><div class="timeline-content"><div class="timeline-title">工单创建</div><div class="timeline-time">今天 09:15 · 张物业</div></div></div>
+    </div>
+  </div>
+  <div class="bottom-actions"><div class="btn btn-outline btn-sm">转单</div><div class="btn btn-primary" style="flex:2">添加处理记录</div><div class="btn btn-success btn-sm" onclick="showScreen('work-orders')">完成</div></div>
+</div>
+
+<!-- ====== 8. APPROVAL DETAIL ====== -->
+<div class="screen" id="screen-approval-detail">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('work-approvals')">‹</div><div class="nav-bar-title">审批详情</div></div>
+  <div class="scroll-content" style="padding-bottom:120px">
+    <div style="padding:16px"><span class="badge badge-warning">待审核</span></div>
+    <div class="card"><div style="font-size:15px; font-weight:600; margin-bottom:10px">瑞幸咖啡 - 新签合同</div><div class="info-row" style="padding:6px 0"><div class="info-key">合同编号</div><div class="info-val">HT20260301008</div></div><div class="info-row" style="padding:6px 0"><div class="info-key">商户</div><div class="info-val">瑞幸咖啡（中国）</div></div><div class="info-row" style="padding:6px 0"><div class="info-key">店铺</div><div class="info-val">B栋 1F-108</div></div><div class="info-row" style="padding:6px 0"><div class="info-key">合同期限</div><div class="info-val">2026.04-2029.03</div></div><div class="info-row" style="padding:6px 0"><div class="info-key">月租金</div><div class="info-val" style="color:var(--primary); font-weight:700">¥28,000</div></div></div>
+    <div class="section-title">审批记录</div>
+    <div class="timeline">
+      <div class="timeline-item"><div class="timeline-dot warning">⏳</div><div class="timeline-content"><div class="timeline-title">待审批 - 总经理</div><div class="timeline-time">当前节点</div></div></div>
+      <div class="timeline-item"><div class="timeline-dot success">✓</div><div class="timeline-content"><div class="timeline-title">已通过 - 招商经理</div><div class="timeline-time">2026-03-04 08:30 · 李经理</div><div class="timeline-desc">条件合理，同意</div></div></div>
+      <div class="timeline-item"><div class="timeline-dot" style="background:#E8EEFF; color:var(--primary)">📤</div><div class="timeline-content"><div class="timeline-title">提交审批</div><div class="timeline-time">2026-03-03 17:00 · 李招商</div></div></div>
+    </div>
+    <div class="section-title">审批意见</div>
+    <div class="comment-input"><input placeholder="请输入审批意见..." /></div>
+  </div>
+  <div class="bottom-actions"><div class="btn btn-danger" onclick="showScreen('work-approvals')">驳回</div><div class="btn btn-success" style="flex:2" onclick="showScreen('work-approvals')">通过</div></div>
+</div>
+
+<!-- ====== 9. RENOVATION LIST ====== -->
+<div class="screen" id="screen-renovation-list">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('home'); setTab('home')">‹</div><div class="nav-bar-title">开业筹备</div></div>
+  <div class="filter-tabs"><div class="filter-tab active">全部</div><div class="filter-tab">待进场</div><div class="filter-tab">装修中</div><div class="filter-tab">待验收</div><div class="filter-tab">已开业</div></div>
+  <div class="scroll-content">
+    <div class="card" onclick="showScreen('renovation-detail')"><div class="wo-card-header"><div class="wo-card-title">星巴克 · A栋1F-102</div><span class="badge badge-warning">待验收</span></div><div class="wo-card-meta" style="margin:6px 0"><span class="wo-card-meta-item">📅 进场: 2026-02-01</span><span class="wo-card-meta-item">📅 开业: 2026-03-15</span></div><div class="progress-bar"><div class="progress-fill warning" style="width:80%"></div></div><div style="font-size:11px; color:var(--text-tertiary); margin-top:4px; text-align:right">80%</div></div>
+    <div class="card" onclick="showScreen('renovation-detail')"><div class="wo-card-header"><div class="wo-card-title">ZARA · B栋2F-205</div><span class="badge badge-primary">装修中</span></div><div class="wo-card-meta" style="margin:6px 0"><span class="wo-card-meta-item">📅 进场: 2026-02-15</span><span class="wo-card-meta-item">📅 开业: 2026-04-01</span></div><div class="progress-bar"><div class="progress-fill primary" style="width:45%"></div></div><div style="font-size:11px; color:var(--text-tertiary); margin-top:4px; text-align:right">45%</div></div>
+    <div class="card"><div class="wo-card-header"><div class="wo-card-title">优衣库 · A栋2F-201</div><span class="badge badge-success">已开业</span></div><div class="wo-card-meta" style="margin:6px 0"><span class="wo-card-meta-item">📅 开业: 2026-02-28</span></div><div class="progress-bar"><div class="progress-fill success" style="width:100%"></div></div><div style="font-size:11px; color:var(--text-tertiary); margin-top:4px; text-align:right">100%</div></div>
+  </div>
+</div>
+
+<!-- ====== 10. RENOVATION DETAIL ====== -->
+<div class="screen" id="screen-renovation-detail">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('renovation-list')">‹</div><div class="nav-bar-title">筹备详情</div></div>
+  <div class="steps-bar"><div class="step done"><div class="step-dot">✓</div><div class="step-label">签约</div></div><div class="step done"><div class="step-dot">✓</div><div class="step-label">进场</div></div><div class="step done"><div class="step-dot">✓</div><div class="step-label">装修</div></div><div class="step current"><div class="step-dot">4</div><div class="step-label">验收</div></div><div class="step"><div class="step-dot">5</div><div class="step-label">开业</div></div></div>
+  <div class="scroll-content" style="padding-bottom:120px">
+    <div class="info-section"><div class="info-row"><div class="info-key">商户</div><div class="info-val">星巴克</div></div><div class="info-row"><div class="info-key">店铺</div><div class="info-val">A栋1F-102</div></div><div class="info-row"><div class="info-key">面积</div><div class="info-val">120㎡</div></div><div class="info-row"><div class="info-key">进场日期</div><div class="info-val">2026-02-01</div></div><div class="info-row"><div class="info-key">计划开业</div><div class="info-val">2026-03-15</div></div></div>
+    <div class="section-title">验收检查项</div>
+    <div class="checklist-item"><div class="checklist-check checked">✓</div><div class="checklist-text">消防设施验收</div><span class="badge badge-success" style="font-size:10px">通过</span></div>
+    <div class="checklist-item"><div class="checklist-check checked">✓</div><div class="checklist-text">电气安全验收</div><span class="badge badge-success" style="font-size:10px">通过</span></div>
+    <div class="checklist-item"><div class="checklist-check"></div><div class="checklist-text">装修质量验收</div><span class="badge badge-warning" style="font-size:10px">待检</span></div>
+    <div class="checklist-item"><div class="checklist-check"></div><div class="checklist-text">环保检测验收</div><span class="badge badge-warning" style="font-size:10px">待检</span></div>
+    <div class="section-title">进度记录</div>
+    <div class="timeline">
+      <div class="timeline-item"><div class="timeline-dot active">📋</div><div class="timeline-content"><div class="timeline-title">消防&电气验收通过</div><div class="timeline-time">2026-03-01 · 陈营运</div><div class="timeline-photos"><div class="timeline-photo" style="background:linear-gradient(135deg,#ffe0c4,#ffb888)"></div><div class="timeline-photo" style="background:linear-gradient(135deg,#c4e8ff,#88ccff)"></div></div></div></div>
+      <div class="timeline-item"><div class="timeline-dot success">✓</div><div class="timeline-content"><div class="timeline-title">装修施工完成 80%</div><div class="timeline-time">2026-02-25</div></div></div>
+    </div>
+  </div>
+  <div class="bottom-actions"><div class="btn btn-outline">添加进度</div><div class="btn btn-primary" style="flex:2" onclick="showScreen('renovation-list')">验收确认</div></div>
+</div>
+
+<!-- ====== 11. FINANCE OVERVIEW ====== -->
+<div class="screen" id="screen-finance-overview">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('home'); setTab('home')">‹</div><div class="nav-bar-title">收付总览</div></div>
+  <div class="scroll-content">
+    <div style="background:var(--primary-gradient); margin:8px 16px; border-radius:var(--radius); padding:20px; text-align:center; color:#fff">
+      <div style="font-size:13px; opacity:0.8">应收总额（本月）</div>
+      <div style="font-size:32px; font-weight:700; margin-top:4px">¥862,400</div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:0 16px">
+      <div style="background:#fff; border-radius:var(--radius); padding:14px; box-shadow:var(--shadow)"><div style="font-size:20px; font-weight:700; color:var(--success)">¥540K</div><div style="font-size:11px; color:var(--text-secondary); margin-top:2px">已收金额</div></div>
+      <div style="background:#fff; border-radius:var(--radius); padding:14px; box-shadow:var(--shadow)"><div style="font-size:20px; font-weight:700; color:var(--danger)">¥120K</div><div style="font-size:11px; color:var(--text-secondary); margin-top:2px">逾期金额</div></div>
+    </div>
+    <div class="chart-placeholder"><span style="z-index:1">📊 收付趋势图</span></div>
+    <div class="section-title">逾期账单</div>
+    <div class="card" onclick="showScreen('payment-detail')"><div class="card-row"><span style="font-size:14px; font-weight:600">周大福 · 租金</span><span class="badge badge-danger">逾期15天</span></div><div class="card-row"><span style="font-size:12px; color:var(--text-secondary)">2026年2月</span><span style="font-size:15px; font-weight:700; color:var(--danger)">¥45,000</span></div></div>
+    <div class="card" onclick="showScreen('payment-detail')"><div class="card-row"><span style="font-size:14px; font-weight:600">名创优品 · 物业费</span><span class="badge badge-danger">逾期8天</span></div><div class="card-row"><span style="font-size:12px; color:var(--text-secondary)">2026年2月</span><span style="font-size:15px; font-weight:700; color:var(--danger)">¥12,000</span></div></div>
+  </div>
+</div>
+
+<!-- ====== 12. PAYMENT DETAIL ====== -->
+<div class="screen" id="screen-payment-detail">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('finance-overview')">‹</div><div class="nav-bar-title">账单详情</div></div>
+  <div class="scroll-content" style="padding-bottom:120px">
+    <div class="amount-display" style="background:#fff; margin:12px 16px; border-radius:var(--radius)"><div class="label">应收金额</div><div class="amount">¥45,000.00</div><span class="badge badge-danger" style="margin-top:8px">逾期15天</span></div>
+    <div class="info-section"><div class="info-row"><div class="info-key">账单编号</div><div class="info-val">ZD20260201003</div></div><div class="info-row"><div class="info-key">商户</div><div class="info-val">周大福珠宝</div></div><div class="info-row"><div class="info-key">费用类型</div><div class="info-val">租金</div></div><div class="info-row"><div class="info-key">账期</div><div class="info-val">2026年2月</div></div><div class="info-row"><div class="info-key">应收日</div><div class="info-val">2026-02-15</div></div></div>
+    <div class="section-title">登记收款</div>
+    <div style="padding:0 16px"><div class="form-group" style="padding:0"><div class="form-label">收款金额</div><input class="form-input" value="45000.00" /></div><div class="form-group" style="padding:0"><div class="form-label">收款方式</div><select class="form-input form-select"><option>银行转账</option><option>微信支付</option></select></div></div>
+  </div>
+  <div class="bottom-actions"><div class="btn btn-primary btn-block" onclick="showScreen('finance-overview')">确认收款</div></div>
+</div>
+
+<!-- ====== 13. INTENTION LIST ====== -->
+<div class="screen" id="screen-intention-list">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('home'); setTab('home')">‹</div><div class="nav-bar-title">招商意向</div></div>
+  <div class="filter-tabs"><div class="filter-tab active">活跃</div><div class="filter-tab">待确认</div><div class="filter-tab">已转化</div><div class="filter-tab">已取消</div></div>
+  <div class="scroll-content">
+    <div class="card" onclick="showScreen('intention-detail')"><div class="wo-card-header"><div class="wo-card-title">喜茶 · 饮品</div><span class="badge badge-primary">洽谈中</span></div><div class="wo-card-meta" style="margin:6px 0"><span class="wo-card-meta-item">📍 B栋1F · 80㎡</span><span class="wo-card-meta-item">💰 ¥35,000/月</span></div><div class="wo-card-footer"><span style="font-size:12px; color:var(--text-secondary)">👤 李招商</span><span style="font-size:12px; color:var(--text-tertiary)">昨天</span></div></div>
+    <div class="card" onclick="showScreen('intention-detail')"><div class="wo-card-header"><div class="wo-card-title">MUJI · 生活杂货</div><span class="badge badge-warning">待确认</span></div><div class="wo-card-meta" style="margin:6px 0"><span class="wo-card-meta-item">📍 A栋2F · 200㎡</span><span class="wo-card-meta-item">💰 ¥68,000/月</span></div><div class="wo-card-footer"><span style="font-size:12px; color:var(--text-secondary)">👤 张招商</span><span style="font-size:12px; color:var(--text-tertiary)">3天前</span></div></div>
+    <div class="card" onclick="showScreen('intention-detail')"><div class="wo-card-header"><div class="wo-card-title">奈雪の茶 · 饮品</div><span class="badge badge-primary">洽谈中</span></div><div class="wo-card-meta" style="margin:6px 0"><span class="wo-card-meta-item">📍 C栋1F · 60㎡</span><span class="wo-card-meta-item">💰 ¥28,000/月</span></div><div class="wo-card-footer"><span style="font-size:12px; color:var(--text-secondary)">👤 李招商</span><span style="font-size:12px; color:var(--text-tertiary)">今天</span></div></div>
+  </div>
+</div>
+
+<!-- ====== 14. INTENTION DETAIL ====== -->
+<div class="screen" id="screen-intention-detail">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('intention-list')">‹</div><div class="nav-bar-title">意向详情</div></div>
+  <div class="scroll-content" style="padding-bottom:120px">
+    <div style="padding:16px; display:flex; align-items:center; gap:10px"><span class="badge badge-primary" style="font-size:13px; padding:4px 12px">洽谈中</span><span style="font-size:12px; color:var(--text-secondary)">YX20260228005</span></div>
+    <div class="info-section"><div class="info-row"><div class="info-key">品牌</div><div class="info-val">喜茶 HEYTEA</div></div><div class="info-row"><div class="info-key">业态</div><div class="info-val">餐饮 · 饮品</div></div><div class="info-row"><div class="info-key">意向位置</div><div class="info-val">B栋 1F-108</div></div><div class="info-row"><div class="info-key">面积</div><div class="info-val">80㎡</div></div><div class="info-row"><div class="info-key">预期租金</div><div class="info-val" style="color:var(--primary); font-weight:700">¥35,000/月</div></div></div>
+    <div class="section-title">确认流程</div>
+    <div class="steps-bar" style="background:transparent; padding:8px 16px"><div class="step done"><div class="step-dot">✓</div><div class="step-label">初次洽谈</div></div><div class="step done"><div class="step-dot">✓</div><div class="step-label">条件协商</div></div><div class="step current"><div class="step-dot">3</div><div class="step-label">意向确认</div></div><div class="step"><div class="step-dot">4</div><div class="step-label">转合同</div></div></div>
+    <div class="section-title">洽谈记录</div>
+    <div class="timeline">
+      <div class="timeline-item"><div class="timeline-dot active">💬</div><div class="timeline-content"><div class="timeline-title">二次洽谈 - 条件确认</div><div class="timeline-time">2026-03-02 · 李招商</div><div class="timeline-desc">品牌方对租金无异议，要求免租期3个月。</div></div></div>
+      <div class="timeline-item"><div class="timeline-dot success">✓</div><div class="timeline-content"><div class="timeline-title">初次洽谈</div><div class="timeline-time">2026-02-28 · 李招商</div></div></div>
+    </div>
+  </div>
+  <div class="bottom-actions"><div class="btn btn-outline">提交确认</div><div class="btn btn-primary" style="flex:2" onclick="showScreen('contract-list')">转为合同</div></div>
+</div>
+
+<!-- ====== 15. CONTRACT LIST ====== -->
+<div class="screen" id="screen-contract-list">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-back" onclick="showScreen('home'); setTab('home')">‹</div><div class="nav-bar-title">合同列表</div></div>
+  <div class="filter-tabs"><div class="filter-tab active">全部</div><div class="filter-tab">执行中</div><div class="filter-tab">待审批</div><div class="filter-tab">即将到期</div></div>
+  <div class="scroll-content">
+    <div class="card"><div class="card-row"><span style="font-size:14px; font-weight:600">HT20260101001</span><span class="badge badge-success">执行中</span></div><div style="font-size:13px; color:var(--text-secondary); margin:4px 0">优衣库（中国）商贸有限公司</div><div class="card-row" style="margin-top:6px"><span style="font-size:12px; color:var(--text-tertiary)">2025.01-2027.12</span><span style="font-size:14px; font-weight:700; color:var(--primary)">¥85,000/月</span></div></div>
+    <div class="card"><div class="card-row"><span style="font-size:14px; font-weight:600">HT20260215003</span><span class="badge badge-warning">待审批</span></div><div style="font-size:13px; color:var(--text-secondary); margin:4px 0">瑞幸咖啡（中国）有限公司</div><div class="card-row" style="margin-top:6px"><span style="font-size:12px; color:var(--text-tertiary)">2026.04-2029.03</span><span style="font-size:14px; font-weight:700; color:var(--primary)">¥28,000/月</span></div></div>
+    <div class="card"><div class="card-row"><span style="font-size:14px; font-weight:600">HT20240601008</span><span class="badge badge-danger">即将到期</span></div><div style="font-size:13px; color:var(--text-secondary); margin:4px 0">周大福珠宝金行有限公司</div><div class="card-row" style="margin-top:6px"><span style="font-size:12px; color:var(--text-tertiary)">2024.06-2026.05</span><span style="font-size:14px; font-weight:700; color:var(--primary)">¥52,000/月</span></div></div>
+  </div>
+</div>
+
+<!-- ====== 16. MESSAGES ====== -->
+<div class="screen" id="screen-messages">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-bar-title">消息</div><div class="nav-right" style="font-size:12px">全部已读</div></div>
+  <div class="scroll-content">
+    <div class="section-title" style="color:var(--text-secondary); font-size:12px; padding-top:8px">今天</div>
+    <div class="notif-item notif-unread"><div class="notif-icon" style="background:var(--primary-light); color:var(--primary)">📋</div><div class="notif-content"><div class="notif-title">新工单待处理</div><div class="notif-desc">A栋3F-301水管漏水报修工单已派单给您</div></div><div class="notif-time">10分钟前</div></div>
+    <div class="notif-item notif-unread"><div class="notif-icon" style="background:#E6FFF5; color:var(--success)">✅</div><div class="notif-content"><div class="notif-title">审批任务</div><div class="notif-desc">瑞幸咖啡新签合同待您审批</div></div><div class="notif-time">2小时前</div></div>
+    <div class="notif-item notif-unread"><div class="notif-icon" style="background:#FFE8EB; color:var(--danger)">⚠️</div><div class="notif-content"><div class="notif-title">逾期提醒</div><div class="notif-desc">周大福2月租金已逾期15天</div></div><div class="notif-time">3小时前</div></div>
+    <div class="section-title" style="color:var(--text-secondary); font-size:12px">昨天</div>
+    <div class="notif-item"><div class="notif-icon" style="background:#FFF8E6; color:#D49800">🏗</div><div class="notif-content"><div class="notif-title">装修进度更新</div><div class="notif-desc">星巴克装修进度已更新至80%</div></div><div class="notif-time">昨天 16:30</div></div>
+    <div class="notif-item"><div class="notif-icon" style="background:var(--primary-light); color:var(--primary)">📋</div><div class="notif-content"><div class="notif-title">工单已完成</div><div class="notif-desc">A栋5F空调维修工单已完成</div></div><div class="notif-time">昨天 15:30</div></div>
+  </div>
+  <div class="tab-bar"><div class="tab-item" data-tab="home" onclick="setTab('home'); showScreen('home')"><div class="tab-icon">🏠</div><div class="tab-label">首页</div></div><div class="tab-item" data-tab="work" onclick="setTab('work'); showScreen('work-orders')"><div class="tab-icon">📋</div><div class="tab-label">工作台</div><div class="tab-badge">5</div></div><div class="tab-item active" data-tab="message" onclick="setTab('message'); showScreen('messages')"><div class="tab-icon">💬</div><div class="tab-label">消息</div><div class="tab-badge">3</div></div><div class="tab-item" data-tab="me" onclick="setTab('me'); showScreen('profile')"><div class="tab-icon">👤</div><div class="tab-label">我的</div></div></div>
+</div>
+
+<!-- ====== 17. PROFILE ====== -->
+<div class="screen" id="screen-profile">
+  <div class="status-bar"><span>9:41</span><div class="status-bar-right"><span>📶</span><span>🔋</span></div></div>
+  <div class="nav-bar"><div class="nav-bar-title">我的</div></div>
+  <div class="scroll-content">
+    <div style="background:#fff; padding:24px; display:flex; align-items:center; gap:16px; margin-bottom:8px">
+      <div style="width:60px; height:60px; border-radius:50%; background:var(--primary-gradient); display:flex; align-items:center; justify-content:center; color:#fff; font-size:24px; font-weight:700">张</div>
+      <div><div style="font-size:18px; font-weight:700">张物业</div><div style="font-size:13px; color:var(--text-secondary); margin-top:2px">物业主管</div><div style="font-size:12px; color:var(--text-tertiary); margin-top:2px">万象城购物中心</div></div>
+    </div>
+    <div class="info-section" style="margin-top:4px"><div class="info-row"><div class="info-key">用户名</div><div class="info-val">zhangsan</div></div><div class="info-row"><div class="info-key">角色</div><div class="info-val">物业主管 · 管理员</div></div><div class="info-row"><div class="info-key">部门</div><div class="info-val">物业管理部</div></div></div>
+    <div class="profile-menu"><div class="profile-menu-item"><span class="profile-menu-icon">🔔</span><span>通知设置</span><span class="profile-menu-arrow">›</span></div><div class="profile-menu-item"><span class="profile-menu-icon">🔗</span><span>解绑微信</span><span class="profile-menu-arrow">›</span></div><div class="profile-menu-item"><span class="profile-menu-icon">ℹ️</span><span>关于系统</span><span class="profile-menu-arrow">›</span></div></div>
+    <div class="profile-menu" style="margin-top:12px"><div class="profile-menu-item" style="color:var(--danger); justify-content:center" onclick="showScreen('login')"><span>退出登录</span></div></div>
+    <div style="text-align:center; padding:20px; font-size:11px; color:var(--text-tertiary)">物管通 v1.0.0</div>
+  </div>
+  <div class="tab-bar"><div class="tab-item" data-tab="home" onclick="setTab('home'); showScreen('home')"><div class="tab-icon">🏠</div><div class="tab-label">首页</div></div><div class="tab-item" data-tab="work" onclick="setTab('work'); showScreen('work-orders')"><div class="tab-icon">📋</div><div class="tab-label">工作台</div><div class="tab-badge">5</div></div><div class="tab-item" data-tab="message" onclick="setTab('message'); showScreen('messages')"><div class="tab-icon">💬</div><div class="tab-label">消息</div><div class="tab-badge">3</div></div><div class="tab-item active" data-tab="me" onclick="setTab('me'); showScreen('profile')"><div class="tab-icon">👤</div><div class="tab-label">我的</div></div></div>
+</div>
+
+</div>
+</div>
+
+<script>
+let currentScreen = 'login';
+
+function showScreen(id) {
+  document.querySelectorAll('.nav-link').forEach(function(l) { l.classList.remove('active'); });
+  document.querySelectorAll('.nav-link').forEach(function(l) {
+    if (l.getAttribute('onclick') && l.getAttribute('onclick').indexOf("'" + id + "'") !== -1) l.classList.add('active');
+  });
+  document.querySelectorAll('.screen').forEach(function(s) { s.classList.remove('active'); });
+  var t = document.getElementById('screen-' + id);
+  if (t) { t.classList.add('active'); currentScreen = id; }
+}
+
+function setTab(name) {
+  document.querySelectorAll('.tab-bar').forEach(function(bar) {
+    bar.querySelectorAll('.tab-item').forEach(function(item) {
+      item.classList.toggle('active', item.getAttribute('data-tab') === name);
+    });
+  });
+}
+
+function switchRole(el, role) {
+  document.querySelectorAll('.role-chip').forEach(function(c) { c.classList.remove('active'); });
+  el.classList.add('active');
+  ['property', 'operation', 'finance', 'leasing'].forEach(function(r) {
+    var g = document.getElementById('kpi-' + r);
+    if (g) g.style.display = r === role ? 'grid' : 'none';
+  });
+}
+
+function switchTodoTab(el) {
+  var tabs = el.parentElement.querySelectorAll('.todo-tab');
+  tabs.forEach(function(t) { t.style.color = 'var(--text-secondary)'; t.style.fontWeight = '500'; t.style.borderBottom = '2px solid transparent'; });
+  el.style.color = 'var(--primary)';
+  el.style.fontWeight = '600';
+  el.style.borderBottom = '2px solid var(--primary)';
+}
+
+var isOffline = false;
+function toggleOffline() {
+  isOffline = !isOffline;
+  document.getElementById('offlineDot').classList.toggle('offline', isOffline);
+  document.getElementById('offlineLabel').textContent = isOffline ? '离线模式' : '在线模式';
+  document.querySelectorAll('.offline-bar').forEach(function(b) { b.classList.toggle('show', isOffline); });
+}
+</script>
+</body>
+</html>

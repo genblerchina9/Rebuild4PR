@@ -1,0 +1,221 @@
+/**
+ * 暗色主题变量覆盖
+ *
+ * 通过 html.dark 选择器覆盖 :root 中的 CSS 变量
+ * 配合 Element Plus 官方暗色主题 CSS 使用
+ */
+
+html.dark {
+  // ============================================
+  // 配色体系 - 暗色模式
+  // ============================================
+
+  // 主色 - 调亮以适应深色背景
+  --primary-dark: #1E3A5F;
+  --primary: #2563EB;
+  --primary-light: #3B82F6;
+  --primary-lighter: #60A5FA;
+  --primary-lightest: rgba(37, 99, 235, 0.12);
+  --primary-alpha: rgba(37, 99, 235, 0.15);
+
+  // 强调色 - 铜金色微调亮
+  --accent-dark: #B8925A;
+  --accent: #D4AD7C;
+  --accent-light: #E0C49E;
+  --accent-lighter: #EBD6B8;
+  --accent-alpha: rgba(212, 173, 124, 0.12);
+
+  // 功能色 - 调亮适应深色背景
+  --success: #34D399;
+  --success-alpha: rgba(52, 211, 153, 0.12);
+  --warning: #FBBF24;
+  --warning-alpha: rgba(251, 191, 36, 0.12);
+  --danger: #F87171;
+  --danger-alpha: rgba(248, 113, 113, 0.12);
+  --info: #94A3B8;
+  --info-alpha: rgba(148, 163, 184, 0.12);
+
+  // 文字色
+  --text-primary: #E2E8F0;
+  --text-regular: #CBD5E1;
+  --text-secondary: #94A3B8;
+  --text-placeholder: #64748B;
+  --text-inverse: #1A202C;
+
+  // 背景色
+  --bg-page: #0B1929;
+  --bg-card: #111D2E;
+  --bg-sidebar: #0A1220;
+  --bg-sidebar-hover: #152238;
+  --bg-header: #111D2E;
+  --bg-input: #0F1A2A;
+  --bg-section: #152238;
+  --bg-muted: #132035;
+  --bg-overlay: rgba(17, 29, 46, 0.95);
+
+  // 功能提示背景色（暗色适配）
+  --bg-success-light: rgba(52, 211, 153, 0.1);
+  --bg-warning-light: rgba(251, 191, 36, 0.1);
+  --bg-danger-light: rgba(248, 113, 113, 0.1);
+  --bg-info-light: rgba(96, 165, 250, 0.1);
+
+  // 边框色
+  --border-base: #1E3048;
+  --border-light: #172640;
+  --border-lighter: #132035;
+
+  // 阴影 - 深色模式用更深的阴影
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
+  --shadow-base: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 8px 30px rgba(0, 0, 0, 0.5);
+  --shadow-focus: 0 0 0 3px rgba(37, 99, 235, 0.15);
+
+  // 对话框遮罩
+  --dialog-mask: rgba(0, 0, 0, 0.6);
+
+  // 侧边栏专用颜色（深色模式微调）
+  --sidebar-text: rgba(255, 255, 255, 0.55);
+  --sidebar-text-hover: rgba(255, 255, 255, 0.85);
+  --sidebar-text-active: #D4AD7C;
+  --sidebar-bg-hover: rgba(255, 255, 255, 0.05);
+  --sidebar-divider: rgba(255, 255, 255, 0.04);
+  --sidebar-group-title: rgba(255, 255, 255, 0.25);
+
+  // 辅助变量（暗色模式覆盖）
+  --table-fixed-hover-bg: #152238;
+  --table-fixed-active-bg: #1A2A42;
+  --loading-mask-bg: rgba(11, 25, 41, 0.9);
+
+  // ============================================
+  // Element Plus CSS 变量覆盖
+  // ============================================
+
+  // 背景色
+  --el-bg-color: #111D2E;
+  --el-bg-color-overlay: #152238;
+  --el-bg-color-page: #0B1929;
+
+  // 文字色
+  --el-text-color-primary: #E2E8F0;
+  --el-text-color-regular: #CBD5E1;
+  --el-text-color-secondary: #94A3B8;
+  --el-text-color-placeholder: #64748B;
+  --el-text-color-disabled: #475569;
+
+  // 边框色
+  --el-border-color: #1E3048;
+  --el-border-color-light: #172640;
+  --el-border-color-lighter: #132035;
+  --el-border-color-extra-light: #0F1A2A;
+  --el-border-color-dark: #2A4060;
+  --el-border-color-darker: #345080;
+
+  // 填充色
+  --el-fill-color: #152238;
+  --el-fill-color-light: #132035;
+  --el-fill-color-lighter: #111D2E;
+  --el-fill-color-extra-light: #0F1A2A;
+  --el-fill-color-dark: #1E3048;
+  --el-fill-color-darker: #2A4060;
+  --el-fill-color-blank: #111D2E;
+
+  // 遮罩色
+  --el-mask-color: rgba(0, 0, 0, 0.6);
+  --el-mask-color-extra-light: rgba(0, 0, 0, 0.3);
+
+  // 盒子阴影
+  --el-box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.4);
+  --el-box-shadow-light: 0 2px 8px 0 rgba(0, 0, 0, 0.3);
+  --el-box-shadow-lighter: 0 1px 4px 0 rgba(0, 0, 0, 0.2);
+  --el-box-shadow-dark: 0 4px 16px 0 rgba(0, 0, 0, 0.5);
+
+  // ============================================
+  // VxeTable CSS 变量覆盖
+  // ============================================
+
+  --vxe-ui-font-color: #CBD5E1;
+  --vxe-ui-font-lighten-color: #94A3B8;
+  --vxe-ui-font-darken-color: #64748B;
+  --vxe-ui-font-disabled-color: #475569;
+  --vxe-ui-font-primary-color: #2563EB;
+  --vxe-ui-font-tinge-color: #1E3048;
+
+  --vxe-ui-layout-background-color: #111D2E;
+  --vxe-ui-input-border-color: #1E3048;
+  --vxe-ui-input-placeholder-color: #64748B;
+  --vxe-ui-input-disabled-color: #475569;
+  --vxe-ui-input-disabled-background-color: #0F1A2A;
+  --vxe-ui-loading-background-color: rgba(11, 25, 41, 0.9);
+  --vxe-ui-base-popup-border-color: #1E3048;
+  --vxe-ui-base-popup-box-shadow: 0px 12px 30px 8px rgba(0, 0, 0, 0.5);
+
+  --vxe-ui-table-header-background-color: #152238;
+  --vxe-ui-table-footer-background-color: #152238;
+  --vxe-ui-table-border-color: #1E3048;
+  --vxe-ui-table-column-to-row-background-color: #152238;
+  --vxe-ui-table-column-hover-background-color: #1A2A42;
+  --vxe-ui-table-column-current-background-color: #132035;
+  --vxe-ui-table-column-hover-current-background-color: #1A2A42;
+  --vxe-ui-table-row-hover-background-color: #152238;
+  --vxe-ui-table-row-striped-background-color: #0F1A2A;
+  --vxe-ui-table-row-hover-striped-background-color: #152238;
+  --vxe-ui-table-row-radio-checked-background-color: rgba(37, 99, 235, 0.15);
+  --vxe-ui-table-row-hover-radio-checked-background-color: rgba(37, 99, 235, 0.2);
+  --vxe-ui-table-row-checkbox-checked-background-color: rgba(37, 99, 235, 0.15);
+  --vxe-ui-table-row-hover-checkbox-checked-background-color: rgba(37, 99, 235, 0.2);
+  --vxe-ui-table-row-current-background-color: #132035;
+  --vxe-ui-table-row-hover-current-background-color: #1A2A42;
+  --vxe-ui-table-fixed-scrolling-box-shadow-color: rgba(0, 0, 0, 0.8);
+  --vxe-ui-table-menu-background-color: #111D2E;
+  --vxe-ui-table-column-icon-border-color: #64748B;
+  --vxe-ui-table-column-icon-border-hover-color: #94A3B8;
+  --vxe-ui-table-resizable-line-color: #1E3048;
+  --vxe-ui-table-cell-placeholder-color: #64748B;
+  --vxe-ui-toolbar-custom-active-background-color: #1A2A42;
+
+  // ============================================
+  // Element Plus border-card Tabs 覆盖
+  // ============================================
+
+  .el-tabs--border-card {
+    background: var(--bg-card);
+    border-color: var(--border-base);
+
+    > .el-tabs__header {
+      background-color: var(--bg-section);
+      border-bottom-color: var(--border-base);
+
+      .el-tabs__item {
+        color: var(--text-secondary);
+        border-color: transparent;
+
+        &.is-active {
+          color: var(--text-primary);
+          background-color: var(--bg-card);
+          border-right-color: var(--border-base);
+          border-left-color: var(--border-base);
+        }
+
+        &:hover {
+          color: var(--text-primary);
+        }
+      }
+    }
+
+    > .el-tabs__content {
+      background-color: var(--bg-card);
+    }
+  }
+}
+
+// ============================================
+// 主题切换过渡动画
+// ============================================
+
+html.theme-transition,
+html.theme-transition *,
+html.theme-transition *::before,
+html.theme-transition *::after {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease !important;
+}

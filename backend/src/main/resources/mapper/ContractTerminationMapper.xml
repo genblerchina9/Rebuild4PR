@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ContractTerminationMapper">
+
+    <!-- 公共列 -->
+    <sql id="terminationColumns">
+        ct.id, ct.termination_no, ct.contract_id, ct.contract_no,
+        ct.merchant_id, ct.merchant_name, ct.asset_id, ct.asset_name,
+        ct.termination_type, ct.exit_reason, ct.exit_date, ct.contract_end_date, ct.remark,
+        ct.total_outstanding, ct.total_refundable, ct.penalty_amount,
+        ct.net_settlement, ct.settlement_remark,
+        ct.status, ct.approval_status, ct.approval_instance_id,
+        ct.create_by, ct.create_time, ct.update_by, ct.update_time
+    </sql>
+
+    <!-- 关联查询扩展列 -->
+    <sql id="terminationJoinColumns">
+        mc.contract_start AS contractStart,
+        mc.deposit_amount AS depositAmount,
+        so.org_name AS orgName,
+        sd.dept_name AS deptName,
+        mb.brand_name AS brandName
+    </sql>
+
+    <!-- 关联表 -->
+    <sql id="terminationJoins">
+        LEFT JOIN merchant_contract mc ON ct.contract_id = mc.id AND mc.deleted = 0
+        LEFT JOIN sys_organization so ON mc.org_id = so.id
+        LEFT JOIN sys_dept sd ON mc.dept_id = sd.id AND sd.deleted = 0
+        LEFT JOIN merchant_brand mb ON mc.brand_id = mb.id AND mb.deleted = 0
+    </sql>
+
+    <!-- 公共查询条件 -->
+    <sql id="terminationWhere">
+        ct.deleted = 0
+        <if test="keyword != null and keyword != ''">
+            AND (ct.termination_no LIKE CONCAT('%', #{keyword}, '%')
+              OR ct.contract_no LIKE CONCAT('%', #{keyword}, '%')
+              OR ct.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+              OR ct.asset_name LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        <if test="status != null and status != ''">
+            AND ct.status = #{status}
+        </if>
+        <if test="contractId != null">
+            AND ct.contract_id = #{contractId}
+        </if>
+    </sql>
+
+    <!-- 分页查询 -->
+    <select id="selectTerminationPage" resultType="com.mallmanagesystem.vo.ContractTerminationVO">
+        SELECT
+            <include refid="terminationColumns"/>,
+            <include refid="terminationJoinColumns"/>
+        FROM contract_termination ct
+        <include refid="terminationJoins"/>
+        WHERE <include refid="terminationWhere"/>
+        ORDER BY ct.create_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 查询总数 -->
+    <select id="selectTerminationCount" resultType="long">
+        SELECT COUNT(*)
+        FROM contract_termination ct
+        WHERE <include refid="terminationWhere"/>
+    </select>
+
+    <!-- 详情查询 -->
+    <select id="selectTerminationDetail" resultType="com.mallmanagesystem.vo.ContractTerminationVO">
+        SELECT
+            <include refid="terminationColumns"/>,
+            <include refid="terminationJoinColumns"/>
+        FROM contract_termination ct
+        <include refid="terminationJoins"/>
+        WHERE ct.id = #{id} AND ct.deleted = 0
+    </select>
+
+    <!-- 按合同查退场 -->
+    <select id="selectByContractId" resultType="com.mallmanagesystem.vo.ContractTerminationVO">
+        SELECT
+            <include refid="terminationColumns"/>,
+            <include refid="terminationJoinColumns"/>
+        FROM contract_termination ct
+        <include refid="terminationJoins"/>
+        WHERE ct.contract_id = #{contractId} AND ct.deleted = 0
+        ORDER BY ct.create_time DESC
+    </select>
+
+    <!-- 查询今日最大编号 -->
+    <select id="selectMaxTerminationNoByDate" resultType="java.lang.String">
+        SELECT MAX(termination_no)
+        FROM contract_termination
+        WHERE termination_no LIKE CONCAT(#{datePrefix}, '%')
+          AND deleted = 0
+    </select>
+
+    <!-- 按状态统计 -->
+    <select id="selectCountByStatus" resultType="java.util.Map">
+        SELECT status, COUNT(*) AS count
+        FROM contract_termination
+        WHERE deleted = 0
+        GROUP BY status
+    </select>
+
+</mapper>

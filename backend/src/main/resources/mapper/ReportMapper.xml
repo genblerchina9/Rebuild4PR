@@ -1,0 +1,334 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.ReportMapper">
+
+    <!-- ==================== 铺位台账 ==================== -->
+
+    <select id="selectShopLedger" resultType="com.mallmanagesystem.vo.report.ShopLedgerVO">
+        SELECT
+            a.id,
+            b.building_name AS buildingName,
+            f.floor_name AS floorName,
+            a.shop_code AS shopCode,
+            a.shop_name AS shopName,
+            a.area,
+            a.rentable_area AS rentableArea,
+            COALESCE(bt.type_name, '') AS businessTypeName,
+            a.status,
+            CASE
+                WHEN a.status IN ('RENTED', 'OPERATING') THEN 'ENTERED'
+                WHEN EXISTS (SELECT 1 FROM merchant_renovation r WHERE r.shop_id = a.id AND r.deleted = 0 AND r.status = 'RENOVATING') THEN 'RENOVATING'
+                WHEN EXISTS (SELECT 1 FROM merchant_contract mc WHERE mc.asset_id = a.id AND mc.deleted = 0 AND mc.contract_status IN ('ACTIVE', 'PENDING')) THEN 'SIGNED'
+                WHEN EXISTS (SELECT 1 FROM merchant_intention mi WHERE mi.asset_id = a.id AND mi.deleted = 0 AND mi.intention_status = 'ACTIVE') THEN 'ACTIVE'
+                WHEN EXISTS (SELECT 1 FROM merchant_negotiation mn WHERE mn.asset_id = a.id AND mn.deleted = 0) THEN 'NEGOTIATING'
+                WHEN a.status = 'RESERVED' THEN 'RESERVED'
+                WHEN a.status = 'MAINTENANCE' THEN 'MAINTENANCE'
+                ELSE 'VACANT'
+            END AS progressStatus,
+            COALESCE(cm.merchant_name, im.merchant_name, '') AS merchantName,
+            COALESCE(cb.brand_name, ib.brand_name, '') AS brandName,
+            c.contract_no AS contractNo,
+            c.contract_start AS contractStart,
+            c.contract_end AS contractEnd,
+            (SELECT SUM(mf.actual_amount) FROM contract_monthly_fee mf
+             WHERE mf.contract_id = c.id AND mf.deleted = 0
+             AND mf.year_month = DATE_FORMAT(CURDATE(), '%Y-%m')
+            ) AS monthlyRent
+        FROM asset_shop a
+        JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
+        <!-- 最新生效合同 -->
+        LEFT JOIN (
+            SELECT c1.* FROM merchant_contract c1
+            INNER JOIN (
+                SELECT asset_id, MAX(id) AS max_id
+                FROM merchant_contract
+                WHERE deleted = 0 AND contract_status IN ('ACTIVE', 'PENDING')
+                GROUP BY asset_id
+            ) c2 ON c1.id = c2.max_id
+        ) c ON a.id = c.asset_id
+        LEFT JOIN merchant_info cm ON c.merchant_id = cm.id
+        LEFT JOIN merchant_brand cb ON c.brand_id = cb.id
+        <!-- 意向关联（合同没有时 fallback） -->
+        LEFT JOIN (
+            SELECT i1.* FROM merchant_intention i1
+            INNER JOIN (
+                SELECT asset_id, MAX(id) AS max_id
+                FROM merchant_intention
+                WHERE deleted = 0 AND intention_status = 'ACTIVE'
+                GROUP BY asset_id
+            ) i2 ON i1.id = i2.max_id
+        ) i ON a.id = i.asset_id AND c.id IS NULL
+        LEFT JOIN merchant_info im ON i.merchant_id = im.id
+        LEFT JOIN merchant_brand ib ON i.brand_id = ib.id
+        WHERE a.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND f.id = #{params.floorId}
+        </if>
+        <if test="params.businessType != null and params.businessType != ''">
+            AND bt.type_code = #{params.businessType}
+        </if>
+        <if test="params.status != null and params.status != ''">
+            AND a.status = #{params.status}
+        </if>
+        <if test="params.keyword != null and params.keyword != ''">
+            AND (a.shop_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR a.shop_code LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR cm.merchant_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR cb.brand_name LIKE CONCAT('%', #{params.keyword}, '%'))
+        </if>
+        ORDER BY b.sort_order, f.sort_order, a.shop_code
+    </select>
+
+    <select id="selectShopLedgerSummary" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalShops,
+            COALESCE(SUM(a.rentable_area), 0) AS totalGLA,
+            COALESCE(SUM(CASE WHEN a.status = 'RENTED' THEN a.rentable_area ELSE 0 END), 0) AS rentedArea,
+            COALESCE(SUM(CASE WHEN a.status != 'RENTED' THEN a.rentable_area ELSE 0 END), 0) AS vacantArea,
+            ROUND(COALESCE(SUM(CASE WHEN a.status = 'RENTED' THEN a.rentable_area ELSE 0 END), 0)
+                / NULLIF(SUM(a.rentable_area), 0) * 100, 1) AS leaseRate
+        FROM asset_shop a
+        JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        WHERE a.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND f.id = #{params.floorId}
+        </if>
+    </select>
+
+    <!-- ==================== 出租率分析 ==================== -->
+
+    <select id="selectLeaseRateByFloor" resultType="com.mallmanagesystem.vo.report.LeaseRateVO">
+        SELECT
+            CONCAT(b.building_name, ' - ', f.floor_name) AS name,
+            COUNT(*) AS totalShops,
+            SUM(CASE WHEN a.status = 'RENTED' THEN 1 ELSE 0 END) AS rentedShops,
+            COALESCE(SUM(a.rentable_area), 0) AS totalArea,
+            COALESCE(SUM(CASE WHEN a.status = 'RENTED' THEN a.rentable_area ELSE 0 END), 0) AS rentedArea,
+            COALESCE(SUM(CASE WHEN a.status != 'RENTED' THEN a.rentable_area ELSE 0 END), 0) AS vacantArea,
+            ROUND(COALESCE(SUM(CASE WHEN a.status = 'RENTED' THEN a.rentable_area ELSE 0 END), 0)
+                / NULLIF(SUM(a.rentable_area), 0) * 100, 1) AS leaseRate
+        FROM asset_shop a
+        JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        WHERE a.deleted = 0
+        GROUP BY b.id, f.id
+        ORDER BY b.sort_order, f.sort_order
+    </select>
+
+    <select id="selectLeaseRateByBusinessType" resultType="com.mallmanagesystem.vo.report.LeaseRateVO">
+        SELECT
+            COALESCE(bt.type_name, '未分类') AS name,
+            COUNT(*) AS totalShops,
+            SUM(CASE WHEN a.status = 'RENTED' THEN 1 ELSE 0 END) AS rentedShops,
+            COALESCE(SUM(a.rentable_area), 0) AS totalArea,
+            COALESCE(SUM(CASE WHEN a.status = 'RENTED' THEN a.rentable_area ELSE 0 END), 0) AS rentedArea,
+            COALESCE(SUM(CASE WHEN a.status != 'RENTED' THEN a.rentable_area ELSE 0 END), 0) AS vacantArea,
+            ROUND(COALESCE(SUM(CASE WHEN a.status = 'RENTED' THEN a.rentable_area ELSE 0 END), 0)
+                / NULLIF(SUM(a.rentable_area), 0) * 100, 1) AS leaseRate
+        FROM asset_shop a
+        LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
+        WHERE a.deleted = 0
+        GROUP BY a.business_type_id
+        ORDER BY totalArea DESC
+    </select>
+
+    <!-- ==================== 合同到期预警 ==================== -->
+
+    <select id="selectContractExpiry" resultType="com.mallmanagesystem.vo.report.ContractExpiryVO">
+        SELECT
+            c.id,
+            c.contract_no AS contractNo,
+            m.merchant_name AS merchantName,
+            br.brand_name AS brandName,
+            a.shop_name AS assetName,
+            f.floor_name AS floorName,
+            COALESCE(bt.type_name, '') AS businessTypeName,
+            c.lease_area AS leaseArea,
+            c.standard_rent AS monthlyRent,
+            c.contract_start AS contractStart,
+            c.contract_end AS contractEnd,
+            DATEDIFF(c.contract_end, CURDATE()) AS remainingDays,
+            c.contract_status AS contractStatus
+        FROM merchant_contract c
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        LEFT JOIN asset_shop a ON c.asset_id = a.id
+        LEFT JOIN asset_floor f ON a.floor_id = f.id
+        LEFT JOIN asset_building b ON f.building_id = b.id
+        LEFT JOIN base_business_type bt ON c.business_type = bt.type_code
+        WHERE c.deleted = 0
+          AND c.contract_status = 'ACTIVE'
+          AND c.contract_end >= CURDATE()
+        <if test="params.withinDays != null">
+            AND DATEDIFF(c.contract_end, CURDATE()) &lt;= #{params.withinDays}
+        </if>
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.businessType != null and params.businessType != ''">
+            AND c.business_type = #{params.businessType}
+        </if>
+        ORDER BY c.contract_end ASC
+    </select>
+
+    <select id="selectContractExpiryBuckets" resultType="java.util.HashMap">
+        SELECT
+            SUM(CASE WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 30 THEN 1 ELSE 0 END) AS within30,
+            SUM(CASE WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 90 THEN 1 ELSE 0 END) AS within90,
+            SUM(CASE WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 180 THEN 1 ELSE 0 END) AS within180,
+            SUM(CASE WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 365 THEN 1 ELSE 0 END) AS within365,
+            COUNT(*) AS total
+        FROM merchant_contract c
+        WHERE c.deleted = 0
+          AND c.contract_status = 'ACTIVE'
+          AND c.contract_end >= CURDATE()
+    </select>
+
+    <!-- ==================== 招商进度 ==================== -->
+
+    <select id="selectGlobalProgressDistribution" resultType="com.mallmanagesystem.vo.report.LeasingProgressVO$StatusCount">
+        SELECT status, COUNT(*) AS count FROM (
+            SELECT
+                CASE
+                    WHEN a.status IN ('RENTED', 'OPERATING') THEN 'ENTERED'
+                    WHEN EXISTS (SELECT 1 FROM merchant_renovation r WHERE r.shop_id = a.id AND r.deleted = 0 AND r.status = 'RENOVATING') THEN 'RENOVATING'
+                    WHEN EXISTS (SELECT 1 FROM merchant_contract mc WHERE mc.asset_id = a.id AND mc.deleted = 0 AND mc.contract_status IN ('ACTIVE', 'PENDING')) THEN 'SIGNED'
+                    WHEN EXISTS (SELECT 1 FROM merchant_intention mi WHERE mi.asset_id = a.id AND mi.deleted = 0 AND mi.intention_status = 'ACTIVE') THEN 'ACTIVE'
+                    WHEN EXISTS (SELECT 1 FROM merchant_negotiation mn WHERE mn.asset_id = a.id AND mn.deleted = 0) THEN 'NEGOTIATING'
+                    WHEN a.status = 'RESERVED' THEN 'RESERVED'
+                    WHEN a.status = 'MAINTENANCE' THEN 'MAINTENANCE'
+                    ELSE 'VACANT'
+                END AS status
+            FROM asset_shop a
+            WHERE a.deleted = 0
+        ) sub
+        GROUP BY status
+        ORDER BY FIELD(status, 'ENTERED', 'RENOVATING', 'SIGNED', 'ACTIVE', 'NEGOTIATING', 'RESERVED', 'MAINTENANCE', 'VACANT')
+    </select>
+
+    <select id="selectFloorSignRates" resultType="com.mallmanagesystem.vo.report.LeasingProgressVO$FloorSignRate">
+        SELECT
+            CONCAT(b.building_name, ' - ', f.floor_name) AS floorName,
+            COUNT(*) AS total,
+            SUM(CASE WHEN a.status IN ('RENTED', 'OPERATING')
+                      OR EXISTS (SELECT 1 FROM merchant_contract mc WHERE mc.asset_id = a.id AND mc.deleted = 0 AND mc.contract_status IN ('ACTIVE', 'PENDING'))
+                 THEN 1 ELSE 0 END) AS signed,
+            ROUND(
+                SUM(CASE WHEN a.status IN ('RENTED', 'OPERATING')
+                          OR EXISTS (SELECT 1 FROM merchant_contract mc WHERE mc.asset_id = a.id AND mc.deleted = 0 AND mc.contract_status IN ('ACTIVE', 'PENDING'))
+                     THEN 1 ELSE 0 END) * 100.0 / NULLIF(COUNT(*), 0), 1
+            ) AS signRate
+        FROM asset_shop a
+        JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        WHERE a.deleted = 0
+        GROUP BY b.id, f.id
+        ORDER BY b.sort_order, f.sort_order
+    </select>
+
+    <select id="selectBusinessTypeSignStats" resultType="com.mallmanagesystem.vo.report.LeasingProgressVO$BusinessTypeSign">
+        SELECT
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            COUNT(*) AS total,
+            SUM(CASE WHEN a.status IN ('RENTED', 'OPERATING')
+                      OR EXISTS (SELECT 1 FROM merchant_contract mc WHERE mc.asset_id = a.id AND mc.deleted = 0 AND mc.contract_status IN ('ACTIVE', 'PENDING'))
+                 THEN 1 ELSE 0 END) AS signed,
+            SUM(CASE WHEN NOT (a.status IN ('RENTED', 'OPERATING')
+                      OR EXISTS (SELECT 1 FROM merchant_contract mc WHERE mc.asset_id = a.id AND mc.deleted = 0 AND mc.contract_status IN ('ACTIVE', 'PENDING')))
+                 THEN 1 ELSE 0 END) AS `unsigned`
+        FROM asset_shop a
+        LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
+        WHERE a.deleted = 0
+        GROUP BY a.business_type_id
+        ORDER BY total DESC
+    </select>
+
+    <!-- ==================== 租金收入月报 ==================== -->
+
+    <select id="selectMonthlyRevenueTrend" resultType="com.mallmanagesystem.vo.report.RevenueMonthlyVO$MonthlyTrend">
+        SELECT
+            f.year_month AS yearMonth,
+            COALESCE(SUM(f.actual_amount), 0) AS receivable,
+            COALESCE(SUM(f.paid_amount), 0) AS received
+        FROM contract_monthly_fee f
+        WHERE f.deleted = 0
+          AND f.year_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY f.year_month
+        ORDER BY f.year_month
+    </select>
+
+    <select id="selectFeeItemBreakdown" resultType="com.mallmanagesystem.vo.report.RevenueMonthlyVO$FeeItemBreakdown">
+        SELECT
+            COALESCE(f.fee_item_name, '其他') AS feeItemName,
+            COALESCE(SUM(f.actual_amount), 0) AS amount
+        FROM contract_monthly_fee f
+        WHERE f.deleted = 0
+          AND f.year_month = #{yearMonth}
+        GROUP BY f.fee_item_name
+        ORDER BY amount DESC
+    </select>
+
+    <select id="selectFloorRevenue" resultType="com.mallmanagesystem.vo.report.RevenueMonthlyVO$FloorRevenue">
+        SELECT
+            CONCAT(b.building_name, ' - ', fl.floor_name) AS floorName,
+            COALESCE(SUM(f.actual_amount), 0) AS receivable,
+            COALESCE(SUM(f.paid_amount), 0) AS received
+        FROM contract_monthly_fee f
+        JOIN merchant_contract c ON f.contract_id = c.id
+        JOIN asset_shop a ON c.asset_id = a.id
+        JOIN asset_floor fl ON a.floor_id = fl.id
+        JOIN asset_building b ON fl.building_id = b.id
+        WHERE f.deleted = 0
+          AND f.year_month = #{yearMonth}
+        GROUP BY b.id, fl.id
+        ORDER BY b.sort_order, fl.sort_order
+    </select>
+
+    <!-- ==================== 收缴与欠租 ==================== -->
+
+    <select id="selectCollectionSummary" resultType="java.util.HashMap">
+        SELECT
+            COALESCE(SUM(p.plan_amount), 0) AS totalReceivable,
+            COALESCE(SUM(p.paid_amount), 0) AS totalReceived,
+            COALESCE(SUM(CASE WHEN p.status = 'OVERDUE' THEN p.plan_amount - p.paid_amount ELSE 0 END), 0) AS overdueAmount,
+            SUM(CASE WHEN p.status = 'OVERDUE' THEN 1 ELSE 0 END) AS overdueCount,
+            ROUND(AVG(CASE WHEN p.status = 'OVERDUE' THEN p.overdue_days END), 0) AS avgOverdueDays
+        FROM contract_payment_plan p
+        WHERE p.deleted = 0
+          AND p.status != 'CANCELLED'
+    </select>
+
+    <select id="selectOverdueBuckets" resultType="com.mallmanagesystem.vo.report.CollectionAlertVO$OverdueBucket">
+        SELECT
+            CASE
+                WHEN p.overdue_days &lt;= 30 THEN '1-30天'
+                WHEN p.overdue_days &lt;= 60 THEN '31-60天'
+                WHEN p.overdue_days &lt;= 90 THEN '61-90天'
+                ELSE '90天以上'
+            END AS `range`,
+            COUNT(*) AS count,
+            COALESCE(SUM(p.plan_amount - p.paid_amount), 0) AS amount
+        FROM contract_payment_plan p
+        WHERE p.deleted = 0
+          AND p.status = 'OVERDUE'
+          AND p.overdue_days > 0
+        GROUP BY
+            CASE
+                WHEN p.overdue_days &lt;= 30 THEN '1-30天'
+                WHEN p.overdue_days &lt;= 60 THEN '31-60天'
+                WHEN p.overdue_days &lt;= 90 THEN '61-90天'
+                ELSE '90天以上'
+            END
+        ORDER BY MIN(p.overdue_days)
+    </select>
+
+</mapper>

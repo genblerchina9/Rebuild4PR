@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开业筹备工作台 - UI设计稿</title>
+<link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+<script src="https://unpkg.com/element-plus"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Helvetica Neue', Helvetica, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #f0f2f5; }
+
+.mock-header { background: #1d1e1f; color: #fff; height: 50px; display: flex; align-items: center; padding: 0 20px; font-size: 14px; }
+.mock-header .logo { font-weight: 700; font-size: 16px; margin-right: 30px; color: #409eff; }
+.mock-header .breadcrumb { color: #a0a0a0; }
+.mock-header .breadcrumb span { color: #fff; }
+
+.mock-layout { display: flex; min-height: calc(100vh - 50px); }
+
+.mock-sidebar { width: 200px; background: #fff; border-right: 1px solid #e6e6e6; padding-top: 8px; flex-shrink: 0; }
+.menu-group-title { padding: 10px 20px; font-size: 12px; color: #909399; letter-spacing: 1px; }
+.menu-item { padding: 11px 20px 11px 28px; font-size: 14px; color: #303133; cursor: pointer; transition: all .15s; }
+.menu-item:hover { background: #f5f7fa; color: #409eff; }
+.menu-item.active { background: #ecf5ff; color: #409eff; font-weight: 600; border-right: 3px solid #409eff; }
+
+.mock-main { flex: 1; padding: 20px; overflow-y: auto; }
+
+.design-badge { position: fixed; top: 60px; right: 20px; background: #e6a23c; color: #fff; padding: 5px 16px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 9999; box-shadow: 0 2px 8px rgba(230,162,60,.4); }
+
+/* 统计卡片 */
+.stat-cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 8px; padding: 20px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor: default; transition: box-shadow .2s; }
+.stat-card:hover { box-shadow: 0 3px 12px rgba(0,0,0,.1); }
+.stat-card .info .label { font-size: 14px; color: #909399; margin-bottom: 10px; }
+.stat-card .info .val { font-size: 30px; font-weight: 700; line-height: 1; }
+.stat-card .ico { font-size: 28px; opacity: .8; }
+.stat-card.c1 .val { color: #e6a23c; }
+.stat-card.c2 .val { color: #409eff; }
+.stat-card.c3 .val { color: #67c23a; }
+.stat-card.c4 .val { color: #529b2e; }
+
+/* 内容白卡 */
+.content-card { background: #fff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.06); padding: 16px 20px; margin-bottom: 16px; }
+.content-card .toolbar-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+
+/* 分页 */
+.pager-row { display: flex; justify-content: flex-end; padding-top: 16px; }
+
+/* 详情流程条 */
+.process-steps { display: flex; padding: 0 20px; margin: 16px 0 28px; }
+.step-item { flex: 1; text-align: center; position: relative; }
+.step-item .icon-circle { width: 38px; height: 38px; border-radius: 50%; margin: 0 auto 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 700; border: 2px solid #dcdfe6; color: #c0c4cc; background: #fff; position: relative; z-index: 2; }
+.step-item .s-label { font-size: 13px; color: #909399; }
+.step-item .s-info { font-size: 12px; color: #c0c4cc; margin-top: 2px; }
+.step-item.done .icon-circle { background: #67c23a; border-color: #67c23a; color: #fff; }
+.step-item.done .s-label { color: #67c23a; font-weight: 600; }
+.step-item.done .s-info { color: #909399; }
+.step-item.current .icon-circle { background: #409eff; border-color: #409eff; color: #fff; box-shadow: 0 0 0 4px rgba(64,158,255,.2); }
+.step-item.current .s-label { color: #409eff; font-weight: 600; }
+.step-item:not(:last-child)::after { content: ''; position: absolute; top: 18px; left: calc(50% + 24px); right: calc(-50% + 24px); height: 2px; background: #dcdfe6; z-index: 1; }
+.step-item.done:not(:last-child)::after { background: #67c23a; }
+
+/* 信息网格 */
+.info-grid { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #ebeef5; border-radius: 4px; overflow: hidden; }
+.info-item { display: flex; border-bottom: 1px solid #ebeef5; }
+.info-item:last-child, .info-item:nth-last-child(2):nth-child(odd) { border-bottom: none; }
+.info-item.full { grid-column: 1 / -1; }
+.info-item .lbl { background: #fafafa; padding: 10px 14px; width: 110px; flex-shrink: 0; font-size: 13px; color: #606266; border-right: 1px solid #ebeef5; }
+.info-item .val { padding: 10px 14px; flex: 1; font-size: 13px; color: #303133; }
+
+/* 注释 */
+.note { background: #fff8e6; border: 1px dashed #e6a23c; border-radius: 4px; padding: 8px 12px; margin-top: 12px; font-size: 12px; color: #b88230; line-height: 1.6; }
+.note::before { content: '设计说明：'; font-weight: 600; }
+.section-title { font-size: 15px; font-weight: 600; color: #303133; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #ebeef5; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="design-badge">UI 设计稿 v2 - 开业筹备工作台</div>
+
+  <div class="mock-header">
+    <div class="logo">购物中心管理系统</div>
+    <div class="breadcrumb">营运管理 / <span>开业筹备</span></div>
+  </div>
+
+  <div class="mock-layout">
+    <div class="mock-sidebar">
+      <div class="menu-group-title">营运管理</div>
+      <div class="menu-item active">开业筹备</div>
+      <div class="menu-item">销售数据管理</div>
+    </div>
+
+    <div class="mock-main">
+      <!-- 统计卡片 -->
+      <div class="stat-cards">
+        <div class="stat-card c1"><div class="info"><div class="label">待进场</div><div class="val">5</div></div><div class="ico">⏳</div></div>
+        <div class="stat-card c2"><div class="info"><div class="label">装修中</div><div class="val">12</div></div><div class="ico">🔨</div></div>
+        <div class="stat-card c3"><div class="info"><div class="label">待开业</div><div class="val">3</div></div><div class="ico">📋</div></div>
+        <div class="stat-card c4"><div class="info"><div class="label">已开业</div><div class="val">28</div></div><div class="ico">✅</div></div>
+      </div>
+
+      <!-- 搜索 + 工具栏 + 表格 -->
+      <div class="content-card">
+        <!-- 搜索行 -->
+        <el-form :inline="true" style="margin-bottom: 12px;">
+          <el-form-item label="关键词">
+            <el-input v-model="kw" placeholder="商户/品牌/铺位/合同号" clearable style="width:240px;" />
+          </el-form-item>
+          <el-form-item label="状态">
+            <el-select v-model="sf" placeholder="全部" clearable style="width:130px;">
+              <el-option label="待进场" value="PENDING_ENTRY" />
+              <el-option label="装修中" value="RENOVATING" />
+              <el-option label="待开业" value="PENDING_OPENING" />
+              <el-option label="已开业" value="OPENED" />
+            </el-select>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary">搜索</el-button>
+            <el-button>重置</el-button>
+          </el-form-item>
+        </el-form>
+
+        <!-- 工具栏 -->
+        <div class="toolbar-row">
+          <el-button type="primary" @click="dlgCreate=true"><el-icon style="margin-right:4px;"><plus/></el-icon>新增筹备</el-button>
+          <span></span>
+        </div>
+
+        <!-- 表格 -->
+        <el-table :data="rows" border stripe highlight-current-row table-layout="fixed" style="width:100%;">
+          <el-table-column prop="shopName" label="铺位" width="100" align="center" />
+          <el-table-column prop="merchantName" label="商户" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="brandName" label="品牌" width="100" align="center" />
+          <el-table-column prop="contractNo" label="合同号" width="150" align="center" show-overflow-tooltip />
+          <el-table-column prop="manager" label="装修负责人" width="110" align="center" />
+          <el-table-column label="预计装修周期" width="220" align="center">
+            <template #default="{row}">{{ row.planStart && row.planEnd ? row.planStart + ' ~ ' + row.planEnd : '-' }}</template>
+          </el-table-column>
+          <el-table-column label="状态" width="100" align="center">
+            <template #default="{row}">
+              <el-tag :type="SM[row.status].t" size="small" :effect="row.status==='OPENED'?'dark':'light'">{{ SM[row.status].l }}</el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="150" align="center" fixed="right">
+            <template #default="{row}">
+              <el-button link type="primary" size="small" @click="dlgDetail=true">详情</el-button>
+              <el-dropdown trigger="click" style="margin-left:4px;">
+                <el-button link type="info" size="small">更多<el-icon style="margin-left:2px;"><arrow-down/></el-icon></el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="row.status==='PENDING_ENTRY'" @click="dlgCreate=true">编辑</el-dropdown-item>
+                    <el-dropdown-item v-if="row.status==='PENDING_ENTRY'" @click="dlgEntry=true">核准进场</el-dropdown-item>
+                    <el-dropdown-item v-if="row.status==='RENOVATING'" @click="dlgAccept=true">完工验收</el-dropdown-item>
+                    <el-dropdown-item v-if="row.status==='PENDING_OPENING'" @click="dlgOpening=true">确认开业</el-dropdown-item>
+                    <el-dropdown-item v-if="row.status==='PENDING_ENTRY'" divided style="color:#f56c6c;">删除</el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="pager-row">
+          <el-pagination :current-page="1" :page-size="10" :total="48" layout="total, sizes, prev, pager, next, jumper" :page-sizes="[10,20,50,100]" background small />
+        </div>
+      </div>
+
+      <div class="note">操作按钮根据状态动态显示：待进场→编辑/核准进场/删除；装修中→完工验收；待开业→确认开业；已开业→仅详情。</div>
+    </div>
+  </div>
+
+  <!-- ====== 弹窗：新建/编辑 ====== -->
+  <el-dialog v-model="dlgCreate" title="新增开业筹备" width="580px" top="6vh" destroy-on-close>
+    <el-form label-width="100px">
+      <el-form-item label="铺位" required>
+        <el-select placeholder="请选择铺位" filterable style="width:100%;" :teleported="false">
+          <el-option label="A101 - 一楼A区101号" value="1" />
+          <el-option label="A102 - 一楼A区102号" value="2" />
+          <el-option label="B201 - 二楼B区201号" value="3" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="关联合同">
+        <el-select placeholder="请选择合同" filterable style="width:100%;" :teleported="false">
+          <el-option label="HT-2026-001 (星巴克)" value="1" />
+          <el-option label="HT-2026-002 (优衣库)" value="2" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="商户"><el-input value="星巴克（中国）" disabled /></el-form-item>
+      <el-form-item label="品牌"><el-input value="STARBUCKS" disabled /></el-form-item>
+      <el-form-item label="装修方案"><el-input type="textarea" :rows="3" placeholder="请描述装修方案（可选）" /></el-form-item>
+    </el-form>
+    <div class="note">商户、品牌从铺位/合同自动带入，不可修改。新建后默认"待进场"状态。</div>
+    <template #footer>
+      <el-button @click="dlgCreate=false">取消</el-button>
+      <el-button type="primary" @click="dlgCreate=false">提交</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：核准进场 ====== -->
+  <el-dialog v-model="dlgEntry" title="核准进场" width="520px" top="8vh" destroy-on-close>
+    <el-alert type="info" :closable="false" show-icon style="margin-bottom:16px;">确认商户可进场装修，状态将变为"装修中"。</el-alert>
+    <el-form label-width="110px">
+      <el-form-item label="铺位 / 商户"><el-input value="A101 / 星巴克（中国）" disabled /></el-form-item>
+      <el-divider content-position="left">进场信息</el-divider>
+      <el-form-item label="装修负责人" required><el-input placeholder="请输入姓名" /></el-form-item>
+      <el-form-item label="负责人电话"><el-input placeholder="请输入联系电话" /></el-form-item>
+      <el-form-item label="预计装修周期">
+        <el-date-picker type="daterange" range-separator="至" start-placeholder="计划开工" end-placeholder="计划完工" style="width:100%;" :teleported="false" />
+      </el-form-item>
+    </el-form>
+    <div class="note">PRD："填写字段仅2项：装修负责人、预计装修周期（可选）"。操作后 待进场→装修中。</div>
+    <template #footer>
+      <el-button @click="dlgEntry=false">取消</el-button>
+      <el-button type="primary" @click="dlgEntry=false">一键核准进场</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：完工验收 ====== -->
+  <el-dialog v-model="dlgAccept" title="完工验收" width="520px" top="8vh" destroy-on-close>
+    <el-form label-width="100px">
+      <el-form-item label="装修公司"><el-input placeholder="请输入装修公司名称（可选）" /></el-form-item>
+      <el-form-item label="装修图纸">
+        <el-upload action="#" :auto-upload="false" :limit="1">
+          <el-button size="small" plain>上传附件</el-button>
+          <template #tip><div style="font-size:12px;color:#909399;margin-top:4px;">JPG/PNG/PDF，限1个</div></template>
+        </el-upload>
+      </el-form-item>
+      <el-divider />
+      <el-form-item label="验收结果" required>
+        <el-radio-group v-model="acceptResult">
+          <el-radio value="PASSED"><span style="color:#67c23a;font-weight:600;">验收通过</span></el-radio>
+          <el-radio value="FAILED"><span style="color:#f56c6c;font-weight:600;">验收驳回</span></el-radio>
+        </el-radio-group>
+      </el-form-item>
+      <el-form-item v-if="acceptResult==='FAILED'" label="驳回原因" required>
+        <el-input type="textarea" :rows="3" placeholder="请输入驳回原因（必填）" />
+      </el-form-item>
+    </el-form>
+    <div class="note">通过→待开业；驳回→回到装修中（可重新装修后再次提交验收）。</div>
+    <template #footer>
+      <el-button @click="dlgAccept=false">取消</el-button>
+      <el-button type="primary" @click="dlgAccept=false">确认提交</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：确认开业 ====== -->
+  <el-dialog v-model="dlgOpening" title="确认开业" width="480px" top="10vh" destroy-on-close>
+    <el-alert type="success" :closable="false" show-icon style="margin-bottom:16px;">确认后将同步更新合同开业日期和铺位运营状态。</el-alert>
+    <el-form label-width="110px">
+      <el-form-item label="铺位 / 商户"><el-input value="A101 / 星巴克（中国）" disabled /></el-form-item>
+      <el-form-item label="实际开业日期" required>
+        <el-date-picker type="date" placeholder="请选择开业日期" style="width:100%;" :teleported="false" />
+      </el-form-item>
+    </el-form>
+    <div class="note">PRD："填写字段仅1项：实际开业日期"。联动回写 contract.opening_date + shop.status。</div>
+    <template #footer>
+      <el-button @click="dlgOpening=false">取消</el-button>
+      <el-button type="success" @click="dlgOpening=false">确认开业</el-button>
+    </template>
+  </el-dialog>
+
+  <!-- ====== 弹窗：详情 ====== -->
+  <el-dialog v-model="dlgDetail" title="开业筹备详情" width="720px" top="4vh">
+    <div class="section-title">流程进度</div>
+    <div class="process-steps">
+      <div class="step-item done">
+        <div class="icon-circle">1</div>
+        <div class="s-label">进场办理</div>
+        <div class="s-info">2026-02-10 王营运</div>
+      </div>
+      <div class="step-item done">
+        <div class="icon-circle">2</div>
+        <div class="s-label">装修管控</div>
+        <div class="s-info">02-10 ~ 03-15 张工长</div>
+      </div>
+      <div class="step-item current">
+        <div class="icon-circle">3</div>
+        <div class="s-label">待开业</div>
+        <div class="s-info">验收通过 03-16</div>
+      </div>
+      <div class="step-item">
+        <div class="icon-circle">4</div>
+        <div class="s-label">已开业</div>
+        <div class="s-info">-</div>
+      </div>
+    </div>
+
+    <div class="section-title">基本信息</div>
+    <div class="info-grid">
+      <div class="info-item"><div class="lbl">铺位</div><div class="val">A101 - 一楼A区101号</div></div>
+      <div class="info-item"><div class="lbl">商户</div><div class="val">星巴克（中国）</div></div>
+      <div class="info-item"><div class="lbl">品牌</div><div class="val">STARBUCKS</div></div>
+      <div class="info-item"><div class="lbl">合同号</div><div class="val">HT-2026-001</div></div>
+      <div class="info-item"><div class="lbl">装修负责人</div><div class="val">张工长 / 138-0013-8000</div></div>
+      <div class="info-item"><div class="lbl">当前状态</div><div class="val"><el-tag type="success" size="small">待开业</el-tag></div></div>
+      <div class="info-item"><div class="lbl">预计周期</div><div class="val">2026-02-10 ~ 2026-03-15</div></div>
+      <div class="info-item"><div class="lbl">实际周期</div><div class="val">2026-02-10 ~ 2026-03-15</div></div>
+      <div class="info-item"><div class="lbl">装修公司</div><div class="val">XX建筑装饰工程有限公司</div></div>
+      <div class="info-item"><div class="lbl">验收结果</div><div class="val"><el-tag type="success" size="small">通过</el-tag> 2026-03-16 李经理</div></div>
+      <div class="info-item full"><div class="lbl">装修方案</div><div class="val">标准咖啡厅装修方案，含吧台、座位区、仓储区改造</div></div>
+    </div>
+    <template #footer>
+      <el-button @click="dlgDetail=false">关闭</el-button>
+      <el-button type="primary" @click="dlgOpening=true;dlgDetail=false;">确认开业</el-button>
+    </template>
+  </el-dialog>
+</div>
+
+<script>
+const {createApp,ref} = Vue
+createApp({
+  setup(){
+    const kw=ref(''), sf=ref('')
+    const dlgCreate=ref(false), dlgEntry=ref(false), dlgAccept=ref(false), dlgOpening=ref(false), dlgDetail=ref(false)
+    const acceptResult=ref('PASSED')
+    const SM = {
+      PENDING_ENTRY:{l:'待进场',t:'warning'},
+      RENOVATING:{l:'装修中',t:''},
+      PENDING_OPENING:{l:'待开业',t:'success'},
+      OPENED:{l:'已开业',t:'success'}
+    }
+    const rows = [
+      {shopName:'A101',merchantName:'星巴克（中国）',brandName:'STARBUCKS',contractNo:'HT-2026-001',manager:'张工长',planStart:'2026-02-10',planEnd:'2026-03-15',status:'PENDING_OPENING'},
+      {shopName:'A102',merchantName:'优衣库',brandName:'UNIQLO',contractNo:'HT-2026-002',manager:'李师傅',planStart:'2026-02-15',planEnd:'2026-04-30',status:'RENOVATING'},
+      {shopName:'B201',merchantName:'海底捞',brandName:'海底捞',contractNo:'HT-2026-003',manager:'-',planStart:'',planEnd:'',status:'PENDING_ENTRY'},
+      {shopName:'B202',merchantName:'肯德基',brandName:'KFC',contractNo:'HT-2026-004',manager:'王班长',planStart:'2026-01-05',planEnd:'2026-02-20',status:'OPENED'},
+      {shopName:'C301',merchantName:'周大福',brandName:'周大福',contractNo:'HT-2026-005',manager:'-',planStart:'',planEnd:'',status:'PENDING_ENTRY'},
+      {shopName:'C302',merchantName:'ZARA',brandName:'ZARA',contractNo:'HT-2026-006',manager:'赵经理',planStart:'2026-03-01',planEnd:'2026-05-15',status:'RENOVATING'},
+    ]
+    return {kw,sf,SM,rows,dlgCreate,dlgEntry,dlgAccept,dlgOpening,dlgDetail,acceptResult}
+  }
+}).use(ElementPlus).mount('#app')
+</script>
+</body>
+</html>

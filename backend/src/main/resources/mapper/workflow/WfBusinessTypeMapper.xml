@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.workflow.mapper.WfBusinessTypeMapper">
+
+    <select id="selectAllActive" resultType="com.mallmanagesystem.workflow.entity.WfBusinessType">
+        SELECT * FROM wf_business_type
+        WHERE status = 1 AND deleted = 0
+        ORDER BY sort_order
+    </select>
+
+    <select id="selectParentCode" resultType="string">
+        SELECT parent_code FROM wf_business_type
+        WHERE type_code = #{typeCode} AND deleted = 0
+    </select>
+
+</mapper>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.RenovationFeeMapper">
+
+    <resultMap id="renovationFeeResultMap" type="com.mallmanagesystem.entity.RenovationFee">
+        <id column="id" property="id" />
+        <result column="renovation_id" property="renovationId" />
+        <result column="fee_item_id" property="feeItemId" />
+        <result column="fee_name" property="feeName" />
+        <result column="amount" property="amount" />
+        <result column="is_refundable" property="isRefundable" />
+        <result column="remark" property="remark" />
+        <result column="sort_order" property="sortOrder" />
+        <result column="deleted" property="deleted" />
+        <result column="create_by" property="createBy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="update_time" property="updateTime" />
+        <!-- LEFT JOIN 回填字段 -->
+        <result column="payment_status" property="paymentStatus" />
+        <result column="paid_amount" property="paidAmount" />
+        <result column="monthly_fee_id" property="monthlyFeeId" />
+    </resultMap>
+
+    <select id="selectByRenovationId" resultMap="renovationFeeResultMap">
+        SELECT rf.*, cmf.status AS payment_status, cmf.paid_amount, cmf.id AS monthly_fee_id
+        FROM renovation_fee rf
+        LEFT JOIN contract_monthly_fee cmf
+          ON cmf.renovation_id = rf.renovation_id
+          AND cmf.fee_item_name = rf.fee_name
+          AND cmf.actual_amount = rf.amount
+          AND cmf.fee_source = 'RENOVATION'
+          AND cmf.deleted = 0
+        WHERE rf.renovation_id = #{renovationId}
+          AND rf.deleted = 0
+        ORDER BY rf.sort_order ASC, rf.create_time ASC
+    </select>
+
+</mapper>
