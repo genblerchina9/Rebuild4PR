@@ -48,12 +48,12 @@
           v-for="id in userStore.availableIdentities"
           :key="id"
           class="identity-option"
-          :class="{ active: (userStore.activeIdentity || userStore.userInfo.userType) === id }"
+          :class="{ active: isIdentityActive(id) }"
           @tap="handleSwitchIdentity(id)"
         >
           <text class="identity-option__icon">{{ id === 'STAFF' ? '👔' : '🏪' }}</text>
           <text class="identity-option__label">{{ id === 'STAFF' ? '商管身份' : '商户身份' }}</text>
-          <text v-if="(userStore.activeIdentity || userStore.userInfo.userType) === id" class="identity-option__check">✓</text>
+          <text v-if="isIdentityActive(id)" class="identity-option__check">✓</text>
         </view>
       </view>
     </view>
@@ -133,9 +133,17 @@ const orgText = computed(() => {
   return info.orgName || info.organization || ''
 })
 
+// 判断身份是否处于激活状态（兼容大小写）
+function isIdentityActive(identity) {
+  const current = userStore.activeIdentity || userStore.userInfo.userType
+  // 兼容 merchant/MERCHANT, STAFF/staff
+  return current === identity ||
+    current?.toUpperCase() === identity?.toUpperCase()
+}
+
 // 切换身份
 function handleSwitchIdentity(identity) {
-  if ((userStore.activeIdentity || userStore.userInfo.userType) === identity) return
+  if (isIdentityActive(identity)) return
   userStore.switchIdentity(identity)
   uni.showToast({
     title: '已切换为' + (identity === 'STAFF' ? '商管身份' : '商户身份'),
