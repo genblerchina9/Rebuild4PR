@@ -136,24 +136,24 @@
               <view class="ring-bg">
                 <view class="ring-fill" :style="ringStyle"></view>
               </view>
-              <text class="ring-text">{{ storeData.occupancy }}%</text>
+              <text class="ring-text">{{ storeData.occupancy }}{{ userStore.isMerchant ? '' : '%' }}</text>
             </view>
-            <text class="store-label">出租率</text>
+            <text class="store-label">{{ storeLabels.occupancy }}</text>
           </view>
           <!-- open count -->
           <view class="store-item">
             <text class="store-value store-value--success">{{ storeData.openCount }}</text>
-            <text class="store-label">营业中</text>
+            <text class="store-label">{{ storeLabels.openCount }}</text>
           </view>
           <!-- renovating count -->
           <view class="store-item">
             <text class="store-value store-value--warning">{{ storeData.renovatingCount }}</text>
-            <text class="store-label">装修中</text>
+            <text class="store-label">{{ storeLabels.renovatingCount }}</text>
           </view>
           <!-- vacant count -->
           <view class="store-item">
             <text class="store-value store-value--info">{{ storeData.vacantCount }}</text>
-            <text class="store-label">空置</text>
+            <text class="store-label">{{ storeLabels.vacantCount }}</text>
           </view>
         </view>
       </view>
@@ -242,7 +242,11 @@ const roleKpiMap = {
 }
 
 const currentKpiList = computed(() => {
-  // If we have API data mapped, use it; otherwise use static
+  // 根据用户身份直接返回对应的 KPI 数据
+  if (userStore.isMerchant) {
+    return roleKpiMap.merchant
+  }
+  // 商管用户使用 activeRole 对应的数据
   return roleKpiMap[activeRole.value] || roleKpiMap.property
 })
 
@@ -307,12 +311,30 @@ const filteredTodos = computed(() => {
 // ---- store data (static fallback) ----
 const storeData = computed(() => {
   const d = overview.value
+  // 商户身份显示商户相关数据（待填报、待缴费等）
+  if (userStore.isMerchant) {
+    return {
+      occupancy: d.salesToday || '-',
+      openCount: d.salesMonth || '-',
+      renovatingCount: d.pendingPayment || '-',
+      vacantCount: d.pendingTask || '-'
+    }
+  }
+  // 商管身份显示门店数据
   return {
     occupancy: d.occupancyRate || 78,
     openCount: d.openCount || 156,
     renovatingCount: d.renovatingCount || 12,
     vacantCount: d.vacantCount || 32
   }
+})
+
+// 门店概况标签（根据身份显示不同）
+const storeLabels = computed(() => {
+  if (userStore.isMerchant) {
+    return { occupancy: '今日销售', openCount: '本月累计', renovatingCount: '待缴费', vacantCount: '待处理' }
+  }
+  return { occupancy: '出租率', openCount: '营业中', renovatingCount: '装修中', vacantCount: '空置' }
 })
 
 const ringStyle = computed(() => {
