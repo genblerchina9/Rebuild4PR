@@ -1,28 +1,5 @@
 <template>
   <view class="wo-list-page">
-    <!-- 导航栏 -->
-    <view class="nav-bar">
-      <text class="nav-bar-title">工作台</text>
-    </view>
-
-    <!-- Segment 切换: 工单 / 审批 -->
-    <view class="segment-control">
-      <view
-        class="segment-item"
-        :class="{ active: activeSegment === 'workorder' }"
-        @tap="activeSegment = 'workorder'"
-      >
-        <text>工单</text>
-      </view>
-      <view
-        class="segment-item"
-        :class="{ active: activeSegment === 'approval' }"
-        @tap="goApproval"
-      >
-        <text>审批</text>
-      </view>
-    </view>
-
     <!-- 筛选标签 -->
     <scroll-view scroll-x class="filter-tabs">
       <view
@@ -103,7 +80,6 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { getMyTodo, getMyCreated, getPool } from '@/api/workOrder'
 import { formatRelativeTime } from '@/utils/format'
 
-const activeSegment = ref('workorder')
 const activeFilter = ref('todo')
 const loading = ref(false)
 const refreshing = ref(false)
@@ -158,8 +134,8 @@ function getPriorityLabel(priority) {
 // 计算滚动区域高度
 onMounted(() => {
   const sysInfo = uni.getSystemInfoSync()
-  // 导航栏44 + segment48 + filter44 + TabBar安全区域
-  const topHeight = sysInfo.statusBarHeight + 44 + 48 + 44
+  // filter44 + TabBar安全区域
+  const topHeight = sysInfo.statusBarHeight + 44
   const bottomHeight = 50 + (sysInfo.safeAreaInsets ? sysInfo.safeAreaInsets.bottom : 34)
   scrollHeight.value = sysInfo.windowHeight - topHeight - bottomHeight
   loadData()
@@ -230,11 +206,6 @@ function switchFilter(key) {
   loadData()
 }
 
-function goApproval() {
-  // Phase 2 审批列表
-  uni.showToast({ title: '审批功能开发中', icon: 'none' })
-}
-
 function goDetail(id) {
   uni.navigateTo({ url: '/pagesWorkorder/workorder/detail?id=' + id })
 }
@@ -250,49 +221,6 @@ function goCreate() {
   background-color: $bg-page;
   display: flex;
   flex-direction: column;
-}
-
-// 导航栏
-.nav-bar {
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: $bg-card;
-  position: relative;
-}
-
-.nav-bar-title {
-  font-size: $font-lg;
-  font-weight: 600;
-  color: $text-primary;
-}
-
-// Segment 切换
-.segment-control {
-  display: flex;
-  background: $bg-page;
-  border-radius: $radius-sm;
-  padding: 6rpx;
-  margin: 0 32rpx 24rpx;
-}
-
-.segment-item {
-  flex: 1;
-  text-align: center;
-  padding: 16rpx 0;
-  font-size: 26rpx;
-  font-weight: 500;
-  color: $text-secondary;
-  border-radius: 12rpx;
-  transition: all 0.2s;
-
-  &.active {
-    background: $bg-card;
-    color: $brand-primary;
-    font-weight: 600;
-    box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.08);
-  }
 }
 
 // 筛选标签

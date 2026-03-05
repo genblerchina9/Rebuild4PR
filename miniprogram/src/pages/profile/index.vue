@@ -37,6 +37,27 @@
       </view>
     </view>
 
+    <!-- 身份切换（仅双身份用户展示） -->
+    <view v-if="userStore.hasDualIdentity" class="section-card identity-card">
+      <view class="identity-header">
+        <text class="identity-title">当前身份</text>
+        <text class="identity-current">{{ userStore.currentIdentityLabel }}</text>
+      </view>
+      <view class="identity-options">
+        <view
+          v-for="id in userStore.availableIdentities"
+          :key="id"
+          class="identity-option"
+          :class="{ active: (userStore.activeIdentity || userStore.userInfo.userType) === id }"
+          @tap="handleSwitchIdentity(id)"
+        >
+          <text class="identity-option__icon">{{ id === 'STAFF' ? '👔' : '🏪' }}</text>
+          <text class="identity-option__label">{{ id === 'STAFF' ? '商管身份' : '商户身份' }}</text>
+          <text v-if="(userStore.activeIdentity || userStore.userInfo.userType) === id" class="identity-option__check">✓</text>
+        </view>
+      </view>
+    </view>
+
     <!-- 菜单列表 -->
     <view class="section-card menu-card">
       <view class="menu-item" @tap="handleNotifySetting">
@@ -111,6 +132,20 @@ const orgText = computed(() => {
   const info = userStore.userInfo
   return info.orgName || info.organization || ''
 })
+
+// 切换身份
+function handleSwitchIdentity(identity) {
+  if ((userStore.activeIdentity || userStore.userInfo.userType) === identity) return
+  userStore.switchIdentity(identity)
+  uni.showToast({
+    title: '已切换为' + (identity === 'STAFF' ? '商管身份' : '商户身份'),
+    icon: 'success'
+  })
+  // 跳转到首页刷新
+  setTimeout(function() {
+    uni.switchTab({ url: '/pages/home/index' })
+  }, 500)
+}
 
 // 通知设置
 function handleNotifySetting() {
@@ -270,6 +305,75 @@ function handleLogout() {
   height: 1px;
   background-color: $bg-page;
   margin-left: 32rpx;
+}
+
+/* ========== 身份切换 ========== */
+.identity-card {
+  margin-top: 24rpx;
+}
+
+.identity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 32rpx 16rpx;
+}
+
+.identity-title {
+  font-size: 26rpx;
+  color: $text-secondary;
+}
+
+.identity-current {
+  font-size: 26rpx;
+  color: $brand-primary;
+  font-weight: 500;
+}
+
+.identity-options {
+  display: flex;
+  gap: 20rpx;
+  padding: 8rpx 32rpx 28rpx;
+}
+
+.identity-option {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24rpx 0;
+  border-radius: $radius-md;
+  border: 2rpx solid $border-color;
+  position: relative;
+
+  &.active {
+    border-color: $brand-primary;
+    background-color: rgba(64, 158, 255, 0.05);
+  }
+
+  &:active {
+    opacity: 0.8;
+  }
+}
+
+.identity-option__icon {
+  font-size: 40rpx;
+  margin-bottom: 8rpx;
+}
+
+.identity-option__label {
+  font-size: 26rpx;
+  color: $text-primary;
+  font-weight: 500;
+}
+
+.identity-option__check {
+  position: absolute;
+  top: 8rpx;
+  right: 12rpx;
+  font-size: 24rpx;
+  color: $brand-primary;
+  font-weight: 700;
 }
 
 /* ========== 菜单列表 ========== */

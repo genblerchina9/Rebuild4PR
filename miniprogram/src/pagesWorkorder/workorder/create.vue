@@ -1,13 +1,5 @@
 <template>
   <view class="create-page">
-    <!-- 导航栏 -->
-    <view class="nav-bar">
-      <view class="nav-back" @tap="goBack">
-        <text>‹</text>
-      </view>
-      <text class="nav-bar-title">创建工单</text>
-    </view>
-
     <!-- 表单内容 -->
     <scroll-view scroll-y class="form-scroll">
       <view class="form-spacer"></view>
@@ -117,7 +109,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import { createOrder } from '@/api/workOrder'
-import { uploadFile } from '@/api/file'
+import { uploadFile } from '../api/file'
 
 const submitting = ref(false)
 const imageList = ref([])
@@ -203,9 +195,6 @@ async function handleSubmit() {
   }
 }
 
-function goBack() {
-  uni.navigateBack()
-}
 </script>
 
 <style lang="scss" scoped>
@@ -214,40 +203,6 @@ function goBack() {
   background-color: $bg-page;
   display: flex;
   flex-direction: column;
-}
-
-// 导航栏
-.nav-bar {
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: $bg-card;
-  position: relative;
-  flex-shrink: 0;
-}
-
-.nav-back {
-  position: absolute;
-  left: 32rpx;
-  width: 64rpx;
-  height: 64rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40rpx;
-  color: $text-primary;
-  border-radius: 50%;
-
-  &:active {
-    background: $bg-page;
-  }
-}
-
-.nav-bar-title {
-  font-size: $font-lg;
-  font-weight: 600;
-  color: $text-primary;
 }
 
 // 表单

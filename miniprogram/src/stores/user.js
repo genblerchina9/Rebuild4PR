@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { getToken, setToken, removeToken, getRefreshToken, setRefreshToken, getUserInfo, setUserInfo, clearAll } from '../utils/auth'
+import { getToken, setToken, removeToken, getRefreshToken, setRefreshToken, getUserInfo, setUserInfo, getActiveIdentity, setActiveIdentity, clearAll } from '../utils/auth'
 import request from '../utils/request'
 
 export const useUserStore = defineStore('user', {
@@ -8,14 +8,31 @@ export const useUserStore = defineStore('user', {
     refreshToken: getRefreshToken() || '',
     userInfo: getUserInfo() || {},
     roles: [],
-    permissions: []
+    permissions: [],
+    activeIdentity: getActiveIdentity() || ''
   }),
 
   getters: {
     isLoggedIn: (state) => !!state.token,
     username: (state) => state.userInfo.username || '',
     realname: (state) => state.userInfo.realname || '',
-    userId: (state) => state.userInfo.userId || null
+    userId: (state) => state.userInfo.userId || null,
+    isMerchant: (state) => {
+      // 优先用 activeIdentity（切换后），否则用 userType 或 merchantId 判断
+      if (state.activeIdentity) return state.activeIdentity === 'MERCHANT'
+      if (state.userInfo.userType === 'MERCHANT') return true
+      return false
+    },
+    merchantId: (state) => state.userInfo.merchantId || null,
+    availableIdentities: (state) => state.userInfo.availableIdentities || [],
+    hasDualIdentity: (state) => {
+      var ids = state.userInfo.availableIdentities
+      return ids && ids.length > 1
+    },
+    currentIdentityLabel: (state) => {
+      var identity = state.activeIdentity || state.userInfo.userType || 'STAFF'
+      return identity === 'MERCHANT' ? '商户身份' : '商管身份'
+    }
   },
 
   actions: {
@@ -27,6 +44,8 @@ export const useUserStore = defineStore('user', {
         return { needBind: true, tempToken: data.tempToken }
       }
       this._setLoginState(data)
+      // 登录成功后拉取完整用户信息（含 availableIdentities、merchantId 等）
+      await this.refreshUserInfo()
       return { needBind: false }
     },
 
@@ -34,6 +53,7 @@ export const useUserStore = defineStore('user', {
     async wxBind(bindData) {
       const res = await request.post('/public/wx/bind', bindData)
       this._setLoginState(res.data)
+      await this.refreshUserInfo()
     },
 
     // 获取用户信息
@@ -44,6 +64,18 @@ export const useUserStore = defineStore('user', {
       this.roles = data.roles ? data.roles.split(',') : []
       this.permissions = data.permissions ? data.permissions.split(',') : []
       setUserInfo(data)
+      // 初始化 activeIdentity（如果未设置）
+      if (!this.activeIdentity && data.availableIdentities && data.availableIdentities.length > 0) {
+        var defaultIdentity = data.userType || data.availableIdentities[0]
+        this.activeIdentity = defaultIdentity
+        setActiveIdentity(defaultIdentity)
+      }
+    },
+
+    // 切换身份
+    switchIdentity(identity) {
+      this.activeIdentity = identity
+      setActiveIdentity(identity)
     },
 
     // 退出登录
@@ -72,7 +104,13 @@ export const useUserStore = defineStore('user', {
         username: data.username,
         realname: data.realname,
         roles: data.roles,
-        permissions: data.permissions
+        permissions: data.permissions,
+        userType: data.userType,
+        merchantId: data.merchantId,
+        merchantName: data.merchantName,
+        availableIdentities: data.availableIdentities,
+        deptName: data.deptName,
+        orgName: data.orgName
       }
       this.roles = data.roles ? data.roles.split(',') : []
       this.permissions = data.permissions ? data.permissions.split(',') : []
@@ -80,6 +118,11 @@ export const useUserStore = defineStore('user', {
       setToken(data.accessToken)
       setRefreshToken(data.refreshToken)
       setUserInfo(this.userInfo)
+
+      // 初始化身份（默认使用 userType）
+      var identity = data.userType || 'STAFF'
+      this.activeIdentity = identity
+      setActiveIdentity(identity)
     },
 
     // 内部方法：清除登录状态

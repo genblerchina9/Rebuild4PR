@@ -1,13 +1,5 @@
 <template>
   <view class="detail-page">
-    <!-- 导航栏 -->
-    <view class="nav-bar">
-      <view class="nav-back" @tap="goBack">
-        <text>‹</text>
-      </view>
-      <text class="nav-bar-title">工单详情</text>
-    </view>
-
     <!-- 步骤条 -->
     <view class="steps-bar">
       <view
@@ -76,7 +68,7 @@
         <image
           v-for="(img, idx) in detail.images"
           :key="idx"
-          :src="img"
+          :src="resolveImageUrl(img)"
           mode="aspectFill"
           class="photo-thumb"
           @tap="previewImage(img)"
@@ -110,7 +102,7 @@
               <image
                 v-for="(p, pIdx) in record.photos"
                 :key="pIdx"
-                :src="p"
+                :src="resolveImageUrl(p)"
                 mode="aspectFill"
                 class="timeline-photo"
                 @tap="previewImage(p)"
@@ -174,6 +166,7 @@ import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { getDetail, acceptOrder, processOrder, completeOrder, claimOrder } from '@/api/workOrder'
 import { formatDate } from '@/utils/format'
+import { resolveImageUrl } from '../utils/image'
 
 const orderId = ref('')
 const detail = ref({})
@@ -225,10 +218,12 @@ function getPriorityLabel(priority) {
 }
 
 function previewImage(url) {
-  const urls = (detail.value.images || []).concat(
-    (timeline.value || []).reduce((acc, r) => acc.concat(r.photos || []), [])
+  if (!url) return
+  var allImages = (detail.value.images || []).concat(
+    (timeline.value || []).reduce(function(acc, r) { return acc.concat(r.photos || []) }, [])
   )
-  uni.previewImage({ current: url, urls })
+  var urls = allImages.map(function(u) { return resolveImageUrl(u) })
+  uni.previewImage({ current: resolveImageUrl(url), urls: urls })
 }
 
 onLoad((options) => {
@@ -311,9 +306,6 @@ async function handleClaim() {
   }
 }
 
-function goBack() {
-  uni.navigateBack()
-}
 </script>
 
 <style lang="scss" scoped>
@@ -322,40 +314,6 @@ function goBack() {
   background-color: $bg-page;
   display: flex;
   flex-direction: column;
-}
-
-// 导航栏
-.nav-bar {
-  height: 88rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: $bg-card;
-  position: relative;
-  flex-shrink: 0;
-}
-
-.nav-back {
-  position: absolute;
-  left: 32rpx;
-  width: 64rpx;
-  height: 64rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 40rpx;
-  color: $text-primary;
-  border-radius: 50%;
-
-  &:active {
-    background: $bg-page;
-  }
-}
-
-.nav-bar-title {
-  font-size: $font-lg;
-  font-weight: 600;
-  color: $text-primary;
 }
 
 // 步骤条

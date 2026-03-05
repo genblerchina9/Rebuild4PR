@@ -5,6 +5,7 @@
 const TOKEN_KEY = 'token'
 const REFRESH_TOKEN_KEY = 'refreshToken'
 const USER_INFO_KEY = 'userInfo'
+const ACTIVE_IDENTITY_KEY = 'activeIdentity'
 
 // ---- Access Token ----
 export function getToken() {
@@ -38,9 +39,19 @@ export function setUserInfo(info) {
   uni.setStorageSync(USER_INFO_KEY, typeof info === 'string' ? info : JSON.stringify(info))
 }
 
+// ---- Active Identity ----
+export function getActiveIdentity() {
+  return uni.getStorageSync(ACTIVE_IDENTITY_KEY) || ''
+}
+
+export function setActiveIdentity(identity) {
+  uni.setStorageSync(ACTIVE_IDENTITY_KEY, identity)
+}
+
 // ---- Clear All ----
 export function clearAll() {
   uni.removeStorageSync(TOKEN_KEY)
   uni.removeStorageSync(REFRESH_TOKEN_KEY)
   uni.removeStorageSync(USER_INFO_KEY)
+  uni.removeStorageSync(ACTIVE_IDENTITY_KEY)
 }

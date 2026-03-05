@@ -42,13 +42,17 @@
     },
     "quickapp": {},
     "mp-weixin": {
-        "appid": "wx_test_appid",
+        "appid": "wx4af5903221712ea2",
         "setting": {
             "urlCheck": false,
             "es6": true,
             "minified": true
         },
-        "usingComponents": true
+        "usingComponents": true,
+        "lazyCodeLoading": "requiredComponents",
+        "optimization": {
+            "subPackages": true
+        }
     },
     "mp-alipay": {
         "usingComponents": true

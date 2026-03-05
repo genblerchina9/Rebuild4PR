@@ -71,6 +71,39 @@
       ]
     },
     {
+      "root": "pagesOperation",
+      "pages": [
+        {
+          "path": "termination/list",
+          "style": { "navigationBarTitleText": "退场管理" }
+        },
+        {
+          "path": "termination/detail",
+          "style": { "navigationBarTitleText": "退场详情" }
+        },
+        {
+          "path": "termination/settlement",
+          "style": { "navigationBarTitleText": "费用结算" }
+        },
+        {
+          "path": "termination/handover",
+          "style": { "navigationBarTitleText": "交还确认" }
+        },
+        {
+          "path": "sales/index",
+          "style": { "navigationBarTitleText": "销售填报", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "sales/form",
+          "style": { "navigationBarTitleText": "填报销售" }
+        },
+        {
+          "path": "sales/detail",
+          "style": { "navigationBarTitleText": "填报详情" }
+        }
+      ]
+    },
+    {
       "root": "pagesBusiness",
       "pages": [
         {
@@ -111,7 +144,7 @@
     },
     "pages/home/index": {
       "network": "wifi",
-      "packages": ["pagesApproval", "pagesBusiness"]
+      "packages": ["pagesApproval", "pagesBusiness", "pagesOperation"]
     }
   },
   "tabBar": {

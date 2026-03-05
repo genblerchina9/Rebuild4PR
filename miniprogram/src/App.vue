@@ -1,7 +1,14 @@
 <script>
+import { useUserStore } from './stores/user'
+
 export default {
   onLaunch() {
     console.log('App Launch')
+    // 已登录用户启动时刷新用户信息（含身份、权限等）
+    var userStore = useUserStore()
+    if (userStore.isLoggedIn) {
+      userStore.refreshUserInfo().catch(function() {})
+    }
   },
   onShow() {
     console.log('App Show')

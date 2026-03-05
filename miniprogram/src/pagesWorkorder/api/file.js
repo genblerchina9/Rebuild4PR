@@ -1,4 +1,4 @@
-import { getToken } from '../utils/auth'
+import { getToken } from '@/utils/auth'
 
 const BASE_URL = 'http://localhost:9092/api'
 
@@ -18,7 +18,14 @@ export function uploadFile(filePath) {
       },
       success: (res) => {
         if (res.statusCode === 200) {
-          const data = JSON.parse(res.data)
+          var data
+          try {
+            data = JSON.parse(res.data)
+          } catch (e) {
+            uni.showToast({ title: '上传响应解析失败', icon: 'none' })
+            reject(new Error('JSON parse error'))
+            return
+          }
           if (data.code === 200) {
             resolve(data.data)
           } else {

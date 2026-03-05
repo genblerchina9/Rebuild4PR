@@ -170,6 +170,7 @@ import { onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
 import { getOverview, getTodos } from '@/api/dashboard'
+import { setCache, getCache, getCacheForce, isOnline } from '@/utils/cache'
 import KpiCard from '@/components/KpiCard.vue'
 import TodoCard from '@/components/TodoCard.vue'
 
@@ -189,15 +190,19 @@ const allRoles = [
   { key: 'property', icon: '\uD83D\uDD27', label: '物业', perm: 'mobile:workbench:property' },
   { key: 'operation', icon: '\uD83C\uDFD7', label: '营运', perm: 'mobile:workbench:operation' },
   { key: 'finance', icon: '\uD83D\uDCB0', label: '财务', perm: 'mobile:workbench:finance' },
-  { key: 'leasing', icon: '\uD83D\uDCCB', label: '招商', perm: 'mobile:workbench:leasing' }
+  { key: 'leasing', icon: '\uD83D\uDCCB', label: '招商', perm: 'mobile:workbench:leasing' },
+  { key: 'merchant', icon: '\uD83C\uDFEA', label: '商户', perm: '__merchant__' }
 ]
 
-// 根据用户权限过滤可见的工作台页签（admin角色看全部）
+// 根据用户权限过滤可见的工作台页签（admin角色看全部，商户仅看商户页签）
 const roles = computed(() => {
+  if (userStore.isMerchant) {
+    return allRoles.filter(function(r) { return r.key === 'merchant' })
+  }
   var isAdmin = userStore.roles.indexOf('admin') >= 0
-  if (isAdmin) return allRoles
+  if (isAdmin) return allRoles.filter(function(r) { return r.key !== 'merchant' })
   return allRoles.filter(function(r) {
-    return userStore.hasPermission(r.perm)
+    return r.key !== 'merchant' && userStore.hasPermission(r.perm)
   })
 })
 
@@ -226,6 +231,12 @@ const roleKpiMap = {
     { value: '6', label: '待确认', trend: '需跟进' },
     { value: '4', label: '本月签约', trend: '完成率 67%' },
     { value: '3', label: '到期合同', trend: '30天内到期' }
+  ],
+  merchant: [
+    { value: '-', label: '今日销售', trend: '待填报' },
+    { value: '-', label: '本月累计', trend: '' },
+    { value: '-', label: '退场进度', trend: '' },
+    { value: '-', label: '待处理', trend: '' }
   ]
 }
 
@@ -234,13 +245,28 @@ const currentKpiList = computed(() => {
   return roleKpiMap[activeRole.value] || roleKpiMap.property
 })
 
-// ---- quick actions ----
-const quickActions = [
+// ---- quick actions (2 rows x 4) ----
+const staffQuickActions = [
   { icon: '\uD83D\uDCDD', label: '创建工单', bg: 'rgba(43,90,237,0.1)', url: '/pagesWorkorder/workorder/create' },
-  { icon: '\uD83D\uDCCB', label: '工单池', bg: 'rgba(0,196,140,0.1)', url: '/pages/workorder/list' },
   { icon: '\u2705', label: '审批任务', bg: 'rgba(255,184,0,0.1)', url: '/pagesApproval/approval/list' },
-  { icon: '\uD83D\uDD14', label: '消息', bg: 'rgba(255,107,53,0.1)', url: '/pages/message/index' }
+  { icon: '\uD83E\uDD1D', label: '招商意向', bg: 'rgba(102,126,234,0.1)', url: '/pagesBusiness/intention/list' },
+  { icon: '\uD83D\uDCC4', label: '合同管理', bg: 'rgba(0,196,140,0.1)', url: '/pagesBusiness/contract/list' },
+  { icon: '\uD83C\uDFD7', label: '开业筹备', bg: 'rgba(255,152,0,0.1)', url: '/pagesBusiness/renovation/list' },
+  { icon: '\uD83D\uDCB0', label: '收付管理', bg: 'rgba(255,71,87,0.1)', url: '/pagesBusiness/finance/overview' },
+  { icon: '\uD83D\uDCE6', label: '工单池', bg: 'rgba(0,230,160,0.1)', url: '/pages/workorder/list' },
+  { icon: '\uD83D\uDCE8', label: '消息中心', bg: 'rgba(156,136,255,0.1)', url: '/pages/message/index' }
 ]
+
+const merchantQuickActions = [
+  { icon: '\uD83D\uDCCA', label: '销售填报', bg: 'rgba(43,90,237,0.1)', url: '/pagesOperation/sales/index' },
+  { icon: '\uD83D\uDEAA', label: '退场进度', bg: 'rgba(255,71,87,0.1)', url: '/pagesOperation/termination/list' },
+  { icon: '\uD83D\uDCE8', label: '消息中心', bg: 'rgba(156,136,255,0.1)', url: '/pages/message/index' },
+  { icon: '\uD83D\uDC64', label: '个人中心', bg: 'rgba(0,196,140,0.1)', url: '/pages/profile/index' }
+]
+
+const quickActions = computed(function() {
+  return userStore.isMerchant ? merchantQuickActions : staffQuickActions
+})
 
 // ---- greeting ----
 const displayName = computed(() => userStore.realname || userStore.username || '用户')
@@ -317,21 +343,45 @@ onMounted(async () => {
     activeRole.value = roles.value[0].key
   }
 
-  // load data
-  try {
-    const [overviewRes, todosRes] = await Promise.all([
-      getOverview(),
-      getTodos()
-    ])
-    if (overviewRes && overviewRes.data) {
-      overview.value = overviewRes.data
+  // load data with offline cache (T27)
+  // 1. 先展示缓存实现秒开
+  var cachedOverview = getCache('home_overview')
+  var cachedTodos = getCache('home_todos')
+  if (cachedOverview) overview.value = cachedOverview
+  if (cachedTodos) todoList.value = cachedTodos
+
+  // 2. 联网则请求新数据
+  var online = await isOnline()
+  if (online) {
+    try {
+      const [overviewRes, todosRes] = await Promise.all([
+        getOverview(),
+        getTodos()
+      ])
+      if (overviewRes && overviewRes.data) {
+        overview.value = overviewRes.data
+        setCache('home_overview', overviewRes.data)
+      }
+      if (todosRes && todosRes.data) {
+        todoList.value = normalizeTodos(todosRes.data)
+        setCache('home_todos', normalizeTodos(todosRes.data))
+      }
+    } catch (e) {
+      // 请求失败，如无缓存则用静态数据
+      if (!cachedTodos) todoList.value = getStaticTodos()
     }
-    if (todosRes && todosRes.data) {
-      todoList.value = normalizeTodos(todosRes.data)
+  } else {
+    // 断网：用强制缓存（即使过期）
+    if (!cachedOverview) {
+      var fallbackOv = getCacheForce('home_overview')
+      if (fallbackOv) overview.value = fallbackOv
     }
-  } catch (e) {
-    // use static fallback data
-    todoList.value = getStaticTodos()
+    if (!cachedTodos) {
+      var fallbackTd = getCacheForce('home_todos')
+      if (fallbackTd) todoList.value = fallbackTd
+      else todoList.value = getStaticTodos()
+    }
+    uni.showToast({ title: '当前无网络，显示缓存数据', icon: 'none' })
   }
 
   appStore.loadUnreadCount()
