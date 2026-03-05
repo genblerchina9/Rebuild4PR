@@ -19,7 +19,8 @@ export const useUserStore = defineStore('user', {
     userId: (state) => state.userInfo.userId || null,
     isMerchant: (state) => {
       // 优先用 activeIdentity（切换后），否则用 userType 或 merchantId 判断
-      if (state.activeIdentity) return state.activeIdentity === 'MERCHANT'
+      // activeIdentity 可能是 'merchant'（小写）或 'MERCHANT'（大写）
+      if (state.activeIdentity) return state.activeIdentity === 'merchant' || state.activeIdentity === 'MERCHANT'
       if (state.userInfo.userType === 'MERCHANT') return true
       return false
     },
@@ -31,7 +32,7 @@ export const useUserStore = defineStore('user', {
     },
     currentIdentityLabel: (state) => {
       var identity = state.activeIdentity || state.userInfo.userType || 'STAFF'
-      return identity === 'MERCHANT' ? '商户身份' : '商管身份'
+      return identity === 'merchant' || identity === 'MERCHANT' ? '商户身份' : '商管身份'
     }
   },
 
