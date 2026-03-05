@@ -171,7 +171,7 @@ import { onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
 import { getOverview, getTodos } from '@/api/dashboard'
-import { setCache, getCache, getCacheForce, isOnline } from '@/utils/cache'
+import { setCache, getCache, getCacheForce, isOnline, removeCache } from '@/utils/cache'
 import KpiCard from '@/components/KpiCard.vue'
 import TodoCard from '@/components/TodoCard.vue'
 
@@ -396,8 +396,16 @@ onShow(async () => {
 // 刷新工作台数据
 async function refreshData() {
   // 同步 activeRole 与 store 中的身份
-  if (userStore.activeIdentity) {
-    activeRole.value = userStore.activeIdentity
+  const newRole = userStore.activeIdentity || (userStore.isMerchant ? 'merchant' : 'property')
+  const roleChanged = activeRole.value !== newRole
+
+  // 如果角色变化，清除旧缓存数据
+  if (roleChanged) {
+    activeRole.value = newRole
+    overview.value = {}
+    todoList.value = []
+    removeCache('home_overview')
+    removeCache('home_todos')
   }
 
   // 刷新未读数量
