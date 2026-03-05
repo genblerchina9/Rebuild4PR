@@ -80,6 +80,7 @@ export default {
     '单价配置': 'Price Config',
     '物业管理': 'Property',
     '工单管理': 'Work Orders',
+    '商户账号管理': 'Merchant Accounts',
     '登录': 'Login',
     '404': '404',
     '401': '401',

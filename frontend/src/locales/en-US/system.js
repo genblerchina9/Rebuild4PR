@@ -8,6 +8,12 @@ export default {
     user: {
       title: 'User Management',
       subtitle: 'Manage system user accounts',
+      allUsers: 'All',
+      staffUsers: 'Staff',
+      merchantUsers: 'Merchant',
+      userType: 'Type',
+      staffLabel: 'Staff',
+      merchantLabel: 'Merchant',
       addUser: 'Add User',
       editUser: 'Edit User',
       userList: 'User List',

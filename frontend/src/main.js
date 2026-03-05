@@ -71,7 +71,9 @@ const commonLucideIcons = [
   // 主题切换图标
   'Sun', 'Moon',
   // 水电煤仪表图标
-  'Gauge', 'Banknote', 'CheckCheck'
+  'Gauge', 'Banknote', 'CheckCheck',
+  // 商户账号管理
+  'UserCog'
 ]
 
 for (const iconName of commonLucideIcons) {

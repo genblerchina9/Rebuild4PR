@@ -8,6 +8,12 @@ export default {
     user: {
       title: '用户管理',
       subtitle: '管理系统用户账户信息',
+      allUsers: '全部',
+      staffUsers: '商管员工',
+      merchantUsers: '商户账号',
+      userType: '账号类型',
+      staffLabel: '商管',
+      merchantLabel: '商户',
       addUser: '新增用户',
       editUser: '编辑用户',
       userList: '用户列表',
