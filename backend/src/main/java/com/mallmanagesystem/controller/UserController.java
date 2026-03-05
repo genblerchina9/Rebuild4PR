@@ -67,6 +67,7 @@ public class UserController {
             Object usernameParam = params.get("username");
             Object realnameParam = params.get("realname");
             Object statusParam = params.get("status");
+            Object userTypeParam = params.get("userType");
 
             if (usernameParam != null) {
                 queryWrapper.like(SysUser::getUsername, usernameParam.toString());
@@ -76,6 +77,14 @@ public class UserController {
             }
             if (statusParam != null) {
                 queryWrapper.eq(SysUser::getStatus, Integer.parseInt(statusParam.toString()));
+            }
+            // 用户管理默认只显示商管用户，排除纯商户账号
+            if (userTypeParam != null && !"".equals(userTypeParam.toString())) {
+                queryWrapper.eq(SysUser::getUserType, userTypeParam.toString());
+            } else {
+                queryWrapper.and(w -> w.isNull(SysUser::getUserType)
+                        .or().eq(SysUser::getUserType, "")
+                        .or().eq(SysUser::getUserType, "STAFF"));
             }
 
             queryWrapper.orderByDesc(SysUser::getCreateTime);

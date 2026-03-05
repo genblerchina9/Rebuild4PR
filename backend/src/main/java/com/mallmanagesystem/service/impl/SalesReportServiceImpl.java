@@ -18,7 +18,9 @@ import com.mallmanagesystem.service.IContractMonthlyFeeService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.IMerchantProductService;
 import com.mallmanagesystem.service.IAssetShopService;
+import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IMerchantInfoService;
+import com.mallmanagesystem.notification.NotificationHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,6 +55,8 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     private final IMerchantProductService merchantProductService;
     private final IAssetShopService assetShopService;
     private final IMerchantInfoService merchantInfoService;
+    private final NotificationHelper notificationHelper;
+    private final IMerchantAccountService merchantAccountService;
 
     @Value("${system.upload-path:D:/upload}")
     private String uploadPath;
@@ -236,6 +240,9 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
             log.info("销售上报审核通过, id={}, reviewer={}", id, reviewer);
 
+            // 通知商户审核结果
+            notifyMerchant("SALES_APPROVED", existing);
+
             // 触发扣点费用重算
             triggerCommissionRecalc(existing);
         } catch (BusinessException e) {
@@ -274,6 +281,9 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             }
 
             log.info("销售上报审核驳回, id={}, reviewer={}, reason={}", id, reviewer, rejectReason);
+
+            // 通知商户审核结果
+            notifyMerchant("SALES_REJECTED", existing);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -671,6 +681,23 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         }
 
         return result;
+    }
+
+    /**
+     * 通知商户用户
+     */
+    private void notifyMerchant(String templateKey, MerchantSalesReport report) {
+        try {
+            if (report.getMerchantId() != null) {
+                List<Long> userIds = merchantAccountService.getUserIdsByMerchantId(report.getMerchantId());
+                if (!userIds.isEmpty()) {
+                    String bizNo = report.getReportDate() != null ? report.getReportDate() : report.getReportMonth();
+                    notificationHelper.notifyUsers(templateKey, userIds, report.getId(), bizNo);
+                }
+            }
+        } catch (Exception e) {
+            log.warn("通知商户失败, templateKey={}, reportId={}", templateKey, report.getId(), e);
+        }
     }
 
     /**

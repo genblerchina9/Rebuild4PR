@@ -26,6 +26,8 @@
         <result column="update_time" property="updateTime" />
         <result column="remark" property="remark" />
         <result column="wx_openid" property="wxOpenid" />
+        <result column="user_type" property="userType" />
+        <result column="merchant_id" property="merchantId" />
     </resultMap>
 
     <!-- 带关联信息的查询映射结果 -->
@@ -53,18 +55,21 @@
         <result column="realname" property="realname" />
         <result column="email" property="email" />
         <result column="status" property="status" />
+        <result column="user_type" property="userType" />
+        <result column="merchant_id" property="merchantId" />
     </resultMap>
 
     <!-- 通用查询结果列 -->
     <sql id="Base_Column_List">
         id, username, password, realname, email, phone, sex, avatar,
         dept_id, org_id, org_path, org_level, status, deleted,
-        login_ip, login_date, create_by, create_time, update_by, update_time, remark, wx_openid
+        login_ip, login_date, create_by, create_time, update_by, update_time, remark, wx_openid,
+        user_type, merchant_id
     </sql>
 
     <!-- 简化查询结果列 -->
     <sql id="Simple_Column_List">
-        id, username, password, realname, email, status, wx_openid
+        id, username, password, realname, email, status, wx_openid, user_type, merchant_id
     </sql>
 
     <!-- 根据用户名查询用户 -->

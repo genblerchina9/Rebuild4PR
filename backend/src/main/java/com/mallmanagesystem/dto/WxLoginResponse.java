@@ -2,6 +2,8 @@ package com.mallmanagesystem.dto;
 
 import lombok.Data;
 
+import java.util.List;
+
 /**
  * 微信小程序登录响应DTO
  *
@@ -70,6 +72,36 @@ public class WxLoginResponse {
      * 权限列表
      */
     private String permissions;
+
+    /**
+     * 用户类型 STAFF=商管 MERCHANT=商户
+     */
+    private String userType;
+
+    /**
+     * 关联商户ID
+     */
+    private Long merchantId;
+
+    /**
+     * 关联商户名称
+     */
+    private String merchantName;
+
+    /**
+     * 可用身份列表（双身份用户为 ["STAFF","MERCHANT"]）
+     */
+    private List<String> availableIdentities;
+
+    /**
+     * 部门名称
+     */
+    private String deptName;
+
+    /**
+     * 组织名称
+     */
+    private String orgName;
 
     /**
      * Token类型

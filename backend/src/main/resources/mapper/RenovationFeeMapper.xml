@@ -27,9 +27,9 @@
         FROM renovation_fee rf
         LEFT JOIN contract_monthly_fee cmf
           ON cmf.renovation_id = rf.renovation_id
-          AND cmf.fee_item_name = rf.fee_name
+          AND cmf.fee_item_name COLLATE utf8mb4_general_ci = rf.fee_name COLLATE utf8mb4_general_ci
           AND cmf.actual_amount = rf.amount
-          AND cmf.fee_source = 'RENOVATION'
+          AND cmf.fee_source COLLATE utf8mb4_general_ci = 'RENOVATION'
           AND cmf.deleted = 0
         WHERE rf.renovation_id = #{renovationId}
           AND rf.deleted = 0

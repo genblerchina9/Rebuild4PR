@@ -11,6 +11,7 @@ import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.mapper.MerchantRenovationMapper;
 import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
+import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IRenovationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,7 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
     private final MerchantContractMapper contractMapper;
     private final AssetShopMapper shopMapper;
     private final NotificationHelper notificationHelper;
+    private final IMerchantAccountService merchantAccountService;
 
     private static final Map<String, List<String>> ALLOWED_TRANSITIONS = new HashMap<>();
     static {
@@ -351,6 +353,18 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
 
         String shopLabel = renovation.getShopName() != null ? renovation.getShopName() : String.valueOf(id);
         notificationHelper.notify("RENOVATION_OPENED", id, shopLabel);
+
+        // 通知商户：功能已解锁（开业完成）
+        if (renovation.getMerchantId() != null) {
+            try {
+                List<Long> userIds = merchantAccountService.getUserIdsByMerchantId(renovation.getMerchantId());
+                if (!userIds.isEmpty()) {
+                    notificationHelper.notifyUsers("MERCHANT_FEATURE_UNLOCKED", userIds, id, shopLabel);
+                }
+            } catch (Exception e) {
+                log.warn("通知商户功能解锁失败, renovationId={}", id, e);
+            }
+        }
     }
 
     @Override

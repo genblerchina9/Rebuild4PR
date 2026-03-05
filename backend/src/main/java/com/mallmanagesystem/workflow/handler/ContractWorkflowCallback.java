@@ -7,6 +7,7 @@ import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IContractHistoryService;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
+import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.IMerchantProductService;
 import com.mallmanagesystem.service.IRenovationService;
@@ -39,6 +40,7 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
     private final IMerchantProductService merchantProductService;
     private final IRenovationService renovationService;
     private final IContractHistoryService contractHistoryService;
+    private final IMerchantAccountService merchantAccountService;
     private final MerchantIntentionMapper merchantIntentionMapper;
     private final NotificationHelper notificationHelper;
     private final WfProcessInstanceMapper processInstanceMapper;
@@ -161,6 +163,15 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
                 renovationService.createFromContract(contract);
             } catch (Exception e) {
                 log.error("开业筹备记录创建失败, contractId={}, error={}", businessId, e.getMessage(), e);
+            }
+        }
+
+        // 仅新签合同：自动为商户创建系统账号
+        if (!isRenewal) {
+            try {
+                merchantAccountService.provisionMerchantAccount(contract);
+            } catch (Exception e) {
+                log.error("商户自动开户失败, contractId={}, error={}", businessId, e.getMessage(), e);
             }
         }
 

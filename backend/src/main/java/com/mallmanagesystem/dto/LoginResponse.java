@@ -126,6 +126,26 @@ public class LoginResponse {
     private String currentOrgPermissions;
 
     /**
+     * 用户类型 STAFF=商管 MERCHANT=商户
+     */
+    private String userType;
+
+    /**
+     * 关联商户ID (仅商户用户)
+     */
+    private Long merchantId;
+
+    /**
+     * 关联商户名称 (仅商户用户)
+     */
+    private String merchantName;
+
+    /**
+     * 可用身份列表 (双身份用户会有 ["STAFF","MERCHANT"])
+     */
+    private List<String> availableIdentities;
+
+    /**
      * 登录过期时间
      */
     private Long expiresIn;

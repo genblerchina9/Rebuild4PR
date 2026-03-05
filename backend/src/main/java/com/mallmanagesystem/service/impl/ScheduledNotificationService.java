@@ -1,14 +1,23 @@
 package com.mallmanagesystem.service.impl;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.mallmanagesystem.entity.MerchantContract;
+import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.DashboardMapper;
 import com.mallmanagesystem.mapper.SysNotificationMapper;
+import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
+import com.mallmanagesystem.service.IMerchantContractService;
+import com.mallmanagesystem.service.ISalesReportService;
 import com.mallmanagesystem.vo.TodoItemVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
 /**
  * 定时通知服务
@@ -25,6 +34,9 @@ public class ScheduledNotificationService {
     private final DashboardMapper dashboardMapper;
     private final SysNotificationMapper notificationMapper;
     private final NotificationHelper notificationHelper;
+    private final SysUserMapper sysUserMapper;
+    private final IMerchantContractService merchantContractService;
+    private final ISalesReportService salesReportService;
 
     private static final int EXPIRING_DAYS = 30;
     private static final int DEDUP_HOURS = 24;
@@ -42,6 +54,7 @@ public class ScheduledNotificationService {
         totalSent += checkOverdueBills();
         totalSent += checkExpiringIntentions();
         totalSent += checkOverdueRenovations();
+        totalSent += checkSalesReminder();
 
         log.info("=== 定时通知检测完成，共发送 {} 条通知 ===", totalSent);
     }
@@ -132,6 +145,55 @@ public class ScheduledNotificationService {
             log.info("逾期装修通知: 检测到 {} 条, 发送 {} 条", items.size(), sent);
         } catch (Exception e) {
             log.error("检测逾期装修通知失败", e);
+        }
+        return sent;
+    }
+
+    /**
+     * 检测未提交销售数据的商户并发送提醒
+     */
+    private int checkSalesReminder() {
+        int sent = 0;
+        try {
+            String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+
+            // 查询所有商户类型用户
+            LambdaQueryWrapper<SysUser> userQuery = new LambdaQueryWrapper<>();
+            userQuery.eq(SysUser::getUserType, "MERCHANT")
+                    .isNotNull(SysUser::getMerchantId)
+                    .eq(SysUser::getStatus, 1)
+                    .eq(SysUser::getDeleted, 0);
+            List<SysUser> merchantUsers = sysUserMapper.selectList(userQuery);
+
+            for (SysUser user : merchantUsers) {
+                // 检查该商户是否有活跃合同
+                List<MerchantContract> contracts = merchantContractService
+                        .getActiveContractsByMerchantId(user.getMerchantId());
+                if (contracts.isEmpty()) {
+                    continue;
+                }
+
+                // 检查今日是否已填报
+                long reportCount = salesReportService.count(new LambdaQueryWrapper<MerchantSalesReport>()
+                        .eq(MerchantSalesReport::getMerchantId, user.getMerchantId())
+                        .eq(MerchantSalesReport::getReportDate, today)
+                        .in(MerchantSalesReport::getStatus, Arrays.asList("PENDING", "APPROVED"))
+                        .eq(MerchantSalesReport::getDeleted, 0));
+                if (reportCount > 0) {
+                    continue;
+                }
+
+                // 去重后发送提醒
+                if (!isDuplicate("SALES", user.getMerchantId(), "SYSTEM")) {
+                    notificationHelper.notifyUsers("SALES_REMIND",
+                            Collections.singletonList(user.getId()),
+                            user.getMerchantId(), today);
+                    sent++;
+                }
+            }
+            log.info("销售填报提醒: 检测 {} 个商户用户, 发送 {} 条提醒", merchantUsers.size(), sent);
+        } catch (Exception e) {
+            log.error("检测销售填报提醒失败", e);
         }
         return sent;
     }
