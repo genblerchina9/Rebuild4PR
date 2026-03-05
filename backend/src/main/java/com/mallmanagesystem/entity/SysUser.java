@@ -149,6 +149,19 @@ public class SysUser {
     private String remark;
 
     /**
+     * 用户类型 STAFF=商管 MERCHANT=商户
+     */
+    @TableField("user_type")
+    private String userType;
+
+    /**
+     * 关联商户ID (仅MERCHANT类型)
+     */
+    @TableField("merchant_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long merchantId;
+
+    /**
      * 微信小程序openid
      */
     @TableField("wx_openid")

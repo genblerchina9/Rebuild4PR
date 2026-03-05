@@ -335,6 +335,81 @@ public class NotificationTemplateRegistry {
                 .notifyCreator(true).priority("NORMAL").bizType("CONTRACT")
                 .build());
 
+        // ===== 商户账号 =====
+        register(NotificationTemplate.builder()
+                .key("MERCHANT_ACCOUNT_CREATED").type("SYSTEM")
+                .titlePattern("商户账号已开通")
+                .contentPattern("您的商户账号已开通，请使用微信小程序扫码登录。合同编号：{bizNo}")
+                .linkPattern("/profile")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("HIGH").bizType("CONTRACT")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("MERCHANT_FEATURE_UNLOCKED").type("SYSTEM")
+                .titlePattern("功能已解锁 - 铺位已开业")
+                .contentPattern("您的铺位已确认开业，销售填报、账单查询等功能已解锁")
+                .linkPattern("/")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("NORMAL").bizType("RENOVATION")
+                .build());
+
+        // ===== 退场通知（商户侧） =====
+        register(NotificationTemplate.builder()
+                .key("TERMINATION_NOTIFY").type("BUSINESS")
+                .titlePattern("退场通知 - {bizNo}")
+                .contentPattern("您的铺位已发起退场流程（编号：{bizNo}），请关注退场进度")
+                .linkPattern("/pagesOperation/termination/detail?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("HIGH").bizType("CONTRACT")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("TERMINATION_PROGRESS").type("BUSINESS")
+                .titlePattern("退场进度更新 - {bizNo}")
+                .contentPattern("退场申请 {bizNo} 审批进度已更新，请查看最新状态")
+                .linkPattern("/pagesOperation/termination/detail?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("NORMAL").bizType("CONTRACT")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("TERMINATION_COMPLETED").type("BUSINESS")
+                .titlePattern("退场已完成 - {bizNo}")
+                .contentPattern("退场申请 {bizNo} 已全部审批通过，请配合完成物品交还")
+                .linkPattern("/pagesOperation/termination/detail?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("HIGH").bizType("CONTRACT")
+                .build());
+
+        // ===== 销售填报 =====
+        register(NotificationTemplate.builder()
+                .key("SALES_REMIND").type("SYSTEM")
+                .titlePattern("销售日报填报提醒")
+                .contentPattern("请及时填报今日销售数据")
+                .linkPattern("/pagesOperation/sales/index")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("SALES_APPROVED").type("BUSINESS")
+                .titlePattern("销售数据已通过 - {bizNo}")
+                .contentPattern("您提交的销售数据（{bizNo}）已审核通过")
+                .linkPattern("/pagesOperation/sales/detail?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("SALES_REJECTED").type("BUSINESS")
+                .titlePattern("销售数据被驳回 - {bizNo}")
+                .contentPattern("您提交的销售数据（{bizNo}）被驳回，请修改后重新提交。原因：{comment}")
+                .linkPattern("/pagesOperation/sales/detail?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("NORMAL").bizType("BILLING")
+                .build());
+
         log.info("通知模板注册中心初始化完成，已注册 {} 个模板", templates.size());
     }
 

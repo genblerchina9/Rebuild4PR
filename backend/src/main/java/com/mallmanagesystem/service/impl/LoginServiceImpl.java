@@ -5,8 +5,10 @@ import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.dto.LoginRequest;
 import com.mallmanagesystem.dto.LoginResponse;
 import com.mallmanagesystem.dto.UserAvailableOrgsResponse;
+import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.entity.SysOrganization;
 import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.ILoginService;
 import com.mallmanagesystem.service.IOrganizationService;
@@ -46,6 +48,7 @@ import java.util.stream.Collectors;
 public class LoginServiceImpl implements ILoginService {
 
     private final SysUserMapper sysUserMapper;
+    private final MerchantInfoMapper merchantInfoMapper;
     private final JwtUtil jwtUtil;
     private final IOrganizationService organizationService;
     private final IUserLoginOrgService userLoginOrgService;
@@ -371,8 +374,11 @@ public class LoginServiceImpl implements ILoginService {
     @Override
     public LoginResponse getUserInfo(String username) {
         try {
-            // 查询用户基本信息
-            SysUser user = sysUserMapper.selectUserByUsername(username);
+            // 查询用户基本信息（使用 MyBatis-Plus selectOne 确保所有字段都能映射）
+            com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<SysUser> userQw =
+                    new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<>();
+            userQw.eq(SysUser::getUsername, username).eq(SysUser::getDeleted, 0).last("LIMIT 1");
+            SysUser user = sysUserMapper.selectOne(userQw);
             if (user == null) {
                 throw BusinessException.notFound("用户不存在");
             }
@@ -418,8 +424,36 @@ public class LoginServiceImpl implements ILoginService {
                 response.setOrgPath(user.getOrgPath());
             }
 
-            log.info("获取用户信息成功 - 用户名: {}, 角色: {}, 权限数量: {}",
-                    username, roles, permissions.size());
+            // 设置用户类型和商户信息
+            String userType = user.getUserType() != null ? user.getUserType() : "STAFF";
+            response.setUserType(userType);
+            if (user.getMerchantId() != null) {
+                response.setMerchantId(user.getMerchantId());
+                try {
+                    MerchantInfo mi = merchantInfoMapper.selectById(user.getMerchantId());
+                    if (mi != null) {
+                        response.setMerchantName(mi.getMerchantName());
+                    }
+                } catch (Exception ex) {
+                    log.warn("查询商户名称失败, merchantId={}", user.getMerchantId());
+                }
+            }
+
+            // 计算可用身份列表
+            java.util.List<String> identities = new java.util.ArrayList<String>();
+            if ("STAFF".equals(userType) && user.getMerchantId() != null) {
+                // 商管员工 + 绑定了商户 → 双身份
+                identities.add("STAFF");
+                identities.add("MERCHANT");
+            } else if ("MERCHANT".equals(userType)) {
+                identities.add("MERCHANT");
+            } else {
+                identities.add("STAFF");
+            }
+            response.setAvailableIdentities(identities);
+
+            log.info("获取用户信息成功 - 用户名: {}, 角色: {}, 权限数量: {}, userType: {}",
+                    username, roles, permissions.size(), response.getUserType());
 
             return response;
         } catch (Exception e) {
