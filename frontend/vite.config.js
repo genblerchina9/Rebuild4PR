@@ -63,28 +63,15 @@ export default defineConfig(({ command, mode }) => {
       outDir: 'dist',
       assetsDir: 'assets',
       sourcemap: !isProduction,
-      minify: 'terser',
-      terserOptions: {
-        compress: {
-          drop_console: isProduction,
-          drop_debugger: isProduction
-        }
-      },
+      minify: 'esbuild',
       rollupOptions: {
         output: {
           chunkFileNames: 'assets/js/[name]-[hash].js',
           entryFileNames: 'assets/js/[name]-[hash].js',
-          assetFileNames: 'assets/[ext]/[name]-[hash].[ext]',
-          manualChunks: {
-            vue: ['vue', 'vue-router', 'pinia'],
-            element: ['element-plus', '@element-plus/icons-vue'],
-            echarts: ['echarts', 'vue-echarts'],
-            utils: ['axios', 'dayjs', 'lodash-es'],
-            vxetable: ['vxe-table', 'vxe-pc-ui']
-          }
+          assetFileNames: 'assets/[ext]/[name]-[hash].[ext]'
         }
       },
-      chunkSizeWarningLimit: 1000
+      chunkSizeWarningLimit: 2000
     },
     optimizeDeps: {
       include: [

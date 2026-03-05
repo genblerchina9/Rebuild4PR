@@ -101,3 +101,7 @@ backend/src/main/resources/application.yml
 miniprogram/node_modules/
 miniprogram/dist/
 miniprogram/.hbuilderx/
+
+# 部署构建产物
+deploy/frontend-dist/
+deploy/*.jar
