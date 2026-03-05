@@ -77,12 +77,17 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { onPullDownRefresh } from '@dcloudio/uni-app'
+import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { useAppStore } from '../../stores/app'
+import { useUserStore } from '../../stores/user'
 import { getNotifications, markAsRead, markAllRead } from '../../api/notification'
 import { formatDate } from '../../utils/format'
 
 const appStore = useAppStore()
+const userStore = useUserStore()
+
+// 商户角色允许查看的通知类型
+const MERCHANT_ALLOWED_BIZ_TYPES = ['WORK_ORDER', 'BILLING', 'RENOVATION']
 
 const notifications = ref([])
 const loading = ref(false)
@@ -102,13 +107,25 @@ async function loadNotifications() {
   loading.value = true
   try {
     const res = await getNotifications({ page: 1, size: 50 })
-    notifications.value = res.data?.records || []
+    let list = res.data?.records || []
+
+    // 商户身份：前端过滤通知类型
+    if (userStore.isMerchant) {
+      list = list.filter(item => MERCHANT_ALLOWED_BIZ_TYPES.includes(item.bizType))
+    }
+
+    notifications.value = list
   } catch (e) {
     // 静默处理，显示空列表
   } finally {
     loading.value = false
   }
 }
+
+// 每次页面显示时刷新（解决切换身份后通知不更新的问题）
+onShow(() => {
+  loadNotifications()
+})
 
 // 是否有未读消息
 const hasUnread = computed(() => {

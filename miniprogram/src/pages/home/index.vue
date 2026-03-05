@@ -165,7 +165,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
 import { onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
@@ -387,6 +388,43 @@ onMounted(async () => {
   appStore.loadUnreadCount()
 })
 
+// 每次页面显示时刷新数据（解决切换身份后数据不更新的问题）
+onShow(async () => {
+  await refreshData()
+})
+
+// 刷新工作台数据
+async function refreshData() {
+  // 同步 activeRole 与 store 中的身份
+  if (userStore.activeIdentity) {
+    activeRole.value = userStore.activeIdentity
+  }
+
+  // 刷新未读数量
+  appStore.loadUnreadCount()
+
+  // 联网时刷新数据
+  var online = await isOnline()
+  if (online) {
+    try {
+      const [overviewRes, todosRes] = await Promise.all([
+        getOverview(),
+        getTodos()
+      ])
+      if (overviewRes && overviewRes.data) {
+        overview.value = overviewRes.data
+        setCache('home_overview', overviewRes.data)
+      }
+      if (todosRes && todosRes.data) {
+        todoList.value = normalizeTodos(todosRes.data)
+        setCache('home_todos', normalizeTodos(todosRes.data))
+      }
+    } catch (e) {
+      console.error('刷新工作台数据失败', e)
+    }
+  }
+}
+
 function calcScrollHeight(sysInfo) {
   const screenH = sysInfo.screenHeight || sysInfo.windowHeight || 750
   const tabBarH = 50 // default tabbar height
@@ -458,8 +496,12 @@ function getStaticTodos() {
 }
 
 // ---- actions ----
-function switchRole(role) {
+async function switchRole(role) {
   activeRole.value = role
+  // 切换身份时更新 store 并刷新数据
+  userStore.switchIdentity(role)
+  // 刷新工作台数据
+  await refreshData()
 }
 
 function switchTodoTab(tab) {
