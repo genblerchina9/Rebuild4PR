@@ -86,7 +86,7 @@
 
     <!-- 底部版本号 -->
     <view class="footer">
-      <text class="version-text">物管通 v1.0.0</text>
+      <text class="version-text">小函云管家 v1.0.0</text>
     </view>
   </view>
 </template>
@@ -174,8 +174,8 @@ function handleUnbind() {
 // 关于系统
 function handleAbout() {
   uni.showModal({
-    title: '关于物管通',
-    content: '物管通 v1.0.0\n购物中心智慧物业管理平台',
+    title: '关于小函云管家',
+    content: '小函云管家 v1.0.0\n智慧商业移动服务平台',
     showCancel: false,
     confirmText: '知道了'
   })

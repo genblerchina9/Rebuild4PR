@@ -12,8 +12,8 @@
         <view class="logo-box">
           <text class="logo-icon">&#x1F3E2;</text>
         </view>
-        <text class="app-name">物管通</text>
-        <text class="app-desc">购物中心智慧物业管理平台</text>
+        <text class="app-name">小函云管家</text>
+        <text class="app-desc">智慧商业移动服务平台</text>
       </view>
 
       <!-- 波浪分界线 (CSS模拟) -->

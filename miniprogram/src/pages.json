@@ -3,7 +3,7 @@
     {
       "path": "pages/login/index",
       "style": {
-        "navigationBarTitleText": "物管通",
+        "navigationBarTitleText": "小函云管家",
         "navigationStyle": "custom"
       }
     },
@@ -181,7 +181,7 @@
   },
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "物管通",
+    "navigationBarTitleText": "小函云管家",
     "navigationBarBackgroundColor": "#FFFFFF",
     "backgroundColor": "#F5F6FA",
     "backgroundTextStyle": "dark"
