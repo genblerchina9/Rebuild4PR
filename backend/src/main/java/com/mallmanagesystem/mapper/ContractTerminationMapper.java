@@ -22,6 +22,7 @@ public interface ContractTerminationMapper extends BaseMapper<ContractTerminatio
             @Param("keyword") String keyword,
             @Param("status") String status,
             @Param("contractId") Long contractId,
+            @Param("merchantId") Long merchantId,
             @Param("offset") long offset,
             @Param("size") int size);
 
@@ -31,7 +32,8 @@ public interface ContractTerminationMapper extends BaseMapper<ContractTerminatio
     long selectTerminationCount(
             @Param("keyword") String keyword,
             @Param("status") String status,
-            @Param("contractId") Long contractId);
+            @Param("contractId") Long contractId,
+            @Param("merchantId") Long merchantId);
 
     /**
      * 退场详情（含合同关联信息）

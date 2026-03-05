@@ -61,6 +61,17 @@ public interface IContractTerminationService extends IService<ContractTerminatio
     Map<String, Long> getStatistics();
 
     /**
+     * 按商户分页查询退场列表（小程序商户侧）
+     */
+    List<ContractTerminationVO> getTerminationPage(String keyword, String status,
+                                                     Long merchantId, long offset, int size);
+
+    /**
+     * 按商户查询退场总数（小程序商户侧）
+     */
+    long getTerminationCount(String keyword, String status, Long merchantId);
+
+    /**
      * 招商确认通过时的业务逻辑
      * （铺位→PENDING_EXIT, 合同→TERMINATING, 取消未来费用, 标记退款）
      */

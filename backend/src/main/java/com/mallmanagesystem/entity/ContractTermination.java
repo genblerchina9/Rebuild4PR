@@ -106,6 +106,24 @@ public class ContractTermination implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long approvalInstanceId;
 
+    // ========== 商户交还确认（辅助凭证） ==========
+
+    /** 商户交还确认 0=未确认 1=已确认 */
+    @TableField("handover_confirmed")
+    private Integer handoverConfirmed;
+
+    /** 交还确认时间 */
+    @TableField("handover_time")
+    private LocalDateTime handoverTime;
+
+    /** 交还确认照片JSON数组 */
+    @TableField("handover_images")
+    private String handoverImages;
+
+    /** 交还备注 */
+    @TableField("handover_remark")
+    private String handoverRemark;
+
     // ========== 审计字段 ==========
 
     @TableField(value = "deleted", fill = FieldFill.INSERT)

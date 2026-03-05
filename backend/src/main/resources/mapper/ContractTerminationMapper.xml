@@ -46,6 +46,9 @@
         <if test="contractId != null">
             AND ct.contract_id = #{contractId}
         </if>
+        <if test="merchantId != null">
+            AND ct.merchant_id = #{merchantId}
+        </if>
     </sql>
 
     <!-- 分页查询 -->

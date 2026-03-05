@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.mallmanagesystem.entity.ContractTermination;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IContractTerminationService;
+import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.workflow.entity.WfProcessInstance;
 import com.mallmanagesystem.workflow.entity.WfTask;
 import com.mallmanagesystem.workflow.mapper.WfProcessInstanceMapper;
@@ -12,6 +13,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -31,13 +33,16 @@ public class ContractTerminationCallback implements WorkflowBusinessCallback {
     private final IContractTerminationService terminationService;
     private final NotificationHelper notificationHelper;
     private final WfProcessInstanceMapper processInstanceMapper;
+    private final IMerchantAccountService merchantAccountService;
 
     public ContractTerminationCallback(@Lazy IContractTerminationService terminationService,
                                        NotificationHelper notificationHelper,
-                                       WfProcessInstanceMapper processInstanceMapper) {
+                                       WfProcessInstanceMapper processInstanceMapper,
+                                       IMerchantAccountService merchantAccountService) {
         this.terminationService = terminationService;
         this.notificationHelper = notificationHelper;
         this.processInstanceMapper = processInstanceMapper;
+        this.merchantAccountService = merchantAccountService;
     }
 
     @Override
@@ -61,8 +66,11 @@ public class ContractTerminationCallback implements WorkflowBusinessCallback {
         termination.setApprovalInstanceId(processInstanceId);
         terminationService.updateById(termination);
 
-        // 发送提交通知
+        // 发送提交通知（商管端）
         notificationHelper.notify("EXIT_SUBMITTED", businessId, termination.getTerminationNo());
+
+        // 通知商户：退场流程已发起
+        notifyMerchant("TERMINATION_NOTIFY", termination);
     }
 
     /**
@@ -88,6 +96,12 @@ public class ContractTerminationCallback implements WorkflowBusinessCallback {
         if ("财务结算确认".equals(nodeName) || "node_finance".equals(task.getNodeId())) {
             log.info("【财务结算确认通过】terminationId={}", businessId);
         }
+
+        // 通知商户审批进度
+        ContractTermination termination = terminationService.getById(businessId);
+        if (termination != null) {
+            notifyMerchant("TERMINATION_PROGRESS", termination);
+        }
     }
 
     /**
@@ -98,11 +112,14 @@ public class ContractTerminationCallback implements WorkflowBusinessCallback {
         log.info("【退场审批全部通过】terminationId={}, comment={}", businessId, comment);
         terminationService.onTerminationApproved(businessId);
 
-        // 通知
+        // 通知商管端
         ContractTermination termination = terminationService.getById(businessId);
         if (termination != null) {
             String notifyTarget = resolveInitiatorName(termination);
             notificationHelper.notify("EXIT_APPROVED", businessId, termination.getTerminationNo(), notifyTarget);
+
+            // 通知商户：退场已完成
+            notifyMerchant("TERMINATION_COMPLETED", termination);
         }
     }
 
@@ -179,6 +196,23 @@ public class ContractTerminationCallback implements WorkflowBusinessCallback {
             return "/contract/rent?id=" + termination.getContractId() + "&tab=termination";
         }
         return "/contract/rent";
+    }
+
+    /**
+     * 通知商户用户
+     */
+    private void notifyMerchant(String templateKey, ContractTermination termination) {
+        try {
+            if (termination.getMerchantId() != null) {
+                List<Long> userIds = merchantAccountService.getUserIdsByMerchantId(termination.getMerchantId());
+                if (!userIds.isEmpty()) {
+                    notificationHelper.notifyUsers(templateKey, userIds,
+                            termination.getId(), termination.getTerminationNo());
+                }
+            }
+        } catch (Exception e) {
+            log.warn("通知商户失败, templateKey={}, terminationId={}", templateKey, termination.getId(), e);
+        }
     }
 
     /**

@@ -156,8 +156,8 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
     public PageResult<ContractTerminationVO> getTerminationPage(Integer page, Integer size,
                                                                   String keyword, String status) {
         long offset = (long) (page - 1) * size;
-        List<ContractTerminationVO> records = terminationMapper.selectTerminationPage(keyword, status, null, offset, size);
-        long total = terminationMapper.selectTerminationCount(keyword, status, null);
+        List<ContractTerminationVO> records = terminationMapper.selectTerminationPage(keyword, status, null, null, offset, size);
+        long total = terminationMapper.selectTerminationCount(keyword, status, null, null);
         return PageResult.of(records, total, size, page);
     }
 
@@ -248,6 +248,17 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
             }
         }
         return statistics;
+    }
+
+    @Override
+    public List<ContractTerminationVO> getTerminationPage(String keyword, String status,
+                                                            Long merchantId, long offset, int size) {
+        return terminationMapper.selectTerminationPage(keyword, status, null, merchantId, offset, size);
+    }
+
+    @Override
+    public long getTerminationCount(String keyword, String status, Long merchantId) {
+        return terminationMapper.selectTerminationCount(keyword, status, null, merchantId);
     }
 
     @Override
