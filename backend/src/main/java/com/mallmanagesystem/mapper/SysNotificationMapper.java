@@ -27,12 +27,34 @@ public interface SysNotificationMapper extends BaseMapper<SysNotification> {
     );
 
     /**
+     * 查询用户通知列表（分页，支持按业务类型过滤）
+     */
+    List<NotificationVO> selectNotificationPage(
+            @Param("userId") Long userId,
+            @Param("type") String type,
+            @Param("readStatus") Integer readStatus,
+            @Param("offset") long offset,
+            @Param("size") long size,
+            @Param("bizTypes") String bizTypes
+    );
+
+    /**
      * 查询用户通知总数
      */
     long selectNotificationCount(
             @Param("userId") Long userId,
             @Param("type") String type,
             @Param("readStatus") Integer readStatus
+    );
+
+    /**
+     * 查询用户通知总数（支持按业务类型过滤）
+     */
+    long selectNotificationCount(
+            @Param("userId") Long userId,
+            @Param("type") String type,
+            @Param("readStatus") Integer readStatus,
+            @Param("bizTypes") String bizTypes
     );
 
     /**

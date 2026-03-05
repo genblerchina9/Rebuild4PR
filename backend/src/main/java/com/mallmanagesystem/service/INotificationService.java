@@ -19,6 +19,12 @@ public interface INotificationService extends IService<SysNotification> {
     PageResult<NotificationVO> getNotificationPage(Long userId, String type, Integer readStatus, Integer page, Integer size);
 
     /**
+     * 分页查询通知列表（支持按业务类型过滤）
+     * @param bizTypes 业务类型过滤，逗号分隔，如 "WORK_ORDER,BILLING"，null表示不限制
+     */
+    PageResult<NotificationVO> getNotificationPage(Long userId, String type, Integer readStatus, Integer page, Integer size, String bizTypes);
+
+    /**
      * 获取未读通知数量
      */
     long getUnreadCount(Long userId);

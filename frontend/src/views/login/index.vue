@@ -165,10 +165,12 @@ import Icon from '@/components/Icon/index.vue'
 import LangSwitch from '@/components/LangSwitch/index.vue'
 import { login } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
+import { useDashboardStore } from '@/stores/dashboard'
 
 const { t } = useI18n()
 const router = useRouter()
 const userStore = useUserStore()
+const dashboardStore = useDashboardStore()
 
 const loginFormRef = ref()
 const loading = ref(false)
@@ -231,7 +233,8 @@ const handleLogin = async () => {
         localStorage.removeItem('username')
       }
 
-      router.push('/')
+      // 登录成功后强制刷新页面，确保切换身份后数据正确（因为 keep-alive 会缓存组件）
+      window.location.href = '/'
     } else {
       ElMessage.error(response.message || t('login.loginFailed'))
       if (captchaEnabled.value) {

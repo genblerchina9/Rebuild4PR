@@ -30,9 +30,14 @@ public class NotificationServiceImpl extends ServiceImpl<SysNotificationMapper, 
 
     @Override
     public PageResult<NotificationVO> getNotificationPage(Long userId, String type, Integer readStatus, Integer page, Integer size) {
+        return getNotificationPage(userId, type, readStatus, page, size, null);
+    }
+
+    @Override
+    public PageResult<NotificationVO> getNotificationPage(Long userId, String type, Integer readStatus, Integer page, Integer size, String bizTypes) {
         long offset = (long) (page - 1) * size;
-        List<NotificationVO> list = notificationMapper.selectNotificationPage(userId, type, readStatus, offset, size);
-        long total = notificationMapper.selectNotificationCount(userId, type, readStatus);
+        List<NotificationVO> list = notificationMapper.selectNotificationPage(userId, type, readStatus, offset, size, bizTypes);
+        long total = notificationMapper.selectNotificationCount(userId, type, readStatus, bizTypes);
         return PageResult.of(list, total, size, page);
     }
 

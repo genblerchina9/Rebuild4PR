@@ -15,11 +15,17 @@
         <if test="readStatus != null">
             AND read_status = #{readStatus}
         </if>
+        <if test="bizTypes != null and bizTypes != ''">
+            AND biz_type IN
+            <foreach collection="bizTypes.split(',')" item="bizType" open="(" separator="," close=")">
+                #{bizType}
+            </foreach>
+        </if>
         ORDER BY create_time DESC
         LIMIT #{offset}, #{size}
     </select>
 
-    <!-- 通知总数 -->
+    <!-- 通知总数（支持按业务类型过滤） -->
     <select id="selectNotificationCount" resultType="long">
         SELECT COUNT(*)
         FROM sys_notification
@@ -29,6 +35,12 @@
         </if>
         <if test="readStatus != null">
             AND read_status = #{readStatus}
+        </if>
+        <if test="bizTypes != null and bizTypes != ''">
+            AND biz_type IN
+            <foreach collection="bizTypes.split(',')" item="bizType" open="(" separator="," close=")">
+                #{bizType}
+            </foreach>
         </if>
     </select>
 
