@@ -354,6 +354,22 @@ public class ContractPaymentPlanController {
     }
 
     /**
+     * 获取已锁定的分段ID列表（用于合同变更时判断哪些分段不可修改）
+     * 锁定条件：已产生账单的分段
+     */
+    @GetMapping("/locked-periods/{contractId}")
+    @PreAuthorize("hasAuthority('merchant:contract:query')")
+    public Result<List<Long>> getLockedPeriodIds(@PathVariable @NotNull Long contractId) {
+        try {
+            List<Long> lockedPeriodIds = paymentPlanService.getLockedPeriodIds(contractId);
+            return Result.success(lockedPeriodIds);
+        } catch (Exception e) {
+            log.error("获取锁定分段失败, contractId: {}", contractId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
      * 向已有账单添加临时费用
      */
     @PostMapping("/{billId}/add-fee")

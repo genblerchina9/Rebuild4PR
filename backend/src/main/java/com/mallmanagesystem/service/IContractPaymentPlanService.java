@@ -191,4 +191,12 @@ public interface IContractPaymentPlanService extends IService<ContractPaymentPla
      * @return 处理后的计划列表
      */
     List<ContractPaymentPlan> batchGenerateOrRegenerateBill(List<Long> planIds);
+
+    /**
+     * 获取已锁定的分段ID列表（已产生账单的分段）
+     *
+     * @param contractId 合同ID
+     * @return 锁定的分段ID列表
+     */
+    List<Long> getLockedPeriodIds(Long contractId);
 }

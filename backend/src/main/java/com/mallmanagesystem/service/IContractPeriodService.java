@@ -91,4 +91,46 @@ public interface IContractPeriodService extends IService<ContractPeriod> {
      * @return 分段列表
      */
     List<ContractPeriod> autoSplitByContractYear(Long contractId, LocalDate startDate, LocalDate endDate);
+
+    // ==================== 合同变更相关 ====================
+
+    /**
+     * 获取生效日期所在的分段（用于变更切割）
+     *
+     * @param contractId    合同ID
+     * @param effectiveDate 生效日期
+     * @return 生效日期所在的分段（含子表数据），如果没有匹配返回null
+     */
+    ContractPeriod getPeriodContainingDate(Long contractId, LocalDate effectiveDate);
+
+    /**
+     * 删除指定日期之后的分段（含子表数据）
+     * <p>用于合同变更时清理旧分段</p>
+     *
+     * @param contractId 合同ID
+     * @param afterDate  生效日期（该日期之后的分段会被删除，包含该日期的分段会被切割）
+     * @return 删除的分段数量
+     */
+    int deletePeriodsAfterDate(Long contractId, LocalDate afterDate);
+
+    /**
+     * 切割分段：将包含生效日期的分段切割为两段
+     * <p>返回切割点之后的分段（需要重新配置的部分）</p>
+     *
+     * @param period        原分段
+     * @param effectiveDate 生效日期
+     * @return 切割后的新分段（生效日期开始的部分，无ID）
+     */
+    ContractPeriod splitPeriodAtDate(ContractPeriod period, LocalDate effectiveDate);
+
+    /**
+     * 批量保存变更后的分段（从指定日期开始）
+     * <p>不删除旧数据，追加新分段</p>
+     *
+     * @param contractId    合同ID
+     * @param periods       新分段列表（含子表数据）
+     * @param startIndex    起始序号
+     * @return 是否成功
+     */
+    boolean batchSaveAmendmentPeriods(Long contractId, List<ContractPeriod> periods, int startIndex);
 }

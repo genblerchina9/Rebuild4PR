@@ -311,4 +311,209 @@ public class ContractPeriodServiceImpl extends ServiceImpl<ContractPeriodMapper,
 
         return periods;
     }
+
+    @Override
+    public ContractPeriod splitPeriodAtDate(ContractPeriod period, LocalDate effectiveDate) {
+        if (period == null || effectiveDate == null) {
+            return null;
+        }
+
+        // 如果生效日期不在分段范围内，返回null
+        if (effectiveDate.isBefore(period.getStartDate()) || effectiveDate.isAfter(period.getEndDate())) {
+            return null;
+        }
+
+        // 如果生效日期等于分段开始日期，直接返回原分段的副本
+        if (effectiveDate.isEqual(period.getStartDate())) {
+            ContractPeriod newPeriod = new ContractPeriod();
+            copyPeriodProperties(period, newPeriod);
+            newPeriod.setId(null);
+            newPeriod.setStartDate(period.getStartDate());
+            newPeriod.setEndDate(period.getEndDate());
+            // 复制子表数据
+            newPeriod.setCommissionTiers(period.getCommissionTiers());
+            newPeriod.setFeeItems(period.getFeeItems());
+            newPeriod.setFreePeriods(period.getFreePeriods());
+            return newPeriod;
+        }
+
+        // 创建新分段（从生效日期开始）
+        ContractPeriod newPeriod = new ContractPeriod();
+        copyPeriodProperties(period, newPeriod);
+        newPeriod.setId(null);
+        newPeriod.setStartDate(effectiveDate);
+        newPeriod.setEndDate(period.getEndDate());
+
+        // 复制阶梯扣率（深拷贝）
+        if (period.getCommissionTiers() != null) {
+            List<ContractPeriodCommission> newTiers = new ArrayList<>();
+            for (ContractPeriodCommission tier : period.getCommissionTiers()) {
+                ContractPeriodCommission newTier = new ContractPeriodCommission();
+                newTier.setTierIndex(tier.getTierIndex());
+                newTier.setSalesStart(tier.getSalesStart());
+                newTier.setSalesEnd(tier.getSalesEnd());
+                newTier.setCommissionRate(tier.getCommissionRate());
+                newTiers.add(newTier);
+            }
+            newPeriod.setCommissionTiers(newTiers);
+        }
+
+        // 复制费用项（深拷贝）
+        if (period.getFeeItems() != null) {
+            List<ContractFeeItem> newFees = new ArrayList<>();
+            for (ContractFeeItem fee : period.getFeeItems()) {
+                ContractFeeItem newFee = new ContractFeeItem();
+                newFee.setFeeItemId(fee.getFeeItemId());
+                newFee.setFeeItemName(fee.getFeeItemName());
+                newFee.setCalcType(fee.getCalcType());
+                newFee.setCalcValue(fee.getCalcValue());
+                newFee.setIsIncreaseEnabled(fee.getIsIncreaseEnabled());
+                newFees.add(newFee);
+            }
+            newPeriod.setFeeItems(newFees);
+        }
+
+        // 免租期按日期过滤（只保留生效日期后的）
+        if (period.getFreePeriods() != null) {
+            List<ContractFreePeriod> newFreePeriods = new ArrayList<>();
+            for (ContractFreePeriod fp : period.getFreePeriods()) {
+                // 免租期结束日期 >= 生效日期 才保留
+                if (fp.getEndDate() != null && !fp.getEndDate().isBefore(effectiveDate)) {
+                    ContractFreePeriod newFp = new ContractFreePeriod();
+                    newFp.setStartDate(fp.getStartDate().isBefore(effectiveDate) ? effectiveDate : fp.getStartDate());
+                    newFp.setEndDate(fp.getEndDate());
+                    newFp.setFreeFeeItems(fp.getFreeFeeItems());
+                    newFreePeriods.add(newFp);
+                }
+            }
+            newPeriod.setFreePeriods(newFreePeriods);
+        }
+
+        return newPeriod;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean batchSaveAmendmentPeriods(Long contractId, List<ContractPeriod> periods, int startIndex) {
+        if (contractId == null || periods == null || periods.isEmpty()) {
+            return false;
+        }
+
+        // 保存分段及子表数据（追加，不删除旧数据）
+        for (int i = 0; i < periods.size(); i++) {
+            ContractPeriod period = periods.get(i);
+            period.setId(null); // 清除ID，确保新增
+            period.setContractId(contractId);
+            period.setPeriodIndex(startIndex + i);
+            if (period.getStatus() == null) {
+                period.setStatus(1);
+            }
+            if (period.getDeleted() == null) {
+                period.setDeleted(0);
+            }
+
+            // 保存分段
+            this.save(period);
+
+            // 保存阶梯扣率
+            if (period.getCommissionTiers() != null && !period.getCommissionTiers().isEmpty()) {
+                commissionService.batchSave(period.getId(), period.getCommissionTiers());
+            }
+
+            // 保存费用项
+            if (period.getFeeItems() != null && !period.getFeeItems().isEmpty()) {
+                feeItemService.batchSave(contractId, period.getId(), period.getFeeItems());
+            }
+
+            // 保存免租段
+            if (period.getFreePeriods() != null && !period.getFreePeriods().isEmpty()) {
+                freePeriodService.batchSave(contractId, period.getId(), period.getFreePeriods());
+            }
+        }
+
+        return true;
+    }
+
+    @Override
+    public ContractPeriod getPeriodContainingDate(Long contractId, LocalDate effectiveDate) {
+        if (contractId == null || effectiveDate == null) {
+            return null;
+        }
+
+        // 查询包含生效日期的分段
+        LambdaQueryWrapper<ContractPeriod> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(ContractPeriod::getContractId, contractId)
+                .eq(ContractPeriod::getDeleted, 0)
+                .le(ContractPeriod::getStartDate, effectiveDate)
+                .ge(ContractPeriod::getEndDate, effectiveDate);
+
+        ContractPeriod period = this.getOne(queryWrapper, false);
+        if (period == null) {
+            return null;
+        }
+
+        // 填充子表数据
+        period.setCommissionTiers(commissionService.getByPeriodId(period.getId()));
+        period.setFeeItems(feeItemService.getByPeriodId(period.getId()));
+        period.setFreePeriods(freePeriodService.getByPeriodId(period.getId()));
+
+        return period;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int deletePeriodsAfterDate(Long contractId, LocalDate afterDate) {
+        if (contractId == null || afterDate == null) {
+            return 0;
+        }
+
+        // 1. 先获取需要删除的分段（用于清理子表）
+        LambdaQueryWrapper<ContractPeriod> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(ContractPeriod::getContractId, contractId)
+                .eq(ContractPeriod::getDeleted, 0)
+                .ge(ContractPeriod::getStartDate, afterDate);
+        List<ContractPeriod> periodsToDelete = this.list(queryWrapper);
+
+        // 2. 删除子表数据
+        for (ContractPeriod period : periodsToDelete) {
+            commissionService.physicalDeleteByPeriodId(period.getId());
+            feeItemService.physicalDeleteByPeriodId(period.getId());
+            freePeriodService.physicalDeleteByPeriodId(period.getId());
+        }
+
+        // 3. 物理删除分段（从生效日期开始的）
+        return baseMapper.physicalDeleteFromStartDate(contractId, afterDate);
+    }
+
+    /**
+     * 复制分段属性（排除ID和子表）
+     */
+    private void copyPeriodProperties(ContractPeriod source, ContractPeriod target) {
+        target.setPeriodName(source.getPeriodName());
+        target.setStartDate(source.getStartDate());
+        target.setEndDate(source.getEndDate());
+        target.setIncreaseType(source.getIncreaseType());
+        target.setIncreaseMethod(source.getIncreaseMethod());
+        target.setIncreaseValue(source.getIncreaseValue());
+        target.setBasePeriodId(source.getBasePeriodId());
+        target.setRentCalcType(source.getRentCalcType());
+        target.setRentStandard(source.getRentStandard());
+        target.setRentUnit(source.getRentUnit());
+        target.setCommissionRate(source.getCommissionRate());
+        target.setCommissionCalcType(source.getCommissionCalcType());
+        target.setGuaranteedAmount(source.getGuaranteedAmount());
+        target.setPaymentMethodId(source.getPaymentMethodId());
+        target.setPaymentCycle(source.getPaymentCycle());
+        target.setBillGenerateType(source.getBillGenerateType());
+        target.setBillGenerateMonth(source.getBillGenerateMonth());
+        target.setBillGenerateDay(source.getBillGenerateDay());
+        target.setPaymentDueDays(source.getPaymentDueDays());
+        target.setLateFeeEnabled(source.getLateFeeEnabled());
+        target.setLateFeeType(source.getLateFeeType());
+        target.setLateFeeValue(source.getLateFeeValue());
+        target.setLateFeeCap(source.getLateFeeCap());
+        target.setGraceDays(source.getGraceDays());
+        target.setStatus(source.getStatus());
+        target.setRemark(source.getRemark());
+    }
 }

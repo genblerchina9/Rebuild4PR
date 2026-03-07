@@ -1159,4 +1159,48 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return null;
         }
     }
+
+    @Override
+    public List<Long> getLockedPeriodIds(Long contractId) {
+        if (contractId == null) {
+            return new ArrayList<>();
+        }
+
+        // 查询该合同下已确认或已付的账单的期数
+        LambdaQueryWrapper<ContractPaymentPlan> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ContractPaymentPlan::getContractId, contractId)
+               .eq(ContractPaymentPlan::getDeleted, 0)
+               .isNotNull(ContractPaymentPlan::getBillNo)
+               .in(ContractPaymentPlan::getStatus, "CONFIRMED", "PAID", "PARTIAL")
+               .select(ContractPaymentPlan::getPeriodNum);
+
+        List<ContractPaymentPlan> plans = this.list(wrapper);
+        Set<Integer> lockedPeriodNums = plans.stream()
+                .map(ContractPaymentPlan::getPeriodNum)
+                .filter(pn -> pn != null)
+                .collect(Collectors.toSet());
+
+        if (lockedPeriodNums.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        // 根据期数查找对应的分段ID
+        // 通过 contract_period 表查询
+        List<Long> lockedPeriodIds = new ArrayList<>();
+        for (Integer periodNum : lockedPeriodNums) {
+            // 查询 contract_monthly_fee 表中该期数对应的 period_id
+            LambdaQueryWrapper<ContractMonthlyFee> feeWrapper = new LambdaQueryWrapper<>();
+            feeWrapper.eq(ContractMonthlyFee::getContractId, contractId)
+                      .eq(ContractMonthlyFee::getPeriodNum, periodNum)
+                      .isNotNull(ContractMonthlyFee::getPeriodId)
+                      .select(ContractMonthlyFee::getPeriodId)
+                      .last("LIMIT 1");
+            ContractMonthlyFee fee = monthlyFeeService.getOne(feeWrapper);
+            if (fee != null && fee.getPeriodId() != null) {
+                lockedPeriodIds.add(fee.getPeriodId());
+            }
+        }
+
+        return lockedPeriodIds;
+    }
 }

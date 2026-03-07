@@ -19,11 +19,12 @@ public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPla
 
     List<ContractPaymentPlan> selectPlanRecordsPage(
             @Param("status") String status, @Param("contractNo") String contractNo,
-            @Param("merchantName") String merchantName, @Param("dueDateStart") String dueDateStart,
-            @Param("dueDateEnd") String dueDateEnd, @Param("offset") int offset, @Param("size") int size);
+            @Param("merchantName") String merchantName,
+            @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
+            @Param("offset") int offset, @Param("size") int size);
 
     long selectPlanRecordsCount(
             @Param("status") String status, @Param("contractNo") String contractNo,
-            @Param("merchantName") String merchantName, @Param("dueDateStart") String dueDateStart,
-            @Param("dueDateEnd") String dueDateEnd);
+            @Param("merchantName") String merchantName,
+            @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd);
 }
