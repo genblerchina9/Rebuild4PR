@@ -695,8 +695,8 @@ const handleRenew = async (row) => {
 }
 
 const handleAmend = async (row) => {
-  await handleView(row)
-  activeTab.value = 'amendment'
+  // 跳转到独立的合同变更页面
+  router.push(`/contract/amend/${row.id}`)
 }
 
 const handleHistory = async (row) => {

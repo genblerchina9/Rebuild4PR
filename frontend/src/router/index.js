@@ -71,6 +71,35 @@ export const constantRoutes = [
       }
     ]
   },
+  // 合同列表页面（静态路由，防止动态路由加载前匹配到 /contract/amend/:contractId）
+  {
+    path: '/contract',
+    component: Layout,
+    redirect: '/contract',
+    meta: { hidden: true },
+    children: [
+      {
+        path: '',
+        name: 'ContractList',
+        component: () => import('@/views/merchant/contract/index.vue'),
+        meta: { title: '合同列表', hidden: true }
+      }
+    ]
+  },
+  // 合同变更页面
+  {
+    path: '/contract/amend/:contractId',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: '',
+        name: 'ContractAmend',
+        component: () => import('@/views/merchant/contract/AmendPage.vue'),
+        meta: { title: '合同变更', hidden: true }
+      }
+    ]
+  },
   {
     path: '/system/printTemplate/designer',
     name: 'PrintTemplateDesigner',

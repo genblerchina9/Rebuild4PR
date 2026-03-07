@@ -38,6 +38,8 @@ export default {
     '商品管理': 'Products',
     '合同管理': 'Contracts',
     '租赁合同': 'Lease Contracts',
+    '合同列表': 'Contract List',
+    '合同变更': 'Contract Amendment',
     '营运管理': 'Operations',
     '现场管理': 'Site Mgmt',
     '开业筹备管理': 'Opening Preparation',

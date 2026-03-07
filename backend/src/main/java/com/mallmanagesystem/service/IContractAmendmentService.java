@@ -2,8 +2,10 @@ package com.mallmanagesystem.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mallmanagesystem.entity.ContractAmendment;
+import com.mallmanagesystem.vo.ContractAmendmentPageVO;
 
 import java.util.List;
+import java.util.Map;
 
 public interface IContractAmendmentService extends IService<ContractAmendment> {
 
@@ -41,4 +43,29 @@ public interface IContractAmendmentService extends IService<ContractAmendment> {
      * 应用变更（审批通过后调用）
      */
     void applyAmendment(Long amendmentId, String operator);
+
+    /**
+     * 获取合同变更页面数据（独立页面）
+     */
+    ContractAmendmentPageVO getAmendmentPage(Long contractId);
+
+    /**
+     * 获取变更详情（独立页面）
+     */
+    Map<String, Object> getAmendmentPageDetail(Long amendmentId);
+
+    /**
+     * 保存变更（完整数据）
+     */
+    void saveAmendment(Map<String, Object> params);
+
+    /**
+     * 获取合同详情（用于变更页面展示原合同信息）
+     */
+    Map<String, Object> getContractForAmendment(Long contractId);
+
+    /**
+     * 撤回变更审批
+     */
+    boolean withdrawAmendment(Long amendmentId);
 }

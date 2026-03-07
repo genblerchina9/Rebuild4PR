@@ -4,6 +4,7 @@ import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.ContractAmendment;
 import com.mallmanagesystem.service.IContractAmendmentService;
+import com.mallmanagesystem.vo.ContractAmendmentPageVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.validation.constraints.NotNull;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 合同变更Controller
@@ -117,6 +119,85 @@ public class ContractAmendmentController {
             return result ? Result.success() : Result.error("删除失败");
         } catch (Exception e) {
             log.error("删除变更申请失败, id={}", amendmentId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取合同变更页面数据（独立页面）
+     */
+    @GetMapping("/page/{contractId}")
+    @PreAuthorize("hasAuthority('merchant:contract:query')")
+    public Result<ContractAmendmentPageVO> getAmendmentPage(@PathVariable @NotNull Long contractId) {
+        try {
+            ContractAmendmentPageVO pageVO = contractAmendmentService.getAmendmentPage(contractId);
+            return Result.success(pageVO);
+        } catch (Exception e) {
+            log.error("获取变更页面数据失败, contractId={}", contractId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取变更详情（独立页面）
+     */
+    @GetMapping("/detail/{amendmentId}")
+    @PreAuthorize("hasAuthority('merchant:contract:query')")
+    public Result<Map<String, Object>> getAmendmentPageDetail(@PathVariable @NotNull Long amendmentId) {
+        try {
+            Map<String, Object> detail = contractAmendmentService.getAmendmentPageDetail(amendmentId);
+            return Result.success(detail);
+        } catch (Exception e) {
+            log.error("获取变更详情失败, id={}", amendmentId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 保存变更（完整数据）
+     */
+    @PostMapping("/save")
+    @PreAuthorize("hasAuthority('merchant:contract:edit')")
+    @Log(module = "合同变更", function = "保存变更申请", description = "保存合同变更内容",
+         businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> saveAmendment(@RequestBody Map<String, Object> params) {
+        try {
+            contractAmendmentService.saveAmendment(params);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("保存变更失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取合同详情（用于变更页面展示原合同信息）
+     */
+    @GetMapping("/contract/{contractId}")
+    @PreAuthorize("hasAuthority('merchant:contract:query')")
+    public Result<Map<String, Object>> getContractForAmendment(@PathVariable @NotNull Long contractId) {
+        try {
+            Map<String, Object> contract = contractAmendmentService.getContractForAmendment(contractId);
+            return Result.success(contract);
+        } catch (Exception e) {
+            log.error("获取合同详情失败, contractId={}", contractId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 撤回变更审批
+     */
+    @PostMapping("/withdraw/{amendmentId}")
+    @PreAuthorize("hasAuthority('merchant:contract:status')")
+    @Log(module = "合同变更", function = "撤回变更审批", description = "撤回变更审批",
+         businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> withdrawAmendment(@PathVariable @NotNull Long amendmentId) {
+        try {
+            boolean result = contractAmendmentService.withdrawAmendment(amendmentId);
+            return result ? Result.success() : Result.error("撤回失败");
+        } catch (Exception e) {
+            log.error("撤回变更审批失败, id={}", amendmentId, e);
             return Result.error(e.getMessage());
         }
     }

@@ -48,3 +48,44 @@ export function deleteAmendment(amendmentId) {
     method: 'delete'
   })
 }
+
+// 获取合同变更页面数据（独立页面）
+export function getAmendmentPage(contractId) {
+  return request({
+    url: `/merchant/contract/amendment/page/${contractId}`,
+    method: 'get'
+  })
+}
+
+// 获取变更详情（独立页面）
+export function getAmendmentPageDetail(amendmentId) {
+  return request({
+    url: `/merchant/contract/amendment/detail/${amendmentId}`,
+    method: 'get'
+  })
+}
+
+// 保存变更（完整数据）
+export function saveAmendment(data) {
+  return request({
+    url: '/merchant/contract/amendment/save',
+    method: 'post',
+    data
+  })
+}
+
+// 获取合同详情（用于变更页面展示原合同信息）
+export function getContractForAmendment(contractId) {
+  return request({
+    url: `/merchant/contract/amendment/contract/${contractId}`,
+    method: 'get'
+  })
+}
+
+// 撤回变更审批
+export function withdrawAmendment(amendmentId) {
+  return request({
+    url: `/merchant/contract/amendment/withdraw/${amendmentId}`,
+    method: 'post'
+  })
+}
