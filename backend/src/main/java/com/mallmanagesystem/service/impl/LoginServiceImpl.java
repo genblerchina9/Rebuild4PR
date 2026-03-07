@@ -4,13 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.dto.LoginRequest;
 import com.mallmanagesystem.dto.LoginResponse;
+import com.mallmanagesystem.dto.MerchantLoginInfo;
 import com.mallmanagesystem.dto.UserAvailableOrgsResponse;
+import com.mallmanagesystem.entity.AssetShop;
+import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.entity.SysOrganization;
 import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.ILoginService;
+import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.IOrganizationService;
 import com.mallmanagesystem.service.IRefreshTokenService;
 import com.mallmanagesystem.service.IRedisService;
@@ -59,6 +64,12 @@ public class LoginServiceImpl implements ILoginService {
 
     @Autowired
     private IRedisService redisService;
+
+    @Autowired
+    private IMerchantContractService merchantContractService;
+
+    @Autowired
+    private AssetShopMapper assetShopMapper;
 
     @Override
     public LoginResponse login(LoginRequest loginRequest) {
@@ -452,6 +463,12 @@ public class LoginServiceImpl implements ILoginService {
             }
             response.setAvailableIdentities(identities);
 
+            // 构建商户列表（仅商户身份需要返回）
+            if (user.getMerchantId() != null) {
+                List<MerchantLoginInfo> merchantList = buildMerchantList(user.getMerchantId());
+                response.setMerchantList(merchantList);
+            }
+
             log.info("获取用户信息成功 - 用户名: {}, 角色: {}, 权限数量: {}, userType: {}",
                     username, roles, permissions.size(), response.getUserType());
 
@@ -460,5 +477,52 @@ public class LoginServiceImpl implements ILoginService {
             log.error("获取用户信息异常 - 用户名: {}", username, e);
             throw BusinessException.systemError("获取用户信息失败");
         }
+    }
+
+    /**
+     * 构建商户列表（含合同信息）
+     */
+    private List<MerchantLoginInfo> buildMerchantList(Long merchantId) {
+        List<MerchantLoginInfo> merchantList = new ArrayList<>();
+        try {
+            MerchantInfo merchant = merchantInfoMapper.selectById(merchantId);
+            if (merchant == null) {
+                return merchantList;
+            }
+
+            MerchantLoginInfo info = new MerchantLoginInfo();
+            info.setMerchantId(merchant.getId());
+            info.setMerchantName(merchant.getMerchantName());
+
+            // 查询该商户的所有合同
+            List<MerchantContract> contracts = merchantContractService.getActiveContractsByMerchantId(merchantId);
+            List<MerchantLoginInfo.ContractInfo> contractInfos = new ArrayList<>();
+            for (MerchantContract contract : contracts) {
+                MerchantLoginInfo.ContractInfo ci = new MerchantLoginInfo.ContractInfo();
+                ci.setContractId(contract.getId());
+                ci.setContractNo(contract.getContractNo());
+                // 铺位信息：优先使用 assetId 查询 AssetShop 获取商铺名称
+                String shopName = null;
+                if (contract.getAssetId() != null) {
+                    AssetShop shop = assetShopMapper.selectById(contract.getAssetId());
+                    if (shop != null) {
+                        shopName = shop.getShopName();
+                    }
+                }
+                // 备用：使用 contract 中的 assetName
+                if (shopName == null || shopName.isEmpty()) {
+                    shopName = contract.getAssetName();
+                }
+                ci.setShops(shopName);
+                ci.setArea(contract.getLeaseArea() != null ? contract.getLeaseArea().toString() : null);
+                ci.setStatus(contract.getContractStatus());
+                contractInfos.add(ci);
+            }
+            info.setContracts(contractInfos);
+            merchantList.add(info);
+        } catch (Exception e) {
+            log.warn("构建商户列表失败, merchantId={}", merchantId, e);
+        }
+        return merchantList;
     }
 }

@@ -319,7 +319,7 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
         LambdaQueryWrapper<MerchantContract> w = new LambdaQueryWrapper<>();
         w.eq(MerchantContract::getMerchantId, merchantId)
          .eq(MerchantContract::getDeleted, 0)
-         .in(MerchantContract::getStatus, Arrays.asList("ACTIVE", "SIGNED"));
+         .eq(MerchantContract::getContractStatus, "ACTIVE");
         return this.list(w);
     }
 

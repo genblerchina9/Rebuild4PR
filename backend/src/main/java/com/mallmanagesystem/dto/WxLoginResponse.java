@@ -94,6 +94,11 @@ public class WxLoginResponse {
     private List<String> availableIdentities;
 
     /**
+     * 商户列表（商户身份时返回，包含合同信息）
+     */
+    private List<MerchantLoginInfo> merchantList;
+
+    /**
      * 部门名称
      */
     private String deptName;

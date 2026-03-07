@@ -146,6 +146,11 @@ public class LoginResponse {
     private List<String> availableIdentities;
 
     /**
+     * 商户列表（商户身份时返回，包含合同信息）
+     */
+    private List<MerchantLoginInfo> merchantList;
+
+    /**
      * 登录过期时间
      */
     private Long expiresIn;

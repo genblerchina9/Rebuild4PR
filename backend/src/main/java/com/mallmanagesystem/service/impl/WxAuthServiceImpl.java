@@ -229,6 +229,7 @@ public class WxAuthServiceImpl implements IWxAuthService {
         response.setMerchantId(userInfo.getMerchantId());
         response.setMerchantName(userInfo.getMerchantName());
         response.setAvailableIdentities(userInfo.getAvailableIdentities());
+        response.setMerchantList(userInfo.getMerchantList());
         response.setDeptName(userInfo.getDeptName());
         response.setOrgName(userInfo.getOrgName());
 
