@@ -31,11 +31,11 @@ public class DashboardController {
      * 获取工作台总览（KPI + 图表）
      */
     @GetMapping("/overview")
-    public Result<DashboardOverviewVO> getOverview() {
+    public Result<DashboardOverviewVO> getOverview(@RequestParam(required = false) String userType) {
         try {
             Long userId = SecurityUtils.getCurrentUserId();
             String role = detectPrimaryRole();
-            return Result.success(dashboardService.getOverview(userId, role));
+            return Result.success(dashboardService.getOverview(userId, role, userType));
         } catch (Exception e) {
             log.error("获取工作台总览失败", e);
             return Result.error("获取工作台数据失败: " + e.getMessage());

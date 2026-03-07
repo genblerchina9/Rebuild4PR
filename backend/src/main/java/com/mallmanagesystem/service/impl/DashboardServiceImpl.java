@@ -27,12 +27,22 @@ public class DashboardServiceImpl implements IDashboardService {
     private static final int EXPIRING_DAYS = 30;
 
     @Override
-    public DashboardOverviewVO getOverview(Long userId, String role) {
+    public DashboardOverviewVO getOverview(Long userId, String role, String userType) {
         DashboardOverviewVO vo = new DashboardOverviewVO();
         vo.setRole(role);
 
-        DashboardOverviewVO.KpiData kpi = buildKpiData(role);
-        vo.setKpi(kpi);
+        // 如果是商户身份，返回商户 KPI 数据
+        if ("MERCHANT".equals(userType)) {
+            DashboardOverviewVO.KpiData kpi = buildMerchantKpiData(userId);
+            vo.setKpi(kpi);
+            vo.setSalesToday(kpi.getSalesToday());
+            vo.setSalesMonth(kpi.getSalesMonth());
+            vo.setRenovationProgress(kpi.getRenovationProgress());
+            vo.setPendingTask(kpi.getPendingTask());
+        } else {
+            DashboardOverviewVO.KpiData kpi = buildKpiData(role);
+            vo.setKpi(kpi);
+        }
 
         Map<String, Object> chartData = buildChartData(userId, role);
         vo.setChartData(chartData);
@@ -122,6 +132,22 @@ public class DashboardServiceImpl implements IDashboardService {
         long myTotal = dashboardMapper.countPendingTasks(null);
         kpi.setMyTaskTotal((int) myTotal);
         kpi.setMyTaskDueThisWeek(0); // 可后续扩展
+
+        return kpi;
+    }
+
+    /**
+     * 构建商户 KPI 数据
+     */
+    private DashboardOverviewVO.KpiData buildMerchantKpiData(Long userId) {
+        DashboardOverviewVO.KpiData kpi = new DashboardOverviewVO.KpiData();
+
+        // TODO: 从数据库查询商户真实数据
+        // 目前返回示例数据，后续需要关联 merchantId 查询
+        kpi.setSalesToday("0");
+        kpi.setSalesMonth("0");
+        kpi.setRenovationProgress("0%");
+        kpi.setPendingTask("0");
 
         return kpi;
     }

@@ -24,9 +24,25 @@ public class DashboardOverviewVO implements Serializable {
     /** 图表数据 */
     private Map<String, Object> chartData;
 
+    // 商户专用字段（前端直接使用）
+    /** 今日销售 */
+    private String salesToday;
+    /** 本月累计 */
+    private String salesMonth;
+    /** 装修进度 */
+    private String renovationProgress;
+    /** 待处理 */
+    private String pendingTask;
+
     @Data
     public static class KpiData implements Serializable {
         private static final long serialVersionUID = 1L;
+
+        // 商户专用字段
+        private String salesToday;
+        private String salesMonth;
+        private String renovationProgress;
+        private String pendingTask;
 
         // 招商相关
         private BigDecimal signingRate;

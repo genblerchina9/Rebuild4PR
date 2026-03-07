@@ -78,7 +78,7 @@
             :page-size="dashboardStore.todoSize"
             :total="todoCounts.total"
             layout="prev, pager, next"
-            small
+            size="small"
             @current-change="handlePageChange"
           />
         </div>

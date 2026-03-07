@@ -11,7 +11,7 @@ public interface IDashboardService {
     /**
      * 获取工作台总览数据（KPI+图表）
      */
-    DashboardOverviewVO getOverview(Long userId, String role);
+    DashboardOverviewVO getOverview(Long userId, String role, String userType);
 
     /**
      * 获取待办事项汇总
