@@ -112,7 +112,10 @@
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
 import { getRenovationPage } from '../api/renovation'
+import { useUserStore } from '@/stores/user'
 import { formatDate } from '@/utils/format'
+
+const userStore = useUserStore()
 
 var activeStatus = ref('')
 var loading = ref(false)
@@ -177,6 +180,12 @@ async function loadData() {
   queryParams.pageNum = 1
   queryParams.status = activeStatus.value
   noMore.value = false
+  // 商户身份：只查询当前商户的装修记录
+  if (userStore.isMerchant && userStore.currentMerchant) {
+    queryParams.merchantId = userStore.currentMerchant.merchantId
+  } else {
+    delete queryParams.merchantId
+  }
   try {
     var res = await getRenovationPage(queryParams)
     var data = res.data

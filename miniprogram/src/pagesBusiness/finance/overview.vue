@@ -47,49 +47,62 @@
         </view>
       </scroll-view>
 
-      <!-- 账单列表 -->
+      <!-- 账单列表（按月分组） -->
       <view v-if="!loading && list.length === 0" class="empty-state">
         <text class="empty-icon">&#x1F4B0;</text>
         <text class="empty-text">暂无账单记录</text>
       </view>
 
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="bill-card"
-        @tap="goDetail(item)"
-      >
-        <view class="bill-header">
-          <view class="bill-info">
-            <text class="bill-merchant">{{ item.merchantName || '-' }}</text>
-            <text class="bill-no">{{ item.contractNo || '' }}</text>
-          </view>
-          <view class="bill-status" :class="'st-' + getBillStatusType(item.status)">
-            <text>{{ getBillStatusLabel(item.status) }}</text>
+      <!-- 按月份分组显示 -->
+      <view v-for="group in groupedBills" :key="group.month" class="month-group">
+        <!-- 月份标题 -->
+        <view class="month-header">
+          <text class="month-title">{{ group.monthLabel }}</text>
+          <view class="month-summary">
+            <text class="month-total">应收: ¥{{ formatMoney(group.totalAmount) }}</text>
+            <text class="month-paid">已收: ¥{{ formatMoney(group.paidAmount) }}</text>
           </view>
         </view>
 
-        <view class="bill-body">
-          <view class="bill-amount-row">
-            <view class="bill-amount-item">
-              <text class="amount-label">应收</text>
-              <text class="amount-value">¥{{ formatMoney(item.planAmount) }}</text>
+        <!-- 该月的账单列表 -->
+        <view
+          v-for="item in group.bills"
+          :key="item.id"
+          class="bill-card"
+          @tap="goDetail(item)"
+        >
+          <view class="bill-header">
+            <view class="bill-info">
+              <text class="bill-merchant">{{ item.merchantName || '-' }}</text>
+              <text class="bill-no">{{ item.contractNo || '' }}</text>
             </view>
-            <view class="bill-amount-item">
-              <text class="amount-label">已收</text>
-              <text class="amount-value paid">¥{{ formatMoney(item.paidAmount) }}</text>
-            </view>
-            <view class="bill-amount-item">
-              <text class="amount-label">欠款</text>
-              <text class="amount-value" :class="{ overdue: getOwed(item) > 0 }">¥{{ formatMoney(getOwed(item)) }}</text>
+            <view class="bill-status" :class="'st-' + getBillStatusType(item.status)">
+              <text>{{ getBillStatusLabel(item.status) }}</text>
             </view>
           </view>
-        </view>
 
-        <view class="bill-footer">
-          <text class="bill-date">到期日 {{ formatDate(item.dueDate) }}</text>
-          <view v-if="isOverdue(item)" class="overdue-tag">
-            <text>已逾期</text>
+          <view class="bill-body">
+            <view class="bill-amount-row">
+              <view class="bill-amount-item">
+                <text class="amount-label">应收</text>
+                <text class="amount-value">¥{{ formatMoney(item.planAmount) }}</text>
+              </view>
+              <view class="bill-amount-item">
+                <text class="amount-label">已收</text>
+                <text class="amount-value paid">¥{{ formatMoney(item.paidAmount) }}</text>
+              </view>
+              <view class="bill-amount-item">
+                <text class="amount-label">欠款</text>
+                <text class="amount-value" :class="{ overdue: getOwed(item) > 0 }">¥{{ formatMoney(getOwed(item)) }}</text>
+              </view>
+            </view>
+          </view>
+
+          <view class="bill-footer">
+            <text class="bill-date">到期日 {{ formatDate(item.dueDate) }}</text>
+            <view v-if="isOverdue(item)" class="overdue-tag">
+              <text>已逾期</text>
+            </view>
           </view>
         </view>
       </view>
@@ -102,9 +115,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { getPaymentPlanPage } from '../api/paymentPlan'
+import { useUserStore } from '@/stores/user'
 import { formatDate, formatMoney } from '@/utils/format'
+
+const userStore = useUserStore()
 
 var activeStatus = ref('')
 var loading = ref(false)
@@ -118,6 +134,7 @@ var queryParams = reactive({ page: 1, size: 20, status: '' })
 
 var statusTabs = [
   { key: '', label: '全部', count: 0 },
+  { key: 'PLAN', label: '计划', count: 0 },
   { key: 'PENDING', label: '待收', count: 0 },
   { key: 'PARTIAL', label: '部分收', count: 0 },
   { key: 'OVERDUE', label: '逾期', count: 0 },
@@ -130,6 +147,54 @@ var statusMap = {
   PARTIAL: { label: '部分收款', type: 'primary' },
   PAID: { label: '已收款', type: 'success' },
   OVERDUE: { label: '已逾期', type: 'danger' }
+}
+
+// 按月分组的账单列表
+var groupedBills = computed(function() {
+  if (!list.value || list.value.length === 0) return []
+
+  // 按月份分组
+  var groups = {}
+  list.value.forEach(function(item) {
+    // 使用 periodStart 或 dueDate 来确定月份
+    var dateStr = item.periodStart || item.dueDate
+    var monthKey = 'unknown'
+    if (dateStr) {
+      var date = new Date(dateStr)
+      var year = date.getFullYear()
+      var month = String(date.getMonth() + 1).padStart(2, '0')
+      monthKey = year + '-' + month
+    }
+
+    if (!groups[monthKey]) {
+      groups[monthKey] = {
+        month: monthKey,
+        monthLabel: formatMonthLabel(monthKey),
+        bills: [],
+        totalAmount: 0,
+        paidAmount: 0
+      }
+    }
+    groups[monthKey].bills.push(item)
+    groups[monthKey].totalAmount += Number(item.planAmount) || 0
+    groups[monthKey].paidAmount += Number(item.paidAmount) || 0
+  })
+
+  // 转换为数组并按月份倒序排列
+  var result = Object.values(groups).sort(function(a, b) {
+    return b.month.localeCompare(a.month)
+  })
+  return result
+})
+
+function formatMonthLabel(monthKey) {
+  if (!monthKey || monthKey === 'unknown') return '未知月份'
+  var parts = monthKey.split('-')
+  if (parts.length !== 2) return monthKey
+  var year = parseInt(parts[0])
+  var month = parseInt(parts[1])
+  var monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
+  return year + '年' + monthNames[month - 1]
 }
 
 function getBillStatusLabel(s) { return (statusMap[s] || {}).label || s || '未知' }
@@ -154,7 +219,15 @@ onMounted(function() {
 async function loadSummary() {
   try {
     // 加载所有账单（不分状态）来计算汇总
-    var res = await getPaymentPlanPage({ page: 1, size: 9999 })
+    var summaryParams = { page: 1, size: 9999 }
+    // 商户身份：只查询当前商户的账单
+    if (userStore.isMerchant || userStore.merchantList.length > 0) {
+      var merchantId = userStore.currentMerchant ? userStore.currentMerchant.merchantId : userStore.merchantId
+      if (merchantId) {
+        summaryParams.merchantId = merchantId
+      }
+    }
+    var res = await getPaymentPlanPage(summaryParams)
     var data = res.data
     var records = (data && data.records) ? data.records : (Array.isArray(data) ? data : [])
     var totalAmount = 0
@@ -183,6 +256,18 @@ async function loadData() {
   queryParams.page = 1
   queryParams.status = activeStatus.value
   noMore.value = false
+  // 商户身份或商户列表有数据：只查询当前商户的账单
+  // 优先用 currentMerchant.merchantId，如果没有就用 userInfo.merchantId
+  if (userStore.isMerchant || userStore.merchantList.length > 0) {
+    var merchantId = userStore.currentMerchant ? userStore.currentMerchant.merchantId : userStore.merchantId
+    if (merchantId) {
+      queryParams.merchantId = merchantId
+    } else {
+      delete queryParams.merchantId
+    }
+  } else {
+    delete queryParams.merchantId
+  }
   try {
     var res = await getPaymentPlanPage(queryParams)
     var data = res.data
@@ -322,4 +407,24 @@ function goDetail(item) {
 .empty-text { font-size: 28rpx; color: $text-muted; }
 
 .loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
+
+// 月份分组样式
+.month-group { margin-bottom: 16rpx; }
+.month-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 20rpx 32rpx 16rpx;
+  background: $bg-page;
+}
+.month-title {
+  font-size: 28rpx; font-weight: 700; color: $text-primary;
+}
+.month-summary {
+  display: flex; gap: 16rpx;
+}
+.month-total {
+  font-size: 24rpx; color: $text-primary; font-weight: 500;
+}
+.month-paid {
+  font-size: 24rpx; color: $color-success; font-weight: 500;
+}
 </style>

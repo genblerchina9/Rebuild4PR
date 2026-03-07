@@ -9,7 +9,11 @@ export const useUserStore = defineStore('user', {
     userInfo: getUserInfo() || {},
     roles: [],
     permissions: [],
-    activeIdentity: getActiveIdentity() || ''
+    activeIdentity: getActiveIdentity() || '',
+    // 商户相关状态
+    merchantList: [],      // 商户列表（含合同信息）
+    currentMerchant: null, // 当前选中的商户
+    currentContract: null  // 当前选中的合同
   }),
 
   getters: {
@@ -33,6 +37,20 @@ export const useUserStore = defineStore('user', {
     currentIdentityLabel: (state) => {
       var identity = state.activeIdentity || state.userInfo.userType || 'STAFF'
       return identity === 'merchant' || identity === 'MERCHANT' ? '商户身份' : '商管身份'
+    },
+    // 商户相关 getters
+    hasMerchant: (state) => state.merchantList && state.merchantList.length > 0,
+    merchantCount: (state) => state.merchantList ? state.merchantList.length : 0,
+    // 当前商户名称
+    merchantName: (state) => state.currentMerchant ? state.currentMerchant.merchantName : (state.userInfo.merchantName || ''),
+    // 当前合同编号
+    contractNo: (state) => state.currentContract ? state.currentContract.contractNo : '',
+    // 当前铺位信息
+    shopInfo: (state) => {
+      if (state.currentContract) {
+        return state.currentContract.shops || ''
+      }
+      return ''
     }
   },
 
@@ -65,6 +83,8 @@ export const useUserStore = defineStore('user', {
       this.roles = data.roles ? data.roles.split(',') : []
       this.permissions = data.permissions ? data.permissions.split(',') : []
       setUserInfo(data)
+      // 初始化商户列表
+      this._initMerchantList(data.merchantList)
       // 初始化 activeIdentity（如果未设置）
       if (!this.activeIdentity && data.availableIdentities && data.availableIdentities.length > 0) {
         var defaultIdentity = data.userType || data.availableIdentities[0]
@@ -116,6 +136,9 @@ export const useUserStore = defineStore('user', {
       this.roles = data.roles ? data.roles.split(',') : []
       this.permissions = data.permissions ? data.permissions.split(',') : []
 
+      // 初始化商户列表
+      this._initMerchantList(data.merchantList)
+
       setToken(data.accessToken)
       setRefreshToken(data.refreshToken)
       setUserInfo(this.userInfo)
@@ -133,7 +156,45 @@ export const useUserStore = defineStore('user', {
       this.userInfo = {}
       this.roles = []
       this.permissions = []
+      this.merchantList = []
+      this.currentMerchant = null
+      this.currentContract = null
       clearAll()
+    },
+
+    // 内部方法：初始化商户列表
+    _initMerchantList(merchantList) {
+      this.merchantList = merchantList || []
+      // 根据 UI 原型设计：智能默认选择
+      // - 1个商户+1个合同 → 直接选中
+      // - 1个商户+多合同 → 选中第一个合同
+      // - 多商户 → 选中第一个商户及其第一个合同
+      if (this.merchantList.length > 0) {
+        const firstMerchant = this.merchantList[0]
+        this.currentMerchant = firstMerchant
+        if (firstMerchant.contracts && firstMerchant.contracts.length > 0) {
+          this.currentContract = firstMerchant.contracts[0]
+        }
+      } else {
+        this.currentMerchant = null
+        this.currentContract = null
+      }
+    },
+
+    // 切换商户
+    switchMerchant(merchant) {
+      this.currentMerchant = merchant
+      // 自动选中该商户的第一个合同
+      if (merchant.contracts && merchant.contracts.length > 0) {
+        this.currentContract = merchant.contracts[0]
+      } else {
+        this.currentContract = null
+      }
+    },
+
+    // 切换合同
+    switchContract(contract) {
+      this.currentContract = contract
     }
   }
 })

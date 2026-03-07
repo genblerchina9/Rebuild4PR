@@ -7,39 +7,61 @@
       <view class="decor-circle decor-circle--2"></view>
       <view class="decor-circle decor-circle--3"></view>
 
-      <!-- greeting row -->
-      <view class="header-greeting">
-        <view class="greeting-left">
-          <text class="greeting-text">{{ greeting }}，{{ displayName }}</text>
-          <text class="greeting-date">{{ currentDate }}</text>
-        </view>
-        <view class="greeting-right" @click="goToMessages">
-          <view class="bell-wrap">
-            <text class="bell-icon">&#x1F514;</text>
-            <view v-if="appStore.unreadCount > 0" class="bell-badge">
-              <text class="bell-badge-text">{{ appStore.unreadCount > 99 ? '99+' : appStore.unreadCount }}</text>
+      <!-- 商户身份显示商户信息卡片 -->
+      <view v-if="userStore.isMerchant" class="merchant-card">
+        <view class="merchant-info">
+          <view class="merchant-avatar">&#x1F3ED;</view>
+          <view class="merchant-detail">
+            <view class="merchant-name-wrap">
+              <text class="merchant-name">{{ userStore.merchantName }}</text>
+              <text class="merchant-tag">商户</text>
             </view>
+            <text class="merchant-meta">{{ userStore.shopInfo }}</text>
           </view>
+        </view>
+        <!-- 切换商户按钮（多个商户时显示） -->
+        <view v-if="userStore.merchantCount > 1" class="merchant-switch" @click="showMerchantPicker">
+          <text>切换商户 ({{ userStore.merchantCount }})</text>
+          <text class="merchant-switch-arrow">&#x203A;</text>
         </view>
       </view>
 
-      <!-- role selector -->
-      <scroll-view scroll-x class="role-scroll" :show-scrollbar="false">
-        <view class="role-list">
-          <view
-            v-for="role in roles"
-            :key="role.key"
-            :class="['role-capsule', { 'role-capsule--active': activeRole === role.key }]"
-            @click="switchRole(role.key)"
-          >
-            <text class="role-capsule__icon">{{ role.icon }}</text>
-            <text class="role-capsule__label">{{ role.label }}</text>
+      <!-- 商管身份显示原有头部信息 -->
+      <view v-else>
+        <!-- greeting row -->
+        <view class="header-greeting">
+          <view class="greeting-left">
+            <text class="greeting-text">{{ greeting }}，{{ displayName }}</text>
+            <text class="greeting-date">{{ currentDate }}</text>
+          </view>
+          <view class="greeting-right" @click="goToMessages">
+            <view class="bell-wrap">
+              <text class="bell-icon">&#x1F514;</text>
+              <view v-if="appStore.unreadCount > 0" class="bell-badge">
+                <text class="bell-badge-text">{{ appStore.unreadCount > 99 ? '99+' : appStore.unreadCount }}</text>
+              </view>
+            </view>
           </view>
         </view>
-      </scroll-view>
+
+        <!-- role selector -->
+        <scroll-view scroll-x class="role-scroll" :show-scrollbar="false">
+          <view class="role-list">
+            <view
+              v-for="role in roles"
+              :key="role.key"
+              :class="['role-capsule', { 'role-capsule--active': activeRole === role.key }]"
+              @click="switchRole(role.key)"
+            >
+              <text class="role-capsule__icon">{{ role.icon }}</text>
+              <text class="role-capsule__label">{{ role.label }}</text>
+            </view>
+          </view>
+        </scroll-view>
+      </view>
 
       <!-- KPI cards 2x2 grid -->
-      <view class="kpi-grid">
+      <view class="kpi-grid" :class="{ 'kpi-grid--merchant': userStore.isMerchant }">
         <KpiCard
           v-for="(kpi, idx) in currentKpiList"
           :key="idx"
@@ -47,6 +69,26 @@
           :label="kpi.label"
           :trend="kpi.trend"
         />
+      </view>
+
+      <!-- 商户合同信息卡片 -->
+      <view v-if="userStore.isMerchant" class="merchant-contract-card">
+        <view class="contract-header">
+          <text class="contract-title">当前合同</text>
+          <text class="contract-status">生效中</text>
+        </view>
+        <view class="contract-row">
+          <text class="contract-label">合同编号</text>
+          <text class="contract-value">{{ userStore.contractNo || '-' }}</text>
+        </view>
+        <view class="contract-row">
+          <text class="contract-label">铺位</text>
+          <text class="contract-value">{{ userStore.shopInfo || '-' }}</text>
+        </view>
+        <view class="contract-row">
+          <text class="contract-label">面积</text>
+          <text class="contract-value">{{ currentContractArea || '-' }}</text>
+        </view>
       </view>
 
       <!-- wave transition -->
@@ -77,8 +119,8 @@
         </view>
       </view>
 
-      <!-- todo card -->
-      <view class="section-card todo-section">
+      <!-- todo card（商户身份隐藏） -->
+      <view v-if="!userStore.isMerchant" class="section-card todo-section">
         <view class="section-header">
           <view class="section-title-wrap">
             <text class="section-icon">&#x1F4CB;</text>
@@ -119,9 +161,21 @@
           </view>
         </view>
       </view>
+      <!-- 商户身份时显示商户专属内容 -->
+      <view v-else class="section-card">
+        <view class="section-header">
+          <view class="section-title-wrap">
+            <text class="section-icon">&#x1F4CA;</text>
+            <text class="section-title">销售趋势</text>
+          </view>
+        </view>
+        <view style="padding: 20px; text-align: center; color: #999; font-size: 13px;">
+          暂无销售数据
+        </view>
+      </view>
 
-      <!-- store overview card -->
-      <view class="section-card store-section">
+      <!-- store overview card（商户身份隐藏） -->
+      <view v-if="!userStore.isMerchant" class="section-card store-section">
         <view class="section-header">
           <view class="section-title-wrap">
             <text class="section-icon">&#x1F3EA;</text>
@@ -177,6 +231,15 @@ import TodoCard from '@/components/TodoCard.vue'
 
 const userStore = useUserStore()
 const appStore = useAppStore()
+
+// 当前合同面积
+const currentContractArea = computed(function() {
+  const contract = userStore.currentContract
+  if (contract && contract.area) {
+    return contract.area + '㎡'
+  }
+  return ''
+})
 
 // ---- state ----
 const activeRole = ref('property')
@@ -241,12 +304,23 @@ const roleKpiMap = {
   ]
 }
 
-const currentKpiList = computed(() => {
-  // 根据用户身份直接返回对应的 KPI 数据
+// 商户 KPI 数据（从 overview API 获取）
+const merchantKpiList = computed(function() {
+  const d = overview.value || {}
+  return [
+    { value: d.salesToday || '-', label: '今日销售(元)', trend: '' },
+    { value: d.salesMonth || '-', label: '本月累计', trend: '' },
+    { value: d.renovationProgress || '-', label: '装修进度', trend: '' },
+    { value: d.pendingTask || '-', label: '待处理', trend: '' }
+  ]
+})
+
+const currentKpiList = computed(function() {
+  // 商户身份使用动态数据
   if (userStore.isMerchant) {
-    return roleKpiMap.merchant
+    return merchantKpiList.value
   }
-  // 商管用户使用 activeRole 对应的数据
+  // 商管用户使用 activeRole 对应的静态数据
   return roleKpiMap[activeRole.value] || roleKpiMap.property
 })
 
@@ -263,10 +337,10 @@ const staffQuickActions = [
 ]
 
 const merchantQuickActions = [
-  { icon: '\uD83D\uDCCA', label: '销售填报', bg: 'rgba(43,90,237,0.1)', url: '/pagesOperation/sales/index' },
-  { icon: '\uD83D\uDEAA', label: '退场进度', bg: 'rgba(255,71,87,0.1)', url: '/pagesOperation/termination/list' },
-  { icon: '\uD83D\uDCE8', label: '消息中心', bg: 'rgba(156,136,255,0.1)', url: '/pages/message/index' },
-  { icon: '\uD83D\uDC64', label: '个人中心', bg: 'rgba(0,196,140,0.1)', url: '/pages/profile/index' }
+  { icon: '\uD83D\uDCDD', label: '销售填报', bg: '#FFF3E0', url: '/pagesOperation/sales/index' },
+  { icon: '\uD83C\uDFD7', label: '装修进度', bg: '#E8F5E9', url: '/pagesBusiness/renovation/list' },
+  { icon: '\uD83D\uDEAA', label: '退场进度', bg: '#E3F2FD', url: '/pagesOperation/termination/list' },
+  { icon: '\uD83D\uDCB3', label: '缴费查询', bg: '#FCE4EC', url: '/pagesBusiness/finance/overview' }
 ]
 
 const quickActions = computed(function() {
@@ -377,8 +451,10 @@ onMounted(async () => {
   var online = await isOnline()
   if (online) {
     try {
+      // 传递用户类型以获取不同的 KPI 数据
+      const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
       const [overviewRes, todosRes] = await Promise.all([
-        getOverview(),
+        getOverview({ userType: userType }),
         getTodos()
       ])
       if (overviewRes && overviewRes.data) {
@@ -437,8 +513,10 @@ async function refreshData() {
   var online = await isOnline()
   if (online) {
     try {
+      // 传递用户类型以获取不同的 KPI 数据
+      const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
       const [overviewRes, todosRes] = await Promise.all([
-        getOverview(),
+        getOverview({ userType: userType }),
         getTodos()
       ])
       if (overviewRes && overviewRes.data) {
@@ -550,6 +628,27 @@ function navigateTo(url) {
 
 function goToMessages() {
   uni.switchTab({ url: '/pages/message/index' })
+}
+
+// 显示商户选择器
+function showMerchantPicker() {
+  if (!userStore.merchantList || userStore.merchantList.length <= 1) {
+    return
+  }
+  const merchantNames = userStore.merchantList.map((m, idx) => {
+    let label = m.merchantName
+    if (m.contracts && m.contracts.length > 0) {
+      label += ' - ' + m.contracts[0].contractNo
+    }
+    return label
+  })
+  uni.showActionSheet({
+    itemList: merchantNames,
+    success: (res) => {
+      const selected = userStore.merchantList[res.tapIndex]
+      userStore.switchMerchant(selected)
+    }
+  })
 }
 
 function handleTodoClick(item) {
@@ -750,6 +849,81 @@ onPullDownRefresh(async () => {
   color: #2B5AED;
 }
 
+/* ========== Merchant Card ========== */
+.merchant-card {
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 16px;
+  padding: 24rpx;
+  margin: 24rpx 24rpx 16rpx;
+}
+
+.merchant-info {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+}
+
+.merchant-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36rpx;
+  flex-shrink: 0;
+}
+
+.merchant-detail {
+  flex: 1;
+  min-width: 0;
+}
+
+.merchant-name-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 6rpx;
+}
+
+.merchant-name {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #fff;
+}
+
+.merchant-tag {
+  font-size: 20rpx;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.2);
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+}
+
+.merchant-meta {
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.merchant-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1px solid rgba(255, 255, 255, 0.2);
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.merchant-switch-arrow {
+  font-size: 28rpx;
+  color: rgba(255, 255, 255, 0.7);
+}
+
 /* KPI grid */
 .kpi-grid {
   display: grid;
@@ -758,6 +932,63 @@ onPullDownRefresh(async () => {
   padding: 0 32rpx;
   position: relative;
   z-index: 3;
+}
+
+.kpi-grid--merchant {
+  margin-top: 16rpx;
+}
+
+/* 商户合同信息卡片 */
+.merchant-contract-card {
+  background: #fff;
+  margin: 24rpx;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  overflow: hidden;
+}
+
+.contract-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 24rpx 16rpx;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.contract-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #333;
+}
+
+.contract-status {
+  font-size: 24rpx;
+  color: #00C853;
+  background: rgba(0,200,83,0.1);
+  padding: 4rpx 16rpx;
+  border-radius: 6rpx;
+}
+
+.contract-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 20rpx 24rpx;
+  border-bottom: 1px solid #f9f9f9;
+}
+
+.contract-row:last-child {
+  border-bottom: none;
+}
+
+.contract-label {
+  color: #999;
+  font-size: 26rpx;
+}
+
+.contract-value {
+  color: #333;
+  font-size: 26rpx;
+  font-weight: 500;
 }
 
 /* ========== Content Area ========== */

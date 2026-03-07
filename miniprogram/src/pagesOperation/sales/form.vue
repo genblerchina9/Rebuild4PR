@@ -7,6 +7,28 @@
           <text class="section-title">{{ isEdit ? '修改销售数据' : '填报今日销售' }}</text>
         </view>
 
+        <!-- 商户选择（商户身份且有多个商户时显示） -->
+        <view v-if="showMerchantSelect" class="form-item">
+          <text class="form-label">商户</text>
+          <view class="form-picker" @click="showMerchantPicker">
+            <text :class="{ placeholder: !form.merchantName }">
+              {{ form.merchantName || '请选择商户' }}
+            </text>
+            <text class="picker-arrow">&#x203A;</text>
+          </view>
+        </view>
+
+        <!-- 合同选择（商户身份且有多个合同时显示） -->
+        <view v-if="showContractSelect" class="form-item">
+          <text class="form-label">合同</text>
+          <view class="form-picker" @click="showContractPicker">
+            <text :class="{ placeholder: !form.contractNo }">
+              {{ form.contractNo || '请选择合同' }}
+            </text>
+            <text class="picker-arrow">&#x203A;</text>
+          </view>
+        </view>
+
         <!-- 日期 -->
         <view class="form-item">
           <text class="form-label">上报日期</text>
@@ -66,7 +88,10 @@
 <script setup>
 import { ref, computed, reactive, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { useUserStore } from '@/stores/user'
 import { submitSalesReport, updateSalesReport } from '../api/salesReport'
+
+const userStore = useUserStore()
 
 var scrollHeight = ref(500)
 var submitting = ref(false)
@@ -74,12 +99,32 @@ var isEdit = ref(false)
 var editId = ref(null)
 
 var form = reactive({
+  merchantId: '',
+  merchantName: '',
+  contractId: '',
+  contractNo: '',
   reportDate: '',
   salesAmount: '',
   remark: ''
 })
 
+// 是否显示商户选择
+var showMerchantSelect = computed(function() {
+  return userStore.isMerchant && userStore.merchantCount > 1
+})
+
+// 是否显示合同选择
+var showContractSelect = computed(function() {
+  if (!userStore.isMerchant) return false
+  const merchant = userStore.currentMerchant
+  return merchant && merchant.contracts && merchant.contracts.length > 1
+})
+
 var canSubmit = computed(function() {
+  // 商户身份需要选择商户和合同
+  if (userStore.isMerchant) {
+    return form.merchantId && form.contractId && form.reportDate && form.salesAmount && Number(form.salesAmount) > 0
+  }
   return form.reportDate && form.salesAmount && Number(form.salesAmount) > 0
 })
 
@@ -103,7 +148,74 @@ onLoad(function(options) {
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
   scrollHeight.value = sysInfo.windowHeight
+
+  // 商户身份：自动填充商户和合同信息
+  if (userStore.isMerchant) {
+    initMerchantInfo()
+  }
 })
+
+// 初始化商户信息
+function initMerchantInfo() {
+  const merchant = userStore.currentMerchant
+  const contract = userStore.currentContract
+  if (merchant) {
+    form.merchantId = merchant.merchantId
+    form.merchantName = merchant.merchantName
+  }
+  if (contract) {
+    form.contractId = contract.contractId
+    form.contractNo = contract.contractNo
+  }
+}
+
+// 显示商户选择器
+function showMerchantPicker() {
+  const list = userStore.merchantList.map(function(m) {
+    return m.merchantName
+  })
+  uni.showActionSheet({
+    itemList: list,
+    success: function(res) {
+      const merchant = userStore.merchantList[res.tapIndex]
+      userStore.switchMerchant(merchant)
+      // 更新表单
+      form.merchantId = merchant.merchantId
+      form.merchantName = merchant.merchantName
+      // 自动选择第一个合同
+      if (merchant.contracts && merchant.contracts.length > 0) {
+        const contract = merchant.contracts[0]
+        form.contractId = contract.contractId
+        form.contractNo = contract.contractNo
+      } else {
+        form.contractId = ''
+        form.contractNo = ''
+      }
+    }
+  })
+}
+
+// 显示合同选择器
+function showContractPicker() {
+  const merchant = userStore.currentMerchant
+  if (!merchant || !merchant.contracts) return
+  const list = merchant.contracts.map(function(c) {
+    let label = c.contractNo
+    if (c.shops) {
+      label += ' - ' + c.shops
+    }
+    return label
+  })
+  uni.showActionSheet({
+    itemList: list,
+    success: function(res) {
+      const contract = merchant.contracts[res.tapIndex]
+      userStore.switchContract(contract)
+      form.contractId = contract.contractId
+      form.contractNo = contract.contractNo
+    }
+  })
+}
 
 function onDateChange(e) {
   form.reportDate = e.detail.value
@@ -114,6 +226,17 @@ async function handleSubmit() {
 
   submitting.value = true
   try {
+    // 构建提交数据
+    var submitData = {
+      reportDate: form.reportDate,
+      salesAmount: form.salesAmount,
+      remark: form.remark
+    }
+    // 商户身份附加商户和合同信息
+    if (userStore.isMerchant) {
+      submitData.merchantId = form.merchantId
+      submitData.contractId = form.contractId
+    }
     if (isEdit.value) {
       await updateSalesReport(editId.value, {
         salesAmount: form.salesAmount,
@@ -121,11 +244,7 @@ async function handleSubmit() {
       })
       uni.showToast({ title: '修改成功', icon: 'success' })
     } else {
-      await submitSalesReport({
-        reportDate: form.reportDate,
-        salesAmount: form.salesAmount,
-        remark: form.remark
-      })
+      await submitSalesReport(submitData)
       uni.showToast({ title: '提交成功', icon: 'success' })
     }
     setTimeout(function() {
