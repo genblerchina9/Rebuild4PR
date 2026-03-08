@@ -408,10 +408,10 @@ const loadOptions = async () => {
     signCompanyOptions.value = signCompanyRes.data || []
   } catch (e) { console.error('加载签约公司失败', e) }
 
-  // 签约人（用户列表）
+  // 签约人（用户列表）- 使用 records 而不是 list
   try {
     const userRes = await getUserList({ pageNum: 1, pageSize: 9999 })
-    signPersonOptions.value = userRes.data?.list || []
+    signPersonOptions.value = userRes.data?.records || userRes.data?.list || userRes.data || []
   } catch (e) { console.error('加载签约人失败', e) }
 }
 
@@ -432,6 +432,7 @@ const init = async () => {
   // 检查是否有进行中的变更
   try {
     const res = await getAmendmentPage(contractId)
+    console.log('getAmendmentPage 返回:', res.data)
     if (res.code === 200 && res.data) {
       // 保持默认的 DRAFT 状态，只有当 API 明确返回状态时才覆盖
       const apiData = { ...res.data }
@@ -439,6 +440,7 @@ const init = async () => {
         apiData.status = 'DRAFT'
       }
       pageData.value = { ...pageData.value, ...apiData }
+      console.log('init 后 pageData.value.amendmentId:', pageData.value.amendmentId)
       // 如果有待审批的变更，加载变更详情
       if (res.data.amendmentId) {
         const detailRes = await getAmendmentPageDetail(res.data.amendmentId)
@@ -471,7 +473,7 @@ const init = async () => {
 
 // 返回列表
 const goBack = () => {
-  router.push('/contract')
+  router.replace('/contract')
 }
 
 // 取消编辑
@@ -490,20 +492,50 @@ const handleSave = async () => {
 
   saving.value = true
   try {
+    // 直接使用字符串类型的 ID，避免 JavaScript 精度丢失
+    let amendmentId = pageData.value.amendmentId || null
+    console.log('保存时 amendmentId:', amendmentId, 'pageData.value.amendmentId:', pageData.value.amendmentId)
+
+    // 如果没有 amendmentId，先创建一个
+    if (!amendmentId) {
+      console.log('开始创建变更, contractId:', pageData.value.contractId)
+      const createRes = await createAmendment(pageData.value.contractId)
+      console.log('创建变更返回:', createRes)
+      if (createRes.code !== 200) {
+        ElMessage.error(createRes.msg || '创建变更申请失败')
+        return
+      }
+      // 直接使用字符串，不转换
+      amendmentId = createRes.data?.id || createRes.data
+      console.log('获取到的 amendmentId:', amendmentId)
+      if (!amendmentId) {
+        ElMessage.error('创建变更申请失败，无法获取变更ID')
+        return
+      }
+    }
+
+    // 保存变更数据 - 使用字符串
     const data = {
-      contractId: pageData.value.contractId,
+      amendmentId: String(amendmentId),
+      contractId: String(pageData.value.contractId),
       amendmentType: formData.amendmentType,
       effectiveDate: formData.effectiveDate,
       reason: formData.reason,
-      formData: { ...formData }
+      afterData: { ...formData }
     }
-    const res = pageData.value.amendmentId
-      ? await saveAmendment(pageData.value.amendmentId, data)
-      : await createAmendment(data)
+    const res = await saveAmendment(data)
+    console.log('保存返回:', res)
 
     if (res.code === 200) {
       ElMessage.success(t('common.saveSuccess'))
-      init()
+      // 更新页面数据中的 amendmentId
+      if (!pageData.value.amendmentId && amendmentId) {
+        pageData.value.amendmentId = amendmentId
+        // 如果后端返回了变更编号，也更新
+        if (res.data?.amendmentNo) {
+          pageData.value.amendmentNo = res.data.amendmentNo
+        }
+      }
     } else {
       ElMessage.error(res.msg || t('common.saveFailed'))
     }
@@ -512,6 +544,7 @@ const handleSave = async () => {
     ElMessage.error(t('common.saveFailed'))
   } finally {
     saving.value = false
+    console.log('saving 已设为 false')
   }
 }
 
@@ -530,13 +563,41 @@ const handleSubmit = async () => {
     )
 
     submitting.value = true
-    const res = await submitAmendment({
-      contractId: pageData.value.contractId,
+
+    // 直接使用字符串类型的 ID，避免 JavaScript 精度丢失
+    let amendmentId = pageData.value.amendmentId || null
+
+    // 如果没有 amendmentId，先创建一个
+    if (!amendmentId) {
+      const createRes = await createAmendment(pageData.value.contractId)
+      if (createRes.code !== 200) {
+        ElMessage.error(createRes.msg || '创建变更申请失败')
+        return
+      }
+      amendmentId = createRes.data?.id || createRes.data
+      if (!amendmentId) {
+        ElMessage.error('创建变更申请失败，无法获取变更ID')
+        return
+      }
+    }
+
+    // 先保存数据 - 使用字符串
+    const saveData = {
+      amendmentId: String(amendmentId),
+      contractId: String(pageData.value.contractId),
       amendmentType: formData.amendmentType,
       effectiveDate: formData.effectiveDate,
       reason: formData.reason,
-      formData: { ...formData }
-    })
+      afterData: { ...formData }
+    }
+    const saveRes = await saveAmendment(saveData)
+    if (saveRes.code !== 200) {
+      ElMessage.error(saveRes.msg || '保存变更数据失败')
+      return
+    }
+
+    // 然后提交审批
+    const res = await submitAmendment(amendmentId)
 
     if (res.code === 200) {
       ElMessage.success(t('merchant.contract.submitAmendmentSuccess'))
