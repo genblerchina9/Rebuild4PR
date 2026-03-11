@@ -380,4 +380,64 @@
             END
     </select>
 
+    <!-- ============ 物业待办：指派给当前用户的工单 ============ -->
+    <select id="selectAssignedWorkOrders" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('WORKORDER_', w.id) AS id,
+            'task' AS category,
+            CONCAT('[', w.order_type, '] ', w.title) AS title,
+            CONCAT('工单号: ', w.order_no,
+                CASE WHEN w.deadline IS NOT NULL AND w.deadline &lt; NOW()
+                     THEN CONCAT('，已超时 ', TIMESTAMPDIFF(HOUR, w.deadline, NOW()), ' 小时')
+                     ELSE '' END) AS description,
+            (w.deadline IS NOT NULL AND w.deadline &lt; NOW()) AS isOverdue,
+            CASE WHEN w.deadline IS NOT NULL AND w.deadline &lt; NOW()
+                 THEN DATEDIFF(NOW(), w.deadline)
+                 ELSE 0 END AS overdueDays,
+            DATE_FORMAT(w.deadline, '%Y-%m-%d') AS dueDate,
+            CONCAT('/tenant/workorder?id=', w.id) AS link,
+            'WORKORDER' AS bizType,
+            w.id AS bizId,
+            w.create_time AS createTime
+        FROM wo_work_order w
+        WHERE w.assigned_to = #{userId}
+          AND w.status IN ('ASSIGNED', 'PROCESSING')
+          AND w.deleted = 0
+        ORDER BY
+            CASE WHEN w.deadline IS NOT NULL AND w.deadline &lt; NOW() THEN 0 ELSE 1 END,
+            w.create_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countAssignedWorkOrders" resultType="long">
+        SELECT COUNT(*) FROM wo_work_order
+        WHERE assigned_to = #{userId}
+          AND status IN ('ASSIGNED', 'PROCESSING')
+          AND deleted = 0
+    </select>
+
+    <!-- ============ 物业KPI ============ -->
+    <select id="selectPendingWorkOrderCount" resultType="int">
+        SELECT COUNT(*) FROM wo_work_order WHERE status = 'PENDING' AND deleted = 0
+    </select>
+
+    <select id="selectUrgentWorkOrderCount" resultType="int">
+        SELECT COUNT(*) FROM wo_work_order
+        WHERE priority = 'URGENT'
+          AND status NOT IN ('COMPLETED', 'VERIFIED', 'CLOSED')
+          AND deleted = 0
+    </select>
+
+    <select id="selectTodayWorkOrderCount" resultType="int">
+        SELECT COUNT(*) FROM wo_work_order WHERE DATE(create_time) = CURDATE() AND deleted = 0
+    </select>
+
+    <select id="selectOverdueWorkOrderCount" resultType="int">
+        SELECT COUNT(*) FROM wo_work_order
+        WHERE deadline IS NOT NULL
+          AND deadline &lt; NOW()
+          AND status NOT IN ('COMPLETED', 'VERIFIED', 'CLOSED')
+          AND deleted = 0
+    </select>
+
 </mapper>

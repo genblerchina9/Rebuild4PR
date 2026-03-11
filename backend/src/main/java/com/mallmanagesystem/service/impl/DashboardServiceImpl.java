@@ -54,12 +54,51 @@ public class DashboardServiceImpl implements IDashboardService {
     public TodoSummaryVO getTodoSummary(Long userId, String role, String category, Integer page, Integer size) {
         TodoSummaryVO summary = new TodoSummaryVO();
 
-        // 统计各分类数量
-        long overdueCount = countOverdueItems();
-        long expiringCount = countExpiringItems();
-        long approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
-        long rejectedCount = dashboardMapper.countRejectedContracts(userId);
-        long taskCount = dashboardMapper.countPendingTasks(null);
+        long overdueCount, expiringCount, approvalCount, rejectedCount, taskCount;
+
+        if ("property_supervisor".equals(role)) {
+            // 物业角色：只看指派给自己的工单 + 待审批
+            overdueCount = 0;
+            expiringCount = 0;
+            approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
+            rejectedCount = 0;
+            taskCount = dashboardMapper.countAssignedWorkOrders(userId);
+        } else if ("operation_manager".equals(role)) {
+            // 运营角色：逾期装修 + 待审批 + 任务
+            overdueCount = dashboardMapper.countOverdueRenovations();
+            expiringCount = 0;
+            approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
+            rejectedCount = 0;
+            taskCount = dashboardMapper.countPendingTasks(null);
+        } else if ("finance_manager".equals(role)) {
+            // 财务角色：逾期账单+逾期合同 + 到期合同 + 待审批 + 任务
+            overdueCount = dashboardMapper.countOverdueBills() + dashboardMapper.countOverdueContracts();
+            expiringCount = dashboardMapper.countExpiringContracts(EXPIRING_DAYS);
+            approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
+            rejectedCount = 0;
+            taskCount = dashboardMapper.countPendingTasks(null);
+        } else if ("recruitment_manager".equals(role)) {
+            // 招商角色：逾期合同 + 到期合同+意向 + 待审批 + 被驳回 + 任务
+            overdueCount = dashboardMapper.countOverdueContracts();
+            expiringCount = countExpiringItems();
+            approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
+            rejectedCount = dashboardMapper.countRejectedContracts(userId);
+            taskCount = dashboardMapper.countPendingTasks(null);
+        } else if ("admin".equals(role)) {
+            // 管理员：全量待办
+            overdueCount = countOverdueItems();
+            expiringCount = countExpiringItems();
+            approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
+            rejectedCount = dashboardMapper.countRejectedContracts(userId);
+            taskCount = dashboardMapper.countPendingTasks(null);
+        } else {
+            // employee 及其他：只看分配给自己的审批和任务
+            overdueCount = 0;
+            expiringCount = 0;
+            approvalCount = dashboardMapper.countPendingApprovalContracts(userId);
+            rejectedCount = 0;
+            taskCount = dashboardMapper.countPendingTasks(null) + dashboardMapper.countAssignedWorkOrders(userId);
+        }
 
         summary.setOverdue((int) overdueCount);
         summary.setExpiring((int) expiringCount);
@@ -73,9 +112,9 @@ public class DashboardServiceImpl implements IDashboardService {
         List<TodoItemVO> list;
 
         if (category == null || category.isEmpty() || "all".equals(category)) {
-            list = getAllTodoItems(userId, offset, size);
+            list = getAllTodoItems(userId, role, offset, size);
         } else {
-            list = getTodoItemsByCategory(userId, category, offset, size);
+            list = getTodoItemsByCategory(userId, role, category, offset, size);
         }
 
         summary.setList(list);
@@ -133,6 +172,14 @@ public class DashboardServiceImpl implements IDashboardService {
         kpi.setMyTaskTotal((int) myTotal);
         kpi.setMyTaskDueThisWeek(0); // 可后续扩展
 
+        // 工单相关（物业角色）
+        if ("property_supervisor".equals(role)) {
+            kpi.setPendingWorkOrders(dashboardMapper.selectPendingWorkOrderCount());
+            kpi.setUrgentWorkOrders(dashboardMapper.selectUrgentWorkOrderCount());
+            kpi.setTodayWorkOrders(dashboardMapper.selectTodayWorkOrderCount());
+            kpi.setOverdueWorkOrders(dashboardMapper.selectOverdueWorkOrderCount());
+        }
+
         return kpi;
     }
 
@@ -155,13 +202,34 @@ public class DashboardServiceImpl implements IDashboardService {
     private Map<String, Object> buildChartData(Long userId, String role) {
         Map<String, Object> charts = new HashMap<>();
 
-        // 待办分类分布（饼图数据）
+        // 待办分类分布（饼图数据，与 getTodoSummary 保持一致）
         Map<String, Integer> todoDistribution = new LinkedHashMap<>();
-        todoDistribution.put("overdue", (int) countOverdueItems());
-        todoDistribution.put("expiring", (int) countExpiringItems());
-        todoDistribution.put("approval", (int) dashboardMapper.countPendingApprovalContracts(userId));
-        todoDistribution.put("rejected", (int) dashboardMapper.countRejectedContracts(userId));
-        todoDistribution.put("task", (int) dashboardMapper.countPendingTasks(null));
+        if ("property_supervisor".equals(role)) {
+            todoDistribution.put("task", (int) dashboardMapper.countAssignedWorkOrders(userId));
+            todoDistribution.put("approval", (int) dashboardMapper.countPendingApprovalContracts(userId));
+        } else if ("operation_manager".equals(role)) {
+            todoDistribution.put("overdue", (int) dashboardMapper.countOverdueRenovations());
+            todoDistribution.put("approval", (int) dashboardMapper.countPendingApprovalContracts(userId));
+            todoDistribution.put("task", (int) dashboardMapper.countPendingTasks(null));
+        } else if ("finance_manager".equals(role)) {
+            todoDistribution.put("overdue", (int) (dashboardMapper.countOverdueBills() + dashboardMapper.countOverdueContracts()));
+            todoDistribution.put("expiring", (int) dashboardMapper.countExpiringContracts(EXPIRING_DAYS));
+            todoDistribution.put("approval", (int) dashboardMapper.countPendingApprovalContracts(userId));
+            todoDistribution.put("task", (int) dashboardMapper.countPendingTasks(null));
+        } else if ("recruitment_manager".equals(role)) {
+            todoDistribution.put("overdue", (int) dashboardMapper.countOverdueContracts());
+            todoDistribution.put("expiring", (int) countExpiringItems());
+            todoDistribution.put("approval", (int) dashboardMapper.countPendingApprovalContracts(userId));
+            todoDistribution.put("rejected", (int) dashboardMapper.countRejectedContracts(userId));
+            todoDistribution.put("task", (int) dashboardMapper.countPendingTasks(null));
+        } else {
+            // admin 及其他角色
+            todoDistribution.put("overdue", (int) countOverdueItems());
+            todoDistribution.put("expiring", (int) countExpiringItems());
+            todoDistribution.put("approval", (int) dashboardMapper.countPendingApprovalContracts(userId));
+            todoDistribution.put("rejected", (int) dashboardMapper.countRejectedContracts(userId));
+            todoDistribution.put("task", (int) dashboardMapper.countPendingTasks(null));
+        }
         charts.put("todoDistribution", todoDistribution);
 
         // 铺位概况（所有角色可见）
@@ -178,17 +246,44 @@ public class DashboardServiceImpl implements IDashboardService {
     /**
      * 获取所有待办项（混合各分类，按优先级排序：逾期优先）
      */
-    private List<TodoItemVO> getAllTodoItems(Long userId, long offset, long size) {
+    private List<TodoItemVO> getAllTodoItems(Long userId, String role, long offset, long size) {
         List<TodoItemVO> all = new ArrayList<>();
-        // 取所有分类的数据，合并后排序截取
-        all.addAll(dashboardMapper.selectOverdueContracts(0, 50));
-        all.addAll(dashboardMapper.selectOverdueBills(0, 50));
-        all.addAll(dashboardMapper.selectOverdueRenovations(0, 50));
-        all.addAll(dashboardMapper.selectExpiringContracts(EXPIRING_DAYS, 0, 50));
-        all.addAll(dashboardMapper.selectExpiringIntentions(EXPIRING_DAYS, 0, 50));
-        all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
-        all.addAll(dashboardMapper.selectRejectedContracts(userId, 0, 50));
-        all.addAll(dashboardMapper.selectPendingTasks(null, 0, 50));
+
+        if ("property_supervisor".equals(role)) {
+            all.addAll(dashboardMapper.selectAssignedWorkOrders(userId, 0, 50));
+            all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
+        } else if ("operation_manager".equals(role)) {
+            all.addAll(dashboardMapper.selectOverdueRenovations(0, 50));
+            all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectPendingTasks(null, 0, 50));
+        } else if ("finance_manager".equals(role)) {
+            all.addAll(dashboardMapper.selectOverdueBills(0, 50));
+            all.addAll(dashboardMapper.selectOverdueContracts(0, 50));
+            all.addAll(dashboardMapper.selectExpiringContracts(EXPIRING_DAYS, 0, 50));
+            all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectPendingTasks(null, 0, 50));
+        } else if ("recruitment_manager".equals(role)) {
+            all.addAll(dashboardMapper.selectOverdueContracts(0, 50));
+            all.addAll(dashboardMapper.selectExpiringContracts(EXPIRING_DAYS, 0, 50));
+            all.addAll(dashboardMapper.selectExpiringIntentions(EXPIRING_DAYS, 0, 50));
+            all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectRejectedContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectPendingTasks(null, 0, 50));
+        } else if ("admin".equals(role)) {
+            all.addAll(dashboardMapper.selectOverdueContracts(0, 50));
+            all.addAll(dashboardMapper.selectOverdueBills(0, 50));
+            all.addAll(dashboardMapper.selectOverdueRenovations(0, 50));
+            all.addAll(dashboardMapper.selectExpiringContracts(EXPIRING_DAYS, 0, 50));
+            all.addAll(dashboardMapper.selectExpiringIntentions(EXPIRING_DAYS, 0, 50));
+            all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectRejectedContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectPendingTasks(null, 0, 50));
+        } else {
+            // employee：只看分配给自己的审批和任务
+            all.addAll(dashboardMapper.selectPendingApprovalContracts(userId, 0, 50));
+            all.addAll(dashboardMapper.selectPendingTasks(null, 0, 50));
+            all.addAll(dashboardMapper.selectAssignedWorkOrders(userId, 0, 50));
+        }
 
         // 排序：逾期优先，再按时间
         all.sort((a, b) -> {
@@ -217,7 +312,68 @@ public class DashboardServiceImpl implements IDashboardService {
     /**
      * 按分类获取待办项
      */
-    private List<TodoItemVO> getTodoItemsByCategory(Long userId, String category, long offset, long size) {
+    private List<TodoItemVO> getTodoItemsByCategory(Long userId, String role, String category, long offset, long size) {
+        if ("property_supervisor".equals(role)) {
+            switch (category) {
+                case "task":
+                    return dashboardMapper.selectAssignedWorkOrders(userId, offset, size);
+                case "approval":
+                    return dashboardMapper.selectPendingApprovalContracts(userId, offset, size);
+                default:
+                    return new ArrayList<>();
+            }
+        }
+        if ("operation_manager".equals(role)) {
+            switch (category) {
+                case "overdue":
+                    return dashboardMapper.selectOverdueRenovations(offset, size);
+                case "approval":
+                    return dashboardMapper.selectPendingApprovalContracts(userId, offset, size);
+                case "task":
+                    return dashboardMapper.selectPendingTasks(null, offset, size);
+                default:
+                    return new ArrayList<>();
+            }
+        }
+        if ("finance_manager".equals(role)) {
+            switch (category) {
+                case "overdue": {
+                    List<TodoItemVO> list = new ArrayList<>();
+                    list.addAll(dashboardMapper.selectOverdueBills(offset, size));
+                    list.addAll(dashboardMapper.selectOverdueContracts(offset, size));
+                    return list;
+                }
+                case "expiring":
+                    return dashboardMapper.selectExpiringContracts(EXPIRING_DAYS, offset, size);
+                case "approval":
+                    return dashboardMapper.selectPendingApprovalContracts(userId, offset, size);
+                case "task":
+                    return dashboardMapper.selectPendingTasks(null, offset, size);
+                default:
+                    return new ArrayList<>();
+            }
+        }
+        if ("recruitment_manager".equals(role)) {
+            switch (category) {
+                case "overdue":
+                    return dashboardMapper.selectOverdueContracts(offset, size);
+                case "expiring": {
+                    List<TodoItemVO> list = new ArrayList<>();
+                    list.addAll(dashboardMapper.selectExpiringContracts(EXPIRING_DAYS, offset, size));
+                    list.addAll(dashboardMapper.selectExpiringIntentions(EXPIRING_DAYS, offset, size));
+                    return list;
+                }
+                case "approval":
+                    return dashboardMapper.selectPendingApprovalContracts(userId, offset, size);
+                case "rejected":
+                    return dashboardMapper.selectRejectedContracts(userId, offset, size);
+                case "task":
+                    return dashboardMapper.selectPendingTasks(null, offset, size);
+                default:
+                    return new ArrayList<>();
+            }
+        }
+        // admin 及其他角色：全量
         switch (category) {
             case "overdue": {
                 List<TodoItemVO> list = new ArrayList<>();
@@ -236,8 +392,12 @@ public class DashboardServiceImpl implements IDashboardService {
                 return dashboardMapper.selectPendingApprovalContracts(userId, offset, size);
             case "rejected":
                 return dashboardMapper.selectRejectedContracts(userId, offset, size);
-            case "task":
-                return dashboardMapper.selectPendingTasks(null, offset, size);
+            case "task": {
+                List<TodoItemVO> list = new ArrayList<>();
+                list.addAll(dashboardMapper.selectPendingTasks(null, offset, size));
+                list.addAll(dashboardMapper.selectAssignedWorkOrders(userId, offset, size));
+                return list;
+            }
             default:
                 return new ArrayList<>();
         }

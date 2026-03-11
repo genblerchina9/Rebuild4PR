@@ -102,6 +102,10 @@ public class DashboardController {
             String authority = ga.getAuthority();
             if ("ROLE_finance_manager".equals(authority)) return "finance_manager";
         }
+        for (GrantedAuthority ga : authorities) {
+            String authority = ga.getAuthority();
+            if ("ROLE_property_supervisor".equals(authority)) return "property_supervisor";
+        }
         return "employee";
     }
 }

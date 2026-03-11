@@ -68,5 +68,11 @@ public class DashboardOverviewVO implements Serializable {
         private Integer myTaskCompleted;
         private Integer myTaskDueThisWeek;
         private BigDecimal myCompletionRate;
+
+        // 工单相关（物业角色）
+        private Integer pendingWorkOrders;
+        private Integer urgentWorkOrders;
+        private Integer todayWorkOrders;
+        private Integer overdueWorkOrders;
     }
 }

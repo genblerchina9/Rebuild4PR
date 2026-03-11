@@ -47,6 +47,10 @@ public interface DashboardMapper {
     List<TodoItemVO> selectPendingTasks(@Param("assignedTo") String assignedTo, @Param("offset") long offset, @Param("size") long size);
     long countPendingTasks(@Param("assignedTo") String assignedTo);
 
+    /** 物业待办：指派给当前用户的工单（ASSIGNED/PROCESSING） */
+    List<TodoItemVO> selectAssignedWorkOrders(@Param("userId") Long userId, @Param("offset") long offset, @Param("size") long size);
+    long countAssignedWorkOrders(@Param("userId") Long userId);
+
     // ============ KPI 统计 ============
 
     /** 招商KPI：签约率 = 已签合同数 / 总铺位数 */
@@ -81,4 +85,16 @@ public interface DashboardMapper {
 
     /** 运营KPI：开业率 */
     BigDecimal selectOpeningRate();
+
+    /** 物业KPI：待处理工单数（PENDING状态） */
+    int selectPendingWorkOrderCount();
+
+    /** 物业KPI：紧急工单数（未关闭） */
+    int selectUrgentWorkOrderCount();
+
+    /** 物业KPI：今日新建工单数 */
+    int selectTodayWorkOrderCount();
+
+    /** 物业KPI：超时工单数 */
+    int selectOverdueWorkOrderCount();
 }
