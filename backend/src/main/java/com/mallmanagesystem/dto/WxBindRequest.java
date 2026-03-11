@@ -30,4 +30,14 @@ public class WxBindRequest {
      */
     @NotBlank(message = "密码不能为空")
     private String password;
+
+    /**
+     * 微信昵称（可选）
+     */
+    private String wxNickname;
+
+    /**
+     * 微信头像URL（可选）
+     */
+    private String wxAvatar;
 }

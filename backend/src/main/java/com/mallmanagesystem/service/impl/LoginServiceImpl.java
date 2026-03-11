@@ -501,6 +501,7 @@ public class LoginServiceImpl implements ILoginService {
                 MerchantLoginInfo.ContractInfo ci = new MerchantLoginInfo.ContractInfo();
                 ci.setContractId(contract.getId());
                 ci.setContractNo(contract.getContractNo());
+                ci.setAssetId(contract.getAssetId());
                 // 铺位信息：优先使用 assetId 查询 AssetShop 获取商铺名称
                 String shopName = null;
                 if (contract.getAssetId() != null) {

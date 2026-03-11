@@ -38,6 +38,11 @@ public class MerchantLoginInfo {
         private String contractNo;
 
         /**
+         * 铺位ID
+         */
+        private Long assetId;
+
+        /**
          * 铺位信息（多个用逗号分隔）
          */
         private String shops;

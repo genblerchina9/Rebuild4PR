@@ -242,6 +242,8 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
             item.setLoginDate(u.getLoginDate());
             item.setUserType(u.getUserType());
             item.setWxBound(u.getWxOpenid() != null && !u.getWxOpenid().isEmpty());
+            item.setWxNickname(u.getWxNickname());
+            item.setWxAvatar(u.getWxAvatar());
             items.add(item);
         }
         return items;

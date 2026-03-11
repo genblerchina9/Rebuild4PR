@@ -168,6 +168,18 @@ public class SysUser {
     private String wxOpenid;
 
     /**
+     * 微信昵称
+     */
+    @TableField("wx_nickname")
+    private String wxNickname;
+
+    /**
+     * 微信头像URL
+     */
+    @TableField("wx_avatar")
+    private String wxAvatar;
+
+    /**
      * 关联的部门信息（非数据库字段）
      */
     @TableField(exist = false)

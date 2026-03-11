@@ -154,11 +154,14 @@ public class WxAuthServiceImpl implements IWxAuthService {
             throw new BusinessException("该账号已绑定其他微信，请先解绑");
         }
 
-        // 6. 绑定 openid
+        // 6. 绑定 openid、昵称和头像
         user.setWxOpenid(openid);
+        user.setWxNickname(request.getWxNickname());
+        user.setWxAvatar(request.getWxAvatar());
         sysUserMapper.updateById(user);
 
-        log.info("微信绑定成功, userId: {}, username: {}", user.getId(), user.getUsername());
+        log.info("微信绑定成功, userId: {}, username: {}, wxNickname: {}",
+                user.getId(), user.getUsername(), request.getWxNickname());
 
         // 7. 构建登录响应
         WxLoginResponse response = new WxLoginResponse();
@@ -177,10 +180,13 @@ public class WxAuthServiceImpl implements IWxAuthService {
             throw new BusinessException("当前账号未绑定微信");
         }
 
-        // 使用 UpdateWrapper 显式将 wx_openid 设为 NULL（updateById 不会更新 null 值）
+        // 使用 UpdateWrapper 显式将微信相关字段设为 NULL（updateById 不会更新 null 值）
         com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<SysUser> uw =
                 new com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper<>();
-        uw.eq("id", userId).set("wx_openid", null);
+        uw.eq("id", userId)
+          .set("wx_openid", null)
+          .set("wx_nickname", null)
+          .set("wx_avatar", null);
         sysUserMapper.update(null, uw);
 
         log.info("微信解绑成功, userId: {}", userId);
