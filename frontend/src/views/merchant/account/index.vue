@@ -55,9 +55,15 @@
                     <el-tag v-else size="small">{{ t('merchant.account.merchantOnly') }}</el-tag>
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('merchant.account.wxBound')" width="100" align="center">
+                <el-table-column :label="t('merchant.account.wxAccount')" width="180" align="center">
                   <template #default="scope">
-                    <el-tag v-if="scope.row.wxBound" type="success" size="small">{{ t('merchant.account.wxBoundYes') }}</el-tag>
+                    <div v-if="scope.row.wxBound" class="wx-account">
+                      <el-avatar v-if="scope.row.wxAvatar" :src="scope.row.wxAvatar" :size="32" />
+                      <el-avatar v-else :size="32" class="wx-avatar-default">
+                        <User />
+                      </el-avatar>
+                      <span class="wx-nickname">{{ scope.row.wxNickname || '-' }}</span>
+                    </div>
                     <el-tag v-else type="info" size="small">{{ t('merchant.account.wxBoundNo') }}</el-tag>
                   </template>
                 </el-table-column>
@@ -259,6 +265,7 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { User } from 'lucide-vue-next'
 import {
   getMerchantAccountPage,
   addMerchantAccount,
@@ -519,6 +526,24 @@ onMounted(() => {
 }
 .mt10 {
   margin-top: 10px;
+}
+.wx-account {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.wx-nickname {
+  font-size: 13px;
+  color: var(--el-text-color-regular);
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wx-avatar-default {
+  background-color: var(--el-fill-color-light);
+  color: var(--el-text-color-secondary);
 }
 .mb10 {
   margin-bottom: 10px;
