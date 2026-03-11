@@ -13,15 +13,21 @@
         </el-tag>
       </div>
       <div class="header-actions">
-        <!-- 草稿状态 -->
-        <template v-if="(pageData.status === 'DRAFT' || !pageData.status) && isEditing">
+        <!-- 编辑模式 -->
+        <template v-if="isEditing && (pageData.status === 'DRAFT' || !pageData.status)">
           <el-button @click="handleCancelEdit">{{ t('merchant.contract.revoke') }}</el-button>
           <el-button type="primary" :loading="saving" @click="handleSave">{{ t('common.save') }}</el-button>
           <el-button type="success" :loading="submitting" @click="handleSubmit">{{ t('merchant.contract.submitAmendment') }}</el-button>
         </template>
+        <!-- 查看模式（草稿状态可编辑） -->
+        <template v-else-if="pageData.status === 'DRAFT' || !pageData.status">
+          <el-button @click="goBack">{{ t('common.back') }}</el-button>
+          <el-button type="primary" @click="isEditing = true">{{ t('common.edit') }}</el-button>
+          <el-button type="success" :loading="submitting" @click="handleSubmit">{{ t('merchant.contract.submitAmendment') }}</el-button>
+        </template>
         <!-- 非草稿状态只显示返回 -->
         <template v-else>
-          <el-button @click.stop.prevent="goBack">{{ t('common.back') }}</el-button>
+          <el-button @click="goBack">{{ t('common.back') }}</el-button>
         </template>
       </div>
     </div>
@@ -83,6 +89,8 @@
               <BasicInfo
                 :form-data="formData"
                 :is-editing="isEditing"
+                :is-amendment="true"
+                :original-contract-end="originalContractEnd"
                 :merchant-options="merchantOptions"
                 :brand-options="brandOptions"
                 :asset-options="assetOptions"
@@ -105,6 +113,7 @@
                 :contract-id="pageData.contractId"
                 :form-data="formData"
                 :is-editing="isEditing"
+                @update:periods="handlePeriodsUpdate"
               />
             </el-tab-pane>
 
@@ -114,8 +123,9 @@
                 ref="monthlyFeeRef"
                 :contract-id="pageData.contractId"
                 :form-data="formData"
-                :periods="periodConfigRef?.periods || []"
+                :periods="localPeriods"
                 :is-editing="isEditing"
+                :is-amendment="true"
               />
             </el-tab-pane>
 
@@ -187,6 +197,30 @@ const periodConfigRef = ref(null)
 const monthlyFeeRef = ref(null)
 const paymentPlanRef = ref(null)
 
+// 本地分段数据（从 PeriodConfig 组件同步）
+const localPeriods = ref([])
+
+// 处理分段数据更新
+const handlePeriodsUpdate = (periods) => {
+  console.log('[AmendPage] handlePeriodsUpdate 接收到分段数据, 长度:', periods?.length, periods)
+  localPeriods.value = periods
+}
+
+// 标记分段数据是否需要延迟加载
+const pendingPeriodLoad = ref(false)
+
+// 监听 tab 切换，延迟加载分段数据
+watch(activeTab, (newTab) => {
+  if (newTab === 'rent' && pendingPeriodLoad.value && periodConfigRef.value) {
+    pendingPeriodLoad.value = false
+    if (formData.periods && formData.periods.length > 0) {
+      periodConfigRef.value.setPeriods(formData.periods)
+    } else {
+      periodConfigRef.value.loadPeriods()
+    }
+  }
+})
+
 // 页面数据
 const pageData = ref({
   contractId: null,
@@ -195,6 +229,9 @@ const pageData = ref({
   amendmentId: null,
   amendmentNo: ''
 })
+
+// 原合同结束日期（用于变更时限制只能延长）
+const originalContractEnd = ref(null)
 
 // 表单数据
 const formData = reactive({
@@ -333,6 +370,8 @@ const loadOriginalContract = async () => {
       formData.leaseArea = contract.leaseArea
       formData.contractStart = contract.contractStart
       formData.contractEnd = contract.contractEnd
+      // 保存原合同结束日期（变更时只能延长）
+      originalContractEnd.value = contract.contractEnd
       formData.renovationStart = contract.renovationStart
       formData.renovationEnd = contract.renovationEnd
       formData.openingDate = contract.openingDate
@@ -432,7 +471,6 @@ const init = async () => {
   // 检查是否有进行中的变更
   try {
     const res = await getAmendmentPage(contractId)
-    console.log('getAmendmentPage 返回:', res.data)
     if (res.code === 200 && res.data) {
       // 保持默认的 DRAFT 状态，只有当 API 明确返回状态时才覆盖
       const apiData = { ...res.data }
@@ -440,7 +478,6 @@ const init = async () => {
         apiData.status = 'DRAFT'
       }
       pageData.value = { ...pageData.value, ...apiData }
-      console.log('init 后 pageData.value.amendmentId:', pageData.value.amendmentId)
       // 如果有待审批的变更，加载变更详情
       if (res.data.amendmentId) {
         const detailRes = await getAmendmentPageDetail(res.data.amendmentId)
@@ -458,11 +495,25 @@ const init = async () => {
     console.error('检查变更状态失败:', error)
   }
 
-  // 等待DOM更新后，手动触发PeriodConfig加载分段数据
+  // 等待DOM更新后，处理分段数据（仅在 rent tab 激活时）
   await nextTick()
-  setTimeout(() => {
+  setTimeout(async () => {
+    console.log('[AmendPage] 准备处理分段数据, formData.periods:', formData.periods?.length, formData.periods)
+    // 只有当 rent tab 激活时 periodConfigRef 才会存在
     if (periodConfigRef.value) {
-      periodConfigRef.value.loadPeriods()
+      // 如果有变更后的分段数据，直接使用，不重新从后端加载
+      if (formData.periods && formData.periods.length > 0) {
+        console.log('[AmendPage] 调用 setPeriods, 数据长度:', formData.periods.length)
+        periodConfigRef.value.setPeriods(formData.periods)
+      } else {
+        // 否则从后端加载主合同分段
+        console.log('[AmendPage] 调用 loadPeriods')
+        periodConfigRef.value.loadPeriods()
+      }
+    } else if (activeTab.value !== 'rent') {
+      // rent tab 未激活时标记需要延迟加载，等用户切换到该 tab 时再处理
+      console.log('[AmendPage] rent tab 未激活，标记延迟加载分段数据')
+      pendingPeriodLoad.value = true
     }
     // 手动触发MonthlyFeeTable加载数据
     if (monthlyFeeRef.value) {
@@ -473,7 +524,7 @@ const init = async () => {
 
 // 返回列表
 const goBack = () => {
-  router.replace('/contract')
+  router.replace('/contract/rent')
 }
 
 // 取消编辑
@@ -492,29 +543,29 @@ const handleSave = async () => {
 
   saving.value = true
   try {
-    // 直接使用字符串类型的 ID，避免 JavaScript 精度丢失
     let amendmentId = pageData.value.amendmentId || null
-    console.log('保存时 amendmentId:', amendmentId, 'pageData.value.amendmentId:', pageData.value.amendmentId)
 
     // 如果没有 amendmentId，先创建一个
     if (!amendmentId) {
-      console.log('开始创建变更, contractId:', pageData.value.contractId)
       const createRes = await createAmendment(pageData.value.contractId)
-      console.log('创建变更返回:', createRes)
       if (createRes.code !== 200) {
         ElMessage.error(createRes.msg || '创建变更申请失败')
         return
       }
-      // 直接使用字符串，不转换
       amendmentId = createRes.data?.id || createRes.data
-      console.log('获取到的 amendmentId:', amendmentId)
       if (!amendmentId) {
         ElMessage.error('创建变更申请失败，无法获取变更ID')
         return
       }
     }
 
-    // 保存变更数据 - 使用字符串
+    // 获取分段数据（参考新签合同逻辑）
+    const periodsToSave = periodConfigRef.value?.getPeriodsForSave?.() || []
+    if (periodsToSave.length > 0) {
+      formData.periods = periodsToSave
+    }
+
+    // 保存变更数据
     const data = {
       amendmentId: String(amendmentId),
       contractId: String(pageData.value.contractId),
@@ -524,18 +575,18 @@ const handleSave = async () => {
       afterData: { ...formData }
     }
     const res = await saveAmendment(data)
-    console.log('保存返回:', res)
 
     if (res.code === 200) {
+      // 注意：分段数据已包含在 afterData 中，变更审批通过后才应用到主合同
+      // 不要在此处更新主合同的分段数据
       ElMessage.success(t('common.saveSuccess'))
-      // 更新页面数据中的 amendmentId
-      if (!pageData.value.amendmentId && amendmentId) {
-        pageData.value.amendmentId = amendmentId
-        // 如果后端返回了变更编号，也更新
-        if (res.data?.amendmentNo) {
-          pageData.value.amendmentNo = res.data.amendmentNo
-        }
+      // 更新页面数据
+      pageData.value.amendmentId = amendmentId
+      if (res.data?.amendmentNo) {
+        pageData.value.amendmentNo = res.data.amendmentNo
       }
+      // 退出编辑模式（参考新签合同逻辑）
+      isEditing.value = false
     } else {
       ElMessage.error(res.msg || t('common.saveFailed'))
     }
@@ -544,7 +595,6 @@ const handleSave = async () => {
     ElMessage.error(t('common.saveFailed'))
   } finally {
     saving.value = false
-    console.log('saving 已设为 false')
   }
 }
 

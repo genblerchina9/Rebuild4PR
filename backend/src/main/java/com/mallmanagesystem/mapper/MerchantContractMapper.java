@@ -98,7 +98,12 @@ public interface MerchantContractMapper extends BaseMapper<MerchantContract> {
     int countRenewals(@Param("rootContractId") Long rootContractId);
 
     /**
-     * 查询已到期且有生效续签合同的原合同（定时归档用）
+     * 查询已到期且有生效/待生效续签合同的原合同（定时归档用）
      */
     List<MerchantContract> selectExpiredParentsWithRenewal();
+
+    /**
+     * 查询待生效的续签合同（原合同已到期，续签合同可以激活）
+     */
+    List<MerchantContract> selectPendingEffectiveRenewals();
 }

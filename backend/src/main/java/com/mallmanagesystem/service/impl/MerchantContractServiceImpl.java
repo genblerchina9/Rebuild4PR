@@ -390,10 +390,13 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
         List<String> validTransitions;
         switch (currentStatus) {
             case "DRAFT":
-                validTransitions = Arrays.asList("PENDING", "ACTIVE");
+                validTransitions = Arrays.asList("PENDING", "ACTIVE", "PENDING_EFFECTIVE");
                 break;
             case "PENDING":
-                validTransitions = Arrays.asList("ACTIVE", "DRAFT");
+                validTransitions = Arrays.asList("ACTIVE", "DRAFT", "PENDING_EFFECTIVE");
+                break;
+            case "PENDING_EFFECTIVE":
+                validTransitions = Arrays.asList("ACTIVE");
                 break;
             case "ACTIVE":
                 validTransitions = Arrays.asList("EXPIRED", "TERMINATED", "ARCHIVED", "TERMINATING");
@@ -434,10 +437,14 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
         LambdaQueryWrapper<MerchantContract> draftCheck = new LambdaQueryWrapper<>();
         draftCheck.eq(MerchantContract::getParentContractId, contractId)
                   .eq(MerchantContract::getContractType, "RENEWAL")
-                  .eq(MerchantContract::getContractStatus, "DRAFT")
+                  .in(MerchantContract::getContractStatus, Arrays.asList("DRAFT", "PENDING", "PENDING_EFFECTIVE"))
                   .eq(MerchantContract::getDeleted, 0);
         MerchantContract existingDraft = this.getOne(draftCheck, false);
         if (existingDraft != null) {
+            // 已有审批中或待生效的续签合同，不允许重复续签
+            if (!"DRAFT".equals(existingDraft.getContractStatus())) {
+                throw BusinessException.badRequest("该合同已有审批中或待生效的续签合同");
+            }
             // 已有续签草稿 → 检查是否缺少分段，补充复制后直接返回
             List<ContractPeriod> existingPeriods = contractPeriodService
                     .getPeriodsByContractId(existingDraft.getId());
@@ -1084,23 +1091,42 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
     }
 
     /**
-     * 定时归档已到期且有生效续签合同的原合同
+     * 定时归档已到期且有续签合同的原合同
      */
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int archiveExpiredParentContracts() {
         List<MerchantContract> expiredParents = baseMapper.selectExpiredParentsWithRenewal();
-        if (expiredParents == null || expiredParents.isEmpty()) {
-            return 0;
-        }
         int count = 0;
-        for (MerchantContract parent : expiredParents) {
-            parent.setContractStatus("ARCHIVED");
-            baseMapper.updateById(parent);
-            count++;
-            log.info("定时归档已到期原合同: contractId={}, contractNo={}, contractEnd={}",
-                    parent.getId(), parent.getContractNo(), parent.getContractEnd());
+        if (expiredParents != null) {
+            for (MerchantContract parent : expiredParents) {
+                parent.setContractStatus("ARCHIVED");
+                baseMapper.updateById(parent);
+                count++;
+                log.info("定时归档已到期原合同: contractId={}, contractNo={}, contractEnd={}",
+                        parent.getId(), parent.getContractNo(), parent.getContractEnd());
+            }
         }
         return count;
+    }
+
+    /**
+     * 激活待生效的续签合同（原合同已到期），返回已激活的合同ID列表
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public List<Long> activatePendingEffectiveRenewals() {
+        List<Long> activatedIds = new java.util.ArrayList<>();
+        List<MerchantContract> pendingEffective = baseMapper.selectPendingEffectiveRenewals();
+        if (pendingEffective != null) {
+            for (MerchantContract renewal : pendingEffective) {
+                renewal.setContractStatus("ACTIVE");
+                baseMapper.updateById(renewal);
+                activatedIds.add(renewal.getId());
+                log.info("定时激活待生效续签合同: contractId={}, contractNo={}, contractStart={}",
+                        renewal.getId(), renewal.getContractNo(), renewal.getContractStart());
+            }
+        }
+        return activatedIds;
     }
 }

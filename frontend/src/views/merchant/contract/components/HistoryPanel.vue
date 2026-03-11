@@ -154,7 +154,7 @@ const snapshotVisible = ref(false)
 const snapshotData = ref(null)
 
 const getChainStatusType = (status) => {
-  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
+  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', PENDING_EFFECTIVE: 'warning', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
   return map[status] || 'info'
 }
 
@@ -162,6 +162,7 @@ const getChainStatusLabel = (status) => {
   const map = {
     DRAFT: t('merchant.contract.statusDraft'),
     ACTIVE: t('merchant.contract.statusActive'),
+    PENDING_EFFECTIVE: t('merchant.contract.statusPendingEffective'),
     EXPIRED: t('merchant.contract.statusExpired'),
     TERMINATED: t('merchant.contract.statusTerminated'),
     ARCHIVED: t('merchant.contract.statusArchived')

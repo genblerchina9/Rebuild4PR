@@ -127,7 +127,7 @@ public interface IContractPaymentPlanService extends IService<ContractPaymentPla
      * @param dueDateEnd   应付日期结束
      * @return 分页结果
      */
-    Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, String dueDateStart, String dueDateEnd);
+    Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, Long merchantId, String dueDateStart, String dueDateEnd);
 
     /**
      * 从计划记录生成正式账单

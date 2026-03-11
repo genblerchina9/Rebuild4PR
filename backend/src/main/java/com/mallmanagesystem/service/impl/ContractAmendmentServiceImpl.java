@@ -596,8 +596,22 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
     }
 
     @Override
-    public void saveAmendment(Map<String, Object> params) {
-        Long amendmentId = (Long) params.get("amendmentId");
+    public ContractAmendment saveAmendment(Map<String, Object> params) {
+        log.info("Service 收到参数: {}", params);
+        Object amendmentIdObj = params.get("amendmentId");
+        log.info("amendmentIdObj 类型: {}, 值: {}", amendmentIdObj != null ? amendmentIdObj.getClass().getName() : "null", amendmentIdObj);
+
+        // 兼容 String 和 Number 类型
+        Long amendmentId;
+        if (amendmentIdObj instanceof Long) {
+            amendmentId = (Long) amendmentIdObj;
+        } else if (amendmentIdObj instanceof Number) {
+            amendmentId = ((Number) amendmentIdObj).longValue();
+        } else if (amendmentIdObj instanceof String) {
+            amendmentId = Long.parseLong((String) amendmentIdObj);
+        } else {
+            throw BusinessException.badRequest("无效的变更ID");
+        }
         String amendmentType = (String) params.get("amendmentType");
         String reason = (String) params.get("reason");
         LocalDate effectiveDate = params.get("effectiveDate") != null
@@ -653,6 +667,7 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
 
         this.updateById(amendment);
         log.info("变更申请已保存: {}, 合同={}", amendment.getAmendmentNo(), contract.getContractNo());
+        return amendment;
     }
 
     @Override

@@ -154,7 +154,7 @@
               <ContractTerms :form-data="formData" :is-editing="isEditing" />
             </el-tab-pane>
             <el-tab-pane
-              v-if="formData.contractStatus === 'ACTIVE'"
+              v-if="['ACTIVE', 'PENDING_EFFECTIVE'].includes(formData.contractStatus)"
               :label="t('merchant.contract.amendment')"
               name="amendment"
               lazy
@@ -167,7 +167,7 @@
               />
             </el-tab-pane>
             <el-tab-pane
-              v-if="['ACTIVE', 'ARCHIVED', 'EXPIRED'].includes(formData.contractStatus)"
+              v-if="['ACTIVE', 'PENDING_EFFECTIVE', 'ARCHIVED', 'EXPIRED'].includes(formData.contractStatus)"
               :label="t('merchant.contract.history')"
               name="history"
               lazy
@@ -420,7 +420,7 @@ const formRules = reactive({
 
 // ==================== 状态映射 ====================
 const getStatusType = (status) => {
-  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', TERMINATING: 'warning', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
+  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', PENDING_EFFECTIVE: 'warning', TERMINATING: 'warning', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
   return map[status] || 'info'
 }
 
@@ -429,6 +429,7 @@ const getStatusLabel = (status) => {
     DRAFT: t('merchant.contract.statusDraft'),
     PENDING: t('merchant.contract.statusPending'),
     ACTIVE: t('merchant.contract.statusActive'),
+    PENDING_EFFECTIVE: t('merchant.contract.statusPendingEffective'),
     EXPIRED: t('merchant.contract.statusExpired'),
     TERMINATING: t('merchant.termination.statusTerminating'),
     TERMINATED: t('merchant.contract.statusTerminated'),

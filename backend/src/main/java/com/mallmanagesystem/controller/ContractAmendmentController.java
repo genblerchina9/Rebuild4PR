@@ -11,6 +11,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import javax.validation.constraints.NotNull;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -160,10 +161,15 @@ public class ContractAmendmentController {
     @PreAuthorize("hasAuthority('merchant:contract:edit')")
     @Log(module = "合同变更", function = "保存变更申请", description = "保存合同变更内容",
          businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
-    public Result<Void> saveAmendment(@RequestBody Map<String, Object> params) {
+    public Result<Map<String, Object>> saveAmendment(@RequestBody Map<String, Object> params) {
         try {
-            contractAmendmentService.saveAmendment(params);
-            return Result.success();
+            log.info("保存变更收到的参数: {}", params);
+            log.info("amendmentId 类型: {}, 值: {}", params.get("amendmentId") != null ? params.get("amendmentId").getClass().getName() : "null", params.get("amendmentId"));
+            ContractAmendment amendment = contractAmendmentService.saveAmendment(params);
+            Map<String, Object> result = new HashMap<>();
+            result.put("amendmentId", amendment.getId());
+            result.put("amendmentNo", amendment.getAmendmentNo());
+            return Result.success(result);
         } catch (Exception e) {
             log.error("保存变更失败", e);
             return Result.error(e.getMessage());

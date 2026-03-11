@@ -88,7 +88,23 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
 
         boolean isRenewal = "RENEWAL".equals(contract.getContractType());
 
-        contract.setContractStatus("ACTIVE");
+        // 续签合同：如果原合同尚未到期，进入"待生效"状态
+        if (isRenewal && contract.getParentContractId() != null) {
+            MerchantContract parentContract = merchantContractService.getById(contract.getParentContractId());
+            boolean parentStillActive = parentContract != null
+                    && "ACTIVE".equals(parentContract.getContractStatus())
+                    && parentContract.getContractEnd() != null
+                    && !parentContract.getContractEnd().isBefore(java.time.LocalDate.now());
+            if (parentStillActive) {
+                contract.setContractStatus("PENDING_EFFECTIVE");
+                log.info("续签审批通过，原合同未到期，续签合同进入待生效: renewalId={}, parentEnd={}",
+                        businessId, parentContract.getContractEnd());
+            } else {
+                contract.setContractStatus("ACTIVE");
+            }
+        } else {
+            contract.setContractStatus("ACTIVE");
+        }
         contract.setApprovalStatus("APPROVED");
         merchantContractService.updateById(contract);
 
@@ -139,12 +155,14 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
             }
         }
 
-        // 生成首期正式账单
-        try {
-            paymentPlanService.generateFirstPeriodPlan(businessId);
-            log.info("合同生效，首期账单生成成功, contractId={}", businessId);
-        } catch (Exception e) {
-            log.error("首期账单生成失败, contractId={}, error={}", businessId, e.getMessage(), e);
+        // 生成首期正式账单（仅直接生效的合同，待生效合同在激活时再生成）
+        if ("ACTIVE".equals(contract.getContractStatus())) {
+            try {
+                paymentPlanService.generateFirstPeriodPlan(businessId);
+                log.info("合同生效，首期账单生成成功, contractId={}", businessId);
+            } catch (Exception e) {
+                log.error("首期账单生成失败, contractId={}, error={}", businessId, e.getMessage(), e);
+            }
         }
 
         // 仅新签合同：自动建档默认商品（续签铺位已有商品，无需重复建档）

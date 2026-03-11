@@ -1,6 +1,6 @@
 import request from '@/utils/request'
 
-// 创建变更申请
+// 创建变更申请（只返回 amendmentId）
 export function createAmendment(contractId) {
   return request({
     url: `/merchant/contract/amendment/create/${contractId}`,

@@ -209,7 +209,7 @@
           AND deleted = 0
     </select>
 
-    <!-- 查询已到期且有生效续签合同的原合同（定时归档用） -->
+    <!-- 查询已到期且有生效/待生效续签合同的原合同（定时归档用） -->
     <select id="selectExpiredParentsWithRenewal" resultType="com.mallmanagesystem.entity.MerchantContract">
         SELECT c.id, c.contract_no, c.contract_status, c.contract_end
         FROM merchant_contract c
@@ -219,8 +219,24 @@
           AND EXISTS (
             SELECT 1 FROM merchant_contract r
             WHERE r.parent_contract_id = c.id
-              AND r.contract_status = 'ACTIVE'
+              AND r.contract_status IN ('ACTIVE', 'PENDING_EFFECTIVE')
               AND r.deleted = 0
+          )
+    </select>
+
+    <!-- 查询待生效的续签合同（原合同已到期或当天到期） -->
+    <select id="selectPendingEffectiveRenewals" resultType="com.mallmanagesystem.entity.MerchantContract">
+        SELECT r.id, r.contract_no, r.contract_status, r.contract_start
+        FROM merchant_contract r
+        WHERE r.contract_status = 'PENDING_EFFECTIVE'
+          AND r.contract_type = 'RENEWAL'
+          AND r.deleted = 0
+          AND r.parent_contract_id IS NOT NULL
+          AND EXISTS (
+            SELECT 1 FROM merchant_contract p
+            WHERE p.id = r.parent_contract_id
+              AND p.contract_end &lt;= CURDATE()
+              AND p.deleted = 0
           )
     </select>
 

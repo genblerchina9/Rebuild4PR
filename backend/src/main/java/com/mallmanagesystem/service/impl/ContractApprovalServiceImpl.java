@@ -123,13 +123,28 @@ public class ContractApprovalServiceImpl implements IContractApprovalService {
             throw BusinessException.badRequest("仅待审批状态的合同可以审批通过，当前状态: " + contract.getContractStatus());
         }
 
-        // 直接将合同状态改为 ACTIVE（降级模式）
-        contract.setContractStatus("ACTIVE");
+        // 续签合同：如果原合同尚未到期，进入"待生效"状态；否则直接生效
+        if ("RENEWAL".equals(contract.getContractType()) && contract.getParentContractId() != null) {
+            MerchantContract parentContract = merchantContractService.getById(contract.getParentContractId());
+            boolean parentStillActive = parentContract != null
+                    && "ACTIVE".equals(parentContract.getContractStatus())
+                    && parentContract.getContractEnd() != null
+                    && !parentContract.getContractEnd().isBefore(java.time.LocalDate.now());
+            if (parentStillActive) {
+                contract.setContractStatus("PENDING_EFFECTIVE");
+                log.info("续签审批通过(降级)，原合同未到期，续签合同进入待生效: renewalId={}, parentEnd={}",
+                        contractId, parentContract.getContractEnd());
+            } else {
+                contract.setContractStatus("ACTIVE");
+            }
+        } else {
+            contract.setContractStatus("ACTIVE");
+        }
         contract.setApprovalStatus("APPROVED");
         boolean result = merchantContractService.updateById(contract);
 
         if (result) {
-            // 续签合同：归档原合同 + 保存历史快照
+            // 续签合同：保存历史快照；仅当续签合同直接ACTIVE时才归档原合同
             if ("RENEWAL".equals(contract.getContractType()) && contract.getParentContractId() != null) {
                 try {
                     MerchantContract parentContract = merchantContractService.getById(contract.getParentContractId());
@@ -137,10 +152,15 @@ public class ContractApprovalServiceImpl implements IContractApprovalService {
                         int parentVersion = parentContract.getVersion() != null ? parentContract.getVersion() : 1;
                         contractHistoryService.saveSnapshot(parentContract.getId(), parentVersion,
                                 "RENEWAL", contract.getId(),
-                                "续签归档 → " + contract.getContractNo(), contract.getCreateBy());
-                        parentContract.setContractStatus("ARCHIVED");
-                        merchantContractService.updateById(parentContract);
-                        log.info("续签审批通过(降级)，原合同已归档: parentId={}", parentContract.getId());
+                                "续签审批通过 → " + contract.getContractNo(), contract.getCreateBy());
+                        // 仅当续签合同直接生效时归档原合同；待生效时原合同继续ACTIVE，等定时任务归档
+                        if ("ACTIVE".equals(contract.getContractStatus())) {
+                            parentContract.setContractStatus("ARCHIVED");
+                            merchantContractService.updateById(parentContract);
+                            log.info("续签审批通过(降级)，原合同已归档: parentId={}", parentContract.getId());
+                        } else {
+                            log.info("续签审批通过(降级)，续签合同待生效，原合同保持ACTIVE: parentId={}", parentContract.getId());
+                        }
                     }
                 } catch (Exception e) {
                     log.error("续签归档原合同失败(降级), parentId={}", contract.getParentContractId(), e);

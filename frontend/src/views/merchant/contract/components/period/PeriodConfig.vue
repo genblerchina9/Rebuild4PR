@@ -640,6 +640,27 @@ const loadPeriods = async () => {
 defineExpose({
   periods,
   loadPeriods,
+  // 直接设置分段数据（支持前端和后端格式）
+  setPeriods: (data) => {
+    console.log('[PeriodConfig] setPeriods 接收数据, 长度:', data?.length, data)
+    if (!data || data.length === 0) {
+      periods.value = []
+      return
+    }
+    // 检测数据格式：如果包含 rentStandard 或 periodIndex 字段， 则是后端格式, 需要转换
+    const firstItem = data[0] || {}
+    const isBackendFormat = 'rentStandard' in firstItem || 'periodIndex' in firstItem
+    console.log('[PeriodConfig] 数据格式检测, isBackendFormat:', isBackendFormat, 'firstItem:', firstItem)
+    if (isBackendFormat) {
+      periods.value = data.map(backendToFrontend)
+      console.log('[PeriodConfig] 转换后前端格式数据:', periods.value)
+    } else {
+      periods.value = [...data]
+      console.log('[PeriodConfig] 直接使用前端格式数据')
+    }
+    // 手动触发更新事件, 确保 watch 能检测到变化
+    emit('update:periods', periods.value)
+  },
   // 获取用于保存的分段数据（转换为后端字段名）
   getPeriodsForSave: () => {
     return periods.value.map(frontendToBackend)
@@ -659,6 +680,15 @@ watch(
   () => {
     // 如果已有分段，不自动重新拆分
   }
+)
+
+// 监听分段数据变化，通知父组件
+watch(
+  periods,
+  (newVal) => {
+    emit('update:periods', newVal)
+  },
+  { deep: true }
 )
 
 onMounted(() => {

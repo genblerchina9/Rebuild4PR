@@ -176,7 +176,7 @@ const currentPage = ref(1)
 const pageSize = ref(20)
 
 const getStatusType = (status) => {
-  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
+  const map = { DRAFT: 'info', PENDING: 'warning', ACTIVE: 'success', PENDING_EFFECTIVE: 'warning', EXPIRED: 'info', TERMINATED: 'danger', ARCHIVED: 'info' }
   return map[status] || 'info'
 }
 
@@ -185,6 +185,7 @@ const getStatusLabel = (status) => {
     DRAFT: t('merchant.contract.statusDraft'),
     PENDING: t('merchant.contract.statusPending'),
     ACTIVE: t('merchant.contract.statusActive'),
+    PENDING_EFFECTIVE: t('merchant.contract.statusPendingEffective'),
     EXPIRED: t('merchant.contract.statusExpired'),
     TERMINATED: t('merchant.contract.statusTerminated'),
     ARCHIVED: t('merchant.contract.statusArchived')
@@ -218,7 +219,7 @@ const canAmend = (row) => {
 
 // 是否可以查看历史：有版本号大于1 或 续签合同 或 已归档
 const canViewHistory = (row) => {
-  return ['ACTIVE', 'ARCHIVED', 'EXPIRED'].includes(row.contractStatus) && hasAnyPermission(['merchant:contract:query'])
+  return ['ACTIVE', 'PENDING_EFFECTIVE', 'ARCHIVED', 'EXPIRED'].includes(row.contractStatus) && hasAnyPermission(['merchant:contract:query'])
 }
 
 // 判断合同是否可以删除：未生效（草稿、审批中）且有删除权限

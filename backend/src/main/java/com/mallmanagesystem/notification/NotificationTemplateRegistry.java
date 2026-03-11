@@ -220,7 +220,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_CREATED").type("BUSINESS")
                 .titlePattern("新工单 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已创建，请及时安排处理")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Arrays.asList("property_supervisor"))
                 .notifyCreator(false).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
@@ -229,7 +229,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_ASSIGNED").type("BUSINESS")
                 .titlePattern("工单已派单 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已指派给您，请及时处理")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(false).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
@@ -238,7 +238,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_ACCEPTED").type("BUSINESS")
                 .titlePattern("工单已接单 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已被处理人接单")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(true).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
@@ -247,7 +247,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_COMPLETED").type("BUSINESS")
                 .titlePattern("工单处理完成 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已处理完成，等待验收")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Arrays.asList("property_supervisor"))
                 .notifyCreator(true).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
@@ -256,7 +256,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_VERIFIED").type("BUSINESS")
                 .titlePattern("工单验收通过 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已验收通过")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(true).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
@@ -265,7 +265,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_URGED").type("SYSTEM")
                 .titlePattern("工单催办 - {bizNo}")
                 .contentPattern("工单 {bizNo} 收到催办，请尽快处理")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(false).priority("HIGH").bizType("WORK_ORDER")
                 .build());
@@ -274,16 +274,25 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_OVERDUE").type("SYSTEM")
                 .titlePattern("工单超时 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已超过截止时间，请尽快处理")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Arrays.asList("property_supervisor"))
                 .notifyCreator(false).priority("HIGH").bizType("WORK_ORDER")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("WORK_ORDER_CLOSED").type("SYSTEM")
+                .titlePattern("工单已关闭 - {bizNo}")
+                .contentPattern("工单 {bizNo} 已被关闭")
+                .linkPattern("/tenant/workorder?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(false).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
 
         register(NotificationTemplate.builder()
                 .key("WORK_ORDER_APPROVED").type("APPROVAL")
                 .titlePattern("工单审批通过 - {bizNo}")
                 .contentPattern("工单 {bizNo} 已通过审批，即将自动派单")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(true).priority("NORMAL").bizType("WORK_ORDER")
                 .build());
@@ -292,7 +301,7 @@ public class NotificationTemplateRegistry {
                 .key("WORK_ORDER_REJECTED").type("APPROVAL")
                 .titlePattern("工单审批驳回 - {bizNo}")
                 .contentPattern("工单 {bizNo} 审批被驳回")
-                .linkPattern("/property/workorder?id={bizId}")
+                .linkPattern("/tenant/workorder?id={bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(true).priority("NORMAL").bizType("WORK_ORDER")
                 .build());

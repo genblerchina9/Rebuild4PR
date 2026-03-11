@@ -56,8 +56,9 @@ public interface IContractAmendmentService extends IService<ContractAmendment> {
 
     /**
      * 保存变更（完整数据）
+     * @return 返回更新后的变更对象
      */
-    void saveAmendment(Map<String, Object> params);
+    ContractAmendment saveAmendment(Map<String, Object> params);
 
     /**
      * 获取合同详情（用于变更页面展示原合同信息）

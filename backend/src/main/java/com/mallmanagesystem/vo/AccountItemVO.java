@@ -33,4 +33,10 @@ public class AccountItemVO {
 
     /** 是否已绑定微信 */
     private Boolean wxBound;
+
+    /** 微信昵称 */
+    private String wxNickname;
+
+    /** 微信头像URL */
+    private String wxAvatar;
 }

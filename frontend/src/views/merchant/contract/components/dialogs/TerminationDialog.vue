@@ -24,8 +24,8 @@
 
       <el-form-item :label="t('merchant.termination.type')" prop="terminationType">
         <el-radio-group v-model="formData.terminationType">
-          <el-radio label="NORMAL_EXPIRY">{{ t('merchant.termination.normalExpiry') }}</el-radio>
-          <el-radio label="EARLY_TERMINATION">{{ t('merchant.termination.earlyTermination') }}</el-radio>
+          <el-radio value="NORMAL_EXPIRY">{{ t('merchant.termination.normalExpiry') }}</el-radio>
+          <el-radio value="EARLY_TERMINATION">{{ t('merchant.termination.earlyTermination') }}</el-radio>
         </el-radio-group>
       </el-form-item>
 

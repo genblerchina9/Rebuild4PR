@@ -242,12 +242,13 @@ public class ContractPaymentPlanController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String contractNo,
             @RequestParam(required = false) String merchantName,
+            @RequestParam(required = false) Long merchantId,
             @RequestParam(required = false) String dueDateStart,
             @RequestParam(required = false) String dueDateEnd) {
         try {
             Page<ContractPaymentPlan> pageParam = new Page<>(page, size);
             Page<ContractPaymentPlan> result = paymentPlanService.getGlobalPlanPage(
-                    pageParam, status, contractNo, merchantName, dueDateStart, dueDateEnd);
+                    pageParam, status, contractNo, merchantName, merchantId, dueDateStart, dueDateEnd);
             return Result.success(result);
         } catch (Exception e) {
             log.error("全局账单分页查询失败", e);

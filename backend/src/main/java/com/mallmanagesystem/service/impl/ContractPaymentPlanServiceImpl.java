@@ -630,15 +630,16 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     }
 
     @Override
-    public Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, String dueDateStart, String dueDateEnd) {
+    public Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, Long merchantId, String dueDateStart, String dueDateEnd) {
+        int offset = (int) ((page.getCurrent() - 1) * page.getSize());
+        int size = (int) page.getSize();
+
         // status=PLAN：查询计划记录（bill_no IS NULL），走自定义 JOIN SQL
         if ("PLAN".equals(status)) {
-            int offset = (int) ((page.getCurrent() - 1) * page.getSize());
-            int size = (int) page.getSize();
             List<ContractPaymentPlan> records = baseMapper.selectPlanRecordsPage(
-                    null, contractNo, merchantName, dueDateStart, dueDateEnd, offset, size);
+                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, offset, size);
             long total = baseMapper.selectPlanRecordsCount(
-                    null, contractNo, merchantName, dueDateStart, dueDateEnd);
+                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd);
             // 将状态标记为 PLAN 以便前端识别
             records.forEach(r -> r.setStatus("PLAN"));
             page.setRecords(records);
@@ -646,30 +647,14 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return page;
         }
 
-        // 其他状态（含空）：查询正式账单（bill_no IS NOT NULL）
-        LambdaQueryWrapper<ContractPaymentPlan> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ContractPaymentPlan::getDeleted, 0)
-               .isNotNull(ContractPaymentPlan::getBillNo);
-
-        if (status != null && !status.isEmpty()) {
-            wrapper.eq(ContractPaymentPlan::getStatus, status);
-        }
-        if (contractNo != null && !contractNo.isEmpty()) {
-            wrapper.like(ContractPaymentPlan::getContractNo, contractNo);
-        }
-        if (merchantName != null && !merchantName.isEmpty()) {
-            wrapper.like(ContractPaymentPlan::getMerchantName, merchantName);
-        }
-        if (dueDateStart != null && !dueDateStart.isEmpty()) {
-            wrapper.ge(ContractPaymentPlan::getDueDate, LocalDate.parse(dueDateStart));
-        }
-        if (dueDateEnd != null && !dueDateEnd.isEmpty()) {
-            wrapper.le(ContractPaymentPlan::getDueDate, LocalDate.parse(dueDateEnd));
-        }
-
-        wrapper.orderByDesc(ContractPaymentPlan::getCreateTime);
-
-        return this.page(page, wrapper);
+        // 其他状态（含空）：查询正式账单（bill_no IS NOT NULL），使用 JOIN SQL 过滤 merchantId
+        List<ContractPaymentPlan> records = baseMapper.selectBillsPage(
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, offset, size);
+        long total = baseMapper.selectBillsCount(
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd);
+        page.setRecords(records);
+        page.setTotal(total);
+        return page;
     }
 
     @Override

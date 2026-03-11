@@ -19,6 +19,7 @@
         <el-option :label="t('merchant.contract.statusDraft')" value="DRAFT" />
         <el-option :label="t('merchant.contract.statusPending')" value="PENDING" />
         <el-option :label="t('merchant.contract.statusActive')" value="ACTIVE" />
+        <el-option :label="t('merchant.contract.statusPendingEffective')" value="PENDING_EFFECTIVE" />
         <el-option :label="t('merchant.contract.statusExpired')" value="EXPIRED" />
         <el-option :label="t('merchant.contract.statusTerminated')" value="TERMINATED" />
         <el-option :label="t('merchant.contract.statusArchived')" value="ARCHIVED" />
@@ -33,6 +34,7 @@
       >
         <el-option :label="t('merchant.contract.typeNew')" value="NEW" />
         <el-option :label="t('merchant.contract.typeRenewal')" value="RENEWAL" />
+        <el-option :label="t('merchant.contract.typeAmendment')" value="AMENDMENT" />
       </el-select>
     </el-form-item>
     <el-form-item :label="t('merchant.contract.merchant')">

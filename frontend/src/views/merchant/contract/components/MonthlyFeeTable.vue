@@ -168,7 +168,7 @@
                   size="small"
                   effect="light"
                 >
-                  +{{ row.fees[feeItem.key]?.increaseRate || 0 }}{{ row.fees[feeItem.key]?.increaseType === 'FIXED' ? '元' : '%' }}
+                  +{{ formatIncreaseRate(row.fees[feeItem.key]?.increaseRate, row.fees[feeItem.key]?.increaseType) }}
                 </el-tag>
                 <el-tag
                   v-if="row.fees[feeItem.key]?.rentCalcType && row.fees[feeItem.key]?.rentCalcType !== 'FIXED'"
@@ -279,6 +279,7 @@ const props = defineProps({
   formData: { type: Object, required: true },
   periods: { type: Array, default: () => [] },
   isEditing: { type: Boolean, default: false },
+  isAmendment: { type: Boolean, default: false }, // 变更模式下使用前端模拟生成
   beforeGenerate: { type: Function, default: null }
 })
 
@@ -389,6 +390,16 @@ const formatNumber = (value) => {
   })
 }
 
+// 格式化递增率
+const formatIncreaseRate = (rate, type) => {
+  if (rate === null || rate === undefined) return '-'
+  if (type === 'PERCENTAGE' || type === 'RATE') {
+    return `${rate}%`
+  }
+  // FIXED 或其他类型按金额显示
+  return formatMoney(rate)
+}
+
 // 行样式
 const getRowClassName = ({ row }) => {
   const classes = []
@@ -403,8 +414,8 @@ const getRowClassName = ({ row }) => {
 
 // 生成月度费用分解
 const handleGenerate = async () => {
-  if (!props.contractId) {
-    // 前端模拟生成
+  // 变更模式或无 contractId 时，使用前端模拟生成（基于页面上的分段数据）
+  if (!props.contractId || props.isAmendment) {
     generateMockData()
     return
   }
@@ -530,6 +541,11 @@ const generateMockData = () => {
     const hasFixedIncrease = increaseInfo.fixedAmount > 0
     const hasIncrease = hasPercentIncrease || hasFixedIncrease
 
+    // 【变更模式修复】使用分段级别的租金价格（而非合同级别）
+    const periodStandardRent = matchedPeriod?.standardRent || standardRent
+    const periodManagementFee = matchedPeriod?.managementFee || managementFee
+    const periodPromotionFund = matchedPeriod?.promotionFund || promotionFund
+
     // 检测分段切换：重置 periodMonthCount
     const periodKey = matchedPeriod ? (matchedPeriod.startDate + '-' + matchedPeriod.endDate) : null
     if (periodKey !== lastPeriodKey) {
@@ -546,24 +562,23 @@ const generateMockData = () => {
     }
     periodMonthCount++
 
-    // 计算基础费用
+    // 计算基础费用（使用分段级别的价格）
     const dayRatio = actualDays / daysInMonth
-    const baseRent = standardRent * leaseArea * dayRatio
-    const baseMgmt = managementFee * leaseArea * dayRatio
-    const basePromo = promotionFund * dayRatio
+    const baseRent = periodStandardRent * leaseArea * dayRatio
+    const baseMgmt = periodManagementFee * leaseArea * dayRatio
+    const basePromo = periodPromotionFund * dayRatio
 
-    // 应用累计递增
+    // 应用累计递增（仅应用于租金，物业费和推广费不递增）
     let rentAmount = baseRent
-    let managementAmount = baseMgmt
+    const managementAmount = baseMgmt  // 物业费不递增
+    const promotionAmount = basePromo  // 推广费不递增
+
     if (hasPercentIncrease) {
       rentAmount = baseRent * increaseInfo.rate
-      managementAmount = baseMgmt * increaseInfo.rate
     }
     if (hasFixedIncrease) {
       rentAmount += increaseInfo.fixedAmount
-      managementAmount += increaseInfo.fixedAmount
     }
-    const promotionAmount = basePromo
     const rowTotal = rentAmount + managementAmount + promotionAmount
 
     // 构建递增备注
@@ -600,9 +615,9 @@ const generateMockData = () => {
           amount: managementAmount,
           originalAmount: baseMgmt,
           isFree: false,
-          isIncreaseApplied: hasIncrease,
-          increaseRate: hasPercentIncrease ? ((increaseInfo.rate - 1) * 100) : (hasFixedIncrease ? increaseInfo.fixedAmount : 0),
-          increaseType: hasPercentIncrease ? 'PERCENT' : (hasFixedIncrease ? 'FIXED' : null)
+          isIncreaseApplied: false,  // 物业费不递增
+          increaseRate: 0,
+          increaseType: null
         },
         promotionFund: {
           amount: promotionAmount,

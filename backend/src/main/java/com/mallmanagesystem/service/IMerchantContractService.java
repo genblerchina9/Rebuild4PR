@@ -7,6 +7,8 @@ import com.mallmanagesystem.vo.ContractChainVO;
 import com.mallmanagesystem.vo.ContractCompareVO;
 import com.mallmanagesystem.vo.ContractDetailVO;
 
+import java.util.List;
+
 /**
  * 招商合同服务接口
  *
@@ -100,9 +102,14 @@ public interface IMerchantContractService extends IService<MerchantContract> {
     String buildContractDiffJson(Long originalContractId, Long newContractId);
 
     /**
-     * 定时归档已到期且有生效续签合同的原合同
+     * 定时归档已到期且有续签合同的原合同，并激活待生效的续签合同
      *
-     * @return 归档数量
+     * @return 处理数量
      */
     int archiveExpiredParentContracts();
+
+    /**
+     * 激活待生效的续签合同（原合同已到期），返回已激活的合同ID列表
+     */
+    List<Long> activatePendingEffectiveRenewals();
 }

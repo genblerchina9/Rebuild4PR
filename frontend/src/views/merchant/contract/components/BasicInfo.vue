@@ -64,7 +64,15 @@
     <el-row :gutter="20">
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.merchant')" prop="merchantId">
+          <!-- 变更模式下显示只读文本 -->
+          <el-input
+            v-if="isAmendment"
+            :model-value="selectedMerchantName"
+            disabled
+            :placeholder="t('common.selectPlaceholder')"
+          />
           <el-select
+            v-else
             v-model="formData.merchantId"
             :disabled="!isEditing"
             filterable
@@ -103,7 +111,7 @@
       <el-col :span="24">
         <el-form-item :label="t('merchant.contract.brandName')">
           <!-- 品牌多选区域 -->
-          <div class="multi-select-area" v-if="isEditing">
+          <div class="multi-select-area" v-if="isEditing && !isAmendment">
             <template v-if="selectedBrands.length > 0">
               <span
                 v-for="brand in selectedBrands"
@@ -161,7 +169,7 @@
       <el-col :span="24">
         <el-form-item :label="t('merchant.contract.signingCompany')">
           <!-- 签约公司多选区域 -->
-          <div class="multi-select-area" v-if="isEditing">
+          <div class="multi-select-area" v-if="isEditing && !isAmendment">
             <template v-if="selectedSignCompanies.length > 0">
               <span
                 v-for="company in selectedSignCompanies"
@@ -214,7 +222,7 @@
       <el-col :span="24">
         <el-form-item :label="t('merchant.contract.selectShop')" prop="assetIds">
           <!-- 铺位多选区域 -->
-          <div class="multi-select-area" v-if="isEditing && !formData.intentionId">
+          <div class="multi-select-area" v-if="isEditing && !isAmendment && !formData.intentionId">
             <template v-if="selectedAssets.length > 0">
               <span
                 v-for="asset in selectedAssets"
@@ -304,7 +312,7 @@
         <el-form-item :label="t('merchant.contract.contractStart')" prop="contractStart">
           <el-date-picker
             v-model="formData.contractStart"
-            :disabled="!isEditing"
+            :disabled="isMainFieldDisabled"
             type="date"
             value-format="YYYY-MM-DD"
             :placeholder="t('merchant.contract.selectDate')"
@@ -317,13 +325,17 @@
         <el-form-item :label="t('merchant.contract.contractEnd')" prop="contractEnd">
           <el-date-picker
             v-model="formData.contractEnd"
-            :disabled="!isEditing"
+            :disabled="isContractEndDisabled"
             type="date"
             value-format="YYYY-MM-DD"
             :placeholder="t('merchant.contract.selectDate')"
             style="width: 100%"
             :teleported="false"
+            :disabled-date="contractEndDisabledDate"
           />
+          <div v-if="isAmendment && originalContractEnd" class="field-hint">
+            {{ t('merchant.contract.canOnlyExtend') }}
+          </div>
         </el-form-item>
       </el-col>
       <el-col :span="8">
@@ -464,6 +476,8 @@ const { t } = useI18n()
 const props = defineProps({
   formData: { type: Object, required: true },
   isEditing: { type: Boolean, default: false },
+  isAmendment: { type: Boolean, default: false }, // 是否为变更模式
+  originalContractEnd: { type: String, default: null }, // 原合同结束日期（变更时用于限制）
   merchantOptions: { type: Array, default: () => [] },
   brandOptions: { type: Array, default: () => [] },
   assetOptions: { type: Array, default: () => [] },
@@ -477,6 +491,20 @@ const props = defineProps({
   loadingSignPersons: { type: Boolean, default: false },
   loadingSignCompanies: { type: Boolean, default: false }
 })
+
+// 变更模式下，主体信息禁用（商户、品牌、签约公司、铺位、合同开始日期）
+const isMainFieldDisabled = computed(() => !props.isEditing || props.isAmendment)
+// 变更模式下，合同结束日期只能延长
+const isContractEndDisabled = computed(() => !props.isEditing)
+// 合同结束日期限制：变更模式下不能早于原结束日期
+const contractEndDisabledDate = (time) => {
+  if (props.isAmendment && props.originalContractEnd) {
+    const originalEnd = new Date(props.originalContractEnd)
+    originalEnd.setHours(0, 0, 0, 0)
+    return time.getTime() < originalEnd.getTime()
+  }
+  return false
+}
 
 const emit = defineEmits(['dept-change', 'sign-person-change'])
 
@@ -558,6 +586,13 @@ const handleRemoveAsset = (assetId) => {
 
 // ==================== 品牌多选 ====================
 const brandSelectValues = ref([])
+
+// 已选商户名称（用于变更模式下只读显示）
+const selectedMerchantName = computed(() => {
+  if (!props.formData.merchantId) return ''
+  const merchant = props.merchantOptions.find(item => String(item.id) === String(props.formData.merchantId))
+  return merchant ? (merchant.merchantName || merchant.name) : props.formData.merchantName || ''
+})
 
 // 已选择的品牌列表（基于 brandIds 数组从 brandOptions 中查找）
 const selectedBrands = computed(() => {
@@ -739,6 +774,11 @@ watch(
   margin-left: 8px;
   color: var(--text-secondary);
   font-size: 13px;
+}
+.field-hint {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-top: 4px;
 }
 
 // 多选区域样式
