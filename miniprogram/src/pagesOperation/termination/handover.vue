@@ -60,6 +60,8 @@
 import { ref, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { confirmHandover } from '../api/termination'
+import { BASE_URL } from '@/utils/request'
+import { getToken } from '@/utils/auth'
 
 var scrollHeight = ref(500)
 var terminationId = ref(null)
@@ -151,12 +153,11 @@ async function handleSubmit() {
 
 function uploadFile(filePath) {
   return new Promise(function(resolve, reject) {
-    var token = uni.getStorageSync('token') || ''
     uni.uploadFile({
-      url: 'http://localhost:9092/api/file/upload',
+      url: BASE_URL + '/file/upload',
       filePath: filePath,
       name: 'file',
-      header: { 'Authorization': 'Bearer ' + token },
+      header: { 'Authorization': 'Bearer ' + getToken() },
       success: function(res) {
         try {
           var data = JSON.parse(res.data)

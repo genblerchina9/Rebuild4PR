@@ -17,6 +17,12 @@ export const useAppStore = defineStore('app', {
       }
     },
 
+    // 收到 WebSocket 推送时调用：立即+1 再同步服务端真实值
+    onWsNotification() {
+      this.unreadCount = (this.unreadCount || 0) + 1
+      this.loadUnreadCount()
+    },
+
     setStatusBarHeight(height) {
       this.statusBarHeight = height
     },

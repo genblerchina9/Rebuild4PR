@@ -1,7 +1,8 @@
 <template>
   <view class="settlement-page">
-    <view v-if="loading" class="loading-wrap">
-      <text>加载中...</text>
+    <view v-if="loading" class="page-loading">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
     </view>
 
     <scroll-view v-else scroll-y class="settlement-scroll" :style="{ height: scrollHeight + 'px' }">
@@ -63,7 +64,7 @@
       </view>
 
       <!-- 无费用 -->
-      <view v-if="payableItems.length === 0 && refundableItems.length === 0" class="empty-state">
+      <view v-if="payableItems.length === 0 && refundableItems.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4CB;</text>
         <text class="empty-text">暂无结算费用</text>
       </view>
@@ -131,14 +132,9 @@ async function fetchSettlement() {
   background: $bg-page;
 }
 
-.loading-wrap {
-  display: flex; align-items: center; justify-content: center;
-  height: 300rpx; font-size: 28rpx; color: $text-muted;
-}
-
 /* Summary card */
 .summary-card {
-  background: linear-gradient(135deg, #2B5AED, #5B8DEF);
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
   margin: 16rpx 32rpx; border-radius: $radius-md; padding: 28rpx; color: #fff;
 }
 
@@ -183,13 +179,6 @@ async function fetchSettlement() {
 .fee-name { display: block; font-size: 26rpx; color: $text-primary; font-weight: 500; }
 .fee-desc { display: block; font-size: 22rpx; color: $text-muted; margin-top: 2rpx; }
 .fee-amount { font-size: 28rpx; font-weight: 600; flex-shrink: 0; margin-left: 16rpx; }
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 120rpx 0;
-}
-.empty-icon { font-size: 60rpx; margin-bottom: 12rpx; }
-.empty-text { font-size: 26rpx; color: $text-muted; }
 
 .bottom-spacer { height: 32rpx; }
 </style>

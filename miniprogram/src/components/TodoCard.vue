@@ -48,11 +48,11 @@ const props = defineProps({
 defineEmits(['click'])
 
 const colorMap = {
-  primary: '#2B5AED',
-  success: '#00C48C',
-  warning: '#FFB800',
-  danger: '#FF4757',
-  info: '#748DA6'
+  primary: '#2563EB',
+  success: '#10B981',
+  warning: '#F59E0B',
+  danger: '#EF4444',
+  info: '#64748B'
 }
 
 const barColor = computed(() => colorMap[props.color] || props.color)
@@ -62,11 +62,14 @@ const barColor = computed(() => colorMap[props.color] || props.color)
 .todo-card {
   display: flex;
   align-items: center;
-  background: #FFFFFF;
-  border-radius: 16rpx;
+  background: rgba(255, 255, 255, 0.7);
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
+  border-radius: 24rpx;
   padding: 24rpx 24rpx 24rpx 0;
   margin-bottom: 16rpx;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+  border: 1rpx solid rgba(255, 255, 255, 0.5);
   overflow: hidden;
 }
 
@@ -125,28 +128,28 @@ const barColor = computed(() => colorMap[props.color] || props.color)
 }
 
 .todo-card__badge--primary {
-  background: rgba(43, 90, 237, 0.1);
-  .todo-card__badge-text { color: #2B5AED; }
+  background: rgba(37, 99, 235, 0.1);
+  .todo-card__badge-text { color: #2563EB; }
 }
 
 .todo-card__badge--success {
-  background: rgba(0, 196, 140, 0.1);
-  .todo-card__badge-text { color: #00C48C; }
+  background: rgba(16, 185, 129, 0.1);
+  .todo-card__badge-text { color: #10B981; }
 }
 
 .todo-card__badge--warning {
-  background: rgba(255, 184, 0, 0.1);
-  .todo-card__badge-text { color: #E6A600; }
+  background: rgba(245, 158, 11, 0.1);
+  .todo-card__badge-text { color: #F59E0B; }
 }
 
 .todo-card__badge--danger {
-  background: rgba(255, 71, 87, 0.1);
-  .todo-card__badge-text { color: #FF4757; }
+  background: rgba(239, 68, 68, 0.1);
+  .todo-card__badge-text { color: #EF4444; }
 }
 
 .todo-card__badge--info {
-  background: rgba(116, 141, 166, 0.1);
-  .todo-card__badge-text { color: #748DA6; }
+  background: rgba(100, 116, 139, 0.1);
+  .todo-card__badge-text { color: #64748B; }
 }
 
 .todo-card__arrow {

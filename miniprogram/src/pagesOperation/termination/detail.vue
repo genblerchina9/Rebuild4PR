@@ -1,11 +1,12 @@
 <template>
   <view class="detail-page">
     <!-- 加载中 -->
-    <view v-if="loading" class="loading-wrap">
-      <text>加载中...</text>
+    <view v-if="loading" class="page-loading">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
     </view>
 
-    <view v-else-if="!detail" class="empty-state">
+    <view v-else-if="!detail" class="page-empty">
       <text class="empty-icon">&#x26A0;</text>
       <text class="empty-text">退场记录不存在</text>
     </view>
@@ -191,29 +192,17 @@ function goHandover() {
   background: $bg-page;
 }
 
-.loading-wrap {
-  display: flex; align-items: center; justify-content: center;
-  height: 300rpx; font-size: 28rpx; color: $text-muted;
-}
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 200rpx 0;
-}
-.empty-icon { font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: $text-muted; }
-
 /* Status card */
 .status-card {
   display: flex; align-items: center; padding: 32rpx;
   margin: 16rpx 32rpx; border-radius: $radius-md;
-  background: linear-gradient(135deg, #2B5AED, #5B8DEF); color: #fff;
+  background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff;
 }
 .status-bg-warning { background: linear-gradient(135deg, #F59E0B, #FBBF24); }
 .status-bg-success { background: linear-gradient(135deg, #10B981, #34D399); }
 .status-bg-danger { background: linear-gradient(135deg, #EF4444, #F87171); }
 .status-bg-info { background: linear-gradient(135deg, #6B7280, #9CA3AF); }
-.status-bg-primary { background: linear-gradient(135deg, #2B5AED, #5B8DEF); }
+.status-bg-primary { background: linear-gradient(135deg, #2563EB, #3B82F6); }
 
 .status-icon { font-size: 56rpx; margin-right: 20rpx; }
 

@@ -1,10 +1,11 @@
 <template>
   <view class="detail-page">
-    <view v-if="loading" class="loading-wrap">
-      <text>加载中...</text>
+    <view v-if="loading" class="page-loading">
+      <view class="loading-spinner"></view>
+      <text class="loading-text">加载中...</text>
     </view>
 
-    <view v-else-if="!report" class="empty-state">
+    <view v-else-if="!report" class="page-empty">
       <text class="empty-icon">&#x26A0;</text>
       <text class="empty-text">记录不存在</text>
     </view>
@@ -148,21 +149,9 @@ async function fetchDetail() {
   background: $bg-page;
 }
 
-.loading-wrap {
-  display: flex; align-items: center; justify-content: center;
-  height: 300rpx; font-size: 28rpx; color: $text-muted;
-}
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 200rpx 0;
-}
-.empty-icon { font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: $text-muted; }
-
 /* Amount card */
 .amount-card {
-  background: linear-gradient(135deg, #2B5AED, #5B8DEF); color: #fff;
+  background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff;
   margin: 16rpx 32rpx; padding: 32rpx; border-radius: $radius-md;
   text-align: center; position: relative;
 }

@@ -31,6 +31,22 @@
         </view>
       </view>
 
+      <!-- 搜索栏 -->
+      <view class="search-bar">
+        <view class="search-input-wrap">
+          <text class="search-icon">&#x1F50D;</text>
+          <input
+            class="search-input"
+            type="text"
+            placeholder="搜索商户/合同号"
+            v-model="keyword"
+            @confirm="doSearch"
+            @input="onSearchInput"
+          />
+          <text v-if="keyword" class="search-clear" @tap="clearSearch">&#x2715;</text>
+        </view>
+      </view>
+
       <!-- 状态筛选 -->
       <scroll-view scroll-x class="filter-tabs">
         <view
@@ -48,7 +64,7 @@
       </scroll-view>
 
       <!-- 账单列表（按月分组） -->
-      <view v-if="!loading && list.length === 0" class="empty-state">
+      <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4B0;</text>
         <text class="empty-text">暂无账单记录</text>
       </view>
@@ -129,8 +145,29 @@ var noMore = ref(false)
 var list = ref([])
 var scrollHeight = ref(500)
 var summary = ref({ totalAmount: 0, paidAmount: 0, overdueAmount: 0, collectionRate: 0 })
+var keyword = ref('')
 
-var queryParams = reactive({ page: 1, size: 20, status: '' })
+var queryParams = reactive({ page: 1, size: 20, status: '', keyword: '' })
+
+// 搜索相关
+var searchTimer = null
+function onSearchInput() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(function() {
+    doSearch()
+  }, 500)
+}
+
+function doSearch() {
+  queryParams.keyword = keyword.value.trim()
+  loadData()
+}
+
+function clearSearch() {
+  keyword.value = ''
+  queryParams.keyword = ''
+  loadData()
+}
 
 var statusTabs = [
   { key: '', label: '全部', count: 0 },
@@ -220,8 +257,8 @@ async function loadSummary() {
   try {
     // 加载所有账单（不分状态）来计算汇总
     var summaryParams = { page: 1, size: 9999 }
-    // 商户身份：只查询当前商户的账单
-    if (userStore.isMerchant || userStore.merchantList.length > 0) {
+    // 只有当前身份是商户身份时，才按商户ID过滤
+    if (userStore.isMerchant) {
       var merchantId = userStore.currentMerchant ? userStore.currentMerchant.merchantId : userStore.merchantId
       if (merchantId) {
         summaryParams.merchantId = merchantId
@@ -256,9 +293,9 @@ async function loadData() {
   queryParams.page = 1
   queryParams.status = activeStatus.value
   noMore.value = false
-  // 商户身份或商户列表有数据：只查询当前商户的账单
-  // 优先用 currentMerchant.merchantId，如果没有就用 userInfo.merchantId
-  if (userStore.isMerchant || userStore.merchantList.length > 0) {
+  // 只有当前身份是商户身份时，才按商户ID过滤
+  // 商管身份（isMerchant=false）应该看到所有账单
+  if (userStore.isMerchant) {
     var merchantId = userStore.currentMerchant ? userStore.currentMerchant.merchantId : userStore.merchantId
     if (merchantId) {
       queryParams.merchantId = merchantId
@@ -323,6 +360,37 @@ function goDetail(item) {
 <style lang="scss" scoped>
 .finance-page { min-height: 100vh; background-color: $bg-page; display: flex; flex-direction: column; }
 
+.search-bar {
+  padding: 16rpx 32rpx;
+  background: $bg-card;
+}
+
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  background: $bg-page;
+  border-radius: 40rpx;
+  padding: 16rpx 24rpx;
+}
+
+.search-icon {
+  font-size: 32rpx;
+  margin-right: 12rpx;
+  color: $text-muted;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: $text-primary;
+}
+
+.search-clear {
+  font-size: 28rpx;
+  color: $text-muted;
+  padding: 8rpx;
+}
+
 .finance-scroll { flex: 1; }
 
 // KPI 区域
@@ -334,7 +402,7 @@ function goDetail(item) {
 
 .main-kpi {
   padding: 32rpx; margin-bottom: 16rpx; text-align: center;
-  background: linear-gradient(135deg, #2B5AED, #5B8DEF); color: #fff;
+  background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff;
 }
 .kpi-title { display: block; font-size: 24rpx; opacity: 0.85; }
 .kpi-amount { display: block; font-size: 48rpx; font-weight: 700; margin-top: 8rpx; }
@@ -397,14 +465,10 @@ function goDetail(item) {
   padding-top: 16rpx; border-top: 2rpx solid $bg-page;
 }
 .bill-date { font-size: 22rpx; color: $text-muted; }
-.overdue-tag {
+.overdue-tag{
   padding: 4rpx 12rpx; border-radius: 8rpx;
   background: #FFE8EB; font-size: 20rpx; font-weight: 600; color: $color-danger;
 }
-
-.empty-state { display: flex; flex-direction: column; align-items: center; padding: 120rpx 0; }
-.empty-icon { font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: $text-muted; }
 
 .loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
 

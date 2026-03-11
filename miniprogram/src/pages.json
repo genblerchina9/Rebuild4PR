@@ -149,7 +149,7 @@
   },
   "tabBar": {
     "color": "#8E8EA0",
-    "selectedColor": "#2B5AED",
+    "selectedColor": "#2563EB",
     "borderStyle": "white",
     "backgroundColor": "#FFFFFF",
     "list": [
@@ -178,6 +178,10 @@
         "selectedIconPath": "static/tab/profile-active.png"
       }
     ]
+  },
+  "easycom": {
+    "^GlassCard": "@/components/GlassCard/index.vue",
+    "^StatusTag": "@/components/StatusTag/index.vue"
   },
   "globalStyle": {
     "navigationBarTextStyle": "black",

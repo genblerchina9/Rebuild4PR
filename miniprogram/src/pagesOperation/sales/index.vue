@@ -38,7 +38,7 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="empty-state">
+      <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4CA;</text>
         <text class="empty-text">暂无填报记录</text>
       </view>
@@ -331,13 +331,6 @@ onPullDownRefresh(async function() {
 .action-link { font-size: 24rpx; font-weight: 500; }
 .action-edit { color: $brand-primary; }
 .action-withdraw { color: $color-danger; }
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 120rpx 0;
-}
-.empty-icon { font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: $text-muted; }
 
 .loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
 </style>

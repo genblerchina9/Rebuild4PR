@@ -1,6 +1,5 @@
 import { getToken } from '@/utils/auth'
-
-const BASE_URL = 'http://localhost:9092/api'
+import { BASE_URL } from '@/utils/request'
 
 /**
  * 上传文件（使用 uni.uploadFile，不走 request.js）

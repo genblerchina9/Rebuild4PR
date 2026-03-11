@@ -1,5 +1,21 @@
 <template>
   <view class="intention-page">
+    <!-- 搜索栏 -->
+    <view class="search-bar">
+      <view class="search-input-wrap">
+        <text class="search-icon">&#x1F50D;</text>
+        <input
+          class="search-input"
+          type="text"
+          placeholder="搜索品牌/商户"
+          v-model="keyword"
+          @confirm="doSearch"
+          @input="onSearchInput"
+        />
+        <text v-if="keyword" class="search-clear" @tap="clearSearch">&#x2715;</text>
+      </view>
+    </view>
+
     <!-- 状态筛选 -->
     <scroll-view scroll-x class="filter-tabs">
       <view
@@ -24,7 +40,7 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="empty-state">
+      <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4CB;</text>
         <text class="empty-text">暂无意向记录</text>
       </view>
@@ -106,12 +122,34 @@ var refreshing = ref(false)
 var noMore = ref(false)
 var list = ref([])
 var scrollHeight = ref(500)
+var keyword = ref('')
 
 var queryParams = reactive({
   page: 1,
   size: 20,
-  intentionStatus: ''
+  intentionStatus: '',
+  keyword: ''
 })
+
+// 搜索相关
+var searchTimer = null
+function onSearchInput() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(function() {
+    doSearch()
+  }, 500)
+}
+
+function doSearch() {
+  queryParams.keyword = keyword.value.trim()
+  loadData()
+}
+
+function clearSearch() {
+  keyword.value = ''
+  queryParams.keyword = ''
+  loadData()
+}
 
 var statusTabs = [
   { key: '', label: '全部' },
@@ -153,7 +191,7 @@ function getDepositType(status) {
 
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  scrollHeight.value = sysInfo.windowHeight - 88
+  scrollHeight.value = sysInfo.windowHeight - 132
   loadData()
 })
 
@@ -225,6 +263,37 @@ function goDetail(id) {
   background-color: $bg-page;
   display: flex;
   flex-direction: column;
+}
+
+.search-bar {
+  padding: 16rpx 32rpx;
+  background: $bg-card;
+}
+
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  background: $bg-page;
+  border-radius: 40rpx;
+  padding: 16rpx 24rpx;
+}
+
+.search-icon {
+  font-size: 32rpx;
+  margin-right: 12rpx;
+  color: $text-muted;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: $text-primary;
+}
+
+.search-clear {
+  font-size: 28rpx;
+  color: $text-muted;
+  padding: 8rpx;
 }
 
 .filter-tabs {
@@ -317,13 +386,6 @@ function goDetail(id) {
 .dot-info { background: $color-info; }
 .deposit-text { font-size: 22rpx; color: $text-secondary; }
 .create-time { font-size: 22rpx; color: $text-muted; }
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 120rpx 0;
-}
-.empty-icon { font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: $text-muted; }
 
 .loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
 </style>

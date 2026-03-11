@@ -1,5 +1,21 @@
 <template>
   <view class="contract-page">
+    <!-- 搜索栏 -->
+    <view class="search-bar">
+      <view class="search-input-wrap">
+        <text class="search-icon">&#x1F50D;</text>
+        <input
+          class="search-input"
+          type="text"
+          placeholder="搜索合同号/商户/品牌"
+          v-model="keyword"
+          @confirm="doSearch"
+          @input="onSearchInput"
+        />
+        <text v-if="keyword" class="search-clear" @tap="clearSearch">&#x2715;</text>
+      </view>
+    </view>
+
     <!-- 状态筛选 -->
     <scroll-view scroll-x class="filter-tabs">
       <view
@@ -24,7 +40,7 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="empty-state">
+      <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4C4;</text>
         <text class="empty-text">暂无合同记录</text>
       </view>
@@ -185,16 +201,39 @@ var list = ref([])
 var scrollHeight = ref(500)
 var showModal = ref(false)
 var selectedItem = ref({})
+var keyword = ref('')
 
 var queryParams = reactive({
   page: 1,
   size: 20,
-  contractStatus: ''
+  contractStatus: '',
+  keyword: ''
 })
+
+// 搜索相关
+var searchTimer = null
+function onSearchInput() {
+  if (searchTimer) clearTimeout(searchTimer)
+  searchTimer = setTimeout(function() {
+    doSearch()
+  }, 500)
+}
+
+function doSearch() {
+  queryParams.keyword = keyword.value.trim()
+  loadData()
+}
+
+function clearSearch() {
+  keyword.value = ''
+  queryParams.keyword = ''
+  loadData()
+}
 
 var statusTabs = [
   { key: '', label: '全部' },
   { key: 'ACTIVE', label: '生效中' },
+  { key: 'PENDING_EFFECTIVE', label: '待生效' },
   { key: 'DRAFT', label: '草稿' },
   { key: 'PENDING', label: '待审批' },
   { key: 'EXPIRED', label: '已到期' },
@@ -205,6 +244,7 @@ var statusMap = {
   DRAFT: { label: '草稿', type: 'info' },
   PENDING: { label: '待审批', type: 'warning' },
   ACTIVE: { label: '生效中', type: 'success' },
+  PENDING_EFFECTIVE: { label: '待生效', type: 'warning' },
   EXPIRED: { label: '已到期', type: 'warning' },
   TERMINATED: { label: '已终止', type: 'danger' }
 }
@@ -225,7 +265,7 @@ function isExpiringSoon(contractEnd) {
 
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  scrollHeight.value = sysInfo.windowHeight - 88
+  scrollHeight.value = sysInfo.windowHeight - 132
   loadData()
 })
 
@@ -298,6 +338,37 @@ function showContractInfo(item) {
   background-color: $bg-page;
   display: flex;
   flex-direction: column;
+}
+
+.search-bar {
+  padding: 16rpx 32rpx;
+  background: $bg-card;
+}
+
+.search-input-wrap {
+  display: flex;
+  align-items: center;
+  background: $bg-page;
+  border-radius: 40rpx;
+  padding: 16rpx 24rpx;
+}
+
+.search-icon {
+  font-size: 32rpx;
+  margin-right: 12rpx;
+  color: $text-muted;
+}
+
+.search-input {
+  flex: 1;
+  font-size: 28rpx;
+  color: $text-primary;
+}
+
+.search-clear {
+  font-size: 28rpx;
+  color: $text-muted;
+  padding: 8rpx;
 }
 
 .filter-tabs {
@@ -387,13 +458,6 @@ function showContractInfo(item) {
   padding: 4rpx 12rpx; border-radius: 8rpx;
   background: #FFE8EB; font-size: 20rpx; font-weight: 600; color: $color-danger;
 }
-
-.empty-state {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding: 120rpx 0;
-}
-.empty-icon { font-size: 80rpx; margin-bottom: 16rpx; }
-.empty-text { font-size: 28rpx; color: $text-muted; }
 
 .loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
 

@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { getToken, setToken, removeToken, getRefreshToken, setRefreshToken, getUserInfo, setUserInfo, getActiveIdentity, setActiveIdentity, clearAll } from '../utils/auth'
 import request from '../utils/request'
+import { miniWS } from '../utils/websocket'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -65,6 +66,8 @@ export const useUserStore = defineStore('user', {
       this._setLoginState(data)
       // 登录成功后拉取完整用户信息（含 availableIdentities、merchantId 等）
       await this.refreshUserInfo()
+      // 建立 WebSocket 连接
+      miniWS.connect()
       return { needBind: false }
     },
 
@@ -102,6 +105,7 @@ export const useUserStore = defineStore('user', {
     // 退出登录
     logout() {
       request.post('/auth/logout').catch(() => {})
+      miniWS.disconnect()
       this._clearLoginState()
       uni.reLaunch({ url: '/pages/login/index' })
     },

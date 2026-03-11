@@ -1,14 +1,15 @@
 /**
  * uni.request 封装
  * - 自动注入 Authorization: Bearer {token}
+ * - 自动注入 X-Active-Identity 身份标识
  * - 解析 Result<T> 格式 (code / message / data)
  * - 401 静默刷新 accessToken，刷新期间请求入队列
  * - 刷新失败清除 Token 并跳转登录页
  */
 
-import { getToken, setToken, getRefreshToken, clearAll } from './auth'
+import { getToken, setToken, getRefreshToken, clearAll, getActiveIdentity } from './auth'
 
-const BASE_URL = 'http://localhost:9092/api'
+export const BASE_URL = 'http://localhost:9092/api'
 
 let isRefreshing = false
 let pendingRequests = []
@@ -21,12 +22,17 @@ function onRefreshed(newToken) {
 function request(options) {
   return new Promise((resolve, reject) => {
     const token = getToken()
+    const activeIdentity = getActiveIdentity()
     const header = {
       'Content-Type': 'application/json',
       ...(options.header || {})
     }
     if (token) {
       header['Authorization'] = 'Bearer ' + token
+    }
+    // 添加当前身份标识到请求头
+    if (activeIdentity) {
+      header['X-Active-Identity'] = activeIdentity
     }
 
     uni.request({

@@ -12,5 +12,5 @@ export function wxBind(data) {
 
 // 解绑微信
 export function wxUnbind() {
-  return request.post('/public/wx/unbind')
+  return request.post('/mobile/wx/unbind')
 }

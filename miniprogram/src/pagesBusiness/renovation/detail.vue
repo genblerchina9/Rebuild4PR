@@ -206,10 +206,10 @@ async function loadProgress() {
 // 状态头部
 .status-header {
   padding: 40rpx 32rpx 32rpx; color: #fff;
-  &.header-warning { background: linear-gradient(135deg, #FFB800, #FF9500); }
-  &.header-primary { background: linear-gradient(135deg, #2B5AED, #5B8DEF); }
-  &.header-info { background: linear-gradient(135deg, #748DA6, #9BB5C8); }
-  &.header-success { background: linear-gradient(135deg, #00C48C, #00E6A0); }
+  &.header-warning { background: linear-gradient(135deg, #F59E0B, #FB923C); }
+  &.header-primary { background: linear-gradient(135deg, #2563EB, #3B82F6); }
+  &.header-info { background: linear-gradient(135deg, #64748B, #94A3B8); }
+  &.header-success { background: linear-gradient(135deg, #10B981, #34D399); }
 }
 .status-title { display: block; font-size: 36rpx; font-weight: 700; }
 .status-desc { display: block; font-size: 24rpx; opacity: 0.85; margin-top: 8rpx; }

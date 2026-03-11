@@ -1,6 +1,6 @@
 <template>
-  <view class="kpi-card">
-    <text class="kpi-value">{{ value }}</text>
+  <view class="kpi-card" :class="[`kpi-card--${color}`]">
+    <text class="kpi-value" :class="[`kpi-value--${color}`]">{{ value }}</text>
     <text class="kpi-label">{{ label }}</text>
     <text class="kpi-trend">{{ trend || ' ' }}</text>
   </view>
@@ -19,6 +19,11 @@ defineProps({
   trend: {
     type: String,
     default: ''
+  },
+  color: {
+    type: String,
+    default: 'default',
+    validator: v => ['default', 'blue', 'orange', 'green', 'red'].includes(v)
   }
 })
 </script>
@@ -27,44 +32,62 @@ defineProps({
 .kpi-card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  background: rgba(255, 255, 255, 0.15);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  border-radius: 24rpx;
-  padding: 20rpx 24rpx;
-  height: 140rpx;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
+  border-radius: 16rpx;
+  padding: 20rpx 16rpx;
+  height: 220rpx; // 接近正方形
   box-sizing: border-box;
-  overflow: hidden;
+  border: 1rpx solid rgba(255, 255, 255, 0.5);
+
+  &--blue {
+    .kpi-value--blue { color: $brand-primary; }
+  }
+  &--orange {
+    .kpi-value--orange { color: $color-accent; }
+  }
+  &--green {
+    .kpi-value--green { color: $color-success; }
+  }
+  &--red {
+    .kpi-value--red { color: $color-danger; }
+  }
 }
 
 .kpi-value {
-  font-size: 44rpx;
-  font-weight: bold;
-  color: #FFFFFF;
+  font-size: 48rpx; // 24px
+  font-weight: 700;
+  color: $text-primary;
   line-height: 1.2;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+
+  &--blue { color: $brand-primary; }
+  &--orange { color: $color-accent; }
+  &--green { color: $color-success; }
+  &--red { color: $color-danger; }
 }
 
 .kpi-label {
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.85);
+  font-size: 24rpx; // 12px
+  color: $text-secondary;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-top: 8rpx;
 }
 
 .kpi-trend {
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.6);
+  font-size: 22rpx; // 11px
+  color: $text-muted;
   line-height: 1.3;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  min-height: 26rpx;
+  margin-top: 4rpx;
 }
 </style>

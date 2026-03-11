@@ -24,7 +24,7 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="empty-state">
+      <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">📋</text>
         <text class="empty-text">暂无工单</text>
       </view>
@@ -44,14 +44,14 @@
         </view>
         <view class="wo-card-meta">
           <view class="meta-item">
-            <text>📍 {{ item.location || '未指定' }}</text>
+            <text>📍 {{ item.locationDesc || '未指定' }}</text>
           </view>
           <view class="meta-item">
-            <text>{{ getTypeIcon(item.type) }} {{ getTypeLabel(item.type) }}</text>
+            <text>{{ getTypeIcon(item.orderType) }} {{ getTypeLabel(item.orderType) }}</text>
           </view>
         </view>
         <view class="wo-card-footer">
-          <view class="priority" :class="'priority-' + (item.priority || 'medium')">
+          <view class="priority" :class="'priority-' + (item.priority || 'NORMAL').toLowerCase()">
             <view class="priority-dot"></view>
             <text>{{ getPriorityLabel(item.priority) }}</text>
           </view>
@@ -76,11 +76,42 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
-import { getMyTodo, getMyCreated, getPool } from '@/api/workOrder'
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import { getMyTodo, getMyCreated, getPool, getMyDone } from '@/api/workOrder'
 import { formatRelativeTime } from '@/utils/format'
+import { useUserStore } from '@/stores/user'
 
-const activeFilter = ref('todo')
+const userStore = useUserStore()
+
+// 当前身份是否是商户
+const isMerchant = computed(() => userStore.isMerchant)
+
+// 动态标签：商户身份隐藏"工单池"
+const filterTabs = computed(() => {
+  const tabs = [
+    { key: 'todo', label: '待办' },
+    { key: 'created', label: '我创建的' },
+    { key: 'done', label: '已完成' }
+  ]
+  // 商管身份才显示工单池
+  if (!isMerchant.value) {
+    tabs.splice(2, 0, { key: 'pool', label: '工单池' })
+  }
+  return tabs
+})
+
+// 监听身份切换，重新加载数据
+watch(() => userStore.activeIdentity, (newVal, oldVal) => {
+  if (newVal !== oldVal) {
+    // 重置到待办tab并重新加载
+    activeFilter.value = 'todo'
+    loadData()
+  }
+})
+
+// 商户身份默认显示"我创建的"，商管身份默认显示"待办"
+const activeFilter = ref(isMerchant.value ? 'created' : 'todo')
 const loading = ref(false)
 const refreshing = ref(false)
 const noMore = ref(false)
@@ -92,20 +123,18 @@ const queryParams = reactive({
   size: 20
 })
 
-const filterTabs = [
-  { key: 'todo', label: '待办' },
-  { key: 'created', label: '我创建的' },
-  { key: 'pool', label: '工单池' }
-]
-
-// 状态映射
+// 状态映射（后端返回大写枚举值）
 const statusMap = {
-  pending: { label: '待派单', type: 'primary' },
-  assigned: { label: '待处理', type: 'warning' },
-  processing: { label: '处理中', type: 'warning' },
-  completed: { label: '已完成', type: 'success' },
-  closed: { label: '已关闭', type: 'info' },
-  urgent: { label: '紧急', type: 'danger' }
+  PENDING: { label: '待派单', type: 'primary' },
+  PENDING_APPROVAL: { label: '审批中', type: 'warning' },
+  POOL: { label: '工单池', type: 'primary' },
+  ASSIGNED: { label: '待处理', type: 'warning' },
+  PROCESSING: { label: '处理中', type: 'warning' },
+  SUSPENDED: { label: '已挂起', type: 'info' },
+  COMPLETED: { label: '已完成', type: 'success' },
+  VERIFIED: { label: '已验收', type: 'success' },
+  CLOSED: { label: '已关闭', type: 'info' },
+  CANCELLED: { label: '已取消', type: 'info' }
 }
 
 function getStatusLabel(status) {
@@ -117,17 +146,17 @@ function getStatusType(status) {
 }
 
 function getTypeIcon(type) {
-  const icons = { repair: '🔧', inspection: '🔍', other: '📦' }
+  const icons = { REPAIR: '🔧', INSPECTION: '🔍', OTHER: '📦' }
   return icons[type] || '📋'
 }
 
 function getTypeLabel(type) {
-  const labels = { repair: '报修', inspection: '巡检', other: '其他' }
+  const labels = { REPAIR: '报修', INSPECTION: '巡检', OTHER: '其他' }
   return labels[type] || type || '其他'
 }
 
 function getPriorityLabel(priority) {
-  const labels = { high: '紧急', medium: '一般', low: '低' }
+  const labels = { URGENT: '特急', HIGH: '紧急', NORMAL: '一般', LOW: '低' }
   return labels[priority] || '一般'
 }
 
@@ -138,6 +167,10 @@ onMounted(() => {
   const topHeight = sysInfo.statusBarHeight + 44
   const bottomHeight = 50 + (sysInfo.safeAreaInsets ? sysInfo.safeAreaInsets.bottom : 34)
   scrollHeight.value = sysInfo.windowHeight - topHeight - bottomHeight
+})
+
+// 每次页面显示时刷新列表（包括创建工单返回后）
+onShow(() => {
   loadData()
 })
 
@@ -150,7 +183,9 @@ async function loadData() {
       ? getMyTodo
       : activeFilter.value === 'created'
         ? getMyCreated
-        : getPool
+        : activeFilter.value === 'done'
+          ? getMyDone
+          : getPool
     const res = await apiFn(queryParams)
     const data = res.data
     if (data && data.records) {
@@ -179,7 +214,9 @@ async function loadMore() {
       ? getMyTodo
       : activeFilter.value === 'created'
         ? getMyCreated
-        : getPool
+        : activeFilter.value === 'done'
+          ? getMyDone
+          : getPool
     const res = await apiFn(queryParams)
     const data = res.data
     if (data && data.records) {
@@ -359,6 +396,13 @@ function goCreate() {
   border-radius: 50%;
 }
 
+.priority-urgent .priority-dot {
+  background: $color-danger;
+}
+.priority-urgent {
+  color: $color-danger;
+}
+
 .priority-high .priority-dot {
   background: $color-danger;
 }
@@ -366,10 +410,10 @@ function goCreate() {
   color: $color-danger;
 }
 
-.priority-medium .priority-dot {
+.priority-normal .priority-dot {
   background: $color-warning;
 }
-.priority-medium {
+.priority-normal {
   color: #D49800;
 }
 

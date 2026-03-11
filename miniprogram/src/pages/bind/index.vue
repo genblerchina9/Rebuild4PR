@@ -52,6 +52,26 @@
         </view>
       </view>
 
+      <!-- 微信信息 -->
+      <view class="wx-info-group">
+        <view class="wx-info-header">
+          <text class="wx-info-title">微信信息</text>
+          <text class="wx-info-status" :class="{ 'has-info': wxUserInfo.nickName }">
+            {{ wxUserInfo.nickName ? '已获取' : '未获取' }}
+          </text>
+        </view>
+        <view v-if="wxUserInfo.nickName" class="wx-info-content">
+          <image class="wx-avatar" :src="wxUserInfo.avatarUrl" mode="aspectFill" />
+          <text class="wx-nickname">{{ wxUserInfo.nickName }}</text>
+        </view>
+        <view v-else class="wx-info-empty">
+          <text class="wx-info-tip">需要获取您的微信昵称和头像</text>
+        </view>
+        <button class="wx-info-btn" @tap="refreshWxUserInfo">
+          <text class="wx-info-btn-text">{{ wxUserInfo.nickName ? '重新获取' : '获取微信信息' }}</text>
+        </button>
+      </view>
+
       <!-- 绑定按钮 -->
       <button
         class="bind-btn"
@@ -78,6 +98,10 @@ import { useUserStore } from '../../stores/user'
 const loading = ref(false)
 const showPassword = ref(false)
 const tempToken = ref('')
+const wxUserInfo = ref({
+  nickName: '',
+  avatarUrl: ''
+})
 
 const form = reactive({
   username: '',
@@ -89,22 +113,81 @@ onLoad((options) => {
   if (options && options.tempToken) {
     tempToken.value = options.tempToken
   }
+  // 自动获取微信用户信息
+  getWxUserInfo()
 })
+
+// 获取微信用户信息
+function getWxUserInfo() {
+  // 尝试从本地存储获取之前保存的用户信息
+  const savedUserInfo = uni.getStorageSync('wx_user_info')
+  if (savedUserInfo) {
+    wxUserInfo.value = savedUserInfo
+  }
+}
+
+// 重新获取微信用户信息
+function refreshWxUserInfo() {
+  uni.showModal({
+    title: '获取微信信息',
+    content: '需要获取您的微信昵称和头像，用于完善账号信息',
+    success: (res) => {
+      if (res.confirm) {
+        // 调用微信 API 获取用户信息
+        uni.getUserProfile({
+          desc: '用于完善账号信息',
+          success: (profileRes) => {
+            const userInfo = {
+              nickName: profileRes.userInfo.nickName,
+              avatarUrl: profileRes.userInfo.avatarUrl
+            }
+            wxUserInfo.value = userInfo
+            // 保存到本地存储
+            uni.setStorageSync('wx_user_info', userInfo)
+            uni.showToast({ title: '获取成功', icon: 'success' })
+          },
+          fail: () => {
+            uni.showToast({ title: '获取失败', icon: 'none' })
+          }
+        })
+      }
+    }
+  })
+}
 
 async function handleBind() {
   if (!form.username || !form.password) {
     uni.showToast({ title: '请填写用户名和密码', icon: 'none' })
     return
   }
+
+  // 如果没有微信用户信息，提示用户获取
+  if (!wxUserInfo.value.nickName) {
+    uni.showModal({
+      title: '获取微信信息',
+      content: '建议获取您的微信昵称和头像，是否现在获取？',
+      success: (res) => {
+        if (res.confirm) {
+          refreshWxUserInfo()
+        }
+      }
+    })
+    return
+  }
+
   loading.value = true
   try {
     const userStore = useUserStore()
     await userStore.wxBind({
       tempToken: tempToken.value,
       username: form.username,
-      password: form.password
+      password: form.password,
+      wxNickname: wxUserInfo.value.nickName,
+      wxAvatar: wxUserInfo.value.avatarUrl
     })
     uni.showToast({ title: '绑定成功', icon: 'success' })
+    // 清除本地存储的微信用户信息
+    uni.removeStorageSync('wx_user_info')
     setTimeout(() => {
       uni.switchTab({ url: '/pages/home/index' })
     }, 1000)
@@ -248,6 +331,102 @@ function goBack() {
 .toggle-icon {
   font-size: 36rpx;
   opacity: 0.5;
+}
+
+/* ========== 微信信息区域 ========== */
+.wx-info-group {
+  margin-top: 40rpx;
+  padding: 32rpx;
+  background-color: $bg-page;
+  border-radius: $radius-md;
+  border: 2rpx solid $border-color;
+}
+
+.wx-info-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+
+.wx-info-title {
+  font-size: $font-md;
+  font-weight: 600;
+  color: $text-primary;
+}
+
+.wx-info-status {
+  font-size: $font-xs;
+  padding: 8rpx 20rpx;
+  border-radius: $radius-full;
+  background-color: $bg-page;
+  color: $text-muted;
+  border: 2rpx solid $border-color;
+
+  &.has-info {
+    background-color: rgba(0, 196, 140, 0.1);
+    color: #00c48c;
+    border-color: #00c48c;
+  }
+}
+
+.wx-info-content {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+}
+
+.wx-avatar {
+  width: 80rpx;
+  height: 80rpx;
+  border-radius: 50%;
+  margin-right: 24rpx;
+  background-color: $bg-page;
+}
+
+.wx-nickname {
+  font-size: $font-md;
+  color: $text-primary;
+  font-weight: 500;
+}
+
+.wx-info-empty {
+  padding: 24rpx 0;
+  text-align: center;
+}
+
+.wx-info-tip {
+  font-size: $font-sm;
+  color: $text-muted;
+}
+
+.wx-info-btn {
+  margin-top: 24rpx;
+  height: 72rpx;
+  background-color: $bg-card;
+  color: $brand-primary;
+  border: 2rpx solid $brand-primary;
+  border-radius: $radius-md;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: $font-md;
+  font-weight: 500;
+  transition: all 0.2s;
+
+  &:active {
+    opacity: 0.8;
+  }
+
+  &::after {
+    border: none;
+  }
+}
+
+.wx-info-btn-text {
+  font-size: $font-md;
+  color: $brand-primary;
+  font-weight: 500;
 }
 
 /* ========== 绑定按钮 ========== */

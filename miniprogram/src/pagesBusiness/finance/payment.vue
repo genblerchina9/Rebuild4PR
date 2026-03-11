@@ -195,8 +195,8 @@ async function loadFeeItems() {
 // 金额头部
 .amount-header {
   padding: 40rpx 32rpx; color: #fff; text-align: center;
-  &.header-primary { background: linear-gradient(135deg, #2B5AED, #5B8DEF); }
-  &.header-danger { background: linear-gradient(135deg, #FF4757, #FF6B81); }
+  &.header-primary { background: linear-gradient(135deg, #2563EB, #3B82F6); }
+  &.header-danger { background: linear-gradient(135deg, #EF4444, #F87171); }
 }
 .amount-label { display: block; font-size: 24rpx; opacity: 0.85; }
 .amount-value { display: block; font-size: 56rpx; font-weight: 700; margin: 12rpx 0 24rpx; }

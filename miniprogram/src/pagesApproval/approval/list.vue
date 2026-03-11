@@ -32,7 +32,7 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="empty-state">
+      <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4CB;</text>
         <text class="empty-text">{{ activeTab === 'todo' ? '暂无待审批事项' : '暂无审批记录' }}</text>
       </view>
@@ -387,25 +387,6 @@ function goDetail(id) {
 
 .card-arrow {
   font-size: 32rpx;
-  color: $text-muted;
-}
-
-// 空状态
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 120rpx 0;
-}
-
-.empty-icon {
-  font-size: 80rpx;
-  margin-bottom: 16rpx;
-}
-
-.empty-text {
-  font-size: 28rpx;
   color: $text-muted;
 }
 

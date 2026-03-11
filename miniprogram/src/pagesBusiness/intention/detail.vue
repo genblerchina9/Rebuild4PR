@@ -1,7 +1,7 @@
 <template>
   <view class="detail-page">
     <!-- 加载状态 -->
-    <view v-if="loading" class="loading-wrapper">
+    <view v-if="loading" class="page-loading">
       <view class="loading-spinner"></view>
       <text class="loading-text">加载中...</text>
     </view>
@@ -228,21 +228,6 @@ async function loadDetail() {
   display: flex;
   flex-direction: column;
 }
-
-.loading-wrapper {
-  display: flex; flex-direction: column; align-items: center;
-  justify-content: center; padding-top: 200rpx;
-}
-
-.loading-spinner {
-  width: 48rpx; height: 48rpx; border: 4rpx solid $border-color;
-  border-top-color: $brand-primary; border-radius: 50%;
-  animation: spin 0.8s linear infinite; margin-bottom: 16rpx;
-}
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.loading-text { font-size: $font-sm; color: $text-secondary; }
 
 .detail-scroll { flex: 1; }
 

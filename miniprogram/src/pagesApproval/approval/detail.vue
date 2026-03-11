@@ -1,7 +1,7 @@
 <template>
   <view class="detail-page">
     <!-- 加载状态 -->
-    <view v-if="loading" class="loading-wrapper">
+    <view v-if="loading" class="page-loading">
       <view class="loading-spinner"></view>
       <text class="loading-text">加载中...</text>
     </view>
@@ -119,7 +119,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { getTaskDetail, completeTask } from '../api/task'
+import { getTaskDetail, completeTask, getDoneTasks } from '../api/task'
 import { formatDate } from '@/utils/format'
 
 var taskId = ref('')
@@ -212,7 +212,7 @@ async function loadDetail() {
     // 加载同一流程实例的审批历史
     await loadHistory()
   } catch (e) {
-    uni.showToast({ title: '加载失败', icon: 'none' })
+    // request.js 已统一处理错误提示
   } finally {
     loading.value = false
   }
@@ -287,34 +287,6 @@ async function submitAction() {
   background-color: $bg-page;
   display: flex;
   flex-direction: column;
-}
-
-// 加载状态
-.loading-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 200rpx;
-}
-
-.loading-spinner {
-  width: 48rpx;
-  height: 48rpx;
-  border: 4rpx solid $border-color;
-  border-top-color: $brand-primary;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin-bottom: 16rpx;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.loading-text {
-  font-size: $font-sm;
-  color: $text-secondary;
 }
 
 // 滚动内容

@@ -1,11 +1,25 @@
 /* ========================================
- * 小函云管家小程序 — Style D 品牌渐变活力风
+ * 物管通小程序 — 风格C 玻璃拟态+渐变
  * ======================================== */
 
-/* 品牌色 */
-$brand-primary: #2B5AED;
-$brand-primary-light: #5B8DEF;
-$brand-gradient: linear-gradient(135deg, #2B5AED 0%, #5B8DEF 100%);
+/* 引入 uView Plus 主题变量 */
+@import 'uview-plus/theme.scss';
+
+/* 品牌色 - 覆盖 uView Plus 默认主题 (风格C规范) */
+$u-primary: #2563EB;
+$u-primary-light: #3B82F6;
+$u-primary-dark: #1D4ED8;
+
+/* 功能色 - 覆盖 uView Plus 默认主题 */
+$u-success: #10B981;
+$u-warning: #F59E0B;
+$u-error: #EF4444;
+$u-info: #64748B;
+
+/* 品牌色 - 风格C规范 */
+$brand-primary: #2563EB;
+$brand-primary-light: #3B82F6;
+$brand-gradient: linear-gradient(135deg, #2563EB 0%, #3B82F6 50%, #60A5FA 100%);
 
 /* 功能色 */
 $color-success: #00C48C;
@@ -14,10 +28,10 @@ $color-danger: #FF4757;
 $color-accent: #FF6B35;
 $color-info: #748DA6;
 
-/* 背景色 */
-$bg-page: #F5F6FA;
-$bg-card: #FFFFFF;
-$bg-glass: rgba(255, 255, 255, 0.18);
+/* 背景色 - 风格C 浅色模式 */
+$bg-page: #F0F2F5;
+$bg-card: rgba(255, 255, 255, 0.7);
+$bg-glass: rgba(255, 255, 255, 0.7);
 
 /* 文字色 */
 $text-primary: #1A1A2E;
@@ -25,23 +39,26 @@ $text-secondary: #8E8EA0;
 $text-muted: #B8B8CC;
 $text-white: #FFFFFF;
 
-/* 边框色 */
-$border-color: #E8E8F0;
+/* 边框色 - 玻璃效果 */
+$border-color: rgba(255, 255, 255, 0.5);
+$border-light: #E8E8F0;
 
-/* 圆角 */
-$radius-sm: 8px;
-$radius-md: 12px;
-$radius-lg: 16px;
-$radius-full: 999px;
+/* 圆角 - 风格C */
+$radius-sm: 12rpx;
+$radius-md: 16rpx;
+$radius-lg: 18rpx;
+$radius-xl: 24rpx;
+$radius-full: 999rpx;
 
-/* 阴影 */
-$shadow-card: 0 2px 12px rgba(43, 90, 237, 0.08);
-$shadow-btn: 0 4px 16px rgba(43, 90, 237, 0.24);
+/* 阴影 - 风格C */
+$shadow-card: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
+$shadow-glass: 0 8rpx 32rpx rgba(43, 90, 237, 0.15);
+$shadow-btn: 0 4rpx 16rpx rgba(43, 90, 237, 0.24);
 
-/* 毛玻璃效果 */
-$glass-bg: rgba(255, 255, 255, 0.18);
-$glass-blur: blur(12px);
-$glass-border: 1px solid rgba(255, 255, 255, 0.3);
+/* 毛玻璃效果 - 风格C */
+$glass-bg: rgba(255, 255, 255, 0.7);
+$glass-blur: blur(20rpx);
+$glass-border: 1rpx solid rgba(255, 255, 255, 0.5);
 
 /* 间距 */
 $spacing-xs: 8rpx;
@@ -59,12 +76,8 @@ $font-xl: 36rpx;
 $font-xxl: 44rpx;
 $font-title: 40rpx;
 
-/* uView Plus 主题覆盖 */
-$u-primary: $brand-primary;
-$u-success: $color-success;
-$u-warning: $color-warning;
-$u-error: $color-danger;
-$u-info: $color-info;
+/* ======================================== */
+
 
 /* ======================================== */
 /* 以下保留 uni-app 内置变量（兼容三方组件） */

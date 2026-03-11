@@ -111,9 +111,7 @@
             class="quick-item"
             @click="navigateTo(action.url)"
           >
-            <view class="quick-icon" :style="{ backgroundColor: action.bg }">
-              <text class="quick-icon__emoji">{{ action.icon }}</text>
-            </view>
+            <AppIcon :name="action.iconName" :bg-color="action.bg" size="medium" />
             <text class="quick-label">{{ action.label }}</text>
           </view>
         </view>
@@ -123,10 +121,10 @@
       <view v-if="!userStore.isMerchant" class="section-card todo-section">
         <view class="section-header">
           <view class="section-title-wrap">
-            <text class="section-icon">&#x1F4CB;</text>
+            <AppIcon name="workorder" size="small" bg-color="rgba(43,90,237,0.1)" />
             <text class="section-title">待办事项</text>
           </view>
-          <text class="section-link" @click="navigateTo('/pagesApproval/approval/list')">查看全部 &#x203A;</text>
+          <text class="section-link" @click="navigateTo('/pagesApproval/approval/list')">查看全部 ></text>
         </view>
 
         <!-- todo tabs -->
@@ -165,7 +163,7 @@
       <view v-else class="section-card">
         <view class="section-header">
           <view class="section-title-wrap">
-            <text class="section-icon">&#x1F4CA;</text>
+            <AppIcon name="sales" size="small" bg-color="rgba(43,90,237,0.1)" />
             <text class="section-title">销售趋势</text>
           </view>
         </view>
@@ -178,7 +176,7 @@
       <view v-if="!userStore.isMerchant" class="section-card store-section">
         <view class="section-header">
           <view class="section-title-wrap">
-            <text class="section-icon">&#x1F3EA;</text>
+            <AppIcon name="contract" size="small" bg-color="rgba(43,90,237,0.1)" />
             <text class="section-title">门店概况</text>
           </view>
         </view>
@@ -219,8 +217,8 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { onShow, onHide } from '@dcloudio/uni-app'
 import { onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
@@ -228,6 +226,7 @@ import { getOverview, getTodos } from '@/api/dashboard'
 import { setCache, getCache, getCacheForce, isOnline, removeCache } from '@/utils/cache'
 import KpiCard from '@/components/KpiCard.vue'
 import TodoCard from '@/components/TodoCard.vue'
+import AppIcon from '@/components/AppIcon/index.vue'
 
 const userStore = useUserStore()
 const appStore = useAppStore()
@@ -315,36 +314,55 @@ const merchantKpiList = computed(function() {
   ]
 })
 
+// 物业角色 KPI：从 API overview.kpi 获取真实数据
+const propertyKpiList = computed(function() {
+  var kpi = (overview.value && overview.value.kpi) || {}
+  return [
+    { value: kpi.pendingWorkOrders != null ? String(kpi.pendingWorkOrders) : '-', label: '待处理工单', trend: '' },
+    { value: kpi.urgentWorkOrders != null ? String(kpi.urgentWorkOrders) : '-', label: '紧急工单', trend: '需优先处理' },
+    { value: kpi.todayWorkOrders != null ? String(kpi.todayWorkOrders) : '-', label: '今日新建', trend: '' },
+    { value: kpi.overdueWorkOrders != null ? String(kpi.overdueWorkOrders) : '-', label: '超时工单', trend: '' }
+  ]
+})
+
 const currentKpiList = computed(function() {
   // 商户身份使用动态数据
   if (userStore.isMerchant) {
     return merchantKpiList.value
   }
-  // 商管用户使用 activeRole 对应的静态数据
+  // 物业角色使用 API 真实数据
+  if (activeRole.value === 'property') {
+    return propertyKpiList.value
+  }
+  // 其他商管角色暂用静态数据
   return roleKpiMap[activeRole.value] || roleKpiMap.property
 })
 
 // ---- quick actions (2 rows x 4) ----
 const staffQuickActions = [
-  { icon: '\uD83D\uDCDD', label: '创建工单', bg: 'rgba(43,90,237,0.1)', url: '/pagesWorkorder/workorder/create' },
-  { icon: '\u2705', label: '审批任务', bg: 'rgba(255,184,0,0.1)', url: '/pagesApproval/approval/list' },
-  { icon: '\uD83E\uDD1D', label: '招商意向', bg: 'rgba(102,126,234,0.1)', url: '/pagesBusiness/intention/list' },
-  { icon: '\uD83D\uDCC4', label: '合同管理', bg: 'rgba(0,196,140,0.1)', url: '/pagesBusiness/contract/list' },
-  { icon: '\uD83C\uDFD7', label: '开业筹备', bg: 'rgba(255,152,0,0.1)', url: '/pagesBusiness/renovation/list' },
-  { icon: '\uD83D\uDCB0', label: '收付管理', bg: 'rgba(255,71,87,0.1)', url: '/pagesBusiness/finance/overview' },
-  { icon: '\uD83D\uDCE6', label: '工单池', bg: 'rgba(0,230,160,0.1)', url: '/pages/workorder/list' },
-  { icon: '\uD83D\uDCE8', label: '消息中心', bg: 'rgba(156,136,255,0.1)', url: '/pages/message/index' }
+  { iconName: 'add', label: '创建工单', bg: 'rgba(43,90,237,0.1)', url: '/pagesWorkorder/workorder/create', perm: 'mobile:workbench:property' },
+  { iconName: 'approval', label: '审批任务', bg: 'rgba(255,184,0,0.1)', url: '/pagesApproval/approval/list' },
+  { iconName: 'intention', label: '招商意向', bg: 'rgba(102,126,234,0.1)', url: '/pagesBusiness/intention/list', perm: 'mobile:workbench:leasing' },
+  { iconName: 'contract', label: '合同管理', bg: 'rgba(0,196,140,0.1)', url: '/pagesBusiness/contract/list', perm: 'mobile:workbench:leasing' },
+  { iconName: 'renovation', label: '开业筹备', bg: 'rgba(255,152,0,0.1)', url: '/pagesBusiness/renovation/list', perm: 'mobile:workbench:operation' },
+  { iconName: 'finance', label: '收付管理', bg: 'rgba(255,71,87,0.1)', url: '/pagesBusiness/finance/overview', perm: 'mobile:workbench:finance' },
+  { iconName: 'pool', label: '工单池', bg: 'rgba(0,230,160,0.1)', url: '/pages/workorder/list', perm: 'mobile:workbench:property' },
+  { iconName: 'message', label: '消息中心', bg: 'rgba(156,136,255,0.1)', url: '/pages/message/index' }
 ]
 
 const merchantQuickActions = [
-  { icon: '\uD83D\uDCDD', label: '销售填报', bg: '#FFF3E0', url: '/pagesOperation/sales/index' },
-  { icon: '\uD83C\uDFD7', label: '装修进度', bg: '#E8F5E9', url: '/pagesBusiness/renovation/list' },
-  { icon: '\uD83D\uDEAA', label: '退场进度', bg: '#E3F2FD', url: '/pagesOperation/termination/list' },
-  { icon: '\uD83D\uDCB3', label: '缴费查询', bg: '#FCE4EC', url: '/pagesBusiness/finance/overview' }
+  { iconName: 'sales', label: '销售填报', bg: '#FFF3E0', url: '/pagesOperation/sales/index' },
+  { iconName: 'renovation', label: '装修进度', bg: '#E8F5E9', url: '/pagesBusiness/renovation/list' },
+  { iconName: 'termination', label: '退场进度', bg: '#E3F2FD', url: '/pagesOperation/termination/list' },
+  { iconName: 'payment', label: '缴费查询', bg: '#FCE4EC', url: '/pagesBusiness/finance/overview' }
 ]
 
 const quickActions = computed(function() {
-  return userStore.isMerchant ? merchantQuickActions : staffQuickActions
+  if (userStore.isMerchant) return merchantQuickActions
+  return staffQuickActions.filter(function(action) {
+    if (!action.perm) return true
+    return userStore.hasPermission(action.perm)
+  })
 })
 
 // ---- greeting ----
@@ -416,11 +434,11 @@ const ringStyle = computed(() => {
   const deg = (pct / 100) * 360
   if (deg <= 180) {
     return {
-      background: 'conic-gradient(#2B5AED ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
+      background: 'conic-gradient(#2563EB ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
     }
   }
   return {
-    background: 'conic-gradient(#2B5AED ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
+    background: 'conic-gradient(#2563EB ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
   }
 })
 
@@ -462,8 +480,8 @@ onMounted(async () => {
         setCache('home_overview', overviewRes.data)
       }
       if (todosRes && todosRes.data) {
-        todoList.value = normalizeTodos(todosRes.data)
-        setCache('home_todos', normalizeTodos(todosRes.data))
+        var _todoItems = Array.isArray(todosRes.data) ? todosRes.data : (todosRes.data.list || []); todoList.value = normalizeTodos(_todoItems)
+        setCache('home_todos', todoList.value)
       }
     } catch (e) {
       // 请求失败，如无缓存则用静态数据
@@ -487,8 +505,29 @@ onMounted(async () => {
 })
 
 // 每次页面显示时刷新数据（解决切换身份后数据不更新的问题）
+let _unreadTimer = null
 onShow(async () => {
   await refreshData()
+  // 定期轮询未读消息数（30秒一次），在此页面存活时保持更新
+  if (!_unreadTimer) {
+    _unreadTimer = setInterval(function() {
+      appStore.loadUnreadCount()
+    }, 30000)
+  }
+})
+
+onHide(() => {
+  if (_unreadTimer) {
+    clearInterval(_unreadTimer)
+    _unreadTimer = null
+  }
+})
+
+onUnmounted(() => {
+  if (_unreadTimer) {
+    clearInterval(_unreadTimer)
+    _unreadTimer = null
+  }
 })
 
 // 刷新工作台数据
@@ -524,8 +563,8 @@ async function refreshData() {
         setCache('home_overview', overviewRes.data)
       }
       if (todosRes && todosRes.data) {
-        todoList.value = normalizeTodos(todosRes.data)
-        setCache('home_todos', normalizeTodos(todosRes.data))
+        var _todoItems = Array.isArray(todosRes.data) ? todosRes.data : (todosRes.data.list || []); todoList.value = normalizeTodos(_todoItems)
+        setCache('home_todos', todoList.value)
       }
     } catch (e) {
       console.error('刷新工作台数据失败', e)
@@ -551,30 +590,38 @@ function calcScrollHeight(sysInfo) {
 
 function normalizeTodos(list) {
   if (!Array.isArray(list)) return []
-  return list.map(item => {
+  return list.map(function(item) {
+    var category = item.category || ''
+    var isOverdue = item.isOverdue || false
     var type = 'task'
     var color = 'primary'
     var badge = ''
     var badgeType = 'info'
 
-    if (item.priority === 'HIGH' || item.priority === 'URGENT') {
-      color = 'danger'
-      badge = '紧急'
-      badgeType = 'danger'
-      type = 'overdue'
-    } else if (item.todoType === 'APPROVAL' || item.businessType === 'APPROVAL') {
-      color = 'warning'
-      badge = '审批'
-      badgeType = 'warning'
-      type = 'approval'
-    } else if (item.status === 'OVERDUE') {
+    if (category === 'overdue' || isOverdue) {
       color = 'danger'
       badge = '逾期'
       badgeType = 'danger'
       type = 'overdue'
+    } else if (category === 'expiring') {
+      color = 'warning'
+      badge = '即将到期'
+      badgeType = 'warning'
+      type = 'overdue'
+    } else if (category === 'approval') {
+      color = 'warning'
+      badge = '待审批'
+      badgeType = 'warning'
+      type = 'approval'
+    } else if (category === 'rejected') {
+      color = 'danger'
+      badge = '被驳回'
+      badgeType = 'danger'
+      type = 'approval'
     } else {
       badge = '处理中'
       badgeType = 'primary'
+      type = 'task'
     }
 
     return {
@@ -651,9 +698,41 @@ function showMerchantPicker() {
   })
 }
 
+// 将后端 link（PC 前端路由）映射为小程序页面路径
+function resolveMiniLink(link) {
+  if (!link) return ''
+  var idMatch = link.match(/[?&]id=([^&]+)/)
+  var id = idMatch ? idMatch[1] : ''
+  if (link.includes('workflow/todo') || link.includes('workflow/done')) {
+    return '/pages/workorder/list'
+  }
+  if ((link.includes('workorder') || link.includes('work-order')) && id) {
+    return '/pagesWorkorder/workorder/detail?id=' + id
+  }
+  if (link.includes('workorder') || link.includes('work-order')) {
+    return '/pages/workorder/list'
+  }
+  if (link.includes('/contract') && id) {
+    return '/pagesBusiness/contract/list'
+  }
+  if (link.includes('/intention') && id) {
+    return '/pagesBusiness/intention/detail?id=' + id
+  }
+  if (link.includes('/renovation') && id) {
+    return '/pagesBusiness/renovation/detail?id=' + id
+  }
+  if (link.includes('/billing') || link.includes('/payment')) {
+    return '/pagesBusiness/finance/overview'
+  }
+  return ''
+}
+
 function handleTodoClick(item) {
   if (item.link) {
-    uni.navigateTo({ url: item.link })
+    var miniUrl = resolveMiniLink(item.link)
+    if (miniUrl) {
+      navigateTo(miniUrl)
+    }
   }
 }
 
@@ -669,7 +748,10 @@ onPullDownRefresh(async () => {
       getTodos()
     ])
     if (overviewRes && overviewRes.data) overview.value = overviewRes.data
-    if (todosRes && todosRes.data) todoList.value = normalizeTodos(todosRes.data)
+    if (todosRes && todosRes.data) {
+      var _pullItems = Array.isArray(todosRes.data) ? todosRes.data : (todosRes.data.list || [])
+      todoList.value = normalizeTodos(_pullItems)
+    }
     appStore.loadUnreadCount()
   } catch (e) {
     // silent
@@ -690,10 +772,22 @@ onPullDownRefresh(async () => {
 /* ========== Brand Header ========== */
 .brand-header {
   position: relative;
-  background: linear-gradient(135deg, #2B5AED 0%, #5B8DEF 60%, #7BA4FF 100%);
+  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 50%, #60A5FA 100%);
   padding-bottom: 48rpx;
   overflow: hidden;
   z-index: 1;
+}
+
+/* 风格C - 毛玻璃装饰 */
+.brand-header::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 200%;
+  height: 200%;
+  background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 50%);
+  pointer-events: none;
 }
 
 /* decorative circles */
@@ -846,7 +940,7 @@ onPullDownRefresh(async () => {
 }
 
 .role-capsule--active .role-capsule__label {
-  color: #2B5AED;
+  color: #2563EB;
 }
 
 /* ========== Merchant Card ========== */
@@ -930,8 +1024,19 @@ onPullDownRefresh(async () => {
   grid-template-columns: 1fr 1fr;
   gap: 16rpx;
   padding: 0 32rpx;
+  margin-bottom: 12rpx; /* 与功能区的边界 */
   position: relative;
   z-index: 3;
+}
+
+/* 风格C - KPI卡片玻璃效果 */
+.kpi-grid .kpi-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
+  border-radius: 24rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
 }
 
 .kpi-grid--merchant {
@@ -1001,8 +1106,8 @@ onPullDownRefresh(async () => {
 .section-card {
   background: #FFFFFF;
   border-radius: $radius-md;
-  margin: 0 24rpx 24rpx;
-  padding: 28rpx;
+  margin: 0 24rpx 16rpx;
+  padding: 24rpx;
   box-shadow: $shadow-card;
 }
 
@@ -1018,11 +1123,6 @@ onPullDownRefresh(async () => {
   align-items: center;
 }
 
-.section-icon {
-  font-size: 32rpx;
-  margin-right: 10rpx;
-}
-
 .section-title {
   font-size: 30rpx;
   font-weight: 600;
@@ -1036,7 +1136,7 @@ onPullDownRefresh(async () => {
 
 /* quick actions */
 .quick-actions {
-  margin-top: 16rpx;
+  margin-top: 8rpx;
 }
 
 .quick-grid {
@@ -1049,26 +1149,17 @@ onPullDownRefresh(async () => {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.quick-icon {
-  width: 96rpx;
-  height: 96rpx;
+  padding: 20rpx 8rpx;
+  background: rgba(255, 255, 255, 0.6);
   border-radius: 24rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 12rpx;
-}
-
-.quick-icon__emoji {
-  font-size: 40rpx;
+  border: 2rpx solid rgba(255, 255, 255, 0.4);
 }
 
 .quick-label {
   font-size: 22rpx;
   color: $text-primary;
   text-align: center;
+  margin-top: 8rpx;
 }
 
 /* todo tabs */

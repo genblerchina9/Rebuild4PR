@@ -10,7 +10,7 @@
     </view>
 
     <!-- 加载状态 -->
-    <view v-if="loading" class="loading-wrapper">
+    <view v-if="loading" class="page-loading">
       <view class="loading-spinner"></view>
       <text class="loading-text">加载中...</text>
     </view>
@@ -68,7 +68,7 @@
     </scroll-view>
 
     <!-- 空状态 -->
-    <view v-else class="empty-state">
+    <view v-else class="page-empty">
       <text class="empty-icon">&#x1F4ED;</text>
       <text class="empty-text">暂无消息</text>
     </view>
@@ -76,7 +76,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { useAppStore } from '../../stores/app'
 import { useUserStore } from '../../stores/user'
@@ -93,14 +93,22 @@ const notifications = ref([])
 const loading = ref(false)
 const scrollHeight = ref(0)
 
+function onWsNotification() {
+  loadNotifications()
+}
+
 onMounted(() => {
   // 计算可滚动区域高度
   const sysInfo = uni.getSystemInfoSync()
-  const navBarHeight = 44
-  const statusBarHeight = sysInfo.statusBarHeight || 0
   // 消息页使用默认导航栏, 额外扣减 nav-actions 高度(36px)
   scrollHeight.value = sysInfo.windowHeight - 36
   loadNotifications()
+  // 监听 WebSocket 推送，自动刷新列表
+  uni.$on('ws:notification', onWsNotification)
+})
+
+onUnmounted(() => {
+  uni.$off('ws:notification', onWsNotification)
 })
 
 async function loadNotifications() {
@@ -189,19 +197,23 @@ function resolveMiniLink(link) {
   if (link.includes('workflow/todo') || link.includes('workflow/done')) {
     return '/pages/workorder/list'
   }
-  if (link.includes('/workorder/') && id) {
+  // 工单：/tenant/workorder?id=xxx 或 /property/workorder?id=xxx 或 /workorder/xxx
+  if ((link.includes('workorder') || link.includes('work-order')) && id) {
     return '/pagesWorkorder/workorder/detail?id=' + id
   }
-  if (link.includes('/contract/') && id) {
+  if (link.includes('workorder') || link.includes('work-order')) {
+    return '/pages/workorder/list'
+  }
+  if (link.includes('/contract') && id) {
     return '/pagesBusiness/contract/list'
   }
-  if (link.includes('/intention/') && id) {
+  if (link.includes('/intention') && id) {
     return '/pagesBusiness/intention/detail?id=' + id
   }
-  if (link.includes('/renovation/') && id) {
+  if (link.includes('/renovation') && id) {
     return '/pagesBusiness/renovation/detail?id=' + id
   }
-  if (link.includes('/billing/') || link.includes('/payment/')) {
+  if (link.includes('/billing') || link.includes('/payment')) {
     return '/pagesBusiness/finance/overview'
   }
   // 无法映射的链接不跳转
@@ -275,34 +287,6 @@ onPullDownRefresh(async () => {
   &--disabled {
     color: $text-muted;
   }
-}
-
-/* ========== 加载状态 ========== */
-.loading-wrapper {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 200rpx;
-}
-
-.loading-spinner {
-  width: 48rpx;
-  height: 48rpx;
-  border: 4rpx solid $border-color;
-  border-top-color: $brand-primary;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-  margin-bottom: 16rpx;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-.loading-text {
-  font-size: $font-sm;
-  color: $text-secondary;
 }
 
 /* ========== 消息列表 ========== */
@@ -416,24 +400,5 @@ onPullDownRefresh(async () => {
   right: 32rpx;
   height: 1px;
   background-color: $bg-page;
-}
-
-/* ========== 空状态 ========== */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 300rpx;
-}
-
-.empty-icon {
-  font-size: 88rpx;
-  margin-bottom: 24rpx;
-}
-
-.empty-text {
-  font-size: 28rpx;
-  color: $text-secondary;
 }
 </style>

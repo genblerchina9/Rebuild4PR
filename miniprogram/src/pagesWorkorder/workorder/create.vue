@@ -23,8 +23,8 @@
             v-for="t in typeOptions"
             :key="t.value"
             class="type-item"
-            :class="{ active: form.type === t.value }"
-            @tap="form.type = t.value"
+            :class="{ active: form.orderType === t.value }"
+            @tap="form.orderType = t.value"
           >
             <text>{{ t.icon }} {{ t.label }}</text>
           </view>
@@ -52,7 +52,7 @@
         <text class="form-label">位置</text>
         <input
           class="form-input"
-          v-model="form.location"
+          v-model="form.locationDesc"
           placeholder="如：A栋 3楼 301室"
         />
       </view>
@@ -107,31 +107,45 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { createOrder } from '@/api/workOrder'
 import { uploadFile } from '../api/file'
+import { useUserStore } from '@/stores/user'
 
+const userStore = useUserStore()
 const submitting = ref(false)
 const imageList = ref([])
 
+// 获取当前商户和铺位信息
+const currentMerchantInfo = computed(() => {
+  const merchant = userStore.currentMerchant
+  const contract = userStore.currentContract
+
+  return {
+    merchantId: merchant ? merchant.merchantId : null,
+    merchantName: merchant ? merchant.merchantName : '',
+    shopId: contract ? contract.assetId : null
+  }
+})
+
 const form = reactive({
   title: '',
-  type: 'repair',
-  priority: 'medium',
-  location: '',
+  orderType: 'REPAIR',
+  priority: 'NORMAL',
+  locationDesc: '',
   description: ''
 })
 
 const typeOptions = [
-  { value: 'repair', label: '报修', icon: '🔧' },
-  { value: 'inspection', label: '巡检', icon: '🔍' },
-  { value: 'other', label: '其他', icon: '📦' }
+  { value: 'REPAIR', label: '报修', icon: '🔧' },
+  { value: 'INSPECTION', label: '巡检', icon: '🔍' },
+  { value: 'OTHER', label: '其他', icon: '📦' }
 ]
 
 const priorityOptions = [
-  { value: 'high', label: '紧急', icon: '🔴' },
-  { value: 'medium', label: '一般', icon: '🟡' },
-  { value: 'low', label: '低', icon: '🟢' }
+  { value: 'HIGH', label: '紧急', icon: '🔴' },
+  { value: 'NORMAL', label: '一般', icon: '🟡' },
+  { value: 'LOW', label: '低', icon: '🟢' }
 ]
 
 function chooseImage() {
@@ -175,14 +189,24 @@ async function handleSubmit() {
     }
 
     // 2. 提交工单
-    await createOrder({
+    const orderData = {
       title: form.title.trim(),
-      type: form.type,
+      orderType: form.orderType,
       priority: form.priority,
-      location: form.location,
+      locationDesc: form.locationDesc,
       description: form.description,
       images: uploadedUrls
-    })
+    }
+
+    // 添加商户和铺位信息（商户角色才传递）
+    if (userStore.isMerchant && currentMerchantInfo.value && currentMerchantInfo.value.merchantId) {
+      orderData.merchantId = currentMerchantInfo.value.merchantId
+      if (currentMerchantInfo.value.shopId) {
+        orderData.shopId = currentMerchantInfo.value.shopId
+      }
+    }
+
+    await createOrder(orderData)
 
     uni.showToast({ title: '提交成功', icon: 'success' })
     setTimeout(() => {
