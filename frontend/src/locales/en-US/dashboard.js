@@ -22,6 +22,10 @@ export default {
       myTaskCompleted: 'Completed',
       myTaskDueThisWeek: 'Due This Week',
       myCompletionRate: 'Completion Rate',
+      pendingWorkOrders: 'Pending Orders',
+      urgentWorkOrders: 'Urgent Orders',
+      todayWorkOrders: 'New Today',
+      overdueWorkOrders: 'Overdue Orders',
       unitYuan: 'CNY',
       unitCount: ''
     },
@@ -52,7 +56,9 @@ export default {
       brandLibrary: 'Brands',
       feeEntry: 'Fee Entry',
       financeReport: 'Finance Report',
-      salesReport: 'Sales Report'
+      salesReport: 'Sales Report',
+      workorderManage: 'Work Orders',
+      createWorkorder: 'New Work Order'
     },
 
     // Notifications

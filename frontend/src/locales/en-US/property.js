@@ -163,6 +163,7 @@ export default {
       confirmAccept: 'Are you sure to accept this order?',
       confirmComplete: 'Are you sure to complete?',
       confirmClose: 'Are you sure to close? This cannot be undone.',
+      forceCloseRemarkPlaceholder: 'Please enter the reason for closing (optional)',
       confirmResume: 'Are you sure to resume this order?',
       confirmUrge: 'Are you sure to urge this order?',
       confirmClaim: 'Are you sure to claim this order?',

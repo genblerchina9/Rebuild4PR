@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物管通 - 列表页原型 v2.0</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --brand-deep: #1E3A8A;
+      --brand-primary: #3B82F6;
+      --brand-light: #60A5FA;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --info: #6B7280;
+      --bg-primary: #F8FAFC;
+      --bg-secondary: #F1F5F9;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-tertiary: #94A3B8;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      min-height: 100vh;
+      padding: 30px 15px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 14px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #000;
+      border-radius: 52px;
+      padding: 12px;
+      margin: 0 auto 30px;
+      box-shadow: 0 0 0 2px #333, 0 0 0 4px #1a1a1a, 0 30px 80px rgba(0,0,0,0.4), 0 0 100px rgba(102, 126, 234, 0.3);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--bg-primary);
+      border-radius: 40px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .phone-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 32px;
+      background: #000;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+
+    /* 页面导航栏 */
+    .page-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 50px 16px 12px;
+      background: linear-gradient(180deg, var(--bg-primary) 0%, transparent 100%);
+      position: sticky;
+      top: 0;
+      z-index: 90;
+    }
+
+    .nav-back {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .nav-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .nav-action {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: var(--bg-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* 搜索栏 */
+    .search-bar {
+      margin: 0 16px 12px;
+      position: relative;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 44px;
+      padding: 0 16px 0 44px;
+      border: none;
+      border-radius: 22px;
+      background: var(--bg-secondary);
+      font-size: 15px;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-tertiary);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 18px;
+      color: var(--text-tertiary);
+    }
+
+    /* 筛选标签 */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      padding: 4px 16px 12px;
+      overflow-x: auto;
+      position: sticky;
+      top: 98px;
+      background: var(--bg-primary);
+      z-index: 80;
+    }
+
+    .filter-tag {
+      padding: 8px 18px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: var(--bg-secondary);
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      border: none;
+    }
+
+    .filter-tag.active {
+      background: var(--brand-primary);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(59, 130, 246, 0.3);
+    }
+
+    /* 列表内容区 */
+    .list-content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 16px 20px;
+    }
+
+    /* 列表卡片 */
+    .list-card {
+      background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.85) 100%
+      );
+      backdrop-filter: blur(30px);
+      border-radius: 20px;
+      padding: 16px;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s ease;
+    }
+
+    .list-card:active {
+      transform: scale(0.985);
+    }
+
+    /* 左侧状态条 */
+    .card-indicator {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+    }
+
+    .card-indicator.urgent {
+      background: linear-gradient(180deg, var(--error) 0%, var(--error-light) 100%);
+    }
+    .card-indicator.processing {
+      background: linear-gradient(180deg, var(--brand-primary) 0%, var(--brand-light) 100%);
+    }
+    .card-indicator.completed {
+      background: linear-gradient(180deg, var(--success) 0%, var(--success-light) 100%);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex: 1;
+      margin-right: 12px;
+    }
+
+    /* 状态徽章 */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .status-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.8); }
+    }
+
+    .status-badge.pending {
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--warning);
+    }
+    .status-badge.pending::before { background: var(--warning); }
+
+    .status-badge.processing {
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--brand-primary);
+    }
+    .status-badge.processing::before { background: var(--brand-primary); }
+
+    .status-badge.completed {
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--success);
+    }
+    .status-badge.completed::before { background: var(--success); }
+
+    .card-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .card-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+    }
+
+    .card-label {
+      color: var(--text-tertiary);
+    }
+
+    .card-value {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .card-value.highlight {
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 12px;
+      border-top: 1px solid var(--bg-secondary);
+    }
+
+    .card-time {
+      font-size: 12px;
+      color: var(--text-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      padding: 6px 14px;
+      border-radius: 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-light) 100%);
+      color: #fff;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.25);
+    }
+
+    .action-btn.secondary {
+      background: var(--bg-secondary);
+      color: var(--text-secondary);
+    }
+
+    .action-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* 加载更多 */
+    .load-more {
+      text-align: center;
+      padding: 20px;
+      font-size: 13px;
+      color: var(--text-tertiary);
+    }
+
+    /* 空状态 */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 100px;
+      height: 100px;
+      background: var(--bg-secondary);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .empty-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* TabBar */
+    .tab-bar {
+      height: 70px;
+      background: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.95) 0%,
+        rgba(255, 255, 255, 0.9) 100%
+      );
+      backdrop-filter: blur(40px);
+      display: flex;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+      padding-bottom: 10px;
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .tab-icon {
+      font-size: 22px;
+    }
+
+    .tab-label {
+      font-size: 11px;
+      color: var(--text-tertiary);
+      font-weight: 500;
+    }
+
+    .tab-item.active .tab-label {
+      color: var(--brand-primary);
+      font-weight: 600;
+    }
+
+    /* 动画 */
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-in {
+      animation: slideIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>列表页原型 v2.0</h1>
+    <p>工单列表 · 玻璃卡片 · 状态徽章</p>
+  </div>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <!-- 导航栏 -->
+      <div class="page-nav">
+        <div class="nav-back">‹</div>
+        <div class="nav-title">工单管理</div>
+        <div class="nav-action">⚙️</div>
+      </div>
+
+      <!-- 搜索栏 -->
+      <div class="search-bar">
+        <span class="search-icon">🔍</span>
+        <input type="text" class="search-input" placeholder="搜索工单编号/商户名称">
+      </div>
+
+      <!-- 筛选标签 -->
+      <div class="filter-bar">
+        <button class="filter-tag active">全部</button>
+        <button class="filter-tag">待派单</button>
+        <button class="filter-tag">处理中</button>
+        <button class="filter-tag">待验收</button>
+        <button class="filter-tag">已完成</button>
+      </div>
+
+      <!-- 列表内容 -->
+      <div class="list-content">
+        <!-- 工单卡片 1 -->
+        <div class="list-card animate-in" style="animation-delay: 0.1s">
+          <div class="card-indicator urgent"></div>
+          <div class="card-header">
+            <div class="card-title">A区1号电梯故障报修</div>
+            <span class="status-badge pending">待处理</span>
+          </div>
+          <div class="card-body">
+            <div class="card-row">
+              <span class="card-label">工单编号</span>
+              <span class="card-value">WO-20260311001</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">商户/位置</span>
+              <span class="card-value">A区电梯厅</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">问题类型</span>
+              <span class="card-value highlight">设备故障-电梯</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span class="card-time">🕐 2小时前</span>
+            <div class="card-actions">
+              <button class="action-btn secondary">详情</button>
+              <button class="action-btn primary">接单</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 工单卡片 2 -->
+        <div class="list-card animate-in" style="animation-delay: 0.15s">
+          <div class="card-indicator processing"></div>
+          <div class="card-header">
+            <div class="card-title">海底捞空调制冷不足</div>
+            <span class="status-badge processing">处理中</span>
+          </div>
+          <div class="card-body">
+            <div class="card-row">
+              <span class="card-label">工单编号</span>
+              <span class="card-value">WO-20260311002</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">商户/位置</span>
+              <span class="card-value">海底捞 3F-A12</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">处理人</span>
+              <span class="card-value">张工程师</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span class="card-time">🕐 今天 09:30</span>
+            <div class="card-actions">
+              <button class="action-btn secondary">详情</button>
+              <button class="action-btn primary">跟进</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 工单卡片 3 -->
+        <div class="list-card animate-in" style="animation-delay: 0.2s">
+          <div class="card-indicator completed"></div>
+          <div class="card-header">
+            <div class="card-title">瑞幸咖啡水电检修</div>
+            <span class="status-badge completed">已完成</span>
+          </div>
+          <div class="card-body">
+            <div class="card-row">
+              <span class="card-label">工单编号</span>
+              <span class="card-value">WO-20260310015</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">商户/位置</span>
+              <span class="card-value">瑞幸咖啡 1F-B05</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">完成时间</span>
+              <span class="card-value">昨天 17:30</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span class="card-time">✅ 已验收</span>
+            <div class="card-actions">
+              <button class="action-btn secondary">详情</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 工单卡片 4 -->
+        <div class="list-card animate-in" style="animation-delay: 0.25s">
+          <div class="card-indicator processing"></div>
+          <div class="card-header">
+            <div class="card-title">公共区域照明维修</div>
+            <span class="status-badge processing">处理中</span>
+          </div>
+          <div class="card-body">
+            <div class="card-row">
+              <span class="card-label">工单编号</span>
+              <span class="card-value">WO-20260310018</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">商户/位置</span>
+              <span class="card-value">2F中庭</span>
+            </div>
+            <div class="card-row">
+              <span class="card-label">处理人</span>
+              <span class="card-value">李师傅</span>
+            </div>
+          </div>
+          <div class="card-footer">
+            <span class="card-time">🕐 昨天 14:20</span>
+            <div class="card-actions">
+              <button class="action-btn secondary">详情</button>
+              <button class="action-btn primary">催办</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="load-more animate-in" style="animation-delay: 0.3s">上拉加载更多</div>
+      </div>
+
+      <!-- TabBar -->
+      <div class="tab-bar">
+        <div class="tab-item">
+          <div class="tab-icon">🏠</div>
+          <div class="tab-label">工作台</div>
+        </div>
+        <div class="tab-item active">
+          <div class="tab-icon">📋</div>
+          <div class="tab-label">工单</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">📨</div>
+          <div class="tab-label">消息</div>
+        </div>
+        <div class="tab-item">
+          <div class="tab-icon">👤</div>
+          <div class="tab-label">我的</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="text-align: center; color: rgba(255,255,255,0.7);">
+    <p>列表页设计特点：液态玻璃卡片 · 呼吸状态徽章 · 渐变色指示条 · 微交互动画</p>
+  </div>
+</body>
+</html>

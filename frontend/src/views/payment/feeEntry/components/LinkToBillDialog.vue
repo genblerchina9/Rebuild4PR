@@ -17,7 +17,7 @@
         <el-table :data="billOptions" border stripe size="small" style="width: 100%">
           <el-table-column width="60" align="center">
             <template #default="{ row }">
-              <el-radio :value="row.id" :label="row.id">&nbsp;</el-radio>
+              <el-radio :value="row.id">&nbsp;</el-radio>
             </template>
           </el-table-column>
           <el-table-column :label="t('merchant.billing.billNo')" prop="billNo" min-width="150" />
@@ -31,7 +31,7 @@
         </el-table>
 
         <div class="new-bill-option">
-          <el-radio :value="'NEW'" label="NEW">
+          <el-radio value="NEW">
             {{ t('merchant.feeEntry.createNewBill') }}
           </el-radio>
         </div>
@@ -43,7 +43,7 @@
       <el-alert :title="t('merchant.feeEntry.noAvailableBill')" type="info" :closable="false" />
       <div class="new-bill-option" style="margin-top: 12px">
         <el-radio-group v-model="selectedBillId">
-          <el-radio :value="'NEW'" label="NEW">
+          <el-radio value="NEW">
             {{ t('merchant.feeEntry.createNewBill') }}
           </el-radio>
         </el-radio-group>

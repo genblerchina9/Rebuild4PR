@@ -48,8 +48,8 @@
         <el-col :span="12">
           <el-form-item :label="t('common.status')" prop="status">
             <el-radio-group v-model="formData.status">
-              <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
-              <el-radio :label="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
+              <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>

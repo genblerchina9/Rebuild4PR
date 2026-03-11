@@ -73,4 +73,13 @@ public interface WorkOrderMapper extends BaseMapper<WorkOrder> {
      * 查询当天最大编号序号
      */
     Integer selectMaxSeqToday(@Param("prefix") String prefix);
+
+    /**
+     * 按创建者和来源分页查询
+     */
+    IPage<WorkOrder> selectPageByCreatorAndSource(
+            Page<WorkOrder> page,
+            @Param("creatorId") Long creatorId,
+            @Param("sources") String sources
+    );
 }

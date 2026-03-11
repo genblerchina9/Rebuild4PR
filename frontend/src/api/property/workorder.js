@@ -2,6 +2,11 @@ import request from '@/utils/request'
 
 // ===== 工单管理 =====
 
+// 获取生效合同的铺位列表（用于关联铺位选择）
+export function getActiveShops(keyword) {
+  return request({ url: '/wo/shops/active', method: 'get', params: { keyword } })
+}
+
 export function getWorkOrderPage(params) {
   return request({ url: '/wo/page', method: 'get', params })
 }
@@ -66,6 +71,10 @@ export function verifyOrder(id, data) {
 
 export function closeOrder(id) {
   return request({ url: `/wo/${id}/close`, method: 'post' })
+}
+
+export function forceCloseOrder(id, remark) {
+  return request({ url: `/wo/${id}/force-close`, method: 'post', data: { remark } })
 }
 
 // ===== 其他操作 =====

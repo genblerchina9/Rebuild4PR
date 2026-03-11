@@ -58,7 +58,10 @@ async function handleSubmit() {
 
   submitting.value = true
   try {
-    await verifyOrder(orderId.value, form.value)
+    await verifyOrder(orderId.value, {
+      result: form.value.passed ? 'PASSED' : 'FAILED',
+      remark: form.value.comment,
+    })
     ElMessage.success(t('common.operationSuccess'))
     visible.value = false
     emit('success')

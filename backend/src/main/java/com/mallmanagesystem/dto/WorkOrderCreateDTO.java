@@ -3,6 +3,7 @@ package com.mallmanagesystem.dto;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 创建工单DTO
@@ -46,8 +47,8 @@ public class WorkOrderCreateDTO {
     /** 截止时间 */
     private LocalDateTime deadline;
 
-    /** 图片URL列表(JSON数组) */
-    private String images;
+    /** 图片URL列表(前端传数组，后端转JSON存储) */
+    private List<String> images;
 
     /** 来源: INTERNAL/MERCHANT/PUBLIC */
     private String source;

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>风格B - Bento卡片风（蓝色版）</title>
+  <style>
+    /*
+       设计稿: 375px 宽度 (750rpx)
+       换算: 1rpx = 0.5px (在375px屏幕下)
+       风格: Bento 深色卡片风 - 蓝色主题
+    */
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary: #2563EB;
+      --primary-light: #3B82F6;
+      --primary-dark: #1D4ED8;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --bg: #0F172A;
+      --card: #1E293B;
+      --card-hover: #334155;
+      --text: #F8FAFC;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --border: #334155;
+      --radius: 18px;
+      --radius-sm: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #020617;
+      min-height: 100vh;
+      padding: 30px 15px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 36px;
+      font-weight: 700;
+      color: #F8FAFC;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 21px;
+      color: #64748B;
+    }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #000;
+      border-radius: 52px;
+      padding: 12px;
+      margin: 0 auto;
+      box-shadow: 0 0 0 2px #333, 0 0 0 4px #1a1a1a, 0 20px 60px rgba(0,0,0,0.5);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      border-radius: 40px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phone-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 32px;
+      background: #000;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+
+    /* Screen Content */
+    .app-content {
+      height: 100%;
+      overflow-y: auto;
+      padding: 45px 18px 85px;
+    }
+
+    /* Header */
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .header-info h2 {
+      font-size: 33px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .header-info p {
+      font-size: 19px;
+      color: var(--text-muted);
+    }
+
+    .header-avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    /* Bento Grid */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .bento-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .bento-card.large {
+      grid-column: span 2;
+    }
+
+    .bento-card.highlight {
+      background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+      border: none;
+    }
+
+    .bento-card.dark {
+      background: #0F172A;
+    }
+
+    .bento-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .bento-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .bento-icon.blue { background: rgba(37, 99, 235, 0.2); }
+    .bento-icon.green { background: rgba(16, 185, 129, 0.2); }
+    .bento-icon.orange { background: rgba(245, 158, 11, 0.2); }
+    .bento-icon.cyan { background: rgba(6, 182, 212, 0.2); }
+
+    .bento-label {
+      font-size: 18px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .bento-value {
+      font-size: 36px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .bento-value.blue { color: #60A5FA; }
+    .bento-value.green { color: #34D399; }
+    .bento-value.orange { color: #FBBF24; }
+    .bento-value.cyan { color: #22D3EE; }
+
+    .bento-desc {
+      font-size: 18px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* Stats Row */
+    .stats-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+
+    .stat-item {
+      flex: 1;
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      padding: 15px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .stat-value {
+      font-size: 27px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .stat-label {
+      font-size: 16px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* Section */
+    .section {
+      margin-bottom: 24px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 15px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .section-title::before {
+      content: '';
+      width: 6px;
+      height: 24px;
+      background: linear-gradient(180deg, #2563EB 0%, #3B82F6 100%);
+      border-radius: 3px;
+    }
+
+    /* Quick Grid */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 9px;
+    }
+
+    .quick-item {
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      padding: 15px 6px;
+      text-align: center;
+      border: 1px solid var(--border);
+    }
+
+    .quick-icon {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 6px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quick-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .quick-label {
+      font-size: 15px;
+      color: var(--text-secondary);
+    }
+
+    /* Task List */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .task-item {
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      padding: 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1px solid var(--border);
+    }
+
+    .task-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .task-dot.blue { background: #60A5FA; }
+    .task-dot.green { background: #34D399; }
+    .task-dot.orange { background: #FBBF24; }
+    .task-dot.red { background: #F87171; }
+
+    .task-content {
+      flex: 1;
+    }
+
+    .task-title {
+      font-size: 19px;
+      color: var(--text);
+      margin-bottom: 3px;
+    }
+
+    .task-meta {
+      font-size: 16px;
+      color: var(--text-muted);
+    }
+
+    .task-arrow {
+      width: 24px;
+      height: 24px;
+      color: var(--text-muted);
+    }
+
+    /* Status Tag */
+    .status-tag {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    .status-tag.pending {
+      background: rgba(245, 158, 11, 0.2);
+      color: #FBBF24;
+    }
+
+    .status-tag.processing {
+      background: rgba(37, 99, 235, 0.2);
+      color: #60A5FA;
+    }
+
+    .status-tag.done {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34D399;
+    }
+
+    .status-tag.urgent {
+      background: rgba(239, 68, 68, 0.2);
+      color: #F87171;
+    }
+
+    /* Card List */
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .card-item {
+      background: var(--card);
+      border-radius: var(--radius-sm);
+      padding: 15px;
+      border: 1px solid var(--border);
+    }
+
+    .card-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+    }
+
+    .card-item-title {
+      font-size: 19px;
+      font-weight: 500;
+      color: var(--text);
+    }
+
+    .card-item-body {
+      font-size: 18px;
+      color: var(--text-secondary);
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 75px;
+      background: #1E293B;
+      display: flex;
+      border-top: 1px solid var(--border);
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .tab-icon {
+      width: 33px;
+      height: 33px;
+    }
+
+    .tab-label {
+      font-size: 15px;
+      color: #64748B;
+    }
+
+    .tab-item.active .tab-label {
+      color: #60A5FA;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>风格 B - 蓝色版</h1>
+    <p>Bento 卡片风 - 错落有致 重点突出</p>
+  </div>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="app-content">
+        <!-- Header -->
+        <div class="app-header">
+          <div class="header-info">
+            <h2>工作台</h2>
+            <p>欢迎回来，张经理</p>
+          </div>
+          <div class="header-avatar">张</div>
+        </div>
+
+        <!-- Bento Grid KPI -->
+        <div class="bento-grid">
+          <div class="bento-card highlight">
+            <div class="bento-label">今日待办</div>
+            <div class="bento-value">24</div>
+            <div class="bento-desc" style="margin-top: 9px; opacity: 0.8;">任务待处理</div>
+          </div>
+          <div class="bento-card dark">
+            <div class="bento-icon blue">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+            </div>
+            <div class="bento-label">已完成</div>
+            <div class="bento-value green">18</div>
+          </div>
+          <div class="bento-card dark">
+            <div class="bento-icon orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <div class="bento-label">进行中</div>
+            <div class="bento-value orange">6</div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+          <div class="stat-item">
+            <div class="stat-value" style="color: #60A5FA;">12</div>
+            <div class="stat-label">待审批</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" style="color: #22D3EE;">8</div>
+            <div class="stat-label">工单</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" style="color: #34D399;">5</div>
+            <div class="stat-label">筹备</div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-value" style="color: #FBBF24;">3</div>
+            <div class="stat-label">合同</div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="section">
+          <div class="section-title">快捷操作</div>
+          <div class="quick-grid">
+            <div class="quick-item">
+              <div class="quick-icon" style="background: rgba(37, 99, 235, 0.2);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </div>
+              <div class="quick-label">创建工单</div>
+            </div>
+            <div class="quick-item">
+              <div class="quick-icon" style="background: rgba(37, 99, 235, 0.2);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div class="quick-label">审批</div>
+            </div>
+            <div class="quick-item">
+              <div class="quick-icon" style="background: rgba(16, 185, 129, 0.2);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#34D399" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div class="quick-label">合同</div>
+            </div>
+            <div class="quick-item">
+              <div class="quick-icon" style="background: rgba(245, 158, 11, 0.2);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#FBBF24" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                </svg>
+              </div>
+              <div class="quick-label">筹备</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Todo List -->
+        <div class="section">
+          <div class="section-title">待办事项</div>
+          <div class="task-list">
+            <div class="task-item">
+              <div class="task-dot blue"></div>
+              <div class="task-content">
+                <div class="task-title">审批合同 - 瑞幸咖啡租赁申请</div>
+                <div class="task-meta">截止今天 18:00</div>
+              </div>
+              <span class="status-tag pending">待处理</span>
+            </div>
+            <div class="task-item">
+              <div class="task-dot red"></div>
+              <div class="task-content">
+                <div class="task-title">处理工单 - A区电梯故障</div>
+                <div class="task-meta">截止今天 20:00</div>
+              </div>
+              <span class="status-tag urgent">紧急</span>
+            </div>
+            <div class="task-item">
+              <div class="task-dot green"></div>
+              <div class="task-content">
+                <div class="task-title">装修验收 - 海底捞商铺</div>
+                <div class="task-meta">截止明天 12:00</div>
+              </div>
+              <span class="status-tag done">待验收</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Approval List -->
+        <div class="section">
+          <div class="section-title">审批列表</div>
+          <div class="card-list">
+            <div class="card-item">
+              <div class="card-item-header">
+                <div class="card-item-title">品牌合作意向确认</div>
+                <span class="status-tag pending">待审批</span>
+              </div>
+              <div class="card-item-body">提交人：王招商 | 今天 09:30</div>
+            </div>
+            <div class="card-item">
+              <div class="card-item-header">
+                <div class="card-item-title">装修施工许可证申请</div>
+                <span class="status-tag processing">处理中</span>
+              </div>
+              <div class="card-item-body">提交人：李营运 | 昨天 15:20</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <div class="tab-label">首页</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <div class="tab-label">工单</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <div class="tab-label">审批</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#64748B" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <div class="tab-label">我的</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

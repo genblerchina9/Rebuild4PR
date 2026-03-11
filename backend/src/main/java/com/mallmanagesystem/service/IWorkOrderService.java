@@ -72,11 +72,20 @@ public interface IWorkOrderService extends IService<WorkOrder> {
     /** 提交审批 */
     void submitForApproval(Long id);
 
+    /** 撤回工单(仅创建者可操作，状态须为PENDING) */
+    void cancelOrder(Long id);
+
+    /** 强制关闭工单(创建者/处理人/管理员可操作，任意状态) */
+    void forceCloseOrder(Long id, String remark);
+
     /** 分页查询 */
     PageResult<WorkOrder> getPage(int page, int size, String orderType, String status,
                                   String priority, String keyword,
                                   String startTime, String endTime,
                                   Long assignedTo, Long creatorId);
+
+    /** 按创建者和来源分页查询 */
+    PageResult<WorkOrder> getPageByCreatorAndSource(int page, int size, Long creatorId, String sources);
 
     /** 工单详情 */
     WorkOrderVO getDetail(Long id);

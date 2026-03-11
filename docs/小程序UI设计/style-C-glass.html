@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>风格C - 玻璃拟态+渐变</title>
+  <style>
+    /*
+       设计稿: 375px 宽度 (750rpx)
+       换算: 1rpx = 0.5px (在375px屏幕下)
+    */
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary: #2B5AED;
+      --primary-light: #5B8DEF;
+      --success: #00C48C;
+      --warning: #FFB800;
+      --danger: #FF4757;
+      --accent: #FF6B35;
+      --bg: #F0F2F5;
+      --text: #1A1A2E;
+      --text-secondary: #8E8EA0;
+      --text-tertiary: #B8B8CC;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      min-height: 100vh;
+      padding: 30px 15px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 36px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .header p {
+      font-size: 21px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #000;
+      border-radius: 52px;
+      padding: 12px;
+      margin: 0 auto;
+      box-shadow: 0 0 0 2px #333, 0 0 0 4px #1a1a1a, 0 30px 80px rgba(0,0,0,0.4), 0 0 100px rgba(102, 126, 234, 0.3);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #F8FAFC 0%, #EEF2F7 100%);
+      border-radius: 40px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phone-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 32px;
+      background: #000;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+
+    /* Floating Orbs */
+    .phone-screen::after {
+      content: '';
+      position: absolute;
+      top: -75px;
+      right: -37px;
+      width: 225px;
+      height: 225px;
+      background: radial-gradient(circle, rgba(43, 90, 237, 0.15) 0%, transparent 70%);
+      border-radius: 50%;
+      z-index: 0;
+    }
+
+    /* Screen Content */
+    .app-content {
+      height: 100%;
+      overflow-y: auto;
+      padding: 45px 18px 85px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Glass Header */
+    .app-header {
+      background: linear-gradient(135deg, #2B5AED 0%, #5B8DEF 50%, #7BA4FF 100%);
+      border-radius: 18px;
+      padding: 24px;
+      margin-bottom: 18px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(43, 90, 237, 0.3);
+    }
+
+    .app-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 200%;
+      height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 50%);
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 20px;
+      position: relative;
+    }
+
+    .header-info h2 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+
+    .header-info p {
+      font-size: 16px;
+      color: rgba(255,255,255,0.85);
+    }
+
+    .header-avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 600;
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    }
+
+    /* KPI Grid - 2x2 布局 */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      position: relative;
+    }
+
+    .kpi-card {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(20px);
+      border-radius: 12px;
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .kpi-value {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+
+    .kpi-value.blue { color: #2563EB; }
+    .kpi-value.orange { color: #FF6B35; }
+    .kpi-value.green { color: #00C48C; }
+    .kpi-value.red { color: #FF4757; }
+
+    .kpi-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Section */
+    .section {
+      margin-bottom: 18px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .section-more {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    /* Quick Actions - 2行4列 */
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .quick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px 4px;
+      background: rgba(255, 255, 255, 0.6);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+    }
+
+    .quick-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .quick-icon svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .quick-icon.blue { background: linear-gradient(135deg, #2B5AED 0%, #5B8DEF 100%); }
+    .quick-icon.green { background: linear-gradient(135deg, #00C48C 0%, #00E5A0 100%); }
+    .quick-icon.orange { background: linear-gradient(135deg, #FF6B35 0%, #FF8F5E 100%); }
+    .quick-icon.purple { background: linear-gradient(135deg, #8B5CF6 0%, #A78BFA 100%); }
+
+    .quick-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    /* Todo List */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .todo-item {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .todo-checkbox {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--primary);
+      flex-shrink: 0;
+    }
+
+    .todo-checkbox.done {
+      background: linear-gradient(135deg, #00C48C 0%, #00E5A0 100%);
+      border: none;
+    }
+
+    .todo-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .todo-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text);
+      margin-bottom: 2px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .todo-meta {
+      font-size: 12px;
+      color: var(--text-tertiary);
+    }
+
+    .todo-tag {
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .todo-tag.blue {
+      background: rgba(43, 90, 237, 0.1);
+      color: var(--primary);
+    }
+
+    .todo-tag.green {
+      background: rgba(0, 196, 140, 0.1);
+      color: #00C48C;
+    }
+
+    .todo-tag.orange {
+      background: rgba(255, 107, 53, 0.1);
+      color: #FF6B35;
+    }
+
+    .todo-tag.red {
+      background: rgba(255, 71, 87, 0.1);
+      color: #FF4757;
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 65px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(20px);
+      display: flex;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+    }
+
+    .tab-icon {
+      width: 24px;
+      height: 24px;
+    }
+
+    .tab-label {
+      font-size: 10px;
+      color: var(--text-tertiary);
+    }
+
+    .tab-item.active .tab-label {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    /* Status Badge */
+    .status-badge {
+      padding: 3px 8px;
+      border-radius: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .status-badge.pending {
+      background: rgba(255, 184, 0, 0.15);
+      color: #CC9400;
+    }
+
+    .status-badge.processing {
+      background: rgba(43, 90, 237, 0.15);
+      color: var(--primary);
+    }
+
+    /* Card Item */
+    .card-item {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(10px);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .card-body {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-tertiary);
+      padding-top: 8px;
+      border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>风格 C</h1>
+    <p>玻璃拟态 + 品牌渐变 - 时尚现代 质感丰富</p>
+  </div>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="app-content">
+        <!-- Glass Header -->
+        <div class="app-header">
+          <div class="header-top">
+            <div class="header-info">
+              <h2>早上好，张经理</h2>
+              <p>您有 12 项待办</p>
+            </div>
+            <div class="header-avatar">张</div>
+          </div>
+
+          <!-- KPI Grid - 2x2 布局 -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-value blue">12</div>
+              <div class="kpi-label">待处理工单</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value red">3</div>
+              <div class="kpi-label">紧急工单</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value orange">8</div>
+              <div class="kpi-label">今日新建</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value green">2</div>
+              <div class="kpi-label">超时工单</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">快捷操作</div>
+          </div>
+          <div class="quick-grid">
+            <div class="quick-item">
+              <div class="quick-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+                  <line x1="12" y1="5" x2="12" y2="19"></line>
+                  <line x1="5" y1="12" x2="19" y2="12"></line>
+                </svg>
+              </div>
+              <div class="quick-label">创建工单</div>
+            </div>
+            <div class="quick-item">
+              <div class="quick-icon purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div class="quick-label">审批</div>
+            </div>
+            <div class="quick-item">
+              <div class="quick-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div class="quick-label">合同</div>
+            </div>
+            <div class="quick-item">
+              <div class="quick-icon orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                </svg>
+              </div>
+              <div class="quick-label">筹备</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Todo List -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">待办事项</div>
+            <div class="section-more">全部 ></div>
+          </div>
+          <div class="todo-list">
+            <div class="todo-item">
+              <div class="todo-checkbox"></div>
+              <div class="todo-content">
+                <div class="todo-title">审批「瑞幸咖啡」租赁合同</div>
+                <div class="todo-meta">今天 14:00 截止</div>
+              </div>
+              <span class="todo-tag blue">合同审批</span>
+            </div>
+            <div class="todo-item">
+              <div class="todo-checkbox"></div>
+              <div class="todo-content">
+                <div class="todo-title">处理「A区电梯故障」工单</div>
+                <div class="todo-meta">今天 16:00 截止</div>
+              </div>
+              <span class="todo-tag red">紧急</span>
+            </div>
+            <div class="todo-item">
+              <div class="todo-checkbox done"></div>
+              <div class="todo-content">
+                <div class="todo-title" style="text-decoration: line-through; opacity: 0.6;">确认「海底捞」装修验收</div>
+                <div class="todo-meta">已完成</div>
+              </div>
+              <span class="todo-tag green">筹备验收</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Approval List -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">审批列表</div>
+            <div class="section-more">更多 ></div>
+          </div>
+          <div class="card-item">
+            <div class="card-header">
+              <div class="card-title">品牌合作意向确认</div>
+              <span class="status-badge pending">待审批</span>
+            </div>
+            <div class="card-body">提交人：王招商 | 提交时间：今天 09:30</div>
+            <div class="card-footer">
+              <span>优先级：高</span>
+              <span>截止：今天 18:00</span>
+            </div>
+          </div>
+          <div class="card-item">
+            <div class="card-header">
+              <div class="card-title">装修施工许可证申请</div>
+              <span class="status-badge processing">处理中</span>
+            </div>
+            <div class="card-body">提交人：李营运 | 提交时间：昨天 15:20</div>
+            <div class="card-footer">
+              <span>优先级：中</span>
+              <span>截止：明天 12:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#2B5AED" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <div class="tab-label">首页</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#8E8EA0" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <div class="tab-label">工单</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#8E8EA0" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <div class="tab-label">审批</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#8E8EA0" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <div class="tab-label">我的</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

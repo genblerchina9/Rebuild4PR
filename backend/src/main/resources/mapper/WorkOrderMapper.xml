@@ -46,7 +46,7 @@
                 AND w.order_type = #{orderType}
             </if>
             <if test="status != null and status != ''">
-                AND w.status = #{status}
+                AND FIND_IN_SET(w.status, #{status})
             </if>
             <if test="priority != null and priority != ''">
                 AND w.priority = #{priority}
@@ -74,9 +74,7 @@
                 )
             </if>
         </where>
-        ORDER BY
-            FIELD(w.priority, 'URGENT', 'HIGH', 'NORMAL', 'LOW'),
-            w.create_time DESC
+        ORDER BY w.create_time DESC
     </select>
 
     <!-- 查询详情 -->
@@ -146,6 +144,28 @@
         SELECT MAX(CAST(SUBSTRING(w.order_no, LENGTH(#{prefix}) + 1) AS UNSIGNED))
         FROM wo_work_order w
         WHERE w.order_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+    <!-- 按创建者和来源分页查询 -->
+    <select id="selectPageByCreatorAndSource" resultType="com.mallmanagesystem.entity.WorkOrder">
+        SELECT
+            <include refid="baseColumns"/>,
+            <include refid="joinColumns"/>
+        FROM wo_work_order w
+        <include refid="joinTables"/>
+        <where>
+            w.deleted = 0
+            <if test="creatorId != null">
+                AND w.creator_id = #{creatorId}
+            </if>
+            <if test="sources != null and sources != ''">
+                AND w.source IN
+                <foreach item="src" collection="sources.split(',')" open="(" separator="," close=")">
+                    #{src}
+                </foreach>
+            </if>
+        </where>
+        ORDER BY w.create_time DESC
     </select>
 
 </mapper>

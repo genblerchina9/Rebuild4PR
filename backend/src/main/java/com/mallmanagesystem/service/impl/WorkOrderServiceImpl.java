@@ -57,14 +57,15 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
 
     static {
         ALLOWED_TRANSITIONS = new HashMap<String, List<String>>();
-        ALLOWED_TRANSITIONS.put("PENDING", Arrays.asList("PENDING_APPROVAL", "ASSIGNED", "POOL"));
+        ALLOWED_TRANSITIONS.put("PENDING", Arrays.asList("PENDING_APPROVAL", "ASSIGNED", "POOL", "CANCELLED"));
         ALLOWED_TRANSITIONS.put("PENDING_APPROVAL", Arrays.asList("PENDING", "ASSIGNED"));
-        ALLOWED_TRANSITIONS.put("POOL", Arrays.asList("ASSIGNED"));
+        ALLOWED_TRANSITIONS.put("POOL", Arrays.asList("ASSIGNED", "CANCELLED"));
         ALLOWED_TRANSITIONS.put("ASSIGNED", Arrays.asList("PROCESSING", "PENDING"));
         ALLOWED_TRANSITIONS.put("PROCESSING", Arrays.asList("SUSPENDED", "COMPLETED", "ASSIGNED"));
         ALLOWED_TRANSITIONS.put("SUSPENDED", Arrays.asList("PROCESSING"));
         ALLOWED_TRANSITIONS.put("COMPLETED", Arrays.asList("VERIFIED", "PROCESSING"));
         ALLOWED_TRANSITIONS.put("VERIFIED", Arrays.asList("CLOSED"));
+        ALLOWED_TRANSITIONS.put("CANCELLED", Arrays.asList("CLOSED"));
     }
 
     // ==================== 创建/编辑/删除 ====================
@@ -73,10 +74,19 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
     @Transactional(rollbackFor = Exception.class)
     public WorkOrder createOrder(WorkOrderCreateDTO dto) {
         WorkOrder order = new WorkOrder();
-        BeanUtils.copyProperties(dto, order, "repairType", "faultLocation", "faultDescription");
+        BeanUtils.copyProperties(dto, order, "repairType", "faultLocation", "faultDescription", "images");
+
+        // 处理图片列表转JSON字符串
+        if (dto.getImages() != null && !dto.getImages().isEmpty()) {
+            order.setImages(cn.hutool.json.JSONUtil.toJsonStr(dto.getImages()));
+        }
 
         order.setOrderNo(generateOrderNo());
         order.setStatus("PENDING");
+        // 设置默认值
+        if (order.getOrderType() == null || order.getOrderType().isEmpty()) {
+            order.setOrderType("REPAIR");
+        }
         if (order.getSource() == null) {
             order.setSource("INTERNAL");
         }
@@ -114,7 +124,12 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
     @Transactional(rollbackFor = Exception.class)
     public WorkOrder createPublicOrder(WorkOrderCreateDTO dto) {
         WorkOrder order = new WorkOrder();
-        BeanUtils.copyProperties(dto, order, "repairType", "faultLocation", "faultDescription");
+        BeanUtils.copyProperties(dto, order, "repairType", "faultLocation", "faultDescription", "images");
+
+        // 处理图片列表转JSON字符串
+        if (dto.getImages() != null && !dto.getImages().isEmpty()) {
+            order.setImages(cn.hutool.json.JSONUtil.toJsonStr(dto.getImages()));
+        }
 
         order.setOrderNo(generateOrderNo());
         order.setStatus("PENDING");
@@ -168,7 +183,9 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         if (dto.getLocationDesc() != null) order.setLocationDesc(dto.getLocationDesc());
         if (dto.getMerchantId() != null) order.setMerchantId(dto.getMerchantId());
         if (dto.getDeadline() != null) order.setDeadline(dto.getDeadline());
-        if (dto.getImages() != null) order.setImages(dto.getImages());
+        if (dto.getImages() != null && !dto.getImages().isEmpty()) {
+            order.setImages(cn.hutool.json.JSONUtil.toJsonStr(dto.getImages()));
+        }
 
         this.updateById(order);
 
@@ -341,6 +358,9 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
             order.setStatus("VERIFIED");
             orderLogService.addLog(id, "VERIFY", "COMPLETED", "VERIFIED",
                     "验收通过" + (dto.getRemark() != null ? ": " + dto.getRemark() : ""), null);
+            this.updateById(order);
+            // 验收通过通知：通知工单创建人
+            notificationHelper.notify("WORK_ORDER_VERIFIED", id, order.getOrderNo(), order.getCreateBy());
         } else {
             // 验收不通过 → 返工
             checkTransition(order.getStatus(), "PROCESSING");
@@ -348,9 +368,8 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
             order.setCompletedAt(null);
             orderLogService.addLog(id, "REJECT", "COMPLETED", "PROCESSING",
                     "验收不通过: " + dto.getRemark(), null);
+            this.updateById(order);
         }
-
-        this.updateById(order);
     }
 
     @Override
@@ -365,6 +384,84 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         this.updateById(order);
 
         orderLogService.addLog(id, "CLOSE", "VERIFIED", "CLOSED", "归档关闭", null);
+    }
+
+    // ==================== 撤回/强制关闭 ====================
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void cancelOrder(Long id) {
+        WorkOrder order = getById(id);
+        checkNotNull(order, "工单不存在");
+
+        // 仅PENDING或POOL状态可撤回
+        if (!"PENDING".equals(order.getStatus()) && !"POOL".equals(order.getStatus())) {
+            throw new RuntimeException("仅待处理或抢单池中的工单可撤回");
+        }
+
+        // 校验操作人是否为创建者
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        if (!currentUserId.equals(order.getCreatorId())) {
+            throw new RuntimeException("仅创建者可撤回工单");
+        }
+
+        String oldStatus = order.getStatus();
+        order.setStatus("CANCELLED");
+        order.setClosedAt(LocalDateTime.now());
+        this.updateById(order);
+
+        orderLogService.addLog(id, "CANCEL", oldStatus, "CANCELLED", "创建者撤回工单", null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void forceCloseOrder(Long id, String remark) {
+        WorkOrder order = getById(id);
+        checkNotNull(order, "工单不存在");
+
+        // 不允许关闭已关闭或已取消的工单
+        if ("CLOSED".equals(order.getStatus()) || "CANCELLED".equals(order.getStatus())) {
+            throw new RuntimeException("工单已关闭或已取消");
+        }
+
+        Long currentUserId = SecurityUtils.getCurrentUserId();
+        String currentUsername = SecurityUtils.getCurrentUsername();
+
+        // 权限校验：创建者、当前处理人、或有wo:close权限的管理员
+        boolean isCreator = currentUserId.equals(order.getCreatorId());
+        boolean isHandler = currentUserId.equals(order.getAssignedTo());
+        // 管理员权限由Controller层@PreAuthorize控制
+
+        if (!isCreator && !isHandler) {
+            throw new RuntimeException("您没有权限关闭此工单");
+        }
+
+        String oldStatus = order.getStatus();
+        order.setStatus("CLOSED");
+        order.setClosedAt(LocalDateTime.now());
+        this.updateById(order);
+
+        String logRemark = "强制关闭工单";
+        if (remark != null && !remark.isEmpty()) {
+            logRemark = logRemark + ": " + remark;
+        }
+        orderLogService.addLog(id, "FORCE_CLOSE", oldStatus, "CLOSED", logRemark, null);
+
+        // 通知相关人员
+        try {
+            // 通知创建人
+            if (order.getCreatorId() != null && !order.getCreatorId().equals(currentUserId)) {
+                notificationHelper.notifyUsers("WORK_ORDER_CLOSED",
+                        Collections.singletonList(order.getCreatorId()), id, order.getOrderNo());
+            }
+            // 通知处理人
+            if (order.getAssignedTo() != null && !order.getAssignedTo().equals(currentUserId)) {
+                notificationHelper.notifyUsers("WORK_ORDER_CLOSED",
+                        Collections.singletonList(order.getAssignedTo()), id, order.getOrderNo());
+            }
+        } catch (Exception e) {
+            log.warn("发送工单关闭通知失败: {}", e.getMessage());
+        }
     }
 
     // ==================== 转单/挂起/恢复/催办/认领 ====================
@@ -498,6 +595,15 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         Page<WorkOrder> pageParam = new Page<WorkOrder>(page, size);
         IPage<WorkOrder> result = workOrderMapper.selectPageWithJoin(pageParam,
                 orderType, status, priority, keyword, startTime, endTime, assignedTo, creatorId);
+        return PageResult.of(result);
+    }
+
+    @Override
+    public PageResult<WorkOrder> getPageByCreatorAndSource(int page, int size, Long creatorId, String sources) {
+        log.info("getPageByCreatorAndSource: creatorId={}, sources={}", creatorId, sources);
+        Page<WorkOrder> pageParam = new Page<WorkOrder>(page, size);
+        IPage<WorkOrder> result = workOrderMapper.selectPageByCreatorAndSource(pageParam, creatorId, sources);
+        log.info("getPageByCreatorAndSource result: total={}, records={}", result.getTotal(), result.getRecords().size());
         return PageResult.of(result);
     }
 
@@ -689,7 +795,7 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         try {
             List<Map<String, Object>> handlers = dispatchService.getAvailableHandlers(null);
             for (Map<String, Object> h : handlers) {
-                if (userId.equals(((Number) h.get("id")).longValue())) {
+                if (userId.equals(((Number) h.get("userId")).longValue())) {
                     String realname = (String) h.get("realname");
                     return realname != null ? realname : (String) h.get("username");
                 }

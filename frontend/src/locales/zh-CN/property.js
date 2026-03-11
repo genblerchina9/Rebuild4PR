@@ -163,6 +163,7 @@ export default {
       confirmAccept: '确定接单吗？',
       confirmComplete: '确定完成处理吗？',
       confirmClose: '确定关闭该工单吗？关闭后无法重新打开。',
+      forceCloseRemarkPlaceholder: '请输入关闭原因（选填）',
       confirmResume: '确定恢复该工单吗？',
       confirmUrge: '确定催办该工单吗？',
       confirmClaim: '确定认领该工单吗？',

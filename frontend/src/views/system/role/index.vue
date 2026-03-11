@@ -124,8 +124,8 @@
         </el-form-item>
         <el-form-item :label="t('common.status')" prop="status">
           <el-radio-group v-model="roleForm.status">
-            <el-radio :label="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
-            <el-radio :label="0">{{ t('systemMgmt.common.statusStopped') }}</el-radio>
+            <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+            <el-radio :value="0">{{ t('systemMgmt.common.statusStopped') }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item :label="t('common.remark')" prop="remark">
@@ -214,25 +214,25 @@
               <el-form :model="dataPermissionForm" label-width="140px" class="data-permission-form">
                 <el-form-item :label="t('systemMgmt.role.dataScopeRange')">
                   <el-radio-group v-model="dataPermissionForm.dataScope" @change="handleDataScopeChange">
-                    <el-radio label="1">
+                    <el-radio value="1">
                       <div class="radio-option">
                         <div class="option-title">{{ t('systemMgmt.role.allDataScope') }}</div>
                         <div class="option-desc">{{ t('systemMgmt.role.allDataScopeDesc') }}</div>
                       </div>
                     </el-radio>
-                    <el-radio label="2">
+                    <el-radio value="2">
                       <div class="radio-option">
                         <div class="option-title">{{ t('systemMgmt.role.customDataScope') }}</div>
                         <div class="option-desc">{{ t('systemMgmt.role.customDataScopeDesc') }}</div>
                       </div>
                     </el-radio>
-                    <el-radio label="3">
+                    <el-radio value="3">
                       <div class="radio-option">
                         <div class="option-title">{{ t('systemMgmt.role.deptDataScope') }}</div>
                         <div class="option-desc">{{ t('systemMgmt.role.deptDataScopeDesc') }}</div>
                       </div>
                     </el-radio>
-                    <el-radio label="4">
+                    <el-radio value="4">
                       <div class="radio-option">
                         <div class="option-title">{{ t('systemMgmt.role.deptAndChildDataScope') }}</div>
                         <div class="option-desc">{{ t('systemMgmt.role.deptAndChildDataScopeDesc') }}</div>

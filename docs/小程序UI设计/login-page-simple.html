@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录页面 - 简化版</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+      min-height: 100vh;
+      padding: 30px 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 36px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 21px;
+      color: rgba(255,255,255,0.8);
+    }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 375px;
+      height: 667px;
+      background: #000;
+      border-radius: 40px;
+      padding: 10px;
+      margin: 0 auto;
+      box-shadow: 0 0 0 2px #333, 0 0 0 4px #1a1a1a, 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(180deg, #F8FAFC 0%, #EEF2F7 100%);
+      border-radius: 32px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phone-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 26px;
+      background: #000;
+      border-radius: 0 0 16px 16px;
+      z-index: 100;
+    }
+
+    /* Background */
+    .bg-orb {
+      position: absolute;
+      width: 250px;
+      height: 250px;
+      background: radial-gradient(circle, rgba(43, 90, 237, 0.1) 0%, transparent 70%);
+      top: -80px;
+      right: -80px;
+      border-radius: 50%;
+    }
+
+    /* Main Content */
+    .main-content {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Logo */
+    .logo-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 60px;
+    }
+
+    .logo-box {
+      width: 100px;
+      height: 100px;
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 8px 32px rgba(43, 90, 237, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .logo-icon-wrap {
+      width: 48px;
+      height: 48px;
+      color: #2563EB;
+    }
+
+    .logo-svg {
+      width: 48px;
+      height: 48px;
+    }
+
+    .app-name {
+      font-size: 32px;
+      font-weight: 700;
+      color: #1A1A2E;
+      margin-bottom: 8px;
+    }
+
+    .app-desc {
+      font-size: 14px;
+      color: #8E8EA0;
+    }
+
+    /* Login Button */
+    .login-area {
+      width: 100%;
+    }
+
+    .login-btn {
+      width: 100%;
+      height: 48px;
+      background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+      border: none;
+      border-radius: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.3);
+    }
+
+    .btn-text {
+      font-size: 16px;
+      font-weight: 600;
+      color: #FFFFFF;
+      letter-spacing: 1px;
+    }
+
+    .login-hint {
+      display: block;
+      text-align: center;
+      margin-top: 16px;
+      font-size: 12px;
+      color: #B8B8CC;
+    }
+
+    /* Footer */
+    .footer {
+      position: absolute;
+      bottom: 30px;
+      left: 0;
+      width: 100%;
+      text-align: center;
+    }
+
+    .copyright {
+      font-size: 12px;
+      color: #B8B8CC;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>登录页面</h1>
+    <p>简化版 - 无emoji</p>
+  </div>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <!-- Background -->
+      <div class="bg-orb"></div>
+
+      <!-- Main Content -->
+      <div class="main-content">
+        <!-- Logo -->
+        <div class="logo-area">
+          <div class="logo-box">
+            <div class="logo-icon-wrap">
+              <svg class="logo-svg" viewBox="0 0 48 48" fill="none">
+                <rect x="4" y="12" width="40" height="28" rx="4" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M4 20h40" stroke="currentColor" stroke-width="2.5"/>
+                <path d="M16 20v-6a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v6" stroke="currentColor" stroke-width="2.5"/>
+                <circle cx="24" cy="32" r="2" fill="currentColor"/>
+              </svg>
+            </div>
+          </div>
+          <span class="app-name">物管通</span>
+          <span class="app-desc">智慧商业资产管理平台</span>
+        </div>
+
+        <!-- Login Button -->
+        <div class="login-area">
+          <div class="login-btn">
+            <span class="btn-text">微信一键登录</span>
+          </div>
+          <span class="login-hint">首次登录需绑定系统账号</span>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="footer">
+        <span class="copyright">© 2026 物管通</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

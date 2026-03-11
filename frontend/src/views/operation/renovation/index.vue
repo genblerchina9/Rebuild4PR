@@ -672,8 +672,8 @@
       <el-form ref="blueprintReviewFormRef" :model="blueprintReviewForm" :rules="blueprintReviewRules" label-width="100px">
         <el-form-item :label="t('operation.renovation.blueprintReviewResult')" prop="result">
           <el-radio-group v-model="blueprintReviewForm.result">
-            <el-radio label="APPROVED">{{ t('operation.renovation.blueprintApproved') }}</el-radio>
-            <el-radio label="REJECTED">{{ t('operation.renovation.blueprintRejected') }}</el-radio>
+            <el-radio value="APPROVED">{{ t('operation.renovation.blueprintApproved') }}</el-radio>
+            <el-radio value="REJECTED">{{ t('operation.renovation.blueprintRejected') }}</el-radio>
           </el-radio-group>
         </el-form-item>
         <el-form-item v-if="blueprintReviewForm.result === 'REJECTED'" :label="t('operation.renovation.blueprintRejectReason')" prop="rejectReason">

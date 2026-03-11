@@ -456,6 +456,7 @@ export default {
       statusDraft: '草稿',
       statusPending: '待审核',
       statusActive: '生效中',
+      statusPendingEffective: '待生效',
       statusExpired: '已到期',
       statusTerminated: '已终止',
       // 操作
@@ -879,6 +880,7 @@ export default {
       contractType: '合同类型',
       typeNew: '新签',
       typeRenewal: '续签',
+      typeAmendment: '变更',
       contractVersion: '版本',
       // 续签
       renew: '续签',
@@ -933,6 +935,7 @@ export default {
       amendmentTypeTerm: '租期变更',
       amendmentTypeFee: '费用调整',
       amendmentTypeComprehensive: '综合变更',
+      canOnlyExtend: '变更模式下只能延长结束日期',
       amendmentReason: '变更原因',
       amendmentReasonPlaceholder: '请输入变更原因',
       effectiveDate: '生效日期',
@@ -2592,6 +2595,9 @@ export default {
       wxBound: '微信绑定',
       wxBoundYes: '已绑定',
       wxBoundNo: '未绑定',
+      wxNickname: '微信昵称',
+      wxAvatar: '微信头像',
+      wxAccount: '微信账号',
       reusedSuccess: '已有账号已关联到该商户，使用原密码登录',
       bindExisting: '绑定已有账号',
       searchUser: '选择用户',

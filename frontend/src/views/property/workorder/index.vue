@@ -219,6 +219,13 @@
                     <Icon name="Archive" :size="14" style="margin-right: 6px;" />
                     {{ t('property.workorder.closeOrder') }}
                   </el-dropdown-item>
+                  <el-dropdown-item
+                    v-if="!['VERIFIED', 'CLOSED', 'CANCELLED'].includes(row.status) && checkPermi(['wo:close'])"
+                    command="forceClose"
+                  >
+                    <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('property.workorder.closeOrder') }}
+                  </el-dropdown-item>
                   <!-- 其他操作 -->
                   <el-dropdown-item
                     v-if="['ASSIGNED', 'ACCEPTED', 'PROCESSING'].includes(row.status) && checkPermi(['wo:assign'])"
@@ -255,21 +262,13 @@
                     <Icon name="Hand" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('property.workorder.claim') }}
                   </el-dropdown-item>
-                  <!-- 编辑/删除 -->
+                  <!-- 编辑 -->
                   <el-dropdown-item
                     v-if="row.status === 'PENDING' && checkPermi(['wo:edit'])"
                     command="edit"
                   >
                     <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
-                  </el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="row.status === 'PENDING' && checkPermi(['wo:delete'])"
-                    command="delete"
-                    divided
-                  >
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
-                    {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
@@ -336,6 +335,22 @@
           </el-descriptions>
         </div>
 
+        <!-- 图片附件 -->
+        <div v-if="currentDetail.images && currentDetail.images.length > 0" class="detail-section">
+          <h4>图片附件</h4>
+          <div class="image-list">
+            <el-image
+              v-for="(img, idx) in currentDetail.images"
+              :key="idx"
+              :src="resolveImageUrl(img)"
+              :preview-src-list="currentDetail.images.map(resolveImageUrl)"
+              :initial-index="idx"
+              fit="cover"
+              style="width: 100px; height: 100px; margin-right: 10px; border-radius: 4px;"
+            />
+          </div>
+        </div>
+
         <!-- 报修信息 -->
         <div v-if="currentDetail.repairDetail" class="detail-section">
           <h4>{{ t('property.workorder.repairInfo') }}</h4>
@@ -372,19 +387,20 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { checkPermi } from '@/directives/hasPermi'
 import {
   getWorkOrderPage,
   getWorkOrderDetail,
   getWorkOrderStatistics,
-  deleteWorkOrder,
   acceptOrder,
   autoAssignOrder,
   putToPool,
   closeOrder,
+  forceCloseOrder,
   suspendOrder,
   resumeOrder,
   urgeOrder,
@@ -397,8 +413,7 @@ import ProcessLogDialog from './components/ProcessLogDialog.vue'
 import VerifyDialog from './components/VerifyDialog.vue'
 
 const { t } = useI18n()
-
-// ===== 状态 =====
+const route = useRoute()
 const loading = ref(false)
 const showSearch = ref(true)
 const orderList = ref([])
@@ -411,6 +426,13 @@ const processDialogRef = ref()
 const verifyDialogRef = ref()
 const detailDrawerVisible = ref(false)
 const currentDetail = ref(null)
+
+// 图片URL补全 /api 前缀
+const resolveImageUrl = (url) => {
+  if (!url) return ''
+  if (url.startsWith('http') || url.startsWith('/api')) return url
+  return '/api' + url
+}
 
 const queryParams = ref({
   page: 1,
@@ -467,8 +489,8 @@ function getOrderTypeLabel(type) {
 }
 
 function getOrderTypeTagType(type) {
-  const map = { REPAIR: 'danger', COMPLAINT: 'warning', CONSULT: 'info', INSPECTION: 'primary', OTHER: '' }
-  return map[type] || ''
+  const map = { REPAIR: 'danger', COMPLAINT: 'warning', CONSULT: 'info', INSPECTION: 'primary' }
+  return map[type] || undefined
 }
 
 function getPriorityLabel(priority) {
@@ -482,8 +504,8 @@ function getPriorityLabel(priority) {
 }
 
 function getPriorityTagType(priority) {
-  const map = { URGENT: 'danger', HIGH: 'warning', NORMAL: '', LOW: 'info' }
-  return map[priority] || ''
+  const map = { URGENT: 'danger', HIGH: 'warning', LOW: 'info' }
+  return map[priority] || undefined
 }
 
 function getStatusLabel(status) {
@@ -504,11 +526,11 @@ function getStatusLabel(status) {
 
 function getStatusTagType(status) {
   const map = {
-    PENDING: 'warning', ASSIGNED: '', ACCEPTED: 'primary',
+    PENDING: 'warning', ACCEPTED: 'primary',
     PROCESSING: 'primary', COMPLETED: 'success', VERIFIED: 'success',
-    CLOSED: 'info', SUSPENDED: 'warning', POOL: '', PENDING_APPROVAL: 'warning',
+    CLOSED: 'info', SUSPENDED: 'warning', PENDING_APPROVAL: 'warning',
   }
-  return map[status] || ''
+  return map[status] || undefined
 }
 
 function getSourceLabel(source) {
@@ -610,7 +632,18 @@ function handleView(row) {
 async function loadDetail(id) {
   try {
     const res = await getWorkOrderDetail(id)
-    currentDetail.value = res.data
+    const data = res.data
+
+    // 解析 images 字段（JSON字符串转为数组）
+    if (data.images && typeof data.images === 'string') {
+      try {
+        data.images = JSON.parse(data.images)
+      } catch (e) {
+        data.images = []
+      }
+    }
+
+    currentDetail.value = data
     detailDrawerVisible.value = true
   } catch (e) {
     ElMessage.error(e.message || t('common.operationFailed'))
@@ -620,7 +653,6 @@ async function loadDetail(id) {
 function handleCommand(command, row) {
   const actions = {
     edit: () => formDialogRef.value?.open(row.id),
-    delete: () => handleDelete(row),
     assign: () => dispatchDialogRef.value?.open(row.id, 'assign'),
     autoAssign: () => handleAutoAssign(row),
     putToPool: () => handlePutToPool(row),
@@ -629,6 +661,7 @@ function handleCommand(command, row) {
     complete: () => processDialogRef.value?.open(row.id, 'complete'),
     verify: () => verifyDialogRef.value?.open(row.id),
     close: () => handleClose(row),
+    forceClose: () => handleForceClose(row),
     transfer: () => dispatchDialogRef.value?.open(row.id, 'transfer'),
     suspend: () => handleSuspend(row),
     resume: () => handleResume(row),
@@ -640,15 +673,23 @@ function handleCommand(command, row) {
   if (action) action()
 }
 
-async function handleDelete(row) {
+async function handleForceClose(row) {
   try {
-    await ElMessageBox.confirm(t('property.workorder.confirmDelete'), t('common.deleteTitle'))
-    await deleteWorkOrder(row.id)
-    ElMessage.success(t('common.deleteSuccess'))
+    const { value } = await ElMessageBox.prompt(
+      t('property.workorder.forceCloseRemarkPlaceholder') || '请输入关闭原因',
+      t('property.workorder.closeOrder'),
+      {
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+        inputType: 'textarea',
+      }
+    )
+    await forceCloseOrder(row.id, value)
+    ElMessage.success(t('common.operationSuccess'))
     getList()
     loadStatistics()
   } catch (e) {
-    if (e !== 'cancel') ElMessage.error(e.message || t('common.deleteFailed'))
+    if (e !== 'cancel') ElMessage.error(e.message || t('common.operationFailed'))
   }
 }
 
@@ -766,6 +807,12 @@ async function handleSubmitApproval(row) {
 onMounted(() => {
   getList()
   loadStatistics()
+  // 从工作台快捷入口跳转时自动打开新建弹窗
+  if (route.query.action === 'create') {
+    nextTick(() => {
+      formDialogRef.value?.open()
+    })
+  }
 })
 </script>
 

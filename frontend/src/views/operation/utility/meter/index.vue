@@ -56,7 +56,7 @@
       </el-table-column>
       <el-table-column :label="t('operation.utility.meter.meterUsage')" prop="meterUsage" width="90" align="center">
         <template #default="{ row }">
-          <el-tag :type="row.meterUsage === 'PUBLIC' ? 'warning' : ''" size="small">
+          <el-tag :type="row.meterUsage === 'PUBLIC' ? 'warning' : 'info'" size="small">
             {{ row.meterUsage === 'PUBLIC' ? t('operation.utility.meter.usagePublic') : t('operation.utility.meter.usagePrivate') }}
           </el-tag>
         </template>

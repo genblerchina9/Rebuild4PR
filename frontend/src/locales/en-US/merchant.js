@@ -456,6 +456,7 @@ export default {
       statusDraft: 'Draft',
       statusPending: 'Pending',
       statusActive: 'Active',
+      statusPendingEffective: 'Pending Effective',
       statusExpired: 'Expired',
       statusTerminated: 'Terminated',
       // Actions
@@ -867,6 +868,7 @@ export default {
       contractType: 'Contract Type',
       typeNew: 'New',
       typeRenewal: 'Renewal',
+      typeAmendment: 'Amendment',
       contractVersion: 'Version',
       // Renewal
       renew: 'Renew',
@@ -921,6 +923,7 @@ export default {
       amendmentTypeTerm: 'Term Change',
       amendmentTypeFee: 'Fee Adjustment',
       amendmentTypeComprehensive: 'Comprehensive',
+      canOnlyExtend: 'Can only extend end date in amendment mode',
       amendmentReason: 'Reason',
       amendmentReasonPlaceholder: 'Enter amendment reason',
       effectiveDate: 'Effective Date',
@@ -2567,6 +2570,9 @@ export default {
       wxBound: 'WeChat',
       wxBoundYes: 'Bound',
       wxBoundNo: 'Unbound',
+      wxNickname: 'WeChat Nickname',
+      wxAvatar: 'WeChat Avatar',
+      wxAccount: 'WeChat Account',
       reusedSuccess: 'Existing account linked to merchant. Use original password to login.',
       bindExisting: 'Bind Account',
       searchUser: 'Select User',

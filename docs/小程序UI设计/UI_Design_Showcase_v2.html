@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物管通小程序 UI 设计方案 v2.0 - 原型展示</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --brand-deep: #1E3A8A;
+      --brand-primary: #3B82F6;
+      --brand-light: #60A5FA;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --error: #EF4444;
+      --bg-primary: #F8FAFC;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', sans-serif;
+      background: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 50%, #60A5FA 100%);
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+    }
+
+    /* 头部 */
+    .main-header {
+      text-align: center;
+      margin-bottom: 50px;
+      padding: 30px;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(20px);
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .main-header h1 {
+      font-size: 42px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 12px;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .main-header .subtitle {
+      font-size: 18px;
+      color: rgba(255,255,255,0.85);
+      margin-bottom: 30px;
+    }
+
+    .design-tags {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .design-tag {
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 14px;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.2);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+
+    /* 设计系统展示 */
+    .section {
+      margin-bottom: 50px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+      margin-bottom: 24px;
+      padding-left: 16px;
+      border-left: 4px solid #fff;
+    }
+
+    /* 色彩系统 */
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 16px;
+    }
+
+    .color-card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .color-block {
+      height: 80px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+
+    .color-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .color-value {
+      font-size: 12px;
+      color: var(--text-secondary);
+      font-family: monospace;
+    }
+
+    /* 组件展示 */
+    .component-showcase {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 32px;
+    }
+
+    .component-section {
+      margin-bottom: 40px;
+    }
+
+    .component-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .component-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 20px;
+    }
+
+    /* 按钮展示 */
+    .btn-group {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 12px 32px;
+      border-radius: 24px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border: none;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-light) 100%);
+      color: #fff;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.35);
+    }
+
+    .btn-secondary {
+      background: #F1F5F9;
+      color: var(--text-secondary);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--brand-primary);
+      border: 2px solid var(--brand-primary);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    /* 卡片展示 */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+    }
+
+    .demo-card {
+      background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.9) 0%,
+        rgba(255, 255, 255, 0.75) 100%
+      );
+      backdrop-filter: blur(40px);
+      border-radius: 24px;
+      padding: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.06);
+    }
+
+    .demo-card-title {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .demo-card-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--brand-primary);
+      margin-bottom: 4px;
+    }
+
+    /* 标签展示 */
+    .badge-group {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .badge::before {
+      content: '';
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.8); }
+    }
+
+    .badge-success {
+      background: rgba(16, 185, 129, 0.12);
+      color: var(--success);
+    }
+    .badge-success::before { background: var(--success); }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.12);
+      color: var(--warning);
+    }
+    .badge-warning::before { background: var(--warning); }
+
+    .badge-error {
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--error);
+    }
+    .badge-error::before { background: var(--error); }
+
+    .badge-primary {
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--brand-primary);
+    }
+    .badge-primary::before { background: var(--brand-primary); }
+
+    /* 原型链接 */
+    .prototype-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+    }
+
+    .prototype-card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 24px;
+      padding: 28px;
+      text-decoration: none;
+      color: inherit;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      border: 2px solid transparent;
+    }
+
+    .prototype-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+      border-color: var(--brand-primary);
+    }
+
+    .prototype-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-light) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.3);
+    }
+
+    .prototype-title {
+      font-size: 20px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .prototype-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    .prototype-features {
+      display: flex;
+      gap: 8px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .prototype-feature {
+      padding: 4px 12px;
+      border-radius: 12px;
+      font-size: 12px;
+      background: #F1F5F9;
+      color: var(--text-secondary);
+    }
+
+    /* 设计原则 */
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+    }
+
+    .principle-card {
+      background: rgba(255, 255, 255, 0.95);
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    .principle-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--brand-primary) 0%, var(--brand-light) 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      margin-bottom: 16px;
+    }
+
+    .principle-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .principle-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+
+    /* 页脚 */
+    .footer {
+      text-align: center;
+      padding: 40px;
+      color: rgba(255, 255, 255, 0.7);
+    }
+
+    .footer p {
+      margin-bottom: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- 头部 -->
+    <header class="main-header">
+      <h1>物管通小程序 UI 设计方案 v2.0</h1>
+      <p class="subtitle">液态玻璃拟态 + 有机现代主义设计风格</p>
+      <div class="design-tags">
+        <span class="design-tag">🎨 深邃海洋蓝渐变</span>
+        <span class="design-tag">💎 多层次玻璃效果</span>
+        <span class="design-tag">🟠 超椭圆圆角</span>
+        <span class="design-tag">✨ 微重力动效</span>
+        <span class="design-tag">📱 移动端优先</span>
+      </div>
+    </header>
+
+    <!-- 色彩系统 -->
+    <section class="section">
+      <h2 class="section-title">色彩系统</h2>
+      <div class="color-grid">
+        <div class="color-card">
+          <div class="color-block" style="background: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 50%, #60A5FA 100%);"></div>
+          <div class="color-name">品牌渐变</div>
+          <div class="color-value">Deep Ocean Blue</div>
+        </div>
+        <div class="color-card">
+          <div class="color-block" style="background: #3B82F6;"></div>
+          <div class="color-name">品牌主色</div>
+          <div class="color-value">#3B82F6</div>
+        </div>
+        <div class="color-card">
+          <div class="color-block" style="background: #10B981;"></div>
+          <div class="color-name">成功色</div>
+          <div class="color-value">#10B981</div>
+        </div>
+        <div class="color-card">
+          <div class="color-block" style="background: #F59E0B;"></div>
+          <div class="color-name">警告色</div>
+          <div class="color-value">#F59E0B</div>
+        </div>
+        <div class="color-card">
+          <div class="color-block" style="background: #EF4444;"></div>
+          <div class="color-name">错误色</div>
+          <div class="color-value">#EF4444</div>
+        </div>
+        <div class="color-card">
+          <div class="color-block" style="background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%); border: 1px solid #E2E8F0;"></div>
+          <div class="color-name">玻璃背景</div>
+          <div class="color-value">Glass White</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 组件展示 -->
+    <section class="section">
+      <h2 class="section-title">核心组件</h2>
+      <div class="component-showcase">
+        <!-- 按钮 -->
+        <div class="component-section">
+          <h3 class="component-title">按钮组件</h3>
+          <div class="btn-group">
+            <button class="btn btn-primary">主要按钮</button>
+            <button class="btn btn-secondary">次要按钮</button>
+            <button class="btn btn-ghost">幽灵按钮</button>
+          </div>
+        </div>
+
+        <!-- 卡片 -->
+        <div class="component-section">
+          <h3 class="component-title">数据卡片</h3>
+          <div class="card-grid">
+            <div class="demo-card">
+              <div class="demo-card-title">待处理工单</div>
+              <div class="demo-card-value" style="color: #3B82F6;">12</div>
+            </div>
+            <div class="demo-card">
+              <div class="demo-card-title">紧急工单</div>
+              <div class="demo-card-value" style="color: #EF4444;">3</div>
+            </div>
+            <div class="demo-card">
+              <div class="demo-card-title">完成率</div>
+              <div class="demo-card-value" style="color: #10B981;">95%</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 标签 -->
+        <div class="component-section">
+          <h3 class="component-title">状态标签</h3>
+          <div class="badge-group">
+            <span class="badge badge-primary">处理中</span>
+            <span class="badge badge-success">已完成</span>
+            <span class="badge badge-warning">待处理</span>
+            <span class="badge badge-error">紧急</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 原型页面 -->
+    <section class="section">
+      <h2 class="section-title">原型页面</h2>
+      <div class="prototype-grid">
+        <a href="prototype-login-v2.html" class="prototype-card" target="_blank">
+          <div class="prototype-icon">🔐</div>
+          <div class="prototype-title">登录页</div>
+          <div class="prototype-desc">深海蓝渐变背景，玻璃登录卡片，悬浮Logo呼吸动画，微信一键登录</div>
+          <div class="prototype-features">
+            <span class="prototype-feature">渐变背景</span>
+            <span class="prototype-feature">玻璃卡片</span>
+            <span class="prototype-feature">呼吸动画</span>
+          </div>
+        </a>
+
+        <a href="prototype-home-v2.html" class="prototype-card" target="_blank">
+          <div class="prototype-icon">🏠</div>
+          <div class="prototype-title">首页工作台</div>
+          <div class="prototype-desc">液态玻璃头部，KPI指标卡片网格，快捷入口网格，待办事项列表</div>
+          <div class="prototype-features">
+            <span class="prototype-feature">液态玻璃</span>
+            <span class="prototype-feature">2x2网格</span>
+            <span class="prototype-feature">交错动画</span>
+          </div>
+        </a>
+
+        <a href="prototype-list-v2.html" class="prototype-card" target="_blank">
+          <div class="prototype-icon">📋</div>
+          <div class="prototype-title">列表页</div>
+          <div class="prototype-desc">搜索栏，状态筛选标签，玻璃卡片列表，呼吸状态徽章，渐变色指示条</div>
+          <div class="prototype-features">
+            <span class="prototype-feature">筛选标签</span>
+            <span class="prototype-feature">状态徽章</span>
+            <span class="prototype-feature">滑入动画</span>
+          </div>
+        </a>
+
+        <a href="prototype-detail-v2.html" class="prototype-card" target="_blank">
+          <div class="prototype-icon">📄</div>
+          <div class="prototype-title">详情页</div>
+          <div class="prototype-desc">深色渐变头部，玻璃信息卡片，时间线组件，底部操作栏</div>
+          <div class="prototype-features">
+            <span class="prototype-feature">深色头部</span>
+            <span class="prototype-feature">时间线</span>
+            <span class="prototype-feature">堆叠卡片</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- 设计原则 -->
+    <section class="section">
+      <h2 class="section-title">设计原则</h2>
+      <div class="principles-grid">
+        <div class="principle-card">
+          <div class="principle-icon">🎨</div>
+          <div class="principle-title">一致性</div>
+          <div class="principle-desc">全应用统一的视觉语言，相同组件保持一致表现，建立品牌认知</div>
+        </div>
+        <div class="principle-card">
+          <div class="principle-icon">📐</div>
+          <div class="principle-title">层次性</div>
+          <div class="principle-desc">通过阴影、透明度、色彩建立清晰的视觉层次，引导用户注意力</div>
+        </div>
+        <div class="principle-card">
+          <div class="principle-icon">👆</div>
+          <div class="principle-title">反馈性</div>
+          <div class="principle-desc">每个交互都有即时、明确的视觉反馈，让用户感知操作结果</div>
+        </div>
+        <div class="principle-card">
+          <div class="principle-icon">✨</div>
+          <div class="principle-title">克制性</div>
+          <div class="principle-desc">避免过度装饰，保持界面简洁专业，内容优先于装饰</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 页脚 -->
+    <footer class="footer">
+      <p>物管通小程序 UI 设计方案 v2.0</p>
+      <p>设计风格：液态玻璃拟态 + 有机现代主义</p>
+      <p>设计日期：2026年3月 | 设计师：AI Design Assistant</p>
+    </footer>
+  </div>
+</body>
+</html>

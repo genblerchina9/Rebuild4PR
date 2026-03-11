@@ -59,6 +59,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import { useDashboardStore } from '@/stores/dashboard'
 import { getNotificationList, markAsRead, markAllAsRead } from '@/api/notification'
 import { NOTIFICATION_TYPES } from '@/config/workbenchConfig'
@@ -116,9 +117,27 @@ async function handleItemClick(item) {
     }
   }
   if (item.link) {
-    // 兼容旧通知中已废弃的链接路径
-    const linkFixMap = { '/workflow/task': '/workflow/todo' }
-    const targetLink = linkFixMap[item.link] || item.link
+    // 兼容旧通知中已废弃或已变更的链接路径（前缀匹配）
+    const pathRewriteMap = {
+      '/property/workorder': '/tenant/workorder',
+      '/workflow/task': '/workflow/todo'
+    }
+    let targetLink = item.link
+    for (const [oldPath, newPath] of Object.entries(pathRewriteMap)) {
+      if (targetLink.startsWith(oldPath)) {
+        targetLink = newPath + targetLink.slice(oldPath.length)
+        break
+      }
+    }
+    // 截取路径部分（去掉查询参数）用于路由匹配检查
+    const pathOnly = targetLink.split('?')[0]
+    const resolved = router.resolve(pathOnly)
+    // 排除 catch-all 路由，确认是真实注册的路由
+    const isRealRoute = resolved.matched.some(r => r.path !== '/:pathMatch(.*)*')
+    if (!isRealRoute) {
+      ElMessage.warning('暂无该页面的访问权限')
+      return
+    }
     router.push(targetLink)
   }
 }

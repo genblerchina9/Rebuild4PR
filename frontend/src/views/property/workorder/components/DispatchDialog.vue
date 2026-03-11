@@ -28,8 +28,10 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { assignOrder, transferOrder, getHandlers } from '@/api/property/workorder'
 import request from '@/utils/request'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 const emit = defineEmits(['success'])
 
 const visible = ref(false)
@@ -58,9 +60,10 @@ async function open(id, dispatchMode) {
   handlerOptions.value = []
   visible.value = true
 
-  // 加载部门列表
+  // 加载部门列表（按当前用户组织过滤）
   try {
-    const res = await request({ url: '/dept/tree', method: 'get' })
+    const params = userStore.orgId ? { orgId: userStore.orgId } : {}
+    const res = await request({ url: '/dept/tree', method: 'get', params })
     deptOptions.value = flattenDepts(res.data || [])
   } catch (e) {
     console.error('加载部门失败', e)
@@ -90,7 +93,8 @@ async function loadHandlers(deptId) {
   handlerLoading.value = true
   try {
     const res = await getHandlers(deptId)
-    handlerOptions.value = (res.data || []).map(function(item) {
+    // 过滤掉 userId 为空的情况
+    handlerOptions.value = (res.data || []).filter(item => item.userId).map(function(item) {
       return { userId: item.userId, username: item.username, processingCount: item.processingCount }
     })
   } catch (e) {

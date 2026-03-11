@@ -22,6 +22,10 @@ export default {
       myTaskCompleted: '已完成',
       myTaskDueThisWeek: '本周到期',
       myCompletionRate: '完成率',
+      pendingWorkOrders: '待处理工单',
+      urgentWorkOrders: '紧急工单',
+      todayWorkOrders: '今日新建',
+      overdueWorkOrders: '超时工单',
       unitYuan: '元',
       unitCount: '个'
     },
@@ -52,7 +56,9 @@ export default {
       brandLibrary: '品牌库',
       feeEntry: '费用录入',
       financeReport: '财务报表',
-      salesReport: '营业报告'
+      salesReport: '营业报告',
+      workorderManage: '工单管理',
+      createWorkorder: '新建工单'
     },
 
     // 通知消息

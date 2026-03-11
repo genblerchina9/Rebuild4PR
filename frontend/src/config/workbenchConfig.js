@@ -33,6 +33,12 @@ export const ROLE_KPI_CONFIG = {
     { field: 'openingRate', label: 'dashboard.kpi.openingRate', unit: '%', icon: 'TrendingUp', color: '#67C23A' },
     { field: 'vacantShops', label: 'dashboard.kpi.vacantShops', unit: 'dashboard.kpi.unitCount', icon: 'Building2', color: '#F56C6C' }
   ],
+  property_supervisor: [
+    { field: 'pendingWorkOrders', label: 'dashboard.kpi.pendingWorkOrders', unit: 'dashboard.kpi.unitCount', icon: 'ClipboardList', color: '#409EFF' },
+    { field: 'urgentWorkOrders', label: 'dashboard.kpi.urgentWorkOrders', unit: 'dashboard.kpi.unitCount', icon: 'AlertTriangle', color: '#F56C6C' },
+    { field: 'todayWorkOrders', label: 'dashboard.kpi.todayWorkOrders', unit: 'dashboard.kpi.unitCount', icon: 'FilePlus', color: '#67C23A' },
+    { field: 'overdueWorkOrders', label: 'dashboard.kpi.overdueWorkOrders', unit: 'dashboard.kpi.unitCount', icon: 'Clock', color: '#E6A23C' }
+  ],
   employee: [
     { field: 'myTaskTotal', label: 'dashboard.kpi.myTaskTotal', unit: 'dashboard.kpi.unitCount', icon: 'ClipboardList', color: '#409EFF' },
     { field: 'myTaskCompleted', label: 'dashboard.kpi.myTaskCompleted', unit: 'dashboard.kpi.unitCount', icon: 'CheckCircle', color: '#67C23A' },
@@ -80,6 +86,10 @@ export const ROLE_QUICK_ACTIONS = {
     { label: 'dashboard.quick.salesReport', icon: 'BarChart2', route: '/operation/sales' },
     { label: 'dashboard.quick.merchantWorkbench', icon: 'LayoutDashboard', route: '/merchant/workbench' },
     { label: 'dashboard.quick.contractManage', icon: 'FileText', route: '/contract/rent' }
+  ],
+  property_supervisor: [
+    { label: 'dashboard.quick.workorderManage', icon: 'ClipboardList', route: '/tenant/workorder' },
+    { label: 'dashboard.quick.createWorkorder', icon: 'FilePlus', route: '/tenant/workorder?action=create' }
   ],
   employee: [
     { label: 'dashboard.quick.merchantWorkbench', icon: 'LayoutDashboard', route: '/merchant/workbench' },

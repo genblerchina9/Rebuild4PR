@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>风格A - 现代简洁风</title>
+  <style>
+    /*
+       设计稿: 375px 宽度 (750rpx)
+       换算: 1rpx = 0.5px (在375px屏幕下)
+    */
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+
+    :root {
+      --primary: #2563EB;
+      --primary-light: #3B82F6;
+      --success: #10B981;
+      --warning: #F59E0B;
+      --danger: #EF4444;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --text: #1E293B;
+      --text-secondary: #64748B;
+      --text-tertiary: #94A3B8;
+      --border: #E2E8F0;
+      --radius: 12px;
+      --radius-sm: 9px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #E2E8F0;
+      min-height: 100vh;
+      padding: 30px 15px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    .header h1 {
+      font-size: 36px;
+      font-weight: 700;
+      color: #1E293B;
+      margin-bottom: 6px;
+    }
+
+    .header p {
+      font-size: 21px;
+      color: #64748B;
+    }
+
+    /* Phone Frame */
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #000;
+      border-radius: 52px;
+      padding: 12px;
+      margin: 0 auto;
+      box-shadow: 0 0 0 2px #333, 0 0 0 4px #1a1a1a, 0 20px 60px rgba(0,0,0,0.4);
+    }
+
+    .phone-screen {
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      border-radius: 40px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .phone-screen::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 126px;
+      height: 32px;
+      background: #000;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+
+    /* Screen Content */
+    .app-content {
+      height: 100%;
+      overflow-y: auto;
+      padding-bottom: 100px;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(180deg, #2563EB 0%, #3B82F6 100%);
+      padding: 60px 24px 30px;
+      color: #fff;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .avatar {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #FCD34D 0%, #F59E0B 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 600;
+      color: #fff;
+    }
+
+    .greeting {
+      font-size: 21px;
+      opacity: 0.9;
+    }
+
+    .username {
+      font-size: 27px;
+      font-weight: 600;
+    }
+
+    .notification-btn {
+      width: 54px;
+      height: 54px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .notification-btn::after {
+      content: '';
+      width: 12px;
+      height: 12px;
+      background: #EF4444;
+      border-radius: 50%;
+      position: absolute;
+      top: 9px;
+      right: 9px;
+      border: 2px solid #2563EB;
+    }
+
+    .notification-icon {
+      width: 30px;
+      height: 30px;
+      stroke: #fff;
+    }
+
+    /* KPI Cards */
+    .kpi-row {
+      display: flex;
+      gap: 15px;
+      margin-bottom: 24px;
+    }
+
+    .kpi-card {
+      flex: 1;
+      background: rgba(255,255,255,0.95);
+      border-radius: 15px;
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .kpi-label {
+      font-size: 18px;
+      color: #64748B;
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 33px;
+      font-weight: 700;
+      color: #1E293B;
+    }
+
+    .kpi-value.primary { color: #2563EB; }
+    .kpi-value.success { color: #10B981; }
+    .kpi-value.warning { color: #F59E0B; }
+
+    .kpi-change {
+      font-size: 16px;
+      margin-top: 6px;
+    }
+
+    .kpi-change.up { color: #10B981; }
+    .kpi-change.down { color: #EF4444; }
+
+    /* Section */
+    .section {
+      padding: 24px;
+    }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .section-title {
+      font-size: 24px;
+      font-weight: 600;
+      color: #1E293B;
+    }
+
+    .section-more {
+      font-size: 18px;
+      color: #64748B;
+    }
+
+    /* Quick Actions */
+    .quick-actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .action-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 9px;
+      padding: 18px 6px;
+      background: #fff;
+      border-radius: 15px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      transition: transform 0.2s;
+    }
+
+    .action-item:active {
+      transform: scale(0.95);
+    }
+
+    .action-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .action-icon svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .action-icon.blue { background: #EFF6FF; }
+    .action-icon.green { background: #ECFDF5; }
+    .action-icon.orange { background: #FFF7ED; }
+    .action-icon.purple { background: #F5F3FF; }
+
+    .action-label {
+      font-size: 16px;
+      color: #64748B;
+      text-align: center;
+    }
+
+    /* Todo List */
+    .todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .todo-item {
+      background: #fff;
+      border-radius: 15px;
+      padding: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 15px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .todo-checkbox {
+      width: 30px;
+      height: 30px;
+      border: 3px solid #E2E8F0;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .todo-content {
+      flex: 1;
+    }
+
+    .todo-title {
+      font-size: 21px;
+      font-weight: 500;
+      color: #1E293B;
+      margin-bottom: 6px;
+    }
+
+    .todo-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 16px;
+      color: #94A3B8;
+    }
+
+    .todo-tag {
+      padding: 3px 9px;
+      background: #EFF6FF;
+      color: #2563EB;
+      border-radius: 6px;
+      font-weight: 500;
+    }
+
+    /* Tab Bar */
+    .tab-bar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      height: 75px;
+      background: #fff;
+      display: flex;
+      border-top: 1px solid #E2E8F0;
+    }
+
+    .tab-item {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+    }
+
+    .tab-icon {
+      width: 33px;
+      height: 33px;
+    }
+
+    .tab-label {
+      font-size: 15px;
+      color: #94A3B8;
+    }
+
+    .tab-item.active .tab-label {
+      color: #2563EB;
+      font-weight: 600;
+    }
+
+    /* Status Badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 15px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .status-badge.pending {
+      background: #FEF3C7;
+      color: #D97706;
+    }
+
+    .status-badge.processing {
+      background: #DBEAFE;
+      color: #2563EB;
+    }
+
+    /* Card */
+    .card {
+      background: #fff;
+      border-radius: 15px;
+      padding: 18px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+
+    .list-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+
+    .list-item-title {
+      font-size: 21px;
+      font-weight: 600;
+      color: #1E293B;
+      flex: 1;
+    }
+
+    .list-item-body {
+      font-size: 19px;
+      color: #64748B;
+      line-height: 1.6;
+    }
+
+    .list-item-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid #F1F5F9;
+      font-size: 18px;
+      color: #94A3B8;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>风格 A</h1>
+    <p>现代简洁风 - 大面积留白 轻盈柔和</p>
+  </div>
+
+  <div class="phone-frame">
+    <div class="phone-screen">
+      <div class="app-content">
+        <!-- Header -->
+        <div class="app-header">
+          <div class="header-row">
+            <div class="header-left">
+              <div class="avatar">张</div>
+              <div>
+                <div class="greeting">早上好</div>
+                <div class="username">张经理</div>
+              </div>
+            </div>
+            <div class="notification-btn">
+              <svg class="notification-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+              </svg>
+            </div>
+          </div>
+
+          <!-- KPI -->
+          <div class="kpi-row">
+            <div class="kpi-card">
+              <div class="kpi-label">待审批</div>
+              <div class="kpi-value primary">12</div>
+              <div class="kpi-change up">↑ 3 今日新增</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">待办工单</div>
+              <div class="kpi-value warning">8</div>
+              <div class="kpi-change down">↓ 2 今日完成</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">快捷操作</div>
+          </div>
+          <div class="quick-actions">
+            <div class="action-item">
+              <div class="action-icon blue">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="12" y1="18" x2="12" y2="12"></line>
+                  <line x1="9" y1="15" x2="15" y2="15"></line>
+                </svg>
+              </div>
+              <div class="action-label">创建工单</div>
+            </div>
+            <div class="action-item">
+              <div class="action-icon orange">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                  <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+              </div>
+              <div class="action-label">审批</div>
+            </div>
+            <div class="action-item">
+              <div class="action-icon green">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                </svg>
+              </div>
+              <div class="action-label">合同</div>
+            </div>
+            <div class="action-item">
+              <div class="action-icon purple">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#6366F1" stroke-width="2">
+                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="16" y1="2" x2="16" y2="6"></line>
+                  <line x1="8" y1="2" x2="8" y2="6"></line>
+                  <line x1="3" y1="10" x2="21" y2="10"></line>
+                </svg>
+              </div>
+              <div class="action-label">筹备</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Todo List -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">待办事项</div>
+            <div class="section-more">查看全部 ></div>
+          </div>
+          <div class="todo-list">
+            <div class="todo-item">
+              <div class="todo-checkbox"></div>
+              <div class="todo-content">
+                <div class="todo-title">审批「商铺租赁合同-瑞幸咖啡」</div>
+                <div class="todo-meta">
+                  <span class="todo-tag">合同审批</span>
+                  <span>今天 14:00</span>
+                </div>
+              </div>
+            </div>
+            <div class="todo-item">
+              <div class="todo-checkbox"></div>
+              <div class="todo-content">
+                <div class="todo-title">处理工单「A区3楼电梯故障」</div>
+                <div class="todo-meta">
+                  <span class="todo-tag">工单处理</span>
+                  <span>今天 16:00</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Approval List -->
+        <div class="section">
+          <div class="section-header">
+            <div class="section-title">审批列表</div>
+            <div class="section-more">更多 ></div>
+          </div>
+          <div class="card">
+            <div class="list-item-header">
+              <div class="list-item-title">品牌合作意向确认</div>
+              <span class="status-badge pending">待审批</span>
+            </div>
+            <div class="list-item-body">提交人：王招商 | 提交时间：今天 09:30</div>
+            <div class="list-item-footer">
+              <span>优先级：高</span>
+              <span>截止：今天 18:00</span>
+            </div>
+          </div>
+          <div class="card">
+            <div class="list-item-header">
+              <div class="list-item-title">装修施工许可证申请</div>
+              <span class="status-badge processing">处理中</span>
+            </div>
+            <div class="list-item-body">提交人：李营运 | 提交时间：昨天 15:20</div>
+            <div class="list-item-footer">
+              <span>优先级：中</span>
+              <span>截止：明天 12:00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab Bar -->
+      <div class="tab-bar">
+        <div class="tab-item active">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+          <div class="tab-label">首页</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+          </svg>
+          <div class="tab-label">工单</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <div class="tab-label">审批</div>
+        </div>
+        <div class="tab-item">
+          <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2">
+            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+            <circle cx="12" cy="7" r="4"></circle>
+          </svg>
+          <div class="tab-label">我的</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

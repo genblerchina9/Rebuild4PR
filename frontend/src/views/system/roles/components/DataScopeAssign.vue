@@ -27,11 +27,11 @@
       >
         <el-form-item :label="t('systemMgmt.role.dataPermission')" prop="dataScope">
           <el-radio-group v-model="formData.dataScope" @change="handleDataScopeChange">
-            <el-radio :label="1">{{ t('systemMgmt.role.allDataScope') }}</el-radio>
-            <el-radio :label="2">{{ t('systemMgmt.role.customDataScope') }}</el-radio>
-            <el-radio :label="3">{{ t('systemMgmt.role.deptDataScope') }}</el-radio>
-            <el-radio :label="4">{{ t('systemMgmt.role.deptAndChildDataScope') }}</el-radio>
-            <el-radio :label="5">{{ t('systemMgmt.role.selfDataScope') }}</el-radio>
+            <el-radio :value="1">{{ t('systemMgmt.role.allDataScope') }}</el-radio>
+            <el-radio :value="2">{{ t('systemMgmt.role.customDataScope') }}</el-radio>
+            <el-radio :value="3">{{ t('systemMgmt.role.deptDataScope') }}</el-radio>
+            <el-radio :value="4">{{ t('systemMgmt.role.deptAndChildDataScope') }}</el-radio>
+            <el-radio :value="5">{{ t('systemMgmt.role.selfDataScope') }}</el-radio>
           </el-radio-group>
           <div class="data-scope-tips">
             <div v-if="formData.dataScope === 1" class="tip-item">

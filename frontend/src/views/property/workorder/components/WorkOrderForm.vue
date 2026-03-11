@@ -28,8 +28,26 @@
 
       <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item :label="t('property.workorder.formShop')" prop="shopId">
-            <el-input v-model="form.shopName" :placeholder="t('common.inputPlaceholder')" />
+          <el-form-item :label="t('property.workorder.formShop')">
+            <el-select
+              v-model="form.shopId"
+              :placeholder="t('common.selectPlaceholder')"
+              style="width: 100%"
+              filterable
+              remote
+              clearable
+              :remote-method="handleShopSearch"
+              :loading="loadingShops"
+              :teleported="false"
+              @change="handleShopChange"
+            >
+              <el-option
+                v-for="item in shopOptions"
+                :key="item.assetId"
+                :label="item.label"
+                :value="item.assetId"
+              />
+            </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -80,7 +98,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { createWorkOrder, updateWorkOrder, getWorkOrderDetail } from '@/api/property/workorder'
+import { createWorkOrder, updateWorkOrder, getWorkOrderDetail, getActiveShops } from '@/api/property/workorder'
 
 const { t } = useI18n()
 const emit = defineEmits(['success'])
@@ -90,6 +108,9 @@ const submitting = ref(false)
 const isEdit = ref(false)
 const editId = ref(null)
 const formRef = ref()
+
+const loadingShops = ref(false)
+const shopOptions = ref([])
 
 const defaultForm = () => ({
   title: '',
@@ -139,11 +160,60 @@ const repairTypeOptions = computed(() => [
   { label: t('property.workorder.repairTypeOther'), value: 'OTHER' },
 ])
 
+// 搜索铺位
+async function handleShopSearch(keyword) {
+  if (!keyword || keyword.length < 1) {
+    // 输入为空时，加载初始数据
+    loadInitialShops()
+    return
+  }
+  loadingShops.value = true
+  try {
+    const res = await getActiveShops(keyword)
+    shopOptions.value = res.data || []
+  } catch (e) {
+    console.error('搜索铺位失败:', e)
+  } finally {
+    loadingShops.value = false
+  }
+}
+
+// 加载初始铺位列表
+async function loadInitialShops() {
+  loadingShops.value = true
+  try {
+    const res = await getActiveShops('')
+    shopOptions.value = res.data || []
+  } catch (e) {
+    console.error('加载铺位列表失败:', e)
+  } finally {
+    loadingShops.value = false
+  }
+}
+
+// 选择铺位变化
+function handleShopChange(assetId) {
+  if (!assetId) {
+    form.value.shopName = ''
+    form.value.merchantId = null
+    return
+  }
+  const selected = shopOptions.value.find(item => item.assetId === assetId)
+  if (selected) {
+    form.value.shopName = selected.shopName
+    form.value.merchantId = selected.merchantId
+  }
+}
+
 async function open(id) {
   form.value = defaultForm()
+  shopOptions.value = []
   isEdit.value = !!id
   editId.value = id || null
   visible.value = true
+
+  // 加载初始铺位列表
+  loadInitialShops()
 
   if (id) {
     try {
@@ -162,6 +232,19 @@ async function open(id) {
         repairType: data.repairDetail?.repairType || null,
         faultLocation: data.repairDetail?.faultLocation || '',
         faultDescription: data.repairDetail?.faultDescription || '',
+      }
+      // 编辑模式：将当前铺位加入选项
+      if (data.shopId && data.shopName) {
+        const exists = shopOptions.value.some(item => item.assetId === data.shopId)
+        if (!exists) {
+          shopOptions.value.unshift({
+            assetId: data.shopId,
+            shopName: data.shopName,
+            merchantName: '',
+            contractNo: '',
+            label: data.shopName
+          })
+        }
       }
     } catch (e) {
       ElMessage.error(e.message || t('common.operationFailed'))

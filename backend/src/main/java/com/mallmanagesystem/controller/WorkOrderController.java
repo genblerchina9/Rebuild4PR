@@ -8,8 +8,10 @@ import com.mallmanagesystem.dto.WorkOrderCreateDTO;
 import com.mallmanagesystem.dto.WorkOrderProcessDTO;
 import com.mallmanagesystem.dto.WorkOrderVerifyDTO;
 import com.mallmanagesystem.entity.WorkOrder;
+import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.service.IDispatchService;
 import com.mallmanagesystem.service.IWorkOrderService;
+import com.mallmanagesystem.vo.ContractDetailVO;
 import com.mallmanagesystem.vo.WorkOrderStatisticsVO;
 import com.mallmanagesystem.vo.WorkOrderVO;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 工单管理 Controller
@@ -34,8 +37,29 @@ public class WorkOrderController {
 
     private final IWorkOrderService workOrderService;
     private final IDispatchService dispatchService;
+    private final MerchantContractMapper merchantContractMapper;
 
     // ==================== 查询 ====================
+
+    @GetMapping("/shops/active")
+    public Result<List<Map<String, Object>>> getActiveShops(
+            @RequestParam(required = false) String keyword) {
+        List<ContractDetailVO> contracts = merchantContractMapper.selectActiveContractsByKeyword(keyword);
+        // 转换为简化的铺位选项列表
+        List<Map<String, Object>> options = contracts.stream()
+                .map(c -> {
+                    Map<String, Object> item = new java.util.HashMap<>();
+                    item.put("assetId", c.getAssetId());
+                    item.put("shopName", c.getAssetName());
+                    item.put("merchantId", c.getMerchantId());
+                    item.put("merchantName", c.getMerchantName());
+                    item.put("contractNo", c.getContractNo());
+                    item.put("label", c.getAssetName() + " - " + c.getMerchantName() + " (" + c.getContractNo() + ")");
+                    return item;
+                })
+                .collect(Collectors.toList());
+        return Result.success(options);
+    }
 
     @GetMapping("/page")
     @PreAuthorize("hasAuthority('wo:list')")
@@ -323,6 +347,34 @@ public class WorkOrderController {
             return Result.success();
         } catch (Exception e) {
             log.error("提交审批失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/cancel")
+    @Log(module = "工单管理", function = "撤回工单", description = "创建者撤回工单",
+            businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> cancel(@PathVariable Long id) {
+        try {
+            workOrderService.cancelOrder(id);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("撤回工单失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/force-close")
+    @PreAuthorize("hasAuthority('wo:close')")
+    @Log(module = "工单管理", function = "强制关闭", description = "强制关闭工单",
+            businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> forceClose(@PathVariable Long id, @RequestBody(required = false) Map<String, String> body) {
+        try {
+            String remark = body != null ? body.get("remark") : null;
+            workOrderService.forceCloseOrder(id, remark);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("强制关闭工单失败", e);
             return Result.error(e.getMessage());
         }
     }

@@ -21,8 +21,8 @@
         <el-form ref="formRef" :model="formData" :rules="formRules" label-width="100px">
           <el-form-item :label="t('systemMgmt.user.exportRange')" prop="range">
             <el-radio-group v-model="formData.range">
-              <el-radio label="current">{{ t('systemMgmt.user.currentQueryResult') }}</el-radio>
-              <el-radio label="all">{{ t('systemMgmt.user.allUserData') }}</el-radio>
+              <el-radio value="current">{{ t('systemMgmt.user.currentQueryResult') }}</el-radio>
+              <el-radio value="all">{{ t('systemMgmt.user.allUserData') }}</el-radio>
             </el-radio-group>
             <div class="form-tip" v-if="formData.range === 'current'">
               {{ t('systemMgmt.user.currentQueryResult') }}: {{ currentCount }}
