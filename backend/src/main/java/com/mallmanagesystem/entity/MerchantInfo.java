@@ -177,6 +177,42 @@ public class MerchantInfo implements Serializable {
     private String taxNumber;
 
     /**
+     * 开票抬头类型: 1=企业 2=个人
+     */
+    @TableField("invoice_title_type")
+    private Integer invoiceTitleType;
+
+    /**
+     * 开票抬头名称
+     */
+    @TableField("invoice_title_name")
+    private String invoiceTitleName;
+
+    /**
+     * 税号
+     */
+    @TableField("invoice_tax_no")
+    private String invoiceTaxNo;
+
+    /**
+     * 开票联系电话
+     */
+    @TableField("invoice_phone")
+    private String invoicePhone;
+
+    /**
+     * 开票接收邮箱
+     */
+    @TableField("invoice_email")
+    private String invoiceEmail;
+
+    /**
+     * 微信OpenId（用于微信卡包交付）
+     */
+    @TableField("invoice_open_id")
+    private String invoiceOpenId;
+
+    /**
      * 商户状态（POTENTIAL潜在 INTENTION意向 SIGNED签约）
      */
     @TableField("merchant_status")
