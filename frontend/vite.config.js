@@ -48,12 +48,12 @@ export default defineConfig(({ command, mode }) => {
       cors: true,
       proxy: {
         '/api': {
-          target: 'http://localhost:9092',
+          target: 'http://localhost:9093',
           changeOrigin: true,
           ws: true
         },
         '/uploads': {
-          target: 'http://localhost:9092',
+          target: 'http://localhost:9093',
           changeOrigin: true
         }
       }

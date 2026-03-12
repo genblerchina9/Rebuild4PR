@@ -67,6 +67,51 @@ public class NotificationTemplateRegistry {
                 .notifyCreator(false).priority("NORMAL").bizType("BILLING")
                 .build());
 
+        register(NotificationTemplate.builder()
+                .key("BILL_READY_FOR_CONFIRM").type("BUSINESS")
+                .titlePattern("账单待确认 - {bizNo}")
+                .contentPattern("您有新的账单需要确认，请及时查看")
+                .linkPattern("/payment/bill?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("BILL_REJECTED").type("APPROVAL")
+                .titlePattern("账单审批驳回 - {bizNo}")
+                .contentPattern("账单 {bizNo} 审批被驳回，请修改后重新提交")
+                .linkPattern("/payment/bill?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("BILL_MERCHANT_CONFIRMED").type("BUSINESS")
+                .titlePattern("商户已确认账单 - {bizNo}")
+                .contentPattern("账单 {bizNo} 商户已确认，请及时安排收款")
+                .linkPattern("/payment/billing?id={bizId}")
+                .recipientRoles(Arrays.asList("finance_manager"))
+                .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("INVOICE_REQUEST_SUBMITTED").type("APPROVAL")
+                .titlePattern("开票申请待审批 - {bizNo}")
+                .contentPattern("开票申请 {bizNo} 已提交，请及时处理")
+                .linkPattern("/payment/invoice/request?id={bizId}")
+                .recipientRoles(Arrays.asList("finance_manager"))
+                .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("INVOICE_ISSUED").type("BUSINESS")
+                .titlePattern("发票已开具 - {bizNo}")
+                .contentPattern("发票 {bizNo} 已开具，请注意查收")
+                .linkPattern("/payment/invoice/record?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("HIGH").bizType("BILLING")
+                .build());
+
         // ===== 装修/开业筹备相关 =====
         register(NotificationTemplate.builder()
                 .key("RENOVATION_BLUEPRINT_SUBMITTED").type("APPROVAL")

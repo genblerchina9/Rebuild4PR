@@ -142,6 +142,18 @@ public class ContractPaymentPlan implements Serializable {
     private LocalDateTime paidTime;
 
     /**
+     * 商户确认时间
+     */
+    @TableField("merchant_confirmed_time")
+    private LocalDateTime merchantConfirmedTime;
+
+    /**
+     * 开票状态: NONE/APPLIED/INVOICING/INVOICED/FAILED/RED_FLUSHED
+     */
+    @TableField("invoice_status")
+    private String invoiceStatus;
+
+    /**
      * 删除标志
      */
     @TableField(value = "deleted", fill = FieldFill.INSERT)
