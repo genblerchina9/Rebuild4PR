@@ -133,6 +133,22 @@
         {
           "path": "contract/list",
           "style": { "navigationBarTitleText": "合同管理" }
+        },
+        {
+          "path": "invoice/request",
+          "style": { "navigationBarTitleText": "申请开票" }
+        },
+        {
+          "path": "invoice/bill-select",
+          "style": { "navigationBarTitleText": "选择账单" }
+        },
+        {
+          "path": "invoice/my-requests",
+          "style": { "navigationBarTitleText": "开票记录", "enablePullDownRefresh": true }
+        },
+        {
+          "path": "invoice/detail",
+          "style": { "navigationBarTitleText": "开票详情" }
         }
       ]
     }

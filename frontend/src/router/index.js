@@ -207,6 +207,9 @@ router.beforeEach(async (to, from, next) => {
       next('/404')
       return
     }
+
+    // 路由已存在，直接放行
+    // 使用 next() 而不是 next({ ...to, replace: true }) 避免不必要的重新渲染
     next()
     return
   }
@@ -260,10 +263,18 @@ router.beforeEach(async (to, from, next) => {
       console.error('[Router] User路由未找到！')
     }
 
-    // 重新导航以确保动态路由已注册
-    // 使用 replace 避免产生历史记录
-    console.log('[Router] 重新导航到:', to.path)
-    next({ ...to, replace: true })
+    // 优化：检查目标路由是否已成功注册
+    // 如果已注册，直接放行；如果未注册（可能是嵌套路由），才重新导航
+    const targetRoute = router.resolve(to.path)
+    if (targetRoute.matched.length > 0) {
+      // 路由已成功匹配，直接放行
+      console.log('[Router] 目标路由已匹配，直接放行')
+      next()
+    } else {
+      // 路由未匹配（可能是嵌套路由或参数路由），需要重新导航
+      console.log('[Router] 目标路由未匹配，重新导航:', to.path)
+      next({ ...to, replace: true })
+    }
 
   } catch (error) {
     console.error('[Router] 路由生成失败:', error)
