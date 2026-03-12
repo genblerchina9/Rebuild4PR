@@ -1,10 +1,11 @@
 # 数电票开票系统设计文档
 
 **项目名称：** 商户账单数电票开票系统
-**文档版本：** v1.0
+**文档版本：** v1.1
 **创建日期：** 2026-03-12
 **设计者：** Claude Code
 **状态：** 待审批
+**变更记录：** v1.1 - 补充商户确认流程、操作日志、通知集成、安全权限等内容
 
 ---
 
@@ -20,7 +21,7 @@
 - 支持商户主动发起开票申请
 - 支持财务后台批量开票（单张/合并）
 - 支持发票红冲与状态查询
-- 预留多平台扩展能力，未来可无缝切换至其他开票平台（如航信）
+- 预留多平台扩展能力，未来可无缝切换至其他开票平台
 - 全流程状态可视化，商管与商户双方透明可见
 
 ### 1.3 核心流程
@@ -52,9 +53,9 @@
 
 | 需求类型 | 具体要求 |
 |---------|---------|
-| 性能 | 百旺接口调用超时 30 秒，自动重试 3 次 |
+| 性能 | 百旺接口调用超时 30 秒，自动重试 3 次；单次申请最多关联 50 张账单 |
 | 可用性 | 百旺接口失败不影响主业务，异步处理 |
-| 安全性 | AppSecret/Key 加密存储，签名验证 |
+| 安全性 | AppSecret/Key 加密存储，签名验证，权限矩阵控制 |
 | 可扩展性 | 策略模式抽象平台接口，配置化切换 |
 | 可维护性 | 完整的单元测试（≥75%）和操作日志 |
 
@@ -69,7 +70,7 @@
 │                        前端层                                │
 ├──────────────────────┬──────────────────────────────────────┤
 │    商管后台 (Vue 3)   │      商户小程序 (UniApp)              │
-│  - 账单管理页面        │  - 我的账单                          │
+│  - 账单管理页面        │  - 我的账单（含确认功能）               │
 │  - 开票操作对话框      │  - 申请开票                          │
 │  - 发票记录页面        │  - 发票查看                          │
 └──────────┬───────────┴──────────────┬───────────────────────┘
@@ -80,11 +81,13 @@
 │                      后端层 (Spring Boot)                    │
 ├─────────────────────────────────────────────────────────────┤
 │  Controller 层                                               │
-│  - BillApprovalController  │  InvoiceController              │
+│  - BillApprovalController  │  BillConfirmController          │
+│  - InvoiceController                                       │
 ├─────────────────────────────────────────────────────────────┤
 │  Service 层                                                  │
-│  - BillApprovalService  │  InvoiceRequestService             │
-│  - InvoiceRecordService │  (对接工作流引擎)                   │
+│  - BillApprovalService  │  BillConfirmService                │
+│  - InvoiceRequestService │  InvoiceRecordService             │
+│  - (对接工作流引擎)       │  (集成 NotificationHelper)         │
 ├─────────────────────────────────────────────────────────────┤
 │  开票平台抽象层（策略模式）                                   │
 │  <<interface>> InvoicePlatformService                        │
@@ -111,6 +114,7 @@
 | 控制器 | 职责 |
 |-------|------|
 | `BillApprovalController` | 账单审批相关接口（提交/审批/查询） |
+| `BillConfirmController` | 商户确认账单接口 |
 | `InvoiceController` | 开票相关接口（申请/开票/红冲/查询） |
 
 #### 3.2.2 Service 层
@@ -118,6 +122,7 @@
 | 服务 | 职责 |
 |-----|------|
 | `BillApprovalService` | 账单审批业务逻辑，对接工作流引擎 |
+| `BillConfirmService` | 商户确认业务逻辑 |
 | `InvoiceRequestService` | 开票申请 CRUD，状态联动 |
 | `InvoiceRecordService` | 发票记录管理，调用平台服务 |
 
@@ -133,9 +138,14 @@
 
 ## 四、数据库设计
 
-### 4.1 账单表扩展 (`contract_payment_plan`)
+### 4.1 现有表说明
+
+**`contract_payment_plan` 表已存在**，定义在 `backend/src/main/resources/sql/27_contract_payment_plan.sql`。
+
+### 4.2 账单表扩展 (`contract_payment_plan`)
 
 ```sql
+-- 文件路径: database/sql/98_invoice_payment_plan_enhancement.sql
 -- 新增字段
 ALTER TABLE contract_payment_plan
   ADD COLUMN merchant_confirmed_time DATETIME COMMENT '商户确认时间',
@@ -169,7 +179,21 @@ ALTER TABLE contract_payment_plan
 | FAILED | 开票失败 |
 | RED_FLUSHED | 已红冲 |
 
-### 4.2 开票申请表 (`bill_invoice_request`)
+### 4.3 商户表扩展（开票信息来源）
+
+```sql
+-- 文件路径: database/sql/99_merchant_invoice_info_enhancement.sql
+-- 商户表新增开票信息字段
+ALTER TABLE merchant
+  ADD COLUMN invoice_title_type TINYINT DEFAULT 1 COMMENT '开票抬头类型: 1=企业 2=个人',
+  ADD COLUMN invoice_title_name VARCHAR(100) COMMENT '开票抬头名称',
+  ADD COLUMN invoice_tax_no VARCHAR(30) COMMENT '税号',
+  ADD COLUMN invoice_phone VARCHAR(20) COMMENT '开票联系电话',
+  ADD COLUMN invoice_email VARCHAR(100) COMMENT '开票接收邮箱',
+  ADD COLUMN invoice_open_id VARCHAR(100) COMMENT '微信OpenId（用于微信卡包交付）';
+```
+
+### 4.4 开票申请表 (`bill_invoice_request`)
 
 ```sql
 CREATE TABLE bill_invoice_request (
@@ -209,7 +233,7 @@ CREATE TABLE bill_invoice_request (
 ) COMMENT='开票申请表';
 ```
 
-### 4.3 申请-账单关联表 (`bill_invoice_request_item`)
+### 4.5 申请-账单关联表 (`bill_invoice_request_item`)
 
 ```sql
 CREATE TABLE bill_invoice_request_item (
@@ -224,7 +248,7 @@ CREATE TABLE bill_invoice_request_item (
 ) COMMENT='开票申请明细表';
 ```
 
-### 4.4 发票记录表 (`bill_invoice_record`)
+### 4.6 发票记录表 (`bill_invoice_record`)
 
 ```sql
 CREATE TABLE bill_invoice_record (
@@ -265,7 +289,7 @@ CREATE TABLE bill_invoice_record (
 ) COMMENT='发票记录表';
 ```
 
-### 4.5 工作流配置（复用现有表结构）
+### 4.7 工作流配置（复用现有表结构）
 
 ```sql
 -- 账单审批流程定义（两级：营运经理 → 财务经理）
@@ -307,6 +331,12 @@ Response:
 }
 ```
 
+**操作日志：**
+```java
+@Log(module = "账单审批", function = "提交审批", description = "提交账单审批",
+     businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+```
+
 #### 5.1.2 审批历史
 
 ```
@@ -342,9 +372,44 @@ Response:
 }
 ```
 
-### 5.2 开票申请接口（商户端）
+### 5.2 商户确认接口
 
-#### 5.2.1 创建申请
+#### 5.2.1 商户确认账单
+
+```
+POST /bill/confirm
+Content-Type: application/json
+
+Request:
+{
+  "billIds": [1001, 1002]
+}
+
+Response:
+{
+  "code": 200,
+  "message": "账单已确认",
+  "data": {
+    "confirmedCount": 2
+  }
+}
+```
+
+**业务规则：**
+- 只有状态为 `CONFIRMED`（商管已确认）的账单才能被商户确认
+- 确认后账单状态变为 `MERCHANT_CONFIRMED`
+- 确认操作不可逆
+- 商户可选择部分确认或批量确认
+
+**操作日志：**
+```java
+@Log(module = "账单管理", function = "商户确认账单", description = "商户确认账单",
+     businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+```
+
+### 5.3 开票申请接口（商户端）
+
+#### 5.3.1 创建申请
 
 ```
 POST /invoice/request/create
@@ -368,7 +433,19 @@ Response:
 }
 ```
 
-#### 5.2.2 我的申请列表
+**业务规则：**
+- 只能对已付款（`PAID` 或 `PARTIAL`）的账单申请开票
+- 开票金额不能超过已付金额
+- 单次申请最多关联 50 张账单
+- 开票信息自动从商户档案读取，商户可在提交前修改
+
+**操作日志：**
+```java
+@Log(module = "开票申请", function = "创建开票申请", description = "商户创建开票申请",
+     businessType = Log.BusinessType.INSERT, operationType = "ADD")
+```
+
+#### 5.3.2 我的申请列表
 
 ```
 GET /invoice/request/my?status=ALL&page=1&size=10
@@ -391,9 +468,9 @@ Response:
 }
 ```
 
-### 5.3 财务开票接口（后台）
+### 5.4 财务开票接口（后台）
 
-#### 5.3.1 待开票申请列表
+#### 5.4.1 待开票申请列表
 
 ```
 GET /invoice/request/pending?page=1&size=10
@@ -418,7 +495,7 @@ Response:
 }
 ```
 
-#### 5.3.2 执行开票
+#### 5.4.2 执行开票
 
 ```
 POST /invoice/issue
@@ -444,7 +521,13 @@ Response:
 }
 ```
 
-#### 5.3.3 查询开票状态
+**操作日志：**
+```java
+@Log(module = "发票管理", function = "开具发票", description = "财务开具数电票",
+     businessType = Log.BusinessType.INSERT, operationType = "ADD")
+```
+
+#### 5.4.3 查询开票状态
 
 ```
 GET /invoice/record/{recordId}/status
@@ -462,7 +545,7 @@ Response:
 }
 ```
 
-#### 5.3.4 发票红冲
+#### 5.4.4 发票红冲
 
 ```
 POST /invoice/red-flush
@@ -481,7 +564,13 @@ Response:
 }
 ```
 
-#### 5.3.5 补交付
+**操作日志：**
+```java
+@Log(module = "发票管理", function = "发票红冲", description = "红冲发票",
+     businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+```
+
+#### 5.4.5 补交付
 
 ```
 POST /invoice/deliver
@@ -530,12 +619,15 @@ frontend/src/views/payment/
 miniprogram/src/pages/
 ├── bill/
 │   ├── list.vue                      # 我的账单
+│   │   └── [状态筛选：全部/待确认/待付款/已付款/待开票]
 │   ├── detail.vue                    # 账单详情（含进度条）
 │   └── components/
+│       ├── BillConfirmDialog.vue     # 确认账单弹窗（新增）
 │       └── InvoiceApplyDialog.vue    # 申请开票弹窗
 │
 └── invoice/
     └── list.vue                      # 我的发票
+        └── [发票列表 + 下载PDF]
 ```
 
 ### 6.3 状态进度条组件
@@ -547,11 +639,60 @@ miniprogram/src/pages/
     ✓          ✓(2/2)       ✓          ✓        进行中...
 ```
 
+每个节点根据状态高亮/灰显，点击可查看详情。
+
 ---
 
-## 七、异常处理与重试机制
+## 七、通知集成
 
-### 7.1 百旺接口异常处理策略
+### 7.1 通知模板注册
+
+在 `NotificationTemplateRegistry` 中注册以下模板：
+
+| 模板Key | 类型 | 业务域 | 收件角色/用户 | 触发时机 |
+|---------|------|--------|-------------|---------|
+| BILL_SUBMITTED | APPROVAL | BILL | operation_manager | 账单提交审核 |
+| BILL_APPROVED | BUSINESS | BILL | finance_manager, merchant(创建人) | 账单审核通过 |
+| BILL_REJECTED | APPROVAL | BILL | 提交人 | 账单驳回 |
+| BILL_READY_FOR_CONFIRM | BUSINESS | BILL | merchant(创建人) | 账单待商户确认 |
+| BILL_MERCHANT_CONFIRMED | BUSINESS | BILL | finance_manager | 商户已确认 |
+| INVOICE_REQUEST_SUBMITTED | BUSINESS | INVOICE | finance_manager | 开票申请提交 |
+| INVOICE_ISSUED | BUSINESS | INVOICE | merchant(创建人) | 发票开具成功 |
+| INVOICE_FAILED | SYSTEM | INVOICE | finance_manager | 开票失败 |
+
+### 7.2 通知内容示例
+
+```java
+// 账单待确认通知
+register(NotificationTemplate.builder()
+    .key("BILL_READY_FOR_CONFIRM")
+    .type("BUSINESS")
+    .titlePattern("账单待确认 - {bizNo}")
+    .contentPattern("您有新的账单需要确认，金额：{amount}元，请及时处理")
+    .linkPattern("/pages/bill/detail?id={bizId}")
+    .notifyCreator(true)
+    .priority("NORMAL")
+    .bizType("BILL")
+    .build());
+
+// 发票开具成功通知
+register(NotificationTemplate.builder()
+    .key("INVOICE_ISSUED")
+    .type("BUSINESS")
+    .titlePattern("发票已开具 - {invoiceNo}")
+    .contentPattern("您的发票已开具成功，金额：{amount}元")
+    .linkPattern("/pages/invoice/detail?id={bizId}")
+    .notifyCreator(true)
+    .priority("NORMAL")
+    .bizType("INVOICE")
+    .build());
+```
+
+---
+
+## 八、异常处理与重试机制
+
+### 8.1 百旺接口异常处理策略
 
 | 错误类型 | 处理策略 |
 |---------|---------|
@@ -560,7 +701,7 @@ miniprogram/src/pages/
 | 系统异常/超时 (9999) | 自动重试 3 次，间隔 10 秒 |
 | 开票中状态 | 标记为 INVOICING，定时轮询查询 |
 
-### 7.2 重试实现
+### 8.2 重试实现
 
 ```java
 @Retryable(
@@ -573,18 +714,18 @@ public InvoiceResult issue(InvoiceIssueCommand cmd) {
 }
 ```
 
-### 7.3 定时轮询任务
+### 8.3 定时轮询任务
 
 ```java
 @Scheduled(fixedDelay = 300000) // 每5分钟
 public void pollPendingInvoices() {
-    // 查询状态为 INVOICING 的记录
+    // 查询状态为 INVOICING 且创建时间在 30 分钟内的记录
     // 调用百旺查询接口
     // 更新本地状态
 }
 ```
 
-### 7.4 幂等性保证
+### 8.4 幂等性保证
 
 | 场景 | 保证机制 |
 |-----|---------|
@@ -594,19 +735,19 @@ public void pollPendingInvoices() {
 
 ---
 
-## 八、配置管理与多平台扩展
+## 九、配置管理与多平台扩展
 
-### 8.1 系统配置项
+### 9.1 系统配置项
 
 | 配置项 Key | 说明 | 示例值 |
 |-----------|------|--------|
-| `invoice.platform` | 开票平台 | `BAIWANG` / `AISINO` |
+| `invoice.platform` | 开票平台 | `BAIWANG` / 其他平台 |
 | `invoice.baiwang.appId` | 百旺 AppId | `BW_TEST_001` |
 | `invoice.baiwang.appSecret` | 百旺 AppSecret | `***`（加密） |
 | `invoice.baiwang.key` | 百旺 Key | `***`（加密） |
 | `invoice.baiwang.baseUrl` | 百旺接口地址 | `https://openapi-test.baiwang.com` |
 
-### 8.2 平台路由器实现
+### 9.2 平台路由器实现
 
 ```java
 @Component
@@ -622,20 +763,20 @@ public class InvoicePlatformRouter {
 }
 ```
 
-### 8.3 新增平台扩展示例
+### 9.3 新增平台扩展示例
 
 ```java
 @Service
-public class AisinoInvoiceServiceImpl implements InvoicePlatformService {
+public class PlaceholderInvoiceServiceImpl implements InvoicePlatformService {
 
     @Override
     public String getPlatformCode() {
-        return "AISINO";
+        return "PLACEHOLDER";
     }
 
     @Override
     public InvoiceResult issue(InvoiceIssueCommand cmd) {
-        // 实现航信平台逻辑
+        throw new UnsupportedOperationException("该平台暂未实现");
     }
 }
 ```
@@ -647,9 +788,38 @@ public class AisinoInvoiceServiceImpl implements InvoicePlatformService {
 
 ---
 
-## 九、测试策略
+## 十、安全与权限
 
-### 9.1 单元测试覆盖率
+### 10.1 权限矩阵
+
+| 操作 | 商户 | 营运经理 | 财务经理 | 超管 |
+|-----|-----|---------|---------|-----|
+| 查看自己账单 | ✓ | ✓ | ✓ | ✓ |
+| 提交账单审批 | ✗ | ✓ | ✗ | ✓ |
+| 审批账单 | ✗ | ✓(营运) | ✓(财务) | ✓ |
+| 确认账单 | ✓(自己的) | ✗ | ✗ | ✓ |
+| 创建开票申请 | ✓ | ✗ | ✗ | ✓ |
+| 执行开票 | ✗ | ✗ | ✓ | ✓ |
+| 发票红冲 | ✗ | ✗ | ✓ | ✓ |
+| 查看所有发票 | ✗ | ✗ | ✓ | ✓ |
+
+### 10.2 数据隔离
+
+- **商户端**：WHERE merchant_id = 当前登录商户
+- **后台**：支持按商户/部门/日期多维度查询，需相应权限
+
+### 10.3 敏感数据保护
+
+- **AppSecret/Key**：数据库 AES-256 加密存储
+- **传输**：全链路 HTTPS
+- **签名**：每次请求签名验证
+- **操作日志**：所有关键操作记录 `sys_operation_log` 表
+
+---
+
+## 十一、测试策略
+
+### 11.1 单元测试覆盖率
 
 | 模块 | 目标覆盖率 |
 |-----|----------|
@@ -657,60 +827,80 @@ public class AisinoInvoiceServiceImpl implements InvoicePlatformService {
 | Controller 层 | ≥ 70% |
 | Platform 实现类 | ≥ 75% |
 
-### 9.2 集成测试场景
+### 11.2 集成测试场景
 
 - 完整流程：账单生成→审核→确认→付款→申请→开票
 - 合并开票：3 张账单合并 1 张发票
 - 红冲流程：发票→红冲→重开
 - 异常场景：签名错误、参数缺失、网络超时
 
-### 9.3 API 测试脚本
+### 11.3 Mock 测试策略
+
+使用 WireMock 模拟百旺接口：
+- 正常开票响应
+- 签名错误响应 (1001)
+- 系统超时响应 (9999)
+- 开票中响应（需轮询）
+
+### 11.4 API 测试脚本
 
 使用 curl 覆盖所有 REST API，确保接口契约正确。
 
 ---
 
-## 十、实施计划
+## 十二、实施计划
 
-### 10.1 分阶段实施
+### 12.1 分阶段实施
 
 | 阶段 | 内容 | 周期 |
 |-----|------|------|
 | 阶段一 | 基础架构（数据库表、接口定义、路由器） | 1-2 天 |
 | 阶段二 | 账单审批流程（工作流对接、前端页面） | 2-3 天 |
-| 阶段三 | 开票申请模块（商户申请、后台管理） | 2 天 |
-| 阶段四 | 百旺对接核心（开票/红冲/查询接口） | 3-4 天 |
-| 阶段五 | 小程序集成（账单/发票页面） | 2 天 |
-| 阶段六 | 测试与优化（单元测试、联调、文档） | 2-3 天 |
+| 阶段三 | 商户确认模块（确认接口、小程序页面） | 1-2 天 |
+| 阶段四 | 开票申请模块（商户申请、后台管理） | 2 天 |
+| 阶段五 | 百旺对接核心（开票/红冲/查询接口） | 3-4 天 |
+| 阶段六 | 小程序集成（账单/发票页面） | 2 天 |
+| 阶段七 | 通知集成（通知模板、触发逻辑） | 1 天 |
+| 阶段八 | 测试与优化（单元测试、联调、文档） | 2-3 天 |
 
-### 10.2 总周期估算
+### 12.2 总周期估算
 
-**总计：12-16 天**（单人开发）
+**总计：14-18 天**（单人开发）
 
-### 10.3 里程碑交付物
+### 12.3 里程碑交付物
 
 | 里程碑 | 交付物 | 验收标准 |
 |-------|--------|---------|
 | M1: 架构就绪 | 数据库表、接口定义、路由器 | 编译通过，接口文档生成 |
 | M2: 审批可用 | 账单审批流程 | 可提交审批、审批通过/驳回 |
-| M3: 申请可用 | 开票申请功能 | 商户可申请，后台可查看 |
-| M4: 开票成功 | 百旺开票 | 可成功开具测试发票 |
-| M5: 小程序上线 | 小程序页面 | 商户可申请、查看发票 |
-| M6: 验收通过 | 测试报告、文档 | 所有测试通过，文档齐全 |
+| M3: 确认可用 | 商户确认功能 | 商户可确认账单 |
+| M4: 申请可用 | 开票申请功能 | 商户可申请，后台可查看 |
+| M5: 开票成功 | 百旺开票 | 可成功开具测试发票 |
+| M6: 小程序上线 | 小程序页面 | 商户可申请、查看发票 |
+| M7: 通知就绪 | 通知集成 | 关键节点通知正常发送 |
+| M8: 验收通过 | 测试报告、文档 | 所有测试通过，文档齐全 |
 
 ---
 
-## 十一、附录
+## 十三、附录
 
-### 11.1 百旺接口规范
+### 13.1 百旺接口规范
 
 详见：`docs/百旺数电票对接文档（V3版本）.md`
 
-### 11.2 工作流引擎文档
+### 13.2 工作流引擎文档
 
 工作流引擎位于 `backend/src/main/java/com/mallmanagesystem/workflow/`，参考合同审批实现。
 
-### 11.3 相关文件路径
+### 13.3 通知系统文档
+
+详见：`.claude/rules/50-notification-dev-spec.md`
+
+### 13.4 操作日志规范
+
+详见：`.claude/rules/60-operation-log-spec.md`
+
+### 13.5 相关文件路径
 
 **后端：**
 - Entity: `backend/src/main/java/com/mallmanagesystem/entity/`
@@ -724,7 +914,7 @@ public class AisinoInvoiceServiceImpl implements InvoicePlatformService {
 - 小程序: `miniprogram/src/pages/`
 
 **数据库：**
-- SQL 脚本: `database/sql/`
+- SQL 脚本: `database/sql/` 和 `backend/src/main/resources/sql/`
 
 ---
 
