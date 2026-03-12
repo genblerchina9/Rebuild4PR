@@ -94,6 +94,24 @@ public class NotificationTemplateRegistry {
                 .notifyCreator(false).priority("NORMAL").bizType("BILLING")
                 .build());
 
+        register(NotificationTemplate.builder()
+                .key("INVOICE_REQUEST_SUBMITTED").type("APPROVAL")
+                .titlePattern("开票申请待审批 - {bizNo}")
+                .contentPattern("开票申请 {bizNo} 已提交，请及时处理")
+                .linkPattern("/payment/invoice/request?id={bizId}")
+                .recipientRoles(Arrays.asList("finance_manager"))
+                .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("INVOICE_ISSUED").type("BUSINESS")
+                .titlePattern("发票已开具 - {bizNo}")
+                .contentPattern("发票 {bizNo} 已开具，请注意查收")
+                .linkPattern("/payment/invoice/record?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("HIGH").bizType("BILLING")
+                .build());
+
         // ===== 装修/开业筹备相关 =====
         register(NotificationTemplate.builder()
                 .key("RENOVATION_BLUEPRINT_SUBMITTED").type("APPROVAL")
