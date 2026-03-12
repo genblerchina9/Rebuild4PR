@@ -1,5 +1,7 @@
 {
   "dependencies": {
+    "@element-plus/icons-vue": "^2.3.2",
+    "@floating-ui/dom": "^1.7.6",
     "@vxe-ui/plugin-render-element": "^4.3.1",
     "vue-print-next": "^1.1.6",
     "vxe-pc-ui": "^4.12.36",
