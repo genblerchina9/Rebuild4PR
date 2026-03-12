@@ -105,3 +105,7 @@ miniprogram/.hbuilderx/
 # 部署构建产物
 deploy/frontend-dist/
 deploy/*.jar
+
+# Git worktrees
+.worktrees/
+worktrees/
