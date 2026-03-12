@@ -72,7 +72,9 @@ public class SysDept {
     private String email;
 
     /**
-     * 部门类型（HEADQUARTERS总部 PROJECT项目 STORE门店 NORMAL普通部门）
+     * 部门类型（HEADQUARTERS总部 PROJECT项目 STORE门店 NORMAL普通部门
+     *          SALES销售部门 PURCHASE采购部门 WAREHOUSE仓储部门 FINANCE财务部门 OPERATION运营部门）
+     * @see com.mallmanagesystem.enums.DeptCategoryEnum
      */
     @TableField("dept_category")
     private String deptCategory;

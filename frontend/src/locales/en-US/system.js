@@ -330,6 +330,18 @@ export default {
       codeTip: 'Department code is used for internal identification',
       activeText: 'On',
       inactiveText: 'Off',
+      // Department Category
+      deptCategory: 'Dept Type',
+      deptCategoryPlaceholder: 'Select department type',
+      categoryHeadquarters: 'Headquarters',
+      categoryProject: 'Project',
+      categoryStore: 'Store',
+      categoryNormal: 'General',
+      categorySales: 'Sales',
+      categoryPurchase: 'Purchasing',
+      categoryWarehouse: 'Warehouse',
+      categoryFinance: 'Finance',
+      categoryOperation: 'Operations',
       // Validation
       orgRequired: 'Please select an organization',
       parentDeptRequired: 'Please select a parent department',

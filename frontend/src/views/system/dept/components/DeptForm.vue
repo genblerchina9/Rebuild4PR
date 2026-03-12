@@ -89,6 +89,27 @@
       </el-row>
 
       <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item :label="t('systemMgmt.dept.deptCategory')" prop="deptCategory">
+            <el-select
+              v-model="formData.deptCategory"
+              :placeholder="t('systemMgmt.dept.deptCategoryPlaceholder')"
+              clearable
+              :teleported="false"
+              style="width: 100%"
+            >
+              <el-option
+                v-for="item in deptCategoryOptions"
+                :key="item.value"
+                :label="item.label"
+                :value="item.value"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('systemMgmt.dept.sortOrder')" prop="sortOrder">
             <el-input-number
@@ -197,12 +218,25 @@ const submitLoading = ref(false)
 const deptTree = ref([])
 const orgList = ref([])
 
+const deptCategoryOptions = [
+  { value: 'HEADQUARTERS', label: t('systemMgmt.dept.categoryHeadquarters') },
+  { value: 'PROJECT',      label: t('systemMgmt.dept.categoryProject') },
+  { value: 'STORE',        label: t('systemMgmt.dept.categoryStore') },
+  { value: 'NORMAL',       label: t('systemMgmt.dept.categoryNormal') },
+  { value: 'SALES',        label: t('systemMgmt.dept.categorySales') },
+  { value: 'PURCHASE',     label: t('systemMgmt.dept.categoryPurchase') },
+  { value: 'WAREHOUSE',    label: t('systemMgmt.dept.categoryWarehouse') },
+  { value: 'FINANCE',      label: t('systemMgmt.dept.categoryFinance') },
+  { value: 'OPERATION',    label: t('systemMgmt.dept.categoryOperation') }
+]
+
 const formData = reactive({
   id: null,
   parentId: null,
   orgId: null,
   deptName: '',
   deptCode: '',
+  deptCategory: null,
   sortOrder: 1,
   leader: '',
   phone: '',
@@ -247,6 +281,7 @@ const resetForm = () => {
     orgId: null,
     deptName: '',
     deptCode: '',
+    deptCategory: null,
     sortOrder: 1,
     leader: '',
     phone: '',

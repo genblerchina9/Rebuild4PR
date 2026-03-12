@@ -105,6 +105,14 @@
             <el-text type="info" size="small">{{ row.deptCode || '-' }}</el-text>
           </template>
         </el-table-column>
+        <el-table-column prop="deptCategory" :label="t('systemMgmt.dept.deptCategory')" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.deptCategory" size="small" :type="getDeptCategoryTagType(row.deptCategory)" effect="light">
+              {{ getDeptCategoryLabel(row.deptCategory) }}
+            </el-tag>
+            <el-text v-else type="info" size="small">-</el-text>
+          </template>
+        </el-table-column>
         <el-table-column prop="orgId" :label="t('systemMgmt.dept.belongOrg')" width="140" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag v-if="row.orgId" size="small" effect="plain">{{ getOrgName(row.orgId) }}</el-tag>
@@ -228,9 +236,52 @@ const isRootNode = (row) => {
 
 // 获取部门图标
 const getDeptIcon = (row) => {
+  const iconMap = {
+    HEADQUARTERS: 'Building2',
+    PROJECT: 'Building',
+    STORE: 'Store',
+    SALES: 'TrendingUp',
+    PURCHASE: 'ShoppingCart',
+    WAREHOUSE: 'Warehouse',
+    FINANCE: 'DollarSign',
+    OPERATION: 'Settings'
+  }
   if (isRootNode(row)) return 'Building2'
+  if (row.deptCategory && iconMap[row.deptCategory]) return iconMap[row.deptCategory]
   if (row.children && row.children.length > 0) return 'FolderOpen'
   return 'File'
+}
+
+// 部门类型标签颜色
+const getDeptCategoryTagType = (category) => {
+  const typeMap = {
+    HEADQUARTERS: 'warning',
+    PROJECT: 'warning',
+    STORE: 'success',
+    SALES: 'primary',
+    PURCHASE: 'primary',
+    WAREHOUSE: '',
+    FINANCE: 'danger',
+    OPERATION: 'info',
+    NORMAL: 'info'
+  }
+  return typeMap[category] || ''
+}
+
+// 部门类型中文标签
+const getDeptCategoryLabel = (category) => {
+  const labelMap = {
+    HEADQUARTERS: t('systemMgmt.dept.categoryHeadquarters'),
+    PROJECT:      t('systemMgmt.dept.categoryProject'),
+    STORE:        t('systemMgmt.dept.categoryStore'),
+    NORMAL:       t('systemMgmt.dept.categoryNormal'),
+    SALES:        t('systemMgmt.dept.categorySales'),
+    PURCHASE:     t('systemMgmt.dept.categoryPurchase'),
+    WAREHOUSE:    t('systemMgmt.dept.categoryWarehouse'),
+    FINANCE:      t('systemMgmt.dept.categoryFinance'),
+    OPERATION:    t('systemMgmt.dept.categoryOperation')
+  }
+  return labelMap[category] || category
 }
 
 // 获取节点样式类

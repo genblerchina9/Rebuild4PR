@@ -330,6 +330,18 @@ export default {
       codeTip: '部门编码用于系统内部标识',
       activeText: '启',
       inactiveText: '停',
+      // 部门类型
+      deptCategory: '部门类型',
+      deptCategoryPlaceholder: '请选择部门类型',
+      categoryHeadquarters: '总部',
+      categoryProject: '项目',
+      categoryStore: '门店',
+      categoryNormal: '普通部门',
+      categorySales: '销售部门',
+      categoryPurchase: '采购部门',
+      categoryWarehouse: '仓储部门',
+      categoryFinance: '财务部门',
+      categoryOperation: '运营部门',
       // 验证
       orgRequired: '请选择所属组织',
       parentDeptRequired: '请选择上级部门',
