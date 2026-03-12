@@ -85,6 +85,15 @@ public class NotificationTemplateRegistry {
                 .notifyCreator(true).priority("NORMAL").bizType("BILLING")
                 .build());
 
+        register(NotificationTemplate.builder()
+                .key("BILL_MERCHANT_CONFIRMED").type("BUSINESS")
+                .titlePattern("商户已确认账单 - {bizNo}")
+                .contentPattern("账单 {bizNo} 商户已确认，请及时安排收款")
+                .linkPattern("/payment/billing?id={bizId}")
+                .recipientRoles(Arrays.asList("finance_manager"))
+                .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
         // ===== 装修/开业筹备相关 =====
         register(NotificationTemplate.builder()
                 .key("RENOVATION_BLUEPRINT_SUBMITTED").type("APPROVAL")
