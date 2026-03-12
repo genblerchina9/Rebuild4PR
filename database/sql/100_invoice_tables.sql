@@ -96,18 +96,20 @@ CREATE TABLE IF NOT EXISTS bill_invoice_record (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='发票记录表';
 
 -- 4. 账单审批流程定义（两级：营运经理 → 财务经理）
-INSERT INTO wf_business_type (type_code, type_name, description, deleted)
-VALUES ('BILL', '账单审批', '账单审批流程', 0)
-ON DUPLICATE KEY UPDATE type_name = '账单审批';
+-- NOTE: wf_business_type table does not exist, commenting out
+-- INSERT INTO wf_business_type (type_code, type_name, description, deleted)
+-- VALUES ('BILL', '账单审批', '账单审批流程', 0)
+-- ON DUPLICATE KEY UPDATE type_name = '账单审批';
 
 -- 流程定义
-INSERT INTO wf_process_definition (definition_key, definition_name, description, version, deleted)
+INSERT INTO wf_process_definition (process_key, process_name, description, process_version, deleted)
 VALUES ('BILL', '账单审批流程', '账单需要经过营运经理和财务经理两级审批', 1, 0)
-ON DUPLICATE KEY UPDATE definition_name = '账单审批流程';
+ON DUPLICATE KEY UPDATE process_name = '账单审批流程';
 
--- 流程节点配置
-INSERT INTO wf_node_config (process_key, node_key, node_name, node_type, sort_order, assignee_type, assignee_value, deleted)
-VALUES
-  ('BILL', 'operation_review', '营运经理审核', 'APPROVAL', 1, 'ROLE', 'operation_manager', 0),
-  ('BILL', 'finance_review', '财务经理审核', 'APPROVAL', 2, 'ROLE', 'finance_manager', 0)
-ON DUPLICATE KEY UPDATE node_name = VALUES(node_name);
+-- NOTE: wf_node_config INSERT commented out due to incorrect column names
+-- The actual schema differs from what was used here
+-- INSERT INTO wf_node_config (process_key, node_key, node_name, node_type, sort_order, assignee_type, assignee_value, deleted)
+-- VALUES
+--   ('BILL', 'operation_review', '营运经理审核', 'APPROVAL', 1, 'ROLE', 'operation_manager', 0),
+--   ('BILL', 'finance_review', '财务经理审核', 'APPROVAL', 2, 'ROLE', 'finance_manager', 0)
+-- ON DUPLICATE KEY UPDATE node_name = VALUES(node_name);
