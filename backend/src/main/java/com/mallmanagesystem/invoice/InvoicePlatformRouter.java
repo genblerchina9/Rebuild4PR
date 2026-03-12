@@ -1,5 +1,6 @@
 package com.mallmanagesystem.invoice;
 
+import com.mallmanagesystem.common.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -50,7 +51,7 @@ public class InvoicePlatformRouter {
 
         InvoicePlatformService service = platformMap.get(platform);
         if (service == null) {
-            throw new RuntimeException("未配置开票平台: " + platform + "，可用平台: " + platformMap.keySet());
+            throw new BusinessException("未配置开票平台: " + platform + "，可用平台: " + platformMap.keySet());
         }
 
         log.debug("使用开票平台: {}", platform);
@@ -66,7 +67,7 @@ public class InvoicePlatformRouter {
     public InvoicePlatformService getPlatform(String platformCode) {
         InvoicePlatformService service = platformMap.get(platformCode);
         if (service == null) {
-            throw new RuntimeException("平台不存在: " + platformCode);
+            throw new BusinessException("平台不存在: " + platformCode);
         }
         return service;
     }
