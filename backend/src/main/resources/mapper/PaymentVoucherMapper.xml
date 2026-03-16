@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.PaymentVoucherMapper">
+
+    <!-- 根据账单ID查询凭证列表 -->
+    <select id="selectByPlanId" resultType="com.mallmanagesystem.entity.PaymentVoucher">
+        SELECT *
+        FROM payment_voucher
+        WHERE plan_id = #{planId}
+          AND deleted = 0
+        ORDER BY submit_time DESC
+    </select>
+
+    <!-- 根据账单编号查询凭证列表 -->
+    <select id="selectByBillNo" resultType="com.mallmanagesystem.entity.PaymentVoucher">
+        SELECT *
+        FROM payment_voucher
+        WHERE bill_no = #{billNo}
+          AND deleted = 0
+        ORDER BY submit_time DESC
+    </select>
+
+    <!-- 查询待处理凭证列表（分页，关联账单表获取商户信息） -->
+    <select id="selectPendingPage" resultType="com.mallmanagesystem.entity.PaymentVoucher">
+        SELECT v.*
+        FROM payment_voucher v
+        LEFT JOIN contract_payment_plan p ON v.plan_id = p.id
+        WHERE v.status = 'PENDING'
+          AND v.deleted = 0
+        <if test="merchantName != null and merchantName != ''">
+            AND p.merchant_name LIKE CONCAT('%', #{merchantName}, '%')
+        </if>
+        <if test="billNo != null and billNo != ''">
+            AND v.bill_no LIKE CONCAT('%', #{billNo}, '%')
+        </if>
+        ORDER BY v.submit_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <!-- 查询待处理凭证总数 -->
+    <select id="selectPendingCount" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM payment_voucher v
+        LEFT JOIN contract_payment_plan p ON v.plan_id = p.id
+        WHERE v.status = 'PENDING'
+          AND v.deleted = 0
+        <if test="merchantName != null and merchantName != ''">
+            AND p.merchant_name LIKE CONCAT('%', #{merchantName}, '%')
+        </if>
+        <if test="billNo != null and billNo != ''">
+            AND v.bill_no LIKE CONCAT('%', #{billNo}, '%')
+        </if>
+    </select>
+
+</mapper>

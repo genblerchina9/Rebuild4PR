@@ -11,6 +11,7 @@ import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
+import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.*;
 import lombok.RequiredArgsConstructor;
@@ -43,9 +44,13 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     private final IContractMonthlyFeeService monthlyFeeService;
     private final IMerchantContractService merchantContractService;
     private final NotificationHelper notificationHelper;
+    private final IPaymentVoucherService voucherService;
 
     @Autowired
     private ContractMonthlyFeeMapper contractMonthlyFeeMapper;
+
+    @Autowired
+    private MerchantBrandMapper merchantBrandMapper;
 
     @Override
     public List<ContractPaymentPlan> getByContractId(Long contractId) {
@@ -496,6 +501,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             plan.setContractId(contractId);
             plan.setContractNo(contract.getContractNo());
             plan.setMerchantName(contract.getMerchantName());
+            plan.setBrandName(getBrandNameById(contract.getBrandId()));
             plan.setAssetName(contract.getAssetName());
             plan.setPeriodNum(1);
             plan.setBillDate(firstFee.getBillDate());
@@ -595,6 +601,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         plan.setContractId(dto.getContractId());
         plan.setContractNo(contract.getContractNo());
         plan.setMerchantName(contract.getMerchantName());
+        plan.setBrandName(getBrandNameById(contract.getBrandId()));
         plan.setAssetName(contract.getAssetName());
         plan.setPeriodNum(firstFee.getPeriodNum());
         plan.setBillDate(firstFee.getBillDate());
@@ -626,7 +633,37 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean registerPayment(PaymentRegisterDTO dto) {
-        return registerPayment(dto.getPlanId(), dto.getPaidAmount(), dto.getLateFeeAmount());
+        // 1. 执行收款登记
+        boolean result = registerPayment(dto.getPlanId(), dto.getPaidAmount(), dto.getLateFeeAmount());
+
+        // 2. 如果关联了凭证ID，自动标记凭证为已处理
+        if (result && dto.getVoucherId() != null) {
+            try {
+                String processRemark = dto.getProcessRemark();
+                if (processRemark == null || processRemark.trim().isEmpty()) {
+                    processRemark = "基于凭证登记收款";
+                }
+                voucherService.markAsProcessed(dto.getVoucherId(), processRemark);
+                log.info("凭证已自动标记为已处理, voucherId: {}", dto.getVoucherId());
+            } catch (Exception e) {
+                log.error("标记凭证为已处理失败, voucherId: {}", dto.getVoucherId(), e);
+                // 不影响主流程，只记录日志
+            }
+        }
+
+        // 3. 如果指定了支付通道，更新账单的支付通道字段
+        if (result && dto.getPaymentChannel() != null) {
+            try {
+                LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+                updateWrapper.eq(ContractPaymentPlan::getId, dto.getPlanId())
+                        .set(ContractPaymentPlan::getPaymentChannel, dto.getPaymentChannel());
+                this.update(updateWrapper);
+            } catch (Exception e) {
+                log.error("更新支付通道失败, planId: {}", dto.getPlanId(), e);
+            }
+        }
+
+        return result;
     }
 
     @Override
@@ -1127,6 +1164,22 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         return prefix + "-" + String.format("%04d", nextSeq);
+    }
+
+    /**
+     * 根据品牌ID获取品牌名称
+     */
+    private String getBrandNameById(Long brandId) {
+        if (brandId == null) {
+            return null;
+        }
+        try {
+            MerchantBrand brand = merchantBrandMapper.selectById(brandId);
+            return brand != null ? brand.getBrandName() : null;
+        } catch (Exception e) {
+            log.warn("Failed to get brand name for brandId={}: {}", brandId, e.getMessage());
+            return null;
+        }
     }
 
     /**

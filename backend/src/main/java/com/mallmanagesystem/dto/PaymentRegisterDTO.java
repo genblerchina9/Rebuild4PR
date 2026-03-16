@@ -48,4 +48,19 @@ public class PaymentRegisterDTO {
      * 备注
      */
     private String remark;
+
+    /**
+     * 关联的凭证ID（如果是基于凭证登记）
+     */
+    private Long voucherId;
+
+    /**
+     * 支付通道：MANUAL-手动登记, WECHAT-微信支付, ALIPAY-支付宝, UNION-银联
+     */
+    private String paymentChannel;
+
+    /**
+     * 处理意见（用于标记凭证）
+     */
+    private String processRemark;
 }
