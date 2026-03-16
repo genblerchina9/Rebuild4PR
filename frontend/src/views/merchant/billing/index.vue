@@ -224,7 +224,7 @@
                     </el-dropdown-item>
                     <!-- 正式账单操作 -->
                     <template v-if="row.billNo">
-                      <el-dropdown-item v-if="row.status !== 'PAID' && row.status !== 'CONFIRMED'" command="pay">
+                      <el-dropdown-item v-if="row.status !== 'PAID'" command="pay">
                         <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
                         {{ t('merchant.paymentPlan.registerPay') }}
                       </el-dropdown-item>
