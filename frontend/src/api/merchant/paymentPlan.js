@@ -120,6 +120,25 @@ export const paymentPlanApi = {
   },
 
   /**
+   * 登记收款（使用DTO，支持凭证关联）
+   * @param {Object} data 登记数据
+   * @param {number|string} data.planId 计划ID
+   * @param {number} data.paidAmount 已付金额
+   * @param {number} [data.lateFeeAmount] 滞纳金
+   * @param {string} [data.remark] 备注
+   * @param {number|string} [data.voucherId] 关联的凭证ID
+   * @param {string} [data.paymentChannel] 支付通道
+   * @param {string} [data.processRemark] 处理意见
+   */
+  registerPaymentWithDTO(data) {
+    return request({
+      url: `${BASE_URL}/register-payment`,
+      method: 'post',
+      data
+    })
+  },
+
+  /**
    * 删除合同的收付计划
    * @param {number|string} contractId 合同ID
    */
