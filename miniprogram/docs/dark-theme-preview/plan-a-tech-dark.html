@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>方案A：科技暗夜风格 - 深色系UI设计</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #0D1117;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 40px 20px;
+    }
+
+    .preview-container {
+      display: flex;
+      gap: 40px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .phone-frame {
+      width: 375px;
+      height: 812px;
+      background: #0D1117;
+      border-radius: 40px;
+      overflow: hidden;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.1);
+      position: relative;
+    }
+
+    .phone-frame::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 150px;
+      height: 30px;
+      background: #0D1117;
+      border-radius: 0 0 20px 20px;
+      z-index: 100;
+    }
+
+    /* ===== 登录页 ===== */
+    .login-page {
+      height: 100%;
+      background: linear-gradient(180deg, #0D1117 0%, #161B22 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 80px 40px 40px;
+    }
+
+    .login-logo {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, #1F6FEB 0%, #0D419D 100%);
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 32px rgba(31, 111, 235, 0.3);
+    }
+
+    .login-logo-inner {
+      width: 40px;
+      height: 40px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 10px;
+    }
+
+    .login-title {
+      color: #E6EDF3;
+      font-size: 24px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .login-subtitle {
+      color: #8B949E;
+      font-size: 14px;
+      margin-bottom: 60px;
+    }
+
+    .login-btn {
+      width: 100%;
+      height: 50px;
+      background: linear-gradient(135deg, #1F6FEB 0%, #0D419D 100%);
+      border: none;
+      border-radius: 25px;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(31, 111, 235, 0.4);
+      margin-bottom: 16px;
+    }
+
+    .login-hint {
+      color: #6E7681;
+      font-size: 12px;
+    }
+
+    .login-footer {
+      margin-top: auto;
+      color: #484F58;
+      font-size: 12px;
+    }
+
+    /* ===== 首页 ===== */
+    .home-page {
+      height: 100%;
+      background: #0D1117;
+      overflow-y: auto;
+    }
+
+    .home-header {
+      background: linear-gradient(151.78deg, #1F6FEB 0%, #0D419D 100%);
+      padding: 50px 20px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .home-header::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -50%;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 50%);
+    }
+
+    .header-greeting {
+      color: rgba(255,255,255,0.9);
+      font-size: 14px;
+      margin-bottom: 4px;
+    }
+
+    .header-name {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+
+    .role-tabs {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 8px;
+    }
+
+    .role-tab {
+      padding: 6px 16px;
+      background: rgba(255,255,255,0.15);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 20px;
+      color: rgba(255,255,255,0.9);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .role-tab.active {
+      background: #fff;
+      color: #1F6FEB;
+      border-color: #fff;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      padding: 0 16px;
+      margin-top: 20px;
+    }
+
+    .kpi-card {
+      background: rgba(22, 27, 34, 0.9);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #58A6FF;
+      margin-bottom: 4px;
+    }
+
+    .kpi-value.red { color: #F85149; }
+    .kpi-value.green { color: #3FB950; }
+    .kpi-value.white { color: #E6EDF3; }
+
+    .kpi-label {
+      font-size: 12px;
+      color: #8B949E;
+    }
+
+    .kpi-trend {
+      font-size: 10px;
+      color: #58A6FF;
+      margin-top: 4px;
+    }
+
+    .wave-bg {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 24px;
+      background: #0D1117;
+      border-radius: 16px 16px 0 0;
+    }
+
+    .content-area {
+      padding: 16px;
+      margin-top: -60px;
+      position: relative;
+      z-index: 10;
+    }
+
+    .section-card {
+      background: rgba(22, 27, 34, 0.9);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.3);
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .section-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .section-icon {
+      width: 28px;
+      height: 28px;
+      background: rgba(31, 111, 235, 0.2);
+      border-radius: 8px;
+    }
+
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #E6EDF3;
+    }
+
+    .section-link {
+      font-size: 12px;
+      color: #58A6FF;
+    }
+
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .quick-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .quick-icon.blue { background: rgba(31, 111, 235, 0.2); }
+    .quick-icon.purple { background: rgba(139, 92, 246, 0.2); }
+    .quick-icon.orange { background: rgba(234, 88, 12, 0.2); }
+    .quick-icon.green { background: rgba(63, 185, 80, 0.2); }
+    .quick-icon.yellow { background: rgba(234, 179, 8, 0.2); }
+    .quick-icon.red { background: rgba(248, 81, 73, 0.2); }
+    .quick-icon.cyan { background: rgba(34, 211, 238, 0.2); }
+    .quick-icon.indigo { background: rgba(99, 102, 241, 0.2); }
+
+    .quick-label {
+      font-size: 11px;
+      color: #8B949E;
+      text-align: center;
+    }
+
+    .todo-card {
+      display: flex;
+      align-items: center;
+      background: rgba(22, 27, 34, 0.7);
+      border-radius: 12px;
+      padding: 14px 14px 14px 0;
+      margin-bottom: 10px;
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .todo-bar {
+      width: 4px;
+      height: 40px;
+      border-radius: 0 2px 2px 0;
+      margin-right: 12px;
+    }
+
+    .todo-bar.red { background: #F85149; }
+    .todo-bar.yellow { background: #D29922; }
+    .todo-bar.blue { background: #58A6FF; }
+
+    .todo-body {
+      flex: 1;
+    }
+
+    .todo-title {
+      font-size: 14px;
+      color: #E6EDF3;
+      margin-bottom: 4px;
+    }
+
+    .todo-desc {
+      font-size: 11px;
+      color: #6E7681;
+    }
+
+    .todo-badge {
+      padding: 3px 10px;
+      border-radius: 6px;
+      font-size: 10px;
+      margin-right: 8px;
+    }
+
+    .todo-badge.urgent {
+      background: rgba(248, 81, 73, 0.2);
+      color: #F85149;
+    }
+
+    .todo-badge.pending {
+      background: rgba(210, 153, 34, 0.2);
+      color: #D29922;
+    }
+
+    .todo-arrow {
+      color: #484F58;
+      font-size: 18px;
+    }
+
+    .store-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      text-align: center;
+    }
+
+    .store-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .store-value {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .store-value.green { color: #3FB950; }
+    .store-value.yellow { color: #D29922; }
+    .store-value.blue { color: #58A6FF; }
+
+    .store-label {
+      font-size: 11px;
+      color: #6E7681;
+    }
+
+    .ring-chart {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: conic-gradient(#58A6FF 280deg, #21262D 280deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+    }
+
+    .ring-inner {
+      width: 30px;
+      height: 30px;
+      background: #161B22;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 600;
+      color: #58A6FF;
+    }
+
+    /* 底部导航 */
+    .tabbar {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 70px;
+      background: rgba(22, 27, 34, 0.95);
+      backdrop-filter: blur(20px);
+      border-top: 1px solid rgba(255,255,255,0.1);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      padding-bottom: 10px;
+    }
+
+    .tabbar-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tabbar-icon {
+      width: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      opacity: 0.5;
+    }
+
+    .tabbar-item.active .tabbar-icon {
+      opacity: 1;
+    }
+
+    .tabbar-label {
+      font-size: 10px;
+      color: #6E7681;
+    }
+
+    .tabbar-item.active .tabbar-label {
+      color: #58A6FF;
+    }
+
+    /* 标题 */
+    .preview-title {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .preview-title h2 {
+      color: #E6EDF3;
+      font-size: 24px;
+      margin-bottom: 8px;
+    }
+
+    .preview-title p {
+      color: #8B949E;
+      font-size: 14px;
+    }
+
+    .color-palette {
+      margin-top: 30px;
+      padding: 20px;
+      background: rgba(22, 27, 34, 0.9);
+      border-radius: 16px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .color-palette h3 {
+      color: #E6EDF3;
+      font-size: 16px;
+      margin-bottom: 16px;
+    }
+
+    .color-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .color-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-box {
+      width: 50px;
+      height: 50px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .color-name {
+      font-size: 10px;
+      color: #8B949E;
+    }
+
+    .color-value {
+      font-size: 9px;
+      color: #6E7681;
+      font-family: monospace;
+    }
+  </style>
+</head>
+<body>
+  <div class="preview-container">
+    <!-- 登录页 -->
+    <div>
+      <div class="preview-title">
+        <h2>方案A：科技暗夜风格</h2>
+        <p>深邃、科技感、高对比度 | 适合专业商业系统</p>
+      </div>
+
+      <div class="phone-frame">
+        <div class="login-page">
+          <div class="login-logo">
+            <div class="login-logo-inner"></div>
+          </div>
+          <div class="login-title">小函云管家</div>
+          <div class="login-subtitle">智慧商业资产管理平台</div>
+          <button class="login-btn">微信一键登录</button>
+          <div class="login-hint">首次登录需绑定系统账号</div>
+          <div class="login-footer">© 2026 小函云管家</div>
+        </div>
+      </div>
+
+      <!-- 色彩面板 -->
+      <div class="color-palette">
+        <h3>配色方案</h3>
+        <div class="color-row">
+          <div class="color-item">
+            <div class="color-box" style="background: #0D1117;"></div>
+            <span class="color-name">页面背景</span>
+            <span class="color-value">#0D1117</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: #161B22;"></div>
+            <span class="color-name">卡片背景</span>
+            <span class="color-value">#161B22</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: linear-gradient(135deg, #1F6FEB, #0D419D);"></div>
+            <span class="color-name">品牌渐变</span>
+            <span class="color-value">#1F6FEB</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: #E6EDF3;"></div>
+            <span class="color-name">主文字</span>
+            <span class="color-value">#E6EDF3</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: #8B949E;"></div>
+            <span class="color-name">次要文字</span>
+            <span class="color-value">#8B949E</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: #58A6FF;"></div>
+            <span class="color-name">链接/强调</span>
+            <span class="color-value">#58A6FF</span>
+          </div>
+        </div>
+        <div class="color-row">
+          <div class="color-item">
+            <div class="color-box" style="background: #3FB950;"></div>
+            <span class="color-name">成功</span>
+            <span class="color-value">#3FB950</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: #D29922;"></div>
+            <span class="color-name">警告</span>
+            <span class="color-value">#D29922</span>
+          </div>
+          <div class="color-item">
+            <div class="color-box" style="background: #F85149;"></div>
+            <span class="color-name">危险</span>
+            <span class="color-value">#F85149</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 首页 -->
+    <div class="phone-frame">
+      <div class="home-page">
+        <div class="home-header">
+          <div class="header-greeting">上午好</div>
+          <div class="header-name">张三</div>
+          <div class="role-tabs">
+            <div class="role-tab active">物业</div>
+            <div class="role-tab">营运</div>
+            <div class="role-tab">财务</div>
+            <div class="role-tab">招商</div>
+          </div>
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-value">12</div>
+              <div class="kpi-label">待处理工单</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value red">3</div>
+              <div class="kpi-label">紧急工单</div>
+              <div class="kpi-trend">需优先处理</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value white">5</div>
+              <div class="kpi-label">今日新建</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-value green">2</div>
+              <div class="kpi-label">超时工单</div>
+            </div>
+          </div>
+          <div class="wave-bg"></div>
+        </div>
+
+        <div class="content-area">
+          <div class="section-card">
+            <div class="section-header">
+              <div class="section-title-wrap">
+                <div class="section-icon"></div>
+                <span class="section-title">常用功能</span>
+              </div>
+            </div>
+            <div class="quick-grid">
+              <div class="quick-item">
+                <div class="quick-icon blue">+</div>
+                <span class="quick-label">创建工单</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon purple">✓</div>
+                <span class="quick-label">审批任务</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon orange">👤</div>
+                <span class="quick-label">招商意向</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon green">📄</div>
+                <span class="quick-label">合同管理</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon yellow">🏗</div>
+                <span class="quick-label">开业筹备</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon red">¥</div>
+                <span class="quick-label">收付管理</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon cyan">⊞</div>
+                <span class="quick-label">工单池</span>
+              </div>
+              <div class="quick-item">
+                <div class="quick-icon indigo">✉</div>
+                <span class="quick-label">消息中心</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <div class="section-title-wrap">
+                <div class="section-icon"></div>
+                <span class="section-title">待办事项</span>
+              </div>
+              <span class="section-link">查看全部 ›</span>
+            </div>
+            <div class="todo-card">
+              <div class="todo-bar red"></div>
+              <div class="todo-body">
+                <div class="todo-title">A区3楼消防设施巡检</div>
+                <div class="todo-desc">工单 #WO20260304001</div>
+              </div>
+              <span class="todo-badge urgent">紧急</span>
+              <span class="todo-arrow">›</span>
+            </div>
+            <div class="todo-card">
+              <div class="todo-bar yellow"></div>
+              <div class="todo-body">
+                <div class="todo-title">合同审批 - 星巴克B区店</div>
+                <div class="todo-desc">合同编号 HT-2026-0089</div>
+              </div>
+              <span class="todo-badge pending">审批</span>
+              <span class="todo-arrow">›</span>
+            </div>
+            <div class="todo-card">
+              <div class="todo-bar blue"></div>
+              <div class="todo-body">
+                <div class="todo-title">B区2楼空调维修</div>
+                <div class="todo-desc">工单 #WO20260303015</div>
+              </div>
+              <span class="todo-arrow">›</span>
+            </div>
+          </div>
+
+          <div class="section-card">
+            <div class="section-header">
+              <div class="section-title-wrap">
+                <div class="section-icon"></div>
+                <span class="section-title">门店概况</span>
+              </div>
+            </div>
+            <div class="store-grid">
+              <div class="store-item">
+                <div class="ring-chart">
+                  <div class="ring-inner">78%</div>
+                </div>
+                <span class="store-label">出租率</span>
+              </div>
+              <div class="store-item">
+                <div class="store-value green">156</div>
+                <span class="store-label">营业中</span>
+              </div>
+              <div class="store-item">
+                <div class="store-value yellow">12</div>
+                <span class="store-label">装修中</span>
+              </div>
+              <div class="store-item">
+                <div class="store-value blue">32</div>
+                <span class="store-label">空置</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 底部导航 -->
+        <div class="tabbar">
+          <div class="tabbar-item active">
+            <div class="tabbar-icon">🏠</div>
+            <span class="tabbar-label">首页</span>
+          </div>
+          <div class="tabbar-item">
+            <div class="tabbar-icon">📋</div>
+            <span class="tabbar-label">工单</span>
+          </div>
+          <div class="tabbar-item">
+            <div class="tabbar-icon">💬</div>
+            <span class="tabbar-label">消息</span>
+          </div>
+          <div class="tabbar-item">
+            <div class="tabbar-icon">👤</div>
+            <span class="tabbar-label">我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
