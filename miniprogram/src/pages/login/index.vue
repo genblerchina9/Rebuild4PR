@@ -1,51 +1,63 @@
 <template>
   <view class="login-page">
-    <!-- 背景装饰 -->
-    <view class="bg-orb"></view>
-
-    <!-- 主内容区 -->
-    <view class="main-content">
-      <!-- Logo + 品牌信息 -->
-      <view class="logo-area">
-        <view class="logo-box">
-          <view class="logo-icon">
-            <!-- 建筑图标：矩形+门+窗户 -->
-            <view class="build-body">
-              <view class="build-door"></view>
-              <view class="build-window"></view>
-            </view>
-          </view>
+    <!-- 右上角设置按钮 -->
+    <view class="top-actions" :style="{ top: (statusBarPx + 24) + 'px' }">
+      <view class="action-btn-group">
+        <view class="action-btn">
+          <text class="action-icon">&#x1F4DE;</text>
         </view>
-        <text class="app-name">物管通</text>
-        <text class="app-desc">智慧商业资产管理平台</text>
-      </view>
-
-      <!-- 登录按钮 -->
-      <view class="login-area">
-        <button
-          class="login-btn"
-          :loading="loading"
-          :disabled="loading"
-          @tap="handleWxLogin"
-        >
-          <text class="btn-text">{{ loading ? '登录中...' : '微信一键登录' }}</text>
-        </button>
-        <text class="login-hint">首次登录需绑定系统账号</text>
+        <view class="action-divider"></view>
+        <view class="action-btn">
+          <text class="action-icon">&#x2699;</text>
+        </view>
       </view>
     </view>
 
-    <!-- 底部 -->
+    <!-- Logo 区域 -->
+    <view class="logo-section">
+      <view class="logo-box">
+        <view class="logo-icon">
+          <view class="icon-grid">
+            <view class="icon-dot icon-dot--tl"></view>
+            <view class="icon-dot icon-dot--br"></view>
+          </view>
+        </view>
+      </view>
+      <text class="app-name">小函云管家</text>
+      <text class="app-desc">智慧商业资产管理平台</text>
+    </view>
+
+    <!-- 登录按钮 -->
+    <view class="login-section">
+      <button
+        class="login-btn"
+        :loading="loading"
+        :disabled="loading"
+        @tap="handleWxLogin"
+      >
+        <text class="login-btn__text">{{ loading ? '登录中...' : '微信一键登录' }}</text>
+      </button>
+      <text class="login-hint">首次登录需绑定系统账号</text>
+    </view>
+
+    <!-- 底部版权 -->
     <view class="footer">
-      <text class="copyright">© 2026 物管通</text>
+      <text class="copyright">© 2026 小函云管家</text>
     </view>
   </view>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useUserStore } from '../../stores/user'
 
 const loading = ref(false)
+const statusBarPx = ref(0)
+
+onMounted(() => {
+  const sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
+})
 
 async function handleWxLogin() {
   loading.value = true
@@ -75,128 +87,135 @@ async function handleWxLogin() {
 <style lang="scss" scoped>
 .login-page {
   min-height: 100vh;
-  background: linear-gradient(180deg, #F8FAFC 0%, #EEF2F7 100%);
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  overflow: hidden;
-}
-
-/* 背景装饰 */
-.bg-orb {
-  position: absolute;
-  width: 400rpx;
-  height: 400rpx;
-  background: radial-gradient(circle, rgba(43, 90, 237, 0.1) 0%, transparent 70%);
-  top: -120rpx;
-  right: -120rpx;
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-/* 主内容区 */
-.main-content {
-  flex: 1;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 80rpx 60rpx;
   position: relative;
-  z-index: 1;
+  padding: 0 64rpx;
+}
+
+/* 右上角操作按钮 */
+.top-actions {
+  position: absolute;
+  right: 32rpx;
+  z-index: 10;
+}
+
+.action-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  background: #FFFFFF;
+  border: 2rpx solid #E2E8F0;
+  border-radius: 64rpx;
+  padding: 8rpx 16rpx 8rpx 26rpx;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1), 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+}
+
+.action-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.action-icon {
+  font-size: 36rpx;
+}
+
+.action-divider {
+  width: 2rpx;
+  height: 32rpx;
+  background: #E2E8F0;
 }
 
 /* Logo 区域 */
-.logo-area {
+.logo-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-bottom: 80rpx;
+  margin-top: 400rpx;
 }
 
 .logo-box {
-  width: 200rpx;
-  height: 200rpx;
+  width: 192rpx;
+  height: 192rpx;
+  background: #FFFFFF;
   border-radius: 48rpx;
-  background: rgba(255, 255, 255, 0.7);
-  backdrop-filter: blur(20rpx);
-  -webkit-backdrop-filter: blur(20rpx);
-  border: 1rpx solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 16rpx 64rpx rgba(43, 90, 237, 0.15);
   display: flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 16rpx 60rpx rgba(0, 0, 0, 0.04);
   margin-bottom: 40rpx;
 }
 
 .logo-icon {
   width: 96rpx;
   height: 96rpx;
+  background: #2B68FF;
+  border-radius: 20rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-/* 建筑图标 */
-.logo-icon .build-body {
-  width: 80rpx;
-  height: 64rpx;
-  background: #2563EB;
-  border-radius: 8rpx;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: center;
-  padding-bottom: 8rpx;
 }
 
-.logo-icon .build-door {
-  width: 20rpx;
-  height: 28rpx;
-  background: #fff;
-  border-radius: 4rpx 4rpx 0 0;
+.icon-grid {
+  position: relative;
+  width: 56rpx;
+  height: 72rpx;
 }
 
-.logo-icon .build-window {
+.icon-dot {
   position: absolute;
-  top: 12rpx;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 24rpx;
-  height: 16rpx;
-  background: rgba(255,255,255,0.8);
-  border-radius: 4rpx;
+  width: 28rpx;
+  height: 28rpx;
+  background: #FFFFFF;
+  border-radius: 12rpx;
+
+  &--tl {
+    top: 0;
+    left: 0;
+  }
+
+  &--br {
+    bottom: 0;
+    right: 0;
+    width: 40rpx;
+    height: 40rpx;
+  }
 }
 
 .app-name {
-  font-size: 64rpx;
+  font-size: 48rpx;
   font-weight: 700;
-  color: #1A1A2E;
+  color: #1D293D;
+  letter-spacing: 2.4rpx;
   margin-bottom: 12rpx;
 }
 
 .app-desc {
   font-size: 28rpx;
-  color: #8E8EA0;
+  color: #90A1B9;
 }
 
 /* 登录区域 */
-.login-area {
+.login-section {
   width: 100%;
+  margin-top: 120rpx;
 }
 
 .login-btn {
   width: 100%;
-  height: 96rpx;
-  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 100%);
+  height: 104rpx;
+  background: #2B68FF;
   border: none;
-  border-radius: 48rpx;
+  border-radius: 999rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 8rpx 32rpx rgba(37, 99, 235, 0.3);
-  transition: all 0.3s ease;
+  box-shadow: 0 20rpx 30rpx rgba(43, 127, 255, 0.3), 0 8rpx 12rpx rgba(43, 127, 255, 0.3);
+  transition: all 0.2s;
 
   &::after {
     border: none;
@@ -211,11 +230,11 @@ async function handleWxLogin() {
   }
 }
 
-.btn-text {
+.login-btn__text {
   font-size: 32rpx;
-  font-weight: 600;
+  font-weight: 500;
   color: #FFFFFF;
-  letter-spacing: 4rpx;
+  line-height: 48rpx;
 }
 
 .login-hint {
@@ -223,17 +242,21 @@ async function handleWxLogin() {
   text-align: center;
   margin-top: 32rpx;
   font-size: 24rpx;
-  color: #B8B8CC;
+  color: #90A1B9;
 }
 
-/* 底部 */
+/* 底部版权 */
 .footer {
-  padding: 40rpx;
+  position: absolute;
+  bottom: 64rpx;
+  left: 0;
+  right: 0;
   text-align: center;
 }
 
 .copyright {
-  font-size: 24rpx;
-  color: #B8B8CC;
+  font-size: 22rpx;
+  color: #90A1B9;
+  line-height: 33rpx;
 }
 </style>

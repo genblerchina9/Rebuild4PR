@@ -197,6 +197,28 @@ public class SecurityUtils {
     }
 
     /**
+     * 获取当前用户的商户ID（小程序端使用）
+     *
+     * @return 商户ID
+     */
+    public static Long getCurrentMerchantId() {
+        try {
+            Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+            if (authentication != null && authentication.isAuthenticated()) {
+                Object principal = authentication.getPrincipal();
+                if (principal instanceof Map) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> claims = (Map<String, Object>) principal;
+                    return extractLongFromClaims(claims, "merchantId");
+                }
+            }
+        } catch (Exception e) {
+            log.error("获取当前用户商户ID失败: {}", e.getMessage(), e);
+        }
+        return null;
+    }
+
+    /**
      * 获取当前用户的所有权限
      *
      * @return 权限列表

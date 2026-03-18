@@ -2,7 +2,7 @@
   <el-dialog
     :model-value="visible"
     :title="title"
-    width="900px"
+    width="940px"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:visible', $event)"
   >
@@ -47,23 +47,35 @@
         <vxe-column field="billNo" :title="t('merchant.billing.billNo')" width="140" align="center" />
         <vxe-column field="contractNo" :title="t('merchant.billing.contractNo')" width="120" />
         <vxe-column field="merchantName" :title="t('merchant.billing.merchantName')" min-width="100" />
-        <vxe-column field="periodNum" :title="t('merchant.billing.periodNum')" width="60" align="center" />
-        <vxe-column field="planAmount" :title="t('merchant.billing.planAmount')" width="100" align="right">
+        <vxe-column field="status" :title="t('common.status')" width="110" align="center">
           <template #default="{ row }">
-            {{ formatMoney(row.planAmount) }}
+            <el-tag v-if="row.status === 'PAID'" size="small" type="success">{{ t('merchant.billing.statusPaid') }}</el-tag>
+            <el-tag v-else-if="row.status === 'PARTIAL'" size="small" type="warning">{{ t('merchant.billing.statusPartial') }}</el-tag>
+            <el-tag v-else-if="row.status === 'MERCHANT_CONFIRMED'" size="small" type="primary">{{ t('merchant.billing.statusMerchantConfirmed') }}</el-tag>
+            <el-tag v-else-if="row.status === 'CONFIRMED'" size="small">{{ t('merchant.billing.statusConfirmed') }}</el-tag>
+            <el-tag v-else size="small" type="info">{{ row.status }}</el-tag>
           </template>
         </vxe-column>
-        <vxe-column field="paidAmount" :title="t('merchant.billing.paidAmount')" width="100" align="right">
+        <vxe-column :title="t('merchant.invoice.billableAmount')" width="110" align="right">
           <template #default="{ row }">
-            <span class="text-success">{{ formatMoney(row.paidAmount || 0) }}</span>
+            <span class="text-primary">
+              {{ formatMoney(billableAmount(row)) }}
+            </span>
           </template>
         </vxe-column>
         <vxe-column field="dueDate" :title="t('merchant.billing.dueDate')" width="100" align="center" />
-        <vxe-column field="invoiceStatus" :title="t('merchant.invoice.status')" width="90" align="center">
+        <vxe-column field="invoiceStatus" :title="t('merchant.invoice.status')" width="80" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.invoiceStatus === 'NONE'" size="small" type="success">{{ t('common.available') }}</el-tag>
             <el-tag v-else-if="row.invoiceStatus === 'APPLIED'" size="small" type="warning">{{ t('merchant.invoice.statusPending') }}</el-tag>
             <el-tag v-else size="small">{{ row.invoiceStatus }}</el-tag>
+          </template>
+        </vxe-column>
+        <vxe-column :title="t('common.operation')" width="70" align="center" fixed="right">
+          <template #default="{ row }">
+            <el-button link type="primary" size="small" @click="handleViewFees(row)">
+              {{ t('common.detail') }}
+            </el-button>
           </template>
         </vxe-column>
       </vxe-table>
@@ -93,6 +105,47 @@
       </div>
     </template>
   </el-dialog>
+
+  <!-- 账单费用明细子弹窗 -->
+  <el-dialog
+    v-model="showFeeDetail"
+    :title="t('merchant.invoice.billFeeDetail')"
+    width="640px"
+    append-to-body
+  >
+    <div v-loading="loadingFees">
+      <div class="fee-bill-info" v-if="currentBill">
+        <span>{{ t('merchant.billing.billNo') }}：<b>{{ currentBill.billNo }}</b></span>
+        <span style="margin-left: 24px">{{ t('merchant.billing.contractNo') }}：{{ currentBill.contractNo }}</span>
+        <span style="margin-left: 24px">{{ t('merchant.invoice.billableAmount') }}：
+          <b class="text-primary">{{ formatMoney(billableAmount(currentBill)) }}</b>
+        </span>
+      </div>
+      <el-table :data="feeItems" border size="small" max-height="360" style="margin-top: 12px">
+        <el-table-column prop="feeItemName" :label="t('merchant.billing.feeName')" min-width="130" />
+        <el-table-column prop="yearMonth" :label="t('merchant.billing.yearMonth')" width="90" align="center" />
+        <el-table-column prop="actualAmount" :label="t('merchant.billing.amount')" width="110" align="right">
+          <template #default="{ row }">{{ formatMoney(row.actualAmount) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('merchant.invoice.invoiceGoodsName')" min-width="130">
+          <template #default="{ row }">
+            {{ row.invoiceGoodsName || t('merchant.invoice.defaultGoodsName') }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('merchant.invoice.taxRate')" width="80" align="center">
+          <template #default="{ row }">
+            {{ row.taxRate ? (Number(row.taxRate) * 100).toFixed(0) + '%' : '9%' }}
+          </template>
+        </el-table-column>
+      </el-table>
+      <div class="fee-empty" v-if="!loadingFees && feeItems.length === 0">
+        {{ t('merchant.invoice.noFeeItems') }}
+      </div>
+    </div>
+    <template #footer>
+      <el-button @click="showFeeDetail = false">{{ t('common.close') }}</el-button>
+    </template>
+  </el-dialog>
 </template>
 
 <script setup>
@@ -100,6 +153,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/Icon/index.vue'
 import { paymentPlanApi } from '@/api/merchant/paymentPlan'
+import { getFeesByBillId } from '@/api/merchant/contractMonthlyFee'
 
 const { t } = useI18n()
 
@@ -121,10 +175,7 @@ const tableData = ref([])
 const selectedList = ref([])
 
 const queryParams = reactive({
-  page: 1,
-  size: 10,
-  contractNo: '',
-  status: 'PAID' // 只显示已付款账单
+  contractNo: ''
 })
 
 const pagination = reactive({
@@ -133,10 +184,23 @@ const pagination = reactive({
   total: 0
 })
 
+// 费用明细弹窗
+const showFeeDetail = ref(false)
+const loadingFees = ref(false)
+const currentBill = ref(null)
+const feeItems = ref([])
+
+// 可开票金额：已付款/部分付款取实付，否则取计划金额
+const billableAmount = (row) => {
+  return (row.status === 'PAID' || row.status === 'PARTIAL')
+    ? (row.paidAmount || 0)
+    : (row.planAmount || 0)
+}
+
 // 计算选中总金额
-const selectedTotalAmount = computed(() => {
-  return selectedList.value.reduce((sum, item) => sum + (item.paidAmount || 0), 0)
-})
+const selectedTotalAmount = computed(() =>
+  selectedList.value.reduce((sum, item) => sum + Number(billableAmount(item)), 0)
+)
 
 // 格式化金额
 const formatMoney = (amount) => {
@@ -154,7 +218,6 @@ const loadData = async () => {
     const params = {
       page: pagination.page,
       size: pagination.size,
-      status: queryParams.status,
       contractNo: queryParams.contractNo || undefined
     }
 
@@ -162,10 +225,11 @@ const loadData = async () => {
     if (res.code === 200) {
       let records = res.data?.records || []
 
-      // 过滤: 只显示未开票或已申请的账单
+      // 只显示已通过确认审核、且未申请开票的账单
       records = records.filter(bill =>
-        bill.billNo && // 必须是正式账单
-        (bill.invoiceStatus === 'NONE' || bill.invoiceStatus === 'APPLIED') // 未开票或已申请
+        bill.billNo &&
+        ['CONFIRMED', 'MERCHANT_CONFIRMED', 'PAID', 'PARTIAL'].includes(bill.status) &&
+        !['APPLIED', 'INVOICING', 'INVOICED'].includes(bill.invoiceStatus)
       )
 
       // 标记已选项
@@ -175,8 +239,6 @@ const loadData = async () => {
 
       tableData.value = records
       pagination.total = Number(res.data?.total) || 0
-
-      // 更新选中列表
       updateSelectedList()
     }
   } catch (error) {
@@ -191,31 +253,44 @@ const updateSelectedList = () => {
   selectedList.value = tableData.value.filter(item => item.checked)
 }
 
-// 选择变化
 const handleSelectionChange = () => {
   updateSelectedList()
 }
 
-// 搜索
 const handleSearch = () => {
   pagination.page = 1
   loadData()
 }
 
-// 重置
 const handleReset = () => {
   queryParams.contractNo = ''
   pagination.page = 1
   loadData()
 }
 
-// 确认
 const handleConfirm = () => {
   emit('confirm', selectedList.value)
   emit('update:visible', false)
 }
 
-// 监听弹窗打开
+// 查看账单费用明细
+const handleViewFees = async (row) => {
+  currentBill.value = row
+  feeItems.value = []
+  showFeeDetail.value = true
+  loadingFees.value = true
+  try {
+    const res = await getFeesByBillId(row.id)
+    if (res.code === 200) {
+      feeItems.value = res.data || []
+    }
+  } catch (error) {
+    console.error('Load fee items failed:', error)
+  } finally {
+    loadingFees.value = false
+  }
+}
+
 watch(() => props.visible, (val) => {
   if (val) {
     loadData()
@@ -229,9 +304,8 @@ watch(() => props.visible, (val) => {
 }
 
 .table-container {
-  .text-success {
-    color: var(--success);
-  }
+  .text-success { color: var(--success); }
+  .text-primary { color: var(--primary); font-weight: 600; }
 }
 
 .dialog-footer {
@@ -243,5 +317,20 @@ watch(() => props.visible, (val) => {
     font-size: 13px;
     color: var(--text-secondary);
   }
+}
+
+.fee-bill-info {
+  font-size: 13px;
+  color: var(--text-secondary);
+  padding: 8px 0;
+
+  b { color: var(--text-primary); }
+}
+
+.fee-empty {
+  text-align: center;
+  padding: 24px 0;
+  color: var(--text-placeholder);
+  font-size: 13px;
 }
 </style>

@@ -1049,6 +1049,7 @@ export default {
       billNo: '账单编号',
       contractNo: '合同编号',
       merchantName: '商户名称',
+      brandName: '品牌',
       assetName: '铺位',
       planAmount: '应付金额',
       paidAmount: '已付金额',
@@ -1153,6 +1154,10 @@ export default {
       confirmBillFailed: '确认失败',
       // CONFIRMED 状态
       statusConfirmed: '已确认',
+      statusMerchantConfirmed: '商户已确认',
+      // 费用表格列（发票选择用）
+      feeName: '费用项目',
+      amount: '金额',
       // 手动生成账单
       manualGenerate: '手动生成账单',
       manualGenerateTitle: '手动生成账单',
@@ -2611,6 +2616,7 @@ export default {
     // ==================== 发票管理 invoice ====================
     invoice: {
       title: '发票管理',
+      management: '发票管理',
       // 开票申请（商户端）
       requestTitle: '开票申请',
       myRequests: '我的申请',
@@ -2634,6 +2640,7 @@ export default {
       buyerTaxNo: '纳税人识别号',
       buyerPhone: '购买方电话',
       status: '状态',
+      applicant: '申请人',
       // 申请状态
       statusPending: '待开票',
       statusProcessing: '开票中',
@@ -2653,11 +2660,21 @@ export default {
       // 发票记录
       recordTitle: '发票记录',
       recordList: '发票列表',
+      recordNo: '发票记录编号',
       invoiceNo: '发票号码',
       invoiceDate: '开票日期',
       invoiceAmount: '发票金额',
+      elecInvoiceNumber: '数电票号码',
+      invoiceCode: '发票代码',
+      invoiceSerialNo: '发票流水号',
+      exTaxAmount: '不含税金额',
+      invoiceInfo: '发票信息',
+      buyerInfo: '购方信息',
+      platform: '开票平台',
       pdfUrl: '发票PDF',
+      viewPdf: '查看PDF',
       downloadPdf: '下载PDF',
+      qrCode: '发票二维码',
       redFlush: '发票红冲',
       redFlushConfirm: '确认红冲该发票？',
       redFlushReason: '红冲原因',
@@ -2683,13 +2700,57 @@ export default {
       amount: '金额',
       taxRate: '税率',
       taxAmount: '税额',
+      // 关联账单
+      relatedBills: '关联账单',
+      billNo: '账单编号',
+      // 红冲信息
+      redFlushInfo: '红冲信息',
+      redFlushTime: '红冲时间',
+      redFlushBy: '红冲操作人',
+      // 商户开票信息
+      merchantInvoiceInfo: '商户开票信息',
+      isDefault: '默认',
+      titleName: '开票抬头',
+      taxNo: '税号',
+      phone: '联系电话',
+      email: '接收邮箱',
+      bankName: '开户银行',
+      bankAccount: '银行账号',
+      address: '注册地址',
+      // 交付信息
+      deliverInfo: '交付信息',
+      buyerEmail: '收票邮箱',
+      // 开票信息选择
+      selectInvoiceInfo: '选择开票信息',
+      selectInvoiceInfoPlaceholder: '请选择开票信息',
+      selectInvoiceInfoRequired: '请选择开票信息',
+      manageInvoiceInfo: '管理开票信息',
+      goToManageInvoiceInfo: '前往管理开票信息',
+      noInvoiceInfo: '该商户暂无开票信息',
+      setDefaultSuccess: '已设为默认开票信息',
+      setDefaultFailed: '设置默认开票信息失败',
       // 提示信息
-      noPaidBills: '暂无已付款账单',
+      selected: '已选',
+      noPaidBills: '暂无可开票账单',
       selectAtLeastOne: '请至少选择一条账单',
+      requestFailed: '开票申请失败',
       emailRequired: '请输入收票邮箱',
       invalidEmail: '请输入有效的邮箱地址',
       requestSuccess: '开票申请已提交',
       requestFailed: '申请提交失败',
+      // 账单选择
+      billableAmount: '可开票金额',
+      billFeeDetail: '账单费用明细',
+      defaultGoodsName: '不动产租赁服务',
+      noFeeItems: '暂无费用明细',
+      invoiceGoodsName: '开票商品名称',
+      // 汇总数据
+      pendingAmount: '待开票金额',
+      todayIssued: '今日已开',
+      monthlyTotal: '本月开票总额',
+      totalCount: '发票总数',
+      specialCount: '专票数量',
+      ordinaryCount: '普票数量',
     },
 
     // ==================== 通用 ====================

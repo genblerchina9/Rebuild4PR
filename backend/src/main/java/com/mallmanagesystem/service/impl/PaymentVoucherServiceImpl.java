@@ -11,8 +11,8 @@ import com.mallmanagesystem.exception.BusinessException;
 import com.mallmanagesystem.mapper.PaymentVoucherMapper;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
 import com.mallmanagesystem.service.IPaymentVoucherService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,11 +30,14 @@ import java.util.List;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class PaymentVoucherServiceImpl extends ServiceImpl<PaymentVoucherMapper, PaymentVoucher>
         implements IPaymentVoucherService {
 
     private final IContractPaymentPlanService paymentPlanService;
+
+    public PaymentVoucherServiceImpl(@Lazy IContractPaymentPlanService paymentPlanService) {
+        this.paymentPlanService = paymentPlanService;
+    }
 
     @Override
     @Transactional(rollbackFor = Exception.class)

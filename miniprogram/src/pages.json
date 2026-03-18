@@ -123,6 +123,10 @@
           "style": { "navigationBarTitleText": "账单详情" }
         },
         {
+          "path": "finance/pay-submit",
+          "style": { "navigationBarTitleText": "提交付款凭证" }
+        },
+        {
           "path": "intention/list",
           "style": { "navigationBarTitleText": "招商意向" }
         },
@@ -149,6 +153,14 @@
         {
           "path": "invoice/detail",
           "style": { "navigationBarTitleText": "开票详情" }
+        },
+        {
+          "path": "invoice/invoice-info-list",
+          "style": { "navigationBarTitleText": "开票信息管理" }
+        },
+        {
+          "path": "invoice/invoice-info-edit",
+          "style": { "navigationBarTitleText": "开票信息编辑" }
         }
       ]
     }

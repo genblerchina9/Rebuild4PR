@@ -60,7 +60,7 @@
         </scroll-view>
       </view>
 
-      <!-- KPI cards 2x2 grid -->
+      <!-- KPI cards 2x2 grid - 与蓝色背景重叠 -->
       <view class="kpi-grid" :class="{ 'kpi-grid--merchant': userStore.isMerchant }">
         <KpiCard
           v-for="(kpi, idx) in currentKpiList"
@@ -68,10 +68,17 @@
           :value="kpi.value"
           :label="kpi.label"
           :trend="kpi.trend"
+          :color="kpi.color || 'blue'"
         />
       </view>
 
-      <!-- 商户合同信息卡片 -->
+      <!-- wave transition -->
+      <view class="wave-transition"></view>
+    </view>
+
+    <!-- ========== Content Area ========== -->
+    <view class="content-area">
+      <!-- 商户合同信息卡片 - 移到 content-area 内部避免被遮挡 -->
       <view v-if="userStore.isMerchant" class="merchant-contract-card">
         <view class="contract-header">
           <text class="contract-title">当前合同</text>
@@ -90,20 +97,14 @@
           <text class="contract-value">{{ currentContractArea || '-' }}</text>
         </view>
       </view>
-
-      <!-- wave transition -->
-      <view class="wave-transition"></view>
-    </view>
-
-    <!-- ========== Content Area ========== -->
-    <scroll-view
-      scroll-y
-      class="content-scroll"
-      :style="{ height: scrollHeight + 'px' }"
-      @scrolltolower="onScrollToLower"
-    >
       <!-- quick actions card -->
       <view class="section-card quick-actions">
+        <view class="section-header">
+          <view class="section-title-wrap">
+            <AppIcon name="pool" size="small" bg-color="rgba(43,90,237,0.1)" icon-color="#155DFC" />
+            <text class="section-title">常用功能</text>
+          </view>
+        </view>
         <view class="quick-grid">
           <view
             v-for="action in quickActions"
@@ -111,7 +112,7 @@
             class="quick-item"
             @click="navigateTo(action.url)"
           >
-            <AppIcon :name="action.iconName" :bg-color="action.bg" size="medium" />
+            <AppIcon :name="action.iconName" :bg-color="action.bg" :icon-color="action.iconColor" size="medium" />
             <text class="quick-label">{{ action.label }}</text>
           </view>
         </view>
@@ -212,7 +213,7 @@
 
       <!-- bottom spacing for tabbar -->
       <view class="bottom-spacer"></view>
-    </scroll-view>
+    </view>
   </view>
 </template>
 
@@ -269,48 +270,14 @@ const roles = computed(() => {
   })
 })
 
-// ---- KPI data by role (static fallback) ----
-const roleKpiMap = {
-  property: [
-    { value: '12', label: '待处理工单', trend: '较昨日 +3' },
-    { value: '3', label: '紧急工单', trend: '需优先处理' },
-    { value: '8', label: '今日新建', trend: '较昨日 +2' },
-    { value: '2', label: '超时工单', trend: '已超48小时' }
-  ],
-  operation: [
-    { value: '5', label: '在建装修', trend: '' },
-    { value: '3', label: '待验收', trend: '本周到期 1' },
-    { value: '2', label: '待开业', trend: '' },
-    { value: '4', label: '本月开业', trend: '完成率 80%' }
-  ],
-  finance: [
-    { value: '86万', label: '待收金额', trend: '环比 +5%' },
-    { value: '12万', label: '逾期金额', trend: '需跟进' },
-    { value: '54万', label: '本月已收', trend: '完成率 63%' },
-    { value: '7', label: '逾期笔数', trend: '较上月 -2' }
-  ],
-  leasing: [
-    { value: '18', label: '活跃意向', trend: '本周新增 5' },
-    { value: '6', label: '待确认', trend: '需跟进' },
-    { value: '4', label: '本月签约', trend: '完成率 67%' },
-    { value: '3', label: '到期合同', trend: '30天内到期' }
-  ],
-  merchant: [
-    { value: '-', label: '今日销售', trend: '待填报' },
-    { value: '-', label: '本月累计', trend: '' },
-    { value: '-', label: '退场进度', trend: '' },
-    { value: '-', label: '待处理', trend: '' }
-  ]
-}
-
 // 商户 KPI 数据（从 overview API 获取）
 const merchantKpiList = computed(function() {
   const d = overview.value || {}
   return [
-    { value: d.salesToday || '-', label: '今日销售(元)', trend: '' },
-    { value: d.salesMonth || '-', label: '本月累计', trend: '' },
-    { value: d.renovationProgress || '-', label: '装修进度', trend: '' },
-    { value: d.pendingTask || '-', label: '待处理', trend: '' }
+    { value: d.salesToday || '-', label: '今日销售(元)', trend: '待填报', color: 'blue' },
+    { value: d.salesMonth || '-', label: '本月累计', trend: '', color: 'dark' },
+    { value: d.renovationProgress || '-', label: '装修进度', trend: '', color: 'dark' },
+    { value: d.pendingTask || '-', label: '待处理', trend: '', color: 'green' }
   ]
 })
 
@@ -318,10 +285,43 @@ const merchantKpiList = computed(function() {
 const propertyKpiList = computed(function() {
   var kpi = (overview.value && overview.value.kpi) || {}
   return [
-    { value: kpi.pendingWorkOrders != null ? String(kpi.pendingWorkOrders) : '-', label: '待处理工单', trend: '' },
-    { value: kpi.urgentWorkOrders != null ? String(kpi.urgentWorkOrders) : '-', label: '紧急工单', trend: '需优先处理' },
-    { value: kpi.todayWorkOrders != null ? String(kpi.todayWorkOrders) : '-', label: '今日新建', trend: '' },
-    { value: kpi.overdueWorkOrders != null ? String(kpi.overdueWorkOrders) : '-', label: '超时工单', trend: '' }
+    { value: kpi.pendingWorkOrders != null ? String(kpi.pendingWorkOrders) : '-', label: '待处理工单', trend: '', color: 'blue' },
+    { value: kpi.urgentWorkOrders != null ? String(kpi.urgentWorkOrders) : '-', label: '紧急工单', trend: '需优先处理', color: 'red' },
+    { value: kpi.todayWorkOrders != null ? String(kpi.todayWorkOrders) : '-', label: '今日新建', trend: '', color: 'dark' },
+    { value: kpi.overdueWorkOrders != null ? String(kpi.overdueWorkOrders) : '-', label: '超时工单', trend: '', color: 'green' }
+  ]
+})
+
+// 招商角色 KPI：从 API overview.kpi 获取真实数据
+const leasingKpiList = computed(function() {
+  var kpi = (overview.value && overview.value.kpi) || {}
+  return [
+    { value: kpi.signingRate != null ? (kpi.signingRate + '%') : '-', label: '签约率', trend: '', color: 'blue' },
+    { value: kpi.activeIntentions != null ? String(kpi.activeIntentions) : '-', label: '活跃意向', trend: '', color: 'green' },
+    { value: kpi.newContractsThisMonth != null ? String(kpi.newContractsThisMonth) : '-', label: '本月新签', trend: '', color: 'dark' },
+    { value: kpi.vacantShops != null ? String(kpi.vacantShops) : '-', label: '空置铺位', trend: '', color: 'green' }
+  ]
+})
+
+// 运营角色 KPI：从 API overview.kpi 获取真实数据
+const operationKpiList = computed(function() {
+  var kpi = (overview.value && overview.value.kpi) || {}
+  return [
+    { value: kpi.operatingMerchants != null ? String(kpi.operatingMerchants) : '-', label: '在营商户', trend: '', color: 'blue' },
+    { value: kpi.renovatingCount != null ? String(kpi.renovatingCount) : '-', label: '装修中', trend: '', color: 'red' },
+    { value: kpi.monthlySales != null ? (kpi.monthlySales + '万') : '-', label: '本月销售', trend: '', color: 'dark' },
+    { value: kpi.openingRate != null ? (kpi.openingRate + '%') : '-', label: '开业率', trend: '', color: 'green' }
+  ]
+})
+
+// 财务角色 KPI：从 API overview.kpi 获取真实数据
+const financeKpiList = computed(function() {
+  var kpi = (overview.value && overview.value.kpi) || {}
+  return [
+    { value: kpi.monthlyReceivable != null ? (kpi.monthlyReceivable + '万') : '-', label: '本月应收', trend: '', color: 'blue' },
+    { value: kpi.overdueAmount != null ? (kpi.overdueAmount + '万') : '-', label: '逾期金额', trend: '', color: 'red' },
+    { value: kpi.monthlyReceived != null ? (kpi.monthlyReceived + '万') : '-', label: '已收金额', trend: '', color: 'dark' },
+    { value: kpi.collectionRate != null ? (kpi.collectionRate + '%') : '-', label: '收缴率', trend: '', color: 'green' }
   ]
 })
 
@@ -330,31 +330,41 @@ const currentKpiList = computed(function() {
   if (userStore.isMerchant) {
     return merchantKpiList.value
   }
-  // 物业角色使用 API 真实数据
+  // 根据角色选择对应的 KPI 数据源
   if (activeRole.value === 'property') {
     return propertyKpiList.value
   }
-  // 其他商管角色暂用静态数据
-  return roleKpiMap[activeRole.value] || roleKpiMap.property
+  if (activeRole.value === 'leasing') {
+    return leasingKpiList.value
+  }
+  if (activeRole.value === 'operation') {
+    return operationKpiList.value
+  }
+  if (activeRole.value === 'finance') {
+    return financeKpiList.value
+  }
+  // 默认返回物业数据
+  return propertyKpiList.value
 })
 
 // ---- quick actions (2 rows x 4) ----
 const staffQuickActions = [
-  { iconName: 'add', label: '创建工单', bg: 'rgba(43,90,237,0.1)', url: '/pagesWorkorder/workorder/create', perm: 'mobile:workbench:property' },
-  { iconName: 'approval', label: '审批任务', bg: 'rgba(255,184,0,0.1)', url: '/pagesApproval/approval/list' },
-  { iconName: 'intention', label: '招商意向', bg: 'rgba(102,126,234,0.1)', url: '/pagesBusiness/intention/list', perm: 'mobile:workbench:leasing' },
-  { iconName: 'contract', label: '合同管理', bg: 'rgba(0,196,140,0.1)', url: '/pagesBusiness/contract/list', perm: 'mobile:workbench:leasing' },
-  { iconName: 'renovation', label: '开业筹备', bg: 'rgba(255,152,0,0.1)', url: '/pagesBusiness/renovation/list', perm: 'mobile:workbench:operation' },
-  { iconName: 'finance', label: '收付管理', bg: 'rgba(255,71,87,0.1)', url: '/pagesBusiness/finance/overview', perm: 'mobile:workbench:finance' },
-  { iconName: 'pool', label: '工单池', bg: 'rgba(0,230,160,0.1)', url: '/pages/workorder/list', perm: 'mobile:workbench:property' },
-  { iconName: 'message', label: '消息中心', bg: 'rgba(156,136,255,0.1)', url: '/pages/message/index' }
+  { iconName: 'add', label: '创建工单', bg: '#EFF6FF', iconColor: '#155DFC', url: '/pagesWorkorder/workorder/create', perm: 'mobile:workbench:property' },
+  { iconName: 'approval', label: '审批任务', bg: '#FAF5FF', iconColor: '#9333EA', url: '/pagesApproval/approval/list' },
+  { iconName: 'intention', label: '招商意向', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/intention/list', perm: 'mobile:workbench:leasing' },
+  { iconName: 'contract', label: '合同管理', bg: '#ECFDF5', iconColor: '#10B981', url: '/pagesBusiness/contract/list', perm: 'mobile:workbench:leasing' },
+  { iconName: 'renovation', label: '开业筹备', bg: '#FFFBEB', iconColor: '#F59E0B', url: '/pagesBusiness/renovation/list', perm: 'mobile:workbench:operation' },
+  { iconName: 'finance', label: '收付管理', bg: '#FFF1F2', iconColor: '#EF4444', url: '/pagesBusiness/finance/overview', perm: 'mobile:workbench:finance' },
+  { iconName: 'pool', label: '工单池', bg: '#ECFEFF', iconColor: '#06B6D4', url: '/pages/workorder/list', perm: 'mobile:workbench:property' },
+  { iconName: 'message', label: '消息中心', bg: '#EEF2FF', iconColor: '#6366F1', url: '/pages/message/index' }
 ]
 
 const merchantQuickActions = [
-  { iconName: 'sales', label: '销售填报', bg: '#FFF3E0', url: '/pagesOperation/sales/index' },
-  { iconName: 'renovation', label: '装修进度', bg: '#E8F5E9', url: '/pagesBusiness/renovation/list' },
-  { iconName: 'termination', label: '退场进度', bg: '#E3F2FD', url: '/pagesOperation/termination/list' },
-  { iconName: 'payment', label: '缴费查询', bg: '#FCE4EC', url: '/pagesBusiness/finance/overview' }
+  { iconName: 'sales', label: '销售填报', bg: '#FFF3E0', iconColor: '#F59E0B', url: '/pagesOperation/sales/index' },
+  { iconName: 'renovation', label: '装修进度', bg: '#E8F5E9', iconColor: '#10B981', url: '/pagesBusiness/renovation/list' },
+  { iconName: 'termination', label: '退场进度', bg: '#E3F2FD', iconColor: '#3B82F6', url: '/pagesOperation/termination/list' },
+  { iconName: 'payment', label: '缴费查询', bg: '#FCE4EC', iconColor: '#EF4444', url: '/pagesBusiness/finance/overview' },
+  { iconName: 'finance', label: '申请开票', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/invoice/request' }
 ]
 
 const quickActions = computed(function() {
@@ -772,10 +782,12 @@ onPullDownRefresh(async () => {
 /* ========== Brand Header ========== */
 .brand-header {
   position: relative;
-  background: linear-gradient(135deg, #2563EB 0%, #3B82F6 50%, #60A5FA 100%);
-  padding-bottom: 48rpx;
-  overflow: hidden;
+  background: linear-gradient(151.78deg, #155DFC 0%, #193CB8 100%);
+  padding-bottom: 80rpx;
+  overflow: visible;
   z-index: 1;
+  border-radius: 0 0 48rpx 48rpx;
+  box-shadow: 0 20rpx 30rpx 0 rgba(0, 0, 0, 0.1), 0 8rpx 12rpx 0 rgba(0, 0, 0, 0.1);
 }
 
 /* 风格C - 毛玻璃装饰 */
@@ -823,7 +835,7 @@ onPullDownRefresh(async () => {
   bottom: -2rpx;
   left: 0;
   width: 100%;
-  height: 48rpx;
+  height: 24rpx;
   background: $bg-page;
   border-radius: 24rpx 24rpx 0 0;
   z-index: 2;
@@ -928,6 +940,10 @@ onPullDownRefresh(async () => {
   box-shadow: 0 4rpx 16rpx rgba(43, 90, 237, 0.2);
 }
 
+.role-capsule--active .role-capsule__icon {
+  filter: none;
+}
+
 .role-capsule__icon {
   font-size: 28rpx;
   margin-right: 6rpx;
@@ -1024,9 +1040,10 @@ onPullDownRefresh(async () => {
   grid-template-columns: 1fr 1fr;
   gap: 16rpx;
   padding: 0 32rpx;
-  margin-bottom: 12rpx; /* 与功能区的边界 */
+  margin-top: 20rpx;
+  margin-bottom: 16rpx;
   position: relative;
-  z-index: 3;
+  z-index: 10;
 }
 
 /* 风格C - KPI卡片玻璃效果 */
@@ -1043,12 +1060,15 @@ onPullDownRefresh(async () => {
   margin-top: 16rpx;
 }
 
-/* 商户合同信息卡片 */
+/* 商户合同信息卡片 - 移到 content-area 内部 */
 .merchant-contract-card {
-  background: #fff;
-  margin: 24rpx;
-  border-radius: 12px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(20rpx);
+  -webkit-backdrop-filter: blur(20rpx);
+  margin: 0 32rpx 32rpx;
+  border-radius: 32rpx;
+  box-shadow: 0 2rpx 6rpx 0 rgba(0, 0, 0, 0.1), 0 2rpx 4rpx 0 rgba(0, 0, 0, 0.1);
+  border: 2rpx solid rgba(255, 255, 255, 0.5);
   overflow: hidden;
 }
 
@@ -1097,18 +1117,20 @@ onPullDownRefresh(async () => {
 }
 
 /* ========== Content Area ========== */
-.content-scroll {
+.content-area {
   position: relative;
   z-index: 2;
+  padding-bottom: 32rpx;
 }
 
 /* section card */
 .section-card {
-  background: #FFFFFF;
-  border-radius: $radius-md;
-  margin: 0 24rpx 16rpx;
-  padding: 24rpx;
-  box-shadow: $shadow-card;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 32rpx;
+  margin: 0 32rpx 32rpx;
+  padding: 42rpx;
+  box-shadow: 0 2rpx 6rpx 0 rgba(0, 0, 0, 0.1), 0 2rpx 4rpx 0 rgba(0, 0, 0, 0.1);
+  border: 2rpx solid rgba(255, 255, 255, 0.5);
 }
 
 .section-header {
@@ -1137,29 +1159,31 @@ onPullDownRefresh(async () => {
 /* quick actions */
 .quick-actions {
   margin-top: 8rpx;
+  padding: 42rpx 42rpx 32rpx;
 }
 
 .quick-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16rpx;
+  gap: 16rpx 16rpx;
 }
 
 .quick-item {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20rpx 8rpx;
-  background: rgba(255, 255, 255, 0.6);
-  border-radius: 24rpx;
-  border: 2rpx solid rgba(255, 255, 255, 0.4);
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  border: none;
 }
 
 .quick-label {
-  font-size: 22rpx;
-  color: $text-primary;
+  font-size: 24rpx;
+  color: #45556C;
   text-align: center;
-  margin-top: 8rpx;
+  margin-top: 16rpx;
+  font-weight: 500;
 }
 
 /* todo tabs */
@@ -1174,23 +1198,23 @@ onPullDownRefresh(async () => {
 .todo-tab {
   display: flex;
   align-items: center;
-  padding: 8rpx 20rpx;
+  padding: 8rpx 24rpx;
   border-radius: 999rpx;
-  background: $bg-page;
+  background: #F1F5F9;
   flex-shrink: 0;
 }
 
 .todo-tab--active {
-  background: rgba(43, 90, 237, 0.1);
+  background: #1D293D;
 }
 
 .todo-tab__text {
   font-size: 24rpx;
-  color: $text-secondary;
+  color: #62748E;
 }
 
 .todo-tab--active .todo-tab__text {
-  color: $brand-primary;
+  color: #FFFFFF;
   font-weight: 500;
 }
 

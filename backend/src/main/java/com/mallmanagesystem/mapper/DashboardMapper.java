@@ -97,4 +97,26 @@ public interface DashboardMapper {
 
     /** 物业KPI：超时工单数 */
     int selectOverdueWorkOrderCount();
+
+    // ============ 商户KPI & 待办 ============
+
+    /** 商户KPI：本月销售额（所有已审核+待审核的填报） */
+    BigDecimal selectMerchantSalesMonth(@Param("merchantId") Long merchantId);
+
+    /** 商户KPI：今日销售额 */
+    BigDecimal selectMerchantSalesToday(@Param("merchantId") Long merchantId);
+
+    /** 商户KPI：待缴/逾期账单数 */
+    int selectMerchantPendingPaymentCount(@Param("merchantId") Long merchantId);
+
+    /** 商户KPI：装修/开业状态（取最新一条装修记录） */
+    String selectMerchantRenovationStatus(@Param("merchantId") Long merchantId);
+
+    /** 商户待办：逾期&待缴账单 */
+    List<TodoItemVO> selectMerchantOverdueBills(@Param("merchantId") Long merchantId, @Param("offset") long offset, @Param("size") long size);
+    long countMerchantOverdueBills(@Param("merchantId") Long merchantId);
+
+    /** 商户待办：即将到期账单（30天内） */
+    List<TodoItemVO> selectMerchantUpcomingBills(@Param("merchantId") Long merchantId, @Param("offset") long offset, @Param("size") long size);
+    long countMerchantUpcomingBills(@Param("merchantId") Long merchantId);
 }

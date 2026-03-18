@@ -7,8 +7,10 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.BatchFeeDTO;
 import com.mallmanagesystem.dto.FeeImportResultDTO;
 import com.mallmanagesystem.dto.ManualFeeDTO;
+import com.mallmanagesystem.entity.BaseFeeItem;
 import com.mallmanagesystem.entity.ContractMonthlyFee;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
+import com.mallmanagesystem.mapper.BaseFeeItemMapper;
 import com.mallmanagesystem.service.IContractMonthlyFeeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -26,6 +28,7 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 合同月度费用分解管理控制器
@@ -42,6 +45,7 @@ import java.util.Map;
 public class ContractMonthlyFeeController {
 
     private final IContractMonthlyFeeService monthlyFeeService;
+    private final BaseFeeItemMapper baseFeeItemMapper;
 
     /**
      * 根据合同ID获取月度费用列表
@@ -105,6 +109,28 @@ public class ContractMonthlyFeeController {
                     .orderByAsc(ContractMonthlyFee::getYearMonth)
                     .orderByAsc(ContractMonthlyFee::getFeeItemName);
             List<ContractMonthlyFee> list = monthlyFeeService.list(wrapper);
+
+            // 批量查询 BaseFeeItem，填充开票商品名称和税率
+            if (!list.isEmpty()) {
+                List<Long> feeItemIds = list.stream()
+                        .filter(f -> f.getFeeItemId() != null)
+                        .map(ContractMonthlyFee::getFeeItemId)
+                        .distinct()
+                        .collect(Collectors.toList());
+                if (!feeItemIds.isEmpty()) {
+                    List<BaseFeeItem> feeItems = baseFeeItemMapper.selectBatchIds(feeItemIds);
+                    Map<Long, BaseFeeItem> feeItemMap = feeItems.stream()
+                            .collect(Collectors.toMap(BaseFeeItem::getId, f -> f));
+                    list.forEach(fee -> {
+                        BaseFeeItem item = feeItemMap.get(fee.getFeeItemId());
+                        if (item != null) {
+                            fee.setInvoiceGoodsName(item.getInvoiceGoodsName());
+                            fee.setTaxRate(item.getTaxRate());
+                        }
+                    });
+                }
+            }
+
             return Result.success(list);
         } catch (Exception e) {
             log.error("获取账单关联费用列表失败, billId: {}", billId, e);
@@ -286,8 +312,10 @@ public class ContractMonthlyFeeController {
     public Result<Void> linkFeesToBill(@RequestBody Map<String, Object> body) {
         try {
             @SuppressWarnings("unchecked")
-            List<Number> rawIds = (List<Number>) body.get("feeIds");
-            List<Long> feeIds = rawIds.stream().map(Number::longValue).collect(java.util.stream.Collectors.toList());
+            List<?> rawIds = (List<?>) body.get("feeIds");
+            List<Long> feeIds = rawIds.stream()
+                    .map(id -> Long.valueOf(id.toString()))
+                    .collect(java.util.stream.Collectors.toList());
             Long billId = Long.valueOf(body.get("billId").toString());
             monthlyFeeService.linkFeesToBill(feeIds, billId);
             return Result.success();
@@ -306,8 +334,10 @@ public class ContractMonthlyFeeController {
     public Result<ContractPaymentPlan> generateBillFromFees(@RequestBody Map<String, Object> body) {
         try {
             @SuppressWarnings("unchecked")
-            List<Number> rawIds = (List<Number>) body.get("feeIds");
-            List<Long> feeIds = rawIds.stream().map(Number::longValue).collect(java.util.stream.Collectors.toList());
+            List<?> rawIds = (List<?>) body.get("feeIds");
+            List<Long> feeIds = rawIds.stream()
+                    .map(id -> Long.valueOf(id.toString()))
+                    .collect(java.util.stream.Collectors.toList());
             ContractPaymentPlan plan = monthlyFeeService.generateBillFromFees(feeIds);
             return Result.success(plan);
         } catch (Exception e) {

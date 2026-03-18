@@ -27,18 +27,19 @@ public class DashboardServiceImpl implements IDashboardService {
     private static final int EXPIRING_DAYS = 30;
 
     @Override
-    public DashboardOverviewVO getOverview(Long userId, String role, String userType) {
+    public DashboardOverviewVO getOverview(Long userId, String role, String userType, Long merchantId) {
         DashboardOverviewVO vo = new DashboardOverviewVO();
         vo.setRole(role);
 
         // 如果是商户身份，返回商户 KPI 数据
         if ("MERCHANT".equals(userType)) {
-            DashboardOverviewVO.KpiData kpi = buildMerchantKpiData(userId);
+            DashboardOverviewVO.KpiData kpi = buildMerchantKpiData(userId, merchantId);
             vo.setKpi(kpi);
             vo.setSalesToday(kpi.getSalesToday());
             vo.setSalesMonth(kpi.getSalesMonth());
             vo.setRenovationProgress(kpi.getRenovationProgress());
             vo.setPendingTask(kpi.getPendingTask());
+            vo.setPendingPayment(kpi.getPendingPayment());
         } else {
             DashboardOverviewVO.KpiData kpi = buildKpiData(role);
             vo.setKpi(kpi);
@@ -51,7 +52,12 @@ public class DashboardServiceImpl implements IDashboardService {
     }
 
     @Override
-    public TodoSummaryVO getTodoSummary(Long userId, String role, String category, Integer page, Integer size) {
+    public TodoSummaryVO getTodoSummary(Long userId, String role, String userType, Long merchantId, String category, Integer page, Integer size) {
+        // 商户身份：只显示商户自己的账单待办
+        if ("MERCHANT".equals(userType) && merchantId != null) {
+            return buildMerchantTodoSummary(merchantId, category, page, size);
+        }
+
         TodoSummaryVO summary = new TodoSummaryVO();
 
         long overdueCount, expiringCount, approvalCount, rejectedCount, taskCount;
@@ -184,19 +190,74 @@ public class DashboardServiceImpl implements IDashboardService {
     }
 
     /**
-     * 构建商户 KPI 数据
+     * 构建商户 KPI 数据（查询真实数据）
      */
-    private DashboardOverviewVO.KpiData buildMerchantKpiData(Long userId) {
+    private DashboardOverviewVO.KpiData buildMerchantKpiData(Long userId, Long merchantId) {
         DashboardOverviewVO.KpiData kpi = new DashboardOverviewVO.KpiData();
 
-        // TODO: 从数据库查询商户真实数据
-        // 目前返回示例数据，后续需要关联 merchantId 查询
-        kpi.setSalesToday("0");
-        kpi.setSalesMonth("0");
-        kpi.setRenovationProgress("0%");
-        kpi.setPendingTask("0");
+        if (merchantId == null) {
+            log.warn("商户身份用户缺少 merchantId 参数，userId={}", userId);
+            return kpi;
+        }
 
+        // 本月销售额
+        java.math.BigDecimal salesMonth = dashboardMapper.selectMerchantSalesMonth(merchantId);
+        kpi.setSalesMonth(salesMonth != null ? salesMonth.stripTrailingZeros().toPlainString() : "0");
+
+        // 今日销售额
+        java.math.BigDecimal salesToday = dashboardMapper.selectMerchantSalesToday(merchantId);
+        kpi.setSalesToday(salesToday != null ? salesToday.stripTrailingZeros().toPlainString() : "0");
+
+        // 待缴/逾期账单数
+        int pendingPayment = dashboardMapper.selectMerchantPendingPaymentCount(merchantId);
+        kpi.setPendingPayment(String.valueOf(pendingPayment));
+        kpi.setPendingTask(String.valueOf(pendingPayment));
+
+        // 装修/开业状态
+        String renovationStatus = dashboardMapper.selectMerchantRenovationStatus(merchantId);
+        kpi.setRenovationProgress(renovationStatus != null ? renovationStatus : "-");
+
+        log.info("商户KPI查询完成 merchantId={}, salesMonth={}, salesToday={}, pendingPayment={}, renovation={}",
+                merchantId, kpi.getSalesMonth(), kpi.getSalesToday(), pendingPayment, kpi.getRenovationProgress());
         return kpi;
+    }
+
+    /**
+     * 构建商户待办汇总（账单逾期 + 即将到期）
+     */
+    private TodoSummaryVO buildMerchantTodoSummary(Long merchantId, String category, Integer page, Integer size) {
+        TodoSummaryVO summary = new TodoSummaryVO();
+
+        long overdueCount = dashboardMapper.countMerchantOverdueBills(merchantId);
+        long upcomingCount = dashboardMapper.countMerchantUpcomingBills(merchantId);
+
+        summary.setOverdue((int) overdueCount);
+        summary.setExpiring((int) upcomingCount);
+        summary.setApproval(0);
+        summary.setRejected(0);
+        summary.setTask(0);
+        summary.setTotal((int) (overdueCount + upcomingCount));
+
+        long offset = (long) (page - 1) * size;
+        List<TodoItemVO> list = new ArrayList<>();
+
+        if (category == null || category.isEmpty() || "all".equals(category)) {
+            list.addAll(dashboardMapper.selectMerchantOverdueBills(merchantId, 0, 50));
+            list.addAll(dashboardMapper.selectMerchantUpcomingBills(merchantId, 0, 50));
+            // 手动分页
+            int start = (int) Math.min(offset, list.size());
+            int end = (int) Math.min(offset + size, list.size());
+            list = list.subList(start, end);
+        } else if ("overdue".equals(category)) {
+            list = dashboardMapper.selectMerchantOverdueBills(merchantId, offset, size);
+        } else if ("expiring".equals(category)) {
+            list = dashboardMapper.selectMerchantUpcomingBills(merchantId, offset, size);
+        }
+
+        summary.setList(list);
+        summary.setPage(page);
+        summary.setSize(size);
+        return summary;
     }
 
     private Map<String, Object> buildChartData(Long userId, String role) {

@@ -57,13 +57,14 @@ import { computed } from 'vue'
 const props = defineProps({
   name: { type: String, default: 'default' },
   size: { type: String, default: 'medium' },
-  bgColor: { type: String, default: 'rgba(43, 90, 237, 0.1)' }
+  bgColor: { type: String, default: 'rgba(43, 90, 237, 0.1)' },
+  iconColor: { type: String, default: '#2563EB' }
 })
 
 const sizeMap = {
-  small:  { width: '48rpx', height: '48rpx', borderRadius: '12rpx' },
-  medium: { width: '64rpx', height: '64rpx', borderRadius: '16rpx' },
-  large:  { width: '80rpx', height: '80rpx', borderRadius: '20rpx' }
+  small:  { width: '64rpx', height: '64rpx', borderRadius: '16rpx' },
+  medium: { width: '96rpx', height: '96rpx', borderRadius: '32rpx' },
+  large:  { width: '112rpx', height: '112rpx', borderRadius: '36rpx' }
 }
 
 const boxStyle = computed(function() {
@@ -75,7 +76,8 @@ const boxStyle = computed(function() {
     backgroundColor: props.bgColor,
     width: s.width,
     height: s.height,
-    borderRadius: s.borderRadius
+    borderRadius: s.borderRadius,
+    '--icon-color': props.iconColor
   }
 })
 </script>
@@ -89,7 +91,7 @@ const boxStyle = computed(function() {
 }
 .plus-h, .plus-v {
   position: absolute;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 2rpx;
 }
 .plus-h {
@@ -113,7 +115,7 @@ const boxStyle = computed(function() {
 }
 .check-right, .check-bottom {
   position: absolute;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 2rpx;
 }
 .check-right {
@@ -140,14 +142,14 @@ const boxStyle = computed(function() {
 .user-head {
   width: 20rpx;
   height: 20rpx;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 50%;
   margin: 0 auto;
 }
 .user-body {
   width: 28rpx;
   height: 12rpx;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 14rpx 14rpx 0 0;
   margin: 4rpx auto 0;
 }
@@ -163,7 +165,7 @@ const boxStyle = computed(function() {
 }
 .doc-line {
   height: 4rpx;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 2rpx;
 }
 
@@ -179,7 +181,7 @@ const boxStyle = computed(function() {
 .build-floor {
   width: 100%;
   height: 12rpx;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 2rpx;
 }
 
@@ -206,7 +208,7 @@ const boxStyle = computed(function() {
 .grid-cell {
   width: 11rpx;
   height: 11rpx;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 2rpx;
 }
 
@@ -218,7 +220,7 @@ const boxStyle = computed(function() {
 }
 .close-line {
   position: absolute;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 2rpx;
   top: 50%;
   left: 50%;
@@ -238,7 +240,7 @@ const boxStyle = computed(function() {
 .icon-dot {
   width: 12rpx;
   height: 12rpx;
-  background: #2563EB;
+  background: var(--icon-color, #2563EB);
   border-radius: 50%;
 }
 </style>

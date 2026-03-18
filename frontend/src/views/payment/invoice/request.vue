@@ -28,16 +28,31 @@
         </el-form-item>
 
         <!-- 已选账单列表 -->
-        <el-table v-if="selectedBills.length > 0" :data="selectedBills" border max-height="200">
-          <el-table-column prop="billNo" :title="t('merchant.billing.billNo')" width="150" />
-          <el-table-column prop="contractNo" :title="t('merchant.billing.contractNo')" width="120" />
-          <el-table-column prop="periodNum" :title="t('merchant.billing.periodNum')" width="60" align="center" />
-          <el-table-column prop="paidAmount" :title="t('merchant.billing.paidAmount')" width="100" align="right">
+        <el-table v-if="selectedBills.length > 0" :data="selectedBills" border max-height="200" style="width: 100%">
+          <el-table-column prop="billNo" :label="t('merchant.billing.billNo')" min-width="140" />
+          <el-table-column prop="contractNo" :label="t('merchant.billing.contractNo')" min-width="120" />
+          <el-table-column prop="merchantName" :label="t('merchant.billing.merchantName')" min-width="120">
             <template #default="{ row }">
-              {{ formatMoney(row.paidAmount) }}
+              {{ row.merchantName || '-' }}
             </template>
           </el-table-column>
-          <el-table-column :title="t('common.operation')" width="60" align="center">
+          <el-table-column prop="brandName" :label="t('merchant.billing.brandName')" min-width="100">
+            <template #default="{ row }">
+              {{ row.brandName || '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="assetName" :label="t('merchant.billing.assetName')" min-width="100">
+            <template #default="{ row }">
+              {{ row.assetName || '-' }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="periodNum" :label="t('merchant.billing.periodNum')" width="70" align="center" />
+          <el-table-column :label="t('merchant.billing.planAmount')" width="120" align="right">
+            <template #default="{ row }">
+              {{ formatMoney(row.status === 'PAID' || row.status === 'PARTIAL' ? row.paidAmount : row.planAmount) }}
+            </template>
+          </el-table-column>
+          <el-table-column :label="t('common.operation')" width="80" align="center" fixed="right">
             <template #default="{ row }">
               <el-button link type="danger" size="small" @click="removeBill(row.id)">
                 <Icon name="X" :size="14" />
@@ -52,26 +67,86 @@
           <span class="total-amount">{{ formatMoney(totalAmount) }}</span>
         </div>
 
-        <!-- 发票抬头信息（只读，从商户信息获取） -->
+        <!-- 开票信息选择 -->
         <el-divider />
 
-        <el-form-item :label="t('merchant.invoice.titleType')">
-          <el-tag>{{ merchantInfo.titleType === 1 ? t('merchant.invoice.titleTypePersonal') : t('merchant.invoice.titleTypeCompany') }}</el-tag>
+        <el-form-item :label="t('merchant.invoice.selectInvoiceInfo')" prop="invoiceInfoId">
+          <div class="invoice-info-selection">
+            <el-select
+              v-model="requestForm.invoiceInfoId"
+              :placeholder="t('merchant.invoice.selectInvoiceInfoPlaceholder')"
+              @change="handleInvoiceInfoChange"
+              style="width: 400px"
+              :disabled="!selectedBills.length"
+            >
+              <el-option
+                v-for="info in invoiceInfoList"
+                :key="info.id"
+                :value="info.id"
+                :label="info.titleName"
+              >
+                <div class="invoice-option">
+                  <span class="title-name">{{ info.titleName }}</span>
+                  <el-tag v-if="info.isDefault === 1" type="success" size="small" style="margin-left: 8px;">
+                    {{ t('common.default') }}
+                  </el-tag>
+                  <span class="tax-no">{{ info.taxNo }}</span>
+                </div>
+              </el-option>
+            </el-select>
+            <el-button
+              v-if="selectedBills.length > 0 && currentMerchantId"
+              link
+              type="primary"
+              @click="handleManageInvoiceInfo"
+              style="margin-left: 8px;"
+            >
+              {{ t('merchant.invoice.manageInvoiceInfo') }}
+            </el-button>
+          </div>
         </el-form-item>
 
-        <el-form-item :label="t('merchant.invoice.buyerName')" v-if="merchantInfo.buyerName">
-          <span>{{ merchantInfo.buyerName }}</span>
-        </el-form-item>
-
-        <el-form-item :label="t('merchant.invoice.buyerTaxNo')" v-if="merchantInfo.buyerTaxNo">
-          <span>{{ merchantInfo.buyerTaxNo }}</span>
-        </el-form-item>
+        <!-- 选中的开票信息详情 -->
+        <div class="invoice-info-detail" v-if="selectedInvoiceInfo">
+          <el-descriptions :column="2" border size="small">
+            <el-descriptions-item :label="t('merchant.invoice.titleType')">
+              <el-tag :type="selectedInvoiceInfo.titleType === 1 ? 'primary' : 'success'" size="small">
+                {{ selectedInvoiceInfo.titleType === 1 ? t('merchant.invoice.titleTypeCompany') : t('merchant.invoice.titleTypePersonal') }}
+              </el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.isDefault')">
+              <el-tag type="success" size="small" v-if="selectedInvoiceInfo.isDefault === 1">{{ t('common.yes') }}</el-tag>
+              <el-tag type="info" size="small" v-else>{{ t('common.no') }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.titleName')" :span="2">
+              {{ selectedInvoiceInfo.titleName || '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.taxNo')" :span="2" v-if="selectedInvoiceInfo.titleType === 1">
+              {{ selectedInvoiceInfo.taxNo || '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.phone')">
+              {{ selectedInvoiceInfo.phone || '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.email')">
+              {{ selectedInvoiceInfo.email || '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.bankName')" :span="2" v-if="selectedInvoiceInfo.titleType === 1">
+              {{ selectedInvoiceInfo.bankName || '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.bankAccount')" :span="2" v-if="selectedInvoiceInfo.titleType === 1">
+              {{ selectedInvoiceInfo.bankAccount || '-' }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.address')" :span="2" v-if="selectedInvoiceInfo.titleType === 1">
+              {{ selectedInvoiceInfo.address || '-' }}
+            </el-descriptions-item>
+          </el-descriptions>
+        </div>
 
         <!-- 交付方式 -->
         <el-form-item :label="t('merchant.invoice.deliverType')" prop="deliverType" required>
           <el-radio-group v-model="requestForm.deliverType">
-            <el-radio label="1">{{ t('merchant.invoice.deliverTypeWechat') }}</el-radio>
-            <el-radio label="2">{{ t('merchant.invoice.deliverTypeEmail') }}</el-radio>
+            <el-radio value="1">{{ t('merchant.invoice.deliverTypeWechat') }}</el-radio>
+            <el-radio value="2">{{ t('merchant.invoice.deliverTypeEmail') }}</el-radio>
           </el-radio-group>
         </el-form-item>
 
@@ -112,7 +187,7 @@
     </el-card>
 
     <!-- 我的申请列表 -->
-    <el-card class="my-requests-card" shadow="never">
+    <el-card class="my-requests-card" :class="{ 'is-fullscreen': isFullscreen }" shadow="never">
       <template #header>
         <div class="card-header">
           <span>{{ t('merchant.invoice.myRequests') }}</span>
@@ -120,14 +195,35 @@
       </template>
 
       <!-- 状态筛选 -->
-      <div class="filter-bar">
-        <el-radio-group v-model="statusFilter" @change="loadMyRequests">
-          <el-radio-button label="ALL">{{ t('common.all') }}</el-radio-button>
-          <el-radio-button label="PENDING">{{ t('merchant.invoice.statusPending') }}</el-radio-button>
-          <el-radio-button label="PROCESSING">{{ t('merchant.invoice.statusProcessing') }}</el-radio-button>
-          <el-radio-button label="DONE">{{ t('merchant.invoice.statusDone') }}</el-radio-button>
-        </el-radio-group>
+      <div class="filter-section">
+        <el-form :inline="true" size="default">
+          <el-form-item :label="t('common.status')">
+            <el-select v-model="statusFilter" @change="loadMyRequests" style="width: 120px">
+              <el-option value="ALL" :label="t('common.all')" />
+              <el-option value="PENDING" :label="t('merchant.invoice.statusPending')" />
+              <el-option value="PROCESSING" :label="t('merchant.invoice.statusProcessing')" />
+              <el-option value="DONE" :label="t('merchant.invoice.statusDone')" />
+              <el-option value="FAILED" :label="t('merchant.invoice.statusFailed')" />
+            </el-select>
+          </el-form-item>
+        </el-form>
       </div>
+
+      <!-- 工具栏 -->
+      <vxe-toolbar ref="toolbarRef" export custom>
+        <template #buttons>
+          <el-button @click="loadMyRequests">
+            <Icon name="RefreshCcw" :size="14" />
+            {{ t('common.refresh') }}
+          </el-button>
+        </template>
+        <template #tools>
+          <el-button circle :title="isFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')" @click="toggleFullscreen">
+            <Icon v-if="isFullscreen" name="Minimize" :size="14" />
+            <Icon v-else name="Maximize" :size="14" />
+          </el-button>
+        </template>
+      </vxe-toolbar>
 
       <!-- 申请列表表格 -->
       <vxe-table
@@ -136,11 +232,15 @@
         border
         stripe
         show-overflow="tooltip"
-        :height="400"
+        :height="tableHeight"
+        :auto-resize="true"
+        :export-config="{ types: ['xlsx', 'csv', 'html'], modes: ['current', 'all'] }"
         v-loading="loading"
       >
         <vxe-column type="seq" :title="t('common.seq')" width="60" align="center" />
-        <vxe-column field="requestNo" :title="t('merchant.invoice.requestNo')" width="150" align="center" />
+        <vxe-column field="requestNo" :title="t('merchant.invoice.requestNo')" min-width="150" align="center" />
+        <vxe-column field="merchantName" :title="t('merchant.billing.merchantName')" min-width="120" />
+        <vxe-column field="createBy" :title="t('merchant.invoice.applicant')" width="100" align="center" />
         <vxe-column field="totalAmount" :title="t('merchant.invoice.totalAmount')" width="120" align="right">
           <template #default="{ row }">
             {{ formatMoney(row.totalAmount) }}
@@ -188,6 +288,45 @@
       @confirm="handleBillsSelected"
     />
 
+    <!-- 开票信息管理弹窗 -->
+    <el-dialog
+      v-model="showInvoiceInfoDialog"
+      :title="t('merchant.invoice.manageInvoiceInfo')"
+      width="700px"
+      :close-on-click-modal="false"
+    >
+      <el-table :data="invoiceInfoList" border style="width: 100%">
+        <el-table-column :label="t('merchant.invoice.titleName')" prop="titleName" min-width="150" />
+        <el-table-column :label="t('merchant.invoice.titleType')" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag :type="row.titleType === 1 ? 'primary' : 'success'" size="small">
+              {{ row.titleType === 1 ? t('merchant.invoice.titleTypeCompany') : t('merchant.invoice.titleTypePersonal') }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('merchant.invoice.taxNo')" prop="taxNo" min-width="150" />
+        <el-table-column :label="t('common.operation')" width="120" align="center">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.isDefault !== 1"
+              link
+              type="primary"
+              size="small"
+              @click="handleSetDefaultInvoiceInfo(row)"
+            >
+              {{ t('common.setAsDefault') }}
+            </el-button>
+            <el-tag v-else type="success" size="small">{{ t('common.default') }}</el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="showInvoiceInfoDialog = false">{{ t('common.close') }}</el-button>
+        </span>
+      </template>
+    </el-dialog>
+
     <!-- 申请详情弹窗 -->
     <RequestDetailDialog
       v-model:visible="showDetailDialog"
@@ -197,28 +336,73 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+// 定义组件名，用于 keep-alive 缓存匹配
+defineOptions({
+  name: 'InvoiceRequestPage'
+})
+
+import { ref, reactive, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { invoiceApi } from '@/api/invoice'
-import { paymentPlanApi } from '@/api/merchant/paymentPlan'
+import { useInvoiceRequestStore } from '@/stores/invoice-request'
 import BillSelectorDialog from './components/BillSelectorDialog.vue'
 import RequestDetailDialog from './components/RequestDetailDialog.vue'
 
 const { t } = useI18n()
 
-// 表单数据
+// 使用 store
+const store = useInvoiceRequestStore()
+
+// 表单数据（简化为本地 reactive，通过 watch 同步到 store）
 const requestFormRef = ref()
 const requestForm = reactive({
   billIds: [],
+  invoiceInfoId: null,
   deliverType: '1',
   buyerEmail: '',
   remark: ''
 })
 
+// 初始化：从 store 恢复状态
+onMounted(() => {
+  requestForm.billIds = [...store.billIds]
+  requestForm.invoiceInfoId = store.invoiceInfoId
+  requestForm.deliverType = store.deliverType
+  requestForm.buyerEmail = store.buyerEmail
+  requestForm.remark = store.remark
+})
+
+// 监听 requestForm 变化，同步到 store
+watch(
+  () => ({
+    deliverType: requestForm.deliverType,
+    buyerEmail: requestForm.buyerEmail,
+    remark: requestForm.remark
+  }),
+  (newVals) => {
+    store.setDeliverType(newVals.deliverType)
+    if (requestForm.buyerEmail !== newVals.buyerEmail) {
+      store.setBuyerEmail(newVals.buyerEmail)
+    }
+    store.setRemark(newVals.remark)
+  },
+  { deep: true }
+)
+
+// 监听 store 的 billIds 和 invoiceInfoId 变化，同步到 requestForm
+watch(
+  () => [store.billIds, store.invoiceInfoId],
+  ([newBillIds, newInvoiceInfoId]) => {
+    requestForm.billIds = [...newBillIds]
+    requestForm.invoiceInfoId = newInvoiceInfoId
+  }
+)
+
 const requestRules = {
   billIds: [{ required: true, message: t('merchant.invoice.selectAtLeastOne'), trigger: 'change' }],
+  invoiceInfoId: [{ required: true, message: t('merchant.invoice.selectInvoiceInfoRequired'), trigger: 'change' }],
   deliverType: [{ required: true, message: t('common.pleaseSelect'), trigger: 'change' }],
   buyerEmail: [
     { required: true, message: t('merchant.invoice.emailRequired'), trigger: 'blur' },
@@ -226,22 +410,15 @@ const requestRules = {
   ]
 }
 
-// 商户发票信息
-const merchantInfo = reactive({
-  titleType: 1,
-  buyerName: '',
-  buyerTaxNo: '',
-  buyerPhone: ''
-})
-
-// 已选账单
-const selectedBills = ref([])
+// 商户开票信息列表（本地状态，不持久化）
+const invoiceInfoList = ref([])
 const loadingBills = ref(false)
 
-// 计算总金额
-const totalAmount = computed(() => {
-  return selectedBills.value.reduce((sum, bill) => sum + (bill.paidAmount || 0), 0)
-})
+// 使用 store 状态（响应式）
+const selectedBills = computed(() => store.selectedBills)
+const selectedInvoiceInfo = computed(() => store.selectedInvoiceInfo)
+const currentMerchantId = computed(() => store.currentMerchantId)
+const totalAmount = computed(() => store.totalAmount)
 
 // 状态筛选
 const statusFilter = ref('ALL')
@@ -263,6 +440,12 @@ const showBillSelector = ref(false)
 const showDetailDialog = ref(false)
 const currentRequestId = ref(null)
 
+// 表格高度
+const tableHeight = ref(400)
+const isFullscreen = ref(false)
+const tableRef = ref()
+const toolbarRef = ref()
+
 // 格式化金额
 const formatMoney = (amount) => {
   if (amount === null || amount === undefined) return '-'
@@ -275,7 +458,7 @@ const formatMoney = (amount) => {
 // 获取状态标签类型
 const getStatusType = (status) => {
   const types = {
-    PENDING: '',
+    PENDING: undefined,
     PROCESSING: 'warning',
     DONE: 'success',
     FAILED: 'danger'
@@ -296,40 +479,89 @@ const getStatusLabel = (status) => {
 
 // 移除账单
 const removeBill = (billId) => {
-  const index = requestForm.billIds.indexOf(billId)
-  if (index > -1) {
-    requestForm.billIds.splice(index, 1)
-    selectedBills.value = selectedBills.value.filter(b => b.id !== billId)
+  store.removeBill(billId)
+  if (!store.hasSelectedBills) {
+    invoiceInfoList.value = []
   }
 }
 
 // 账单选择确认
 const handleBillsSelected = async (bills) => {
+  store.setSelectedBills(bills)
+  // 同步到 requestForm
   requestForm.billIds = bills.map(b => b.id)
-  selectedBills.value = bills
 
-  // 如果是第一次选择，填充商户发票信息
-  if (bills.length > 0 && !merchantInfo.buyerName) {
-    await loadMerchantInfo(bills[0].contractId)
+  // 加载商户开票信息列表（通过合同ID获取）
+  if (bills.length > 0) {
+    const firstBill = bills[0]
+    store.setCurrentMerchantId(firstBill.contractId)
+    await loadInvoiceInfoList(firstBill.contractId)
   }
 }
 
-// 加载商户发票信息
-const loadMerchantInfo = async (contractId) => {
+// 加载商户开票信息列表（通过合同ID）
+const loadInvoiceInfoList = async (contractId) => {
+  if (!contractId) return
   try {
-    // 这里应该调用获取商户发票信息的接口
-    // 暂时使用模拟数据
-    const res = await paymentPlanApi.getByContractId(contractId)
-    if (res.code === 200 && res.data?.length > 0) {
-      const plan = res.data[0]
-      // TODO: 从商户信息接口获取实际发票信息
-      merchantInfo.titleType = 1
-      merchantInfo.buyerName = plan.merchantName || ''
-      merchantInfo.buyerTaxNo = ''
-      merchantInfo.buyerPhone = ''
+    loadingBills.value = true
+    const res = await invoiceApi.getInvoiceInfoListByContract(contractId)
+    if (res.code === 200 && res.data) {
+      invoiceInfoList.value = res.data
+      // 只在 store 中没有选中开票信息时才自动选择
+      if (!store.invoiceInfoId) {
+        const defaultInfo = res.data.find(info => info.isDefault === 1)
+        if (defaultInfo) {
+          store.setInvoiceInfo(defaultInfo)
+        } else if (res.data.length > 0) {
+          store.setInvoiceInfo(res.data[0])
+        }
+      }
+    } else {
+      invoiceInfoList.value = []
     }
   } catch (error) {
-    console.error('Load merchant info failed:', error)
+    console.error('Load invoice info list failed:', error)
+    invoiceInfoList.value = []
+  } finally {
+    loadingBills.value = false
+  }
+}
+
+// 开票信息选择变更
+const handleInvoiceInfoChange = (infoId) => {
+  const info = invoiceInfoList.value.find(i => i.id === infoId)
+  store.setInvoiceInfo(info)
+  // 同步到 requestForm
+  requestForm.invoiceInfoId = infoId
+}
+
+// 管理开票信息对话框
+const showInvoiceInfoDialog = ref(false)
+
+// 管理开票信息
+const handleManageInvoiceInfo = () => {
+  showInvoiceInfoDialog.value = true
+}
+
+// 设置默认开票信息
+const handleSetDefaultInvoiceInfo = async (row) => {
+  try {
+    const res = await invoiceApi.setDefaultInvoiceInfo({
+      merchantId: store.currentMerchantId,
+      infoId: row.id
+    })
+    if (res.code === 200) {
+      ElMessage.success(t('merchant.invoice.setDefaultSuccess'))
+      await loadInvoiceInfoList(store.currentMerchantId)
+      if (store.invoiceInfoId === row.id) {
+        store.setInvoiceInfo({ ...row, isDefault: 1 })
+      }
+    } else {
+      ElMessage.error(res.message || t('merchant.invoice.setDefaultFailed'))
+    }
+  } catch (error) {
+    console.error('Set default invoice info failed:', error)
+    ElMessage.error(t('merchant.invoice.setDefaultFailed'))
   }
 }
 
@@ -340,20 +572,21 @@ const handleSubmit = async () => {
 
     submitting.value = true
     const data = {
-      billIds: requestForm.billIds,
-      deliverType: requestForm.deliverType,
-      remark: requestForm.remark
+      billIds: store.billIds,
+      invoiceInfoId: store.invoiceInfoId,
+      deliverType: store.deliverType,
+      remark: store.remark
     }
 
-    // 如果选择邮箱交付，添加邮箱
-    if (requestForm.deliverType === '2') {
-      data.buyerEmail = requestForm.buyerEmail
+    if (store.deliverType === '2') {
+      data.buyerEmail = store.buyerEmail
     }
 
     const res = await invoiceApi.createRequest(data)
     if (res.code === 200) {
       ElMessage.success(t('merchant.invoice.requestSuccess'))
-      handleReset()
+      store.reset()
+      invoiceInfoList.value = []
       loadMyRequests()
     } else {
       ElMessage.error(res.message || t('merchant.invoice.requestFailed'))
@@ -369,10 +602,12 @@ const handleSubmit = async () => {
 const handleReset = () => {
   requestFormRef.value?.resetFields()
   requestForm.billIds = []
+  requestForm.invoiceInfoId = null
   requestForm.deliverType = '1'
   requestForm.buyerEmail = ''
   requestForm.remark = ''
-  selectedBills.value = []
+  store.reset()
+  invoiceInfoList.value = []
 }
 
 // 加载我的申请列表
@@ -403,8 +638,44 @@ const handleViewDetail = (row) => {
   showDetailDialog.value = true
 }
 
+// 计算表格高度
+const calculateTableHeight = () => {
+  const headerHeight = 60
+  const requestCardHeight = 450
+  const cardPadding = 48
+  const toolbarHeight = 48
+  const paginationHeight = 48
+  const minHeight = 300
+
+  const availableHeight = window.innerHeight - headerHeight - requestCardHeight - cardPadding - toolbarHeight - paginationHeight
+  tableHeight.value = Math.max(availableHeight, minHeight)
+}
+
+// 全屏切换
+const toggleFullscreen = () => {
+  isFullscreen.value = !isFullscreen.value
+  calculateTableHeight()
+}
+
+// 窗口大小变化时重新计算
+const handleResize = () => {
+  calculateTableHeight()
+}
+
 onMounted(() => {
+  calculateTableHeight()
+  window.addEventListener('resize', handleResize)
   loadMyRequests()
+  // 绑定工具栏到表格
+  nextTick(() => {
+    if (tableRef.value && toolbarRef.value) {
+      tableRef.value.connect(toolbarRef.value)
+    }
+  })
+})
+
+onUnmounted(() => {
+  window.removeEventListener('resize', handleResize)
 })
 </script>
 
@@ -416,7 +687,7 @@ onMounted(() => {
     .page-title {
       font-size: 18px;
       font-weight: 600;
-      color: var(--text-primary);
+      color: var(--el-text-color-primary);
       margin: 0;
     }
   }
@@ -425,9 +696,26 @@ onMounted(() => {
   .my-requests-card {
     margin-bottom: 16px;
 
+    &.is-fullscreen {
+      position: fixed !important;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 2000;
+      margin: 0;
+      border-radius: 0;
+      overflow: auto;
+
+      :deep(.el-card__body) {
+        height: calc(100vh - 60px);
+        overflow: auto;
+      }
+    }
+
     .card-header {
       font-weight: 600;
-      color: var(--text-primary);
+      color: var(--el-text-color-primary);
     }
   }
 
@@ -457,7 +745,36 @@ onMounted(() => {
     }
   }
 
-  .filter-bar {
+  .invoice-info-selection {
+    display: flex;
+    align-items: center;
+  }
+
+  .invoice-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+
+    .title-name {
+      font-weight: 500;
+    }
+
+    .tax-no {
+      color: var(--text-secondary);
+      font-size: 12px;
+      margin-left: 12px;
+    }
+  }
+
+  .invoice-info-detail {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--bg-info-light, #f5f7fa);
+    border-radius: 4px;
+  }
+
+  .filter-section {
     margin-bottom: 16px;
   }
 }

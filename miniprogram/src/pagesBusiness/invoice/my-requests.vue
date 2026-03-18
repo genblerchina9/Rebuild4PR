@@ -10,6 +10,7 @@
         @tap="switchStatus(tab.key)"
       >
         <text>{{ tab.label }}</text>
+        <view v-if="tab.count > 0" class="tab-badge">{{ tab.count }}</view>
       </view>
     </scroll-view>
 
@@ -28,66 +29,97 @@
         v-for="item in requestList"
         :key="item.id"
         class="request-card"
-        @tap="goDetail(item)"
       >
-        <view class="request-header">
-          <view class="request-info">
+        <!-- 顶部：单号+状态 -->
+        <view class="card-header">
+          <view class="header-left">
             <text class="request-no">{{ item.requestNo }}</text>
             <text class="request-time">{{ formatTime(item.createTime) }}</text>
           </view>
-          <view class="request-status" :class="'st-' + getStatusType(item.status)">
+          <view class="status-badge" :class="'status-' + (item.status || 'PENDING').toLowerCase()">
+            <view class="status-dot"></view>
             <text>{{ getStatusLabel(item.status) }}</text>
           </view>
         </view>
 
-        <view class="request-body">
-          <view class="request-amount">
-            <text class="amount-label">开票金额</text>
-            <text class="amount-value">¥{{ formatMoney(item.totalAmount) }}</text>
+        <!-- 金额区域 -->
+        <view class="card-amount">
+          <text class="amount-label">开票金额</text>
+          <text class="amount-val">¥{{ formatMoney(item.totalAmount) }}</text>
+        </view>
+
+        <!-- 信息区域 -->
+        <view class="info-card">
+          <view class="info-row">
+            <text class="info-key">购买方</text>
+            <text class="info-val">{{ item.buyerName || '-' }}</text>
           </view>
-          <view class="request-meta">
-            <view class="meta-item" v-if="item.invoiceType">
-              <text class="meta-label">发票类型</text>
-              <text class="meta-value">{{ getInvoiceTypeLabel(item.invoiceType) }}</text>
-            </view>
-            <view class="meta-item">
-              <text class="meta-label">交付方式</text>
-              <text class="meta-value">{{ getDeliverTypeLabel(item.deliverType) }}</text>
-            </view>
+          <view class="info-row">
+            <text class="info-key">交付方式</text>
+            <text class="info-val">{{ getDeliverTypeLabel(item.deliverType) }}</text>
+          </view>
+          <view class="info-row" v-if="item.buyerEmail">
+            <text class="info-key">邮箱</text>
+            <text class="info-val">{{ item.buyerEmail }}</text>
           </view>
         </view>
 
-        <!-- 发票信息（已开票时显示） -->
-        <view class="invoice-result" v-if="item.status === 'DONE' && item.invoiceRecord">
-          <view class="result-row">
-            <text class="result-label">发票号码</text>
-            <text class="result-value">{{ item.invoiceRecord.invoiceNo || '-' }}</text>
+        <!-- 底部：操作按钮 -->
+        <view class="card-footer">
+          <view class="bill-count">
+            <text>{{ item.billCount || 1 }}笔账单</text>
           </view>
-          <view class="result-row" v-if="item.invoiceRecord.pdfUrl">
-            <button class="download-btn" @tap.stop="downloadPdf(item.invoiceRecord)">
-              下载发票
-            </button>
+          <view class="action-buttons">
+            <!-- 查看详情按钮 -->
+            <view class="action-btn btn-detail" @tap="goDetail(item)">
+              <text class="btn-icon">&#128065;</text>
+              <text>查看详情</text>
+            </view>
+            <!-- 已完成：下载发票 -->
+            <view
+              v-if="item.status === 'DONE'"
+              class="action-btn btn-primary"
+              @tap="downloadPdf(item)"
+            >
+              <text class="btn-icon">&#128229;</text>
+              <text>下载发票</text>
+            </view>
+            <!-- 失败：重新开票 -->
+            <view
+              v-if="item.status === 'FAILED'"
+              class="action-btn btn-warning"
+              @tap="retryInvoice(item)"
+            >
+              <text class="btn-icon">&#8635;</text>
+              <text>重新开票</text>
+            </view>
           </view>
         </view>
       </view>
 
       <!-- 加载状态 -->
       <view v-if="loading" class="loading-tip">
+        <view class="loading-spinner"></view>
         <text>加载中...</text>
       </view>
       <view v-if="!loading && noMore && requestList.length > 0" class="loading-tip">
-        <text>没有更多了</text>
+        <text>— 没有更多了 —</text>
       </view>
-      <view v-if="!loading && requestList.length === 0" class="empty-tip">
-        <text class="empty-icon">&#128196;</text>
-        <text class="empty-text">暂无开票申请</text>
+      <view v-if="!loading && requestList.length === 0" class="empty-state">
+        <view class="empty-icon-wrap">
+          <text class="empty-icon">&#128196;</text>
+        </view>
+        <text class="empty-title">暂无开票记录</text>
+        <text class="empty-desc">您还没有申请过开票</text>
+        <view class="empty-btn" @tap="goApply">
+          <text>去申请开票</text>
+        </view>
       </view>
     </scroll-view>
   </view>
 </template>
 
 <script>
-import { ref, reactive } from 'vue'
 import { getMyInvoiceRequests } from '../api/invoice'
 
 export default {
@@ -105,22 +137,21 @@ export default {
         status: 'ALL'
       },
       statusTabs: [
-        { key: 'ALL', label: '全部' },
-        { key: 'PENDING', label: '待开票' },
-        { key: 'PROCESSING', label: '开票中' },
-          { key: 'DONE', label: '已完成' },
-        { key: 'FAILED', label: '失败' }
+        { key: 'ALL', label: '全部', count: 0 },
+        { key: 'PENDING', label: '待开票', count: 0 },
+        { key: 'PROCESSING', label: '开票中', count: 0 },
+        { key: 'DONE', label: '已完成', count: 0 },
+        { key: 'FAILED', label: '失败', count: 0 }
       ],
       statusMap: {
-        PENDING: { label: '待开票', type: 'info' },
-        PROCESSING: { label: '开票中', type: 'warning' },
-        DONE: { label: '已完成', type: 'success' },
-        FAILED: { label: '失败', type: 'danger' }
+        PENDING: { label: '待开票', type: 'pending' },
+        PROCESSING: { label: '开票中', type: 'processing' },
+        DONE: { label: '已完成', type: 'done' },
+        FAILED: { label: '开票失败', type: 'failed' }
       }
     }
   },
   methods: {
-    // 格式化金额
     formatMoney(amount) {
       if (!amount && amount !== 0) return '0.00'
       return Number(amount).toLocaleString('zh-CN', {
@@ -129,7 +160,6 @@ export default {
       })
     },
 
-    // 格式化时间
     formatTime(timeStr) {
       if (!timeStr) return '-'
       const date = new Date(timeStr)
@@ -140,127 +170,108 @@ export default {
       return month + '-' + day + ' ' + hour + ':' + minute
     },
 
-    // 获取状态标签
     getStatusLabel(status) {
-      return (this.statusMap[status] || {}).label || status
+      return (this.statusMap[status] || {}).label || status || '未知'
     },
 
-    // 获取状态类型
-    getStatusType(status) {
-      return (this.statusMap[status] || {}).type || 'info'
-    },
-
-    // 获取发票类型标签
-    getInvoiceTypeLabel(type) {
-      if (type === '1') return '专用发票'
-      if (type === '2') return '普通发票'
-      return '-'
-    },
-
-    // 获取交付方式标签
     getDeliverTypeLabel(type) {
-      if (type === '1') return '微信卡包'
-      if (type === '2') return '邮箱'
-      return '-'
+      return type === '1' ? '微信卡包' : '邮箱发送'
     },
 
-    // 切换状态
     switchStatus(key) {
       this.activeStatus = key
       this.queryParams.status = key
+      this.queryParams.page = 1
+      this.requestList = []
+      this.noMore = false
       this.loadData()
     },
 
-    // 加载数据
     async loadData() {
       this.loading = true
       try {
         const res = await getMyInvoiceRequests(this.queryParams)
         const data = res.data
-
         if (data && data.records) {
-          this.requestList = data.records
+          this.requestList = this.queryParams.page === 1
+            ? data.records
+            : this.requestList.concat(data.records)
           this.noMore = data.records.length < this.queryParams.size
         } else {
-          this.requestList = []
+          this.requestList = this.queryParams.page === 1 ? [] : this.requestList
           this.noMore = true
         }
       } catch (e) {
-        console.error('加载申请列表失败:', e)
-        this.requestList = []
+        console.error('加载列表失败:', e)
+        uni.showToast({ title: '加载失败', icon: 'none' })
       } finally {
         this.loading = false
+        this.refreshing = false
       }
     },
 
-    // 加载更多
-    async loadMore() {
-      if (this.loading || this.noMore) return
-
-      this.queryParams.page++
-      this.loading = true
-      try {
-        const res = await getMyInvoiceRequests(this.queryParams)
-        const data = res.data
-
-        if (data && data.records) {
-          this.requestList = this.requestList.concat(data.records)
-          this.noMore = data.records.length < this.queryParams.size
-        } else {
-          this.noMore = true
-        }
-      } catch (e) {
-        this.queryParams.page--
-      } finally {
-        this.loading = false
-      }
-    },
-
-    // 下拉刷新
     async onRefresh() {
       this.refreshing = true
       this.queryParams.page = 1
       await this.loadData()
-      this.refreshing = false
     },
 
-    // 查看详情
+    async loadMore() {
+      if (this.loading || this.noMore) return
+      this.queryParams.page++
+      await this.loadData()
+    },
+
     goDetail(item) {
       uni.navigateTo({
         url: '/pagesBusiness/invoice/detail?id=' + item.id
       })
     },
 
-    // 下载PDF
-    downloadPdf(invoiceRecord) {
-      if (invoiceRecord.pdfUrl) {
-        // 小程序中下载PDF需要使用uni.downloadFile或打开新页面
+    goApply() {
+      uni.navigateTo({
+        url: '/pagesBusiness/invoice/request'
+      })
+    },
+
+    downloadPdf(item) {
+      uni.showToast({ title: '正在下载...', icon: 'loading' })
+      // 实际下载逻辑
+      if (item.invoiceRecord && item.invoiceRecord.pdfUrl) {
         uni.downloadFile({
-          url: invoiceRecord.pdfUrl,
+          url: item.invoiceRecord.pdfUrl,
           success: (res) => {
-            if (res.statusCode === 200) {
-              uni.openDocument({
-                filePath: res.tempFilePath,
-                showMenu: true
-              })
-            }
+            uni.openDocument({
+              filePath: res.tempFilePath,
+              fileType: 'pdf',
+              success: () => {
+                uni.hideToast()
+              },
+              fail: () => {
+                uni.showToast({ title: '打开失败', icon: 'none' })
+              }
+            })
+          },
+          fail: () => {
+            uni.showToast({ title: '下载失败', icon: 'none' })
           }
         })
+      } else {
+        uni.showToast({ title: '暂无发票文件', icon: 'none' })
       }
+    },
+
+    retryInvoice(item) {
+      uni.showToast({ title: '请联系财务重新开票', icon: 'none' })
     }
   },
-  onLoad(options) {
-    // 获取系统信息
+  onLoad() {
     const sysInfo = uni.getSystemInfoSync()
-    this.scrollHeight = sysInfo.windowHeight - 100
-
-    // 如果传入了状态，则筛选该状态
-    if (options.status) {
-      this.activeStatus = options.status
-      this.queryParams.status = options.status
-    }
-
+    this.scrollHeight = sysInfo.windowHeight - 50
     this.loadData()
+  },
+  onPullDownRefresh() {
+    this.onRefresh()
   }
 }
 </script>
@@ -268,178 +279,290 @@ export default {
 <style lang="scss" scoped>
 .my-requests-page {
   min-height: 100vh;
-  background: #F5F6FA;
+  background: #F5F7FA;
 }
 
 .filter-tabs {
   white-space: nowrap;
-  padding: 16rpx 32rpx;
+  padding: 24rpx;
   background: #FFFFFF;
+  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
 }
 
 .filter-tab {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
   padding: 16rpx 32rpx;
   margin-right: 16rpx;
   border-radius: 40rpx;
   font-size: 26rpx;
   color: #6B7280;
   background: #F3F4F6;
+  position: relative;
+
+  .tab-badge {
+    position: absolute;
+    top: -8rpx;
+    right: -8rpx;
+    min-width: 32rpx;
+    height: 32rpx;
+    background: #EF4444;
+    color: #FFFFFF;
+    font-size: 20rpx;
+    border-radius: 16rpx;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8rpx;
+  }
 }
 
 .filter-tab.active {
-  background: #2563EB;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
   color: #FFFFFF;
+  font-weight: 600;
 }
 
 .request-list {
   padding: 16rpx 32rpx;
+  box-sizing: border-box;
 }
 
 .request-card {
   background: #FFFFFF;
-  border-radius: 16rpx;
-  padding: 28rpx;
-  margin-bottom: 16rpx;
-  box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+  border-radius: $radius-md;
+  margin: 16rpx 32rpx;
+  overflow: hidden;
+  box-shadow: $shadow-card;
 }
 
-.request-header {
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-bottom: 1rpx solid #F3F4F6;
+}
+
+.header-left {
+  .request-no {
+    display: block;
+    font-size: 28rpx;
+    font-weight: 600;
+    color: #1F2937;
+  }
+  .request-time {
+    display: block;
+    font-size: 22rpx;
+    color: #9CA3AF;
+    margin-top: 6rpx;
+  }
+}
+
+.status-badge {
   display: flex;
   align-items: center;
+  padding: 10rpx 20rpx;
+  border-radius: 24rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+
+  .status-dot {
+    width: 12rpx;
+    height: 12rpx;
+    border-radius: 50%;
+    margin-right: 10rpx;
+  }
+
+  &.status-pending {
+    background: #FEF3C7;
+    color: #D97706;
+    .status-dot { background: #D97706; }
+  }
+  &.status-processing {
+    background: #DBEAFE;
+    color: #2563EB;
+    .status-dot { background: #2563EB; animation: pulse 1.5s infinite; }
+  }
+  &.status-done {
+    background: #D1FAE5;
+    color: #059669;
+    .status-dot { background: #059669; }
+  }
+  &.status-failed {
+    background: #FEE2E2;
+    color: #DC2626;
+    .status-dot { background: #DC2626; }
+  }
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+.card-amount {
+  display: flex;
   justify-content: space-between;
-  margin-bottom: 16rpx;
+  align-items: center;
+  padding: 28rpx 32rpx;
+  border-bottom: 2rpx solid $bg-page;
+
+  .amount-label {
+    font-size: 26rpx;
+    color: $text-secondary;
+  }
+  .amount-val {
+    font-size: 40rpx;
+    font-weight: 700;
+    color: $text-primary;
+  }
 }
 
-.request-info {
-  flex: 1;
+.info-card {
+  background: $bg-card;
+  margin: 0;
+  border-radius: $radius-md;
+  padding: 4rpx 0;
 }
 
-.request-no {
-  display: block;
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #1F2937;
+.info-row {
+  display: flex;
+  padding: 20rpx 28rpx;
+  font-size: 26rpx;
+
+  &:not(:last-child) {
+    border-bottom: 2rpx solid $bg-page;
+  }
 }
 
-.request-time {
-  display: block;
-  font-size: 22rpx;
-  color: #9CA3AF;
-  margin-top: 4rpx;
-}
-
-.request-status {
-  padding: 8rpx 20rpx;
-  border-radius: 8rpx;
-  font-size: 22rpx;
-  font-weight: 600;
+.info-key {
+  color: $text-secondary;
+  width: 160rpx;
   flex-shrink: 0;
 }
 
-.st-warning { background: #FFF8E6; color: #D49800; }
-.st-primary { background: #E8EEFF; color: #2563EB; }
-.st-success { background: #E6FFF5; color: #10B981; }
-.st-danger { background: #FFE8EB; color: #EF4444; }
-.st-info { background: #F0F2F5; color: #6B7280; }
-
-.request-body {
-  border-top: 1rpx solid #F3F4F6;
-  padding-top: 16rpx;
-}
-
-.request-amount {
+.info-val {
+  color: $text-primary;
+  flex: 1;
+  text-align: right;
+  font-weight: 500;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+}
+
+.card-footer {
+  display: flex;
   justify-content: space-between;
-  margin-bottom: 12rpx;
+  align-items: center;
+  padding: 20rpx 32rpx;
+  background: #F9FAFB;
+  border-top: 1rpx solid #F3F4F6;
 }
 
-.amount-label {
+.bill-count {
   font-size: 24rpx;
-  color: #6B7280;
-}
-
-.amount-value {
-  font-size: 32rpx;
-  font-weight: 700;
-  color: #2563EB;
-}
-
-.request-meta {
-  display: flex;
-  gap: 32rpx;
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4rpx;
-}
-
-.meta-label {
-  font-size: 22rpx;
   color: #9CA3AF;
 }
 
-.meta-value {
-  font-size: 24rpx;
-  color: #1F2937;
+.action-buttons {
+  display: flex;
+  gap: 16rpx;
 }
 
-.invoice-result {
-  margin-top: 16rpx;
-  padding-top: 16rpx;
-  border-top: 1rpx dashed #E5E7EB;
-}
-
-.result-row {
+.action-btn {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12rpx;
-}
-
-.result-row:last-child {
-  margin-bottom: 0;
-}
-
-.result-label {
+  padding: 14rpx 28rpx;
+  border-radius: 12rpx;
   font-size: 24rpx;
-  color: #6B7280;
-}
-
-.result-value {
-  font-size: 24rpx;
-  color: #1F2937;
   font-weight: 500;
+
+  .btn-icon {
+    font-size: 28rpx;
+    margin-right: 8rpx;
+  }
+
+  &.btn-detail {
+    background: #F3F4F6;
+    color: #4B5563;
+  }
+  &.btn-primary {
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    color: #FFFFFF;
+  }
+  &.btn-warning {
+    background: linear-gradient(135deg, #F59E0B, #FBBF24);
+    color: #FFFFFF;
+  }
 }
 
-.download-btn {
-  padding: 12rpx 32rpx;
-  background: #10B981;
-  color: #FFFFFF;
-  border: none;
-  border-radius: 8rpx;
-  font-size: 24rpx;
-}
-
-.loading-tip,
-.empty-tip {
-  text-align: center;
+.loading-tip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   padding: 40rpx;
   font-size: 26rpx;
   color: #9CA3AF;
 }
 
-.empty-icon {
-  font-size: 120rpx;
-  display: block;
-  margin-bottom: 16rpx;
+.loading-spinner {
+  width: 32rpx;
+  height: 32rpx;
+  border: 4rpx solid #E5E7EB;
+  border-top-color: #2563EB;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-right: 16rpx;
 }
 
-.empty-text {
-  font-size: 28rpx;
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 100rpx 40rpx;
+}
+
+.empty-icon-wrap {
+  width: 160rpx;
+  height: 160rpx;
+  background: linear-gradient(135deg, #EFF6FF, #DBEAFE);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 32rpx;
+
+  .empty-icon {
+    font-size: 72rpx;
+    color: #2563EB;
+  }
+}
+
+.empty-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1F2937;
+  margin-bottom: 12rpx;
+}
+
+.empty-desc {
+  font-size: 26rpx;
   color: #9CA3AF;
+  margin-bottom: 40rpx;
+}
+
+.empty-btn {
+  padding: 20rpx 60rpx;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  border-radius: 40rpx;
+  color: #FFFFFF;
+  font-size: 28rpx;
+  font-weight: 600;
 }
 </style>

@@ -136,7 +136,61 @@
 
 ---
 
-## 5. 新建页面自查清单
+## 5. Dialog 使用 append-to-body 后 scoped 样式失效
+
+**现象**：el-dialog 设置 `append-to-body` 后，scoped 样式中对 `.el-dialog`、`.el-dialog__body` 等的样式不生效。
+
+**原因**：`append-to-body` 会把 dialog 移动到 `<body>` 下，脱离了组件的 DOM 树，导致 scoped 样式的选择器无法匹配。
+
+**错误示例**：
+```vue
+<el-dialog class="my-dialog" append-to-body>
+  ...
+</el-dialog>
+
+<style lang="scss" scoped>
+.my-dialog {
+  :deep(.el-dialog) {
+    max-height: 80vh;  /* 不生效！ */
+  }
+}
+</style>
+```
+
+**正确做法**：使用非 scoped 的全局样式块：
+```vue
+<el-dialog class="my-dialog" append-to-body>
+  ...
+</el-dialog>
+
+<!-- 组件内部样式用 scoped -->
+<style lang="scss" scoped>
+.content { ... }
+</style>
+
+<!-- dialog 样式用全局样式（不带 scoped） -->
+<style lang="scss">
+.my-dialog {
+  .el-dialog {
+    max-height: 80vh !important;
+    margin-top: 10vh !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .el-dialog__body {
+    max-height: calc(80vh - 120px) !important;
+    overflow-y: auto !important;
+    flex: 1;
+  }
+}
+</style>
+```
+
+**适用范围**：所有使用 `append-to-body` 的 el-dialog、el-drawer 组件。
+
+---
+
+## 6. 新建页面自查清单
 
 每次创建新的功能页面时，提交前逐项检查：
 

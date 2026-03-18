@@ -1,5 +1,16 @@
 <template>
   <view class="invoice-request-page">
+    <!-- 顶部栏：添加账单(左) + 开票记录(右) -->
+    <view class="top-bar">
+      <view class="top-left-btn" @tap="goSelectBills">
+        <text class="btn-icon">+</text>
+        <text class="btn-text">添加账单</text>
+      </view>
+      <view class="top-right-btn" @tap="goToMyRequests">
+        <text class="btn-text">开票记录</text>
+      </view>
+    </view>
+
     <!-- 已选账单汇总 -->
     <view class="summary-section">
       <view class="summary-card">
@@ -16,36 +27,51 @@
       <scroll-view scroll-x class="bills-scroll">
         <view class="bill-tag" v-for="(bill, index) in selectedBills" :key="bill.id">
           <text class="bill-no">{{ bill.billNo }}</text>
-          <text class="bill-amount">¥{{ formatMoney(bill.paidAmount) }}</text>
+          <text class="bill-amount">¥{{ formatMoney(bill.paidAmount || bill.planAmount) }}</text>
           <text class="bill-remove" @tap="removeBill(index)">&#10005;</text>
         </view>
       </scroll-view>
     </view>
 
-    <!-- 添加账单按钮 -->
-    <view class="add-bill-section">
-      <view class="add-bill-btn" @tap="goSelectBills">
-        <text class="add-icon">+</text>
-        <text class="add-text">添加账单</text>
+    <!-- 开票信息选择 -->
+    <view class="invoice-info-section">
+      <view class="section-header">
+        <text class="section-title">发票抬头</text>
+        <text class="section-action" @tap="goSelectInvoiceInfo">
+          {{ selectedInvoiceInfo ? '更换' : '选择' }} >
+        </text>
       </view>
-    </view>
 
-    <!-- 发票抬头信息（只读） -->
-    <view class="invoice-info-section" v-if="merchantInfo.titleType">
-      <view class="section-title">发票抬头信息</view>
-      <view class="info-card">
+      <view class="info-card" v-if="selectedInvoiceInfo">
         <view class="info-row">
           <text class="info-label">抬头类型</text>
-          <text class="info-value">{{ merchantInfo.titleType === 1 ? '个人' : '单位' }}</text>
+          <text class="info-value">
+            <text class="type-tag" :class="selectedInvoiceInfo.titleType === 1 ? 'company' : 'personal'">
+              {{ selectedInvoiceInfo.titleType === 1 ? '企业' : '个人' }}
+            </text>
+          </text>
         </view>
-        <view class="info-row" v-if="merchantInfo.buyerName">
+        <view class="info-row">
           <text class="info-label">发票抬头</text>
-          <text class="info-value">{{ merchantInfo.buyerName }}</text>
+          <text class="info-value">{{ selectedInvoiceInfo.titleName }}</text>
         </view>
-        <view class="info-row" v-if="merchantInfo.buyerTaxNo">
-          <text class="info-label">纳税人识别号</text>
-          <text class="info-value">{{ merchantInfo.buyerTaxNo }}</text>
+        <view class="info-row" v-if="selectedInvoiceInfo.taxNo">
+          <text class="info-label">税号</text>
+          <text class="info-value">{{ selectedInvoiceInfo.taxNo }}</text>
         </view>
+        <view class="info-row" v-if="selectedInvoiceInfo.phone">
+          <text class="info-label">电话</text>
+          <text class="info-value">{{ selectedInvoiceInfo.phone }}</text>
+        </view>
+        <view class="info-row" v-if="selectedInvoiceInfo.email">
+          <text class="info-label">邮箱</text>
+          <text class="info-value">{{ selectedInvoiceInfo.email }}</text>
+        </view>
+      </view>
+
+      <view class="empty-info" v-else @tap="goSelectInvoiceInfo">
+        <text class="empty-text">请选择开票信息</text>
+        <text class="empty-action">+ 新增开票信息</text>
       </view>
     </view>
 
@@ -74,7 +100,7 @@
         <input
           class="email-input"
           type="text"
-          placeholder="请输入收票邮箱"
+          :placeholder="selectedInvoiceInfo?.email || '请输入收票邮箱'"
           v-model="formData.buyerEmail"
         />
       </view>
@@ -102,25 +128,19 @@
     <!-- 空状态提示 -->
     <view class="empty-state" v-if="selectedBills.length === 0">
       <text class="empty-icon">&#128196;</text>
-      <text class="empty-text">请先添加已付款账单</text>
+      <text class="empty-text">请先添加账单</text>
     </view>
   </view>
 </template>
 
 <script>
-import { ref, reactive, computed } from 'vue'
-import { createInvoiceRequest } from '../api/invoice'
-import { getPaymentPlansByContract } from '../api/paymentPlan'
+import { createInvoiceRequest, getDefaultInvoiceInfo, getMyInvoiceInfoList } from '../api/invoice'
 
 export default {
   data() {
     return {
       selectedBills: [],
-      merchantInfo: {
-        titleType: 1,
-        buyerName: '',
-        buyerTaxNo: ''
-      },
+      selectedInvoiceInfo: null,
       formData: {
         deliverType: '1',
         buyerEmail: '',
@@ -132,12 +152,11 @@ export default {
   computed: {
     totalAmount() {
       return this.selectedBills.reduce((sum, bill) => {
-        return sum + (bill.paidAmount || 0)
+        return sum + (bill.paidAmount || bill.planAmount || 0)
       }, 0)
     }
   },
   methods: {
-    // 格式化金额
     formatMoney(amount) {
       if (!amount && amount !== 0) return '0.00'
       return Number(amount).toLocaleString('zh-CN', {
@@ -146,33 +165,58 @@ export default {
       })
     },
 
-    // 去选择账单
+    goToMyRequests() {
+      uni.navigateTo({
+        url: '/pagesBusiness/invoice/my-requests'
+      })
+    },
+
     goSelectBills() {
       uni.navigateTo({
         url: '/pagesBusiness/invoice/bill-select?selected=' + JSON.stringify(this.selectedBills.map(b => b.id))
       })
     },
 
-    // 移除账单
     removeBill(index) {
       this.selectedBills.splice(index, 1)
     },
 
-    // 加载商户发票信息
-    async loadMerchantInfo() {
-      // TODO: 从商户信息接口获取
-      // 暂时使用模拟数据
-      this.merchantInfo = {
-        titleType: 1,
-        buyerName: '个人',
-        buyerTaxNo: ''
+    goSelectInvoiceInfo() {
+      uni.navigateTo({
+        url: '/pagesBusiness/invoice/invoice-info-list?select=true',
+        events: {
+          selectInvoiceInfo: (info) => {
+            this.selectedInvoiceInfo = info
+            if (this.formData.deliverType === '2' && info.email && !this.formData.buyerEmail) {
+              this.formData.buyerEmail = info.email
+            }
+          }
+        }
+      })
+    },
+
+    async loadDefaultInvoiceInfo() {
+      try {
+        const res = await getDefaultInvoiceInfo()
+        if (res.code === 200 && res.data) {
+          this.selectedInvoiceInfo = res.data
+          if (res.data.email) {
+            this.formData.buyerEmail = res.data.email
+          }
+        }
+      } catch (e) {
+        console.error('加载默认开票信息失败', e)
       }
     },
 
-    // 提交申请
     async handleSubmit() {
       if (this.selectedBills.length === 0) {
         uni.showToast({ title: '请至少选择一笔账单', icon: 'none' })
+        return
+      }
+
+      if (!this.selectedInvoiceInfo) {
+        uni.showToast({ title: '请选择开票信息', icon: 'none' })
         return
       }
 
@@ -181,7 +225,6 @@ export default {
         return
       }
 
-      // 验证邮箱格式
       if (this.formData.deliverType === '2') {
         const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
         if (!emailReg.test(this.formData.buyerEmail)) {
@@ -196,24 +239,15 @@ export default {
         const data = {
           billIds: this.selectedBills.map(b => b.id),
           deliverType: this.formData.deliverType,
+          buyerEmail: this.formData.deliverType === '2' ? this.formData.buyerEmail : null,
+          invoiceInfoId: this.selectedInvoiceInfo.id,
           remark: this.formData.remark
-        }
-
-        if (this.formData.deliverType === '2') {
-          data.buyerEmail = this.formData.buyerEmail
         }
 
         const res = await createInvoiceRequest(data)
 
         if (res.code === 200) {
           uni.showToast({ title: '申请提交成功' })
-
-          // 清空表单
-          this.selectedBills = []
-          this.formData.buyerEmail = ''
-          this.formData.remark = ''
-
-          // 延迟返回列表页
           setTimeout(() => {
             uni.navigateBack()
           }, 1500)
@@ -229,21 +263,18 @@ export default {
     }
   },
   onLoad(options) {
-    // 检查是否从账单选择页面返回
     if (options.selectedBills) {
       try {
         const selectedBills = JSON.parse(options.selectedBills)
         if (Array.isArray(selectedBills) && selectedBills.length > 0) {
-          // 从页面参数或缓存获取已选账单详情
-          // 这里简化处理，实际应该从缓存或重新接口获取
-          this.selectedBills = selectedBills.map(id => ({ id }))
+          this.selectedBills = selectedBills
         }
       } catch (e) {
         console.error('解析已选账单失败:', e)
       }
     }
 
-    this.loadMerchantInfo()
+    this.loadDefaultInvoiceInfo()
   }
 }
 </script>
@@ -253,24 +284,71 @@ export default {
   min-height: 100vh;
   background: #F5F6FA;
   padding-bottom: 120rpx;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 
+/* 顶部栏 */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20rpx 24rpx;
+  background: #FFFFFF;
+}
+
+.top-left-btn,
+.top-right-btn {
+  display: flex;
+  align-items: center;
+  padding: 16rpx 24rpx;
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  font-weight: 500;
+}
+
+.top-left-btn {
+  background: #FFFFFF;
+  border: 2rpx solid #2563EB;
+  color: #2563EB;
+
+  .btn-icon {
+    font-size: 32rpx;
+    font-weight: 600;
+    margin-right: 8rpx;
+  }
+}
+
+.top-left-btn:active {
+  background: #EFF6FF;
+}
+
+.top-right-btn {
+  background: linear-gradient(135deg, #F3F4F6, #E5E7EB);
+  color: #374151;
+}
+
+.top-right-btn:active {
+  background: linear-gradient(135deg, #E5E7EB, #D1D5DB);
+}
+
+/* 已选账单汇总 */
 .summary-section {
-  padding: 24rpx 32rpx;
+  padding: 20rpx 24rpx;
 }
 
 .summary-card {
   background: linear-gradient(135deg, #2563EB, #3B82F6);
-  border-radius: 24rpx;
-  padding: 32rpx;
+  border-radius: 16rpx;
+  padding: 24rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 8rpx 24rpx rgba(37, 99, 235, 0.2);
+  box-shadow: 0 4rpx 12rpx rgba(37, 99, 235, 0.2);
 }
 
 .summary-label {
-  font-size: 28rpx;
+  font-size: 26rpx;
   color: rgba(255, 255, 255, 0.85);
 }
 
@@ -280,7 +358,7 @@ export default {
 
 .summary-amount {
   display: block;
-  font-size: 48rpx;
+  font-size: 36rpx;
   font-weight: 700;
   color: #FFFFFF;
 }
@@ -292,8 +370,9 @@ export default {
   margin-top: 4rpx;
 }
 
+/* 已选账单列表 */
 .selected-bills {
-  padding: 16rpx 32rpx;
+  padding: 0 24rpx 16rpx;
 }
 
 .bills-scroll {
@@ -305,80 +384,70 @@ export default {
   align-items: center;
   background: #FFFFFF;
   border: 2rpx solid #E5E7EB;
-  border-radius: 12rpx;
-  padding: 16rpx 24rpx;
-  margin-right: 16rpx;
+  border-radius: 8rpx;
+  padding: 12rpx 16rpx;
+  margin-right: 12rpx;
 }
 
 .bill-no {
-  font-size: 24rpx;
+  font-size: 22rpx;
   color: #1F2937;
-  margin-right: 16rpx;
+  margin-right: 12rpx;
 }
 
 .bill-amount {
-  font-size: 26rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: #10B981;
-  margin-right: 16rpx;
+  margin-right: 12rpx;
 }
 
 .bill-remove {
-  font-size: 28rpx;
+  font-size: 24rpx;
   color: #EF4444;
-  padding: 0 8rpx;
+  padding: 0 4rpx;
 }
 
-.add-bill-section {
-  padding: 0 32rpx 24rpx;
+/* 开票信息区域 */
+.invoice-info-section {
+  padding: 16rpx 32rpx;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
-.add-bill-btn {
+.section-header {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  justify-content: center;
-  background: #FFFFFF;
-  border: 2rpx dashed #2563EB;
-  border-radius: 16rpx;
-  padding: 32rpx;
-}
-
-.add-icon {
-  font-size: 48rpx;
-  color: #2563EB;
-  margin-right: 8rpx;
-}
-
-.add-text {
-  font-size: 28rpx;
-  color: #2563EB;
-  font-weight: 600;
-}
-
-.invoice-info-section,
-.deliver-section,
-.remark-section {
-  padding: 24rpx 32rpx;
+  margin-bottom: 12rpx;
 }
 
 .section-title {
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
   color: #1F2937;
-  margin-bottom: 16rpx;
+}
+
+.section-action {
+  font-size: 24rpx;
+  color: #2563EB;
 }
 
 .info-card {
   background: #FFFFFF;
-  border-radius: 16rpx;
-  padding: 24rpx;
+  border-radius: 12rpx;
+  padding: 16rpx;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .info-row {
   display: flex;
   justify-content: space-between;
-  padding: 16rpx 0;
+  align-items: center;
+  padding: 12rpx 0;
   border-bottom: 1rpx solid #F3F4F6;
+  overflow: hidden;
 }
 
 .info-row:last-child {
@@ -386,32 +455,84 @@ export default {
 }
 
 .info-label {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #6B7280;
+  width: 140rpx;
+  flex-shrink: 0;
 }
 
 .info-value {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #1F2937;
   font-weight: 500;
   text-align: right;
+  flex: 1;
+  margin-left: 16rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.type-tag {
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  font-size: 20rpx;
+
+  &.company {
+    background: #e6f7ff;
+    color: #1890ff;
+  }
+
+  &.personal {
+    background: #f6ffed;
+    color: #52c41a;
+  }
+}
+
+.empty-info {
+  background: #FFFFFF;
+  border-radius: 12rpx;
+  padding: 32rpx;
+  text-align: center;
+
+  .empty-text {
+    display: block;
+    font-size: 26rpx;
+    color: #9CA3AF;
+    margin-bottom: 12rpx;
+  }
+
+  .empty-action {
+    display: inline-block;
+    font-size: 24rpx;
+    color: #2563EB;
+    padding: 10rpx 24rpx;
+    border: 2rpx solid #2563EB;
+    border-radius: 32rpx;
+  }
+}
+
+/* 交付方式 */
+.deliver-section {
+  padding: 16rpx 32rpx;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .deliver-options {
   display: flex;
-  gap: 16rpx;
+  gap: 12rpx;
 }
 
 .deliver-option {
   flex: 1;
   background: #FFFFFF;
   border: 2rpx solid #E5E7EB;
-  border-radius: 16rpx;
-  padding: 32rpx;
+  border-radius: 12rpx;
+  padding: 24rpx;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12rpx;
 }
 
 .deliver-option.active {
@@ -420,52 +541,65 @@ export default {
 }
 
 .option-icon {
-  font-size: 48rpx;
+  font-size: 36rpx;
+  margin-bottom: 8rpx;
 }
 
 .option-text {
-  font-size: 26rpx;
+  font-size: 24rpx;
   color: #1F2937;
 }
 
 .email-input-wrap {
-  margin-top: 16rpx;
+  margin-top: 12rpx;
 }
 
 .email-input {
+  width: 100%;
   background: #FFFFFF;
   border: 2rpx solid #E5E7EB;
-  border-radius: 12rpx;
-  padding: 24rpx;
-  font-size: 26rpx;
+  border-radius: 8rpx;
+  padding: 16rpx;
+  font-size: 24rpx;
+  box-sizing: border-box;
+}
+
+/* 备注 */
+.remark-section {
+  padding: 16rpx 32rpx;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .remark-input {
+  width: 100%;
   background: #FFFFFF;
   border: 2rpx solid #E5E7EB;
-  border-radius: 16rpx;
-  padding: 24rpx;
-  font-size: 26rpx;
-  min-height: 160rpx;
+  border-radius: 12rpx;
+  padding: 16rpx;
+  font-size: 24rpx;
+  min-height: 120rpx;
+  box-sizing: border-box;
 }
 
+/* 提交按钮 */
 .submit-section {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 24rpx 32rpx;
+  padding: 16rpx 24rpx;
   background: #FFFFFF;
-  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.05);
+  box-shadow: 0 -2rpx 8rpx rgba(0, 0, 0, 0.05);
 }
 
 .submit-btn {
   width: 100%;
-  height: 88rpx;
+  height: 80rpx;
   background: #2563EB;
-  border-radius: 16rpx;
+  border-radius: 12rpx;
   color: #FFFFFF;
-  font-size: 32rpx;
+  font-size: 28rpx;
   font-weight: 600;
   border: none;
 }
@@ -474,21 +608,22 @@ export default {
   background: #9CA3AF;
 }
 
+/* 空状态 */
 .empty-state {
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 200rpx;
+  padding-top: 160rpx;
 }
 
 .empty-icon {
-  font-size: 120rpx;
-  margin-bottom: 24rpx;
+  font-size: 100rpx;
+  margin-bottom: 20rpx;
 }
 
 .empty-text {
-  font-size: 28rpx;
+  font-size: 26rpx;
   color: #9CA3AF;
 }
 </style>

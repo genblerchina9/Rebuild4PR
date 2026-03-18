@@ -1,4 +1,43 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.mallmanagesystem.mapper.BillInvoiceRecordMapper">
+
+    <select id="selectMonthlyAmount" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(invoice_amount), 0)
+        FROM bill_invoice_record
+        WHERE deleted = 0
+          AND status = 'ACTIVE'
+          AND create_time >= #{firstDayOfMonth}
+    </select>
+
+    <!-- 显式查询所有字段，确保字段映射正确 -->
+    <select id="selectRecordWithAllFields" resultType="com.mallmanagesystem.entity.BillInvoiceRecord">
+        SELECT
+            id,
+            record_no AS recordNo,
+            request_id AS requestId,
+            platform,
+            platform_bill_no AS platformBillNo,
+            buyer_name AS buyerName,
+            platform_request_id AS platformRequestId,
+            invoice_type AS invoiceType,
+            invoice_no AS invoiceNo,
+            invoice_date AS invoiceDate,
+            invoice_amount AS invoiceAmount,
+            pdf_url AS pdfUrl,
+            qr_code AS qrCode,
+            status,
+            red_flush_reason AS redFlushReason,
+            red_flush_time AS redFlushTime,
+            red_flush_by AS redFlushBy,
+            original_record_id AS originalRecordId,
+            deleted,
+            create_by AS createBy,
+            create_time AS createTime,
+            update_by AS updateBy,
+            update_time AS updateTime
+        FROM bill_invoice_record
+        WHERE id = #{recordId} AND deleted = 0
+    </select>
+
 </mapper>

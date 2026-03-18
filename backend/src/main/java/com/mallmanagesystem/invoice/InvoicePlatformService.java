@@ -56,4 +56,17 @@ public interface InvoicePlatformService {
      * @param command 补交付指令
      */
     void deliver(DeliverCommand command);
+
+    /**
+     * 查询发票详情（诺诺专用：开票后异步补查 PDF/票号状态）
+     * <p>
+     * 默认实现不支持，诺诺平台实现此方法。
+     * </p>
+     *
+     * @param serialNo 平台流水号（诺诺 invoiceSerialNum）
+     * @return 查询结果
+     */
+    default InvoiceResult queryDetail(String serialNo) {
+        throw new UnsupportedOperationException("当前开票平台不支持 queryDetail");
+    }
 }

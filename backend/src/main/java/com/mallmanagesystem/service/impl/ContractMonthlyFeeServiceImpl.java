@@ -1696,6 +1696,24 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             throw BusinessException.notFound("合同不存在");
         }
 
+        // 获取商户名称
+        String merchantName = null;
+        if (contract.getMerchantId() != null) {
+            MerchantInfo merchant = merchantInfoService.getById(contract.getMerchantId());
+            if (merchant != null) {
+                merchantName = merchant.getMerchantName();
+            }
+        }
+
+        // 获取铺位名称
+        String assetName = null;
+        if (contract.getAssetId() != null) {
+            AssetShop shop = assetShopService.getById(contract.getAssetId());
+            if (shop != null) {
+                assetName = shop.getShopName();
+            }
+        }
+
         // 汇总金额
         BigDecimal planAmount = fees.stream()
                 .filter(f -> f.getIsFree() == null || f.getIsFree() == 0)
@@ -1718,8 +1736,8 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         plan.setFeeSource("MANUAL");
         plan.setContractId(contractId);
         plan.setContractNo(contract.getContractNo());
-        plan.setMerchantName(contract.getMerchantName());
-        plan.setAssetName(contract.getAssetName());
+        plan.setMerchantName(merchantName);
+        plan.setAssetName(assetName);
         plan.setPeriodNum(firstFee.getPeriodNum());
         plan.setBillDate(firstFee.getBillDate() != null ? firstFee.getBillDate() : LocalDate.now());
         plan.setPlanDate(LocalDate.now());
@@ -1783,4 +1801,10 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Autowired
     private IContractPeriodCommissionService commissionService;
+
+    @Autowired
+    private IMerchantInfoService merchantInfoService;
+
+    @Autowired
+    private IAssetShopService assetShopService;
 }

@@ -1,0 +1,413 @@
+{
+  "_comment": "诺诺开票接口请求报文 - 官方SDK示例",
+  "_interface": "nuonuo.OpeMplatform.requestBillingNew",
+  "_source": "诺诺官方Java SDK示例代码",
+  "_date": "2026-03-16",
+
+  "sdk_call": {
+    "url": "https://sdk.nuonuo.com/open/v1/services",
+    "senid": "UUID.randomUUID().toString().replace(\"-\", \"\")",
+    "appKey": "Hn***XL",
+    "appSecret": "F65***65F",
+    "token": "2d484e**************pdui",
+    "taxnum": "23***789",
+    "method": "nuonuo.OpeMplatform.requestBillingNew"
+  },
+
+  "content": {
+    "order": {
+      "_comment_base": "===== 基础信息 =====",
+      "orderNo": "201701053332079312313",
+      "invoiceDate": "2022-01-13 12:30:00",
+      "invoiceType": "1",
+      "invoiceLine": "p",
+      "listFlag": "0",
+      "naturalPersonFlag": "0",
+      "showCheckerType": "0",
+      "showAddressTelType": "0",
+      "showBankAccountType": "0",
+
+      "_comment_saler": "===== 销方信息 =====",
+      "salerTaxNum": "339901999999199",
+      "salerTel": "0571-77777777",
+      "salerAddress": "",
+      "salerAccount": "",
+      "sellerNaturalPersonFlag": "0",
+      "extensionNumber": "0",
+
+      "_comment_buyer": "===== 购方信息 =====",
+      "buyerName": "企业名称/个人",
+      "buyerTaxNum": "339901999999198",
+      "buyerPhone": "15858585858",
+      "buyerTel": "0571-88888888",
+      "buyerAddress": "杭州市",
+      "buyerAccount": "中国工商银行 111111111111",
+      "buyerManagerName": "张三",
+
+      "_comment_push": "===== 推送方式 =====",
+      "pushMode": "1",
+      "email": "test@xx.com",
+      "ccPhone": "18399887766,18399882211",
+      "ccEmail": "nuonuowang@qq.com,hahaha@qq.com",
+
+      "_comment_other": "===== 其他信息 =====",
+      "remark": "备注信息",
+      "clerk": "张三",
+      "payee": "李四",
+      "checker": "王五",
+      "callBackUrl": "http:127.0.0.1/invoice/callback/",
+
+      "_comment_control": "===== 控制参数 =====",
+      "forceFlag": "0",
+      "isIgnoreType": "1",
+      "taxNumVerifyFlag": "",
+      "naturalPersonVerifyFlag": "",
+      "proxyInvoiceFlag": "0",
+      "taxRebateProxy": "0",
+      "departmentId": "9F7E9439CA8B4C60A2FFF3EA3290B088",
+      "clerkId": "",
+      "clerkCardType": "201",
+      "clerkCardNo": "",
+      "managerCardType": "201",
+      "managerCardNo": "",
+      "terminalNumber": "",
+      "machineCode": "123456789123",
+
+      "_comment_invoice_control": "===== 发票控制参数 =====",
+      "invoiceCode": "",
+      "invoiceNum": "",
+      "nextInvoiceCode": "",
+      "nextInvoiceNum": "",
+      "invoiceNumEnd": "",
+      "paperInvoiceType": "当发票类型为sj数电机动车发票（纸质）和su数电二手车发票（纸质）时发票联次代码000008102600",
+      "redReason": "1",
+      "invoiceDifferenceType": "02",
+      "taxReductionFlag": "03",
+      "hiddenBmbbbh": "0",
+      "specificFactor": "0",
+      "showBankAccountType": "0",
+
+      "_comment_vehicle": "===== 机动车发票参数 =====",
+      "vehicleFlag": "1",
+      "vehicleInfo": {
+        "taxOfficeCode": "13399000",
+        "taxOfficeName": "杭州税务",
+        "manufacturerName": "华晨宝马汽车生产有限公司",
+        "brandModel": "宝马3系",
+        "vehicleCode": "LHGK43284342384234",
+        "vehicleType": "轿车",
+        "productOrigin": "北京",
+        "engineNum": "10111011111",
+        "certificate": "WDL042613263551",
+        "importCerNum": "",
+        "intactCerNum": "",
+        "tonnage": "2",
+        "maxCapacity": "5",
+        "insOddNum": "",
+        "idNumOrgCode": "9114010034683511XD"
+      },
+
+      "_comment_secondhand_car": "===== 二手车发票参数 =====",
+      "secondHandCarInfo": {
+        "organizeType": "1",
+        "sellerName": "张三",
+        "sellerTaxnum": "330100199001010000",
+        "sellerAddress": "杭州文一路888号",
+        "sellerPhone": "13888888888",
+        "brandModel": "宝马3系",
+        "vehicleCode": "LHGK43284342384234",
+        "vehicleType": "轿车",
+        "licenseNumber": "浙A12345",
+        "registerCertNo": "330022123321",
+        "intactCerNum": ""
+      },
+      "secondCarSpecificInfo": {
+        "relateInvoiceCode": "044010200000",
+        "relateInvoiceNumber": "50040000",
+        "relateDigitNumber": "4442000000000000000"
+      },
+      "certificateType": "201",
+      "escxsfzjlx": "201",
+      "escxsfzjhm": "110101190001011009",
+      "escxsfgj": "156",
+      "scrapProductSalesType": "02",
+
+      "_comment_tractor": "===== 拖拉机/收割机参数 =====",
+      "invoiceTractorAndCombineHarvester": {
+        "chassisNumber": "XX0X0X(X0)00000000",
+        "engineNumber": "X0X0000000000",
+        "tractorRegisterFlag": "Y"
+      },
+
+      "_comment_building": "===== 不动产参数 =====",
+      "invoiceBuildingInfo": {
+        "buildingAddress": "浙江省杭州市西湖区",
+        "detailedAddress": "",
+        "itemName": "宇宙城",
+        "landVatItemNo": "",
+        "taxRelatedNumber": "XXX税 跨报 〔XXXX〕 123 号",
+        "crossCityFlag": "0"
+      },
+      "realPropertyRentInfo": {
+        "realPropertyAddress": "浙江省杭州市西湖区",
+        "detailAddress": "文一西路XXXX号",
+        "realPropertyCertificate": "",
+        "licensePlateNumber": "浙A12345",
+        "unit": "2",
+        "rentStartDate": "2023-01-01",
+        "rentEndDate": "2023-01-30",
+        "crossCityFlag": "0"
+      },
+      "realPropertyRentInfoList": [
+        {
+          "realPropertyAddress": "浙江省杭州市西湖区",
+          "detailAddress": "文一西路XXXX号",
+          "realPropertyCertificate": "",
+          "licensePlateNumber": "浙A12345",
+          "unit": "2",
+          "rentStartDate": "2023-01-01",
+          "rentEndDate": "2023-01-30",
+          "crossCityFlag": "0"
+        }
+      ],
+      "realPropertySellInfo": [
+        {
+          "realPropertyAddress": "浙江省杭州市西湖区",
+          "detailAddress": "文一西路XXXX号",
+          "realPropertyCertificate": "",
+          "incrementTaxNumber": "",
+          "realPropertyContractNumber": "",
+          "unit": "2",
+          "price": "",
+          "taxAmount": "",
+          "crossCityFlag": "0"
+        }
+      ],
+
+      "_comment_transport": "===== 运输服务参数 =====",
+      "invoiceGoodsTransports": [
+        {
+          "goodsName": "零配件",
+          "origin": "上海",
+          "destination": "北京",
+          "transportTool": "1",
+          "transportToolNum": "浙A12345"
+        }
+      ],
+      "invoiceTravellerTransportInfoList": [
+        {
+          "traveller": "张三",
+          "travellerCardType": "",
+          "travellerCardNo": "",
+          "travelDate": "2023-01-01",
+          "travelPlace": "",
+          "arrivePlace": "",
+          "vehicleType": "1",
+          "vehicleLevel": "经济舱"
+        }
+      ],
+
+      "_comment_medical": "===== 医疗发票参数 =====",
+      "medicalClinicInfo": {
+        "patientName": "",
+        "patientCardType": "",
+        "patientCardNo": "",
+        "patientNumber": "",
+        "sex": "",
+        "medicareNo": "",
+        "medicareTypeCode": "",
+        "medicareAmount": 1.00,
+        "medicalTypeCode": "",
+        "medicalServiceSerialNo": "",
+        "selfPayAmount": 1.00,
+        "selfAccountAmount": 1.00,
+        "selfCostAmount": 1.00,
+        "selfCashAmount": 1.00,
+        "otherPayAmount": 1.00,
+        "outpatientVisitTime": "",
+        "otherMedicalType": "",
+        "otherMedicareType": "",
+        "customElementSize": "",
+        "customElementList": [
+          {
+            "index": 1,
+            "customName": "",
+            "customInfo": ""
+          }
+        ]
+      },
+      "medicalHospitalInfo": {
+        "patientName": "",
+        "patientCardType": "",
+        "patientCardNo": "",
+        "sex": "",
+        "medicareNo": "",
+        "medicareTypeCode": "",
+        "medicareAmount": 1.00,
+        "medicalTypeCode": "",
+        "medicalServiceSerialNo": "",
+        "hospitalNumber": "",
+        "hospitalDepartment": "",
+        "hospitalBeginDate": "",
+        "hospitalEndDate": "",
+        "medicalRecordNumber": "",
+        "selfPayAmount": 1.00,
+        "selfAccountAmount": 1.00,
+        "selfCostAmount": 1.00,
+        "selfCashAmount": 1.00,
+        "otherPayAmount": 1.00,
+        "prepayAmount": 1.00,
+        "supplementAmount": 1.00,
+        "returnAmount": 1.00,
+        "collectionUnit": "",
+        "payer": "",
+        "otherMedicalType": "",
+        "otherMedicareType": "",
+        "customElementSize": [
+          {
+            "index": 1,
+            "customName": "",
+            "customInfo": ""
+          }
+        ]
+      },
+      "hospitalDetail": [
+        {
+          "hospitalDetailIndex": 1,
+          "detailIndex": 1,
+          "medicalHospitalCode": "",
+          "number": 1,
+          "amount": 1,
+          "tax": 1,
+          "taxRate": 0.13,
+          "unit": "",
+          "remark": "",
+          "amountInfo": ""
+        }
+      ],
+
+      "_comment_special": "===== 特殊业务参数 =====",
+      "sszyfwxybh": "X1330111012401000578",
+      "sszyfwxm": "070000,030000",
+      "sfkjsszyfwfppm": "N",
+      "billInfoNo": "1403011904008472",
+      "listName": "详见销货清单",
+      "pdfCustomTag": "带量集采",
+      "surveyAnswerType": "",
+      "gmfdz": "",
+      "gmfssqjd": "",
+      "gmfjddm": "",
+      "mtrl": "1000",
+      "mtql": "50",
+      "mthf": "50",
+      "bField1": "",
+      "bField2": "",
+      "bField3": "",
+      "additionalElementName": "测试模版",
+      "additionalElementList": [
+        {
+          "elementName": "信息名称",
+          "elementType": "信息类型",
+          "elementValue": "信息值"
+        }
+      ],
+
+      "_comment_person": "===== 自然人参数 =====",
+      "zrrzjlx": "201",
+      "zrrzjhm": "110101190001011009",
+      "zrrgj": "156",
+
+      "_comment_cobuyer": "===== 共同购买方参数 =====",
+      "coBuyerFlag": "多方共同购买标识",
+      "coBuyerInfoList": [
+        {
+          "coBuyerName": "张三",
+          "cardType": "居民身份证",
+          "cardNo": "411481000000000000"
+        }
+      ],
+
+      "_comment_voucher": "===== 差额凭证参数 =====",
+      "differenceVoucherInfoList": [
+        {
+          "detailIndex": "1",
+          "voucherType": "01",
+          "voucherSource": "",
+          "invoiceCode": "",
+          "invoiceNumber": "",
+          "allElectronicInvoiceNumbe": "",
+          "voucherNumber": "",
+          "invoiceTime": "2023-04-13",
+          "taxtotal": "103.14",
+          "differenceTaxtotal": "100.14",
+          "remark": ""
+        }
+      ],
+
+      "_comment_payment": "===== 支付信息参数 =====",
+      "paymentInfoList": [
+        {
+          "paymentChannel": "",
+          "transactionNumber": ""
+        }
+      ],
+
+      "_comment_detail": "===== 商品明细 =====",
+      "invoiceDetail": [
+        {
+          "goodsCode": "1090511030000000000",
+          "goodsName": "电脑",
+          "specType": "y460",
+          "unit": "台",
+          "num": "",
+          "price": "",
+          "taxRate": "0.13",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "0.88",
+          "tax": "0.12",
+          "taxIncludedAmount": "1",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "favouredPolicyName": "0",
+          "zeroRateFlag": "0",
+          "deduction": "0",
+          "immediateTaxReturnType": "01",
+          "selfCode": "130005426000000000",
+          "mtzl": "0100",
+          "detailRemark": "",
+          "medicalClinicCode": "",
+          "medicalClinicInfo": "",
+          "medicalClinicOther": "",
+          "dField1": "",
+          "dField2": "",
+          "dField3": "",
+          "dField4": "",
+          "dField5": ""
+        }
+      ]
+    }
+  },
+
+  "_field_groups": {
+    "base": ["orderNo", "invoiceDate", "invoiceType", "invoiceLine", "listFlag", "naturalPersonFlag", "showCheckerType", "showAddressTelType", "showBankAccountType"],
+    "saler": ["salerTaxNum", "salerTel", "salerAddress", "salerAccount", "sellerNaturalPersonFlag", "extensionNumber"],
+    "buyer": ["buyerName", "buyerTaxNum", "buyerPhone", "buyerTel", "buyerAddress", "buyerAccount", "buyerManagerName"],
+    "push": ["pushMode", "email", "ccPhone", "ccEmail"],
+    "other": ["remark", "clerk", "payee", "checker", "callBackUrl"],
+    "control": ["forceFlag", "isIgnoreType", "taxNumVerifyFlag", "naturalPersonVerifyFlag", "proxyInvoiceFlag", "taxRebateProxy", "departmentId", "clerkId", "clerkCardType", "clerkCardNo", "managerCardType", "managerCardNo", "terminalNumber", "machineCode"],
+    "invoice_control": ["invoiceCode", "invoiceNum", "nextInvoiceCode", "nextInvoiceNum", "invoiceNumEnd", "paperInvoiceType", "redReason", "invoiceDifferenceType", "taxReductionFlag", "hiddenBmbbbh", "specificFactor"],
+    "vehicle": ["vehicleFlag", "vehicleInfo"],
+    "secondhand": ["secondHandCarInfo", "secondCarSpecificInfo", "certificateType", "escxsfzjlx", "escxsfzjhm", "escxsfgj", "scrapProductSalesType"],
+    "building": ["invoiceBuildingInfo", "realPropertyRentInfo", "realPropertyRentInfoList", "realPropertySellInfo"],
+    "transport": ["invoiceGoodsTransports", "invoiceTravellerTransportInfoList"],
+    "medical": ["medicalClinicInfo", "medicalHospitalInfo", "hospitalDetail"],
+    "special": ["sszyfwxybh", "sszyfwxm", "sfkjsszyfwfppm", "billInfoNo", "listName", "pdfCustomTag", "surveyAnswerType", "gmfdz", "gmfssqjd", "gmfjddm", "mtrl", "mtql", "mthf", "bField1", "bField2", "bField3", "additionalElementName", "additionalElementList"],
+    "person": ["zrrzjlx", "zrrzjhm", "zrrgj"],
+    "cobuyer": ["coBuyerFlag", "coBuyerInfoList"],
+    "voucher": ["differenceVoucherInfoList"],
+    "payment": ["paymentInfoList"],
+    "detail": ["invoiceDetail"]
+  },
+
+  "_total_fields_count": 180
+}

@@ -1,0 +1,160 @@
+{
+  "_comment": "诺诺开票接口请求报文 - Java实现版本",
+  "_interface": "nuonuo.OpeMplatform.requestBillingNew",
+  "_version": "v1.0",
+  "_date": "2026-03-16",
+
+  "headers": {
+    "Content-Type": "application/json;charset=UTF-8",
+    "X-Nuonuo-Sign": "A1B2C3D4E5F6789012345678901234567890ABCDEF1234567890ABCDEF123456",
+    "accessToken": "${NUONUO_ACCESS_TOKEN}",
+    "userTax": "${NUONUO_DEFAULT_TAX_NUM}",
+    "method": "nuonuo.OpeMplatform.requestBillingNew"
+  },
+
+  "body": {
+    "senid": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+    "nonce": "12345678",
+    "timestamp": "1710575446",
+    "appkey": "${NUONUO_APP_KEY}",
+    "order": {
+      "_comment_base": "===== 基础信息 =====",
+      "orderNo": "BILL20240316001",
+      "invoiceDate": "2024-03-16 14:30:46",
+      "invoiceType": "1",
+      "invoiceLine": "pc",
+      "listFlag": "0",
+      "naturalPersonFlag": "0",
+      "showCheckerType": "0",
+      "showBankAccountType": "0",
+
+      "_comment_saler": "===== 销方信息 =====",
+      "salerTaxNum": "91330000XXXXXXXXXX",
+      "salerName": "某某商业管理有限公司",
+      "extensionNumber": "923",
+
+      "_comment_buyer": "===== 购方信息 =====",
+      "buyerName": "某某餐饮有限公司",
+      "buyerTaxNum": "91330000YYYYYYYYYY",
+      "buyerPhone": "13800138000",
+      "email": "buyer@example.com",
+
+      "_comment_push": "===== 推送方式 =====",
+      "pushMode": "-1",
+
+      "_comment_other": "===== 其他信息 =====",
+      "remark": "2024年3月租金",
+
+      "_comment_detail": "===== 商品明细 =====",
+      "invoiceDetail": [
+        {
+          "goodsName": "商铺租金",
+          "goodsCode": "3040502000000000000",
+          "unit": "月",
+          "num": "1",
+          "price": "10000.00",
+          "taxRate": "0.09",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "9174.31",
+          "tax": "825.69",
+          "taxIncludedAmount": "10000.00",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "deduction": "0",
+          "zeroRateFlag": ""
+        },
+        {
+          "goodsName": "物业管理费",
+          "goodsCode": "3040802000000000000",
+          "unit": "月",
+          "num": "1",
+          "price": "2000.00",
+          "taxRate": "0.09",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "1834.86",
+          "tax": "165.14",
+          "taxIncludedAmount": "2000.00",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "deduction": "0",
+          "zeroRateFlag": ""
+        }
+      ]
+    }
+  },
+
+  "_field_source": {
+    "senid": "UUID.randomUUID().toString().replace(\"-\", \"\")",
+    "nonce": "NuonuoSignUtil.generateNonce()",
+    "timestamp": "System.currentTimeMillis() / 1000",
+    "appkey": "${nuonuo.invoice.app-key}",
+    "orderNo": "command.getBillNo()",
+    "invoiceDate": "LocalDateTime.now().format(DateTimeFormatter.ofPattern(\"yyyy-MM-dd HH:mm:ss\"))",
+    "invoiceType": "\"1\" (固定蓝票)",
+    "invoiceLine": "pc/bs/p (根据invoiceType动态)",
+    "listFlag": "\"0\" (固定)",
+    "naturalPersonFlag": "\"0\" (固定)",
+    "showCheckerType": "\"0\" (固定)",
+    "showBankAccountType": "\"0\" (固定)",
+    "salerTaxNum": "${nuonuo.invoice.default-tax-num}",
+    "salerName": "${nuonuo.invoice.saler-name}",
+    "extensionNumber": "${nuonuo.invoice.extension-num-elec} 或 ${nuonuo.invoice.extension-num-regular}",
+    "buyerName": "command.getBuyerName()",
+    "buyerTaxNum": "command.getBuyerTaxNo() (非空时传)",
+    "buyerPhone": "command.getBuyerPhone() (非空时传)",
+    "email": "command.getBuyerEmail() (非空时传)",
+    "pushMode": "根据deliverType计算 (-1/0/2)",
+    "remark": "command.getRemark() (非空时传)",
+    "goodsName": "item.getGoodsName()",
+    "goodsCode": "item.getTaxClassifyCode()",
+    "unit": "item.getUnit() (默认\"月\")",
+    "num": "item.getQuantity() (默认\"1\")",
+    "price": "item.getUnitPrice()",
+    "taxRate": "item.getTaxRate() (默认0.09)",
+    "withTaxFlag": "\"1\" (固定含税)",
+    "taxExcludedAmount": "计算: amount / (1 + taxRate)",
+    "tax": "计算: amount - taxExcludedAmount",
+    "taxIncludedAmount": "item.getAmount()",
+    "invoiceLineProperty": "\"0\" (固定)",
+    "favouredPolicyFlag": "\"0\" (固定)",
+    "deduction": "\"0\" (固定)",
+    "zeroRateFlag": "\"\" (固定空)"
+  },
+
+  "_missing_fields": {
+    "_comment": "以下字段官方文档有但Java未实现",
+    "saler": [
+      "salerTel - 销方电话",
+      "salerAddress - 销方地址",
+      "salerBankName - 销方开户行",
+      "salerBankAccount - 销方银行账号"
+    ],
+    "buyer": [
+      "buyerAddress - 购方地址",
+      "buyerBankName - 购方开户行",
+      "buyerBankAccount - 购方银行账号"
+    ],
+    "other": [
+      "clerk - 开票人",
+      "payee - 收款人",
+      "checker - 复核人"
+    ],
+    "detail": [
+      "goodsModel - 规格型号"
+    ]
+  },
+
+  "_invoiceLine_mapping": {
+    "_comment": "invoiceLine 发票种类映射",
+    "invoiceType_1": "pc - 数电普票(电子)",
+    "invoiceType_2": "bs - 数电专票(电子)",
+    "其他": "p - 普通发票(电票)"
+  },
+
+  "_pushMode_mapping": {
+    "_comment": "pushMode 推送方式 (当前Java实现逻辑)",
+    "deliverType为空": "-1 - 不推送",
+    "deliverType包含\"1\"": "0 - 邮箱推送",
+    "deliverType不包含\"1\"": "2 - 邮箱+手机推送"
+  }
+}

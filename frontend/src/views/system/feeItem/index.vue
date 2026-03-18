@@ -32,7 +32,7 @@
         </el-form-item>
         <el-form-item :label="t('systemMgmt.feeItem.category')">
           <el-select
-            v-model="queryParams.category"
+            v-model="queryParams.itemCategory"
             :placeholder="t('systemMgmt.feeItem.categoryPlaceholder')"
             clearable
             style="width: 140px"
@@ -87,10 +87,10 @@
           </template>
         </el-table-column>
         <el-table-column prop="itemName" :label="t('systemMgmt.feeItem.itemName')" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="category" :label="t('systemMgmt.feeItem.category')" width="120" align="center">
+        <el-table-column prop="itemCategory" :label="t('systemMgmt.feeItem.category')" width="120" align="center">
           <template #default="{ row }">
-            <el-tag size="small" :type="getCategoryTagType(row.category)">
-              {{ getCategoryLabel(row.category) }}
+            <el-tag size="small" :type="getCategoryTagType(row.itemCategory)">
+              {{ getCategoryLabel(row.itemCategory) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -114,6 +114,18 @@
         <el-table-column prop="unit" :label="t('systemMgmt.feeItem.unit')" width="80" align="center">
           <template #default="{ row }">
             <span>{{ row.unit || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="invoiceGoodsName" :label="t('systemMgmt.feeItem.invoiceGoodsName')" min-width="130" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span v-if="row.invoiceGoodsName">{{ row.invoiceGoodsName }}</span>
+            <el-text v-else type="warning" size="small">{{ t('systemMgmt.feeItem.invoiceNotSet') }}</el-text>
+          </template>
+        </el-table-column>
+        <el-table-column prop="taxRate" :label="t('systemMgmt.feeItem.taxRate')" width="80" align="center">
+          <template #default="{ row }">
+            <span v-if="row.taxRate !== null && row.taxRate !== undefined">{{ (row.taxRate * 100).toFixed(0) }}%</span>
+            <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column prop="isSystem" :label="t('systemMgmt.feeItem.isSystem')" width="80" align="center">
@@ -172,8 +184,8 @@
       <!-- 分页 -->
       <div class="pagination-wrapper">
         <el-pagination
-          v-model:current-page="queryParams.page"
-          v-model:page-size="queryParams.size"
+          v-model:current-page="queryParams.pageNum"
+          v-model:page-size="queryParams.pageSize"
           :page-sizes="[10, 20, 50, 100]"
           :total="total"
           layout="total, sizes, prev, pager, next, jumper"
@@ -210,10 +222,10 @@ const loading = ref(false)
 const tableData = ref([])
 const total = ref(0)
 const queryParams = reactive({
-  page: 1,
-  size: 20,
+  pageNum: 1,
+  pageSize: 20,
   keyword: '',
-  category: null,
+  itemCategory: null,
   status: null
 })
 
@@ -231,20 +243,24 @@ const hasPermission = (permission) => {
 
 // 费用类别选项
 const categoryOptions = computed(() => [
-  { value: 'RENT', label: t('systemMgmt.feeItem.categoryRent') },
+  { value: 'RENTAL', label: t('systemMgmt.feeItem.categoryRent') },
   { value: 'PROPERTY', label: t('systemMgmt.feeItem.categoryProperty') },
   { value: 'UTILITY', label: t('systemMgmt.feeItem.categoryUtility') },
   { value: 'DEPOSIT', label: t('systemMgmt.feeItem.categoryDeposit') },
+  { value: 'MARKETING', label: t('systemMgmt.feeItem.categoryMarketing') },
+  { value: 'INTENTION', label: t('systemMgmt.feeItem.categoryIntention') },
   { value: 'OTHER', label: t('systemMgmt.feeItem.categoryOther') }
 ])
 
 // 获取费用类别标签类型
 const getCategoryTagType = (category) => {
   const typeMap = {
-    RENT: 'primary',
+    RENTAL: 'primary',
     PROPERTY: 'success',
     UTILITY: 'warning',
     DEPOSIT: 'danger',
+    MARKETING: '',
+    INTENTION: 'info',
     OTHER: 'info'
   }
   return typeMap[category] || 'info'
@@ -269,27 +285,27 @@ const getCalcTypeLabel = (calcType) => {
 
 // 搜索
 const handleSearch = () => {
-  queryParams.page = 1
+  queryParams.pageNum = 1
   fetchList()
 }
 
 // 重置
 const handleReset = () => {
   queryParams.keyword = ''
-  queryParams.category = null
+  queryParams.itemCategory = null
   queryParams.status = null
-  queryParams.page = 1
+  queryParams.pageNum = 1
   fetchList()
 }
 
 // 分页
 const handleSizeChange = (size) => {
-  queryParams.size = size
+  queryParams.pageSize = size
   fetchList()
 }
 
 const handleCurrentChange = (page) => {
-  queryParams.page = page
+  queryParams.pageNum = page
   fetchList()
 }
 

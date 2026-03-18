@@ -160,6 +160,19 @@ public class ContractPaymentPlanController {
     }
 
     /**
+     * 根据ID查询账单
+     */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:query')")
+    public Result<ContractPaymentPlan> getById(@PathVariable @NotNull Long id) {
+        ContractPaymentPlan plan = paymentPlanService.getById(id);
+        if (plan == null) {
+            return Result.error("账单不存在");
+        }
+        return Result.success(plan);
+    }
+
+    /**
      * 计算滞纳金
      */
     @GetMapping("/late-fee/{id}")

@@ -68,6 +68,31 @@ public class BaseFeeItem implements Serializable {
     private String unit;
 
     /**
+     * 开票商品名称（发票名目）
+     */
+    @TableField("invoice_goods_name")
+    private String invoiceGoodsName;
+
+    /**
+     * 税收分类编码（19位）
+     */
+    @TableField("tax_classify_code")
+    private String taxClassifyCode;
+
+    /**
+     * 税收分类编码ID（外键关联）
+     */
+    @TableField("tax_code_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long taxCodeId;
+
+    /**
+     * 税率，如0.09表示9%
+     */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
+
+    /**
      * 是否系统内置（0否 1是）
      */
     @TableField("is_system")

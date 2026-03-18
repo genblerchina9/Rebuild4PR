@@ -4,6 +4,8 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.BillInvoiceRequest;
 
+import java.util.Map;
+
 /**
  * 开票申请服务
  *
@@ -16,12 +18,14 @@ public interface IInvoiceRequestService {
     /**
      * 创建开票申请
      *
-     * @param billIds     账单ID列表
-     * @param deliverType 交付方式
-     * @param remark      备注
+     * @param billIds       账单ID列表
+     * @param deliverType   交付方式（1=微信，2=邮件）
+     * @param buyerEmail    收票邮箱（deliverType=2时使用，覆盖商户默认邮箱）
+     * @param remark        备注
+     * @param invoiceInfoId 开票信息ID（可选，从merchant_invoice_info获取）
      * @return 申请结果
      */
-    Result<BillInvoiceRequest> createRequest(java.util.List<Long> billIds, String deliverType, String remark);
+    Result<BillInvoiceRequest> createRequest(java.util.List<Long> billIds, String deliverType, String buyerEmail, String remark, Long invoiceInfoId);
 
     /**
      * 获取我的申请列表
@@ -44,10 +48,17 @@ public interface IInvoiceRequestService {
     Result<Page<BillInvoiceRequest>> getPendingRequests(Integer page, Integer size);
 
     /**
-     * 获取申请详情
+     * 获取申请详情（包含商户开票信息）
      *
      * @param requestId 申请ID
-     * @return 申请详情
+     * @return 申请详情和商户开票信息
      */
-    Result<BillInvoiceRequest> getRequestDetail(Long requestId);
+    Result<Map<String, Object>> getRequestDetail(Long requestId);
+
+    /**
+     * 获取开票处理汇总数据
+     *
+     * @return 汇总数据（pendingCount, pendingAmount, todayIssued）
+     */
+    Result<java.util.Map<String, Object>> getProcessSummary();
 }

@@ -6,7 +6,9 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.entity.BaseFeeItem;
+import com.mallmanagesystem.entity.TaxClassifyCode;
 import com.mallmanagesystem.mapper.BaseFeeItemMapper;
+import com.mallmanagesystem.mapper.TaxClassifyCodeMapper;
 import com.mallmanagesystem.service.IBaseFeeItemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +29,8 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class BaseFeeItemServiceImpl extends ServiceImpl<BaseFeeItemMapper, BaseFeeItem> implements IBaseFeeItemService {
+
+    private final TaxClassifyCodeMapper taxClassifyCodeMapper;
 
     @Override
     public Page<BaseFeeItem> getFeeItemPage(Page<BaseFeeItem> page, String itemCategory, String calcType, Integer status, String keyword) {
@@ -142,6 +146,9 @@ public class BaseFeeItemServiceImpl extends ServiceImpl<BaseFeeItemMapper, BaseF
                 throw BusinessException.badRequest("计费方式不能为空");
             }
 
+            // 校验税收分类编码必须是末级
+            validateTaxCodeId(feeItem.getTaxCodeId());
+
             // 设置默认值
             if (feeItem.getSortOrder() == null) {
                 feeItem.setSortOrder(0);
@@ -179,6 +186,8 @@ public class BaseFeeItemServiceImpl extends ServiceImpl<BaseFeeItemMapper, BaseF
             if (existing == null || existing.getDeleted() == 1) {
                 throw BusinessException.notFound("费用项目不存在");
             }
+            log.info("数据库中已存在的记录: id={}, itemCategory={}, invoiceGoodsName={}",
+                existing.getId(), existing.getItemCategory(), existing.getInvoiceGoodsName());
 
             // 系统内置的费用项目不允许修改编码
             if (existing.getIsSystem() == 1 && StringUtils.hasText(feeItem.getItemCode())
@@ -191,7 +200,29 @@ public class BaseFeeItemServiceImpl extends ServiceImpl<BaseFeeItemMapper, BaseF
                 throw BusinessException.badRequest("费用编码已存在");
             }
 
-            return this.updateById(feeItem);
+            // 校验税收分类编码必须是末级
+            validateTaxCodeId(feeItem.getTaxCodeId());
+
+            // 使用 LambdaUpdateWrapper 明确更新所有字段（包括 invoice 相关字段）
+            LambdaUpdateWrapper<BaseFeeItem> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(BaseFeeItem::getId, feeItem.getId())
+                .set(BaseFeeItem::getItemCode, feeItem.getItemCode())
+                .set(BaseFeeItem::getItemName, feeItem.getItemName())
+                .set(BaseFeeItem::getItemCategory, feeItem.getItemCategory())
+                .set(BaseFeeItem::getCalcType, feeItem.getCalcType())
+                .set(BaseFeeItem::getDefaultValue, feeItem.getDefaultValue())
+                .set(BaseFeeItem::getUnit, feeItem.getUnit())
+                .set(BaseFeeItem::getInvoiceGoodsName, feeItem.getInvoiceGoodsName())
+                .set(BaseFeeItem::getTaxCodeId, feeItem.getTaxCodeId())
+                .set(BaseFeeItem::getTaxClassifyCode, feeItem.getTaxClassifyCode())
+                .set(BaseFeeItem::getTaxRate, feeItem.getTaxRate())
+                .set(BaseFeeItem::getSortOrder, feeItem.getSortOrder())
+                .set(BaseFeeItem::getStatus, feeItem.getStatus())
+                .set(BaseFeeItem::getRemark, feeItem.getRemark())
+                .set(BaseFeeItem::getUpdateBy, "admin"); // TODO: 获取当前用户
+
+            boolean result = this.update(updateWrapper);
+            return result;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -306,5 +337,23 @@ public class BaseFeeItemServiceImpl extends ServiceImpl<BaseFeeItemMapper, BaseF
         LambdaQueryWrapper<BaseFeeItem> w = new LambdaQueryWrapper<>();
         w.eq(BaseFeeItem::getItemCode, itemCode).eq(BaseFeeItem::getDeleted, 0).last("LIMIT 1");
         return this.getOne(w);
+    }
+
+    /**
+     * 校验税收分类编码必须是末级编码
+     * @param taxCodeId 税收分类编码ID
+     * @throws BusinessException 如果不是末级编码
+     */
+    private void validateTaxCodeId(Long taxCodeId) {
+        if (taxCodeId == null) {
+            return; // 允许不填写税收分类编码
+        }
+        TaxClassifyCode taxCode = taxClassifyCodeMapper.selectById(taxCodeId);
+        if (taxCode == null) {
+            throw BusinessException.badRequest("选择的税收分类编码不存在");
+        }
+        if (taxCode.getIsLeaf() == null || taxCode.getIsLeaf() != 1) {
+            throw BusinessException.badRequest("只能选择末级税收分类编码，请选择 [" + taxCode.getName() + "] 下的子级编码");
+        }
     }
 }

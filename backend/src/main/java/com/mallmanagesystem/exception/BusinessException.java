@@ -43,6 +43,13 @@ public class BusinessException extends RuntimeException {
     }
 
     /**
+     * 错误请求异常
+     */
+    public static BusinessException badRequest(String message) {
+        return new BusinessException(400, message);
+    }
+
+    /**
      * 未授权异常
      */
     public static BusinessException unauthorized(String message) {
@@ -75,5 +82,12 @@ public class BusinessException extends RuntimeException {
      */
     public static BusinessException conflict(String message) {
         return new BusinessException(409, message);
+    }
+
+    /**
+     * 服务器内部错误异常
+     */
+    public static BusinessException internalError(String message) {
+        return new BusinessException(500, message);
     }
 }

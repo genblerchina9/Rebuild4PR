@@ -81,9 +81,10 @@
       </el-table-column>
       <el-table-column :label="t('merchant.info.merchantLevel')" align="center" prop="merchantLevel" width="100" sortable>
         <template #default="scope">
-          <el-tag :type="getMerchantLevelType(scope.row.merchantLevel)" size="small">
+          <el-tag v-if="scope.row.merchantLevel" :type="getMerchantLevelType(scope.row.merchantLevel)" size="small">
             {{ getMerchantLevelLabel(scope.row.merchantLevel) }}
           </el-tag>
+          <span v-else>-</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.info.merchantStatus')" align="center" prop="merchantStatus" width="100" sortable>
@@ -445,6 +446,11 @@
               </el-col>
             </el-row>
           </el-tab-pane>
+
+          <!-- 开票信息 Tab（仅在编辑时显示） -->
+          <el-tab-pane v-if="form.id" label="开票信息" name="invoice">
+            <InvoiceInfoTab :merchant-id="form.id" />
+          </el-tab-pane>
         </el-tabs>
       </el-form>
       <template #footer>
@@ -463,9 +469,10 @@
             <el-descriptions-item :label="t('merchant.info.merchantName')">{{ detailData.merchantName }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.info.merchantCode')">{{ detailData.merchantCode }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.info.merchantLevel')">
-              <el-tag :type="getMerchantLevelType(detailData.merchantLevel)" size="small">
+              <el-tag v-if="detailData.merchantLevel" :type="getMerchantLevelType(detailData.merchantLevel)" size="small">
                 {{ getMerchantLevelLabel(detailData.merchantLevel) }}
               </el-tag>
+              <span v-else>-</span>
             </el-descriptions-item>
             <el-descriptions-item :label="t('merchant.info.industry')">{{ getIndustryName(detailData.industryId) }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.info.contactPerson')">{{ detailData.contactPerson }}</el-descriptions-item>
@@ -537,6 +544,11 @@
             <el-descriptions-item :label="t('merchant.info.cooperationHistory')" :span="2">{{ detailData.cooperationHistory || '-' }}</el-descriptions-item>
           </el-descriptions>
         </el-tab-pane>
+
+        <!-- 开票信息 Tab -->
+        <el-tab-pane label="开票信息" name="invoice">
+          <InvoiceInfoTab :merchant-id="detailData.id" />
+        </el-tab-pane>
       </el-tabs>
     </el-dialog>
   </div>
@@ -547,6 +559,7 @@ import { ref, reactive, toRefs, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
+import InvoiceInfoTab from './components/InvoiceInfoTab.vue'
 import { getMerchantPage, getMerchantById, createMerchant, updateMerchant, deleteMerchant, updateMerchantStatus } from "@/api/merchant/info"
 import { getBrandsByScene } from "@/api/merchant/brand"
 import { hasAnyPermission } from '@/utils/auth'
@@ -581,7 +594,7 @@ const merchantLevelOptions = computed(() => [
 
 // 商户类型选项
 const merchantTypeOptions = computed(() => [
-  { label: t('merchant.info.typeCompany'), value: "COMPANY", type: "" },
+  { label: t('merchant.info.typeCompany'), value: "COMPANY", type: "info" },
   { label: t('merchant.info.typeIndividual'), value: "INDIVIDUAL", type: "warning" },
   { label: t('merchant.info.typeFranchise'), value: "FRANCHISE", type: "success" }
 ])

@@ -92,7 +92,7 @@ export const invoiceApi = {
   },
 
   /**
-   * 发票红冲
+   * 发票红冲（需要调用多个诺诺 API，超时时间设为 60 秒）
    * @param {Object} data
    * @param {number|string} data.recordId 发票记录ID
    * @param {string} data.reason 红冲原因
@@ -101,7 +101,8 @@ export const invoiceApi = {
     return request({
       url: `${BASE_URL}/red-flush`,
       method: 'post',
-      data
+      data,
+      timeout: 60000  // 红冲需要调用申请确认单 + 查询状态 + 快捷冲红，需要更长时间
     })
   },
 
@@ -121,6 +122,42 @@ export const invoiceApi = {
   },
 
   /**
+   * 获取商户发票信息（用于开票申请自动填充）
+   * @param {number|string} contractId 合同ID
+   */
+  getMerchantInvoiceInfo(contractId) {
+    return request({
+      url: `${BASE_URL}/merchant-info`,
+      method: 'get',
+      params: { contractId }
+    })
+  },
+
+  /**
+   * 获取商户开票信息列表
+   * @param {number|string} merchantId 商户ID
+   */
+  getMerchantInvoiceInfoList(merchantId) {
+    return request({
+      url: `/merchant/invoice-info/list`,
+      method: 'get',
+      params: { merchantId }
+    })
+  },
+
+  /**
+   * 根据合同ID获取商户开票信息列表
+   * @param {number|string} contractId 合同ID
+   */
+  getInvoiceInfoListByContract(contractId) {
+    return request({
+      url: `/merchant/invoice-info/list-by-contract`,
+      method: 'get',
+      params: { contractId }
+    })
+  },
+
+  /**
    * 发票记录列表
    * @param {Object} params
    * @param {number} [params.page=1] 页码
@@ -131,6 +168,84 @@ export const invoiceApi = {
       url: `${BASE_URL}/record/list`,
       method: 'get',
       params
+    })
+  },
+
+  /**
+   * 开票处理汇总数据（待开票数量、金额、今日已开票）
+   */
+  getProcessSummary() {
+    return request({
+      url: `${BASE_URL}/process/summary`,
+      method: 'get'
+    })
+  },
+
+  /**
+   * 发票记录汇总数据（本月开票金额、总数量、专票数量、普票数量）
+   */
+  getRecordSummary() {
+    return request({
+      url: `${BASE_URL}/record/summary`,
+      method: 'get'
+    })
+  },
+
+  /**
+   * 获取发票记录详情（只查本地数据库，不调用开票平台）
+   */
+  getRecordDetail(id) {
+    return request({
+      url: `${BASE_URL}/record/${id}`,
+      method: 'get'
+    })
+  },
+
+  /**
+   * 刷新发票状态（从开票平台同步最新状态，仅在 PROCESSING 状态时调用）
+   */
+  refreshInvoiceStatus(id) {
+    return request({
+      url: `${BASE_URL}/record/${id}/refresh`,
+      method: 'post'
+    })
+  },
+
+  /**
+   * 获取发票管理汇总数据（待开票、开票中、已完成、本月金额、专票数、普票数）
+   * v2版本 - 带缓存破坏
+   */
+  getAllSummary() {
+    return request({
+      url: `${BASE_URL}/all/summary`,
+      method: 'get',
+      params: { _v: Date.now() }
+    })
+  },
+
+  /**
+   * 获取发票管理列表（合并待开票申请和已开票记录）
+   * v2版本 - 带缓存破坏
+   */
+  getInvoiceList(params) {
+    return request({
+      url: `${BASE_URL}/all/list`,
+      method: 'get',
+      params: { ...params, _v: Date.now() }
+    })
+  },
+
+  /**
+   * 设置默认开票信息
+   * @param {Object} data
+   * @param {number|string} data.merchantId 商户ID
+   * @param {number|string} data.infoId 开票信息ID
+   */
+  setDefaultInvoiceInfo(data) {
+    return request({
+      url: `/merchant/invoice-info/set-default`,
+      method: 'put',
+      data
     })
   }
 }

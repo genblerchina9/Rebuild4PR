@@ -5,6 +5,10 @@ import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.BillInvoiceRecord;
 import com.mallmanagesystem.entity.BillInvoiceRequest;
+import com.mallmanagesystem.entity.MerchantContract;
+import com.mallmanagesystem.entity.MerchantInfo;
+import com.mallmanagesystem.mapper.MerchantContractMapper;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.service.IInvoiceRequestService;
 import com.mallmanagesystem.service.IInvoiceRecordService;
 import com.mallmanagesystem.util.SecurityUtils;
@@ -12,6 +16,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import javax.annotation.Resource;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,6 +37,12 @@ public class InvoiceController {
     @Resource
     private IInvoiceRecordService invoiceRecordService;
 
+    @Resource
+    private MerchantContractMapper merchantContractMapper;
+
+    @Resource
+    private MerchantInfoMapper merchantInfoMapper;
+
     // ========== 开票申请接口 ==========
 
     /**
@@ -43,19 +54,21 @@ public class InvoiceController {
     public Result<?> createRequest(@RequestBody Map<String, Object> params) {
         List<Long> billIds = (List<Long>) params.get("billIds");
         String deliverType = (String) params.get("deliverType");
+        String buyerEmail = (String) params.get("buyerEmail");
         String remark = (String) params.get("remark");
-        return invoiceRequestService.createRequest(billIds, deliverType, remark);
+        Long invoiceInfoId = params.get("invoiceInfoId") != null ? Long.valueOf(params.get("invoiceInfoId").toString()) : null;
+        return invoiceRequestService.createRequest(billIds, deliverType, buyerEmail, remark, invoiceInfoId);
     }
 
     /**
-     * 我的申请列表（商户端）
+     * 我的申请列表（按商户ID查询，managerId=0时查全部）
      */
     @GetMapping("/request/my")
     public Result<Page<BillInvoiceRequest>> getMyRequests(
             @RequestParam(defaultValue = "ALL") String status,
             @RequestParam(defaultValue = "1") Integer page,
-            @RequestParam(defaultValue = "10") Integer size) {
-        Long merchantId = SecurityUtils.getCurrentUserId();
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) Long merchantId) {
         return invoiceRequestService.getMyRequests(merchantId, status, page, size);
     }
 
@@ -68,6 +81,15 @@ public class InvoiceController {
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer size) {
         return invoiceRequestService.getPendingRequests(page, size);
+    }
+
+    /**
+     * 开票处理汇总数据（待开票数量、待开票金额、今日已开票）
+     */
+    @GetMapping("/process/summary")
+    @PreAuthorize("hasAuthority('invoice:manage')")
+    public Result<Map<String, Object>> getProcessSummary() {
+        return invoiceRequestService.getProcessSummary();
     }
 
     /**
@@ -92,14 +114,6 @@ public class InvoiceController {
         String invoiceType = (String) params.get("invoiceType");
         String remark = (String) params.get("remark");
         return invoiceRecordService.issueInvoice(requestId, invoiceType, remark);
-    }
-
-    /**
-     * 查询开票状态
-     */
-    @GetMapping("/record/{id}/status")
-    public Result<?> queryInvoiceStatus(@PathVariable Long id) {
-        return invoiceRecordService.queryInvoiceStatus(id);
     }
 
     /**
@@ -136,5 +150,88 @@ public class InvoiceController {
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer size) {
         return invoiceRecordService.getInvoiceRecords(page, size);
+    }
+
+    /**
+     * 发票记录汇总数据（本月开票金额、总数量、专票数量、普票数量）
+     */
+    @GetMapping("/record/summary")
+    @PreAuthorize("hasAuthority('invoice:manage')")
+    public Result<Map<String, Object>> getRecordSummary() {
+        return invoiceRecordService.getRecordSummary();
+    }
+
+    /**
+     * 发票记录详情（只查本地数据库，不刷新状态）
+     */
+    @GetMapping("/record/{id}")
+    @PreAuthorize("hasAuthority('invoice:manage')")
+    public Result<Map<String, Object>> getRecordDetail(@PathVariable Long id) {
+        return invoiceRecordService.getRecordDetail(id);
+    }
+
+    /**
+     * 刷新发票状态（从开票平台同步最新状态）
+     */
+    @PostMapping("/record/{id}/refresh")
+    @PreAuthorize("hasAuthority('invoice:manage')")
+    public Result<Map<String, Object>> refreshInvoiceStatus(@PathVariable Long id) {
+        return invoiceRecordService.queryInvoiceStatus(id);
+    }
+
+    /**
+     * 获取商户发票信息（按合同ID）
+     * 用于开票申请页面自动填充抬头信息
+     */
+    @GetMapping("/merchant-info")
+    public Result<Map<String, Object>> getMerchantInvoiceInfo(@RequestParam Long contractId) {
+        MerchantContract contract = merchantContractMapper.selectById(contractId);
+        if (contract == null || contract.getMerchantId() == null) {
+            return Result.error("合同不存在");
+        }
+        MerchantInfo merchant = merchantInfoMapper.selectById(contract.getMerchantId());
+        if (merchant == null) {
+            return Result.error("商户不存在");
+        }
+        Map<String, Object> info = new HashMap<String, Object>();
+        // titleType: 1=单位/企业，2=个人；未配置时默认单位
+        Integer titleType = merchant.getInvoiceTitleType();
+        info.put("titleType", titleType != null ? titleType : 1);
+        // 发票抬头未配置时用商户名
+        String titleName = (merchant.getInvoiceTitleName() != null && !merchant.getInvoiceTitleName().isEmpty())
+                ? merchant.getInvoiceTitleName() : merchant.getMerchantName();
+        info.put("buyerName", titleName);
+        info.put("buyerTaxNo", merchant.getInvoiceTaxNo());
+        info.put("buyerPhone", merchant.getInvoicePhone());
+        info.put("buyerEmail", merchant.getInvoiceEmail());
+        return Result.success(info);
+    }
+
+    // ========== 合并发票管理接口（单表格模式） ==========
+
+    /**
+     * 获取发票管理汇总数据
+     * 合并待开票、开票中、已完成、本月金额、专票数、普票数
+     */
+    @GetMapping("/all/summary")
+    @PreAuthorize("hasAuthority('invoice:manage')")
+    public Result<Map<String, Object>> getAllSummary() {
+        return invoiceRecordService.getAllSummary();
+    }
+
+    /**
+     * 获取发票管理列表（合并待开票申请和已开票记录）
+     * 支持按状态、商户名称、发票号、发票类型筛选
+     */
+    @GetMapping("/all/list")
+    @PreAuthorize("hasAuthority('invoice:manage')")
+    public Result<Page<Map<String, Object>>> getAllList(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String merchantName,
+            @RequestParam(required = false) String invoiceNo,
+            @RequestParam(required = false) String invoiceType) {
+        return invoiceRecordService.getAllList(page, size, status, merchantName, invoiceNo, invoiceType);
     }
 }

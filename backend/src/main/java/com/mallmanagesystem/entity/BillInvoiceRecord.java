@@ -41,6 +41,9 @@ public class BillInvoiceRecord implements Serializable {
     @TableField("platform_bill_no")
     private String platformBillNo;
 
+    @TableField("buyer_name")
+    private String buyerName;
+
     @TableField("platform_request_id")
     private String platformRequestId;
 
@@ -55,6 +58,21 @@ public class BillInvoiceRecord implements Serializable {
 
     @TableField("invoice_amount")
     private BigDecimal invoiceAmount;
+
+    @TableField("elec_invoice_number")
+    private String elecInvoiceNumber;
+
+    @TableField("invoice_code")
+    private String invoiceCode;
+
+    @TableField("invoice_serial_no")
+    private String invoiceSerialNo;
+
+    @TableField("ex_tax_amount")
+    private BigDecimal exTaxAmount;
+
+    @TableField("tax_amount")
+    private BigDecimal taxAmount;
 
     @TableField("pdf_url")
     private String pdfUrl;

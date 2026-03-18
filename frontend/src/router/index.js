@@ -249,31 +249,17 @@ router.beforeEach(async (to, from, next) => {
     console.log('[Router] 动态路由注册完成，数量:', accessRoutes.length)
     console.log('[Router] permissionStore.routes:', permissionStore.routes.length)
 
-    // 验证路由是否注册成功
-    const registeredRoutes = router.getRoutes()
-    console.log('[Router] 当前注册的所有路由数量:', registeredRoutes.length)
-    const systemRoute = registeredRoutes.find(r => r.name === 'System_1')
-    if (systemRoute) {
-      console.log('[Router] System路由已注册:', systemRoute.path)
-    }
-    const userRoute = registeredRoutes.find(r => r.path === '/system/user' || r.name?.includes('User'))
-    if (userRoute) {
-      console.log('[Router] User路由已注册:', userRoute.path, userRoute.name)
-    } else {
-      console.error('[Router] User路由未找到！')
-    }
+    // 检查是否是页面刷新场景（从首页或空白页跳转）
+    const isPageRefresh = from.path === '/' || from.name === undefined || from.matched.length === 0
 
-    // 优化：检查目标路由是否已成功注册
-    // 如果已注册，直接放行；如果未注册（可能是嵌套路由），才重新导航
-    const targetRoute = router.resolve(to.path)
-    if (targetRoute.matched.length > 0) {
-      // 路由已成功匹配，直接放行
-      console.log('[Router] 目标路由已匹配，直接放行')
-      next()
-    } else {
-      // 路由未匹配（可能是嵌套路由或参数路由），需要重新导航
-      console.log('[Router] 目标路由未匹配，重新导航:', to.path)
+    if (isPageRefresh) {
+      // 页面刷新：需要重新导航以确保嵌套路由能被正确解析
+      console.log('[Router] 检测到页面刷新，重新导航:', to.path)
       next({ ...to, replace: true })
+    } else {
+      // 菜单切换：路由已存在，直接放行避免不必要的刷新
+      console.log('[Router] 菜单切换，直接放行')
+      next()
     }
 
   } catch (error) {

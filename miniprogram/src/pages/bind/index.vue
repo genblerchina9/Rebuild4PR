@@ -1,6 +1,23 @@
 <template>
   <view class="bind-page">
-    <!-- 渐变头部 -->
+    <!-- 顶部导航栏 -->
+    <view class="nav-bar" :style="{ paddingTop: statusBarPx + 'px' }">
+      <view class="nav-back" @tap="goBack">
+        <text class="nav-back-icon">&#x2190;</text>
+      </view>
+      <text class="nav-title">绑定账号</text>
+      <view class="nav-right">
+        <view class="nav-icon-btn">
+          <text class="nav-icon">&#x1F4DE;</text>
+        </view>
+        <view class="nav-divider"></view>
+        <view class="nav-icon-btn">
+          <text class="nav-icon">&#x2699;</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 蓝色头部区域 -->
     <view class="header-area">
       <view class="deco-circle deco-circle--1"></view>
       <view class="deco-circle deco-circle--2"></view>
@@ -10,7 +27,7 @@
       </view>
     </view>
 
-    <!-- 表单区域 -->
+    <!-- 表单卡片 -->
     <view class="form-card">
       <!-- 用户名 -->
       <view class="form-group">
@@ -39,15 +56,14 @@
         <view class="input-wrapper">
           <input
             class="form-input"
-            type="text"
-            :password="!showPassword"
+            :type="showPassword ? 'text' : 'password'"
             v-model="form.password"
             placeholder="请输入登录密码"
             placeholder-class="input-placeholder"
             :disabled="loading"
           />
           <view class="password-toggle" @tap="showPassword = !showPassword">
-            <text class="toggle-icon">{{ showPassword ? '\uD83D\uDC41' : '\uD83D\uDC41\u200D\uD83D\uDDE8' }}</text>
+            <text class="toggle-icon">{{ showPassword ? '&#x1F441;' : '&#x1F441;&#x200D;&#x1F5E8;' }}</text>
           </view>
         </view>
       </view>
@@ -56,9 +72,9 @@
       <view class="wx-info-group">
         <view class="wx-info-header">
           <text class="wx-info-title">微信信息</text>
-          <text class="wx-info-status" :class="{ 'has-info': wxUserInfo.nickName }">
-            {{ wxUserInfo.nickName ? '已获取' : '未获取' }}
-          </text>
+          <view class="wx-info-status" :class="{ 'has-info': wxUserInfo.nickName }">
+            <text class="wx-info-status__text">{{ wxUserInfo.nickName ? '已获取' : '未获取' }}</text>
+          </view>
         </view>
         <view v-if="wxUserInfo.nickName" class="wx-info-content">
           <image class="wx-avatar" :src="wxUserInfo.avatarUrl" mode="aspectFill" />
@@ -68,7 +84,7 @@
           <text class="wx-info-tip">需要获取您的微信昵称和头像</text>
         </view>
         <button class="wx-info-btn" @tap="refreshWxUserInfo">
-          <text class="wx-info-btn-text">{{ wxUserInfo.nickName ? '重新获取' : '获取微信信息' }}</text>
+          <text class="wx-info-btn__text">{{ wxUserInfo.nickName ? '重新获取' : '获取微信信息' }}</text>
         </button>
       </view>
 
@@ -79,12 +95,12 @@
         :disabled="loading"
         @tap="handleBind"
       >
-        <text class="bind-btn-text">{{ loading ? '绑定中...' : '绑定并登录' }}</text>
+        <text class="bind-btn__text">{{ loading ? '绑定中...' : '绑定并登录' }}</text>
       </button>
 
       <!-- 返回登录 -->
       <view class="back-link" @tap="goBack">
-        <text class="back-text">&#x2190; 返回登录</text>
+        <text class="back-link__text">&#x2190; 返回登录</text>
       </view>
     </view>
   </view>
@@ -98,6 +114,7 @@ import { useUserStore } from '../../stores/user'
 const loading = ref(false)
 const showPassword = ref(false)
 const tempToken = ref('')
+const statusBarPx = ref(0)
 const wxUserInfo = ref({
   nickName: '',
   avatarUrl: ''
@@ -108,18 +125,19 @@ const form = reactive({
   password: ''
 })
 
-// 页面加载获取 tempToken
+// 页面加载
 onLoad((options) => {
+  const sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
+
   if (options && options.tempToken) {
     tempToken.value = options.tempToken
   }
-  // 自动获取微信用户信息
   getWxUserInfo()
 })
 
 // 获取微信用户信息
 function getWxUserInfo() {
-  // 尝试从本地存储获取之前保存的用户信息
   const savedUserInfo = uni.getStorageSync('wx_user_info')
   if (savedUserInfo) {
     wxUserInfo.value = savedUserInfo
@@ -133,7 +151,6 @@ function refreshWxUserInfo() {
     content: '需要获取您的微信昵称和头像，用于完善账号信息',
     success: (res) => {
       if (res.confirm) {
-        // 调用微信 API 获取用户信息
         uni.getUserProfile({
           desc: '用于完善账号信息',
           success: (profileRes) => {
@@ -142,7 +159,6 @@ function refreshWxUserInfo() {
               avatarUrl: profileRes.userInfo.avatarUrl
             }
             wxUserInfo.value = userInfo
-            // 保存到本地存储
             uni.setStorageSync('wx_user_info', userInfo)
             uni.showToast({ title: '获取成功', icon: 'success' })
           },
@@ -161,7 +177,6 @@ async function handleBind() {
     return
   }
 
-  // 如果没有微信用户信息，提示用户获取
   if (!wxUserInfo.value.nickName) {
     uni.showModal({
       title: '获取微信信息',
@@ -186,13 +201,12 @@ async function handleBind() {
       wxAvatar: wxUserInfo.value.avatarUrl
     })
     uni.showToast({ title: '绑定成功', icon: 'success' })
-    // 清除本地存储的微信用户信息
     uni.removeStorageSync('wx_user_info')
     setTimeout(() => {
       uni.switchTab({ url: '/pages/home/index' })
     }, 1000)
   } catch (err) {
-    // err.message 已包含后端返回的具体错误（如"您没有移动端访问权限"）
+    // 错误已在 store 中处理
   } finally {
     loading.value = false
   }
@@ -210,170 +224,240 @@ function goBack() {
 <style lang="scss" scoped>
 .bind-page {
   min-height: 100vh;
-  background-color: $bg-page;
-  display: flex;
-  flex-direction: column;
+  background: #F4F6FB;
 }
 
-/* ========== 渐变头部 ========== */
+/* ========== 顶部导航栏 ========== */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 112rpx;
+  background: #FFFFFF;
+  padding: 0 32rpx;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
+  position: relative;
+  z-index: 10;
+}
+
+.nav-back {
+  width: 80rpx;
+  height: 80rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-back-icon {
+  font-size: 48rpx;
+  color: #1D293D;
+}
+
+.nav-title {
+  font-size: 34rpx;
+  font-weight: 500;
+  color: #1D293D;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  background: #FFFFFF;
+  border: 2rpx solid #E2E8F0;
+  border-radius: 64rpx;
+  padding: 8rpx 16rpx 8rpx 26rpx;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
+}
+
+.nav-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.nav-icon {
+  font-size: 36rpx;
+}
+
+.nav-divider {
+  width: 2rpx;
+  height: 32rpx;
+  background: #E2E8F0;
+}
+
+/* ========== 蓝色头部区域 ========== */
 .header-area {
   position: relative;
-  width: 100%;
-  padding: 120rpx 48rpx 60rpx;
-  background: $brand-gradient;
+  background: #2B68FF;
+  padding: 48rpx 48rpx 64rpx;
   overflow: hidden;
 }
 
 .deco-circle {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
+  filter: blur(40rpx);
 
   &--1 {
-    width: 240rpx;
-    height: 240rpx;
-    top: -40rpx;
-    right: -60rpx;
+    width: 512rpx;
+    height: 512rpx;
+    top: -128rpx;
+    right: -128rpx;
   }
 
   &--2 {
-    width: 160rpx;
-    height: 160rpx;
-    bottom: 20rpx;
-    left: -40rpx;
+    width: 384rpx;
+    height: 384rpx;
+    top: 56rpx;
+    left: -157rpx;
+    filter: blur(48rpx);
   }
 }
 
 .header-content {
   position: relative;
   z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
 }
 
 .header-title {
-  display: block;
-  font-size: $font-xxl;
+  font-size: 48rpx;
   font-weight: 700;
-  color: $text-white;
-  margin-bottom: 12rpx;
+  color: #FFFFFF;
+  line-height: 64rpx;
+  letter-spacing: 1.2rpx;
 }
 
 .header-desc {
-  display: block;
-  font-size: $font-md;
-  color: rgba(255, 255, 255, 0.7);
+  font-size: 24rpx;
+  color: #DBEAFE;
+  line-height: 32rpx;
 }
 
-/* ========== 表单区域 ========== */
+/* ========== 表单卡片 ========== */
 .form-card {
+  background: #FFFFFF;
+  margin: -32rpx 32rpx 0;
+  border-radius: 32rpx;
+  padding: 48rpx 48rpx 64rpx;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
   position: relative;
-  margin-top: -24rpx;
-  background-color: $bg-card;
-  border-radius: $radius-md $radius-md 0 0;
-  padding: 60rpx 48rpx 80rpx;
-  flex: 1;
-  z-index: 3;
+  z-index: 5;
 }
 
+/* ========== 表单项 ========== */
 .form-group {
-  margin-bottom: 40rpx;
+  margin-bottom: 48rpx;
 }
 
 .input-label {
   display: flex;
   align-items: center;
-  margin-bottom: 16rpx;
+  margin-bottom: 24rpx;
+  gap: 8rpx;
 }
 
 .label-icon {
   font-size: 32rpx;
-  margin-right: 12rpx;
 }
 
 .label-text {
-  font-size: $font-md;
+  font-size: 28rpx;
   font-weight: 600;
-  color: $text-primary;
+  color: #1D293D;
+  line-height: 40rpx;
 }
 
 .input-wrapper {
   display: flex;
   align-items: center;
-  background-color: $bg-page;
-  border: 2rpx solid $border-color;
-  border-radius: $radius-sm;
-  padding: 0 24rpx;
-  height: 96rpx;
-  transition: border-color 0.2s;
-
-  &:focus-within {
-    border-color: $brand-primary;
-  }
+  background: #F8FAFC;
+  border-radius: 28rpx;
+  padding: 0 34rpx;
+  height: 100rpx;
 }
 
 .form-input {
   flex: 1;
-  height: 96rpx;
-  font-size: $font-md;
-  color: $text-primary;
+  height: 100rpx;
+  font-size: 28rpx;
+  color: #1D293D;
   background: transparent;
 }
 
 .input-placeholder {
-  color: $text-muted;
-  font-size: $font-md;
+  color: #90A1B9;
+  font-size: 28rpx;
 }
 
 .password-toggle {
-  padding: 12rpx;
-  margin-right: -12rpx;
+  padding: 16rpx;
+  margin-right: -16rpx;
 }
 
 .toggle-icon {
-  font-size: 36rpx;
+  font-size: 40rpx;
   opacity: 0.5;
 }
 
 /* ========== 微信信息区域 ========== */
 .wx-info-group {
-  margin-top: 40rpx;
-  padding: 32rpx;
-  background-color: $bg-page;
-  border-radius: $radius-md;
-  border: 2rpx solid $border-color;
+  background: #F8FAFC;
+  border: 2rpx solid #F1F5F9;
+  border-radius: 28rpx;
+  padding: 42rpx 42rpx;
+  margin-bottom: 48rpx;
 }
 
 .wx-info-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 24rpx;
+  margin-bottom: 32rpx;
 }
 
 .wx-info-title {
-  font-size: $font-md;
+  font-size: 28rpx;
   font-weight: 600;
-  color: $text-primary;
+  color: #1D293D;
+  line-height: 40rpx;
 }
 
 .wx-info-status {
-  font-size: $font-xs;
-  padding: 8rpx 20rpx;
-  border-radius: $radius-full;
-  background-color: $bg-page;
-  color: $text-muted;
-  border: 2rpx solid $border-color;
+  background: #F1F5F9;
+  border: 2rpx solid #E2E8F0;
+  border-radius: 64rpx;
+  padding: 4rpx 16rpx;
+  height: 42rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 
-  &.has-info {
-    background-color: rgba(0, 196, 140, 0.1);
-    color: #00c48c;
-    border-color: #00c48c;
-  }
+.wx-info-status--has-info {
+  background: rgba(0, 188, 125, 0.1);
+  border-color: #00BC7D;
+}
+
+.wx-info-status__text {
+  font-size: 20rpx;
+  color: #90A1B9;
+  line-height: 30rpx;
+}
+
+.wx-info-status--has-info .wx-info-status__text {
+  color: #00BC7D;
 }
 
 .wx-info-content {
   display: flex;
   align-items: center;
-  padding: 24rpx 0;
+  padding: 16rpx 0;
+  margin-bottom: 24rpx;
 }
 
 .wx-avatar {
@@ -381,36 +465,37 @@ function goBack() {
   height: 80rpx;
   border-radius: 50%;
   margin-right: 24rpx;
-  background-color: $bg-page;
+  background: #E2E8F0;
 }
 
 .wx-nickname {
-  font-size: $font-md;
-  color: $text-primary;
+  font-size: 28rpx;
+  color: #1D293D;
   font-weight: 500;
 }
 
 .wx-info-empty {
-  padding: 24rpx 0;
+  padding: 16rpx 0;
+  margin-bottom: 24rpx;
   text-align: center;
 }
 
 .wx-info-tip {
-  font-size: $font-sm;
-  color: $text-muted;
+  font-size: 24rpx;
+  color: #90A1B9;
+  line-height: 32rpx;
 }
 
 .wx-info-btn {
-  margin-top: 24rpx;
-  height: 72rpx;
-  background-color: $bg-card;
-  color: $brand-primary;
-  border: 2rpx solid $brand-primary;
-  border-radius: $radius-md;
+  height: 84rpx;
+  background: #FFFFFF;
+  color: #2B68FF;
+  border: 2rpx solid #2B68FF;
+  border-radius: 28rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: $font-md;
+  font-size: 28rpx;
   font-weight: 500;
   transition: all 0.2s;
 
@@ -423,28 +508,27 @@ function goBack() {
   }
 }
 
-.wx-info-btn-text {
-  font-size: $font-md;
-  color: $brand-primary;
+.wx-info-btn__text {
+  font-size: 28rpx;
+  color: #2B68FF;
   font-weight: 500;
+  line-height: 40rpx;
 }
 
 /* ========== 绑定按钮 ========== */
 .bind-btn {
   width: 100%;
-  height: 96rpx;
-  background: $brand-gradient;
-  color: $text-white;
+  height: 104rpx;
+  background: #2B68FF;
+  color: #FFFFFF;
   border: none;
-  border-radius: $radius-full;
+  border-radius: 32rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: $font-lg;
-  font-weight: 600;
-  letter-spacing: 2rpx;
-  box-shadow: $shadow-btn;
-  margin-top: 60rpx;
+  font-size: 32rpx;
+  font-weight: 500;
+  box-shadow: 0 20rpx 30rpx rgba(43, 104, 255, 0.3), 0 8rpx 12rpx rgba(43, 104, 255, 0.3);
   transition: opacity 0.2s;
 
   &::after {
@@ -453,15 +537,14 @@ function goBack() {
 
   &[disabled] {
     opacity: 0.7;
-    background: $brand-gradient;
-    color: $text-white;
   }
 }
 
-.bind-btn-text {
-  font-size: $font-lg;
-  color: $text-white;
-  font-weight: 600;
+.bind-btn__text {
+  font-size: 32rpx;
+  color: #FFFFFF;
+  font-weight: 500;
+  line-height: 48rpx;
 }
 
 /* ========== 返回链接 ========== */
@@ -472,9 +555,10 @@ function goBack() {
   padding: 16rpx;
 }
 
-.back-text {
-  font-size: $font-md;
-  color: $brand-primary;
+.back-link__text {
+  font-size: 28rpx;
+  color: #2B68FF;
   font-weight: 500;
+  line-height: 40rpx;
 }
 </style>

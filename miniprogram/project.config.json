@@ -15,6 +15,7 @@
     "minifyWXML": true
   },
   "compileType": "miniprogram",
+  "projectname": "小函云管家",
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [],

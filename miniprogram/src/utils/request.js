@@ -9,7 +9,8 @@
 
 import { getToken, setToken, getRefreshToken, clearAll, getActiveIdentity } from './auth'
 
-export const BASE_URL = 'http://localhost:9092/api'
+// 从环境变量读取 API 基础地址
+export const BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:9092/api'
 
 let isRefreshing = false
 let pendingRequests = []

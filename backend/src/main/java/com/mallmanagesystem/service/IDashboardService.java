@@ -11,12 +11,12 @@ public interface IDashboardService {
     /**
      * 获取工作台总览数据（KPI+图表）
      */
-    DashboardOverviewVO getOverview(Long userId, String role, String userType);
+    DashboardOverviewVO getOverview(Long userId, String role, String userType, Long merchantId);
 
     /**
      * 获取待办事项汇总
      */
-    TodoSummaryVO getTodoSummary(Long userId, String role, String category, Integer page, Integer size);
+    TodoSummaryVO getTodoSummary(Long userId, String role, String userType, Long merchantId, String category, Integer page, Integer size);
 
     /**
      * 刷新缓存数据（手动触发 / 定时任务触发）

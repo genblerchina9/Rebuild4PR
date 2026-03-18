@@ -260,12 +260,12 @@ const getDeptCategoryTagType = (category) => {
     STORE: 'success',
     SALES: 'primary',
     PURCHASE: 'primary',
-    WAREHOUSE: '',
+    WAREHOUSE: 'success',
     FINANCE: 'danger',
     OPERATION: 'info',
     NORMAL: 'info'
   }
-  return typeMap[category] || ''
+  return typeMap[category] // 如果不存在返回 undefined，而不是空字符串
 }
 
 // 部门类型中文标签

@@ -64,6 +64,12 @@ public class ContractPaymentPlan implements Serializable {
     private String merchantName;
 
     /**
+     * 品牌名称(冗余)
+     */
+    @TableField("brand_name")
+    private String brandName;
+
+    /**
      * 铺位名称(冗余)
      */
     @TableField("asset_name")
@@ -152,6 +158,24 @@ public class ContractPaymentPlan implements Serializable {
      */
     @TableField("invoice_status")
     private String invoiceStatus;
+
+    /**
+     * 凭证数量
+     */
+    @TableField("voucher_count")
+    private Integer voucherCount;
+
+    /**
+     * 最后凭证时间
+     */
+    @TableField("last_voucher_time")
+    private LocalDateTime lastVoucherTime;
+
+    /**
+     * 付款渠道: MANUAL/WECHAT/ALIPAY/UNION
+     */
+    @TableField("payment_channel")
+    private String paymentChannel;
 
     /**
      * 删除标志

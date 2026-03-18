@@ -33,6 +33,8 @@ public class DashboardOverviewVO implements Serializable {
     private String renovationProgress;
     /** 待处理 */
     private String pendingTask;
+    /** 待缴费账单数 */
+    private String pendingPayment;
 
     @Data
     public static class KpiData implements Serializable {
@@ -43,6 +45,7 @@ public class DashboardOverviewVO implements Serializable {
         private String salesMonth;
         private String renovationProgress;
         private String pendingTask;
+        private String pendingPayment;
 
         // 招商相关
         private BigDecimal signingRate;

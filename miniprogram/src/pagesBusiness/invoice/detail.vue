@@ -244,6 +244,7 @@ export default {
 
 .detail-scroll {
   padding: 24rpx 32rpx;
+  box-sizing: border-box;
 }
 
 .loading-wrap {
@@ -305,6 +306,8 @@ export default {
   border-radius: 24rpx;
   padding: 32rpx;
   margin-bottom: 24rpx;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .section-title {

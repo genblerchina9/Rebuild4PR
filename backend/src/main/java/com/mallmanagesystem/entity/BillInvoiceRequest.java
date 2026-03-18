@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 开票申请实体类
@@ -82,4 +83,12 @@ public class BillInvoiceRequest implements Serializable {
 
     @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    /** 关联发票记录（开票完成后填充，非持久化字段） */
+    @TableField(exist = false)
+    private BillInvoiceRecord invoiceRecord;
+
+    /** 关联账单明细（非持久化字段） */
+    @TableField(exist = false)
+    private List<BillInvoiceRequestItem> items;
 }

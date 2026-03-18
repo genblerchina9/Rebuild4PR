@@ -16,17 +16,37 @@ $u-warning: #F59E0B;
 $u-error: #EF4444;
 $u-info: #64748B;
 
-/* 品牌色 - 风格C规范 */
-$brand-primary: #2563EB;
+/* 品牌色 - 风格C规范（Figma设计稿） */
+$brand-primary: #155DFC;
 $brand-primary-light: #3B82F6;
-$brand-gradient: linear-gradient(135deg, #2563EB 0%, #3B82F6 50%, #60A5FA 100%);
+$brand-gradient: linear-gradient(151.78deg, #155DFC 0%, #193CB8 100%);
 
-/* 功能色 */
-$color-success: #00C48C;
+/* 功能色（Figma设计稿） */
+$color-success: #00BC7D;
 $color-warning: #FFB800;
-$color-danger: #FF4757;
+$color-danger: #FB2C36;
 $color-accent: #FF6B35;
 $color-info: #748DA6;
+
+/* Figma设计稿颜色 */
+$figma-blue: #155DFC;
+$figma-red: #FB2C36;
+$figma-green: #00BC7D;
+$figma-dark: #1D293D;
+$figma-gray: #62748E;
+$figma-muted: #90A1B9;
+$figma-bg: #F0F2F5;
+$figma-card: rgba(255, 255, 255, 0.9);
+
+/* 快捷入口背景色 */
+$quick-bg-blue: #EFF6FF;
+$quick-bg-purple: #FAF5FF;
+$quick-bg-orange: #FFF7ED;
+$quick-bg-green: #ECFDF5;
+$quick-bg-yellow: #FFFBEB;
+$quick-bg-red: #FFF1F2;
+$quick-bg-cyan: #ECFEFF;
+$quick-bg-indigo: #EEF2FF;
 
 /* 背景色 - 风格C 浅色模式 */
 $bg-page: #F0F2F5;

@@ -56,6 +56,41 @@ public class InvoiceResult {
     private String qrCode;
 
     /**
+     * 诺诺开票流水号（invoiceSerialNum），用于后续查询
+     */
+    private String serialNo;
+
+    /**
+     * 数电票号码（诺诺 20 位 allElectronicInvoiceNumber）
+     */
+    private String elecInvoiceNumber;
+
+    /**
+     * 发票代码（12位）
+     */
+    private String invoiceCode;
+
+    /**
+     * 发票流水号
+     */
+    private String invoiceSerialNo;
+
+    /**
+     * 不含税金额
+     */
+    private BigDecimal exTaxAmount;
+
+    /**
+     * 税额
+     */
+    private BigDecimal taxAmount;
+
+    /**
+     * 数电票 OFD 原文地址（诺诺专用）
+     */
+    private String ofdUrl;
+
+    /**
      * 平台返回的原始数据
      */
     private Map<String, Object> rawData;

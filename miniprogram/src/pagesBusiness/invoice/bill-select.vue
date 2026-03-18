@@ -25,12 +25,18 @@
         v-for="item in billList"
         :key="item.id"
         class="bill-card"
+        :class="{ 'bill-card--selected': isItemSelected(item.id) }"
         @tap="toggleSelect(item)"
       >
         <view class="bill-header">
           <view class="bill-info">
             <text class="bill-merchant">{{ item.merchantName || '-' }}</text>
-            <text class="bill-no">{{ item.billNo || item.periodNo }}</text>
+            <view class="bill-status-row">
+              <text class="bill-no">{{ item.billNo || item.periodNo }}</text>
+              <text class="bill-status-tag" :class="'status-' + item.status.toLowerCase()">
+                {{ getStatusLabel(item.status) }}
+              </text>
+            </view>
           </view>
           <view class="bill-check" :class="{ checked: isItemSelected(item.id) }">
             <text v-if="isItemSelected(item.id)" class="check-icon">&#10003;</text>
@@ -43,9 +49,13 @@
               <text class="amount-label">账单金额</text>
               <text class="amount-value">¥{{ formatMoney(item.planAmount) }}</text>
             </view>
-            <view class="bill-amount-item">
+            <view class="bill-amount-item" v-if="item.paidAmount > 0">
               <text class="amount-label">已付金额</text>
               <text class="amount-value paid">¥{{ formatMoney(item.paidAmount || 0) }}</text>
+            </view>
+            <view class="bill-amount-item" v-else>
+              <text class="amount-label">可开票金额</text>
+              <text class="amount-value highlight">¥{{ formatMoney(item.planAmount) }}</text>
             </view>
           </view>
           <view class="bill-date">
@@ -80,13 +90,12 @@
 </template>
 
 <script>
-import { ref, reactive, computed } from 'vue'
 import { getPaymentPlanPage } from '../api/paymentPlan'
 
 export default {
   data() {
     return {
-      activeStatus: 'PAID',
+      activeStatus: 'CONFIRMED',
       loading: false,
       noMore: false,
       billList: [],
@@ -96,9 +105,10 @@ export default {
       queryParams: {
         page: 1,
         size: 20,
-        status: 'PAID'
+        status: 'CONFIRMED'
       },
       statusTabs: [
+        { key: 'CONFIRMED', label: '待付款' },
         { key: 'PAID', label: '已付款' },
         { key: 'PARTIAL', label: '部分付款' }
       ]
@@ -107,12 +117,14 @@ export default {
   computed: {
     selectedAmount() {
       return this.selectedBillData.reduce((sum, bill) => {
-        return sum + (bill.paidAmount || 0)
+        const amount = (bill.status === 'PAID' || bill.status === 'PARTIAL')
+          ? (bill.paidAmount || 0)
+          : (bill.planAmount || 0)
+        return sum + amount
       }, 0)
     }
   },
   methods: {
-    // 格式化金额
     formatMoney(amount) {
       if (!amount && amount !== 0) return '0.00'
       return Number(amount).toLocaleString('zh-CN', {
@@ -121,7 +133,6 @@ export default {
       })
     },
 
-    // 格式化日期
     formatDate(dateStr) {
       if (!dateStr) return '-'
       const date = new Date(dateStr)
@@ -130,12 +141,20 @@ export default {
         String(date.getDate()).padStart(2, '0')
     },
 
-    // 判断是否已选择
+    getStatusLabel(status) {
+      const statusMap = {
+        'CONFIRMED': '待付款',
+        'MERCHANT_CONFIRMED': '已确认',
+        'PAID': '已付款',
+        'PARTIAL': '部分付款'
+      }
+      return statusMap[status] || status
+    },
+
     isItemSelected(id) {
       return this.selectedIds.includes(id)
     },
 
-    // 切换选择状态
     toggleSelect(item) {
       const index = this.selectedIds.indexOf(item.id)
       if (index > -1) {
@@ -147,14 +166,12 @@ export default {
       }
     },
 
-    // 切换状态
     switchStatus(key) {
       this.activeStatus = key
       this.queryParams.status = key
       this.loadData()
     },
 
-    // 加载数据
     async loadData() {
       this.loading = true
       try {
@@ -176,7 +193,6 @@ export default {
       }
     },
 
-    // 加载更多
     async loadMore() {
       if (this.loading || this.noMore) return
 
@@ -199,14 +215,22 @@ export default {
       }
     },
 
-    // 确认选择
     handleConfirm() {
       if (this.selectedIds.length === 0) {
         uni.showToast({ title: '请至少选择一笔账单', icon: 'none' })
         return
       }
 
-      // 返回上一页，并传递已选择的账单
+      // 使用 eventChannel 传递选中的账单数据
+      const pages = getCurrentPages()
+      const prevPage = pages[pages.length - 2]
+      if (prevPage) {
+        // 通过 $vm 访问上一页的实例并设置数据
+        if (prevPage.$vm) {
+          prevPage.$vm.selectedBills = this.selectedBillData
+        }
+      }
+
       uni.navigateBack()
     }
   },
@@ -268,6 +292,13 @@ export default {
   padding: 28rpx;
   margin-bottom: 16rpx;
   box-shadow: 0 2rpx 12rpx rgba(0, 0, 0, 0.04);
+  border: 3rpx solid transparent;
+  transition: all 0.2s;
+}
+
+.bill-card--selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
 }
 
 .bill-header {
@@ -279,6 +310,7 @@ export default {
 
 .bill-info {
   flex: 1;
+  overflow: hidden;
 }
 
 .bill-merchant {
@@ -288,11 +320,42 @@ export default {
   color: #1F2937;
 }
 
+.bill-status-row {
+  display: flex;
+  align-items: center;
+  margin-top: 8rpx;
+  gap: 16rpx;
+}
+
 .bill-no {
-  display: block;
   font-size: 22rpx;
   color: #9CA3AF;
-  margin-top: 4rpx;
+}
+
+.bill-status-tag {
+  font-size: 20rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 20rpx;
+
+  &.status-confirmed {
+    background: #FEF3C7;
+    color: #D97706;
+  }
+
+  &.status-merchant_confirmed {
+    background: #DBEAFE;
+    color: #2563EB;
+  }
+
+  &.status-paid {
+    background: #D1FAE5;
+    color: #059669;
+  }
+
+  &.status-partial {
+    background: #FEE2E2;
+    color: #DC2626;
+  }
 }
 
 .bill-check {
@@ -303,6 +366,7 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .bill-check.checked {
@@ -346,6 +410,10 @@ export default {
 
 .amount-value.paid {
   color: #10B981;
+}
+
+.amount-value.highlight {
+  color: #2563EB;
 }
 
 .bill-date {

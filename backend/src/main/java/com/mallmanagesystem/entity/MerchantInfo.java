@@ -189,7 +189,7 @@ public class MerchantInfo implements Serializable {
     private String invoiceTitleName;
 
     /**
-     * 税号
+     * 税号（开票专用）
      */
     @TableField("invoice_tax_no")
     private String invoiceTaxNo;

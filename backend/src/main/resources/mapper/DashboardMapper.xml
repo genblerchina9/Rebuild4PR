@@ -440,4 +440,130 @@
           AND deleted = 0
     </select>
 
+    <!-- ============ 商户KPI ============ -->
+
+    <select id="selectMerchantSalesMonth" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(sales_amount), 0)
+        FROM merchant_sales_report
+        WHERE merchant_id = #{merchantId}
+          AND report_month = DATE_FORMAT(NOW(), '%Y-%m')
+          AND deleted = 0
+    </select>
+
+    <select id="selectMerchantSalesToday" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(sales_amount), 0)
+        FROM merchant_sales_report
+        WHERE merchant_id = #{merchantId}
+          AND report_date = CURDATE()
+          AND deleted = 0
+    </select>
+
+    <select id="selectMerchantPendingPaymentCount" resultType="int">
+        SELECT COUNT(*)
+        FROM contract_payment_plan p
+        INNER JOIN merchant_contract mc ON mc.id = p.contract_id AND mc.deleted = 0
+        WHERE mc.merchant_id = #{merchantId}
+          AND (p.status = 'OVERDUE' OR (p.status IN ('PENDING', 'CONFIRMED', 'PARTIAL') AND p.due_date &lt; CURDATE()))
+          AND p.deleted = 0
+    </select>
+
+    <select id="selectMerchantRenovationStatus" resultType="java.lang.String">
+        SELECT
+            CASE
+                WHEN status = 'OPENED' THEN '已开业'
+                WHEN status = 'PENDING_OPENING' THEN '待开业'
+                WHEN status = 'RENOVATING' THEN
+                    CONCAT(
+                        LEAST(100, CASE
+                            WHEN planned_start_date IS NULL OR planned_end_date IS NULL THEN 50
+                            WHEN DATEDIFF(planned_end_date, planned_start_date) = 0 THEN 100
+                            ELSE ROUND(DATEDIFF(CURDATE(), planned_start_date) * 100.0 / DATEDIFF(planned_end_date, planned_start_date), 0)
+                        END),
+                        '%'
+                    )
+                WHEN status = 'PENDING_ENTRY' THEN '待进场'
+                WHEN status = 'PENDING_ACCEPTANCE' THEN '待验收'
+                WHEN status = 'REJECTED' THEN '已驳回'
+                WHEN status = 'TERMINATED' THEN '已终止'
+                ELSE '-'
+            END
+        FROM merchant_renovation
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+        ORDER BY create_time DESC
+        LIMIT 1
+    </select>
+
+    <!-- ============ 商户待办：逾期&待缴账单 ============ -->
+
+    <select id="selectMerchantOverdueBills" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('BILLING_OVERDUE_', p.id) AS id,
+            'overdue' AS category,
+            CONCAT(COALESCE(p.merchant_name, ''), ' - ', p.bill_no) AS title,
+            CONCAT('账单已逾期 ', DATEDIFF(CURDATE(), p.due_date), ' 天，待缴 ',
+                ROUND(p.plan_amount - COALESCE(p.paid_amount, 0), 2), ' 元') AS description,
+            TRUE AS isOverdue,
+            DATEDIFF(CURDATE(), p.due_date) AS overdueDays,
+            DATE_FORMAT(p.due_date, '%Y-%m-%d') AS dueDate,
+            CONCAT('/payment/billing?id=', p.id) AS link,
+            'BILLING' AS bizType,
+            p.id AS bizId,
+            p.create_time AS createTime
+        FROM contract_payment_plan p
+        INNER JOIN merchant_contract mc ON mc.id = p.contract_id AND mc.deleted = 0
+        WHERE mc.merchant_id = #{merchantId}
+          AND (p.status = 'OVERDUE' OR (p.status IN ('PENDING', 'CONFIRMED', 'PARTIAL') AND p.due_date &lt; CURDATE()))
+          AND p.deleted = 0
+        ORDER BY p.due_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countMerchantOverdueBills" resultType="long">
+        SELECT COUNT(*)
+        FROM contract_payment_plan p
+        INNER JOIN merchant_contract mc ON mc.id = p.contract_id AND mc.deleted = 0
+        WHERE mc.merchant_id = #{merchantId}
+          AND (p.status = 'OVERDUE' OR (p.status IN ('PENDING', 'CONFIRMED', 'PARTIAL') AND p.due_date &lt; CURDATE()))
+          AND p.deleted = 0
+    </select>
+
+    <!-- ============ 商户待办：即将到期账单（30天内） ============ -->
+
+    <select id="selectMerchantUpcomingBills" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('BILLING_UPCOMING_', p.id) AS id,
+            'expiring' AS category,
+            CONCAT(COALESCE(p.merchant_name, ''), ' - ', p.bill_no) AS title,
+            CONCAT('账单将于 ', DATE_FORMAT(p.due_date, '%m月%d日'), ' 到期，金额 ',
+                ROUND(p.plan_amount - COALESCE(p.paid_amount, 0), 2), ' 元') AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            DATE_FORMAT(p.due_date, '%Y-%m-%d') AS dueDate,
+            CONCAT('/payment/billing?id=', p.id) AS link,
+            'BILLING' AS bizType,
+            p.id AS bizId,
+            p.create_time AS createTime
+        FROM contract_payment_plan p
+        INNER JOIN merchant_contract mc ON mc.id = p.contract_id AND mc.deleted = 0
+        WHERE mc.merchant_id = #{merchantId}
+          AND p.status IN ('PENDING', 'CONFIRMED', 'PARTIAL')
+          AND p.due_date >= CURDATE()
+          AND p.due_date &lt;= DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+          AND p.deleted = 0
+        ORDER BY p.due_date ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countMerchantUpcomingBills" resultType="long">
+        SELECT COUNT(*)
+        FROM contract_payment_plan p
+        INNER JOIN merchant_contract mc ON mc.id = p.contract_id AND mc.deleted = 0
+        WHERE mc.merchant_id = #{merchantId}
+          AND p.status IN ('PENDING', 'CONFIRMED', 'PARTIAL')
+          AND p.due_date >= CURDATE()
+          AND p.due_date &lt;= DATE_ADD(CURDATE(), INTERVAL 30 DAY)
+          AND p.deleted = 0
+    </select>
+
 </mapper>

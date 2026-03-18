@@ -85,6 +85,16 @@ export const paymentPlanApi = {
   },
 
   /**
+   * 根据ID查询账单
+   */
+  getById(id) {
+    return request({
+      url: `${BASE_URL}/${id}`,
+      method: 'get'
+    })
+  },
+
+  /**
    * 从计划记录生成正式账单
    * @param {number|string} planId 计划记录ID
    */

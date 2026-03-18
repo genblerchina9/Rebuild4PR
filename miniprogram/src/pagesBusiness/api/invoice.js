@@ -37,3 +37,59 @@ export function getInvoiceRequestDetail(id) {
 export function queryInvoiceStatus(id) {
   return request.get('/invoice/record/' + id + '/status')
 }
+
+// ==================== 开票信息管理 ====================
+
+/**
+ * 获取我的开票信息列表
+ */
+export function getMyInvoiceInfoList() {
+  return request.get('/merchant/invoice-info/my-list')
+}
+
+/**
+ * 获取我的默认开票信息
+ */
+export function getDefaultInvoiceInfo() {
+  return request.get('/merchant/invoice-info/my-default')
+}
+
+/**
+ * 获取开票信息详情
+ * @param {Number} id 开票信息ID
+ */
+export function getInvoiceInfoDetail(id) {
+  return request.get('/merchant/invoice-info/' + id)
+}
+
+/**
+ * 新增开票信息
+ * @param {Object} data 开票信息
+ */
+export function addInvoiceInfo(data) {
+  return request.post('/merchant/invoice-info/add', data)
+}
+
+/**
+ * 更新开票信息
+ * @param {Object} data 开票信息
+ */
+export function updateInvoiceInfo(data) {
+  return request.put('/merchant/invoice-info/update', data)
+}
+
+/**
+ * 删除开票信息
+ * @param {Number} id 开票信息ID
+ */
+export function deleteInvoiceInfo(id) {
+  return request.delete('/merchant/invoice-info/' + id)
+}
+
+/**
+ * 设置默认开票信息
+ * @param {Number} infoId 开票信息ID
+ */
+export function setDefaultInvoiceInfo(infoId) {
+  return request.put('/merchant/invoice-info/set-default', { infoId })
+}

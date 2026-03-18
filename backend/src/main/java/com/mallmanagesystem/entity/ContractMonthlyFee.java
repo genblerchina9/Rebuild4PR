@@ -306,4 +306,13 @@ public class ContractMonthlyFee implements Serializable {
      */
     @TableField("created_by")
     private String createdBy;
+
+    // ========== 关联费用项目信息（非DB字段，接口enrichment用）==========
+    /** 开票商品名称（来自 base_fee_item） */
+    @TableField(exist = false)
+    private String invoiceGoodsName;
+
+    /** 税率（来自 base_fee_item） */
+    @TableField(exist = false)
+    private java.math.BigDecimal taxRate;
 }

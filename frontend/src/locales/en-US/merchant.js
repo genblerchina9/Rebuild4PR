@@ -1024,6 +1024,7 @@ export default {
       billNo: 'Bill No.',
       contractNo: 'Contract No.',
       merchantName: 'Merchant',
+      brandName: 'Brand',
       assetName: 'Asset',
       planAmount: 'Due Amount',
       paidAmount: 'Paid Amount',
@@ -1128,6 +1129,10 @@ export default {
       confirmBillFailed: 'Failed to confirm bill',
       // CONFIRMED status
       statusConfirmed: 'Confirmed',
+      statusMerchantConfirmed: 'Merchant Confirmed',
+      // Fee table columns (for invoice selection)
+      feeName: 'Fee Item',
+      amount: 'Amount',
       // Manual bill generation
       manualGenerate: 'Manual Generate',
       manualGenerateTitle: 'Manual Bill Generation',
@@ -2586,6 +2591,7 @@ export default {
     // ==================== Invoice Management ====================
     invoice: {
       title: 'Invoice Management',
+      management: 'Invoice Management',
       // Invoice Request (Merchant)
       requestTitle: 'Invoice Request',
       myRequests: 'My Requests',
@@ -2609,6 +2615,7 @@ export default {
       buyerTaxNo: 'Tax ID',
       buyerPhone: 'Buyer Phone',
       status: 'Status',
+      applicant: 'Applicant',
       // Request Status
       statusPending: 'Pending',
       statusProcessing: 'Processing',
@@ -2631,6 +2638,10 @@ export default {
       invoiceNo: 'Invoice No.',
       invoiceDate: 'Invoice Date',
       invoiceAmount: 'Invoice Amount',
+      elecInvoiceNumber: 'E-Invoice No.',
+      invoiceCode: 'Invoice Code',
+      invoiceSerialNo: 'Invoice Serial No.',
+      exTaxAmount: 'Ex-Tax Amount',
       pdfUrl: 'Invoice PDF',
       downloadPdf: 'Download PDF',
       redFlush: 'Red Flush',
@@ -2646,7 +2657,10 @@ export default {
       viewDetail: 'View Details',
       // Details
       detailTitle: 'Invoice Details',
+      invoiceInfo: 'Invoice Record',
+      buyerInfo: 'Buyer Info',
       platform: 'Invoice Platform',
+      viewPdf: 'View PDF',
       platformBillNo: 'Platform Serial No.',
       invoiceTypeLabel: 'Invoice Type',
       invoiceItems: 'Invoice Items',
@@ -2659,12 +2673,55 @@ export default {
       taxRate: 'Tax Rate',
       taxAmount: 'Tax Amount',
       // Messages
-      noPaidBills: 'No paid bills available',
+      selected: 'Selected',
+      noPaidBills: 'No invoiceable bills available',
       selectAtLeastOne: 'Please select at least one bill',
       emailRequired: 'Please enter billing email',
       invalidEmail: 'Please enter a valid email address',
       requestSuccess: 'Invoice request submitted',
       requestFailed: 'Request submission failed',
+      // Bill Selection
+      billableAmount: 'Invoiceable Amount',
+      billFeeDetail: 'Bill Fee Details',
+      defaultGoodsName: 'Real Estate Leasing Service',
+      noFeeItems: 'No fee items',
+      invoiceGoodsName: 'Invoice Goods Name',
+      // Summary Data
+      pendingAmount: 'Pending Amount',
+      todayIssued: 'Issued Today',
+      monthlyTotal: 'Monthly Total',
+      totalCount: 'Total Invoices',
+      specialCount: 'VAT Special',
+      ordinaryCount: 'VAT Ordinary',
+      // Related bills
+      relatedBills: 'Related Bills',
+      billNo: 'Bill No.',
+      // Red flush info
+      redFlushInfo: 'Red Flush Info',
+      redFlushTime: 'Red Flush Time',
+      redFlushBy: 'Red Flush Operator',
+      // Merchant Invoice Info
+      merchantInvoiceInfo: 'Merchant Invoice Info',
+      isDefault: 'Default',
+      titleName: 'Invoice Title',
+      taxNo: 'Tax ID',
+      phone: 'Phone',
+      email: 'Email',
+      bankName: 'Bank Name',
+      bankAccount: 'Bank Account',
+      address: 'Registered Address',
+      // Delivery Info
+      deliverInfo: 'Delivery Info',
+      buyerEmail: 'Buyer Email',
+      // Invoice Info Selection
+      selectInvoiceInfo: 'Select Invoice Info',
+      selectInvoiceInfoPlaceholder: 'Please select invoice info',
+      selectInvoiceInfoRequired: 'Please select invoice info',
+      manageInvoiceInfo: 'Manage Invoice Info',
+      goToManageInvoiceInfo: 'Go to manage invoice info',
+      noInvoiceInfo: 'No invoice info for this merchant',
+      setDefaultSuccess: 'Set as default successfully',
+      setDefaultFailed: 'Failed to set as default',
     },
 
     // ==================== Common ====================

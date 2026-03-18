@@ -5,6 +5,9 @@
 *.log
 logs/
 
+# 但允许源代码中的 logs 目录（系统日志页面）
+!frontend/src/views/system/logs/
+
 # BlueJ files
 *.ctxt
 

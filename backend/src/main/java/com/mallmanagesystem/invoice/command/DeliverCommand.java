@@ -31,4 +31,9 @@ public class DeliverCommand {
      * 微信OpenId（deliverType=1时必填）
      */
     private String buyerOpenId;
+
+    /**
+     * 购方手机号（deliverType=3时必填，短信交付）
+     */
+    private String buyerPhone;
 }

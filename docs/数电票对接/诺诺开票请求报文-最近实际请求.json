@@ -1,0 +1,96 @@
+{
+  "_comment": "诺诺开票接口请求报文 - 最近实际请求（从日志提取）",
+  "_request_time": "2026-03-16 22:22:28",
+  "_interface": "nuonuo.OpeMplatform.requestBillingNew",
+
+  "headers": {
+    "Content-Type": "application/json;charset=UTF-8",
+    "X-Nuonuo-Sign": "A4E4881D5DB2D30582B008AB62C0CAC5B70ED88332D2A50B89BE11586FCAC856",
+    "accessToken": "77f21f617f87135fcd97ef1ueud3dxdi",
+    "userTax": "339901999999199",
+    "method": "nuonuo.OpeMplatform.requestBillingNew"
+  },
+
+  "body": {
+    "senid": "71a703d2e7244e1b9928759bbed76ecf",
+    "appkey": "78607195",
+    "nonce": "67419275",
+    "timestamp": "1773670948",
+    "order": {
+      "orderNo": "INV202603160001",
+      "invoiceDate": "2026-03-16 22:22:27",
+      "invoiceType": "1",
+      "invoiceLine": "bs",
+      "listFlag": "0",
+      "naturalPersonFlag": "0",
+      "showCheckerType": "0",
+      "showBankAccountType": "0",
+      "salerTaxNum": "339901999999199",
+      "salerName": "",
+      "extensionNumber": "923",
+      "buyerName": "",
+      "pushMode": "2",
+      "email": "46125183@qq.com",
+      "invoiceDetail": [
+        {
+          "goodsCode": "3040602040000000000",
+          "goodsName": "",
+          "unit": "",
+          "num": "1",
+          "price": "65935.00",
+          "taxRate": "0.0600",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "62202.83",
+          "tax": "3732.17",
+          "taxIncludedAmount": "65935.00",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "deduction": "0",
+          "zeroRateFlag": ""
+        }
+      ]
+    }
+  },
+
+  "_sign_info": {
+    "algorithm": "SHA256",
+    "raw_string": "appSecret + nonce + timestamp + senid + appKey",
+    "result": "A4E4881D5DB2D30582B008AB62C0CAC5B70ED88332D2A50B89BE11586FCAC856"
+  },
+
+  "_analysis": {
+    "invoiceType": {
+      "value": "1",
+      "meaning": "蓝票"
+    },
+    "invoiceLine": {
+      "value": "bs",
+      "meaning": "数电专票(电子)"
+    },
+    "pushMode": {
+      "value": "2",
+      "meaning": "邮箱+手机推送"
+    },
+    "extensionNumber": {
+      "value": "923",
+      "meaning": "数电票分机号"
+    },
+    "taxRate": {
+      "value": "0.0600",
+      "meaning": "6%税率"
+    },
+    "amount_calculation": {
+      "含税金额": "65935.00",
+      "不含税金额": "62202.83",
+      "税额": "3732.17",
+      "验证": "62202.83 + 3732.17 = 65935.00 ✓"
+    }
+  },
+
+  "_issues_found": {
+    "buyerName": "为空字符串，可能影响开票",
+    "goodsName": "为空字符串，可能影响开票",
+    "salerName": "为空字符串，建议配置",
+    "unit": "为空字符串，建议填写"
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "_comment": "诺诺开票接口测试报文集合 - 可直接复制到Postman测试",
+  "_url": "https://sandbox.nuonuo.com/open/v1/services",
+  "_method": "POST",
+
+  "_headers": {
+    "Content-Type": "application/json;charset=UTF-8",
+    "X-Nuonuo-Sign": "（需动态计算：SHA256(appSecret+nonce+timestamp+senid+appKey).toUpperCase()）",
+    "accessToken": "77f21f617f87135fcd97ef1ueud3dxdi",
+    "userTax": "339901999999199",
+    "method": "nuonuo.OpeMplatform.requestBillingNew"
+  },
+
+  "_config": {
+    "appKey": "78607195",
+    "appSecret": "78607195F65F5B3D406A",
+    "accessToken": "77f21f617f87135fcd97ef1ueud3dxdi",
+    "taxNum": "339901999999199"
+  },
+
+  "test_case_1_项目实现格式": {
+    "_description": "使用项目当前实现的报文格式",
+    "senid": "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6",
+    "nonce": "12345678",
+    "timestamp": "1773670948",
+    "appkey": "78607195",
+    "order": {
+      "orderNo": "TEST202603160001",
+      "invoiceDate": "2026-03-16 12:00:00",
+      "invoiceType": "1",
+      "invoiceLine": "pc",
+      "listFlag": "0",
+      "naturalPersonFlag": "0",
+      "showCheckerType": "0",
+      "showBankAccountType": "0",
+      "extensionNumber": "923",
+      "salerTaxNum": "339901999999199",
+      "salerName": "测试公司",
+      "buyerName": "测试购方",
+      "buyerTaxNum": "",
+      "buyerPhone": "13800138000",
+      "email": "test@example.com",
+      "pushMode": "2",
+      "remark": "测试开票",
+      "invoiceDetail": [
+        {
+          "goodsCode": "3040602040000000000",
+          "goodsName": "测试商品",
+          "unit": "次",
+          "num": "1",
+          "price": "100.00",
+          "taxRate": "0.06",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "94.34",
+          "tax": "5.66",
+          "taxIncludedAmount": "100.00",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "deduction": "0",
+          "zeroRateFlag": ""
+        }
+      ]
+    }
+  },
+
+  "test_case_2_官方示例格式": {
+    "_description": "使用官方示例的报文格式（精简版）",
+    "senid": "b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7",
+    "nonce": "87654321",
+    "timestamp": "1773670948",
+    "appkey": "78607195",
+    "order": {
+      "orderNo": "TEST202603160002",
+      "invoiceDate": "2026-03-16 12:00:00",
+      "invoiceType": "1",
+      "invoiceLine": "p",
+      "listFlag": "0",
+      "naturalPersonFlag": "0",
+      "showCheckerType": "0",
+      "showAddressTelType": "0",
+      "showBankAccountType": "0",
+      "extensionNumber": "0",
+      "salerTaxNum": "339901999999199",
+      "salerName": "测试公司",
+      "salerTel": "0571-88888888",
+      "salerAddress": "浙江省杭州市测试地址",
+      "salerAccount": "中国工商银行 1234567890",
+      "buyerName": "企业名称/个人",
+      "buyerTaxNum": "",
+      "buyerPhone": "15858585858",
+      "buyerTel": "",
+      "buyerAddress": "",
+      "buyerAccount": "",
+      "email": "test@xx.com",
+      "pushMode": "1",
+      "remark": "测试开票",
+      "clerk": "张三",
+      "payee": "李四",
+      "checker": "王五",
+      "invoiceDetail": [
+        {
+          "goodsCode": "1090511030000000000",
+          "goodsName": "电脑",
+          "specType": "y460",
+          "unit": "台",
+          "num": "1",
+          "price": "1",
+          "taxRate": "0.13",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "0.88",
+          "tax": "0.12",
+          "taxIncludedAmount": "1",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "zeroRateFlag": "0",
+          "deduction": "0"
+        }
+      ]
+    }
+  },
+
+  "test_case_3_航信NEW格式": {
+    "_description": "使用航信NEW的报文格式（完整版）",
+    "senid": "c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8",
+    "nonce": "11112222",
+    "timestamp": "1773670948",
+    "appkey": "78607195",
+    "order": {
+      "orderNo": "TEST202603160003",
+      "invoiceDate": "2026-03-16 12:00:00",
+      "invoiceType": "1",
+      "invoiceLine": "pc",
+      "listFlag": "0",
+      "naturalPersonFlag": "0",
+      "showCheckerType": "1",
+      "showBankAccountType": "2",
+      "salerTaxNum": "339901999999199",
+      "salerName": "测试公司",
+      "salerTel": "0512-88888888",
+      "salerAddress": "江苏省苏州市测试地址",
+      "salerAccount": "中国工商银行 1234567890",
+      "buyerName": "个人",
+      "buyerTaxNum": "",
+      "buyerPhone": "18862461564",
+      "buyerTel": "",
+      "buyerAddress": "",
+      "buyerAccount": "",
+      "email": "test@qq.com",
+      "pushMode": "2",
+      "remark": "测试开票",
+      "clerk": "测试开票人",
+      "payee": "测试收款人",
+      "checker": "测试复核人",
+      "invoiceDetail": [
+        {
+          "goodsCode": "1040201990000000000",
+          "goodsName": "测试商品",
+          "specType": "",
+          "unit": "件",
+          "num": "1",
+          "price": "359",
+          "taxRate": "0.13",
+          "withTaxFlag": "1",
+          "taxExcludedAmount": "317.7",
+          "tax": "41.3",
+          "taxIncludedAmount": "359",
+          "invoiceLineProperty": "0",
+          "favouredPolicyFlag": "0",
+          "deduction": "0",
+          "zeroRateFlag": "0"
+        }
+      ]
+    }
+  },
+
+  "_diff_analysis": {
+    "项目实现缺失的字段": [
+      "salerTel - 销方电话",
+      "salerAddress - 销方地址",
+      "salerAccount - 销方银行账号",
+      "clerk - 开票人",
+      "payee - 收款人",
+      "checker - 复核人",
+      "showAddressTelType - 是否显示地址电话"
+    ],
+    "项目实现固定值可能有误": [
+      "extensionNumber: '923' - 官方示例用'0'",
+      "showCheckerType: '0' - 航信NEW用'1'",
+      "showBankAccountType: '0' - 航信NEW用'2'"
+    ],
+    "测试建议": [
+      "1. 先用test_case_2_官方示例格式测试，确认接口本身正常",
+      "2. 再用test_case_1_项目实现格式测试，对比差异",
+      "3. 最后用test_case_3_航信NEW格式测试，确认完整字段"
+    ]
+  }
+}

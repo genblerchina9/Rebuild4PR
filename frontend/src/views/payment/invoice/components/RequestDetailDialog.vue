@@ -2,65 +2,115 @@
   <el-dialog
     :model-value="visible"
     :title="t('merchant.invoice.detailTitle')"
-    width="700px"
+    width="800px"
+    append-to-body
+    destroy-on-close
     @update:model-value="$emit('update:visible', $event)"
+    class="invoice-request-detail-dialog"
   >
     <div v-loading="loading">
+      <!-- 申请基本信息 -->
       <el-descriptions :column="2" border v-if="requestData">
         <el-descriptions-item :label="t('merchant.invoice.requestNo')" :span="2">
-          {{ requestData.requestNo }}
+          <span class="mono">{{ requestData.requestNo }}</span>
         </el-descriptions-item>
         <el-descriptions-item :label="t('merchant.invoice.totalAmount')">
-          {{ formatMoney(requestData.totalAmount) }}
+          <span class="amount">{{ formatMoney(requestData.totalAmount) }}</span>
         </el-descriptions-item>
         <el-descriptions-item :label="t('merchant.invoice.status')">
           <el-tag :type="getStatusType(requestData.status)" size="small">
             {{ getStatusLabel(requestData.status) }}
           </el-tag>
         </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.invoice.titleType')">
-          {{ requestData.titleType === 1 ? t('merchant.invoice.titleTypePersonal') : t('merchant.invoice.titleTypeCompany') }}
+        <el-descriptions-item :label="t('merchant.billing.merchantName')">
+          {{ requestData.merchantName || '-' }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.invoice.deliverType')">
-          {{ requestData.deliverType === '1' ? t('merchant.invoice.deliverTypeWechat') : t('merchant.invoice.deliverTypeEmail') }}
+        <el-descriptions-item :label="t('merchant.invoice.requestTime')">
+          {{ requestData.createTime || '-' }}
         </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.invoice.buyerName')" :span="2" v-if="requestData.buyerName">
-          {{ requestData.buyerName }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.invoice.buyerTaxNo')" :span="2" v-if="requestData.buyerTaxNo">
-          {{ requestData.buyerTaxNo }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.invoice.remark')" :span="2">
-          {{ requestData.remark || '-' }}
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.invoice.requestTime')" :span="2">
-          {{ requestData.createTime }}
-        </el-descriptions-item>
-
-        <!-- 发票信息（已开票时显示） -->
-        <template v-if="requestData.invoiceRecord">
-          <el-descriptions-item :label="t('merchant.invoice.invoiceNo')" :span="2">
-            {{ requestData.invoiceRecord.invoiceNo || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('merchant.invoice.invoiceDate')" :span="2">
-            {{ requestData.invoiceRecord.invoiceDate || '-' }}
-          </el-descriptions-item>
-        </template>
       </el-descriptions>
 
-      <!-- 关联账单 -->
-      <div class="bills-section" v-if="bills.length > 0">
-        <h4>{{ t('merchant.invoice.selectBills') }}</h4>
-        <el-table :data="bills" border max-height="200">
-          <el-table-column prop="billNo" :title="t('merchant.billing.billNo')" width="140" />
-          <el-table-column prop="contractNo" :title="t('merchant.billing.contractNo')" width="120" />
-          <el-table-column prop="periodNum" :title="t('merchant.billing.periodNum')" width="60" align="center" />
-          <el-table-column prop="paidAmount" :title="t('merchant.billing.paidAmount')" width="100" align="right">
+      <!-- 商户开票信息 -->
+      <div class="section" v-if="invoiceInfo">
+        <div class="section-title">{{ t('merchant.invoice.merchantInvoiceInfo') }}</div>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item :label="t('merchant.invoice.titleType')">
+            <el-tag :type="invoiceInfo.titleType === 1 ? 'primary' : 'success'" size="small">
+              {{ invoiceInfo.titleType === 1 ? t('merchant.invoice.titleTypeCompany') : t('merchant.invoice.titleTypePersonal') }}
+            </el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.isDefault')">
+            <el-tag type="success" size="small" v-if="invoiceInfo.isDefault === 1">{{ t('common.yes') }}</el-tag>
+            <el-tag type="info" size="small" v-else>{{ t('common.no') }}</el-tag>
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.titleName')" :span="2">
+            {{ invoiceInfo.titleName || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.taxNo')" :span="2">
+            {{ invoiceInfo.taxNo || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.phone')">
+            {{ invoiceInfo.phone || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.email')">
+            {{ invoiceInfo.email || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.bankName')" :span="2">
+            {{ invoiceInfo.bankName || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.bankAccount')" :span="2">
+            {{ invoiceInfo.bankAccount || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.address')" :span="2">
+            {{ invoiceInfo.address || '-' }}
+          </el-descriptions-item>
+        </el-descriptions>
+      </div>
+
+      <!-- 关联账单明细 -->
+      <div class="section" v-if="items.length > 0">
+        <div class="section-title">{{ t('merchant.invoice.selectBills') }}</div>
+        <el-table :data="items" border size="small" max-height="180">
+          <el-table-column prop="billNo" :label="t('merchant.billing.billNo')" min-width="140" />
+          <el-table-column prop="amount" :label="t('merchant.invoice.totalAmount')" width="120" align="right">
             <template #default="{ row }">
-              {{ formatMoney(row.paidAmount) }}
+              {{ formatMoney(row.amount) }}
             </template>
           </el-table-column>
         </el-table>
+      </div>
+
+      <!-- 发票信息（已开票时显示） -->
+      <div class="section invoice-section" v-if="requestData && requestData.invoiceRecord">
+        <div class="section-title">{{ t('merchant.invoice.invoiceInfo') }}</div>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceNo')" :span="2">
+            <span class="mono">{{ requestData.invoiceRecord.invoiceNo || '-' }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceType')">
+            <el-tag size="small" v-if="requestData.invoiceRecord.invoiceType === '1'">
+              {{ t('merchant.invoice.invoiceTypeSpecial') }}
+            </el-tag>
+            <el-tag size="small" type="info" v-else-if="requestData.invoiceRecord.invoiceType === '2'">
+              {{ t('merchant.invoice.invoiceTypeOrdinary') }}
+            </el-tag>
+            <span v-else>-</span>
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceDate')">
+            {{ requestData.invoiceRecord.invoiceDate || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceAmount')">
+            <span class="amount">{{ formatMoney(requestData.invoiceRecord.invoiceAmount) }}</span>
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.platform')">
+            {{ requestData.invoiceRecord.platform || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.pdfUrl')" :span="2" v-if="requestData.invoiceRecord.pdfUrl">
+            <el-link type="primary" :href="requestData.invoiceRecord.pdfUrl" target="_blank">
+              {{ t('merchant.invoice.viewPdf') }}
+            </el-link>
+          </el-descriptions-item>
+        </el-descriptions>
       </div>
     </div>
 
@@ -71,7 +121,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { invoiceApi } from '@/api/invoice'
 
@@ -86,7 +136,9 @@ const emit = defineEmits(['update:visible'])
 
 const loading = ref(false)
 const requestData = ref(null)
-const bills = ref([])
+const invoiceInfo = ref(null)
+
+const items = computed(() => requestData.value?.items || [])
 
 // 格式化金额
 const formatMoney = (amount) => {
@@ -100,7 +152,7 @@ const formatMoney = (amount) => {
 // 获取状态标签类型
 const getStatusType = (status) => {
   const types = {
-    PENDING: '',
+    PENDING: undefined,
     PROCESSING: 'warning',
     DONE: 'success',
     FAILED: 'danger'
@@ -127,8 +179,9 @@ const loadDetail = async () => {
   try {
     const res = await invoiceApi.getRequestDetail(props.requestId)
     if (res.code === 200 && res.data) {
-      requestData.value = res.data
-      bills.value = res.data.items || []
+      // 新接口返回格式：{ request, invoiceInfo }
+      requestData.value = res.data.request
+      invoiceInfo.value = res.data.invoiceInfo
     }
   } catch (error) {
     console.error('Load detail failed:', error)
@@ -140,19 +193,58 @@ const loadDetail = async () => {
 // 监听弹窗打开
 watch(() => props.visible, (val) => {
   if (val && props.requestId) {
+    requestData.value = null
+    invoiceInfo.value = null
     loadDetail()
   }
 })
 </script>
 
 <style lang="scss" scoped>
-.bills-section {
-  margin-top: 20px;
+.section {
+  margin-top: 16px;
 
-  h4 {
+  .section-title {
     font-size: 14px;
-    margin: 0 0 12px 0;
+    font-weight: 600;
     color: var(--text-primary);
+    margin-bottom: 10px;
+    padding-left: 8px;
+    border-left: 3px solid var(--primary);
+  }
+}
+
+.invoice-section {
+  .el-descriptions {
+    background: var(--bg-info-light, #f0f7ff);
+  }
+}
+
+.amount {
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.mono {
+  font-family: monospace;
+  font-size: 13px;
+}
+</style>
+
+<!-- 全局样式：append-to-body 后 scoped 样式失效，需要用全局样式 -->
+<style lang="scss">
+.invoice-request-detail-dialog {
+  .el-dialog {
+    max-height: 80vh !important;
+    margin-top: 10vh !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .el-dialog__body {
+    padding: 12px 20px !important;
+    max-height: calc(80vh - 120px) !important;
+    overflow-y: auto !important;
+    flex: 1;
   }
 }
 </style>

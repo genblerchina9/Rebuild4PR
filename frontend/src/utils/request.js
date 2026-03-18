@@ -2,6 +2,7 @@ import axios from 'axios'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getToken, getRefreshToken, setToken } from '@/utils/auth'
+import router from '@/router'
 
 // 用于刷新token的独立axios实例（不经过拦截器，避免循环）
 function doRefreshToken(refreshToken) {
@@ -227,7 +228,7 @@ function handleLogout() {
       type: 'warning'
     }
   ).then(() => {
-    location.reload()
+    router.push('/login')
   }).finally(() => {
     isLoggingOut = false
   })

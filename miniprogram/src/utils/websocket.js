@@ -18,6 +18,7 @@ const WS_HOST = BASE_URL
   .replace(/^https:\/\//, 'wss://')
   .replace(/^http:\/\//, 'ws://')
   .replace(/\/api\/?$/, '')
+// WebSocket端点路径（受Spring context-path影响，需要包含/api前缀）
 const WS_ENDPOINT = '/api/ws/menu'
 const HEARTBEAT_INTERVAL = 30000   // 心跳间隔 30 秒
 const MAX_RECONNECT = 10           // 最大重连次数
@@ -84,10 +85,11 @@ class MiniProgramWebSocket {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null
     }
-    if (this.socketTask) {
+    // 只有在已连接状态下才调用 close
+    if (this.socketTask && this.isConnected) {
       try { this.socketTask.close({ code: 1000 }) } catch (e) {}
-      this.socketTask = null
     }
+    this.socketTask = null
     this.isConnected = false
     this.reconnectCount = 0
   }

@@ -31,11 +31,13 @@ public class DashboardController {
      * 获取工作台总览（KPI + 图表）
      */
     @GetMapping("/overview")
-    public Result<DashboardOverviewVO> getOverview(@RequestParam(required = false) String userType) {
+    public Result<DashboardOverviewVO> getOverview(
+            @RequestParam(required = false) String userType,
+            @RequestParam(required = false) Long merchantId) {
         try {
             Long userId = SecurityUtils.getCurrentUserId();
             String role = detectPrimaryRole();
-            return Result.success(dashboardService.getOverview(userId, role, userType));
+            return Result.success(dashboardService.getOverview(userId, role, userType, merchantId));
         } catch (Exception e) {
             log.error("获取工作台总览失败", e);
             return Result.error("获取工作台数据失败: " + e.getMessage());
@@ -49,11 +51,13 @@ public class DashboardController {
     public Result<TodoSummaryVO> getTodoSummary(
             @RequestParam(required = false, defaultValue = "all") String category,
             @RequestParam(required = false, defaultValue = "1") Integer page,
-            @RequestParam(required = false, defaultValue = "20") Integer size) {
+            @RequestParam(required = false, defaultValue = "20") Integer size,
+            @RequestParam(required = false) String userType,
+            @RequestParam(required = false) Long merchantId) {
         try {
             Long userId = SecurityUtils.getCurrentUserId();
             String role = detectPrimaryRole();
-            return Result.success(dashboardService.getTodoSummary(userId, role, category, page, size));
+            return Result.success(dashboardService.getTodoSummary(userId, role, userType, merchantId, category, page, size));
         } catch (Exception e) {
             log.error("获取待办事项失败", e);
             return Result.error("获取待办事项失败: " + e.getMessage());

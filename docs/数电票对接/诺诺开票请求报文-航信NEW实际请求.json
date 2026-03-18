@@ -1,0 +1,155 @@
+{
+  "_comment": "诺诺开票接口请求报文 - 航信NEW实际请求",
+  "_request_time": "2026-03-16 11:52:27",
+  "_interface": "nuonuo.OpeMplatform.requestBillingNew",
+
+  "order": {
+    "_comment_base": "===== 基础信息 =====",
+    "orderNo": "392021103420260316004856",
+    "invoiceDate": "2026-03-16 11:52:27",
+    "invoiceType": "1",
+    "invoiceLine": "pc",
+
+    "_comment_saler": "===== 销方信息 =====",
+    "salerAddress": "江苏省苏州市工业园区苏州大道东456号",
+    "salerTel": "0512-80788888",
+    "salerAccount": "中国工商银行苏州工业园区支行 1102020309000364588",
+
+    "_comment_buyer": "===== 购方信息 =====",
+    "buyerName": "个人",
+    "buyerTaxNum": "",
+    "buyerAddress": "",
+    "buyerTel": "",
+    "buyerPhone": "18862461564",
+    "buyerManagerName": null,
+
+    "_comment_push": "===== 推送方式 =====",
+    "pushMode": "2",
+    "email": "499227541@qq.com",
+    "ccEmail": null,
+
+    "_comment_other": "===== 其他信息 =====",
+    "remark": "订单号392021103420260316004856 ",
+    "clerk": "徐丹",
+    "payee": "白建平",
+    "checker": "秦英",
+
+    "_comment_control": "===== 控制参数 =====",
+    "departmentId": "",
+    "clerkId": null,
+    "terminalNumber": null,
+    "machineCode": null,
+
+    "_comment_invoice_control": "===== 发票控制参数 =====",
+    "listFlag": null,
+    "naturalPersonFlag": null,
+    "showCheckerType": "1",
+    "showBankAccountType": "2",
+    "invoiceNum": null,
+    "invoiceNumEnd": null,
+    "nextInvoiceNum": null,
+    "invoiceCode": null,
+    "paperInvoiceType": null,
+    "redReason": null,
+    "invoiceDifferenceType": null,
+    "hiddenBmbbbh": null,
+    "specificFactor": null,
+    "taxRebateProxy": null,
+    "taxNumVerifyFlag": null,
+    "naturalPersonVerifyFlag": null,
+    "vehicleFlag": null,
+    "certificateType": null,
+    "surveyAnswerType": null,
+    "callBackUrl": null,
+
+    "_comment_null_fields": "===== 未使用的复杂字段（null）=====",
+    "invoiceBuildingInfo": null,
+    "realPropertySellInfo": null,
+    "invoiceTravellerTransport": null,
+    "secondHandCarInfo": null,
+    "vehicleInfo": null,
+    "differenceVoucherInfoList": null,
+    "additionalElementList": null,
+    "billInfoNo": null,
+    "managerCardNo": null,
+    "managerCardType": null,
+
+    "_comment_detail": "===== 商品明细 =====",
+    "invoiceDetail": [
+      {
+        "goodsCode": "1040201990000000000",
+        "goodsName": "NIKE SPORT-M-上装-6-8折",
+        "unit": "件",
+        "num": "1",
+        "price": "359",
+        "taxRate": "0.13",
+        "withTaxFlag": "1",
+        "taxExcludedAmount": "317.7",
+        "tax": "41.3",
+        "taxIncludedAmount": "359",
+        "invoiceLineProperty": "0",
+        "favouredPolicyFlag": "0",
+        "deduction": null,
+        "zeroRateFlag": null,
+        "specType": null,
+        "selfCode": null,
+        "favouredPolicyName": null,
+        "dField1": null,
+        "dField2": null,
+        "dField3": null,
+        "dField4": null,
+        "dField5": null
+      }
+    ]
+  },
+
+  "_analysis": {
+    "invoiceType": {
+      "value": "1",
+      "meaning": "蓝票"
+    },
+    "invoiceLine": {
+      "value": "pc",
+      "meaning": "数电普票(电子)"
+    },
+    "pushMode": {
+      "value": "2",
+      "meaning": "邮箱+手机推送"
+    },
+    "showCheckerType": {
+      "value": "1",
+      "meaning": "展示收款人和复核人"
+    },
+    "showBankAccountType": {
+      "value": "2",
+      "meaning": "显示银行账号"
+    },
+    "taxRate": {
+      "value": "0.13",
+      "meaning": "13%税率（服装）"
+    },
+    "amount_calculation": {
+      "含税金额": "359.00",
+      "不含税金额": "317.70",
+      "税额": "41.30",
+      "验证": "317.7 × 1.13 = 359.001 ✓"
+    }
+  },
+
+  "_comparison_with_project": {
+    "航信NEW有但项目缺失": [
+      "salerAddress - 销方地址",
+      "salerTel - 销方电话",
+      "salerAccount - 销方银行账号",
+      "buyerPhone - 购方手机",
+      "clerk - 开票人",
+      "payee - 收款人",
+      "checker - 复核人",
+      "showCheckerType - 是否展示收款人和复核人",
+      "showBankAccountType - 是否显示银行账号"
+    ],
+    "项目有但航信NEW为null": [
+      "extensionNumber - 分机号"
+    ]
+  }
+}
