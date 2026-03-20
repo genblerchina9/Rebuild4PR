@@ -95,6 +95,20 @@ export const useSettingsStore = defineStore('settings', () => {
   // 标签页相关
   const addTagView = (view) => {
     if (view.name) {
+      // 特殊处理：对于账单详情页（BillDetail），只更新已有标签的路径，不创建新标签
+      // 这样点击不同账单时会复用同一个标签
+      if (view.name === 'BillDetail') {
+        const existingTag = tagsView.value.find(v => v.name === 'BillDetail')
+        if (existingTag) {
+          // 更新已有标签的路径和完整路径
+          existingTag.path = view.path
+          existingTag.fullPath = view.fullPath || view.path
+          existingTag.query = view.query || {}
+          // 不需要重新缓存，因为组件实例已被keep-alive复用
+          return
+        }
+      }
+      // 通用逻辑：检查是否已存在相同路径的标签
       if (tagsView.value.some(v => v.path === view.path)) return
       const affix = view.meta?.affix || view.path === '/dashboard'
       tagsView.value.push({

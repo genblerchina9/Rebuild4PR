@@ -123,10 +123,19 @@ async function handleItemClick(item) {
       '/workflow/task': '/workflow/todo'
     }
     let targetLink = item.link
-    for (const [oldPath, newPath] of Object.entries(pathRewriteMap)) {
-      if (targetLink.startsWith(oldPath)) {
-        targetLink = newPath + targetLink.slice(oldPath.length)
-        break
+
+    // 特殊处理：/payment/billing?id={id} 和 /payment/bill?id={id} → /bill/detail/{id}
+    if (targetLink.startsWith('/payment/billing?id=') || targetLink.startsWith('/payment/bill?id=')) {
+      const id = targetLink.split('?id=')[1]
+      if (id) {
+        targetLink = '/bill/detail/' + id
+      }
+    } else {
+      for (const [oldPath, newPath] of Object.entries(pathRewriteMap)) {
+        if (targetLink.startsWith(oldPath)) {
+          targetLink = newPath + targetLink.slice(oldPath.length)
+          break
+        }
       }
     }
     // 截取路径部分（去掉查询参数）用于路由匹配检查
