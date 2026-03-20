@@ -44,6 +44,9 @@ public class BillInvoiceRecord implements Serializable {
     @TableField("buyer_name")
     private String buyerName;
 
+    @TableField("buyer_email")
+    private String buyerEmail;
+
     @TableField("platform_request_id")
     private String platformRequestId;
 
@@ -76,6 +79,12 @@ public class BillInvoiceRecord implements Serializable {
 
     @TableField("pdf_url")
     private String pdfUrl;
+
+    @TableField("ofd_url")
+    private String ofdUrl;
+
+    @TableField("xml_url")
+    private String xmlUrl;
 
     @TableField("qr_code")
     private String qrCode;
