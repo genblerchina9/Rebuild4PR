@@ -207,7 +207,7 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
     }
 
     @Override
-    public Result<Page<BillInvoiceRequest>> getMyRequests(Long merchantId, String status, Integer page, Integer size) {
+    public Result<Page<BillInvoiceRequest>> getMyRequests(Long merchantId, String status, Integer page, Integer size, String startDate, String endDate) {
         try {
             Page<BillInvoiceRequest> pageInfo = new Page<>(page, size);
             LambdaQueryWrapper<BillInvoiceRequest> wrapper = new LambdaQueryWrapper<>();
@@ -218,8 +218,27 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
             if (!"ALL".equals(status) && StrUtil.isNotBlank(status)) {
                 wrapper.eq(BillInvoiceRequest::getStatus, status);
             }
+            // 日期筛选
+            if (StrUtil.isNotBlank(startDate)) {
+                wrapper.ge(BillInvoiceRequest::getCreateTime, startDate + " 00:00:00");
+            }
+            if (StrUtil.isNotBlank(endDate)) {
+                wrapper.le(BillInvoiceRequest::getCreateTime, endDate + " 23:59:59");
+            }
             wrapper.orderByDesc(BillInvoiceRequest::getCreateTime);
             Page<BillInvoiceRequest> result = requestMapper.selectPage(pageInfo, wrapper);
+
+            // 关联查询发票记录，获取发票类型
+            for (BillInvoiceRequest request : result.getRecords()) {
+                BillInvoiceRecord record = recordMapper.selectOne(
+                        new LambdaQueryWrapper<BillInvoiceRecord>()
+                                .eq(BillInvoiceRecord::getRequestId, request.getId())
+                                .eq(BillInvoiceRecord::getDeleted, 0)
+                                .last("LIMIT 1")
+                );
+                request.setInvoiceRecord(record);
+            }
+
             return Result.success(result);
         } catch (Exception e) {
             log.error("获取申请列表失败: merchantId={}, status={}", merchantId, status, e);
@@ -351,6 +370,48 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
             return Result.success(summary);
         } catch (Exception e) {
             log.error("获取开票汇总数据失败", e);
+            return Result.error("获取失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public Result<Map<String, Object>> getRequestStatistics(Long merchantId) {
+        try {
+            Map<String, Object> statistics = new HashMap<String, Object>();
+
+            // 待开票数量
+            Long pendingCount = requestMapper.selectCount(
+                    new LambdaQueryWrapper<BillInvoiceRequest>()
+                            .eq(BillInvoiceRequest::getDeleted, 0)
+                            .eq(merchantId != null, BillInvoiceRequest::getMerchantId, merchantId)
+                            .eq(BillInvoiceRequest::getStatus, "PENDING")
+            );
+            statistics.put("pendingCount", pendingCount);
+
+            // 开票中数量
+            Long processingCount = requestMapper.selectCount(
+                    new LambdaQueryWrapper<BillInvoiceRequest>()
+                            .eq(BillInvoiceRequest::getDeleted, 0)
+                            .eq(merchantId != null, BillInvoiceRequest::getMerchantId, merchantId)
+                            .eq(BillInvoiceRequest::getStatus, "PROCESSING")
+            );
+            statistics.put("processingCount", processingCount);
+
+            // 已完成数量
+            Long doneCount = requestMapper.selectCount(
+                    new LambdaQueryWrapper<BillInvoiceRequest>()
+                            .eq(BillInvoiceRequest::getDeleted, 0)
+                            .eq(merchantId != null, BillInvoiceRequest::getMerchantId, merchantId)
+                            .eq(BillInvoiceRequest::getStatus, "DONE")
+            );
+            statistics.put("doneCount", doneCount);
+
+            // 本月开票金额 - 暂时返回0，后续可以优化
+            statistics.put("monthlyAmount", BigDecimal.ZERO);
+
+            return Result.success(statistics);
+        } catch (Exception e) {
+            log.error("获取开票申请统计失败: merchantId={}", merchantId, e);
             return Result.error("获取失败: " + e.getMessage());
         }
     }

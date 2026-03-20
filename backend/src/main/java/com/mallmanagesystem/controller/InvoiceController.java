@@ -68,8 +68,19 @@ public class InvoiceController {
             @RequestParam(defaultValue = "ALL") String status,
             @RequestParam(defaultValue = "1") Integer page,
             @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) Long merchantId,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        return invoiceRequestService.getMyRequests(merchantId, status, page, size, startDate, endDate);
+    }
+
+    /**
+     * 开票申请统计（待开票、开票中、已完成数量及本月金额）
+     */
+    @GetMapping("/request/statistics")
+    public Result<Map<String, Object>> getRequestStatistics(
             @RequestParam(required = false) Long merchantId) {
-        return invoiceRequestService.getMyRequests(merchantId, status, page, size);
+        return invoiceRequestService.getRequestStatistics(merchantId);
     }
 
     /**

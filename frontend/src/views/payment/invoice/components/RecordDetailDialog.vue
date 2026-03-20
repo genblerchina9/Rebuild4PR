@@ -141,7 +141,25 @@
           @click="handleViewPdf"
         >
           <Icon name="FileText" :size="14" style="margin-right:4px;" />
-          {{ t('merchant.invoice.viewPdf') }}
+          PDF
+        </el-button>
+        <el-button
+          v-if="recordData && recordData.ofdUrl"
+          type="success"
+          plain
+          @click="handleViewOfd"
+        >
+          <Icon name="FileText" :size="14" style="margin-right:4px;" />
+          OFD
+        </el-button>
+        <el-button
+          v-if="recordData && recordData.xmlUrl"
+          type="warning"
+          plain
+          @click="handleViewXml"
+        >
+          <Icon name="FileCode" :size="14" style="margin-right:4px;" />
+          XML
         </el-button>
         <el-button @click="$emit('update:visible', false)">{{ t('common.close') }}</el-button>
       </div>
@@ -231,6 +249,20 @@ const getStatusLabel = (status) => {
 const handleViewPdf = () => {
   if (recordData.value?.pdfUrl) {
     window.open(recordData.value.pdfUrl, '_blank')
+  }
+}
+
+// 查看 OFD
+const handleViewOfd = () => {
+  if (recordData.value?.ofdUrl) {
+    window.open(recordData.value.ofdUrl, '_blank')
+  }
+}
+
+// 查看 XML
+const handleViewXml = () => {
+  if (recordData.value?.xmlUrl) {
+    window.open(recordData.value.xmlUrl, '_blank')
   }
 }
 

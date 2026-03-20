@@ -109,6 +109,9 @@ public class NuonuoInvoiceServiceImpl implements InvoicePlatformService {
     public InvoiceResult issue(InvoiceIssueCommand command) {
         try {
             JSONObject order = buildIssueOrder(command);
+            // 打印关键推送参数，便于排查邮件发送问题
+            log.info("诺诺开票请求 - 推送参数: email={}, pushMode={}, deliverType={}",
+                    order.getString("email"), order.getString("pushMode"), command.getDeliverType());
             JSONObject result = httpClient.call(METHOD_ISSUE, order);
 
             String serialNo = result.getString("invoiceSerialNum");
@@ -214,12 +217,15 @@ public class NuonuoInvoiceServiceImpl implements InvoicePlatformService {
         }
 
         // ========== 推送方式 ==========
-        // pushMode: -1=不推送, 0=邮箱, 1=手机(默认), 2=邮箱+手机
+        // pushMode: -1=不推送, 0=邮箱, 1=手机短信(需购买短信包), 2=邮箱+短信
+        // 邮箱推送免费，短信需额外购买短信包
         String deliverType = command.getDeliverType();
-        if (StrUtil.isNotBlank(deliverType)) {
-            order.put("pushMode", deliverType.contains("1") ? "0" : "2"); // 0=微信 2=邮件
+        if ("2".equals(deliverType)) {
+            // 邮箱交付：诺诺自动发邮件（免费）
+            order.put("pushMode", "0");
         } else {
-            order.put("pushMode", "-1"); // 默认不推送
+            // 微信卡包或其他：诺诺不推送，由小程序自己对接微信卡包
+            order.put("pushMode", "-1");
         }
 
         // ========== 备注和其他 ==========
@@ -404,6 +410,16 @@ public class NuonuoInvoiceServiceImpl implements InvoicePlatformService {
         log.info("解析诺诺响应: status={}, invoiceNo={}, serialNo={}",
                 status, result.getString("invoiceNo"), result.getString("serialNo"));
 
+        // 打印原始响应中的所有URL字段，便于调试OFD/XML字段名
+        log.info("诺诺返回的URL字段 - pdfUrl: {}, ofdUrl: {}, xmlUrl: {}, ofd: {}, xml: {}, ofdFileUrl: {}, xmlFileUrl: {}",
+                result.getString("pdfUrl"),
+                result.getString("ofdUrl"),
+                result.getString("xmlUrl"),
+                result.getString("ofd"),
+                result.getString("xml"),
+                result.getString("ofdFileUrl"),
+                result.getString("xmlFileUrl"));
+
         if (STATUS_DONE.equals(status)) {
             // 开票完成，填充票面信息
             invoiceResult.setInvoiceNo(result.getString("invoiceNo"));
@@ -412,6 +428,7 @@ public class NuonuoInvoiceServiceImpl implements InvoicePlatformService {
             invoiceResult.setInvoiceSerialNo(result.getString("invoiceSerialNum"));
             invoiceResult.setPdfUrl(result.getString("pdfUrl"));
             invoiceResult.setOfdUrl(result.getString("ofdUrl"));
+            invoiceResult.setXmlUrl(result.getString("xmlUrl"));  // XML文件地址
             // 发票日期（诺诺返回Unix时间戳，需要转换）
             Object invoiceDateObj = result.get("invoiceDate");
             if (invoiceDateObj != null) {

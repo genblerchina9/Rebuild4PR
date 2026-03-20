@@ -1,68 +1,23 @@
 /**
  * 开票申请状态管理
- * 用于在路由切换时保持选中账单和表单状态
+ * 注意：不使用持久化存储，页面刷新后数据会清空
  */
 import { defineStore } from 'pinia'
-import { ref, computed, watch } from 'vue'
-
-const STORAGE_KEY = 'invoice-request-state'
-
-// 从 sessionStorage 恢复状态
-function loadState() {
-  try {
-    const saved = sessionStorage.getItem(STORAGE_KEY)
-    if (saved) {
-      return JSON.parse(saved)
-    }
-  } catch (e) {
-    console.warn('Failed to load invoice request state:', e)
-  }
-  return null
-}
-
-// 保存状态到 sessionStorage
-function saveState(state) {
-  try {
-    const toSave = {
-      billIds: state.billIds,
-      selectedBills: state.selectedBills,
-      invoiceInfoId: state.invoiceInfoId,
-      selectedInvoiceInfo: state.selectedInvoiceInfo,
-      currentMerchantId: state.currentMerchantId,
-      deliverType: state.deliverType,
-      buyerEmail: state.buyerEmail,
-      remark: state.remark
-    }
-    sessionStorage.setItem(STORAGE_KEY, JSON.stringify(toSave))
-  } catch (e) {
-    console.warn('Failed to save invoice request state:', e)
-  }
-}
-
-// 清除 sessionStorage
-function clearState() {
-  try {
-    sessionStorage.removeItem(STORAGE_KEY)
-  } catch (e) {
-    console.warn('Failed to clear invoice request state:', e)
-  }
-}
+import { ref, computed } from 'vue'
 
 export const useInvoiceRequestStore = defineStore('invoiceRequest', () => {
-  // 从 sessionStorage 恢复初始状态
-  const savedState = loadState()
-
   // ========== 状态 ==========
-  const billIds = ref(savedState?.billIds || [])
-  const selectedBills = ref(savedState?.selectedBills || [])
-  const invoiceInfoId = ref(savedState?.invoiceInfoId || null)
-  const selectedInvoiceInfo = ref(savedState?.selectedInvoiceInfo || null)
-  const currentMerchantId = ref(savedState?.currentMerchantId || null)
+  const billIds = ref([])
+  const selectedBills = ref([])
+  const invoiceInfoId = ref(null)
+  const selectedInvoiceInfo = ref(null)
+  const currentMerchantId = ref(null)
 
   // 表单状态
-  const deliverType = ref(savedState?.deliverType || '1')
-  const buyerEmail = ref(savedState?.buyerEmail || '')
-  const remark = ref(savedState?.remark || '')
+  // 后台PC端固定为邮箱方式，微信卡包仅小程序端支持
+  const deliverType = ref('2')
+  const buyerEmail = ref('')
+  const remark = ref('')
 
   // ========== 计算属性 ==========
   const totalAmount = computed(() => {
@@ -134,29 +89,10 @@ export const useInvoiceRequestStore = defineStore('invoiceRequest', () => {
     invoiceInfoId.value = null
     selectedInvoiceInfo.value = null
     currentMerchantId.value = null
-    deliverType.value = '1'
+    deliverType.value = '2'  // 固定为邮箱
     buyerEmail.value = ''
     remark.value = ''
-    clearState() // 清除持久化存储
   }
-
-  // 监听状态变化，自动保存到 sessionStorage
-  watch(
-    () => ({
-      billIds: billIds.value,
-      selectedBills: selectedBills.value,
-      invoiceInfoId: invoiceInfoId.value,
-      selectedInvoiceInfo: selectedInvoiceInfo.value,
-      currentMerchantId: currentMerchantId.value,
-      deliverType: deliverType.value,
-      buyerEmail: buyerEmail.value,
-      remark: remark.value
-    }),
-    (newState) => {
-      saveState(newState)
-    },
-    { deep: true }
-  )
 
   return {
     // 状态

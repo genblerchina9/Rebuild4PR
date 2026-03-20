@@ -47,7 +47,7 @@
         <vxe-column field="billNo" :title="t('merchant.billing.billNo')" width="140" align="center" />
         <vxe-column field="contractNo" :title="t('merchant.billing.contractNo')" width="120" />
         <vxe-column field="merchantName" :title="t('merchant.billing.merchantName')" min-width="100" />
-        <vxe-column field="status" :title="t('common.status')" width="110" align="center">
+        <vxe-column field="status" :title="t('merchant.billing.billStatus')" width="110" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.status === 'PAID'" size="small" type="success">{{ t('merchant.billing.statusPaid') }}</el-tag>
             <el-tag v-else-if="row.status === 'PARTIAL'" size="small" type="warning">{{ t('merchant.billing.statusPartial') }}</el-tag>
@@ -64,10 +64,14 @@
           </template>
         </vxe-column>
         <vxe-column field="dueDate" :title="t('merchant.billing.dueDate')" width="100" align="center" />
-        <vxe-column field="invoiceStatus" :title="t('merchant.invoice.status')" width="80" align="center">
+        <vxe-column field="invoiceStatus" :title="t('merchant.invoice.invoiceStatus')" width="80" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row.invoiceStatus === 'NONE'" size="small" type="success">{{ t('common.available') }}</el-tag>
-            <el-tag v-else-if="row.invoiceStatus === 'APPLIED'" size="small" type="warning">{{ t('merchant.invoice.statusPending') }}</el-tag>
+            <el-tag v-if="!row.invoiceStatus || row.invoiceStatus === 'NONE'" size="small" type="success">{{ t('merchant.invoice.invoiceStatusNone') }}</el-tag>
+            <el-tag v-else-if="row.invoiceStatus === 'APPLIED'" size="small" type="warning">{{ t('merchant.invoice.invoiceStatusApplied') }}</el-tag>
+            <el-tag v-else-if="row.invoiceStatus === 'INVOICING'" size="small" type="primary">{{ t('merchant.invoice.invoiceStatusInvoicing') }}</el-tag>
+            <el-tag v-else-if="row.invoiceStatus === 'INVOICED'" size="small">{{ t('merchant.invoice.invoiceStatusInvoiced') }}</el-tag>
+            <el-tag v-else-if="row.invoiceStatus === 'FAILED'" size="small" type="danger">{{ t('merchant.invoice.invoiceStatusFailed') }}</el-tag>
+            <el-tag v-else-if="row.invoiceStatus === 'RED_FLUSHED'" size="small" type="info">{{ t('merchant.invoice.invoiceStatusRedFlushed') }}</el-tag>
             <el-tag v-else size="small">{{ row.invoiceStatus }}</el-tag>
           </template>
         </vxe-column>
@@ -218,19 +222,14 @@ const loadData = async () => {
     const params = {
       page: pagination.page,
       size: pagination.size,
-      contractNo: queryParams.contractNo || undefined
+      contractNo: queryParams.contractNo || undefined,
+      // 使用后端 billable 参数过滤可开票账单
+      billable: true
     }
 
     const res = await paymentPlanApi.getPlanPage(params)
     if (res.code === 200) {
       let records = res.data?.records || []
-
-      // 只显示已通过确认审核、且未申请开票的账单
-      records = records.filter(bill =>
-        bill.billNo &&
-        ['CONFIRMED', 'MERCHANT_CONFIRMED', 'PAID', 'PARTIAL'].includes(bill.status) &&
-        !['APPLIED', 'INVOICING', 'INVOICED'].includes(bill.invoiceStatus)
-      )
 
       // 标记已选项
       records.forEach(record => {
@@ -238,6 +237,7 @@ const loadData = async () => {
       })
 
       tableData.value = records
+      // 使用后端返回的 total（已通过 billable 过滤）
       pagination.total = Number(res.data?.total) || 0
       updateSelectedList()
     }

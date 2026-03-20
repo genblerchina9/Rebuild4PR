@@ -91,6 +91,11 @@ public class InvoiceResult {
     private String ofdUrl;
 
     /**
+     * 数电票 XML 原文地址（诺诺专用）
+     */
+    private String xmlUrl;
+
+    /**
      * 平台返回的原始数据
      */
     private Map<String, Object> rawData;

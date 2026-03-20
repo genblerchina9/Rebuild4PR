@@ -143,17 +143,17 @@
         :height="tableHeight"
         :auto-resize="true"
         :scroll-x="{enabled: true}"
-        :export-config="{ types: ['xlsx', 'csv', 'html'], modes: ['current', 'all'] }"
+        :export-config="{ types: ['csv', 'html'], modes: ['current', 'all'] }"
         v-loading="loading"
       >
         <vxe-column type="seq" :title="t('common.seq')" width="50" align="center" />
-        <vxe-column field="requestNo" :title="t('merchant.invoice.requestNo')" width="150" align="center" show-overflow />
-        <vxe-column field="invoiceNo" :title="t('merchant.invoice.invoiceNo')" width="170" align="center" show-overflow>
+        <vxe-column field="requestNo" :title="t('merchant.invoice.requestNo')" min-width="150" align="center" show-overflow />
+        <vxe-column field="invoiceNo" :title="t('merchant.invoice.invoiceNo')" min-width="170" align="center" show-overflow>
           <template #default="{ row }">
             {{ row.invoiceNo || '-' }}
           </template>
         </vxe-column>
-        <vxe-column field="merchantName" :title="t('merchant.billing.merchantName')" width="120" show-overflow />
+        <vxe-column field="merchantName" :title="t('merchant.billing.merchantName')" min-width="120" show-overflow />
         <vxe-column field="totalAmount" :title="t('merchant.invoice.totalAmount')" width="100" align="right">
           <template #default="{ row }">
             <span class="amount">{{ formatMoney(row.totalAmount || row.invoiceAmount) }}</span>
@@ -166,7 +166,7 @@
             <span v-else>-</span>
           </template>
         </vxe-column>
-        <vxe-column field="buyerName" :title="t('merchant.invoice.buyerName')" width="140" show-overflow />
+        <vxe-column field="buyerName" :title="t('merchant.invoice.buyerName')" min-width="140" show-overflow />
         <vxe-column field="status" :title="t('merchant.invoice.status')" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status)" size="small">
@@ -196,8 +196,20 @@
                       刷新状态
                     </el-dropdown-item>
                     <el-dropdown-item command="pdf" v-if="row.pdfUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
-                      <Icon name="Download" :size="14" style="margin-right:6px;" />
-                      {{ t('merchant.invoice.downloadPdf') }}
+                      <Icon name="FileText" :size="14" style="margin-right:6px;" />
+                      下载 PDF
+                    </el-dropdown-item>
+                    <el-dropdown-item command="ofd" v-if="row.ofdUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
+                      <Icon name="FileText" :size="14" style="margin-right:6px;" />
+                      下载 OFD
+                    </el-dropdown-item>
+                    <el-dropdown-item command="xml" v-if="row.xmlUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
+                      <Icon name="FileCode" :size="14" style="margin-right:6px;" />
+                      下载 XML
+                    </el-dropdown-item>
+                    <el-dropdown-item command="deliver" v-if="row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE'">
+                      <Icon name="Mail" :size="14" style="margin-right:6px;" />
+                      补推邮件
                     </el-dropdown-item>
                     <el-dropdown-item command="redFlush" v-if="row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE'" divided>
                       <Icon name="XCircle" :size="14" style="margin-right:6px;" />
@@ -323,6 +335,33 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- 补推邮件弹窗 -->
+    <el-dialog
+      v-model="showDeliverDialog"
+      title="补推邮件"
+      width="450px"
+      :close-on-click-modal="false"
+    >
+      <el-form :model="deliverForm" :rules="deliverRules" ref="deliverFormRef" label-width="80px">
+        <el-form-item label="发票号码">
+          <span>{{ currentRecord?.invoiceNo }}</span>
+        </el-form-item>
+        <el-form-item label="收件邮箱" prop="email" required>
+          <el-input
+            v-model="deliverForm.email"
+            :placeholder="currentRecord?.buyerEmail || '请输入接收邮箱'"
+          />
+        </el-form-item>
+      </el-form>
+
+      <template #footer>
+        <el-button @click="showDeliverDialog = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" :loading="delivering" @click="handleConfirmDeliver">
+          发送邮件
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -372,6 +411,7 @@ const toolbarRef = ref()
 const showDetailDialog = ref(false)
 const showIssueDialog = ref(false)
 const showRedFlushDialog = ref(false)
+const showDeliverDialog = ref(false)
 const currentRecordId = ref(null)
 const currentRequestId = ref(null)
 const currentRequest = ref(null)
@@ -380,9 +420,11 @@ const currentInvoiceInfo = ref(null)
 const loadingIssueDetail = ref(false)
 const issuing = ref(false)
 const redFlushing = ref(false)
+const delivering = ref(false)
 
 const issueFormRef = ref()
 const redFlushFormRef = ref()
+const deliverFormRef = ref()
 
 const issueForm = reactive({
   invoiceType: '2',
@@ -399,6 +441,17 @@ const redFlushForm = reactive({
 
 const redFlushRules = {
   reason: [{ required: true, message: t('common.pleaseInput'), trigger: 'blur' }]
+}
+
+const deliverForm = reactive({
+  email: ''
+})
+
+const deliverRules = {
+  email: [
+    { required: true, message: '请输入邮箱地址', trigger: 'blur' },
+    { type: 'email', message: '请输入正确的邮箱格式', trigger: 'blur' }
+  ]
 }
 
 // 格式化金额
@@ -503,6 +556,15 @@ const handleCommand = (command, row) => {
     case 'pdf':
       handleDownloadPdf(row)
       break
+    case 'ofd':
+      handleDownloadOfd(row)
+      break
+    case 'xml':
+      handleDownloadXml(row)
+      break
+    case 'deliver':
+      handleDeliver(row)
+      break
     case 'redFlush':
       handleRedFlush(row)
       break
@@ -561,6 +623,20 @@ const handleDownloadPdf = (row) => {
   }
 }
 
+// 下载OFD
+const handleDownloadOfd = (row) => {
+  if (row.ofdUrl) {
+    window.open(row.ofdUrl, '_blank')
+  }
+}
+
+// 下载XML
+const handleDownloadXml = (row) => {
+  if (row.xmlUrl) {
+    window.open(row.xmlUrl, '_blank')
+  }
+}
+
 // 红冲
 const handleRedFlush = async (row) => {
   // 只有已开票记录才能红冲
@@ -571,6 +647,17 @@ const handleRedFlush = async (row) => {
   currentRecord.value = row
   redFlushForm.reason = ''
   showRedFlushDialog.value = true
+}
+
+// 补推邮件
+const handleDeliver = (row) => {
+  if (!row.recordId) {
+    ElMessage.warning('只能对已开票的发票进行补推')
+    return
+  }
+  currentRecord.value = row
+  deliverForm.email = row.buyerEmail || ''
+  showDeliverDialog.value = true
 }
 
 // 确认开票
@@ -636,6 +723,34 @@ const handleConfirmRedFlush = async () => {
     console.error('Red flush failed:', error)
   } finally {
     redFlushing.value = false
+  }
+}
+
+// 确认补推邮件
+const handleConfirmDeliver = async () => {
+  try {
+    await deliverFormRef.value.validate()
+
+    const recordId = currentRecord.value.recordId || currentRecord.value.id
+
+    delivering.value = true
+    const data = {
+      recordId: recordId,
+      deliverType: '2',  // 邮箱
+      buyerEmail: deliverForm.email
+    }
+
+    const res = await invoiceApi.deliverInvoice(data)
+    if (res.code === 200) {
+      ElMessage.success('邮件发送成功')
+      showDeliverDialog.value = false
+    } else {
+      ElMessage.error(res.message || '邮件发送失败')
+    }
+  } catch (error) {
+    console.error('Deliver email failed:', error)
+  } finally {
+    delivering.value = false
   }
 }
 

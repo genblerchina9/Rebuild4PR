@@ -34,9 +34,11 @@ public interface IInvoiceRequestService {
      * @param status     状态筛选
      * @param page       页码
      * @param size       每页大小
+     * @param startDate  开始日期
+     * @param endDate    结束日期
      * @return 申请列表
      */
-    Result<Page<BillInvoiceRequest>> getMyRequests(Long merchantId, String status, Integer page, Integer size);
+    Result<Page<BillInvoiceRequest>> getMyRequests(Long merchantId, String status, Integer page, Integer size, String startDate, String endDate);
 
     /**
      * 获取待开票申请列表（财务）
@@ -61,4 +63,12 @@ public interface IInvoiceRequestService {
      * @return 汇总数据（pendingCount, pendingAmount, todayIssued）
      */
     Result<java.util.Map<String, Object>> getProcessSummary();
+
+    /**
+     * 获取开票申请统计（商户端）
+     *
+     * @param merchantId 商户ID（null时查全部）
+     * @return 统计数据（pendingCount, processingCount, doneCount, monthlyAmount）
+     */
+    Result<Map<String, Object>> getRequestStatistics(Long merchantId);
 }

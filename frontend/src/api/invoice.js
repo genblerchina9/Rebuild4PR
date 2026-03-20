@@ -39,6 +39,16 @@ export const invoiceApi = {
   },
 
   /**
+   * 获取开票申请统计（待开票、开票中、已完成数量及本月金额）
+   */
+  getRequestStatistics() {
+    return request({
+      url: `${BASE_URL}/request/statistics`,
+      method: 'get'
+    })
+  },
+
+  /**
    * 待开票申请列表（财务）
    * @param {Object} params
    * @param {number} [params.page=1] 页码

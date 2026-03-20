@@ -13,6 +13,7 @@ import com.mallmanagesystem.invoice.command.RedFlushCommand;
 import com.mallmanagesystem.invoice.result.InvoiceResult;
 import com.mallmanagesystem.mapper.*;
 import com.mallmanagesystem.service.IInvoiceRecordService;
+import com.mallmanagesystem.service.IEmailService;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -65,6 +66,9 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
 
     @Resource
     private com.mallmanagesystem.notification.NotificationHelper notificationHelper;
+
+    @Resource
+    private IEmailService emailService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -289,6 +293,7 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             record.setRecordNo(generateRecordNo());
             record.setRequestId(requestId);
             record.setBuyerName(request.getBuyerName()); // 冗余存储
+            record.setBuyerEmail(request.getBuyerEmail()); // 冗余存储，用于补推邮件
             record.setPlatform(platformRouter.getActivePlatform().getPlatformCode());
             record.setPlatformBillNo(command.getBillNo());
             record.setPlatformRequestId(invoiceResult.getPlatformRequestId());
@@ -311,6 +316,8 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             record.setExTaxAmount(invoiceResult.getExTaxAmount());
             record.setTaxAmount(invoiceResult.getTaxAmount());
             record.setPdfUrl(invoiceResult.getPdfUrl());
+            record.setOfdUrl(invoiceResult.getOfdUrl());   // OFD文件地址
+            record.setXmlUrl(invoiceResult.getXmlUrl());   // XML文件地址
             record.setQrCode(invoiceResult.getQrCode());
             // 如果发票号已返回，状态为ACTIVE；否则为PROCESSING（等待异步开票完成）
             record.setStatus(StrUtil.isNotBlank(invoiceResult.getInvoiceNo()) ? "ACTIVE" : "PROCESSING");
@@ -701,22 +708,50 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 return Result.error("发票记录不存在");
             }
 
-            // 构造补交付指令
-            DeliverCommand command = new DeliverCommand();
-            command.setInvoiceNo(record.getInvoiceNo());
-            command.setDeliverType(deliverType);
-            if ("2".equals(deliverType) && StrUtil.isNotBlank(buyerEmail)) {
-                command.setBuyerEmail(buyerEmail);
+            // 校验邮箱
+            String targetEmail = StrUtil.isNotBlank(buyerEmail) ? buyerEmail : record.getBuyerEmail();
+            if (StrUtil.isBlank(targetEmail)) {
+                return Result.error("请提供接收邮箱地址");
             }
 
-            // 调用补交付接口
-            platformRouter.getActivePlatform().deliver(command);
+            // 邮箱格式校验
+            String emailRegex = "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$";
+            if (!targetEmail.matches(emailRegex)) {
+                return Result.error("邮箱格式不正确");
+            }
 
-            log.info("发票补交付成功: recordId={}, deliverType={}", recordId, deliverType);
-            return Result.success();
+            // 发票金额格式化
+            String amountStr = record.getInvoiceAmount() != null
+                    ? String.format("%.2f", record.getInvoiceAmount())
+                    : "-";
+
+            // 发票日期格式化
+            String dateStr = record.getInvoiceDate() != null
+                    ? record.getInvoiceDate().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                    : "-";
+
+            // 调用邮件服务发送
+            boolean sent = emailService.sendInvoiceDeliveryEmail(
+                    targetEmail,
+                    record.getBuyerName(),
+                    record.getInvoiceNo(),
+                    dateStr,
+                    amountStr,
+                    record.getPdfUrl(),
+                    record.getOfdUrl(),
+                    record.getXmlUrl()
+            );
+
+            if (sent) {
+                log.info("发票补推邮件发送成功: recordId={}, email={}, invoiceNo={}", recordId, targetEmail, record.getInvoiceNo());
+                return Result.success();
+            } else {
+                log.warn("发票补推邮件发送失败（邮件服务可能未配置）: recordId={}, email={}", recordId, targetEmail);
+                return Result.error("邮件发送失败，请检查邮件服务配置");
+            }
         } catch (Exception e) {
-            log.error("补交付失败: recordId={}, deliverType={}", recordId, deliverType, e);
-            return Result.error("补交付失败: " + e.getMessage());
+            log.error("补推邮件失败: recordId={}", recordId, e);
+            return Result.error("补推失败: " + e.getMessage());
         }
     }
 
