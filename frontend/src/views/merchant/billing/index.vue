@@ -224,7 +224,7 @@
                     </el-dropdown-item>
                     <!-- 正式账单操作 -->
                     <template v-if="row.billNo">
-                      <el-dropdown-item v-if="row.status !== 'PAID'" command="pay">
+                      <el-dropdown-item v-if="row.status === 'CONFIRMED' || row.status === 'PARTIAL'" command="pay">
                         <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
                         {{ t('merchant.paymentPlan.registerPay') }}
                       </el-dropdown-item>
@@ -232,9 +232,15 @@
                         <Icon name="RefreshCw" :size="14" style="margin-right: 6px;" />
                         {{ t('merchant.billing.regenerateBill') }}
                       </el-dropdown-item>
-                      <el-dropdown-item v-if="row.status === 'PENDING' || row.status === 'OVERDUE'" command="confirm">
-                        <Icon name="CheckCircle" :size="14" style="margin-right: 6px;" />
-                        {{ t('merchant.billing.confirmBillAction') }}
+                      <!-- 提交审批按钮：PENDING/OVERDUE 状态可用 -->
+                      <el-dropdown-item v-if="row.status === 'PENDING' || row.status === 'OVERDUE'" command="submitApproval">
+                        <Icon name="Send" :size="14" style="margin-right: 6px; color: var(--primary);" />
+                        {{ t('merchant.billing.submitApproval') }}
+                      </el-dropdown-item>
+                      <!-- 查看审批进度：REVIEWING 状态可用 -->
+                      <el-dropdown-item v-if="row.status === 'REVIEWING'" command="viewApproval">
+                        <Icon name="GitBranch" :size="14" style="margin-right: 6px; color: var(--warning);" />
+                        {{ t('merchant.billing.viewApprovalProgress') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status === 'OVERDUE'" command="collection" divided>
                         <Icon name="Bell" :size="14" style="margin-right: 6px; color: var(--danger);" />
@@ -271,13 +277,6 @@
       @success="handlePaySuccess"
     />
 
-    <!-- 账单详情弹窗 -->
-    <BillDetailDialog
-      ref="detailDialogRef"
-      v-model:visible="detailDialogVisible"
-      :bill="currentBill"
-    />
-
     <!-- 手动生成账单对话框 -->
     <ManualBillGenerateDialog
       v-model:visible="manualGenerateVisible"
@@ -300,17 +299,63 @@
       />
     </PrintPreviewDialog>
 
+    <!-- 审批进度弹窗 -->
+    <el-dialog
+      v-model="approvalProgressVisible"
+      :title="t('merchant.billing.approvalProgress')"
+      width="600px"
+      destroy-on-close
+    >
+      <div v-if="approvalProgressData" class="approval-progress">
+        <!-- 流程状态 -->
+        <el-steps :active="getApprovalStepActive(approvalProgressData)" finish-status="success" align-center>
+          <el-step :title="t('merchant.billing.stepSubmit')" />
+          <el-step :title="t('merchant.billing.stepOperationApproval')" />
+          <el-step :title="t('merchant.billing.stepFinanceApproval')" />
+          <el-step :title="t('merchant.billing.stepComplete')" />
+        </el-steps>
+        <!-- 审批记录 -->
+        <div class="approval-records" v-if="approvalProgressData.approvalRecords?.length">
+          <h4>{{ t('merchant.billing.approvalRecords') }}</h4>
+          <el-timeline>
+            <el-timeline-item
+              v-for="record in approvalProgressData.approvalRecords"
+              :key="record.id"
+              :type="record.action === 'APPROVE' ? 'success' : record.action === 'REJECT' ? 'danger' : 'primary'"
+              :timestamp="record.operateTime"
+              placement="top"
+            >
+              <div class="record-item">
+                <div class="record-header">
+                  <span class="node-name">{{ record.nodeName }}</span>
+                  <el-tag :type="record.action === 'APPROVE' ? 'success' : record.action === 'REJECT' ? 'danger' : 'info'" size="small">
+                    {{ record.actionName }}
+                  </el-tag>
+                </div>
+                <div class="record-operator">{{ t('merchant.billing.operator') }}: {{ record.operatorName }}</div>
+                <div v-if="record.comment" class="record-comment">{{ t('merchant.billing.comment') }}: {{ record.comment }}</div>
+              </div>
+            </el-timeline-item>
+          </el-timeline>
+        </div>
+        <el-empty v-else :description="t('merchant.billing.noApprovalRecords')" />
+      </div>
+      <template #footer>
+        <el-button @click="approvalProgressVisible = false">{{ t('common.close') }}</el-button>
+      </template>
+    </el-dialog>
+
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { paymentPlanApi } from '@/api/merchant/paymentPlan'
 import PaymentDialog from '../contract/components/dialogs/PaymentDialog.vue'
-import BillDetailDialog from './components/BillDetailDialog.vue'
 import ManualBillGenerateDialog from './components/ManualBillGenerateDialog.vue'
 import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue'
 import CollectionNoticePrintTemplate from '@/components/PrintPreview/templates/CollectionNoticePrintTemplate.vue'
@@ -318,6 +363,7 @@ import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
 import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
 
 const { t } = useI18n()
+const router = useRouter()
 
 // 状态
 const loading = ref(false)
@@ -354,9 +400,7 @@ const summary = ref({
 const payDialogVisible = ref(false)
 const currentPlan = ref(null)
 
-// 详情弹窗
-const detailDialogVisible = ref(false)
-const detailDialogRef = ref()
+// 当前操作的账单
 const currentBill = ref(null)
 
 // 手动生成对话框
@@ -373,6 +417,7 @@ const confirmingId = ref(null)
 const statusOptions = computed(() => [
   { label: t('merchant.billing.statusPlan'), value: 'PLAN' },
   { label: t('merchant.billing.statusPending'), value: 'PENDING' },
+  { label: t('merchant.billing.statusReviewing'), value: 'REVIEWING' },
   { label: t('merchant.billing.statusConfirmed'), value: 'CONFIRMED' },
   { label: t('merchant.billing.statusPaid'), value: 'PAID' },
   { label: t('merchant.billing.statusPartial'), value: 'PARTIAL' },
@@ -416,6 +461,7 @@ const getStatusType = (status) => {
   const types = {
     PLAN: '',
     PENDING: 'info',
+    REVIEWING: 'warning',
     CONFIRMED: 'primary',
     PAID: 'success',
     PARTIAL: 'warning',
@@ -429,6 +475,7 @@ const getStatusLabel = (status) => {
   const keyMap = {
     PLAN: 'merchant.billing.statusPlan',
     PENDING: 'merchant.billing.statusPending',
+    REVIEWING: 'merchant.billing.statusReviewing',
     CONFIRMED: 'merchant.billing.statusConfirmed',
     PAID: 'merchant.billing.statusPaid',
     PARTIAL: 'merchant.billing.statusPartial',
@@ -530,10 +577,9 @@ const toggleFullscreen = () => {
   tableHeight.value = isFullscreen.value ? window.innerHeight - 300 : 500
 }
 
-// 查看详情
+// 查看详情 - 跳转到详情页
 const handleViewDetail = (row) => {
-  currentBill.value = row
-  detailDialogVisible.value = true
+  router.push(`/bill/detail/${row.id}`)
 }
 
 // 收款
@@ -600,11 +646,18 @@ const handleMoreCommand = (command, row) => {
     case 'confirm':
       handleConfirmBill(row)
       break
+    case 'submitApproval':
+      handleSubmitApproval(row)
+      break
+    case 'viewApproval':
+      handleViewApprovalProgress(row)
+      break
     case 'collection':
       handleCollectionNotice(row)
       break
     case 'print':
-      detailDialogVisible.value = true
+      // 跳转到详情页进行打印
+      router.push(`/bill/detail/${row.id}`)
       break
   }
 }
@@ -667,6 +720,53 @@ const handleConfirmBill = async (row) => {
   } finally {
     confirmingId.value = null
   }
+}
+
+// ==================== 审批流程 ====================
+const submittingApprovalId = ref(null)
+const approvalProgressVisible = ref(false)
+const approvalProgressData = ref(null)
+
+// 提交账单审批 - 跳转到详情页操作
+const handleSubmitApproval = (row) => {
+  // 先跳转到账单详情页，让用户看到详细内容后再操作提交审批
+  router.push(`/bill/detail/${row.id}`)
+}
+
+// 查看审批进度
+const handleViewApprovalProgress = async (row) => {
+  currentBill.value = row
+  try {
+    const res = await paymentPlanApi.getApprovalProgress(row.id)
+    if (res.code === 200 && res.data) {
+      approvalProgressData.value = res.data
+      approvalProgressVisible.value = true
+    } else {
+      ElMessage.warning(t('merchant.billing.noApprovalProgress'))
+    }
+  } catch (error) {
+    console.error('Get approval progress failed:', error)
+    ElMessage.error(t('common.operationFailed'))
+  }
+}
+
+// 计算审批步骤激活状态
+const getApprovalStepActive = (progressData) => {
+  if (!progressData || !progressData.nodeList) return 0
+  const nodeList = progressData.nodeList
+  for (let i = 0; i < nodeList.length; i++) {
+    if (nodeList[i].status === 'CURRENT') {
+      // 当前节点：营运审批=1，财务审批=2
+      if (nodeList[i].nodeId === 'operation_approve') return 1
+      if (nodeList[i].nodeId === 'finance_approve') return 2
+    }
+  }
+  // 检查是否全部完成
+  const instance = progressData.processInstance
+  if (instance && instance.status === 'COMPLETED') {
+    return instance.result === 'APPROVED' ? 4 : 0
+  }
+  return 0
 }
 
 // ==================== 催缴通知 ====================
@@ -857,6 +957,49 @@ onMounted(() => {
 
   .op-more {
     padding: 2px 4px !important;
+  }
+}
+
+// 审批进度弹窗样式
+.approval-progress {
+  .el-steps {
+    margin-bottom: 24px;
+  }
+
+  .approval-records {
+    h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      color: var(--text-primary);
+    }
+
+    .record-item {
+      .record-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+
+        .node-name {
+          font-weight: 500;
+        }
+      }
+
+      .record-operator {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
+
+      .record-comment {
+        font-size: 12px;
+        color: var(--text-secondary);
+        margin-top: 4px;
+        padding: 4px 8px;
+        background: var(--bg-card);
+        border-radius: 4px;
+      }
+    }
   }
 }
 </style>
