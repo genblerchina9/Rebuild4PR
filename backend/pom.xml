@@ -167,6 +167,12 @@
             <artifactId>spring-boot-starter-websocket</artifactId>
         </dependency>
 
+        <!-- 邮件服务依赖 -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-mail</artifactId>
+        </dependency>
+
         <!-- dotenv-java 用于加载 .env 文件 (2.2.0 支持 Java 8) -->
         <dependency>
             <groupId>io.github.cdimascio</groupId>
