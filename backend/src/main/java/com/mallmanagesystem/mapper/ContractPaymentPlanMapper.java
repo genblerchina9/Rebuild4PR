@@ -36,11 +36,15 @@ public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPla
             @Param("status") String status, @Param("contractNo") String contractNo,
             @Param("merchantName") String merchantName,
             @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
+            @Param("invoiceStatusFilter") String invoiceStatusFilter,
+            @Param("billable") Boolean billable,
             @Param("offset") int offset, @Param("size") int size);
 
     long selectBillsCount(
             @Param("merchantId") Long merchantId,
             @Param("status") String status, @Param("contractNo") String contractNo,
             @Param("merchantName") String merchantName,
-            @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd);
+            @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
+            @Param("invoiceStatusFilter") String invoiceStatusFilter,
+            @Param("billable") Boolean billable);
 }

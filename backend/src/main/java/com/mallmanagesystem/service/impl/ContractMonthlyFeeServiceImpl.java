@@ -10,6 +10,7 @@ import com.mallmanagesystem.dto.BatchFeeDTO;
 import com.mallmanagesystem.dto.FeeImportDTO;
 import com.mallmanagesystem.entity.*;
 import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.service.*;
 import com.mallmanagesystem.service.IMerchantContractService;
 import lombok.RequiredArgsConstructor;
@@ -44,6 +45,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     private final IContractFeeItemService feeItemService;
     private final IContractFreePeriodService freePeriodService;
     private final IMerchantContractService merchantContractService;
+    private final MerchantBrandMapper merchantBrandMapper;
 
     @Override
     public List<ContractMonthlyFee> getByContractId(Long contractId) {
@@ -1714,6 +1716,15 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             }
         }
 
+        // 获取品牌名称
+        String brandName = null;
+        if (contract.getBrandId() != null) {
+            MerchantBrand brand = merchantBrandMapper.selectById(contract.getBrandId());
+            if (brand != null) {
+                brandName = brand.getBrandName();
+            }
+        }
+
         // 汇总金额
         BigDecimal planAmount = fees.stream()
                 .filter(f -> f.getIsFree() == null || f.getIsFree() == 0)
@@ -1737,6 +1748,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         plan.setContractId(contractId);
         plan.setContractNo(contract.getContractNo());
         plan.setMerchantName(merchantName);
+        plan.setBrandName(brandName);
         plan.setAssetName(assetName);
         plan.setPeriodNum(firstFee.getPeriodNum());
         plan.setBillDate(firstFee.getBillDate() != null ? firstFee.getBillDate() : LocalDate.now());

@@ -285,6 +285,12 @@
       @success="handleFormSuccess"
     />
 
+    <!-- Excel导入弹窗 -->
+    <ImportFeeDialog
+      v-model:visible="importDialogVisible"
+      @success="handleFormSuccess"
+    />
+
     <!-- 导入账单弹窗 -->
     <LinkToBillDialog
       v-model:visible="linkDialogVisible"
@@ -310,6 +316,7 @@ import { getManualFeePage, deleteManualFee, generateBillFromFees, confirmFees } 
 import FeeEntryFormDialog from './components/FeeEntryFormDialog.vue'
 import LinkToBillDialog from './components/LinkToBillDialog.vue'
 import RefundDialog from './components/RefundDialog.vue'
+import ImportFeeDialog from '@/views/merchant/contract/components/dialogs/ImportFeeDialog.vue'
 
 const { t } = useI18n()
 
@@ -334,6 +341,7 @@ const queryParams = reactive({
 const formDialogVisible = ref(false)
 const linkDialogVisible = ref(false)
 const refundDialogVisible = ref(false)
+const importDialogVisible = ref(false)
 const currentFee = ref(null)
 const currentRefundFee = ref(null)
 
@@ -561,8 +569,7 @@ const handleBatchDelete = async () => {
 
 // Excel导入
 const handleExcelImport = () => {
-  currentFee.value = { _importMode: true }
-  formDialogVisible.value = true
+  importDialogVisible.value = true
 }
 
 // 导入账单

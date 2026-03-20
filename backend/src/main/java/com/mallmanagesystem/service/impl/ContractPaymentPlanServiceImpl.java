@@ -190,6 +190,11 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             throw BusinessException.notFound("计划不存在");
         }
 
+        // 状态校验：只有已确认或部分付款状态才能登记收款
+        if (!"CONFIRMED".equals(plan.getStatus()) && !"PARTIAL".equals(plan.getStatus())) {
+            throw BusinessException.badRequest("账单未确认，无法登记收款。请先完成审批流程。");
+        }
+
         // 更新已付金额
         BigDecimal currentPaid = plan.getPaidAmount() != null ? plan.getPaidAmount() : BigDecimal.ZERO;
         BigDecimal newPaidAmount = currentPaid.add(paidAmount != null ? paidAmount : BigDecimal.ZERO);
@@ -667,7 +672,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     }
 
     @Override
-    public Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, Long merchantId, String dueDateStart, String dueDateEnd) {
+    public Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, Long merchantId, String dueDateStart, String dueDateEnd, String invoiceStatusFilter, Boolean billable) {
         int offset = (int) ((page.getCurrent() - 1) * page.getSize());
         int size = (int) page.getSize();
 
@@ -686,9 +691,9 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         // 其他状态（含空）：查询正式账单（bill_no IS NOT NULL），使用 JOIN SQL 过滤 merchantId
         List<ContractPaymentPlan> records = baseMapper.selectBillsPage(
-                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, offset, size);
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, offset, size);
         long total = baseMapper.selectBillsCount(
-                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd);
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable);
         page.setRecords(records);
         page.setTotal(total);
         return page;

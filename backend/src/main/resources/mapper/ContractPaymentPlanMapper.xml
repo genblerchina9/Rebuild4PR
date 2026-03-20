@@ -21,6 +21,7 @@
         <result column="paid_amount" property="paidAmount"/>
         <result column="late_fee_amount" property="lateFeeAmount"/>
         <result column="status" property="status"/>
+        <result column="invoice_status" property="invoiceStatus"/>
         <result column="overdue_days" property="overdueDays"/>
         <result column="paid_time" property="paidTime"/>
         <result column="deleted" property="deleted"/>
@@ -87,16 +88,57 @@
         <if test="merchantName != null and merchantName != ''">AND p.merchant_name LIKE CONCAT('%', #{merchantName}, '%')</if>
         <if test="dueDateStart != null and dueDateStart != ''">AND p.due_date &gt;= #{dueDateStart}</if>
         <if test="dueDateEnd != null and dueDateEnd != ''">AND p.due_date &lt;= #{dueDateEnd}</if>
+        <if test="invoiceStatusFilter != null and invoiceStatusFilter == 'NONE'">
+            AND NOT EXISTS (
+                SELECT 1 FROM bill_invoice_request_item ri
+                INNER JOIN bill_invoice_request r ON ri.request_id = r.id AND r.deleted = 0 AND r.status IN ('PENDING', 'PROCESSING', 'DONE')
+                WHERE ri.bill_id = p.id
+            )
+        </if>
+        <!-- billable=true: 可开票账单（已确认/已付款/部分付款，且未申请开票）-->
+        <if test="billable != null and billable == true">
+            AND p.status IN ('CONFIRMED', 'MERCHANT_CONFIRMED', 'PAID', 'PARTIAL')
+            AND NOT EXISTS (
+                SELECT 1 FROM bill_invoice_request_item ri
+                INNER JOIN bill_invoice_request r ON ri.request_id = r.id AND r.deleted = 0 AND r.status IN ('PENDING', 'PROCESSING', 'DONE')
+                WHERE ri.bill_id = p.id
+            )
+        </if>
     </sql>
 
-    <!-- 账单分页查询（通过JOIN merchant_contract过滤merchantId）-->
+    <!-- 账单分页查询（通过JOIN merchant_contract过滤merchantId，关联查询开票状态）-->
     <select id="selectBillsPage" resultMap="ContractPaymentPlanResult">
         SELECT p.id, p.bill_no, p.fee_source, p.contract_id,
                p.contract_no, p.merchant_name, p.brand_name, p.asset_name,
                p.period_num, p.bill_date, p.plan_date, p.due_date,
                p.period_start, p.period_end, p.plan_amount, p.paid_amount, p.late_fee_amount,
                p.status, p.overdue_days, p.paid_time,
-               p.deleted, p.create_by, p.create_time, p.update_by, p.update_time, p.remark
+               p.deleted, p.create_by, p.create_time, p.update_by, p.update_time, p.remark,
+               CASE
+                   WHEN EXISTS (
+                       SELECT 1 FROM bill_invoice_request_item ri
+                       INNER JOIN bill_invoice_request r ON ri.request_id = r.id AND r.deleted = 0 AND r.status = 'DONE'
+                       INNER JOIN bill_invoice_record rec ON rec.request_id = r.id AND rec.deleted = 0 AND rec.status = 'SUCCESS'
+                       WHERE ri.bill_id = p.id
+                   ) THEN 'INVOICED'
+                   WHEN EXISTS (
+                       SELECT 1 FROM bill_invoice_request_item ri
+                       INNER JOIN bill_invoice_request r ON ri.request_id = r.id AND r.deleted = 0 AND r.status = 'DONE'
+                       INNER JOIN bill_invoice_record rec ON rec.request_id = r.id AND rec.deleted = 0 AND rec.status = 'RED_FLUSHED'
+                       WHERE ri.bill_id = p.id
+                   ) THEN 'RED_FLUSHED'
+                   WHEN EXISTS (
+                       SELECT 1 FROM bill_invoice_request_item ri
+                       INNER JOIN bill_invoice_request r ON ri.request_id = r.id AND r.deleted = 0 AND r.status = 'PROCESSING'
+                       WHERE ri.bill_id = p.id
+                   ) THEN 'INVOICING'
+                   WHEN EXISTS (
+                       SELECT 1 FROM bill_invoice_request_item ri
+                       INNER JOIN bill_invoice_request r ON ri.request_id = r.id AND r.deleted = 0 AND r.status IN ('PENDING', 'DONE')
+                       WHERE ri.bill_id = p.id
+                   ) THEN 'APPLIED'
+                   ELSE 'NONE'
+               END AS invoice_status
         FROM contract_payment_plan p
         INNER JOIN merchant_contract c ON p.contract_id = c.id AND c.deleted = 0
         WHERE <include refid="billsWhere"/>

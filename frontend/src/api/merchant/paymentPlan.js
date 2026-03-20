@@ -75,6 +75,7 @@ export const paymentPlanApi = {
    * @param {string} [params.merchantName] 商户名称（模糊搜索）
    * @param {string} [params.dueDateStart] 截止日期开始 YYYY-MM-DD
    * @param {string} [params.dueDateEnd] 截止日期结束 YYYY-MM-DD
+   * @param {boolean} [params.billable] 是否只查询可开票账单
    */
   getPlanPage(params) {
     return request({
@@ -251,6 +252,50 @@ export const paymentPlanApi = {
     return request({
       url: `${BASE_URL}/confirm/${id}`,
       method: 'put'
+    })
+  },
+
+  /**
+   * 提交账单审批
+   * @param {number|string} id 账单ID
+   */
+  submitBillApproval(id) {
+    return request({
+      url: `${BASE_URL}/submit-approval/${id}`,
+      method: 'post'
+    })
+  },
+
+  /**
+   * 获取账单审批进度
+   * @param {number|string} id 账单ID
+   */
+  getApprovalProgress(id) {
+    return request({
+      url: `${BASE_URL}/approval-progress/${id}`,
+      method: 'get'
+    })
+  },
+
+  /**
+   * 检查账单是否可以提交审批
+   * @param {number|string} id 账单ID
+   */
+  canSubmitApproval(id) {
+    return request({
+      url: `${BASE_URL}/can-submit-approval/${id}`,
+      method: 'get'
+    })
+  },
+
+  /**
+   * 检查账单是否正在审批中
+   * @param {number|string} id 账单ID
+   */
+  isInApproval(id) {
+    return request({
+      url: `${BASE_URL}/is-in-approval/${id}`,
+      method: 'get'
     })
   }
 }

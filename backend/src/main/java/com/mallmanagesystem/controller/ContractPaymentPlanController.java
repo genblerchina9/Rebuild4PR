@@ -7,7 +7,9 @@ import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
+import com.mallmanagesystem.service.IBillApprovalService;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
+import com.mallmanagesystem.workflow.dto.ProcessProgressDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,6 +37,7 @@ import java.util.Map;
 public class ContractPaymentPlanController {
 
     private final IContractPaymentPlanService paymentPlanService;
+    private final IBillApprovalService billApprovalService;
 
     /**
      * 根据合同ID获取计划列表
@@ -257,11 +260,13 @@ public class ContractPaymentPlanController {
             @RequestParam(required = false) String merchantName,
             @RequestParam(required = false) Long merchantId,
             @RequestParam(required = false) String dueDateStart,
-            @RequestParam(required = false) String dueDateEnd) {
+            @RequestParam(required = false) String dueDateEnd,
+            @RequestParam(required = false) String invoiceStatusFilter,
+            @RequestParam(required = false) Boolean billable) {
         try {
             Page<ContractPaymentPlan> pageParam = new Page<>(page, size);
             Page<ContractPaymentPlan> result = paymentPlanService.getGlobalPlanPage(
-                    pageParam, status, contractNo, merchantName, merchantId, dueDateStart, dueDateEnd);
+                    pageParam, status, contractNo, merchantName, merchantId, dueDateStart, dueDateEnd, invoiceStatusFilter, billable);
             return Result.success(result);
         } catch (Exception e) {
             log.error("全局账单分页查询失败", e);
@@ -403,6 +408,72 @@ public class ContractPaymentPlanController {
             return Result.success(plan);
         } catch (Exception e) {
             log.error("向账单添加费用失败, billId: {}", billId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ========== 审批流程接口 ==========
+
+    /**
+     * 提交账单审批
+     * <p>
+     * 将账单提交到两级审批流程（营运经理 → 财务经理）
+     * </p>
+     */
+    @PostMapping("/submit-approval/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:edit')")
+    @Log(module = "收付计划", function = "提交账单审批", description = "提交账单审批", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<ContractPaymentPlan> submitBillApproval(@PathVariable @NotNull Long id) {
+        try {
+            ContractPaymentPlan plan = billApprovalService.submitBillApproval(id);
+            return Result.success(plan);
+        } catch (Exception e) {
+            log.error("提交账单审批失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取账单审批进度
+     */
+    @GetMapping("/approval-progress/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:query')")
+    public Result<ProcessProgressDTO> getApprovalProgress(@PathVariable @NotNull Long id) {
+        try {
+            ProcessProgressDTO progress = billApprovalService.getApprovalProgress(id);
+            return Result.success(progress);
+        } catch (Exception e) {
+            log.error("获取审批进度失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 检查账单是否可以提交审批
+     */
+    @GetMapping("/can-submit-approval/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:query')")
+    public Result<Boolean> canSubmitApproval(@PathVariable @NotNull Long id) {
+        try {
+            boolean canSubmit = billApprovalService.canSubmitApproval(id);
+            return Result.success(canSubmit);
+        } catch (Exception e) {
+            log.error("检查审批状态失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 检查账单是否正在审批中
+     */
+    @GetMapping("/is-in-approval/{id}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:query')")
+    public Result<Boolean> isInApproval(@PathVariable @NotNull Long id) {
+        try {
+            boolean inApproval = billApprovalService.isInApproval(id);
+            return Result.success(inApproval);
+        } catch (Exception e) {
+            log.error("检查审批状态失败, id: {}", id, e);
             return Result.error(e.getMessage());
         }
     }

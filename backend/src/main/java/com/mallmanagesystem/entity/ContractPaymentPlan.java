@@ -130,10 +130,23 @@ public class ContractPaymentPlan implements Serializable {
     private BigDecimal lateFeeAmount;
 
     /**
-     * 状态(PENDING/CONFIRMED/PAID/PARTIAL/OVERDUE)
+     * 状态(PENDING/CONFIRMED/PAID/PARTIAL/OVERDUE/REVIEWING)
      */
     @TableField("status")
     private String status;
+
+    /**
+     * 审批流程实例ID
+     */
+    @TableField("approval_instance_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long approvalInstanceId;
+
+    /**
+     * 审批状态(PENDING/APPROVING/APPROVED/REJECTED)
+     */
+    @TableField("approval_status")
+    private String approvalStatus;
 
     /**
      * 逾期天数

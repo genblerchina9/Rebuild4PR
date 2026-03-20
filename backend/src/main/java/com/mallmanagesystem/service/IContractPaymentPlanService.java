@@ -125,9 +125,11 @@ public interface IContractPaymentPlanService extends IService<ContractPaymentPla
      * @param merchantName 商户名称
      * @param dueDateStart 应付日期开始
      * @param dueDateEnd   应付日期结束
+     * @param invoiceStatusFilter 开票状态过滤（NONE=可开票）
+     * @param billable     是否只查询可开票账单
      * @return 分页结果
      */
-    Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, Long merchantId, String dueDateStart, String dueDateEnd);
+    Page<ContractPaymentPlan> getGlobalPlanPage(Page<ContractPaymentPlan> page, String status, String contractNo, String merchantName, Long merchantId, String dueDateStart, String dueDateEnd, String invoiceStatusFilter, Boolean billable);
 
     /**
      * 从计划记录生成正式账单
