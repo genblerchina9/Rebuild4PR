@@ -83,6 +83,7 @@ export default {
     '物业管理': 'Property',
     '工单管理': 'Work Orders',
     '商户账号管理': 'Merchant Accounts',
+    '账单详情': 'Bill Detail',
     '登录': 'Login',
     '404': '404',
     '401': '401',
