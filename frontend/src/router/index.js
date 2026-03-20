@@ -100,6 +100,20 @@ export const constantRoutes = [
       }
     ]
   },
+  // 账单详情页面
+  {
+    path: '/bill/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: '',
+        name: 'BillDetail',
+        component: () => import('@/views/payment/bill/detail.vue'),
+        meta: { title: '账单详情', hidden: true }
+      }
+    ]
+  },
   {
     path: '/system/printTemplate/designer',
     name: 'PrintTemplateDesigner',

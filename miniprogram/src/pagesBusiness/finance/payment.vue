@@ -203,9 +203,9 @@ var hasPendingVoucher = computed(function() {
   return false
 })
 
-// 是否显示提交按钮
+// 是否显示提交按钮（只有已确认或部分付款状态才能缴款）
 var showSubmitButton = computed(function() {
-  var allowedStatuses = ['CONFIRMED', 'PENDING', 'PARTIAL', 'OVERDUE']
+  var allowedStatuses = ['CONFIRMED', 'PARTIAL']
   var statusOk = allowedStatuses.indexOf(info.value.status) !== -1
   var hasDebt = owedAmount.value > 0
   // 如果有待处理的凭证，显示提示区域但不显示按钮

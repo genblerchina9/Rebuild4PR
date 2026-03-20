@@ -56,6 +56,9 @@
   --bg-muted: #fafafa;        // 弱化区域背景
   --bg-overlay: rgba(255, 255, 255, 0.95); // 浮动面板（画布上的图例/属性面板）
 
+  // VxeTable 固定列背景色（亮色主题必须定义，否则固定列背景透明导致内容重叠）
+  --vxe-ui-layout-background-color: #FFFFFF;
+
   // 功能提示背景色（状态指示）
   --bg-success-light: #f0fdf4;
   --bg-warning-light: #fef3c7;
