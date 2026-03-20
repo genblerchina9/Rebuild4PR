@@ -306,9 +306,16 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
                 throw BusinessException.notFound("流程定义不存在");
             }
 
-            // 逻辑删除
-            definition.setDeleted(1);
-            return this.updateById(definition);
+            // 已发布的流程不允许删除
+            if (definition.getDeployed() != null && definition.getDeployed() == 1) {
+                throw BusinessException.badRequest("已发布的流程不允许删除，请先停用");
+            }
+
+            // 删除关联的节点配置
+            nodeConfigMapper.deleteByProcessDefinitionId(id);
+
+            // 使用 MyBatis-Plus 的逻辑删除（@TableLogic 会自动处理）
+            return this.removeById(id);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

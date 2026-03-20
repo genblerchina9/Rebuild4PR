@@ -116,6 +116,9 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
                 throw BusinessException.badRequest("该业务已有进行中的流程");
             }
 
+            // 标记该业务下旧的已驳回流程为废弃状态（当新流程启动时）
+            markSupersededByBusiness(dto.getBusinessType(), dto.getBusinessId());
+
             // 获取当前用户信息
             Long initiatorId = getCurrentUserId();
             String initiatorName = getCurrentUserName();
@@ -265,6 +268,26 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
         } catch (Exception e) {
             log.error("根据业务ID检查进行中流程失败, businessId: {}", businessId, e);
             return false;
+        }
+    }
+
+    /**
+     * 标记该业务下旧的已驳回/已取消流程为废弃状态
+     * 当新流程启动时调用，确保旧流程不再可操作
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void markSupersededByBusiness(String businessType, Long businessId) {
+        try {
+            com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<WfProcessInstance> wrapper =
+                new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<WfProcessInstance>()
+                    .eq(WfProcessInstance::getBusinessType, businessType)
+                    .eq(WfProcessInstance::getBusinessId, businessId)
+                    .in(WfProcessInstance::getInstanceStatus, Arrays.asList("REJECTED", "CANCELLED"))
+                    .eq(WfProcessInstance::getDeleted, 0)
+                    .set(WfProcessInstance::getInstanceStatus, "SUPERSEDED");
+            this.update(wrapper);
+        } catch (Exception e) {
+            log.error("标记废弃流程失败, businessType: {}, businessId: {}", businessType, businessId, e);
         }
     }
 

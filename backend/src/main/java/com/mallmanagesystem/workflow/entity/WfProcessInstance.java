@@ -109,7 +109,7 @@ public class WfProcessInstance implements Serializable {
     private String currentNodeName;
 
     /**
-     * 流程状态（RUNNING进行中 COMPLETED已完成 REJECTED已驳回 CANCELLED已取消 SUSPENDED已挂起）
+     * 流程状态（RUNNING进行中 COMPLETED已完成 REJECTED已驳回 CANCELLED已取消 SUSPENDED已挂起 SUPERSEDED已废弃）
      */
     @TableField("instance_status")
     private String instanceStatus;

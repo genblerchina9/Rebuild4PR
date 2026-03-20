@@ -64,10 +64,6 @@
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="detail">
-                    <Icon name="FileText" :size="14" style="margin-right: 6px;" />
-                    {{ t('common.detail') }}
-                  </el-dropdown-item>
                   <el-dropdown-item command="transfer">
                     <Icon name="Forward" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('workflow.todo.transfer') }}
@@ -93,9 +89,9 @@
       />
     </div>
 
-    <!-- 审批弹窗 -->
+    <!-- 通用审批弹窗（非账单类型使用） -->
     <ApprovalForm
-      v-model="approvalVisible"
+      v-model="approvalFormVisible"
       :task-id="currentTask?.id"
       :task-name="currentTask?.taskName"
       @success="getList"
@@ -125,8 +121,8 @@ import TransferDialog from '@/components/workflow/TransferDialog.vue'
 import { useBusinessTypes } from '@/composables/useBusinessTypes'
 
 const { t } = useI18n()
-const { getTypeName: getBusinessTypeName } = useBusinessTypes()
 const router = useRouter()
+const { getTypeName: getBusinessTypeName } = useBusinessTypes()
 
 const loading = ref(false)
 const showSearch = ref(true)
@@ -134,7 +130,7 @@ const total = ref(0)
 const taskList = ref([])
 const selectedIds = ref([])
 const currentTask = ref(null)
-const approvalVisible = ref(false)
+const approvalFormVisible = ref(false)
 const transferVisible = ref(false)
 
 const queryParams = ref({
@@ -180,7 +176,17 @@ const handleSelectionChange = (selection) => {
 
 const handleApproval = (row) => {
   currentTask.value = row
-  approvalVisible.value = true
+
+  // 如果是账单审批，跳转到账单详情页
+  if (row.businessType === 'BILL') {
+    router.push({
+      path: `/bill/detail/${row.businessId}`,
+      query: { taskId: row.id }
+    })
+  } else {
+    // 其他类型直接打开审批弹窗
+    approvalFormVisible.value = true
+  }
 }
 
 const handleTransfer = (row) => {
@@ -190,34 +196,9 @@ const handleTransfer = (row) => {
 
 const handleCommand = (command, row) => {
   switch (command) {
-    case 'detail':
-      handleDetail(row)
-      break
     case 'transfer':
       handleTransfer(row)
       break
-  }
-}
-
-const getBusinessUrl = (row) => {
-  // 合同类业务类型（CONTRACT / CONTRACT_NEW / CONTRACT_RENEWAL / CONTRACT_AMENDMENT）统一跳转合同详情
-  if (row.businessType && row.businessType.startsWith('CONTRACT')) {
-    return '/contract/rent?id=' + row.businessId + '&taskId=' + row.id
-  }
-  const urlMap = {
-    'INTENTION_CONVERT': '/merchant/workbench',
-    'MERCHANT_ENTRY': '/merchant/workbench',
-    'MERCHANT_EXIT': '/merchant/workbench'
-  }
-  return urlMap[row.businessType] || null
-}
-
-const handleDetail = (row) => {
-  const url = getBusinessUrl(row)
-  if (url) {
-    router.push(url)
-  } else {
-    ElMessage.info(t('workflow.initiated.noBusinessUrl'))
   }
 }
 

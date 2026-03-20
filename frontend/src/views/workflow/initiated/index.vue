@@ -47,6 +47,11 @@
     <!-- 表格 -->
     <el-table v-loading="loading" :data="instanceList">
       <el-table-column :label="t('workflow.initiated.processName')" prop="processName" min-width="150" sortable show-overflow-tooltip />
+      <el-table-column label="流程实例ID" prop="id" width="200" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span class="instance-id">{{ row.id }}</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('workflow.initiated.businessTitle')" prop="businessTitle" min-width="200" sortable show-overflow-tooltip />
       <el-table-column :label="t('workflow.initiated.currentNode')" prop="currentNodeName" width="150" sortable show-overflow-tooltip />
       <el-table-column :label="t('workflow.initiated.instanceStatus')" prop="instanceStatus" width="100" align="center">
@@ -66,7 +71,7 @@
           {{ row.endTime ? parseTime(row.endTime) : '-' }}
         </template>
       </el-table-column>
-      <el-table-column :label="t('common.operation')" width="120" align="center" fixed="right">
+      <el-table-column :label="t('common.operation')" width="150" align="center" fixed="right">
         <template #default="{ row }">
           <div class="op-cell">
             <el-button type="primary" link size="small" @click="handleProgress(row)">
@@ -82,7 +87,11 @@
                     <Icon name="FileText" :size="14" style="margin-right: 6px;" />
                     {{ t('common.detail') }}
                   </el-dropdown-item>
-                  <el-dropdown-item v-if="row.instanceStatus === 'RUNNING'" command="withdraw" divided>
+                  <el-dropdown-item v-if="(row.instanceStatus === 'REJECTED' || row.instanceStatus === 'CANCELLED') && isLatestResumable(row)" command="continue" divided>
+                    <Icon name="RefreshCw" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    继续发起
+                  </el-dropdown-item>
+                  <el-dropdown-item v-if="row.instanceStatus === 'RUNNING'" command="withdraw">
                     <Icon name="Undo2" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('workflow.initiated.withdraw') }}
                   </el-dropdown-item>
@@ -111,10 +120,10 @@
     <el-dialog
       :title="t('workflow.initiated.progressDialogTitle')"
       v-model="progressVisible"
-      width="600px"
+      width="700px"
       append-to-body
     >
-      <ApprovalHistory :records="approvalRecords" />
+      <ApprovalHistory :records="approvalRecords" :process-instance-id="currentProcessInstanceId" />
     </el-dialog>
   </div>
 </template>
@@ -139,6 +148,7 @@ const total = ref(0)
 const instanceList = ref([])
 const progressVisible = ref(false)
 const approvalRecords = ref([])
+const currentProcessInstanceId = ref(null)
 
 const queryParams = ref({
   page: 1,
@@ -146,6 +156,27 @@ const queryParams = ref({
   status: '',
   keyword: ''
 })
+
+// 追踪每个业务最新可继续发起的记录（REJECTED 或 CANCELLED 状态，只有最新一条可以继续发起）
+const latestResumableMap = computed(() => {
+  const map = {}
+  instanceList.value.forEach(row => {
+    if (row.instanceStatus === 'REJECTED' || row.instanceStatus === 'CANCELLED') {
+      const key = `${row.businessType}_${row.businessId}`
+      if (!map[key] || (row.createTime && row.createTime > map[key].createTime)) {
+        map[key] = row
+      }
+    }
+  })
+  return map
+})
+
+// 判断某条记录是否是该业务最新可继续发起的记录
+const isLatestResumable = (row) => {
+  if (row.instanceStatus !== 'REJECTED' && row.instanceStatus !== 'CANCELLED') return false
+  const key = `${row.businessType}_${row.businessId}`
+  return latestResumableMap.value[key]?.id === row.id
+}
 
 const getList = async () => {
   loading.value = true
@@ -181,6 +212,7 @@ const handleRefresh = () => {
 
 const handleProgress = async (row) => {
   try {
+    currentProcessInstanceId.value = row.id
     const res = await getApprovalRecords(row.id)
     approvalRecords.value = res.data || []
     progressVisible.value = true
@@ -215,14 +247,38 @@ const handleCommand = (command, row) => {
     case 'withdraw':
       handleWithdraw(row)
       break
+    case 'continue':
+      handleContinue(row)
+      break
   }
 }
 
 const handleDetail = (row) => {
-  if (row.businessUrl) {
-    router.push(row.businessUrl)
+  const url = row.businessUrl || buildBusinessUrl(row.businessType, row.businessId)
+  if (url) {
+    router.push(url)
   } else {
     ElMessage.info(t('workflow.initiated.noBusinessUrl'))
+  }
+}
+
+// 根据业务类型和业务ID构建详情页URL
+const buildBusinessUrl = (businessType, businessId) => {
+  if (!businessType || !businessId) return null
+  const urlMap = {
+    'BILL': `/bill/detail/${businessId}`
+  }
+  return urlMap[businessType] || null
+}
+
+// 继续发起 - 跳转到业务详情页
+const handleContinue = (row) => {
+  // 直接跳转到业务详情页，让用户先看到详细内容再操作
+  const url = row.businessUrl || buildBusinessUrl(row.businessType, row.businessId)
+  if (url) {
+    router.push(url)
+  } else {
+    ElMessage.info('无法构建业务详情页链接')
   }
 }
 
@@ -232,7 +288,8 @@ const getStatusType = (status) => {
     'COMPLETED': 'success',
     'REJECTED': 'danger',
     'CANCELLED': 'info',
-    'SUSPENDED': 'warning'
+    'SUSPENDED': 'warning',
+    'SUPERSEDED': 'info'
   }
   return typeMap[status] || 'info'
 }
@@ -243,7 +300,8 @@ const getStatusName = (status) => {
     'COMPLETED': t('workflow.initiated.statusCompleted'),
     'REJECTED': t('workflow.initiated.statusRejected'),
     'CANCELLED': t('workflow.initiated.statusCancelled'),
-    'SUSPENDED': t('workflow.initiated.statusSuspended')
+    'SUSPENDED': t('workflow.initiated.statusSuspended'),
+    'SUPERSEDED': '已废弃'
   }
   return statusMap[status] || status
 }
@@ -272,5 +330,11 @@ onMounted(() => {
 
 .op-more {
   padding: 2px 4px !important;
+}
+
+.instance-id {
+  font-family: monospace;
+  font-size: 12px;
+  color: var(--text-secondary);
 }
 </style>

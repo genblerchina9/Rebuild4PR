@@ -122,7 +122,7 @@
                       <Icon name="ToggleLeft" :size="14" style="margin-right: 6px;" />
                       {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
                     </el-dropdown-item>
-                    <el-dropdown-item command="delete" divided>
+                    <el-dropdown-item command="delete" divided v-if="row.deployed !== 1">
                       <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>

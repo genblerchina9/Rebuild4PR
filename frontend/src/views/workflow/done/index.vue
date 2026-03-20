@@ -139,6 +139,10 @@ const getBusinessUrl = (row) => {
   if (row.businessType && row.businessType.startsWith('CONTRACT')) {
     return '/contract/rent?id=' + row.businessId
   }
+  // 账单类型跳转账单详情页
+  if (row.businessType === 'BILL') {
+    return '/bill/detail/' + row.businessId
+  }
   const urlMap = {
     'INTENTION_CONVERT': '/merchant/workbench',
     'MERCHANT_ENTRY': '/merchant/workbench',

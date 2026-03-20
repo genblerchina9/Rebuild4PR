@@ -43,6 +43,10 @@ public class WorkflowServiceImpl implements IWorkflowService {
             dto.setBusinessTitle(title);
             dto.setVariables(variables);
 
+            // 自动生成 businessUrl
+            String businessUrl = generateBusinessUrl(businessType, businessId);
+            dto.setBusinessUrl(businessUrl);
+
             return processInstanceService.startProcess(dto);
         } catch (BusinessException e) {
             throw e;
@@ -51,6 +55,24 @@ public class WorkflowServiceImpl implements IWorkflowService {
                     processKey, businessType, businessId, e);
             throw BusinessException.systemError("启动流程失败: " + e.getMessage());
         }
+    }
+
+    /**
+     * 根据业务类型生成业务详情URL
+     */
+    private String generateBusinessUrl(String businessType, Long businessId) {
+        if (businessType == null || businessId == null) {
+            return null;
+        }
+        // 合同类业务统一跳转合同详情
+        if (businessType.startsWith("CONTRACT")) {
+            return "/contract/rent?id=" + businessId;
+        }
+        // 账单类业务跳转账单详情页
+        if ("BILL".equals(businessType)) {
+            return "/bill/detail/" + businessId;
+        }
+        return null;
     }
 
     @Override
