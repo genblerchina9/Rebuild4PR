@@ -35,6 +35,10 @@ public interface DashboardMapper {
     List<TodoItemVO> selectOverdueBills(@Param("offset") long offset, @Param("size") long size);
     long countOverdueBills();
 
+    /** 查询被驳回账单（仅返回当前用户提交的被驳回账单） */
+    List<TodoItemVO> selectRejectedBills(@Param("userId") Long userId, @Param("offset") long offset, @Param("size") long size);
+    long countRejectedBills(@Param("userId") Long userId);
+
     /** 查询即将到期的意向 */
     List<TodoItemVO> selectExpiringIntentions(@Param("days") int days, @Param("offset") long offset, @Param("size") long size);
     long countExpiringIntentions(@Param("days") int days);
@@ -50,6 +54,10 @@ public interface DashboardMapper {
     /** 物业待办：指派给当前用户的工单（ASSIGNED/PROCESSING） */
     List<TodoItemVO> selectAssignedWorkOrders(@Param("userId") Long userId, @Param("offset") long offset, @Param("size") long size);
     long countAssignedWorkOrders(@Param("userId") Long userId);
+
+    /** 工作流待办：指派给当前用户的所有待处理审批任务 */
+    List<TodoItemVO> selectWorkflowPendingTasks(@Param("userId") Long userId, @Param("offset") long offset, @Param("size") long size);
+    long countWorkflowPendingTasks(@Param("userId") Long userId);
 
     // ============ KPI 统计 ============
 

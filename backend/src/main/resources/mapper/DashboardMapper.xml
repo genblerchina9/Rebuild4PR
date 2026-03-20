@@ -190,6 +190,44 @@
           AND deleted = 0
     </select>
 
+    <!-- ============ 待办：被驳回账单（仅返回当前用户提交的被驳回账单） ============ -->
+    <select id="selectRejectedBills" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('BILL_REJECTED_', p.id) AS id,
+            'rejected' AS category,
+            CONCAT(COALESCE(p.merchant_name, ''), ' - ', p.bill_no) AS title,
+            CONCAT('审批被驳回：', COALESCE(
+                (SELECT ar.comment FROM wf_approval_record ar
+                 WHERE ar.business_type = 'BILL' AND ar.business_id = p.id AND ar.action = 'REJECT'
+                 ORDER BY ar.operate_time DESC LIMIT 1),
+                '未填写原因')) AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            NULL AS dueDate,
+            CONCAT('/bill/detail/', p.id) AS link,
+            'BILLING' AS bizType,
+            p.id AS bizId,
+            p.update_time AS createTime
+        FROM contract_payment_plan p
+        WHERE p.approval_status = 'REJECTED'
+          AND p.deleted = 0
+          <if test="userId != null">
+              AND p.create_by = (SELECT username COLLATE utf8mb4_unicode_ci FROM sys_user WHERE id = #{userId})
+          </if>
+        ORDER BY p.update_time DESC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countRejectedBills" resultType="long">
+        SELECT COUNT(*)
+        FROM contract_payment_plan p
+        WHERE p.approval_status = 'REJECTED'
+          AND p.deleted = 0
+          <if test="userId != null">
+              AND p.create_by = (SELECT username COLLATE utf8mb4_unicode_ci FROM sys_user WHERE id = #{userId})
+          </if>
+    </select>
+
     <!-- ============ 待办：即将到期的意向 ============ -->
     <select id="selectExpiringIntentions" resultType="com.mallmanagesystem.vo.TodoItemVO">
         SELECT
@@ -414,6 +452,44 @@
         WHERE assigned_to = #{userId}
           AND status IN ('ASSIGNED', 'PROCESSING')
           AND deleted = 0
+    </select>
+
+    <!-- ============ 工作流待办：指派给当前用户的所有待处理审批任务 ============ -->
+    <select id="selectWorkflowPendingTasks" resultType="com.mallmanagesystem.vo.TodoItemVO">
+        SELECT
+            CONCAT('WF_TASK_', t.id) AS id,
+            'approval' AS category,
+            CONCAT(COALESCE(t.business_title, ''), ' - ', t.task_name) AS title,
+            CONCAT('待审批 - 指派给: ', COALESCE(t.assignee_name, '未知')) AS description,
+            FALSE AS isOverdue,
+            0 AS overdueDays,
+            DATE_FORMAT(t.receive_time, '%Y-%m-%d') AS dueDate,
+            CASE t.business_type
+                WHEN 'BILL' THEN CONCAT('/bill/detail/', t.business_id, '?taskId=', t.id)
+                WHEN 'CONTRACT' THEN CONCAT('/contract/rent?id=', t.business_id, '&amp;taskId=', t.id)
+                ELSE '/workflow/todo'
+            END AS link,
+            t.business_type AS bizType,
+            t.business_id AS bizId,
+            t.receive_time AS createTime
+        FROM wf_task t
+        WHERE t.task_status = 'PENDING'
+          AND t.deleted = 0
+          <if test="userId != null">
+              AND t.assignee_id = #{userId}
+          </if>
+        ORDER BY t.receive_time ASC
+        LIMIT #{offset}, #{size}
+    </select>
+
+    <select id="countWorkflowPendingTasks" resultType="long">
+        SELECT COUNT(*)
+        FROM wf_task t
+        WHERE t.task_status = 'PENDING'
+          AND t.deleted = 0
+          <if test="userId != null">
+              AND t.assignee_id = #{userId}
+          </if>
     </select>
 
     <!-- ============ 物业KPI ============ -->
