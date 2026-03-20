@@ -80,7 +80,7 @@ public class NotificationTemplateRegistry {
                 .key("BILL_REJECTED").type("APPROVAL")
                 .titlePattern("账单审批驳回 - {bizNo}")
                 .contentPattern("账单 {bizNo} 审批被驳回，请修改后重新提交")
-                .linkPattern("/payment/bill?id={bizId}")
+                .linkPattern("/bill/detail/{bizId}")
                 .recipientRoles(Collections.<String>emptyList())
                 .notifyCreator(true).priority("NORMAL").bizType("BILLING")
                 .build());
@@ -92,6 +92,24 @@ public class NotificationTemplateRegistry {
                 .linkPattern("/payment/billing?id={bizId}")
                 .recipientRoles(Arrays.asList("finance_manager"))
                 .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("BILL_OPERATION_APPROVED").type("APPROVAL")
+                .titlePattern("账单待财务审批 - {bizNo}")
+                .contentPattern("账单 {bizNo} 营运审批已通过，请财务经理审核")
+                .linkPattern("/bill/detail/{bizId}")
+                .recipientRoles(Arrays.asList("finance_manager"))
+                .notifyCreator(false).priority("NORMAL").bizType("BILLING")
+                .build());
+
+        register(NotificationTemplate.builder()
+                .key("BILL_APPROVED").type("BUSINESS")
+                .titlePattern("账单审批通过 - {bizNo}")
+                .contentPattern("账单 {bizNo} 已通过审批")
+                .linkPattern("/payment/billing?id={bizId}")
+                .recipientRoles(Collections.<String>emptyList())
+                .notifyCreator(true).priority("NORMAL").bizType("BILLING")
                 .build());
 
         register(NotificationTemplate.builder()

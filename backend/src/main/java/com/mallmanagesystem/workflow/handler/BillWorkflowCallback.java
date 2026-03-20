@@ -1,8 +1,10 @@
 package com.mallmanagesystem.workflow.handler;
 
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
+import com.mallmanagesystem.workflow.entity.WfTask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -45,9 +47,19 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
                 return;
             }
 
-            bill.setStatus("REVIEWING");
-            paymentPlanMapper.updateById(bill);
-            log.debug("账单状态更新为审核中: businessId={}, billNo={}", businessId, bill.getBillNo());
+            // 更新账单状态为审批中
+            LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(ContractPaymentPlan::getId, businessId)
+                    .set(ContractPaymentPlan::getStatus, "REVIEWING")
+                    .set(ContractPaymentPlan::getApprovalStatus, "APPROVING")
+                    .set(ContractPaymentPlan::getApprovalInstanceId, processInstanceId);
+            paymentPlanMapper.update(null, updateWrapper);
+
+            log.debug("账单状态更新为审批中: businessId={}, billNo={}", businessId, bill.getBillNo());
+
+            // 注意：不再发送 BILL_APPROVAL_SUBMITTED 通知
+            // WorkflowNotificationListener.onTaskCreated 会自动发送 WORKFLOW_TASK_ASSIGNED 通知给审批人
+            // 避免重复通知
         } catch (Exception e) {
             log.error("更新账单状态失败: businessId={}, error={}", businessId, e.getMessage(), e);
         }
@@ -64,9 +76,21 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
                 return;
             }
 
-            bill.setStatus("CONFIRMED");
-            paymentPlanMapper.updateById(bill);
+            // 更新账单状态为已确认，审批状态为已通过
+            LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(ContractPaymentPlan::getId, businessId)
+                    .set(ContractPaymentPlan::getStatus, "CONFIRMED")
+                    .set(ContractPaymentPlan::getApprovalStatus, "APPROVED");
+            paymentPlanMapper.update(null, updateWrapper);
+
             log.debug("账单状态更新为已确认: businessId={}, billNo={}", businessId, bill.getBillNo());
+
+            // 通知财务经理账单已确认
+            try {
+                notificationHelper.notify("BILL_CONFIRMED", businessId, bill.getBillNo());
+            } catch (Exception e) {
+                log.warn("发送账单确认通知失败: businessId={}, error={}", businessId, e.getMessage());
+            }
 
             // 通知商户账单已确认
             try {
@@ -90,8 +114,14 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
                 return;
             }
 
-            bill.setStatus("PENDING");
-            paymentPlanMapper.updateById(bill);
+            // 更新账单状态退回到待付，审批状态为已驳回
+            // 注意：保留 approvalInstanceId 以便查看审批历史记录
+            LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(ContractPaymentPlan::getId, businessId)
+                    .set(ContractPaymentPlan::getStatus, "PENDING")
+                    .set(ContractPaymentPlan::getApprovalStatus, "REJECTED");
+            paymentPlanMapper.update(null, updateWrapper);
+
             log.debug("账单状态退回到待审核: businessId={}, billNo={}", businessId, bill.getBillNo());
 
             // 通知提交人账单被驳回
@@ -108,6 +138,34 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
     }
 
     @Override
+    public void onTaskComplete(Long businessId, WfTask task, String action) {
+        log.info("账单审批任务完成: businessId={}, taskId={}, action={}", businessId, task.getId(), action);
+
+        try {
+            ContractPaymentPlan bill = paymentPlanMapper.selectById(businessId);
+            if (bill == null) {
+                log.warn("账单不存在: businessId={}", businessId);
+                return;
+            }
+
+            // 根据节点发送不同通知
+            String nodeId = task.getNodeId();
+            if ("APPROVE".equals(action)) {
+                if ("operation_approve".equals(nodeId)) {
+                    // 营运审批通过，通知财务经理
+                    try {
+                        notificationHelper.notify("BILL_OPERATION_APPROVED", businessId, bill.getBillNo());
+                    } catch (Exception e) {
+                        log.warn("发送营运通过通知失败: businessId={}, error={}", businessId, e.getMessage());
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("处理任务完成回调失败: businessId={}, error={}", businessId, e.getMessage(), e);
+        }
+    }
+
+    @Override
     public void onProcessWithdraw(Long businessId, String comment) {
         log.info("账单审批流程撤回: businessId={}, comment={}", businessId, comment);
 
@@ -118,8 +176,14 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
                 return;
             }
 
-            bill.setStatus("PENDING");
-            paymentPlanMapper.updateById(bill);
+            // 更新账单状态退回到待付，审批状态为待提交
+            LambdaUpdateWrapper<ContractPaymentPlan> updateWrapper = new LambdaUpdateWrapper<>();
+            updateWrapper.eq(ContractPaymentPlan::getId, businessId)
+                    .set(ContractPaymentPlan::getStatus, "PENDING")
+                    .set(ContractPaymentPlan::getApprovalStatus, "PENDING")
+                    .set(ContractPaymentPlan::getApprovalInstanceId, null);
+            paymentPlanMapper.update(null, updateWrapper);
+
             log.debug("账单状态退回到待审核: businessId={}, billNo={}", businessId, bill.getBillNo());
         } catch (Exception e) {
             log.error("处理账单审批撤回失败: businessId={}, error={}", businessId, e.getMessage(), e);
@@ -141,6 +205,6 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
 
     @Override
     public String getBusinessUrl(Long businessId) {
-        return "/payment/bill?id=" + businessId;
+        return "/bill/detail/" + businessId;
     }
 }
