@@ -1,5 +1,5 @@
 <template>
-  <div class="payment-register-page">
+  <div class="payment-register-page app-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="page-header-left">
@@ -1024,36 +1024,17 @@ async function submitPayment() {
 </script>
 
 <style lang="scss" scoped>
-// ── Variables ──
-$brand: #C49A6C;
-$brand-light: #D4B896;
-$brand-soft: rgba(196, 154, 108, 0.08);
-$brand-alpha: rgba(196, 154, 108, 0.15);
-$success: #2D8A56;
-$success-bg: rgba(45, 138, 86, 0.08);
-$warning: #D4840A;
-$warning-bg: rgba(212, 132, 10, 0.08);
-$danger: #C53030;
-$danger-bg: rgba(197, 48, 48, 0.06);
-$text-1: #1A1D21;
-$text-2: #5A5D63;
-$text-3: #8C8F96;
-$text-4: #B0B3BA;
-$bg-page: #F3F4F6;
-$bg-card: #FFFFFF;
-$bg-muted: #F7F8FA;
-$bg-hover: #FAFBFC;
-$border: #E5E7EB;
-$border-light: #F0F1F3;
-$shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
+// ── Variables (using Element Plus CSS vars for dark mode compatibility) ──
+$brand: var(--el-color-primary);
+$success: var(--el-color-success);
+$warning: var(--el-color-warning);
+$danger: var(--el-color-danger);
 $radius: 8px;
 $radius-sm: 5px;
 $radius-lg: 12px;
 
 .payment-register-page {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 20px 24px;
+  padding: 20px;
   padding-bottom: 100px;
 }
 
@@ -1076,10 +1057,10 @@ $radius-lg: 12px;
   align-items: center;
   gap: 5px;
   padding: 7px 14px;
-  border: 1px solid $border;
+  border: 1px solid var(--el-border-color);
   border-radius: $radius-sm;
-  background: $bg-card;
-  color: $text-2;
+  background: var(--el-bg-color);
+  color: var(--el-text-color-regular);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.15s;
@@ -1094,16 +1075,16 @@ $radius-lg: 12px;
   font-size: 20px;
   font-weight: 700;
   letter-spacing: -0.3px;
-  color: $text-1;
+  color: var(--el-text-color-primary);
 }
 
 // ── Card ──
 .pr-card {
-  background: $bg-card;
-  border: 1px solid $border;
+  background: var(--el-bg-color);
+  border: 1px solid var(--el-border-color);
   border-radius: $radius-lg;
   margin-bottom: 16px;
-  box-shadow: $shadow-sm;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
   overflow: hidden;
 }
 
@@ -1112,8 +1093,8 @@ $radius-lg: 12px;
   align-items: center;
   justify-content: space-between;
   padding: 14px 20px;
-  border-bottom: 1px solid $border;
-  background: $bg-muted;
+  border-bottom: 1px solid var(--el-border-color);
+  background: var(--el-fill-color-light);
 }
 
 .pr-card-head-title {
@@ -1134,7 +1115,7 @@ $radius-lg: 12px;
   font-size: 12px;
   font-weight: 700;
   color: #fff;
-  background: $brand;
+  background: var(--el-color-primary);
 }
 
 .pr-card-body {
@@ -1146,8 +1127,8 @@ $radius-lg: 12px;
   align-items: center;
   gap: 28px;
   padding: 12px 20px;
-  border-top: 1px solid $border;
-  background: $bg-muted;
+  border-top: 1px solid var(--el-border-color);
+  background: var(--el-fill-color-light);
   font-size: 13px;
 }
 
@@ -1158,12 +1139,11 @@ $radius-lg: 12px;
 }
 
 .foot-label {
-  color: $text-3;
+  color: var(--el-text-color-secondary);
 }
 
 .foot-value {
   font-weight: 600;
-  font-family: 'DM Sans', Arial, sans-serif;
 
   &.brand { color: $brand; }
   &.success { color: $success; }
@@ -1190,11 +1170,11 @@ $radius-lg: 12px;
 
 .form-label {
   font-size: 12px;
-  color: $text-2;
+  color: var(--el-text-color-regular);
   font-weight: 500;
 
   .req {
-    color: $danger;
+    color: var(--el-color-danger);
     margin-left: 2px;
   }
 }
@@ -1205,14 +1185,14 @@ $radius-lg: 12px;
   align-items: center;
   gap: 8px;
   padding: 8px 12px;
-  border: 1px solid $border;
+  border: 1px solid var(--el-border-color);
   border-radius: $radius-sm;
-  background: $bg-muted;
+  background: var(--el-fill-color-light);
   font-size: 13px;
   font-weight: 500;
 
   .lock-icon {
-    color: $text-3;
+    color: var(--el-text-color-secondary);
   }
 
   .merchant-name {
@@ -1232,17 +1212,17 @@ $radius-lg: 12px;
 }
 
 // ── Text utilities ──
-.text-success { color: $success; }
-.text-danger { color: $danger; }
-.text-muted { color: $text-3; }
-.mono { font-family: 'DM Sans', 'SF Mono', 'Menlo', monospace; font-weight: 500; }
+.text-success { color: var(--el-color-success); }
+.text-danger { color: var(--el-color-danger); }
+.text-muted { color: var(--el-text-color-secondary); }
+.mono { font-weight: 500; }
 .link-text { color: $brand; font-weight: 600; cursor: pointer; &:hover { text-decoration: underline; } }
 
 // ── Empty state ──
 .empty-msg {
   padding: 32px;
   text-align: center;
-  color: $text-3;
+  color: var(--el-text-color-secondary);
   font-size: 13px;
 }
 
@@ -1251,8 +1231,8 @@ $radius-lg: 12px;
   :deep(.el-table__header th) {
     font-size: 12px;
     font-weight: 500;
-    color: $text-3;
-    background: $bg-muted;
+    color: var(--el-text-color-secondary);
+    background: var(--el-fill-color-light);
   }
 }
 
@@ -1271,7 +1251,7 @@ $radius-lg: 12px;
   transition: background 0.1s;
 
   &:hover {
-    background: $bg-hover;
+    background: var(--el-fill-color-lighter);
   }
 }
 
@@ -1288,13 +1268,13 @@ $radius-lg: 12px;
   align-items: center;
   gap: 8px;
   font-size: 13px;
-  color: $text-2;
+  color: var(--el-text-color-regular);
 }
 
 .collapse-arrow {
   display: inline-flex;
   transition: transform 0.25s ease;
-  color: $text-3;
+  color: var(--el-text-color-secondary);
 
   &.open {
     transform: rotate(90deg);
@@ -1322,8 +1302,8 @@ $radius-lg: 12px;
   gap: 16px;
   flex-wrap: wrap;
   padding: 16px;
-  background: #FFFDF5;
-  border: 1px solid #F0E6C8;
+  background: var(--el-color-warning-light-9);
+  border: 1px solid var(--el-color-warning-light-5);
   border-radius: $radius;
   margin-bottom: 16px;
 }
@@ -1331,7 +1311,7 @@ $radius-lg: 12px;
 .balance-info {
   margin-left: auto;
   font-size: 12px;
-  color: $text-2;
+  color: var(--el-text-color-regular);
 
   strong {
     font-size: 14px;
@@ -1348,7 +1328,7 @@ $radius-lg: 12px;
 .file-col-title {
   font-size: 13px;
   font-weight: 600;
-  color: $text-2;
+  color: var(--el-text-color-regular);
   margin-bottom: 12px;
 }
 
@@ -1357,8 +1337,8 @@ $radius-lg: 12px;
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  background: $bg-muted;
-  border: 1px solid $border-light;
+  background: var(--el-fill-color-light);
+  border: 1px solid var(--el-border-color-light);
   border-radius: $radius;
   margin-bottom: 10px;
 }
@@ -1373,12 +1353,12 @@ $radius-lg: 12px;
   flex-shrink: 0;
 
   &.voucher-icon {
-    background: $brand-alpha;
+    background: var(--el-color-primary-light-9);
     color: $brand;
   }
 
   &.invoice-icon {
-    background: $success-bg;
+    background: var(--el-color-success-light-9);
     color: $success;
   }
 }
@@ -1396,7 +1376,7 @@ $radius-lg: 12px;
 
 .file-meta {
   font-size: 11px;
-  color: $text-3;
+  color: var(--el-text-color-secondary);
 }
 
 // ── Bottom bar ──
@@ -1406,8 +1386,8 @@ $radius-lg: 12px;
   left: 0;
   right: 0;
   z-index: 100;
-  background: $bg-card;
-  border-top: 1px solid $border;
+  background: var(--el-bg-color);
+  border-top: 1px solid var(--el-border-color);
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
 }
 
@@ -1433,13 +1413,12 @@ $radius-lg: 12px;
 
   .s-label {
     font-size: 13px;
-    color: $text-2;
+    color: var(--el-text-color-regular);
   }
 
   .s-value {
     font-size: 20px;
     font-weight: 700;
-    font-family: 'DM Sans', Arial, sans-serif;
     letter-spacing: -0.5px;
 
     &.brand { color: $brand; }
@@ -1471,7 +1450,7 @@ $radius-lg: 12px;
 
 .dialog-footer-info {
   font-size: 13px;
-  color: $text-2;
+  color: var(--el-text-color-regular);
 
   strong {
     color: $brand;
