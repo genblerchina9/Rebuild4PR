@@ -3,10 +3,6 @@
     <!-- Page Header -->
     <div class="page-header">
       <div class="page-header-left">
-        <button class="back-btn" @click="$router.back()">
-          <Icon name="ArrowLeft" :size="14" />
-          {{ t('paymentMgmt.register.cancel') }}
-        </button>
         <h1 class="page-title">{{ t('paymentMgmt.register.title') }}</h1>
       </div>
     </div>
@@ -1052,25 +1048,6 @@ $radius-lg: 12px;
   gap: 14px;
 }
 
-.back-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 14px;
-  border: 1px solid var(--el-border-color);
-  border-radius: $radius-sm;
-  background: var(--el-bg-color);
-  color: var(--el-text-color-regular);
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.15s;
-
-  &:hover {
-    border-color: $brand;
-    color: $brand;
-  }
-}
-
 .page-title {
   font-size: 20px;
   font-weight: 700;
@@ -1381,19 +1358,17 @@ $radius-lg: 12px;
 
 // ── Bottom bar ──
 .bottom-bar {
-  position: fixed;
+  position: sticky;
   bottom: 0;
-  left: 0;
-  right: 0;
   z-index: 100;
   background: var(--el-bg-color);
   border-top: 1px solid var(--el-border-color);
   box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
+  margin: 0 -20px -100px;
+  border-radius: 0;
 }
 
 .bottom-bar-inner {
-  max-width: 1200px;
-  margin: 0 auto;
   padding: 14px 24px;
   display: flex;
   align-items: center;
