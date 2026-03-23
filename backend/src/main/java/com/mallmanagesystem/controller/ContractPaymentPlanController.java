@@ -3,12 +3,14 @@ package com.mallmanagesystem.controller;
 import com.mallmanagesystem.annotation.Log;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.BatchPaymentRegisterDTO;
 import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
 import com.mallmanagesystem.service.IBillApprovalService;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
+import com.mallmanagesystem.service.IMerchantPrepaymentService;
 import com.mallmanagesystem.workflow.dto.ProcessProgressDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +40,7 @@ public class ContractPaymentPlanController {
 
     private final IContractPaymentPlanService paymentPlanService;
     private final IBillApprovalService billApprovalService;
+    private final IMerchantPrepaymentService prepaymentService;
 
     /**
      * 根据合同ID获取计划列表
@@ -474,6 +477,56 @@ public class ContractPaymentPlanController {
             return Result.success(inApproval);
         } catch (Exception e) {
             log.error("检查审批状态失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 批量收款登记
+     */
+    @PostMapping("/batch-register")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:pay')")
+    @Log(module = "收付计划", function = "批量收款登记", description = "批量收款登记",
+         businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> batchRegisterPayment(@RequestBody @Valid BatchPaymentRegisterDTO dto) {
+        try {
+            boolean result = paymentPlanService.batchRegisterPayment(dto);
+            if (result) {
+                return Result.success();
+            }
+            return Result.error("批量收款登记失败");
+        } catch (Exception e) {
+            log.error("批量收款登记失败, merchantId: {}", dto.getMerchantId(), e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 按商户ID查询待收账单
+     */
+    @GetMapping("/pending-by-merchant/{merchantId}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:list')")
+    public Result<List<ContractPaymentPlan>> getPendingByMerchant(@PathVariable Long merchantId) {
+        try {
+            List<ContractPaymentPlan> list = paymentPlanService.getPendingByMerchantId(merchantId);
+            return Result.success(list);
+        } catch (Exception e) {
+            log.error("查询商户待收账单失败, merchantId: {}", merchantId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 查询商户预收款余额
+     */
+    @GetMapping("/prepayment-balance/{merchantId}")
+    @PreAuthorize("hasAuthority('merchant:paymentPlan:list')")
+    public Result<BigDecimal> getPrepaymentBalance(@PathVariable Long merchantId) {
+        try {
+            BigDecimal balance = prepaymentService.getBalanceByMerchantId(merchantId);
+            return Result.success(balance);
+        } catch (Exception e) {
+            log.error("查询预收款余额失败, merchantId: {}", merchantId, e);
             return Result.error(e.getMessage());
         }
     }
