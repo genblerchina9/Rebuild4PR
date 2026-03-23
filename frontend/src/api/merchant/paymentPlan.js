@@ -297,7 +297,32 @@ export const paymentPlanApi = {
       url: `${BASE_URL}/is-in-approval/${id}`,
       method: 'get'
     })
-  }
+  },
+
+  /** 批量收款登记 */
+  batchRegisterPayment(data) {
+    return request({
+      url: `${BASE_URL}/batch-register`,
+      method: 'post',
+      data
+    })
+  },
+
+  /** 按商户ID查询待收账单 */
+  getPendingByMerchant(merchantId) {
+    return request({
+      url: `${BASE_URL}/pending-by-merchant/${merchantId}`,
+      method: 'get'
+    })
+  },
+
+  /** 查询商户预收款余额 */
+  getPrepaymentBalance(merchantId) {
+    return request({
+      url: `${BASE_URL}/prepayment-balance/${merchantId}`,
+      method: 'get'
+    })
+  },
 }
 
 export default paymentPlanApi
