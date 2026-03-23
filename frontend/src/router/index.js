@@ -114,6 +114,20 @@ export const constantRoutes = [
       }
     ]
   },
+  // 收款登记页面
+  {
+    path: '/payment/register',
+    component: Layout,
+    meta: { hidden: true },
+    children: [
+      {
+        path: '',
+        name: 'PaymentRegister',
+        component: () => import('@/views/payment/register/index.vue'),
+        meta: { title: '收款登记', hidden: true }
+      }
+    ]
+  },
   {
     path: '/system/printTemplate/designer',
     name: 'PrintTemplateDesigner',
