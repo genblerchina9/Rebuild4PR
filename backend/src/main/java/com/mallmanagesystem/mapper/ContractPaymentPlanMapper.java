@@ -47,4 +47,12 @@ public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPla
             @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
             @Param("invoiceStatusFilter") String invoiceStatusFilter,
             @Param("billable") Boolean billable);
+
+    /**
+     * 查询商户待收账单（状态为CONFIRMED/PARTIAL/OVERDUE），按到期日升序
+     *
+     * @param merchantId 商户ID
+     * @return 待收账单列表
+     */
+    List<ContractPaymentPlan> selectPendingByMerchantId(@Param("merchantId") Long merchantId);
 }

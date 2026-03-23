@@ -153,4 +153,21 @@
         WHERE <include refid="billsWhere"/>
     </select>
 
+    <!-- 查询商户待收账单（CONFIRMED/PARTIAL/OVERDUE），按到期日升序 -->
+    <select id="selectPendingByMerchantId" resultMap="ContractPaymentPlanResult">
+        SELECT cpp.id, cpp.bill_no, cpp.fee_source, cpp.contract_id,
+               cpp.contract_no, cpp.merchant_name, cpp.brand_name, cpp.asset_name,
+               cpp.period_num, cpp.bill_date, cpp.plan_date, cpp.due_date,
+               cpp.period_start, cpp.period_end, cpp.plan_amount, cpp.paid_amount, cpp.late_fee_amount,
+               cpp.status, cpp.overdue_days, cpp.paid_time,
+               cpp.deleted, cpp.create_by, cpp.create_time, cpp.update_by, cpp.update_time, cpp.remark
+        FROM contract_payment_plan cpp
+        INNER JOIN merchant_contract mc ON cpp.contract_id = mc.id
+        WHERE mc.merchant_id = #{merchantId}
+          AND cpp.status IN ('CONFIRMED', 'PARTIAL', 'OVERDUE')
+          AND cpp.deleted = 0
+          AND mc.deleted = 0
+        ORDER BY cpp.due_date ASC, cpp.id ASC
+    </select>
+
 </mapper>

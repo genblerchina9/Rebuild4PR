@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantPrepaymentMapper">
+
+    <resultMap id="MerchantPrepaymentResult" type="com.mallmanagesystem.entity.MerchantPrepayment">
+        <id column="id" property="id"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="prepayment_type" property="prepaymentType"/>
+        <result column="total_amount" property="totalAmount"/>
+        <result column="used_amount" property="usedAmount"/>
+        <result column="balance" property="balance"/>
+        <result column="source_no" property="sourceNo"/>
+        <result column="receive_date" property="receiveDate"/>
+        <result column="status" property="status"/>
+        <result column="remark" property="remark"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 查询商户可用预收款列表，按收款日期升序（先进先出） -->
+    <select id="selectAvailableByMerchantId" resultMap="MerchantPrepaymentResult">
+        SELECT id, merchant_id, prepayment_type, total_amount, used_amount, balance,
+               source_no, receive_date, status, remark,
+               deleted, create_by, create_time, update_by, update_time
+        FROM merchant_prepayment
+        WHERE merchant_id = #{merchantId}
+          AND status = 'AVAILABLE'
+          AND balance > 0
+          AND deleted = 0
+        ORDER BY receive_date ASC, id ASC
+    </select>
+
+    <!-- 查询商户预收款可用余额合计 -->
+    <select id="selectBalanceByMerchantId" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(balance), 0)
+        FROM merchant_prepayment
+        WHERE merchant_id = #{merchantId}
+          AND status = 'AVAILABLE'
+          AND deleted = 0
+    </select>
+
+    <!-- 冲抵预收款余额，使用乐观扣减确保余额充足 -->
+    <update id="deductBalance">
+        UPDATE merchant_prepayment
+        SET used_amount = used_amount + #{amount},
+            balance     = balance - #{amount},
+            status      = CASE WHEN (balance - #{amount}) &lt;= 0 THEN 'EXHAUSTED' ELSE status END
+        WHERE id = #{id}
+          AND balance &gt;= #{amount}
+          AND deleted = 0
+    </update>
+
+</mapper>
