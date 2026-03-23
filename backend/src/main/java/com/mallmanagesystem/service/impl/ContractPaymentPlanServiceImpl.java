@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.entity.*;
+import com.mallmanagesystem.dto.BatchPaymentRegisterDTO;
 import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
@@ -45,6 +46,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     private final IMerchantContractService merchantContractService;
     private final NotificationHelper notificationHelper;
     private final IPaymentVoucherService voucherService;
+    private final IMerchantPrepaymentService prepaymentService;
 
     @Autowired
     private ContractMonthlyFeeMapper contractMonthlyFeeMapper;
@@ -1245,5 +1247,41 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         return lockedPeriodIds;
+    }
+
+    @Override
+    public List<ContractPaymentPlan> getPendingByMerchantId(Long merchantId) {
+        return baseMapper.selectPendingByMerchantId(merchantId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean batchRegisterPayment(BatchPaymentRegisterDTO dto) {
+        String batchNo = "BATCH-" + System.currentTimeMillis();
+
+        // 1. Handle prepayment offset
+        BigDecimal totalOffset = dto.getTotalOffsetAmount();
+        if (totalOffset != null && totalOffset.compareTo(BigDecimal.ZERO) > 0) {
+            prepaymentService.deductForOffset(
+                    dto.getMerchantId(), totalOffset, batchNo,
+                    dto.getBillPayments(), dto.getPaymentDate());
+        }
+
+        // 2. Register payment for each bill
+        for (BatchPaymentRegisterDTO.BillPaymentItem item : dto.getBillPayments()) {
+            BigDecimal totalForBill = item.getPaidAmount() != null ? item.getPaidAmount() : BigDecimal.ZERO;
+            if (item.getOffsetAmount() != null && item.getOffsetAmount().compareTo(BigDecimal.ZERO) > 0) {
+                totalForBill = totalForBill.add(item.getOffsetAmount());
+            }
+            if (totalForBill.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            BigDecimal lateFee = item.getLateFeeAmount() != null ? item.getLateFeeAmount() : BigDecimal.ZERO;
+            this.registerPayment(item.getPlanId(), totalForBill, lateFee);
+        }
+
+        log.info("批量收款登记成功, merchantId: {}, bills: {}, batchNo: {}",
+                dto.getMerchantId(), dto.getBillPayments().size(), batchNo);
+        return true;
     }
 }

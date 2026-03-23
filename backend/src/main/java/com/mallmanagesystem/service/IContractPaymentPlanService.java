@@ -201,4 +201,20 @@ public interface IContractPaymentPlanService extends IService<ContractPaymentPla
      * @return 锁定的分段ID列表
      */
     List<Long> getLockedPeriodIds(Long contractId);
+
+    /**
+     * 批量收款登记
+     *
+     * @param dto 批量收款登记DTO
+     * @return 是否成功
+     */
+    boolean batchRegisterPayment(com.mallmanagesystem.dto.BatchPaymentRegisterDTO dto);
+
+    /**
+     * 按商户ID查询待收账单
+     *
+     * @param merchantId 商户ID
+     * @return 待收账单列表
+     */
+    java.util.List<ContractPaymentPlan> getPendingByMerchantId(Long merchantId);
 }
