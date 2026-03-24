@@ -14,6 +14,7 @@ import com.mallmanagesystem.workflow.handler.BusinessCallbackHandler;
 import com.mallmanagesystem.workflow.mapper.WfBusinessProcessMapper;
 import com.mallmanagesystem.workflow.mapper.WfNodeConfigMapper;
 import com.mallmanagesystem.workflow.mapper.WfProcessInstanceMapper;
+import com.mallmanagesystem.workflow.mapper.WfTaskMapper;
 import com.mallmanagesystem.workflow.service.IWfApprovalRecordService;
 import com.mallmanagesystem.workflow.service.IWfBusinessTypeService;
 import com.mallmanagesystem.workflow.service.IWfProcessDefinitionService;
@@ -51,6 +52,7 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
     private final BusinessCallbackHandler callbackHandler;
     private final WfBusinessProcessMapper businessProcessMapper;
     private final IWfBusinessTypeService wfBusinessTypeService;
+    private final WfTaskMapper taskMapper;
 
     private IWfTaskService taskService;
 
@@ -134,6 +136,7 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             instance.setBusinessUrl(dto.getBusinessUrl());
             instance.setInitiatorId(initiatorId);
             instance.setInitiatorName(initiatorName);
+            instance.setMerchantId(dto.getMerchantId());
             instance.setInstanceStatus("RUNNING");
             instance.setStartTime(LocalDateTime.now());
             // 保存流程图快照
@@ -589,6 +592,16 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
                 } catch (Exception e) {
                     log.warn("解析流程变量失败: {}", e.getMessage());
                 }
+            }
+            if (variables == null) {
+                variables = new HashMap<String, Object>();
+            }
+
+            // 查询上一个完成任务的审批人ID（用于通知上一个审批人）
+            Long prevAssigneeId = taskMapper.selectLastCompletedAssigneeId(processInstanceId);
+            if (prevAssigneeId != null) {
+                variables.put("prevAssigneeId", prevAssigneeId);
+                log.debug("添加上一个审批人ID到流程变量: prevAssigneeId={}", prevAssigneeId);
             }
 
             // 触发业务回调（使用增强方法传递完整上下文）

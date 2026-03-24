@@ -14,6 +14,7 @@ export default {
     setAsDefault: '设为默认',
     search: '搜索',
     searchPlaceholder: '请输入关键词搜索',
+    select: '请选择',
     available: '可开票',
     reset: '重置',
     export: '导出',

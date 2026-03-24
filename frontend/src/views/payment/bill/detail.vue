@@ -270,9 +270,11 @@ import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue
 import BillPrintTemplate from '@/components/PrintPreview/templates/BillPrintTemplate.vue'
 import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
 import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 // 状态
 const loading = ref(false)
@@ -312,10 +314,20 @@ const showApprovalBtn = computed(() => {
   return taskId.value && bill.value?.approvalStatus === 'APPROVING'
 })
 
-// 显示提交审批按钮：账单状态为 PENDING 或 OVERDUE 且审批状态为 REJECTED 或 PENDING（撤回后可重新提交）
+// 显示提交审批按钮：账单状态为 PENDING 或 OVERDUE， 且未在审批中或已通过
+// - approvalStatus 为空/null：首次提交
+// - approvalStatus 为 REJECTED：驳回后重新提交
+// - approvalStatus 为 PENDING：撤回后重新提交
+// - 不显示：APPROVING（审批中）、APPROVED（已通过）
+// - 只有账单创建人或管理员可以重新提交审批
 const showResubmitBtn = computed(() => {
-  return (bill.value?.status === 'PENDING' || bill.value?.status === 'OVERDUE') &&
-         (bill.value?.approvalStatus === 'REJECTED' || bill.value?.approvalStatus === 'PENDING')
+  const isBillStatusValid = bill.value?.status === 'PENDING' || bill.value?.status === 'OVERDUE'
+  const approvalStatus = bill.value?.approvalStatus
+  const canSubmit = !approvalStatus || approvalStatus === 'REJECTED' || approvalStatus === 'PENDING'
+  // 只有账单创建人或管理员可以重新提交审批
+  const isCreator = bill.value?.createBy === userStore.username
+  const isAdmin = userStore.roles.includes('admin')
+  return isBillStatusValid && canSubmit && (isCreator || isAdmin)
 })
 
 const approvalStatusText = computed(() => {
@@ -507,11 +519,15 @@ const loadFees = async (billId) => {
 const checkTodoTask = async (billId) => {
   try {
     const res = await getMyTodoByBusiness({ businessType: 'BILL', businessId: billId })
+    console.log('checkTodoTask response:', res)
     if (res.data) {
       taskId.value = res.data
+      console.log('taskId set to:', taskId.value)
+    } else {
+      console.log('checkTodoTask: no taskId returned')
     }
   } catch (error) {
-    // ignore
+    console.error('checkTodoTask error:', error)
   }
 }
 

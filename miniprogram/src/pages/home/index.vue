@@ -364,6 +364,7 @@ const merchantQuickActions = [
   { iconName: 'renovation', label: '装修进度', bg: '#E8F5E9', iconColor: '#10B981', url: '/pagesBusiness/renovation/list' },
   { iconName: 'termination', label: '退场进度', bg: '#E3F2FD', iconColor: '#3B82F6', url: '/pagesOperation/termination/list' },
   { iconName: 'payment', label: '缴费查询', bg: '#FCE4EC', iconColor: '#EF4444', url: '/pagesBusiness/finance/overview' },
+  { iconName: 'deposit', label: '我的保证金', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/deposit/list' },
   { iconName: 'finance', label: '申请开票', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/invoice/request' }
 ]
 
@@ -712,24 +713,38 @@ function showMerchantPicker() {
 function resolveMiniLink(link) {
   if (!link) return ''
   var idMatch = link.match(/[?&]id=([^&]+)/)
-  var id = idMatch ? idMatch[1] : ''
-  if (link.includes('workflow/todo') || link.includes('workflow/done')) {
-    return '/pages/workorder/list'
+  var queryId = idMatch ? idMatch[1] : ''
+
+  // taskId 参数（工作流任务 ID）
+  var taskIdMatch = link.match(/[?&]taskId=([^&]+)/)
+  var taskId = taskIdMatch ? taskIdMatch[1] : ''
+
+  // RESTful 路径中的 id (如 /bill/detail/123)
+  var restfulMatch = link.match(/\/(\w+)\/detail\/(\d+)/)
+  var restfulId = restfulMatch ? restfulMatch[2] : ''
+
+  // 账单审批：/bill/detail/{bizId}?taskId={taskId} → 审批详情页（需要 taskId）
+  if (link.includes('/bill/detail/') && taskId) {
+    return '/pagesApproval/approval/detail?id=' + taskId
   }
-  if ((link.includes('workorder') || link.includes('work-order')) && id) {
-    return '/pagesWorkorder/workorder/detail?id=' + id
+  // 工作流审批任务
+  if (link.includes('workflow/todo') || link.includes('workflow/done')) {
+    return '/pagesApproval/approval/list'
+  }
+  if ((link.includes('workorder') || link.includes('work-order')) && (queryId || restfulId)) {
+    return '/pagesWorkorder/workorder/detail?id=' + (queryId || restfulId)
   }
   if (link.includes('workorder') || link.includes('work-order')) {
     return '/pages/workorder/list'
   }
-  if (link.includes('/contract') && id) {
+  if (link.includes('/contract') && queryId) {
     return '/pagesBusiness/contract/list'
   }
-  if (link.includes('/intention') && id) {
-    return '/pagesBusiness/intention/detail?id=' + id
+  if (link.includes('/intention') && queryId) {
+    return '/pagesBusiness/intention/detail?id=' + queryId
   }
-  if (link.includes('/renovation') && id) {
-    return '/pagesBusiness/renovation/detail?id=' + id
+  if (link.includes('/renovation') && queryId) {
+    return '/pagesBusiness/renovation/detail?id=' + queryId
   }
   if (link.includes('/billing') || link.includes('/payment')) {
     return '/pagesBusiness/finance/overview'

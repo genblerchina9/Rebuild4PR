@@ -19,6 +19,8 @@ public class NotificationTemplate {
     private boolean notifyCreator;
     private String priority;
     private String bizType;
+    /** 通知渠道列表，默认 IN_APP；支持多渠道如 ["IN_APP", "MINI_APP"] */
+    private List<String> channels;
 
     // ---- Builder pattern (Java 8 compatible) ----
 
@@ -37,6 +39,7 @@ public class NotificationTemplate {
     public boolean isNotifyCreator() { return notifyCreator; }
     public String getPriority() { return priority; }
     public String getBizType() { return bizType; }
+    public List<String> getChannels() { return channels; }
 
     public static class Builder {
         private final NotificationTemplate t = new NotificationTemplate();
@@ -50,6 +53,7 @@ public class NotificationTemplate {
         public Builder notifyCreator(boolean notifyCreator) { t.notifyCreator = notifyCreator; return this; }
         public Builder priority(String priority) { t.priority = priority; return this; }
         public Builder bizType(String bizType) { t.bizType = bizType; return this; }
+        public Builder channels(List<String> channels) { t.channels = channels; return this; }
 
         public NotificationTemplate build() {
             return t;

@@ -35,6 +35,13 @@ public class WorkflowServiceImpl implements IWorkflowService {
     @Transactional(rollbackFor = Exception.class)
     public Long startProcess(String processKey, String businessType, Long businessId,
                              String title, Map<String, Object> variables) {
+        return startProcess(processKey, businessType, businessId, title, variables, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Long startProcess(String processKey, String businessType, Long businessId,
+                             String title, Map<String, Object> variables, Long merchantId) {
         try {
             ProcessStartDTO dto = new ProcessStartDTO();
             dto.setProcessKey(processKey);
@@ -42,6 +49,7 @@ public class WorkflowServiceImpl implements IWorkflowService {
             dto.setBusinessId(businessId);
             dto.setBusinessTitle(title);
             dto.setVariables(variables);
+            dto.setMerchantId(merchantId);
 
             // 自动生成 businessUrl
             String businessUrl = generateBusinessUrl(businessType, businessId);
@@ -51,8 +59,8 @@ public class WorkflowServiceImpl implements IWorkflowService {
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("启动流程失败: processKey={}, businessType={}, businessId={}",
-                    processKey, businessType, businessId, e);
+            log.error("启动流程失败: processKey={}, businessType={}, businessId={}, merchantId={}",
+                    processKey, businessType, businessId, merchantId, e);
             throw BusinessException.systemError("启动流程失败: " + e.getMessage());
         }
     }

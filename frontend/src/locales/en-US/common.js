@@ -14,6 +14,7 @@ export default {
     setAsDefault: 'Set as default',
     search: 'Search',
     searchPlaceholder: 'Enter keyword to search',
+    select: 'Select',
     available: 'Available',
     reset: 'Reset',
     export: 'Export',

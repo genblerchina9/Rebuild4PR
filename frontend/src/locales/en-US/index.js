@@ -13,6 +13,7 @@ import report from './report'
 import dashboard from './dashboard'
 import property from './property'
 import payment from './payment'
+import deposit from './deposit'
 
 export default {
   ...common,
@@ -27,4 +28,5 @@ export default {
   ...dashboard,
   ...property,
   ...payment,
+  ...deposit,
 }

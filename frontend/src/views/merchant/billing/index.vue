@@ -582,10 +582,12 @@ const handleViewDetail = (row) => {
   router.push(`/bill/detail/${row.id}`)
 }
 
-// 收款
+// 收款 - 跳转到收款登记页面
 const handlePay = (row) => {
-  currentPlan.value = row
-  payDialogVisible.value = true
+  router.push({
+    path: '/payment/register/add',
+    query: { billId: String(row.id) }
+  })
 }
 
 // 收款成功

@@ -269,4 +269,13 @@
         LIMIT 1
     </select>
 
+    <!-- 根据商户ID查询关联用户列表 -->
+    <select id="selectUsersByMerchantId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_user
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+          AND status = 1
+    </select>
+
 </mapper>

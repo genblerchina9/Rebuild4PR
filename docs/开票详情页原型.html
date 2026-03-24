@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>开票详情页原型</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #F5F6FA;
+      min-height: 100vh;
+      max-width: 414px;
+      margin: 0 auto;
+    }
+
+    /* 导航栏 */
+    .navbar {
+      background: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      border-bottom: 1px solid #E5E7EB;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .navbar .back {
+      font-size: 20px;
+      color: #374151;
+      margin-right: 12px;
+    }
+    .navbar .title {
+      font-size: 17px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    /* 内容区 */
+    .content {
+      padding: 16px;
+    }
+
+    /* 状态卡片 */
+    .status-card {
+      background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+      border-radius: 16px;
+      padding: 24px;
+      color: #fff;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .status-card.pending { background: linear-gradient(135deg, #F59E0B 0%, #D97706 100%); }
+    .status-card.processing { background: linear-gradient(135deg, #3B82F6 0%, #2563EB 100%); }
+    .status-card.failed { background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%); }
+    .status-icon {
+      width: 56px;
+      height: 56px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+    }
+    .status-info { flex: 1; }
+    .status-label { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .status-time { font-size: 13px; opacity: 0.85; }
+
+    /* 卡片区块 */
+    .section {
+      background: #fff;
+      border-radius: 16px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .section-header {
+      padding: 16px;
+      border-bottom: 1px solid #F3F4F6;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: #111827;
+    }
+    .section-body { padding: 16px; }
+
+    /* 信息列表 */
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #F9FAFB;
+    }
+    .info-row:last-child { border-bottom: none; }
+    .info-label {
+      font-size: 14px;
+      color: #9CA3AF;
+      flex-shrink: 0;
+      width: 100px;
+    }
+    .info-value {
+      font-size: 14px;
+      color: #111827;
+      text-align: right;
+      flex: 1;
+      word-break: break-all;
+    }
+    .info-value.amount {
+      font-size: 18px;
+      font-weight: 700;
+      color: #2563EB;
+    }
+    .info-value.highlight { color: #10B981; font-weight: 600; }
+
+    /* 发票信息特殊样式 */
+    .invoice-info-card {
+      background: #F0FDF4;
+      border: 1px solid #BBF7D0;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+    .invoice-no {
+      font-size: 16px;
+      font-weight: 700;
+      color: #111827;
+      margin-bottom: 8px;
+    }
+    .invoice-meta {
+      display: flex;
+      gap: 16px;
+      font-size: 13px;
+      color: #6B7280;
+    }
+
+    /* 下载按钮组 */
+    .download-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .download-btn {
+      flex: 1;
+      padding: 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .download-btn.primary {
+      background: #2563EB;
+      color: #fff;
+    }
+    .download-btn.secondary {
+      background: #10B981;
+      color: #fff;
+    }
+
+    /* 关联账单 */
+    .bill-item {
+      background: #F9FAFB;
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 10px;
+    }
+    .bill-item:last-child { margin-bottom: 0; }
+    .bill-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .bill-no { font-size: 14px; font-weight: 600; color: #111827; }
+    .bill-amount { font-size: 15px; font-weight: 700; color: #10B981; }
+    .bill-meta { font-size: 12px; color: #9CA3AF; }
+
+    /* 底部操作栏 */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 414px;
+      background: #fff;
+      padding: 12px 16px;
+      border-top: 1px solid #E5E7EB;
+      display: flex;
+      gap: 12px;
+    }
+    .bottom-bar .btn {
+      flex: 1;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bottom-bar .btn-outline {
+      background: #fff;
+      border: 1px solid #D1D5DB;
+      color: #374151;
+    }
+    .bottom-bar .btn-primary {
+      background: #2563EB;
+      color: #fff;
+    }
+
+    /* 下载弹窗 */
+    .download-modal {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 414px;
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      padding: 24px 16px;
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.1);
+      z-index: 200;
+      display: none;
+    }
+    .download-modal.show { display: block; }
+    .modal-title {
+      font-size: 17px;
+      font-weight: 700;
+      color: #111827;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .modal-options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal-option {
+      display: flex;
+      align-items: center;
+      padding: 16px;
+      background: #F9FAFB;
+      border-radius: 12px;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .modal-option:active { border-color: #2563EB; background: #EFF6FF; }
+    .option-icon {
+      width: 44px;
+      height: 44px;
+      background: #DBEAFE;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      margin-right: 14px;
+    }
+    .option-icon.ofd { background: #FEF3C7; }
+    .option-text { flex: 1; }
+    .option-title { font-size: 15px; font-weight: 600; color: #111827; }
+    .option-desc { font-size: 12px; color: #9CA3AF; margin-top: 2px; }
+    .modal-close {
+      margin-top: 20px;
+      padding: 14px;
+      background: #F3F4F6;
+      border-radius: 10px;
+      text-align: center;
+      font-size: 15px;
+      color: #6B7280;
+      cursor: pointer;
+    }
+
+    /* 遮罩 */
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 150;
+      display: none;
+    }
+    .overlay.show { display: block; }
+
+    /* 说明文字 */
+    .note {
+      padding: 24px;
+      text-align: center;
+    }
+    .note h3 { color: #DC2626; margin-bottom: 12px; }
+    .note p { color: #6B7280; font-size: 14px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <!-- 导航栏 -->
+  <div class="navbar">
+    <span class="back">←</span>
+    <span class="title">开票详情</span>
+  </div>
+
+  <!-- 内容区 -->
+  <div class="content" style="padding-bottom: 100px;">
+    <!-- 状态卡片 - 已完成 -->
+    <div class="status-card">
+      <div class="status-icon">✓</div>
+      <div class="status-info">
+        <div class="status-label">已开票</div>
+        <div class="status-time">2026-03-19 14:32</div>
+      </div>
+    </div>
+
+    <!-- 申请信息 -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">📝 申请信息</span>
+      </div>
+      <div class="section-body">
+        <div class="info-row">
+          <span class="info-label">申请编号</span>
+          <span class="info-value">INV202603190003</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">开票金额</span>
+          <span class="info-value amount">¥2,121.00</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">发票抬头</span>
+          <span class="info-value">某某实业有限公司</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">纳税人识别号</span>
+          <span class="info-value">91110108MA01XXXXXX</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">交付方式</span>
+          <span class="info-value">📧 邮箱发送</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">接收邮箱</span>
+          <span class="info-value">finance@example.com</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 发票信息（已开票时显示） -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">🧾 发票信息</span>
+      </div>
+      <div class="section-body">
+        <div class="invoice-info-card">
+          <div class="invoice-no">发票号码：01200200011100654321</div>
+          <div class="invoice-meta">
+            <span>普票</span>
+            <span>2026-03-19</span>
+          </div>
+        </div>
+        <div class="download-group">
+          <button class="download-btn primary" onclick="downloadPdf()">
+            <span>📄</span> 下载PDF
+          </button>
+          <button class="download-btn secondary" onclick="downloadOfd()">
+            <span>📋</span> 下载OFD
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 关联账单 -->
+    <div class="section">
+      <div class="section-header">
+        <span class="section-title">📋 关联账单（2笔）</span>
+      </div>
+      <div class="section-body">
+        <div class="bill-item">
+          <div class="bill-header">
+            <span class="bill-no">BILL-202603-0018</span>
+            <span class="bill-amount">¥1,500.00</span>
+          </div>
+          <div class="bill-meta">2026年3月 · 租金</div>
+        </div>
+        <div class="bill-item">
+          <div class="bill-header">
+            <span class="bill-no">BILL-202603-0019</span>
+            <span class="bill-amount">¥621.00</span>
+          </div>
+          <div class="bill-meta">2026年3月 · 物业费</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function downloadPdf() {
+      alert('正在下载 PDF 格式发票...');
+    }
+    function downloadOfd() {
+      alert('正在下载 OFD 格式发票...');
+    }
+  </script>
+
+  <!-- 说明 -->
+  <div class="note">
+    <h3>⚠️ UI原型说明</h3>
+    <p>
+      这是开票详情页的UI原型设计。<br><br>
+      <b>主要改进点：</b><br>
+      1. 状态卡片使用渐变色，视觉更突出<br>
+      2. 信息分区清晰（申请信息/发票信息/关联账单）<br>
+      3. 两个下载按钮：PDF格式（蓝色）/ OFD格式（绿色）<br>
+      4. 小程序中下载会调用 uni.downloadFile + uni.openDocument 预览<br><br>
+      <b>请确认此设计是否符合预期？</b>
+    </p>
+  </div>
+</body>
+</html>

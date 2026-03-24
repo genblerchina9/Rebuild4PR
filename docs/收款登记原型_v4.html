@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>收款登记 - 原型 v4</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap');
+
+    :root {
+      --brand: #C49A6C;
+      --brand-light: #D4B896;
+      --brand-soft: rgba(196, 154, 108, 0.08);
+      --brand-alpha: rgba(196, 154, 108, 0.15);
+      --success: #2D8A56;
+      --success-bg: rgba(45, 138, 86, 0.08);
+      --warning: #D4840A;
+      --warning-bg: rgba(212, 132, 10, 0.08);
+      --danger: #C53030;
+      --danger-bg: rgba(197, 48, 48, 0.06);
+      --text-1: #1A1D21;
+      --text-2: #5A5D63;
+      --text-3: #8C8F96;
+      --text-4: #B0B3BA;
+      --bg-page: #F3F4F6;
+      --bg-card: #FFFFFF;
+      --bg-muted: #F7F8FA;
+      --bg-hover: #FAFBFC;
+      --border: #E5E7EB;
+      --border-light: #F0F1F3;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,0.1);
+      --radius: 8px;
+      --radius-sm: 5px;
+      --radius-lg: 12px;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background: var(--bg-page);
+      color: var(--text-1);
+      font-size: 13px;
+      line-height: 1.5;
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+
+    /* ── Layout ── */
+    .page-wrap { max-width: 1200px; margin: 0 auto; padding: 20px 24px; }
+
+    /* ── Page Header ── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .page-header-left { display: flex; align-items: center; gap: 14px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg-card); color: var(--text-2); font-size: 13px;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .back-btn:hover { border-color: var(--brand); color: var(--brand); }
+    .page-title { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
+
+    /* ── Card Shell ── */
+    .card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); margin-bottom: 16px;
+      box-shadow: var(--shadow-sm); overflow: hidden;
+    }
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-bottom: 1px solid var(--border);
+      background: var(--bg-muted);
+    }
+    .card-head-title {
+      display: flex; align-items: center; gap: 10px;
+      font-size: 14px; font-weight: 600;
+    }
+    .card-head-icon {
+      width: 22px; height: 22px; border-radius: 5px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: #fff; background: var(--brand);
+    }
+    .card-body { padding: 20px; }
+    .card-foot {
+      display: flex; align-items: center; gap: 28px;
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      background: var(--bg-muted); font-size: 13px;
+    }
+    .foot-item { display: flex; align-items: center; gap: 6px; }
+    .foot-label { color: var(--text-3); }
+    .foot-value { font-weight: 600; font-family: 'DM Sans', Arial, sans-serif; }
+    .foot-value.brand { color: var(--brand); }
+    .foot-value.success { color: var(--success); }
+    .foot-value.danger { color: var(--danger); }
+    .foot-value.warning { color: var(--warning); }
+
+    /* ── Tag / Badge ── */
+    .tag {
+      display: inline-flex; align-items: center; padding: 2px 9px;
+      border-radius: 10px; font-size: 11px; font-weight: 600;
+    }
+    .tag-brand { background: var(--brand-alpha); color: var(--brand); }
+    .tag-success { background: var(--success-bg); color: var(--success); }
+    .tag-warning { background: var(--warning-bg); color: var(--warning); }
+    .tag-danger { background: var(--danger-bg); color: var(--danger); }
+
+    /* ── Form Grid ── */
+    .form-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    }
+    .form-item { display: flex; flex-direction: column; gap: 6px; }
+    .form-item.span-2 { grid-column: span 2; }
+    .form-label { font-size: 12px; color: var(--text-2); font-weight: 500; }
+    .form-label .req { color: var(--danger); margin-left: 2px; }
+    .form-input {
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      font-size: 13px; font-family: inherit; color: var(--text-1);
+      transition: border-color 0.15s; background: #fff; outline: none;
+    }
+    .form-input:focus { border-color: var(--brand); }
+    .form-input:disabled, .form-input[readonly] {
+      background: var(--bg-muted); color: var(--text-2); cursor: default;
+    }
+    .form-input.locked {
+      background: var(--bg-muted); color: var(--text-1); font-weight: 500;
+      cursor: default; border-color: var(--border);
+    }
+    select.form-input { cursor: pointer; }
+
+    /* ── Merchant Selector ── */
+    .merchant-field { position: relative; }
+    .merchant-locked {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg-muted); font-size: 13px; font-weight: 500;
+    }
+    .merchant-locked .lock-icon { color: var(--text-3); font-size: 14px; }
+    .merchant-locked .change-btn {
+      margin-left: auto; color: var(--brand); font-size: 12px;
+      cursor: pointer; font-weight: 500;
+    }
+    .merchant-locked .change-btn:hover { text-decoration: underline; }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--bg-card); font-size: 13px; font-weight: 500;
+      cursor: pointer; transition: all 0.15s; font-family: inherit; color: var(--text-1);
+    }
+    .btn:hover { border-color: #ccc; background: var(--bg-hover); }
+    .btn-sm { padding: 5px 12px; font-size: 12px; }
+    .btn-primary {
+      background: var(--brand); border-color: var(--brand); color: #fff;
+    }
+    .btn-primary:hover { background: var(--brand-light); border-color: var(--brand-light); }
+    .btn-primary:disabled {
+      background: var(--text-4); border-color: var(--text-4); cursor: not-allowed; opacity: 0.6;
+    }
+    .btn-lg { padding: 12px 32px; font-size: 14px; font-weight: 600; border-radius: var(--radius); }
+    .btn-text {
+      background: none; border: none; padding: 4px 8px; color: var(--brand);
+      font-weight: 500;
+    }
+    .btn-text:hover { background: var(--brand-soft); }
+    .btn-text.danger { color: var(--danger); }
+    .btn-text.danger:hover { background: var(--danger-bg); }
+
+    /* ── Data Table ── */
+    .dtable { width: 100%; border-collapse: collapse; }
+    .dtable th {
+      text-align: left; padding: 10px 12px; font-size: 12px; font-weight: 500;
+      color: var(--text-3); background: var(--bg-muted);
+      border-bottom: 1px solid var(--border); white-space: nowrap;
+    }
+    .dtable td {
+      padding: 12px; border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+    .dtable tbody tr { transition: background 0.1s; }
+    .dtable tbody tr:hover { background: var(--bg-hover); }
+    .dtable .r { text-align: right; }
+    .dtable .c { text-align: center; }
+    .dtable .mono { font-family: 'DM Sans', 'SF Mono', 'Menlo', monospace; font-weight: 500; }
+    .dtable .link { color: var(--brand); font-weight: 600; cursor: pointer; }
+    .dtable .link:hover { text-decoration: underline; }
+    .dtable .text-danger { color: var(--danger); }
+    .dtable .text-success { color: var(--success); }
+    .dtable input[type="text"] {
+      width: 100px; padding: 6px 8px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 12px; font-family: 'DM Sans', Arial;
+      text-align: right; outline: none; transition: border-color 0.15s;
+    }
+    .dtable input[type="text"]:focus { border-color: var(--brand); }
+    .dtable input.offset-cell {
+      background: #FFFBF0; border-color: #E8D9B8;
+    }
+
+    /* ── Collapsible Section ── */
+    .collapse-card { cursor: default; }
+    .collapse-trigger {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; cursor: pointer; user-select: none;
+      transition: background 0.1s;
+    }
+    .collapse-trigger:hover { background: var(--bg-hover); }
+    .collapse-trigger-left { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 14px; }
+    .collapse-trigger-right { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-2); }
+    .collapse-arrow {
+      display: inline-flex; transition: transform 0.25s ease;
+      font-size: 10px; color: var(--text-3);
+    }
+    .collapse-card.open .collapse-arrow { transform: rotate(90deg); }
+    .collapse-body {
+      max-height: 0; overflow: hidden;
+      transition: max-height 0.35s ease;
+    }
+    .collapse-card.open .collapse-body { max-height: 1200px; }
+    .collapse-inner { padding: 0 20px 20px; }
+
+    /* ── Offset Section ── */
+    .offset-bar {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 16px; background: #FFFDF5; border: 1px solid #F0E6C8;
+      border-radius: var(--radius); margin-bottom: 16px;
+    }
+    .offset-bar label { font-weight: 500; white-space: nowrap; }
+    .offset-bar .balance-info {
+      margin-left: auto; font-size: 12px; color: var(--text-2);
+    }
+    .offset-bar .balance-info strong { color: var(--success); font-size: 14px; }
+    .offset-input {
+      width: 140px; padding: 8px 12px; border: 1px solid var(--border);
+      border-radius: var(--radius-sm); font-size: 14px; font-weight: 600;
+      text-align: right; font-family: 'DM Sans', Arial; outline: none;
+    }
+    .offset-input:focus { border-color: var(--brand); }
+    .offset-input:disabled { background: var(--bg-muted); color: var(--text-3); }
+
+    /* ── Toggle Switch ── */
+    .toggle { position: relative; display: inline-block; width: 36px; height: 20px; }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; cursor: pointer; inset: 0;
+      background: #D1D5DB; border-radius: 20px; transition: 0.2s;
+    }
+    .toggle-slider::before {
+      content: ''; position: absolute; width: 16px; height: 16px;
+      left: 2px; bottom: 2px; background: #fff; border-radius: 50%;
+      transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .toggle input:checked + .toggle-slider { background: var(--brand); }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+    /* ── File Cards (vouchers / invoices) ── */
+    .file-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .file-col-title { font-size: 13px; font-weight: 600; color: var(--text-2); margin-bottom: 12px; }
+    .file-card {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; background: var(--bg-muted); border: 1px solid var(--border-light);
+      border-radius: var(--radius); margin-bottom: 10px;
+    }
+    .file-icon {
+      width: 38px; height: 38px; border-radius: var(--radius-sm);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+    .file-icon.voucher-icon { background: var(--brand-alpha); }
+    .file-icon.invoice-icon { background: var(--success-bg); }
+    .file-info { flex: 1; min-width: 0; }
+    .file-name { font-size: 13px; font-weight: 500; margin-bottom: 2px; }
+    .file-meta { font-size: 11px; color: var(--text-3); }
+
+    /* ── Sticky Bottom Bar ── */
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 100;
+      background: var(--bg-card); border-top: 1px solid var(--border);
+      box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
+    }
+    .bottom-bar-inner {
+      max-width: 1200px; margin: 0 auto; padding: 14px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .summary-group { display: flex; align-items: baseline; gap: 32px; }
+    .summary-item { display: flex; align-items: baseline; gap: 6px; }
+    .summary-item .s-label { font-size: 13px; color: var(--text-2); }
+    .summary-item .s-value {
+      font-size: 20px; font-weight: 700;
+      font-family: 'DM Sans', Arial, sans-serif; letter-spacing: -0.5px;
+    }
+    .summary-item .s-value.brand { color: var(--brand); }
+    .summary-item .s-value.success { color: var(--success); }
+    .summary-item .s-value.warning { color: var(--warning); }
+    .action-group { display: flex; gap: 10px; }
+
+    /* ── Modal ── */
+    .modal-mask {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+      display: none; align-items: center; justify-content: center;
+      z-index: 200;
+    }
+    .modal-mask.open { display: flex; }
+    .modal {
+      background: var(--bg-card); border-radius: var(--radius-lg);
+      width: 860px; max-height: 80vh; display: flex; flex-direction: column;
+      box-shadow: var(--shadow-lg); animation: modalIn 0.2s ease;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-head {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+    }
+    .modal-title { font-size: 16px; font-weight: 600; }
+    .modal-close {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      border: none; background: none; font-size: 20px; color: var(--text-3);
+      cursor: pointer; border-radius: 50%; transition: background 0.15s;
+    }
+    .modal-close:hover { background: var(--bg-muted); }
+    .modal-body { flex: 1; overflow-y: auto; padding: 20px; }
+    .modal-foot {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 20px; border-top: 1px solid var(--border);
+    }
+    .modal-foot-info { font-size: 13px; color: var(--text-2); }
+    .modal-foot-info strong { color: var(--brand); }
+    .modal-foot-info .danger { color: var(--danger); }
+    .modal-foot-actions { display: flex; gap: 8px; }
+
+    /* ── Filter Bar ── */
+    .filter-bar {
+      display: flex; gap: 12px; align-items: center; margin-bottom: 16px;
+    }
+    .filter-bar .form-input { min-width: 0; }
+
+    /* ── Checkbox ── */
+    .chk {
+      width: 16px; height: 16px; accent-color: var(--brand); cursor: pointer;
+    }
+
+    /* ── Empty State ── */
+    .empty-msg {
+      padding: 32px; text-align: center; color: var(--text-3); font-size: 13px;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 1000px) {
+      .form-grid { grid-template-columns: repeat(2, 1fr); }
+      .file-grid { grid-template-columns: 1fr; }
+      .summary-group { gap: 20px; flex-wrap: wrap; }
+      .summary-item .s-value { font-size: 16px; }
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .form-item.span-2 { grid-column: span 1; }
+      .bottom-bar-inner { flex-direction: column; gap: 12px; }
+    }
+
+    /* ── Toast ── */
+    .toast-wrap {
+      position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
+      z-index: 999; pointer-events: none;
+    }
+    .toast {
+      padding: 12px 24px; border-radius: var(--radius);
+      font-size: 14px; font-weight: 500; color: #fff;
+      box-shadow: var(--shadow-lg); opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      transform: translateY(-10px);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); pointer-events: auto; }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+  </style>
+</head>
+<body>
+
+<div class="toast-wrap"><div class="toast" id="toast"></div></div>
+
+<div class="page-wrap">
+  <!-- ═══ Page Header ═══ -->
+  <div class="page-header">
+    <div class="page-header-left">
+      <button class="back-btn" onclick="history.back()">← 返回</button>
+      <h1 class="page-title">收款登记</h1>
+    </div>
+  </div>
+
+  <!-- ═══ 区域1: 商户 + 基本信息 ═══ -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-head-title">
+        <span class="card-head-icon">收</span> 收款信息
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="form-grid">
+        <!-- 商户 -->
+        <div class="form-item merchant-field">
+          <label class="form-label">商户<span class="req">*</span></label>
+          <div id="merchantUnlocked">
+            <select class="form-input" id="merchantSelect" onchange="onMerchantSelect(this)">
+              <option value="">请选择商户...</option>
+              <option value="1">星巴克咖啡 - 臻选门店</option>
+              <option value="2">海底捞火锅 - 旗舰店</option>
+              <option value="3">优衣库 - 标准店</option>
+            </select>
+          </div>
+          <div id="merchantLocked" class="merchant-locked" style="display:none;">
+            <span class="lock-icon">&#128274;</span>
+            <span id="merchantLockedName"></span>
+            <span class="change-btn" onclick="unlockMerchant()">更换商户</span>
+          </div>
+        </div>
+        <!-- 日期 -->
+        <div class="form-item">
+          <label class="form-label">收款日期<span class="req">*</span></label>
+          <input type="date" class="form-input" id="paymentDate" value="2026-03-23">
+        </div>
+        <!-- 方式 -->
+        <div class="form-item">
+          <label class="form-label">收款方式</label>
+          <select class="form-input">
+            <option>银行转账</option>
+            <option>微信</option>
+            <option>支付宝</option>
+            <option>现金</option>
+            <option>支票</option>
+          </select>
+        </div>
+        <!-- 回单号 -->
+        <div class="form-item">
+          <label class="form-label">银行回单号</label>
+          <input type="text" class="form-input" placeholder="请输入">
+        </div>
+        <!-- 收款人 -->
+        <div class="form-item">
+          <label class="form-label">收款人</label>
+          <input type="text" class="form-input" value="张三" readonly>
+        </div>
+        <!-- 备注 -->
+        <div class="form-item span-2">
+          <label class="form-label">备注</label>
+          <input type="text" class="form-input" placeholder="收款备注信息...">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 区域2: 账单明细 ═══ -->
+  <div class="card">
+    <div class="card-head">
+      <span class="card-head-title">
+        <span class="card-head-icon">账</span> 账单明细
+        <span class="tag tag-brand" id="billCountTag" style="display:none;">0 笔</span>
+      </span>
+      <button class="btn btn-sm" id="addBillBtn" disabled onclick="openBillModal()">+ 选择账单</button>
+    </div>
+    <div class="card-body" style="padding:0;" id="billTableWrap">
+      <div class="empty-msg" id="billEmpty">请先选择商户，再添加账单</div>
+      <table class="dtable" id="billTable" style="display:none;">
+        <thead>
+          <tr>
+            <th style="width:40px;"></th>
+            <th>账单编号</th>
+            <th>合同编号</th>
+            <th>账单周期</th>
+            <th>到期日</th>
+            <th class="r">账单金额</th>
+            <th class="r">已收金额</th>
+            <th class="r">欠款金额</th>
+            <th class="r">本次收款</th>
+            <th class="r">滞纳金</th>
+          </tr>
+        </thead>
+        <tbody id="billTbody"></tbody>
+      </table>
+    </div>
+    <div class="card-foot" id="billFoot" style="display:none;">
+      <div class="foot-item"><span class="foot-label">账单金额</span><span class="foot-value brand" id="fTotalAmt">¥0</span></div>
+      <div class="foot-item"><span class="foot-label">已收金额</span><span class="foot-value success" id="fPaidAmt">¥0</span></div>
+      <div class="foot-item"><span class="foot-label">欠款金额</span><span class="foot-value danger" id="fOwedAmt">¥0</span></div>
+      <div class="foot-item"><span class="foot-label">本次收款</span><span class="foot-value brand" id="fThisAmt">¥0</span></div>
+      <div class="foot-item"><span class="foot-label">滞纳金</span><span class="foot-value" id="fLateAmt">¥0</span></div>
+    </div>
+  </div>
+
+  <!-- ═══ 区域3: 预收款冲抵 (折叠) ═══ -->
+  <div class="card collapse-card" id="offsetCard">
+    <div class="collapse-trigger" onclick="toggleCollapse('offsetCard')">
+      <div class="collapse-trigger-left">
+        <span class="collapse-arrow">&#9654;</span>
+        <span class="card-head-icon" style="width:22px;height:22px;font-size:12px;">抵</span>
+        预收款冲抵
+      </div>
+      <div class="collapse-trigger-right" id="offsetHint">
+        <span style="color:var(--text-3);">请先选择商户</span>
+      </div>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-inner">
+        <div class="offset-bar">
+          <label class="toggle">
+            <input type="checkbox" id="offsetSwitch" onchange="toggleOffset()">
+            <span class="toggle-slider"></span>
+          </label>
+          <label style="font-weight:500;">使用预收款冲抵</label>
+          <input type="text" class="offset-input" id="offsetAmountInput" value="0.00" disabled onblur="distributeOffset()" onkeydown="if(event.key==='Enter')this.blur()">
+          <button class="btn btn-sm btn-primary" id="distributeBtn" disabled onclick="distributeOffset()">按比例拆分</button>
+          <span style="font-size:12px;color:var(--text-3);">自动按欠款比例分配</span>
+          <span class="balance-info" id="balanceInfo" style="display:none;">可用余额：<strong id="balanceValue">¥0</strong></span>
+        </div>
+        <div id="offsetDetail" style="display:none;">
+          <div style="font-size:12px;font-weight:600;color:var(--text-2);margin-bottom:10px;">冲抵分配明细</div>
+          <table class="dtable" style="font-size:12px;">
+            <thead>
+              <tr>
+                <th>账单编号</th>
+                <th class="r">欠款金额</th>
+                <th class="r">占比</th>
+                <th class="r">冲抵金额</th>
+              </tr>
+            </thead>
+            <tbody id="offsetTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 区域4: 凭证 & 发票 (折叠) ═══ -->
+  <div class="card collapse-card" id="docCard">
+    <div class="collapse-trigger" onclick="toggleCollapse('docCard')">
+      <div class="collapse-trigger-left">
+        <span class="collapse-arrow">&#9654;</span>
+        <span class="card-head-icon" style="width:22px;height:22px;font-size:12px;">证</span>
+        凭证 & 发票
+      </div>
+      <div class="collapse-trigger-right" id="docHint">
+        <span style="color:var(--text-3);">暂无相关凭证和发票</span>
+      </div>
+    </div>
+    <div class="collapse-body">
+      <div class="collapse-inner">
+        <div class="file-grid">
+          <div>
+            <div class="file-col-title">收款凭证</div>
+            <div id="voucherList">
+              <div class="empty-msg" style="padding:16px;">暂无凭证</div>
+            </div>
+          </div>
+          <div>
+            <div class="file-col-title">已开发票</div>
+            <div id="invoiceList">
+              <div class="empty-msg" style="padding:16px;">暂无发票</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Bottom Bar ═══ -->
+<div class="bottom-bar">
+  <div class="bottom-bar-inner">
+    <div class="summary-group">
+      <div class="summary-item">
+        <span class="s-label">应收总额</span>
+        <span class="s-value brand" id="sOwed">¥0</span>
+      </div>
+      <div class="summary-item">
+        <span class="s-label">本次收款</span>
+        <span class="s-value brand" id="sTotal">¥0</span>
+      </div>
+      <div class="summary-item">
+        <span class="s-label">其中冲抵</span>
+        <span class="s-value warning" id="sOffset">¥0</span>
+      </div>
+      <div class="summary-item">
+        <span class="s-label">现金收款</span>
+        <span class="s-value success" id="sCash">¥0</span>
+      </div>
+    </div>
+    <div class="action-group">
+      <button class="btn" onclick="history.back()">取消</button>
+      <button class="btn btn-primary btn-lg" onclick="submitPayment()">确认登记收款</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ Bill Selection Modal ═══ -->
+<div class="modal-mask" id="billModal">
+  <div class="modal">
+    <div class="modal-head">
+      <span class="modal-title">选择账单</span>
+      <button class="modal-close" onclick="closeBillModal()">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="filter-bar">
+        <div class="form-item" style="flex:1;">
+          <input type="text" class="form-input" placeholder="搜索账单编号..." style="width:100%;">
+        </div>
+        <div class="form-item" style="width:130px;">
+          <select class="form-input" style="width:100%;">
+            <option>全部状态</option>
+            <option>已确认</option>
+            <option>部分收款</option>
+            <option>逾期</option>
+          </select>
+        </div>
+      </div>
+      <table class="dtable">
+        <thead>
+          <tr>
+            <th style="width:40px;" class="c"><input type="checkbox" class="chk" id="modalCheckAll" onchange="toggleModalAll(this)"></th>
+            <th>账单编号</th>
+            <th>合同编号</th>
+            <th>账单周期</th>
+            <th class="r">账单金额</th>
+            <th class="r">已收金额</th>
+            <th class="r">欠款金额</th>
+            <th>到期日</th>
+            <th>状态</th>
+          </tr>
+        </thead>
+        <tbody id="modalBillTbody"></tbody>
+      </table>
+    </div>
+    <div class="modal-foot">
+      <div class="modal-foot-info">
+        已选择 <strong id="modalSelectedCount">0</strong> 笔，欠款金额 <span class="danger"><strong id="modalSelectedAmt">¥0</strong></span>
+      </div>
+      <div class="modal-foot-actions">
+        <button class="btn" onclick="closeBillModal()">取消</button>
+        <button class="btn btn-primary" onclick="confirmBillSelect()">确认选择</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════ Mock Data ══════════
+const MERCHANTS = {
+  '1': {
+    name: '星巴克咖啡 - 臻选门店',
+    prepaymentBalance: 80000,
+    bills: [
+      { id: 1001, billNo: 'BILL-202603-0001', contractNo: 'HT-2026-001', period: '2026-03', dueDate: '2026-03-25', totalAmount: 100000, paidAmount: 20000, status: 'PARTIAL' },
+      { id: 1002, billNo: 'BILL-202603-0002', contractNo: 'HT-2026-001', period: '2026-04', dueDate: '2026-04-25', totalAmount: 50000, paidAmount: 0, status: 'CONFIRMED' },
+      { id: 1003, billNo: 'BILL-202603-0003', contractNo: 'HT-2026-001', period: '2026-05', dueDate: '2026-05-25', totalAmount: 50000, paidAmount: 0, status: 'CONFIRMED' },
+      { id: 1004, billNo: 'BILL-202603-0004', contractNo: 'HT-2026-001', period: '2026-06', dueDate: '2026-06-25', totalAmount: 50000, paidAmount: 0, status: 'CONFIRMED' },
+    ],
+    vouchers: [
+      { name: '转账凭证_20260320.jpg', amount: 130000, method: '银行转账', date: '2026-03-20', status: '待审核' },
+    ],
+    invoices: [
+      { no: 'FP-202603-0158', type: '增值税专票', amount: 100000, date: '2026-03-15', status: '已开票' },
+      { no: 'FP-202603-0189', type: '增值税专票', amount: 50000, date: '2026-03-18', status: '已开票' },
+    ],
+  },
+  '2': {
+    name: '海底捞火锅 - 旗舰店',
+    prepaymentBalance: 30000,
+    bills: [
+      { id: 2001, billNo: 'BILL-202603-0015', contractNo: 'HT-2026-008', period: '2026-03', dueDate: '2026-03-20', totalAmount: 80000, paidAmount: 0, status: 'OVERDUE' },
+      { id: 2002, billNo: 'BILL-202603-0016', contractNo: 'HT-2026-008', period: '2026-04', dueDate: '2026-04-20', totalAmount: 80000, paidAmount: 0, status: 'CONFIRMED' },
+    ],
+    vouchers: [],
+    invoices: [
+      { no: 'FP-202603-0201', type: '增值税普票', amount: 80000, date: '2026-03-12', status: '已开票' },
+    ],
+  },
+  '3': {
+    name: '优衣库 - 标准店',
+    prepaymentBalance: 0,
+    bills: [
+      { id: 3001, billNo: 'BILL-202603-0022', contractNo: 'HT-2026-012', period: '2026-03', dueDate: '2026-03-28', totalAmount: 120000, paidAmount: 60000, status: 'PARTIAL' },
+    ],
+    vouchers: [],
+    invoices: [],
+  },
+};
+
+let currentMerchant = null;
+let selectedBills = [];
+let modalChecked = {};
+let offsetEnabled = false;
+let offsetDistribution = [];
+
+// ══════════ Utility ══════════
+function fmt(n) {
+  return '¥' + Number(n).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function showToast(msg, type = 'success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+function getOwed(b) { return b.totalAmount - b.paidAmount; }
+
+function statusLabel(s) {
+  const map = { CONFIRMED: ['已确认', 'tag-success'], PARTIAL: ['部分收款', 'tag-warning'], OVERDUE: ['逾期', 'tag-danger'] };
+  const [label, cls] = map[s] || [s, 'tag-brand'];
+  return `<span class="tag ${cls}">${label}</span>`;
+}
+
+function isOverdue(d) {
+  return new Date(d) < new Date('2026-03-23');
+}
+
+// ══════════ Merchant Selection ══════════
+function onMerchantSelect(el) {
+  const id = el.value;
+  if (!id) return;
+  currentMerchant = MERCHANTS[id];
+  selectedBills = [];
+  modalChecked = {};
+  offsetEnabled = false;
+  document.getElementById('offsetSwitch').checked = false;
+  toggleOffset();
+
+  // lock
+  document.getElementById('merchantUnlocked').style.display = 'none';
+  document.getElementById('merchantLocked').style.display = 'flex';
+  document.getElementById('merchantLockedName').textContent = currentMerchant.name;
+  document.getElementById('addBillBtn').disabled = false;
+
+  // update offset hint
+  if (currentMerchant.prepaymentBalance > 0) {
+    document.getElementById('offsetHint').innerHTML = `<span>可用余额：<strong style="color:var(--success);">${fmt(currentMerchant.prepaymentBalance)}</strong></span>`;
+    document.getElementById('balanceInfo').style.display = '';
+    document.getElementById('balanceValue').textContent = fmt(currentMerchant.prepaymentBalance);
+  } else {
+    document.getElementById('offsetHint').innerHTML = '<span style="color:var(--text-3);">该商户无可用预收款</span>';
+    document.getElementById('balanceInfo').style.display = 'none';
+  }
+
+  // update docs
+  renderDocs();
+  renderBillTable();
+  recalc();
+}
+
+function unlockMerchant() {
+  if (selectedBills.length > 0) {
+    if (!confirm('更换商户将清空已选账单和冲抵信息，确定？')) return;
+  }
+  currentMerchant = null;
+  selectedBills = [];
+  modalChecked = {};
+  document.getElementById('merchantUnlocked').style.display = '';
+  document.getElementById('merchantLocked').style.display = 'none';
+  document.getElementById('merchantSelect').value = '';
+  document.getElementById('addBillBtn').disabled = true;
+  document.getElementById('offsetHint').innerHTML = '<span style="color:var(--text-3);">请先选择商户</span>';
+  document.getElementById('docHint').innerHTML = '<span style="color:var(--text-3);">暂无相关凭证和发票</span>';
+  renderBillTable();
+  renderDocs();
+  recalc();
+}
+
+// ══════════ Bill Table ══════════
+function renderBillTable() {
+  const tbody = document.getElementById('billTbody');
+  const table = document.getElementById('billTable');
+  const empty = document.getElementById('billEmpty');
+  const foot = document.getElementById('billFoot');
+  const tag = document.getElementById('billCountTag');
+
+  if (selectedBills.length === 0) {
+    table.style.display = 'none';
+    foot.style.display = 'none';
+    tag.style.display = 'none';
+    empty.style.display = '';
+    empty.textContent = currentMerchant ? '暂未选择账单，请点击"+ 选择账单"添加' : '请先选择商户，再添加账单';
+    return;
+  }
+
+  table.style.display = '';
+  foot.style.display = 'flex';
+  empty.style.display = 'none';
+  tag.style.display = '';
+  tag.textContent = selectedBills.length + ' 笔';
+
+  tbody.innerHTML = selectedBills.map((b, i) => {
+    const owed = getOwed(b);
+    const dueCls = isOverdue(b.dueDate) ? ' text-danger' : '';
+    return `<tr>
+      <td><button class="btn-text danger" onclick="removeBill(${i})" style="font-size:16px;font-weight:700;">×</button></td>
+      <td><span class="link">${b.billNo}</span></td>
+      <td>${b.contractNo}</td>
+      <td>${b.period}</td>
+      <td class="${dueCls}">${b.dueDate}</td>
+      <td class="r mono">${fmt(b.totalAmount)}</td>
+      <td class="r mono text-success">${fmt(b.paidAmount)}</td>
+      <td class="r mono text-danger">${fmt(owed)}</td>
+      <td class="r"><input type="text" value="${owed.toLocaleString('en',{minimumFractionDigits:2})}" data-idx="${i}" data-field="thisPayment" onblur="onCellEdit(this)" onkeydown="if(event.key==='Enter')this.blur()"></td>
+      <td class="r"><input type="text" value="0.00" data-idx="${i}" data-field="lateFee" onblur="onCellEdit(this)" onkeydown="if(event.key==='Enter')this.blur()"></td>
+    </tr>`;
+  }).join('');
+
+  recalc();
+}
+
+function removeBill(idx) {
+  const bill = selectedBills[idx];
+  delete modalChecked[bill.id];
+  selectedBills.splice(idx, 1);
+  renderBillTable();
+  if (offsetEnabled) distributeOffset();
+  recalc();
+}
+
+function onCellEdit(input) {
+  recalc();
+}
+
+// ══════════ Recalculate ══════════
+function recalc() {
+  let totalAmt = 0, paidAmt = 0, owedAmt = 0, thisAmt = 0, lateAmt = 0;
+
+  selectedBills.forEach((b, i) => {
+    totalAmt += b.totalAmount;
+    paidAmt += b.paidAmount;
+    owedAmt += getOwed(b);
+
+    const row = document.querySelector(`input[data-idx="${i}"][data-field="thisPayment"]`);
+    const lateRow = document.querySelector(`input[data-idx="${i}"][data-field="lateFee"]`);
+    if (row) thisAmt += parseFloat(row.value.replace(/,/g, '')) || 0;
+    if (lateRow) lateAmt += parseFloat(lateRow.value.replace(/,/g, '')) || 0;
+  });
+
+  const offsetAmt = offsetEnabled ? (parseFloat(document.getElementById('offsetAmountInput').value.replace(/,/g, '')) || 0) : 0;
+  const totalPayment = thisAmt + offsetAmt;
+  const cashPayment = thisAmt;
+
+  // foot
+  document.getElementById('fTotalAmt').textContent = fmt(totalAmt);
+  document.getElementById('fPaidAmt').textContent = fmt(paidAmt);
+  document.getElementById('fOwedAmt').textContent = fmt(owedAmt);
+  document.getElementById('fThisAmt').textContent = fmt(thisAmt);
+  document.getElementById('fLateAmt').textContent = fmt(lateAmt);
+
+  // bottom bar
+  document.getElementById('sOwed').textContent = fmt(owedAmt);
+  document.getElementById('sTotal').textContent = fmt(totalPayment);
+  document.getElementById('sOffset').textContent = fmt(offsetAmt);
+  document.getElementById('sCash').textContent = fmt(cashPayment);
+}
+
+// ══════════ Offset ══════════
+function toggleOffset() {
+  offsetEnabled = document.getElementById('offsetSwitch').checked;
+  document.getElementById('offsetAmountInput').disabled = !offsetEnabled;
+  document.getElementById('distributeBtn').disabled = !offsetEnabled;
+  if (!offsetEnabled) {
+    document.getElementById('offsetAmountInput').value = '0.00';
+    document.getElementById('offsetDetail').style.display = 'none';
+    offsetDistribution = [];
+  }
+  recalc();
+}
+
+function distributeOffset() {
+  if (!offsetEnabled || selectedBills.length === 0) return;
+
+  let total = parseFloat(document.getElementById('offsetAmountInput').value.replace(/,/g, '')) || 0;
+  const maxBalance = currentMerchant ? currentMerchant.prepaymentBalance : 0;
+  const totalOwed = selectedBills.reduce((s, b) => s + getOwed(b), 0);
+
+  if (total > maxBalance) {
+    total = maxBalance;
+    document.getElementById('offsetAmountInput').value = total.toLocaleString('en', { minimumFractionDigits: 2 });
+    showToast('冲抵金额不能超过可用余额，已自动调整', 'error');
+  }
+  if (total > totalOwed) {
+    total = totalOwed;
+    document.getElementById('offsetAmountInput').value = total.toLocaleString('en', { minimumFractionDigits: 2 });
+    showToast('冲抵金额不能超过欠款总额，已自动调整', 'error');
+  }
+
+  // distribute by ratio
+  offsetDistribution = [];
+  let sumDist = 0;
+  let maxOwedIdx = 0, maxOwedVal = 0;
+
+  selectedBills.forEach((b, i) => {
+    const owed = getOwed(b);
+    const share = totalOwed > 0 ? Math.round(total * owed / totalOwed * 100) / 100 : 0;
+    offsetDistribution.push({ billNo: b.billNo, owed, share });
+    sumDist += share;
+    if (owed > maxOwedVal) { maxOwedVal = owed; maxOwedIdx = i; }
+  });
+
+  // tail diff
+  const diff = Math.round((total - sumDist) * 100) / 100;
+  if (diff !== 0 && offsetDistribution.length > 0) {
+    offsetDistribution[maxOwedIdx].share = Math.round((offsetDistribution[maxOwedIdx].share + diff) * 100) / 100;
+  }
+
+  // render
+  const tbody = document.getElementById('offsetTbody');
+  const totalDistributed = offsetDistribution.reduce((s, d) => s + d.share, 0);
+  tbody.innerHTML = offsetDistribution.map(d => {
+    const pct = totalOwed > 0 ? (d.owed / totalOwed * 100).toFixed(1) : '0.0';
+    return `<tr>
+      <td>${d.billNo}</td>
+      <td class="r mono">${fmt(d.owed)}</td>
+      <td class="r">${pct}%</td>
+      <td class="r mono" style="color:var(--brand);font-weight:600;">${fmt(d.share)}</td>
+    </tr>`;
+  }).join('') + `<tr style="background:var(--bg-muted);font-weight:600;">
+    <td>合计</td>
+    <td class="r mono">${fmt(totalOwed)}</td>
+    <td class="r">100%</td>
+    <td class="r mono" style="color:var(--brand);">${fmt(totalDistributed)}</td>
+  </tr>`;
+
+  document.getElementById('offsetDetail').style.display = total > 0 ? '' : 'none';
+  recalc();
+}
+
+// ══════════ Collapse ══════════
+function toggleCollapse(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+// ══════════ Docs (vouchers/invoices) ══════════
+function renderDocs() {
+  if (!currentMerchant) {
+    document.getElementById('voucherList').innerHTML = '<div class="empty-msg" style="padding:16px;">暂无凭证</div>';
+    document.getElementById('invoiceList').innerHTML = '<div class="empty-msg" style="padding:16px;">暂无发票</div>';
+    document.getElementById('docHint').innerHTML = '<span style="color:var(--text-3);">暂无相关凭证和发票</span>';
+    return;
+  }
+
+  const v = currentMerchant.vouchers;
+  const inv = currentMerchant.invoices;
+
+  // voucher
+  if (v.length > 0) {
+    document.getElementById('voucherList').innerHTML = v.map(vc => `
+      <div class="file-card">
+        <div class="file-icon voucher-icon">&#128196;</div>
+        <div class="file-info">
+          <div class="file-name">${vc.name}</div>
+          <div class="file-meta">${fmt(vc.amount)} · ${vc.method} · ${vc.date} 上传</div>
+        </div>
+        <span class="tag tag-warning">${vc.status}</span>
+      </div>`).join('');
+  } else {
+    document.getElementById('voucherList').innerHTML = '<div class="empty-msg" style="padding:16px;">暂无凭证</div>';
+  }
+
+  // invoice
+  if (inv.length > 0) {
+    document.getElementById('invoiceList').innerHTML = inv.map(ic => `
+      <div class="file-card">
+        <div class="file-icon invoice-icon">&#129534;</div>
+        <div class="file-info">
+          <div class="file-name">${ic.no}</div>
+          <div class="file-meta">${ic.type} · ${fmt(ic.amount)} · ${ic.date} 开票</div>
+        </div>
+        <span class="tag tag-success">${ic.status}</span>
+      </div>`).join('');
+  } else {
+    document.getElementById('invoiceList').innerHTML = '<div class="empty-msg" style="padding:16px;">暂无发票</div>';
+  }
+
+  const parts = [];
+  if (v.length) parts.push(v.length + '个凭证');
+  if (inv.length) parts.push(inv.length + '张发票');
+  document.getElementById('docHint').innerHTML = parts.length > 0
+    ? `<span>${parts.join(' · ')}</span>`
+    : '<span style="color:var(--text-3);">暂无相关凭证和发票</span>';
+}
+
+// ══════════ Bill Modal ══════════
+function openBillModal() {
+  if (!currentMerchant) return;
+  const tbody = document.getElementById('modalBillTbody');
+  tbody.innerHTML = currentMerchant.bills.map(b => {
+    const owed = getOwed(b);
+    const checked = modalChecked[b.id] ? 'checked' : '';
+    const dueCls = isOverdue(b.dueDate) ? ' text-danger' : '';
+    return `<tr>
+      <td class="c"><input type="checkbox" class="chk modal-chk" data-id="${b.id}" ${checked} onchange="onModalCheck()"></td>
+      <td><span class="link">${b.billNo}</span></td>
+      <td>${b.contractNo}</td>
+      <td>${b.period}</td>
+      <td class="r mono">${fmt(b.totalAmount)}</td>
+      <td class="r mono text-success">${fmt(b.paidAmount)}</td>
+      <td class="r mono text-danger">${fmt(owed)}</td>
+      <td class="${dueCls}">${b.dueDate}</td>
+      <td>${statusLabel(b.status)}</td>
+    </tr>`;
+  }).join('');
+  onModalCheck();
+  document.getElementById('billModal').classList.add('open');
+}
+
+function closeBillModal() {
+  document.getElementById('billModal').classList.remove('open');
+}
+
+function toggleModalAll(el) {
+  document.querySelectorAll('.modal-chk').forEach(chk => {
+    chk.checked = el.checked;
+  });
+  onModalCheck();
+}
+
+function onModalCheck() {
+  let count = 0, amount = 0;
+  document.querySelectorAll('.modal-chk').forEach(chk => {
+    const id = parseInt(chk.dataset.id);
+    if (chk.checked) {
+      modalChecked[id] = true;
+      const bill = currentMerchant.bills.find(b => b.id === id);
+      if (bill) { count++; amount += getOwed(bill); }
+    } else {
+      delete modalChecked[id];
+    }
+  });
+  document.getElementById('modalSelectedCount').textContent = count;
+  document.getElementById('modalSelectedAmt').textContent = fmt(amount);
+}
+
+function confirmBillSelect() {
+  if (!currentMerchant) return;
+  const existingIds = new Set(selectedBills.map(b => b.id));
+  currentMerchant.bills.forEach(b => {
+    if (modalChecked[b.id] && !existingIds.has(b.id)) {
+      selectedBills.push({ ...b, thisPayment: getOwed(b), lateFee: 0 });
+    }
+  });
+  // remove unchecked
+  selectedBills = selectedBills.filter(b => modalChecked[b.id]);
+
+  closeBillModal();
+  renderBillTable();
+  if (offsetEnabled) distributeOffset();
+}
+
+// ══════════ Submit ══════════
+function submitPayment() {
+  // validations
+  if (!currentMerchant) { showToast('请先选择商户', 'error'); return; }
+  if (selectedBills.length === 0) { showToast('请至少选择一个账单', 'error'); return; }
+  if (!document.getElementById('paymentDate').value) { showToast('请选择收款日期', 'error'); return; }
+
+  let totalThis = 0;
+  let overBills = [];
+  selectedBills.forEach((b, i) => {
+    const row = document.querySelector(`input[data-idx="${i}"][data-field="thisPayment"]`);
+    const val = parseFloat(row?.value.replace(/,/g, '') || '0');
+    totalThis += val;
+    if (val > getOwed(b)) {
+      overBills.push(b.billNo);
+    }
+  });
+
+  const offsetAmt = offsetEnabled ? (parseFloat(document.getElementById('offsetAmountInput').value.replace(/,/g, '')) || 0) : 0;
+
+  if (totalThis === 0 && offsetAmt === 0) {
+    showToast('本次收款金额和冲抵金额不能同时为0', 'error');
+    return;
+  }
+
+  if (overBills.length > 0) {
+    if (!confirm(`以下账单收款金额超过欠款，超出部分将记为预收款：\n${overBills.join('、')}\n\n是否继续？`)) return;
+  }
+
+  const totalPayment = totalThis + offsetAmt;
+  showToast(`收款登记成功！本次收款 ${fmt(totalPayment)}（现金 ${fmt(totalThis)} + 冲抵 ${fmt(offsetAmt)}）`);
+}
+</script>
+</body>
+</html>

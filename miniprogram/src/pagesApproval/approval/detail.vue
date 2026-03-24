@@ -20,6 +20,10 @@
       </view>
       <view class="info-card">
         <view class="info-row">
+          <text class="info-key">流程编号</text>
+          <text class="info-val info-val--id">{{ task.processInstanceId || '-' }}</text>
+        </view>
+        <view class="info-row">
           <text class="info-key">业务类型</text>
           <text class="info-val">{{ getBizTypeLabel(task.businessType) }}</text>
         </view>
@@ -368,6 +372,12 @@ async function submitAction() {
   flex: 1;
   text-align: right;
   font-weight: 500;
+
+  &--id {
+    font-family: monospace;
+    font-size: 22rpx;
+    color: $text-secondary;
+  }
 }
 
 .text-danger {
@@ -526,16 +536,16 @@ async function submitAction() {
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: rgba(0, 0, 0, 0.7);
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 100;
+  z-index: 999;
 }
 
 .modal-content {
   width: 600rpx;
-  background: $bg-card;
+  background: #ffffff;
   border-radius: 24rpx;
   padding: 40rpx;
 }

@@ -3,700 +3,231 @@
     <!-- Page Header -->
     <div class="page-header">
       <div class="page-header-left">
-        <h1 class="page-title">{{ t('paymentMgmt.register.title') }}</h1>
+        <h1 class="page-title">收款登记</h1>
       </div>
-    </div>
-
-    <!-- Card 1: Payment Info -->
-    <div class="pr-card">
-      <div class="pr-card-head">
-        <span class="pr-card-head-title">
-          <span class="pr-card-head-icon">收</span>
-          {{ t('paymentMgmt.register.title') }}
-        </span>
-      </div>
-      <div class="pr-card-body">
-        <div class="form-grid">
-          <!-- Merchant -->
-          <div class="form-item merchant-field">
-            <label class="form-label">
-              {{ t('paymentMgmt.billing.merchantName') }}<span class="req">*</span>
-            </label>
-            <div v-if="!merchantLocked">
-              <el-select
-                v-model="form.merchantId"
-                filterable
-                remote
-                reserve-keyword
-                :placeholder="t('paymentMgmt.register.merchantSelect')"
-                :remote-method="searchMerchant"
-                :loading="merchantSearchLoading"
-                style="width: 100%"
-                @change="onMerchantChange"
-              >
-                <el-option
-                  v-for="item in merchantOptions"
-                  :key="item.id"
-                  :label="item.merchantName"
-                  :value="item.id"
-                />
-              </el-select>
-            </div>
-            <div v-else class="merchant-locked">
-              <Icon name="Lock" :size="14" class="lock-icon" />
-              <span class="merchant-name">{{ merchantName }}</span>
-              <span class="change-btn" @click="unlockMerchant">
-                {{ t('paymentMgmt.register.changeMerchant') }}
-              </span>
-            </div>
-          </div>
-
-          <!-- Payment Date -->
-          <div class="form-item">
-            <label class="form-label">
-              {{ t('paymentMgmt.register.paymentDate') }}<span class="req">*</span>
-            </label>
-            <el-date-picker
-              v-model="form.paymentDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              style="width: 100%"
-              :placeholder="t('paymentMgmt.register.paymentDate')"
-            />
-          </div>
-
-          <!-- Payment Method -->
-          <div class="form-item">
-            <label class="form-label">{{ t('paymentMgmt.register.paymentMethod') }}</label>
-            <el-select v-model="form.paymentMethod" style="width: 100%">
-              <el-option label="银行转账" value="BANK" />
-              <el-option label="微信" value="WECHAT" />
-              <el-option label="支付宝" value="ALIPAY" />
-              <el-option label="现金" value="CASH" />
-              <el-option label="支票" value="CHECK" />
-            </el-select>
-          </div>
-
-          <!-- Bank Receipt No -->
-          <div class="form-item">
-            <label class="form-label">{{ t('paymentMgmt.register.bankReceiptNo') }}</label>
-            <el-input
-              v-model="form.bankReceiptNo"
-              :placeholder="t('paymentMgmt.register.bankReceiptNo')"
-            />
-          </div>
-
-          <!-- Receiver -->
-          <div class="form-item">
-            <label class="form-label">{{ t('paymentMgmt.register.receiver') }}</label>
-            <el-input :model-value="currentUser" readonly />
-          </div>
-
-          <!-- Remark -->
-          <div class="form-item span-2">
-            <label class="form-label">{{ t('paymentMgmt.register.remark') }}</label>
-            <el-input
-              v-model="form.remark"
-              :placeholder="t('paymentMgmt.register.remark')"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 2: Bill Detail -->
-    <div class="pr-card">
-      <div class="pr-card-head">
-        <span class="pr-card-head-title">
-          <span class="pr-card-head-icon">账</span>
-          {{ t('paymentMgmt.register.billDetail') }}
-          <el-tag
-            v-if="selectedBills.length > 0"
-            type="warning"
-            size="small"
-            round
-          >
-            {{ selectedBills.length }} 笔
-          </el-tag>
-        </span>
-        <el-button
-          size="small"
-          :disabled="!merchantLocked"
-          @click="openBillDialog"
-        >
-          + {{ t('paymentMgmt.register.selectBill') }}
+      <div class="page-header-right">
+        <el-button type="primary" @click="$router.push('/payment/register/add')">
+          <Icon name="Plus" :size="16" style="margin-right: 4px" />
+          新增收款
         </el-button>
       </div>
-      <div class="pr-card-body" style="padding: 0">
-        <!-- Empty state -->
-        <div v-if="selectedBills.length === 0" class="empty-msg">
-          {{ merchantLocked ? '暂未选择账单，请点击"+ 选择账单"添加' : t('paymentMgmt.register.noMerchantSelected') }}
-        </div>
-
-        <!-- Bill table -->
-        <el-table
-          v-else
-          :data="selectedBills"
-          border
-          size="small"
-          class="bill-table"
-        >
-          <el-table-column width="50" align="center">
-            <template #default="{ $index }">
-              <el-button
-                type="danger"
-                link
-                size="small"
-                @click="removeBill($index)"
-              >
-                <Icon name="X" :size="14" />
-              </el-button>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.billNo')"
-            prop="billNo"
-            min-width="160"
-          >
-            <template #default="{ row }">
-              <span class="link-text">{{ row.billNo }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.contractNo')"
-            prop="contractNo"
-            min-width="140"
-          />
-          <el-table-column
-            :label="t('paymentMgmt.register.period')"
-            prop="period"
-            min-width="100"
-          />
-          <el-table-column
-            :label="t('paymentMgmt.register.dueDate')"
-            prop="dueDate"
-            min-width="110"
-          >
-            <template #default="{ row }">
-              <span :class="{ 'text-danger': isOverdue(row.dueDate) }">{{ row.dueDate }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.billAmount')"
-            prop="totalAmount"
-            min-width="110"
-            align="right"
-          >
-            <template #default="{ row }">
-              <span class="mono">{{ formatMoney(row.totalAmount) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.paidAmount')"
-            prop="paidAmount"
-            min-width="110"
-            align="right"
-          >
-            <template #default="{ row }">
-              <span class="mono text-success">{{ formatMoney(row.paidAmount) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.owedAmount')"
-            min-width="110"
-            align="right"
-          >
-            <template #default="{ row }">
-              <span class="mono text-danger">{{ formatMoney(getOwed(row)) }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.thisPayment')"
-            min-width="130"
-            align="right"
-          >
-            <template #default="{ row }">
-              <el-input-number
-                v-model="row._thisPayment"
-                :min="0"
-                :precision="2"
-                :controls="false"
-                size="small"
-                style="width: 110px"
-              />
-            </template>
-          </el-table-column>
-          <el-table-column
-            :label="t('paymentMgmt.register.lateFee')"
-            min-width="120"
-            align="right"
-          >
-            <template #default="{ row }">
-              <el-input-number
-                v-model="row._lateFee"
-                :min="0"
-                :precision="2"
-                :controls="false"
-                size="small"
-                style="width: 100px"
-              />
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
-
-      <!-- Footer summary -->
-      <div v-if="selectedBills.length > 0" class="pr-card-foot">
-        <div class="foot-item">
-          <span class="foot-label">{{ t('paymentMgmt.register.billAmount') }}</span>
-          <span class="foot-value brand">{{ formatMoney(summaryTotalAmount) }}</span>
-        </div>
-        <div class="foot-item">
-          <span class="foot-label">{{ t('paymentMgmt.register.paidAmount') }}</span>
-          <span class="foot-value success">{{ formatMoney(summaryPaidAmount) }}</span>
-        </div>
-        <div class="foot-item">
-          <span class="foot-label">{{ t('paymentMgmt.register.owedAmount') }}</span>
-          <span class="foot-value danger">{{ formatMoney(summaryOwedAmount) }}</span>
-        </div>
-        <div class="foot-item">
-          <span class="foot-label">{{ t('paymentMgmt.register.thisPayment') }}</span>
-          <span class="foot-value brand">{{ formatMoney(totalThisPayment) }}</span>
-        </div>
-        <div class="foot-item">
-          <span class="foot-label">{{ t('paymentMgmt.register.lateFee') }}</span>
-          <span class="foot-value">{{ formatMoney(totalLateFee) }}</span>
-        </div>
-      </div>
     </div>
 
-    <!-- Card 3: Prepayment Offset (collapsible) -->
-    <div class="pr-card collapse-card">
-      <div class="collapse-trigger" @click="toggleCollapse('offset')">
-        <div class="collapse-trigger-left">
-          <span :class="['collapse-arrow', { open: collapseActiveNames.includes('offset') }]">
-            <Icon name="ChevronRight" :size="12" />
-          </span>
-          <span class="pr-card-head-icon" style="width: 22px; height: 22px; font-size: 12px">抵</span>
-          {{ t('paymentMgmt.register.prepaymentOffset') }}
-        </div>
-        <div class="collapse-trigger-right">
-          <template v-if="merchantLocked && prepaymentBalance > 0">
-            <span>{{ t('paymentMgmt.register.availableBalance') }}:
-              <strong class="text-success">{{ formatMoney(prepaymentBalance) }}</strong>
-            </span>
-          </template>
-          <template v-else-if="merchantLocked">
-            <span class="text-muted">{{ t('paymentMgmt.register.noPrepayment') }}</span>
-          </template>
-          <template v-else>
-            <span class="text-muted">{{ t('paymentMgmt.register.noMerchantSelected') }}</span>
-          </template>
-        </div>
-      </div>
-      <div :class="['collapse-body', { open: collapseActiveNames.includes('offset') }]">
-        <div class="collapse-inner">
-          <div class="offset-bar">
-            <el-switch v-model="offsetEnabled" :disabled="prepaymentBalance <= 0" />
-            <label style="font-weight: 500">使用预收款冲抵</label>
-            <el-input-number
-              v-model="offsetAmount"
-              :min="0"
-              :max="maxOffsetAmount"
-              :precision="2"
-              :controls="false"
-              :disabled="!offsetEnabled"
-              style="width: 140px"
-              @change="distributeOffset"
+    <!-- Filter Card -->
+    <div class="filter-card">
+      <el-form :inline="true" :model="filters" class="filter-form">
+        <el-form-item label="商户">
+          <el-select
+            v-model="filters.merchantId"
+            filterable
+            remote
+            reserve-keyword
+            clearable
+            placeholder="请选择"
+            :remote-method="searchMerchant"
+            :loading="merchantSearchLoading"
+            style="width: 180px"
+          >
+            <el-option
+              v-for="item in merchantOptions"
+              :key="item.id"
+              :label="item.merchantName"
+              :value="item.id"
             />
-            <el-button
-              size="small"
-              type="primary"
-              :disabled="!offsetEnabled || selectedBills.length === 0"
-              @click="distributeOffset"
-            >
-              {{ t('paymentMgmt.register.distributeByRatio') }}
-            </el-button>
-            <span style="font-size: 12px; color: var(--text-3)">自动按欠款比例分配</span>
-            <span
-              v-if="merchantLocked && prepaymentBalance > 0"
-              class="balance-info"
-            >
-              {{ t('paymentMgmt.register.availableBalance') }}:
-              <strong class="text-success">{{ formatMoney(prepaymentBalance) }}</strong>
-            </span>
-          </div>
-
-          <!-- Offset distribution table -->
-          <div v-if="offsetDistribution.length > 0 && offsetAmount > 0">
-            <div style="font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 10px">
-              冲抵分配明细
-            </div>
-            <el-table :data="offsetDistribution" border size="small" style="font-size: 12px">
-              <el-table-column label="账单编号" prop="billNo" />
-              <el-table-column label="欠款金额" prop="owed" align="right">
-                <template #default="{ row }">
-                  <span class="mono">{{ formatMoney(row.owed) }}</span>
-                </template>
-              </el-table-column>
-              <el-table-column label="占比" prop="pct" align="right">
-                <template #default="{ row }">{{ row.pct }}%</template>
-              </el-table-column>
-              <el-table-column label="冲抵金额" prop="share" align="right">
-                <template #default="{ row }">
-                  <span class="mono" style="color: var(--el-color-primary); font-weight: 600">
-                    {{ formatMoney(row.share) }}
-                  </span>
-                </template>
-              </el-table-column>
-            </el-table>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Card 4: Vouchers & Invoices (collapsible) -->
-    <div class="pr-card collapse-card">
-      <div class="collapse-trigger" @click="toggleCollapse('docs')">
-        <div class="collapse-trigger-left">
-          <span :class="['collapse-arrow', { open: collapseActiveNames.includes('docs') }]">
-            <Icon name="ChevronRight" :size="12" />
-          </span>
-          <span class="pr-card-head-icon" style="width: 22px; height: 22px; font-size: 12px">证</span>
-          {{ t('paymentMgmt.register.voucherAndInvoice') }}
-        </div>
-        <div class="collapse-trigger-right">
-          <template v-if="vouchers.length > 0 || invoices.length > 0">
-            <span>
-              <template v-if="vouchers.length > 0">{{ vouchers.length }}个凭证</template>
-              <template v-if="vouchers.length > 0 && invoices.length > 0"> &middot; </template>
-              <template v-if="invoices.length > 0">{{ invoices.length }}张发票</template>
-            </span>
-          </template>
-          <template v-else>
-            <span class="text-muted">暂无相关凭证和发票</span>
-          </template>
-        </div>
-      </div>
-      <div :class="['collapse-body', { open: collapseActiveNames.includes('docs') }]">
-        <div class="collapse-inner">
-          <div class="file-grid">
-            <div>
-              <div class="file-col-title">收款凭证</div>
-              <template v-if="vouchers.length > 0">
-                <div v-for="vc in vouchers" :key="vc.id" class="file-card">
-                  <div class="file-icon voucher-icon">
-                    <Icon name="FileText" :size="18" />
-                  </div>
-                  <div class="file-info">
-                    <div class="file-name">{{ vc.name || vc.fileName || '凭证' }}</div>
-                    <div class="file-meta">
-                      {{ formatMoney(vc.amount) }} &middot; {{ vc.paymentChannel || '' }} &middot; {{ vc.createTime || '' }}
-                    </div>
-                  </div>
-                  <el-tag size="small" :type="vc.status === 'PROCESSED' ? 'success' : 'warning'">
-                    {{ vc.status === 'PROCESSED' ? '已处理' : '待审核' }}
-                  </el-tag>
-                </div>
-              </template>
-              <div v-else class="empty-msg" style="padding: 16px">暂无凭证</div>
-            </div>
-            <div>
-              <div class="file-col-title">已开发票</div>
-              <template v-if="invoices.length > 0">
-                <div v-for="inv in invoices" :key="inv.id" class="file-card">
-                  <div class="file-icon invoice-icon">
-                    <Icon name="Receipt" :size="18" />
-                  </div>
-                  <div class="file-info">
-                    <div class="file-name">{{ inv.invoiceNo || inv.requestNo || '发票' }}</div>
-                    <div class="file-meta">
-                      {{ inv.invoiceType || '' }} &middot; {{ formatMoney(inv.invoiceAmount || inv.totalAmount) }} &middot; {{ inv.invoiceDate || '' }}
-                    </div>
-                  </div>
-                  <el-tag size="small" type="success">已开票</el-tag>
-                </div>
-              </template>
-              <div v-else class="empty-msg" style="padding: 16px">暂无发票</div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Bottom sticky bar -->
-    <div class="bottom-bar">
-      <div class="bottom-bar-inner">
-        <div class="summary-group">
-          <div class="summary-item">
-            <span class="s-label">{{ t('paymentMgmt.register.totalOwed') }}</span>
-            <span class="s-value brand">{{ formatMoney(summaryOwedAmount) }}</span>
-          </div>
-          <div class="summary-item">
-            <span class="s-label">{{ t('paymentMgmt.register.totalPayment') }}</span>
-            <span class="s-value brand">{{ formatMoney(totalPaymentAmount) }}</span>
-          </div>
-          <div class="summary-item">
-            <span class="s-label">{{ t('paymentMgmt.register.totalOffset') }}</span>
-            <span class="s-value warning">{{ formatMoney(totalOffset) }}</span>
-          </div>
-          <div class="summary-item">
-            <span class="s-label">{{ t('paymentMgmt.register.cashPayment') }}</span>
-            <span class="s-value success">{{ formatMoney(cashPayment) }}</span>
-          </div>
-        </div>
-        <div class="action-group">
-          <el-button @click="$router.back()">{{ t('paymentMgmt.register.cancel') }}</el-button>
-          <el-button
-            type="primary"
-            size="large"
-            :loading="submitting"
-            @click="submitPayment"
-          >
-            {{ t('paymentMgmt.register.confirmRegister') }}
+          </el-select>
+        </el-form-item>
+        <el-form-item label="账单周期">
+          <el-date-picker
+            v-model="filters.periodMonth"
+            type="month"
+            value-format="YYYY-MM"
+            placeholder="选择月份"
+            clearable
+            style="width: 130px"
+          />
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="filters.status" clearable placeholder="全部" style="width: 110px">
+            <el-option label="待审核" value="PENDING" />
+            <el-option label="已确认" value="CONFIRMED" />
+            <el-option label="已驳回" value="REJECTED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="收款日期">
+          <el-date-picker
+            v-model="filters.dateRange"
+            type="daterange"
+            value-format="YYYY-MM-DD"
+            start-placeholder="开始"
+            end-placeholder="结束"
+            :shortcuts="dateShortcuts"
+            style="width: 260px"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="loadData">
+            <Icon name="Search" :size="16" />
+            查询
           </el-button>
-        </div>
-      </div>
+          <el-button @click="resetFilters">重置</el-button>
+        </el-form-item>
+      </el-form>
     </div>
 
-    <!-- Bill Selection Dialog -->
-    <el-dialog
-      v-model="billDialogVisible"
-      :title="t('paymentMgmt.register.selectBill')"
-      width="900px"
-      top="8vh"
-      destroy-on-close
-    >
-      <div class="filter-bar">
-        <el-input
-          v-model="dialogSearchQuery"
-          :placeholder="'搜索账单编号...'"
-          clearable
-          style="flex: 1"
-        >
-          <template #prefix>
-            <Icon name="Search" :size="14" />
-          </template>
-        </el-input>
-        <el-select
-          v-model="dialogStatusFilter"
-          style="width: 130px"
-          :teleported="false"
-        >
-          <el-option label="全部状态" value="" />
-          <el-option label="已确认" value="CONFIRMED" />
-          <el-option label="部分收款" value="PARTIAL" />
-          <el-option label="逾期" value="OVERDUE" />
-        </el-select>
-      </div>
-      <el-table
-        ref="dialogTableRef"
-        :data="filteredPendingBills"
-        border
-        size="small"
-        max-height="400"
-        @selection-change="onDialogSelectionChange"
-      >
-        <el-table-column type="selection" width="45" />
-        <el-table-column label="账单编号" prop="billNo" min-width="150">
+    <!-- Data Table -->
+    <div class="data-card">
+      <el-table :data="records" border size="small" v-loading="loading">
+        <el-table-column label="商户名称" prop="merchantName" min-width="140" />
+        <el-table-column label="收款日期" prop="paymentDate" width="110" />
+        <el-table-column label="收款金额" prop="totalAmount" width="120" align="right">
           <template #default="{ row }">
-            <span class="link-text">{{ row.billNo }}</span>
+            <span class="mono text-primary">{{ formatMoney(row.totalAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="合同编号" prop="contractNo" min-width="130" />
-        <el-table-column label="账单周期" prop="period" min-width="90" />
-        <el-table-column label="账单金额" prop="totalAmount" min-width="110" align="right">
+        <el-table-column label="冲抵金额" prop="totalOffsetAmount" width="110" align="right">
           <template #default="{ row }">
-            <span class="mono">{{ formatMoney(row.totalAmount) }}</span>
+            <span class="mono">{{ formatMoney(row.totalOffsetAmount) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="已收金额" prop="paidAmount" min-width="110" align="right">
+        <el-table-column label="滞纳金" prop="totalLateFee" width="100" align="right">
           <template #default="{ row }">
-            <span class="mono text-success">{{ formatMoney(row.paidAmount) }}</span>
+            <span class="mono">{{ formatMoney(row.totalLateFee) }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="欠款金额" min-width="110" align="right">
+        <el-table-column label="付款方式" width="100">
           <template #default="{ row }">
-            <span class="mono text-danger">{{ formatMoney(getOwed(row)) }}</span>
+            {{ getPaymentMethodLabel(row.paymentMethod) }}
           </template>
         </el-table-column>
-        <el-table-column label="到期日" prop="dueDate" min-width="100">
+        <el-table-column label="提交人" prop="submitBy" width="100" />
+        <el-table-column label="提交时间" prop="submitTime" width="160">
           <template #default="{ row }">
-            <span :class="{ 'text-danger': isOverdue(row.dueDate) }">{{ row.dueDate }}</span>
+            {{ formatDateTime(row.submitTime) }}
           </template>
         </el-table-column>
-        <el-table-column label="状态" min-width="90">
+        <el-table-column label="状态" width="100">
           <template #default="{ row }">
-            <el-tag
-              :type="statusTagType(row.status)"
-              size="small"
-              round
-            >
-              {{ statusLabel(row.status) }}
+            <el-tag :type="getStatusType(row.status)" size="small" round>
+              {{ getStatusLabel(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="操作" width="120" fixed="right">
+          <template #default="{ row }">
+            <div class="op-cell">
+              <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
+                <el-button type="info" size="small" link class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="row.status === 'PENDING'" command="confirm">
+                      <Icon name="Check" :size="14" style="margin-right: 6px;" />
+                      确认
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="row.status !== 'CONFIRMED'" command="delete">
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px;" />
+                      删除
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
+          </template>
+        </el-table-column>
       </el-table>
-      <template #footer>
-        <div class="dialog-footer">
-          <div class="dialog-footer-info">
-            已选择 <strong>{{ dialogSelection.length }}</strong> 笔，欠款金额
-            <strong class="text-danger">{{ formatMoney(dialogSelectedOwed) }}</strong>
-          </div>
-          <div>
-            <el-button @click="billDialogVisible = false">{{ t('paymentMgmt.register.cancel') }}</el-button>
-            <el-button type="primary" @click="confirmBillSelect">确认选择</el-button>
-          </div>
-        </div>
-      </template>
-    </el-dialog>
+
+      <!-- Pagination -->
+      <div class="pagination-wrap">
+        <el-pagination
+          v-model:current-page="pagination.page"
+          v-model:page-size="pagination.size"
+          :total="pagination.total"
+          :page-sizes="[20, 50, 100]"
+          layout="total, sizes, prev, pager, next"
+          @size-change="loadData"
+          @current-change="loadData"
+        />
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
-import { useI18n } from 'vue-i18n'
+import { ref, reactive, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { useUserStore } from '@/stores/user'
-import { paymentPlanApi } from '@/api/merchant/paymentPlan'
+import { paymentRecordApi } from '@/api/payment/record'
 import { getMerchantList } from '@/api/merchant/info'
-import { getVouchersByPlan } from '@/api/merchant/paymentVoucher'
 
-const { t } = useI18n()
 const router = useRouter()
-const userStore = useUserStore()
-
-// ── Current user ──
-const currentUser = computed(() => userStore.realname || userStore.username || '')
-
-// ── Form state ──
-const today = new Date().toISOString().slice(0, 10)
-const form = reactive({
-  merchantId: null,
-  paymentDate: today,
-  paymentMethod: 'BANK',
-  bankReceiptNo: '',
-  remark: ''
-})
-
-// ── Merchant ──
-const merchantLocked = ref(false)
-const merchantName = ref('')
+const loading = ref(false)
+const records = ref([])
 const merchantOptions = ref([])
 const merchantSearchLoading = ref(false)
 
-// ── Bills ──
-const selectedBills = ref([])
-const pendingBills = ref([])
+// 日期快捷选项
+const dateShortcuts = [
+  {
+    text: '今天',
+    value: () => {
+      const today = new Date().toISOString().split('T')[0]
+      return [today, today]
+    }
+  },
+  {
+    text: '昨天',
+    value: () => {
+      const yesterday = new Date()
+      yesterday.setDate(yesterday.getDate() - 1)
+      const str = yesterday.toISOString().split('T')[0]
+      return [str, str]
+    }
+  },
+  {
+    text: '近7天',
+    value: () => {
+      const end = new Date()
+      const start = new Date()
+      start.setDate(start.getDate() - 6)
+      return [start.toISOString().split('T')[0], end.toISOString().split('T')[0]]
+    }
+  },
+  {
+    text: '本月',
+    value: () => {
+      const start = new Date()
+      start.setDate(1)
+      const end = new Date()
+      return [start.toISOString().split('T')[0], end.toISOString().split('T')[0]]
+    }
+  }
+]
 
-// ── Prepayment offset ──
-const prepaymentBalance = ref(0)
-const offsetEnabled = ref(false)
-const offsetAmount = ref(0)
-const offsetDistribution = ref([])
+// 获取今天日期
+function getToday() {
+  return new Date().toISOString().split('T')[0]
+}
 
-// ── Vouchers & Invoices ──
-const vouchers = ref([])
-const invoices = ref([])
-
-// ── Collapse ──
-const collapseActiveNames = ref([])
-
-// ── Dialog state ──
-const billDialogVisible = ref(false)
-const dialogSearchQuery = ref('')
-const dialogStatusFilter = ref('')
-const dialogSelection = ref([])
-const dialogTableRef = ref(null)
-
-// ── Submit ──
-const submitting = ref(false)
-
-// ════════════ Computed ════════════
-
-const summaryTotalAmount = computed(() =>
-  selectedBills.value.reduce((s, b) => s + (Number(b.totalAmount) || 0), 0)
-)
-
-const summaryPaidAmount = computed(() =>
-  selectedBills.value.reduce((s, b) => s + (Number(b.paidAmount) || 0), 0)
-)
-
-const summaryOwedAmount = computed(() =>
-  selectedBills.value.reduce((s, b) => s + getOwed(b), 0)
-)
-
-const totalThisPayment = computed(() =>
-  selectedBills.value.reduce((s, b) => s + (Number(b._thisPayment) || 0), 0)
-)
-
-const totalLateFee = computed(() =>
-  selectedBills.value.reduce((s, b) => s + (Number(b._lateFee) || 0), 0)
-)
-
-const totalOffset = computed(() =>
-  offsetEnabled.value ? (Number(offsetAmount.value) || 0) : 0
-)
-
-const totalPaymentAmount = computed(() =>
-  totalThisPayment.value + totalOffset.value
-)
-
-const cashPayment = computed(() => totalThisPayment.value)
-
-const maxOffsetAmount = computed(() => {
-  const balance = prepaymentBalance.value || 0
-  const owed = summaryOwedAmount.value || 0
-  return Math.min(balance, owed)
+const filters = reactive({
+  status: '',
+  dateRange: [getToday(), getToday()], // 默认今天
+  merchantId: null,
+  periodMonth: null
 })
 
-const filteredPendingBills = computed(() => {
-  let list = pendingBills.value
-  if (dialogSearchQuery.value) {
-    const q = dialogSearchQuery.value.toLowerCase()
-    list = list.filter(b =>
-      (b.billNo || '').toLowerCase().includes(q)
-    )
-  }
-  if (dialogStatusFilter.value) {
-    list = list.filter(b => b.status === dialogStatusFilter.value)
-  }
-  return list
+const pagination = reactive({
+  page: 1,
+  size: 20,
+  total: 0
 })
 
-const dialogSelectedOwed = computed(() =>
-  dialogSelection.value.reduce((s, b) => s + getOwed(b), 0)
-)
+onMounted(() => {
+  loadData()
+})
 
-// ════════════ Helpers ════════════
-
-function getOwed(bill) {
-  return (Number(bill.totalAmount) || 0) - (Number(bill.paidAmount) || 0)
-}
-
-function isOverdue(dateStr) {
-  if (!dateStr) return false
-  return new Date(dateStr) < new Date(today)
-}
-
-function formatMoney(val) {
-  const n = Number(val) || 0
-  return '\u00A5' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-}
-
-function statusLabel(status) {
-  const map = { CONFIRMED: '已确认', PARTIAL: '部分收款', OVERDUE: '逾期', PENDING: '待确认' }
-  return map[status] || status
-}
-
-function statusTagType(status) {
-  const map = { CONFIRMED: 'success', PARTIAL: 'warning', OVERDUE: 'danger', PENDING: 'info' }
-  return map[status] || ''
-}
-
-// ════════════ Merchant ════════════
-
+// 商户搜索
 async function searchMerchant(query) {
   if (!query || query.length < 1) {
     merchantOptions.value = []
@@ -704,766 +235,177 @@ async function searchMerchant(query) {
   }
   merchantSearchLoading.value = true
   try {
-    const res = await getMerchantList({ merchantName: query })
-    merchantOptions.value = res.data || res || []
+    const res = await getMerchantList({ merchantName: query, size: 20 })
+    merchantOptions.value = res.data || res.records || []
   } catch (e) {
-    merchantOptions.value = []
+    console.error('Failed to search merchants:', e)
   } finally {
     merchantSearchLoading.value = false
   }
 }
 
-async function onMerchantChange(merchantId) {
-  if (!merchantId) return
-  const selected = merchantOptions.value.find(m => m.id === merchantId)
-  merchantName.value = selected ? selected.merchantName : ''
-  merchantLocked.value = true
-
-  // Reset
-  selectedBills.value = []
-  offsetEnabled.value = false
-  offsetAmount.value = 0
-  offsetDistribution.value = []
-  vouchers.value = []
-  invoices.value = []
-
-  // Load pending bills and prepayment balance
+async function loadData() {
+  loading.value = true
   try {
-    const [billsRes, balanceRes] = await Promise.all([
-      paymentPlanApi.getPendingByMerchant(merchantId),
-      paymentPlanApi.getPrepaymentBalance(merchantId)
-    ])
-    pendingBills.value = (billsRes.data || billsRes || []).map(normalizeBill)
-    prepaymentBalance.value = Number(balanceRes.data != null ? balanceRes.data : balanceRes) || 0
+    const params = {
+      page: pagination.page,
+      size: pagination.size,
+      status: filters.status || undefined,
+      merchantId: filters.merchantId || undefined,
+      periodMonth: filters.periodMonth || undefined,
+      dateStart: filters.dateRange?.[0] || undefined,
+      dateEnd: filters.dateRange?.[1] || undefined
+    }
+    const res = await paymentRecordApi.getPage(params)
+    records.value = res.data?.records || res.records || []
+    pagination.total = Number(res.data?.total || res.total) || 0
   } catch (e) {
-    pendingBills.value = []
-    prepaymentBalance.value = 0
-    console.error('Failed to load merchant data:', e)
-  }
-}
-
-function normalizeBill(raw) {
-  return {
-    id: raw.id,
-    billNo: raw.billNo || raw.planNo || '',
-    contractNo: raw.contractNo || '',
-    period: raw.period || raw.yearMonth || '',
-    dueDate: raw.dueDate || '',
-    totalAmount: Number(raw.totalAmount) || 0,
-    paidAmount: Number(raw.paidAmount) || 0,
-    status: raw.status || 'CONFIRMED',
-    updateTime: raw.updateTime || null
-  }
-}
-
-async function unlockMerchant() {
-  if (selectedBills.value.length > 0) {
-    try {
-      await ElMessageBox.confirm(
-        t('paymentMgmt.register.changeMerchantConfirm'),
-        t('paymentMgmt.register.changeMerchant'),
-        { type: 'warning' }
-      )
-    } catch {
-      return
-    }
-  }
-  form.merchantId = null
-  merchantLocked.value = false
-  merchantName.value = ''
-  selectedBills.value = []
-  pendingBills.value = []
-  prepaymentBalance.value = 0
-  offsetEnabled.value = false
-  offsetAmount.value = 0
-  offsetDistribution.value = []
-  vouchers.value = []
-  invoices.value = []
-}
-
-// ════════════ Collapse ════════════
-
-function toggleCollapse(name) {
-  const idx = collapseActiveNames.value.indexOf(name)
-  if (idx >= 0) {
-    collapseActiveNames.value.splice(idx, 1)
-  } else {
-    collapseActiveNames.value.push(name)
-  }
-}
-
-// ════════════ Bill Dialog ════════════
-
-function openBillDialog() {
-  if (!merchantLocked.value) return
-  dialogSearchQuery.value = ''
-  dialogStatusFilter.value = ''
-  dialogSelection.value = []
-  billDialogVisible.value = true
-
-  // Pre-select already selected bills
-  nextTick(() => {
-    if (dialogTableRef.value) {
-      const selectedIds = new Set(selectedBills.value.map(b => b.id))
-      pendingBills.value.forEach(row => {
-        if (selectedIds.has(row.id)) {
-          dialogTableRef.value.toggleRowSelection(row, true)
-        }
-      })
-    }
-  })
-}
-
-function onDialogSelectionChange(rows) {
-  dialogSelection.value = rows
-}
-
-function confirmBillSelect() {
-  const selectedIds = new Set(selectedBills.value.map(b => b.id))
-  const newIds = new Set(dialogSelection.value.map(b => b.id))
-
-  // Add new bills
-  dialogSelection.value.forEach(b => {
-    if (!selectedIds.has(b.id)) {
-      selectedBills.value.push({
-        ...b,
-        _thisPayment: getOwed(b),
-        _lateFee: 0
-      })
-    }
-  })
-
-  // Remove unselected bills
-  selectedBills.value = selectedBills.value.filter(b => newIds.has(b.id))
-
-  // Ensure _thisPayment and _lateFee fields exist on kept items
-  selectedBills.value.forEach(b => {
-    if (b._thisPayment == null) b._thisPayment = getOwed(b)
-    if (b._lateFee == null) b._lateFee = 0
-  })
-
-  billDialogVisible.value = false
-
-  // Recalculate offset if enabled
-  if (offsetEnabled.value) {
-    distributeOffset()
-  }
-
-  // Load vouchers/invoices
-  loadVouchersAndInvoices()
-}
-
-function removeBill(index) {
-  selectedBills.value.splice(index, 1)
-  if (offsetEnabled.value) {
-    distributeOffset()
-  }
-}
-
-// ════════════ Offset Distribution ════════════
-
-function distributeOffset() {
-  if (!offsetEnabled.value || selectedBills.value.length === 0) {
-    offsetDistribution.value = []
-    return
-  }
-
-  let total = Number(offsetAmount.value) || 0
-  const balance = prepaymentBalance.value || 0
-  const totalOwed = summaryOwedAmount.value || 0
-
-  if (total > balance) {
-    total = balance
-    offsetAmount.value = total
-    ElMessage.warning('冲抵金额不能超过可用余额，已自动调整')
-  }
-  if (total > totalOwed) {
-    total = totalOwed
-    offsetAmount.value = total
-    ElMessage.warning('冲抵金额不能超过欠款总额，已自动调整')
-  }
-
-  if (total <= 0) {
-    offsetDistribution.value = []
-    return
-  }
-
-  const distribution = []
-  let sumDist = 0
-  let maxOwedIdx = 0
-  let maxOwedVal = 0
-
-  selectedBills.value.forEach((b, i) => {
-    const owed = getOwed(b)
-    const share = totalOwed > 0 ? Math.round(total * owed / totalOwed * 100) / 100 : 0
-    distribution.push({
-      billNo: b.billNo,
-      billId: b.id,
-      owed: owed,
-      pct: totalOwed > 0 ? (owed / totalOwed * 100).toFixed(1) : '0.0',
-      share: share
-    })
-    sumDist += share
-    if (owed > maxOwedVal) {
-      maxOwedVal = owed
-      maxOwedIdx = i
-    }
-  })
-
-  // Tail diff correction
-  const diff = Math.round((total - sumDist) * 100) / 100
-  if (diff !== 0 && distribution.length > 0) {
-    distribution[maxOwedIdx].share = Math.round((distribution[maxOwedIdx].share + diff) * 100) / 100
-  }
-
-  offsetDistribution.value = distribution
-}
-
-// ════════════ Vouchers & Invoices ════════════
-
-async function loadVouchersAndInvoices() {
-  if (selectedBills.value.length === 0) {
-    vouchers.value = []
-    invoices.value = []
-    return
-  }
-
-  // Load vouchers for each selected bill
-  const allVouchers = []
-  for (const bill of selectedBills.value) {
-    try {
-      const res = await getVouchersByPlan(bill.id)
-      const data = res.data || res || []
-      if (Array.isArray(data)) {
-        allVouchers.push(...data)
-      }
-    } catch {
-      // Bill may have no vouchers
-    }
-  }
-  vouchers.value = allVouchers
-
-  // Invoices: not yet integrated, leave empty for now
-  invoices.value = []
-}
-
-// ════════════ Submit ════════════
-
-async function submitPayment() {
-  // Validation
-  if (!merchantLocked.value || !form.merchantId) {
-    ElMessage.error(t('paymentMgmt.register.noMerchantSelected'))
-    return
-  }
-  if (selectedBills.value.length === 0) {
-    ElMessage.error(t('paymentMgmt.register.noBillSelected'))
-    return
-  }
-  if (!form.paymentDate) {
-    ElMessage.error(t('paymentMgmt.register.paymentDate'))
-    return
-  }
-
-  const thisTotal = totalThisPayment.value
-  const offTotal = totalOffset.value
-
-  if (thisTotal === 0 && offTotal === 0) {
-    ElMessage.error(t('paymentMgmt.register.noPaymentAmount'))
-    return
-  }
-
-  // Check overpayment
-  const overBills = selectedBills.value.filter(b => (Number(b._thisPayment) || 0) > getOwed(b))
-  if (overBills.length > 0) {
-    try {
-      await ElMessageBox.confirm(
-        t('paymentMgmt.register.overpaymentConfirm') + ':\n' + overBills.map(b => b.billNo).join(', '),
-        '确认',
-        { type: 'warning' }
-      )
-    } catch {
-      return
-    }
-  }
-
-  // Build DTO
-  const dto = {
-    merchantId: form.merchantId,
-    paymentDate: form.paymentDate,
-    paymentMethod: form.paymentMethod,
-    bankReceiptNo: form.bankReceiptNo,
-    remark: form.remark,
-    billPayments: selectedBills.value.map(b => {
-      const offsetItem = offsetDistribution.value.find(d => d.billId === b.id)
-      return {
-        planId: b.id,
-        paidAmount: Number(b._thisPayment) || 0,
-        lateFeeAmount: Number(b._lateFee) || 0,
-        offsetAmount: offsetItem ? offsetItem.share : 0,
-        updateTime: b.updateTime
-      }
-    }),
-    totalOffsetAmount: offTotal
-  }
-
-  submitting.value = true
-  try {
-    await paymentPlanApi.batchRegisterPayment(dto)
-    ElMessage.success(t('paymentMgmt.register.registerSuccess'))
-    router.back()
-  } catch (e) {
-    ElMessage.error((e.response && e.response.data && e.response.data.msg) || '收款登记失败')
+    console.error('Failed to load records:', e)
+    ElMessage.error('加载失败')
   } finally {
-    submitting.value = false
+    loading.value = false
   }
+}
+
+function resetFilters() {
+  filters.status = ''
+  filters.dateRange = [getToday(), getToday()]
+  filters.merchantId = null
+  filters.periodMonth = null
+  pagination.page = 1
+  loadData()
+}
+
+async function handleConfirm(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确认审核通过该收款记录？\n商户：${row.merchantName}\n金额：${formatMoney(row.totalAmount)}`,
+      '确认收款',
+      { type: 'info' }
+    )
+    await paymentRecordApi.confirm(row.id)
+    ElMessage.success('已确认')
+    loadData()
+  } catch {
+    // cancelled
+  }
+}
+
+async function handleDelete(row) {
+  try {
+    await ElMessageBox.confirm(
+      `确认删除该收款记录？\n商户：${row.merchantName}\n金额：${formatMoney(row.totalAmount)}`,
+      '删除确认',
+      { type: 'warning' }
+    )
+    await paymentRecordApi.delete(row.id)
+    ElMessage.success('已删除')
+    loadData()
+  } catch {
+    // cancelled
+  }
+}
+
+function handleEdit(row) {
+  router.push(`/payment/register/edit/${row.id}`)
+}
+
+function handleCommand(command, row) {
+  if (command === 'confirm') {
+    handleConfirm(row)
+  } else if (command === 'delete') {
+    handleDelete(row)
+  }
+}
+
+// ── Helpers ──
+
+function formatMoney(val) {
+  const n = Number(val) || 0
+  return '\u00A5' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatDateTime(str) {
+  if (!str) return '-'
+  return str.replace('T', ' ').substring(0, 19)
+}
+
+function getPaymentMethodLabel(method) {
+  const map = { BANK: '银行转账', WECHAT: '微信', ALIPAY: '支付宝', CASH: '现金', CHECK: '支票' }
+  return map[method] || method || '-'
+}
+
+function getStatusLabel(status) {
+  const map = { PENDING: '待审核', CONFIRMED: '已确认', REJECTED: '已驳回' }
+  return map[status] || status
+}
+
+function getStatusType(status) {
+  const map = { PENDING: 'warning', CONFIRMED: 'success', REJECTED: 'danger' }
+  return map[status] || 'info'
 }
 </script>
 
 <style lang="scss" scoped>
-// ── Variables (using Element Plus CSS vars for dark mode compatibility) ──
-$brand: var(--el-color-primary);
-$success: var(--el-color-success);
-$warning: var(--el-color-warning);
-$danger: var(--el-color-danger);
-$radius: 8px;
-$radius-sm: 5px;
-$radius-lg: 12px;
-
 .payment-register-page {
   padding: 20px;
-  padding-bottom: 100px;
 }
 
-// ── Page Header ──
 .page-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 20px;
-}
-
-.page-header-left {
-  display: flex;
-  align-items: center;
-  gap: 14px;
+  margin-bottom: 16px;
 }
 
 .page-title {
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.3px;
-  color: var(--el-text-color-primary);
+  font-size: var(--font-size-page-title);
+  font-weight: var(--font-weight-bold);
+  color: var(--text-primary);
 }
 
-// ── Card ──
-.pr-card {
-  background: var(--el-bg-color);
-  border: 1px solid var(--el-border-color);
-  border-radius: $radius-lg;
-  margin-bottom: 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-  overflow: hidden;
-}
-
-.pr-card-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  border-bottom: 1px solid var(--el-border-color);
-  background: var(--el-fill-color-light);
-}
-
-.pr-card-head-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.pr-card-head-icon {
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: #fff;
-  background: var(--el-color-primary);
-}
-
-.pr-card-body {
-  padding: 20px;
-}
-
-.pr-card-foot {
-  display: flex;
-  align-items: center;
-  gap: 28px;
-  padding: 12px 20px;
-  border-top: 1px solid var(--el-border-color);
-  background: var(--el-fill-color-light);
-  font-size: 13px;
-}
-
-.foot-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.foot-label {
-  color: var(--el-text-color-secondary);
-}
-
-.foot-value {
-  font-weight: 600;
-
-  &.brand { color: $brand; }
-  &.success { color: $success; }
-  &.danger { color: $danger; }
-  &.warning { color: $warning; }
-}
-
-// ── Form Grid ──
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16px;
-}
-
-.form-item {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-
-  &.span-2 {
-    grid-column: span 2;
-  }
-}
-
-.form-label {
-  font-size: 12px;
-  color: var(--el-text-color-regular);
-  font-weight: 500;
-
-  .req {
-    color: var(--el-color-danger);
-    margin-left: 2px;
-  }
-}
-
-// ── Merchant locked state ──
-.merchant-locked {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--el-border-color);
-  border-radius: $radius-sm;
-  background: var(--el-fill-color-light);
-  font-size: 13px;
-  font-weight: 500;
-
-  .lock-icon {
-    color: var(--el-text-color-secondary);
-  }
-
-  .merchant-name {
-    flex: 1;
-  }
-
-  .change-btn {
-    color: $brand;
-    font-size: 12px;
-    cursor: pointer;
-    font-weight: 500;
-
-    &:hover {
-      text-decoration: underline;
-    }
-  }
-}
-
-// ── Text utilities ──
-.text-success { color: var(--el-color-success); }
-.text-danger { color: var(--el-color-danger); }
-.text-muted { color: var(--el-text-color-secondary); }
-.mono { font-weight: 500; }
-.link-text { color: $brand; font-weight: 600; cursor: pointer; &:hover { text-decoration: underline; } }
-
-// ── Empty state ──
-.empty-msg {
-  padding: 32px;
-  text-align: center;
-  color: var(--el-text-color-secondary);
-  font-size: 13px;
-}
-
-// ── Bill table ──
-.bill-table {
-  :deep(.el-table__header th) {
-    font-size: 12px;
-    font-weight: 500;
-    color: var(--el-text-color-secondary);
-    background: var(--el-fill-color-light);
-  }
-}
-
-// ── Collapse ──
-.collapse-card {
-  cursor: default;
-}
-
-.collapse-trigger {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-  cursor: pointer;
-  user-select: none;
-  transition: background 0.1s;
-
-  &:hover {
-    background: var(--el-fill-color-lighter);
-  }
-}
-
-.collapse-trigger-left {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.collapse-trigger-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--el-text-color-regular);
-}
-
-.collapse-arrow {
-  display: inline-flex;
-  transition: transform 0.25s ease;
-  color: var(--el-text-color-secondary);
-
-  &.open {
-    transform: rotate(90deg);
-  }
-}
-
-.collapse-body {
-  max-height: 0;
-  overflow: hidden;
-  transition: max-height 0.35s ease;
-
-  &.open {
-    max-height: 1200px;
-  }
-}
-
-.collapse-inner {
-  padding: 0 20px 20px;
-}
-
-// ── Offset ──
-.offset-bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+.filter-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
   padding: 16px;
-  background: var(--el-color-warning-light-9);
-  border: 1px solid var(--el-color-warning-light-5);
-  border-radius: $radius;
   margin-bottom: 16px;
 }
 
-.balance-info {
-  margin-left: auto;
-  font-size: 12px;
-  color: var(--el-text-color-regular);
-
-  strong {
-    font-size: 14px;
-  }
-}
-
-// ── File grid (vouchers / invoices) ──
-.file-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.file-col-title {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--el-text-color-regular);
-  margin-bottom: 12px;
-}
-
-.file-card {
+.filter-form {
   display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.data-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+}
+
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.mono {
+  font-family: var(--font-family-number);
+}
+
+.text-primary { color: var(--primary); }
+.text-danger { color: var(--danger); }
+
+.op-cell {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  background: var(--el-fill-color-light);
-  border: 1px solid var(--el-border-color-light);
-  border-radius: $radius;
-  margin-bottom: 10px;
+  gap: 2px;
 }
 
-.file-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: $radius-sm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-
-  &.voucher-icon {
-    background: var(--el-color-primary-light-9);
-    color: $brand;
-  }
-
-  &.invoice-icon {
-    background: var(--el-color-success-light-9);
-    color: $success;
-  }
-}
-
-.file-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.file-name {
-  font-size: 13px;
-  font-weight: 500;
-  margin-bottom: 2px;
-}
-
-.file-meta {
-  font-size: 11px;
-  color: var(--el-text-color-secondary);
-}
-
-// ── Bottom bar ──
-.bottom-bar {
-  position: sticky;
-  bottom: 0;
-  z-index: 100;
-  background: var(--el-bg-color);
-  border-top: 1px solid var(--el-border-color);
-  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.06);
-  margin: 0 -20px -100px;
-  border-radius: 0;
-}
-
-.bottom-bar-inner {
-  padding: 14px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.summary-group {
-  display: flex;
-  align-items: baseline;
-  gap: 32px;
-}
-
-.summary-item {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-
-  .s-label {
-    font-size: 13px;
-    color: var(--el-text-color-regular);
-  }
-
-  .s-value {
-    font-size: 20px;
-    font-weight: 700;
-    letter-spacing: -0.5px;
-
-    &.brand { color: $brand; }
-    &.success { color: $success; }
-    &.warning { color: $warning; }
-  }
-}
-
-.action-group {
-  display: flex;
-  gap: 10px;
-}
-
-// ── Filter bar (dialog) ──
-.filter-bar {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
-// ── Dialog footer ──
-.dialog-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  width: 100%;
-}
-
-.dialog-footer-info {
-  font-size: 13px;
-  color: var(--el-text-color-regular);
-
-  strong {
-    color: $brand;
-  }
-}
-
-// ── Responsive ──
-@media (max-width: 1000px) {
-  .form-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  .file-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .summary-group {
-    gap: 20px;
-    flex-wrap: wrap;
-  }
-
-  .summary-item .s-value {
-    font-size: 16px;
-  }
-}
-
-@media (max-width: 640px) {
-  .form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .form-item.span-2 {
-    grid-column: span 1;
-  }
-
-  .bottom-bar-inner {
-    flex-direction: column;
-    gap: 12px;
-  }
+.op-more {
+  padding: 2px 4px !important;
+  cursor: pointer;
 }
 </style>

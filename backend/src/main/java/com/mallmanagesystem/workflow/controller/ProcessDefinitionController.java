@@ -188,6 +188,25 @@ public class ProcessDefinitionController {
     }
 
     /**
+     * 取消发布流程定义
+     */
+    @PostMapping("/{id}/undeploy")
+    @PreAuthorize("hasAuthority('workflow:definition:deploy')")
+    public Result<Void> undeployProcessDefinition(@PathVariable @NotNull Long id) {
+        try {
+            boolean result = processDefinitionService.undeployProcessDefinition(id);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("取消发布流程定义失败");
+            }
+        } catch (Exception e) {
+            log.error("取消发布流程定义失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
      * 更新流程定义状态
      */
     @PutMapping("/{id}/status/{status}")

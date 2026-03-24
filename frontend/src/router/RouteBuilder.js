@@ -30,12 +30,94 @@ export class RouteBuilder {
       return []
     }
 
-    const routes = menuTree
+    // 先处理菜单树，将 'C' 类型菜单下的 'C' 类型子菜单提升到父级目录
+    const processedTree = this.promoteMenuTypeChildren(menuTree)
+
+    const routes = processedTree
       .filter(menu => menu.menuType !== 'F') // 过滤按钮权限
       .map(menu => this.transformMenuItem(menu))
       .filter(route => route !== null)
 
     return routes
+  }
+
+  /**
+   * 将 'C' 类型菜单下的 'C' 类型子菜单提升到父级目录
+   * 这样可以避免嵌套路由问题
+   *
+   * @param {Array} menuTree - 原始菜单树
+   * @returns {Array} 处理后的菜单树
+   *
+   * @private
+   */
+  promoteMenuTypeChildren(menuTree) {
+    const result = []
+
+    for (const menu of menuTree) {
+      // 复制菜单项
+      const processedMenu = { ...menu }
+
+      if (menu.menuType === 'M' && menu.children && menu.children.length > 0) {
+        // 目录类型：递归处理子菜单，并收集需要提升的子菜单
+        const processedChildren = []
+        const promotedChildren = []
+
+        for (const child of menu.children) {
+          if (child.menuType === 'C' && child.children && child.children.length > 0) {
+            // 'C' 类型菜单有子菜单，需要提升
+            const childCopy = { ...child }
+            const grandchildren = child.children.filter(gc => gc.menuType === 'C')
+
+            // 将 'C' 类型的孙菜单提升为子菜单
+            for (const grandchild of grandchildren) {
+              const promoted = {
+                ...grandchild,
+                // 提升后的路径 = 父菜单路径 + 原路径
+                path: `${child.path}/${grandchild.path}`,
+                // 保持在同一级目录下
+                _promotedFrom: child.id
+              }
+              promotedChildren.push(promoted)
+            }
+
+            // 只保留非 'C' 类型的子菜单（按钮权限等）
+            childCopy.children = child.children.filter(gc => gc.menuType !== 'C')
+            if (childCopy.children.length === 0) {
+              delete childCopy.children
+            }
+            processedChildren.push(childCopy)
+          } else {
+            processedChildren.push(child)
+          }
+        }
+
+        // 合并提升的子菜单
+        processedMenu.children = [...processedChildren, ...promotedChildren]
+      } else if (menu.menuType === 'C' && menu.children && menu.children.length > 0) {
+        // 'C' 类型菜单（在顶层）：将 'C' 类型子菜单提升到同级
+        const grandchildren = menu.children.filter(gc => gc.menuType === 'C')
+        const otherChildren = menu.children.filter(gc => gc.menuType !== 'C')
+
+        // 只保留非 'C' 类型的子菜单
+        processedMenu.children = otherChildren.length > 0 ? otherChildren : undefined
+
+        // 提升的子菜单会在父级处理中添加
+        // 这里标记需要提升的子菜单
+        for (const grandchild of grandchildren) {
+          result.push({
+            ...grandchild,
+            path: `${menu.path}/${grandchild.path}`,
+            _promotedFrom: menu.id,
+            // 保持原父级 ID
+            parentId: menu.parentId
+          })
+        }
+      }
+
+      result.push(processedMenu)
+    }
+
+    return result
   }
 
   /**
@@ -133,7 +215,7 @@ export class RouteBuilder {
     const routePath = menu.path // 子路由使用相对路径
     const fullPath = parentPath ? `${parentPath}/${routePath}` : `/${routePath}`
 
-    return {
+    const route = {
       path: routePath,
       name: this.generateRouteName(menu),
       component: componentLoader(menu.component),
@@ -150,6 +232,8 @@ export class RouteBuilder {
         keepAlive: true // 默认开启页面缓存
       }
     }
+
+    return route
   }
 
   /**

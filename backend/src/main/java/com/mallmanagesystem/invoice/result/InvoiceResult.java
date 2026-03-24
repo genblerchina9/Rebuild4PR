@@ -105,6 +105,11 @@ public class InvoiceResult {
      */
     private String platformRequestId;
 
+    /**
+     * 发票状态（百望青云: 01=开票完成, 诺诺: 0=开票中, 1=开票完成, 2=已红冲）
+     */
+    private String invoiceStatus;
+
     public static InvoiceResult success(String invoiceNo, String platformRequestId) {
         InvoiceResult result = new InvoiceResult();
         result.setSuccess(true);

@@ -308,6 +308,14 @@ export const paymentPlanApi = {
     })
   },
 
+  /** 按ID获取账单详情 */
+  getById(id) {
+    return request({
+      url: `${BASE_URL}/${id}`,
+      method: 'get'
+    })
+  },
+
   /** 按商户ID查询待收账单 */
   getPendingByMerchant(merchantId) {
     return request({

@@ -164,7 +164,9 @@ const iconMap = {
   'tenant': 'Building',
   'marketing': 'Megaphone',
   'energy': 'Zap',
-  'workflow': 'GitBranch'
+  'workflow': 'GitBranch',
+  'Wallet': 'Wallet',
+  'wallet': 'Wallet'
 }
 
 // 根据图标名称获取图标组件

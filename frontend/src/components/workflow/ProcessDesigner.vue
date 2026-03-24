@@ -114,6 +114,56 @@
               <el-form-item label="允许加签">
                 <el-switch v-model="nodeProperties.allowDelegate" @change="handleNodePropertyChange" :disabled="readonly" />
               </el-form-item>
+              <el-divider content-position="left">通知设置</el-divider>
+              <el-form-item label="启用通知">
+                <el-switch v-model="nodeProperties.notificationEnabled" @change="handleNotificationEnabledChange" :disabled="readonly" />
+              </el-form-item>
+              <template v-if="nodeProperties.notificationEnabled">
+                <el-form-item label="通知审批人">
+                  <el-switch v-model="nodeProperties.notifyAssignee" @change="handleNodePropertyChange" :disabled="readonly" />
+                  <div class="form-item-tip">开启后，审批人将收到通知（默认启用）</div>
+                </el-form-item>
+                <el-form-item label="模板">
+                  <el-select v-model="nodeProperties.notificationTemplateKey" @change="handleNodePropertyChange" style="width: 100%" :teleported="false" :disabled="readonly" clearable placeholder="选择通知模板">
+                    <el-option v-for="t in notificationTemplates" :key="t.key" :label="t.label" :value="t.key" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="通知其他人" v-if="nodeProperties.notificationTemplateKey">
+                  <div class="notify-others-config">
+                    <div v-for="(other, index) in nodeProperties.notifyOthers" :key="index" class="notify-other-item">
+                      <el-select v-model="other.type" @change="handleNodePropertyChange" style="width: 100px" :teleported="false" :disabled="readonly">
+                        <el-option label="发起人" value="INITIATOR" />
+                        <el-option label="商户" value="MERCHANT" />
+                        <el-option label="角色" value="ROLES" />
+                        <el-option label="指定用户" value="USERS" />
+                      </el-select>
+                      <el-select v-model="other.templateKey" @change="handleNodePropertyChange" style="width: 120px" :teleported="false" :disabled="readonly" clearable placeholder="模板">
+                        <el-option v-for="t in notificationTemplates" :key="t.key" :label="t.label" :value="t.key" />
+                      </el-select>
+                      <el-button link type="danger" @click="removeNotifyOther(index)" :disabled="readonly">
+                        <el-icon><Delete /></el-icon>
+                      </el-button>
+                    </div>
+                    <el-button link type="primary" @click="addNotifyOther" :disabled="readonly" size="small">
+                      <el-icon><Plus /></el-icon>添加
+                    </el-button>
+                  </div>
+                </el-form-item>
+                <el-form-item label="角色" v-if="hasNotifyOtherType('ROLES')" style="margin-top: 8px;">
+                  <el-select v-model="nodeProperties.notificationRoleKeys" multiple @change="handleNodePropertyChange" style="width: 100%" :teleported="false" :disabled="readonly" placeholder="选择角色">
+                    <el-option v-for="r in roleOptions" :key="r.key" :label="r.label" :value="r.key" />
+                  </el-select>
+                </el-form-item>
+                <el-form-item label="指定用户" v-if="hasNotifyOtherType('USERS')" style="margin-top: 8px;">
+                  <el-input v-model="nodeProperties.notificationUserIds" @change="handleNodePropertyChange" placeholder="用户ID，多个用逗号分隔" :disabled="readonly" />
+                </el-form-item>
+                <el-form-item label="渠道">
+                  <el-checkbox-group v-model="nodeProperties.notificationChannels" @change="handleNodePropertyChange">
+                    <el-checkbox value="IN_APP" :disabled="readonly">PC站内信</el-checkbox>
+                    <el-checkbox value="MINI_APP" :disabled="readonly">小程序</el-checkbox>
+                  </el-checkbox-group>
+                </el-form-item>
+              </template>
             </template>
 
             <!-- 条件节点属性 -->
@@ -187,9 +237,10 @@ import { MiniMap } from '@logicflow/extension'
 import '@logicflow/core/dist/style/index.css'
 import '@logicflow/extension/lib/style/index.css'
 import {
-  ZoomIn, ZoomOut, FullScreen, Back, Right, Delete,
+  ZoomIn, ZoomOut, FullScreen, Back, Right, Delete, Plus,
   VideoPause, VideoPlay, Switch, SuccessFilled, InfoFilled
 } from '@element-plus/icons-vue'
+import { notificationTemplateApi } from '@/api/system/notificationTemplate'
 
 // 自定义结束节点（继承圆形节点，红色样式）
 class EndNodeView extends CircleNode {}
@@ -235,6 +286,82 @@ const nodeTypes = [
   { type: 'rect', label: '审批节点', icon: 'SuccessFilled', color: '#409EFF', text: '审批' },
   { type: 'diamond', label: '条件节点', icon: 'Switch', color: '#E6A23C', text: '条件' }
 ]
+
+// 通知模板选项（从API动态加载）
+const notificationTemplates = ref([])
+
+// 加载通知模板
+const loadNotificationTemplates = async () => {
+  try {
+    const response = await notificationTemplateApi.getActiveList()
+    if (response.code === 200 && response.data) {
+      notificationTemplates.value = response.data.map(t => ({
+        key: t.templateKey,
+        label: t.templateName,
+        businessType: t.bizType
+      }))
+    }
+  } catch (error) {
+    console.error('加载通知模板失败:', error)
+  }
+}
+
+// 角色选项
+const roleOptions = [
+  { key: 'admin', label: '超级管理员' },
+  { key: 'finance_manager', label: '财务经理' },
+  { key: 'operation_manager', label: '营运经理' },
+  { key: 'recruitment_manager', label: '招商经理' },
+  { key: 'property_supervisor', label: '物业主管' },
+  { key: 'merchant', label: '商户' }
+]
+
+// 检查是否有指定类型的 notifyOther
+const hasNotifyOtherType = (type) => {
+  if (!nodeProperties.value.notifyOthers || nodeProperties.value.notifyOthers.length === 0) {
+    return false
+  }
+  return nodeProperties.value.notifyOthers.some(other => other.type === type)
+}
+
+// 添加通知其他人配置
+const addNotifyOther = () => {
+  if (!nodeProperties.value.notifyOthers) {
+    nodeProperties.value.notifyOthers = []
+  }
+  nodeProperties.value.notifyOthers.push({
+    type: 'INITIATOR',
+    templateKey: nodeProperties.value.notificationTemplateKey || '',
+    params: {}
+  })
+  handleNodePropertyChange()
+}
+
+// 移除通知其他人配置
+const removeNotifyOther = (index) => {
+  if (nodeProperties.value.notifyOthers) {
+    nodeProperties.value.notifyOthers.splice(index, 1)
+    handleNodePropertyChange()
+  }
+}
+
+// 通知启用状态变更
+const handleNotificationEnabledChange = () => {
+  if (!nodeProperties.value.notificationEnabled) {
+    // 禁用时清空通知配置
+    nodeProperties.value.notifyAssignee = false
+    nodeProperties.value.notificationTemplateKey = ''
+    nodeProperties.value.notifyOthers = []
+    nodeProperties.value.notificationChannels = []
+  } else {
+    // 启用时设置默认值
+    nodeProperties.value.notifyAssignee = true
+    if (!nodeProperties.value.notificationChannels || nodeProperties.value.notificationChannels.length === 0) {
+      nodeProperties.value.notificationChannels = ['IN_APP']
+    }
+  }
+  handleNodePropertyChange()
+}
 
 // 计算属性
 const isTaskNode = computed(() => {
@@ -537,7 +664,22 @@ watch(() => props.modelValue, (newVal) => {
   }
 })
 
+// 监听通知模板选择，自动设置默认渠道
+watch(() => nodeProperties.value.notificationTemplateKey, (newVal) => {
+  if (newVal && (!nodeProperties.value.notificationChannels || nodeProperties.value.notificationChannels.length === 0)) {
+    nodeProperties.value.notificationChannels = ['IN_APP']
+  }
+  if (!newVal) {
+    nodeProperties.value.notificationChannels = []
+    nodeProperties.value.notifyOthers = []
+    nodeProperties.value.notificationRoleKeys = []
+    nodeProperties.value.notificationUserIds = ''
+  }
+})
+
 onMounted(() => {
+  // 加载通知模板
+  loadNotificationTemplates()
   nextTick(() => {
     initLogicFlow()
   })
@@ -703,5 +845,28 @@ onBeforeUnmount(() => {
   font-size: 13px;
   color: var(--el-text-color-placeholder);
   line-height: 1.6;
+}
+
+.form-item-tip {
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.notify-others-config {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.notify-other-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notify-other-item .el-select {
+  flex-shrink: 0;
 }
 </style>

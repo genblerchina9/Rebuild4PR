@@ -191,6 +191,8 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
         startDTO.setBusinessType("CONTRACT_TERMINATION");
         startDTO.setBusinessId(termination.getId());
         startDTO.setBusinessTitle("退场审批-" + termination.getTerminationNo());
+        // 设置商户ID（用于工作流通知解析商户收件人）
+        startDTO.setMerchantId(getMerchantIdFromTermination(termination));
         processInstanceService.startProcess(startDTO);
 
         log.info("退场申请已提交审批: terminationNo={}", termination.getTerminationNo());
@@ -529,5 +531,21 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
             }
         }
         return prefix + String.format("%03d", seq);
+    }
+
+    private Long getMerchantIdFromTermination(ContractTermination termination) {
+        if (termination == null || termination.getContractId() == null) {
+            return null;
+        }
+        try {
+            MerchantContract contract = merchantContractService.getById(termination.getContractId());
+            if (contract != null) {
+                return contract.getMerchantId();
+            }
+        } catch (Exception e) {
+            log.warn("获取退场商户ID失败: terminationId={}, contractId={}, error={}",
+                    termination.getId(), termination.getContractId(), e.getMessage());
+        }
+        return null;
     }
 }

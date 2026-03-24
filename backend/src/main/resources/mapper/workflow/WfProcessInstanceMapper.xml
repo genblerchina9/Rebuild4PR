@@ -66,4 +66,11 @@
         GROUP BY instance_status
     </select>
 
+    <select id="countRunningByProcessDefinitionId" resultType="int">
+        SELECT COUNT(1) FROM wf_process_instance
+        WHERE process_definition_id = #{processDefinitionId}
+        AND instance_status = 'RUNNING'
+        AND deleted = 0
+    </select>
+
 </mapper>

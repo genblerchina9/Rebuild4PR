@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>账单详情页 - UI原型</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* 主色 - 深海军蓝 */
+      --primary-dark: #0F2440;
+      --primary: #1A365D;
+      --primary-light: #2A4A7F;
+      --primary-alpha: rgba(26, 54, 93, 0.08);
+
+      /* 强调色 - 铜金色 */
+      --accent: #C49A6C;
+      --accent-light: #D4B48E;
+      --accent-alpha: rgba(196, 154, 108, 0.1);
+
+      /* 功能色 */
+      --success: #2D8A56;
+      --warning: #D4840A;
+      --danger: #C53030;
+      --info: #64748B;
+
+      /* 文字色 */
+      --text-primary: #1A202C;
+      --text-regular: #4A5568;
+      --text-secondary: #718096;
+      --text-placeholder: #A0AEC0;
+
+      /* 背景色 */
+      --bg-page: #F7F8FA;
+      --bg-card: #FFFFFF;
+      --bg-section: #f5f7fa;
+
+      /* 边框色 */
+      --border-base: #E2E8F0;
+      --border-light: #EDF2F7;
+
+      /* 圆角 */
+      --radius-sm: 4px;
+      --radius-base: 6px;
+      --radius-lg: 8px;
+
+      /* 阴影 */
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-base: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+      /* 间距 */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+
+      /* 字体 */
+      --font-family-base: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-family-number: 'DIN Alternate', 'DIN', 'Helvetica Neue', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-family-base);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-regular);
+      background: var(--bg-page);
+      min-height: 100vh;
+    }
+
+    /* ============================================
+       弹窗容器
+       ============================================ */
+    .dialog-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 36, 64, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .dialog-container {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+      width: 100%;
+      max-width: 1000px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ============================================
+       弹窗头部
+       ============================================ */
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-base);
+    }
+
+    .dialog-title {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dialog-title h3 {
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-badge.reviewing {
+      background: rgba(212, 132, 10, 0.1);
+      color: var(--warning);
+    }
+
+    .status-badge.confirmed {
+      background: rgba(45, 138, 86, 0.1);
+      color: var(--success);
+    }
+
+    .status-badge.pending {
+      background: rgba(100, 116, 139, 0.1);
+      color: var(--info);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-icon {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--border-base);
+      background: var(--bg-card);
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .btn-icon:hover {
+      background: var(--bg-section);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .close-btn:hover {
+      background: rgba(197, 48, 48, 0.1);
+      color: var(--danger);
+    }
+
+    /* ============================================
+       弹窗主体 - 三列布局
+       ============================================ */
+    .dialog-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 24px;
+    }
+
+    .three-column-layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 20px;
+    }
+
+    /* ============================================
+       通用卡片样式
+       ============================================ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-section);
+      border-bottom: 1px solid var(--border-base);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .card-title .icon {
+      width: 16px;
+      height: 16px;
+      color: var(--primary);
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    /* ============================================
+       第一列 - 基本信息
+       ============================================ */
+    .info-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border-light);
+    }
+
+    .info-item:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .info-item:first-child {
+      padding-top: 0;
+    }
+
+    .info-label {
+      width: 72px;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .info-value {
+      flex: 1;
+      font-size: 13px;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .info-value.highlight {
+      font-family: var(--font-family-number);
+      font-weight: 600;
+      color: var(--primary);
+      font-size: 14px;
+    }
+
+    /* ============================================
+       第二列 - 金额信息
+       ============================================ */
+    .amount-overview {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .amount-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      border-radius: var(--radius-base);
+      color: white;
+    }
+
+    .amount-main .label {
+      font-size: 13px;
+      opacity: 0.85;
+    }
+
+    .amount-main .value {
+      font-family: var(--font-family-number);
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .amount-main .value small {
+      font-size: 14px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    .amount-sub {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .amount-sub-item {
+      padding: 12px;
+      background: var(--bg-section);
+      border-radius: var(--radius-base);
+      text-align: center;
+    }
+
+    .amount-sub-item .label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .amount-sub-item .value {
+      font-family: var(--font-family-number);
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .amount-sub-item .value.success { color: var(--success); }
+    .amount-sub-item .value.warning { color: var(--warning); }
+    .amount-sub-item .value.danger { color: var(--danger); }
+
+    /* 费用明细表格 */
+    .fee-table-wrapper {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-base);
+      overflow: hidden;
+    }
+
+    .fee-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    .fee-table th,
+    .fee-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .fee-table th {
+      background: var(--bg-section);
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .fee-table td {
+      color: var(--text-primary);
+    }
+
+    .fee-table tr:last-child td {
+      border-bottom: none;
+    }
+
+    .fee-table tr:hover td {
+      background: rgba(26, 54, 93, 0.02);
+    }
+
+    .fee-table .text-right {
+      text-align: right;
+    }
+
+    .fee-table .text-center {
+      text-align: center;
+    }
+
+    .fee-table .amount-cell {
+      font-family: var(--font-family-number);
+      font-weight: 500;
+    }
+
+    .fee-table .total-row {
+      background: var(--primary-alpha);
+    }
+
+    .fee-table .total-row td {
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    /* ============================================
+       第三列 - 周期与备注
+       ============================================ */
+    .period-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .period-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px;
+      background: var(--bg-section);
+      border-radius: var(--radius-base);
+    }
+
+    .period-item .icon-box {
+      width: 36px;
+      height: 36px;
+      background: var(--primary-alpha);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--primary);
+    }
+
+    .period-item .content {
+      flex: 1;
+    }
+
+    .period-item .label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-bottom: 2px;
+    }
+
+    .period-item .value {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .period-item .value.warning { color: var(--warning); }
+
+    .remark-section {
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-light);
+    }
+
+    .remark-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+
+    .remark-content {
+      font-size: 13px;
+      color: var(--text-primary);
+      line-height: 1.6;
+      padding: 12px;
+      background: var(--bg-section);
+      border-radius: var(--radius-base);
+      min-height: 60px;
+    }
+
+    .remark-content.empty {
+      color: var(--text-placeholder);
+      font-style: italic;
+    }
+
+    /* ============================================
+       底部操作栏
+       ============================================ */
+    .dialog-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-top: 1px solid var(--border-base);
+      background: var(--bg-section);
+    }
+
+    .footer-info {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .footer-info .item {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 0 20px;
+      height: 36px;
+      border: none;
+      border-radius: var(--radius-base);
+      font-family: var(--font-family-base);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: white;
+      box-shadow: 0 2px 8px rgba(26, 54, 93, 0.25);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(26, 54, 93, 0.35);
+    }
+
+    .btn-default {
+      background: var(--bg-card);
+      color: var(--text-regular);
+      border: 1px solid var(--border-base);
+    }
+
+    .btn-default:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* ============================================
+       响应式
+       ============================================ */
+    @media (max-width: 900px) {
+      .three-column-layout {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .column-third {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .three-column-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .column-third {
+        grid-column: span 1;
+      }
+
+      .amount-sub {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dialog-overlay">
+    <div class="dialog-container">
+      <!-- 弹窗头部 -->
+      <div class="dialog-header">
+        <div class="dialog-title">
+          <h3>账单详情</h3>
+          <span class="status-badge reviewing">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12,6 12,12 16,14"/>
+            </svg>
+            审批中
+          </span>
+        </div>
+        <div class="header-actions">
+          <button class="btn-icon" title="打印">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="6,9 6,2 18,2 18,9"/>
+              <path d="M6,18 L4,18 C2.9,18 2,17.1 2,16 L2,11 C2,9.9 2.9,9 4,9 L20,9 C21.1,9 22,9.9 22,11 L22,16 C22,17.1 21.1,18 20,18 L18,18"/>
+              <rect x="6" y="14" width="12" height="8"/>
+            </svg>
+          </button>
+          <button class="close-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- 弹窗主体 - 三列布局 -->
+      <div class="dialog-body">
+        <div class="three-column-layout">
+          <!-- 第一列 - 基本信息 -->
+          <div class="column-first">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14,2 14,8 20,8"/>
+                  </svg>
+                  基本信息
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="info-list">
+                  <div class="info-item">
+                    <span class="info-label">账单编号</span>
+                    <span class="info-value highlight">BILL-202603-0020</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">合同编号</span>
+                    <span class="info-value">HT-2025-0012</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">商户名称</span>
+                    <span class="info-value">杭州XX餐饮管理有限公司</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">铺位位置</span>
+                    <span class="info-value">A栋 3F-301</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">期数</span>
+                    <span class="info-value">第 3 期 / 共 12 期</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">费用来源</span>
+                    <span class="info-value">系统生成</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 第二列 - 金额信息 -->
+          <div class="column-second">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"/>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                  </svg>
+                  金额明细
+                </div>
+              </div>
+              <div class="card-body">
+                <!-- 金额概览 -->
+                <div class="amount-overview">
+                  <div class="amount-main">
+                    <div>
+                      <div class="label">应收金额</div>
+                      <div class="value"><small>¥</small> 28,500.00</div>
+                    </div>
+                  </div>
+                  <div class="amount-sub">
+                    <div class="amount-sub-item">
+                      <div class="label">已收金额</div>
+                      <div class="value success">¥ 0.00</div>
+                    </div>
+                    <div class="amount-sub-item">
+                      <div class="label">滞纳金</div>
+                      <div class="value warning">¥ 0.00</div>
+                    </div>
+                    <div class="amount-sub-item">
+                      <div class="label">欠款金额</div>
+                      <div class="value danger">¥ 28,500.00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 费用明细表格 -->
+                <div class="fee-table-wrapper">
+                  <table class="fee-table">
+                    <thead>
+                      <tr>
+                        <th>费用项目</th>
+                        <th class="text-center">月份</th>
+                        <th class="text-right">金额</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td>租金</td>
+                        <td class="text-center">2026-03</td>
+                        <td class="text-right amount-cell">¥ 20,000.00</td>
+                      </tr>
+                      <tr>
+                        <td>物业费</td>
+                        <td class="text-center">2026-03</td>
+                        <td class="text-right amount-cell">¥ 5,000.00</td>
+                      </tr>
+                      <tr>
+                        <td>推广费</td>
+                        <td class="text-center">2026-03</td>
+                        <td class="text-right amount-cell">¥ 3,000.00</td>
+                      </tr>
+                      <tr>
+                        <td>水电费</td>
+                        <td class="text-center">2026-03</td>
+                        <td class="text-right amount-cell">¥ 500.00</td>
+                      </tr>
+                      <tr class="total-row">
+                        <td colspan="2"><strong>合计</strong></td>
+                        <td class="text-right amount-cell"><strong>¥ 28,500.00</strong></td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 第三列 - 周期与备注 -->
+          <div class="column-third">
+            <div class="card" style="height: 100%;">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="16" y1="2" x2="16" y2="6"/>
+                    <line x1="8" y1="2" x2="8" y2="6"/>
+                    <line x1="3" y1="10" x2="21" y2="10"/>
+                  </svg>
+                  周期信息
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="period-info">
+                  <div class="period-item">
+                    <div class="icon-box">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                        <line x1="16" y1="2" x2="16" y2="6"/>
+                        <line x1="8" y1="2" x2="8" y2="6"/>
+                        <line x1="3" y1="10" x2="21" y2="10"/>
+                      </svg>
+                    </div>
+                    <div class="content">
+                      <div class="label">账单日期</div>
+                      <div class="value">2026-03-01</div>
+                    </div>
+                  </div>
+                  <div class="period-item">
+                    <div class="icon-box">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <polyline points="12,6 12,12 16,14"/>
+                      </svg>
+                    </div>
+                    <div class="content">
+                      <div class="label">到期日期</div>
+                      <div class="value warning">2026-03-15（剩余3天）</div>
+                    </div>
+                  </div>
+                  <div class="period-item">
+                    <div class="icon-box">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <line x1="5" y1="12" x2="19" y2="12"/>
+                        <polyline points="12,5 19,12 12,19"/>
+                      </svg>
+                    </div>
+                    <div class="content">
+                      <div class="label">账单周期</div>
+                      <div class="value">2026-03-01 ~ 2026-03-31</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="remark-section">
+                  <div class="remark-label">备注信息</div>
+                  <div class="remark-content empty">暂无备注信息</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部操作栏 -->
+      <div class="dialog-footer">
+        <div class="footer-info">
+          <div class="item">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="12" y1="16" x2="12" y2="12"/>
+              <line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            创建于 2026-03-01 10:30
+          </div>
+          <div class="item">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+              <circle cx="12" cy="7" r="4"/>
+            </svg>
+            创建人：张三
+          </div>
+        </div>
+        <div class="footer-actions">
+          <button class="btn btn-default">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            查看合同
+          </button>
+          <button class="btn btn-primary" id="approvalBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9 11l3 3L22 4"/>
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+            </svg>
+            审批
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 审批弹窗（独立的简单弹窗） -->
+  <div class="approval-dialog-overlay" id="approvalDialog" style="display: none;">
+    <div class="approval-dialog" style="
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 36, 64, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2000;
+    ">
+      <div style="
+        background: white;
+        border-radius: 8px;
+        width: 400px;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+      ">
+        <div style="
+          padding: 16px 20px;
+          border-bottom: 1px solid var(--border-base);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+        ">
+          <h4 style="font-size: 15px; font-weight: 600; color: var(--text-primary);">审批操作</h4>
+          <button onclick="document.getElementById('approvalDialog').style.display='none'" style="
+            border: none;
+            background: transparent;
+            cursor: pointer;
+            color: var(--text-secondary);
+            padding: 4px;
+          ">✕</button>
+        </div>
+        <div style="padding: 20px;">
+          <div style="margin-bottom: 16px;">
+            <label style="
+              display: block;
+              font-size: 13px;
+              font-weight: 500;
+              color: var(--text-primary);
+              margin-bottom: 8px;
+            ">审批意见</label>
+            <textarea placeholder="请输入审批意见（驳回时必填）" style="
+              width: 100%;
+              padding: 10px 12px;
+              border: 1px solid var(--border-base);
+              border-radius: 6px;
+              font-size: 14px;
+              resize: vertical;
+              min-height: 80px;
+              font-family: inherit;
+            "></textarea>
+          </div>
+        </div>
+        <div style="
+          padding: 16px 20px;
+          border-top: 1px solid var(--border-base);
+          display: flex;
+          justify-content: flex-end;
+          gap: 12px;
+        ">
+          <button style="
+            padding: 8px 20px;
+            border: 1px solid var(--danger);
+            background: white;
+            color: var(--danger);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+          ">驳回</button>
+          <button style="
+            padding: 8px 20px;
+            border: none;
+            background: var(--success);
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+          ">通过</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 点击审批按钮显示审批弹窗
+    document.getElementById('approvalBtn').addEventListener('click', function() {
+      document.getElementById('approvalDialog').style.display = 'block';
+    });
+  </script>
+</body>
+</html>

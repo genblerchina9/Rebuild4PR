@@ -30,6 +30,10 @@
     <view v-else-if="name === 'finance' || name === 'payment'" class="icon-money">
       <text class="money-symbol">¥</text>
     </view>
+    <!-- 保证金/钱包图标 -->
+    <view v-else-if="name === 'deposit'" class="icon-deposit">
+      <text class="deposit-symbol">¥</text>
+    </view>
     <!-- 工单池图标 -->
     <view v-else-if="name === 'pool'" class="icon-grid">
       <view class="grid-cell"></view>
@@ -242,5 +246,17 @@ const boxStyle = computed(function() {
   height: 12rpx;
   background: var(--icon-color, #2563EB);
   border-radius: 50%;
+}
+
+/* 保证金 */
+.icon-deposit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.deposit-symbol {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: var(--icon-color, #2563EB);
 }
 </style>

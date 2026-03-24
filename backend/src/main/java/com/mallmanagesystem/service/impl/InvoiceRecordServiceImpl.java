@@ -253,6 +253,49 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             command.setRemark(remark);
             command.setItems(commandItems);
 
+            // 查询商户开票信息，获取完整的购方信息（地址、银行等）
+            if (request.getMerchantId() != null) {
+                MerchantInvoiceInfo invoiceInfo = merchantInvoiceInfoMapper.selectOne(
+                    new LambdaQueryWrapper<MerchantInvoiceInfo>()
+                        .eq(MerchantInvoiceInfo::getMerchantId, request.getMerchantId())
+                        .eq(MerchantInvoiceInfo::getIsDefault, 1)
+                        .eq(MerchantInvoiceInfo::getStatus, 1)
+                        .last("LIMIT 1")
+                );
+                // 如果没有默认的，获取第一个启用的
+                if (invoiceInfo == null) {
+                    invoiceInfo = merchantInvoiceInfoMapper.selectOne(
+                        new LambdaQueryWrapper<MerchantInvoiceInfo>()
+                            .eq(MerchantInvoiceInfo::getMerchantId, request.getMerchantId())
+                            .eq(MerchantInvoiceInfo::getStatus, 1)
+                            .orderByDesc(MerchantInvoiceInfo::getIsDefault)
+                            .last("LIMIT 1")
+                    );
+                }
+                if (invoiceInfo != null) {
+                    // 设置完整的购方信息
+                    if (StrUtil.isBlank(command.getBuyerName()) && StrUtil.isNotBlank(invoiceInfo.getTitleName())) {
+                        command.setBuyerName(invoiceInfo.getTitleName());
+                    }
+                    if (StrUtil.isBlank(command.getBuyerTaxNo()) && StrUtil.isNotBlank(invoiceInfo.getTaxNo())) {
+                        command.setBuyerTaxNo(invoiceInfo.getTaxNo());
+                    }
+                    if (StrUtil.isBlank(command.getBuyerPhone()) && StrUtil.isNotBlank(invoiceInfo.getPhone())) {
+                        command.setBuyerPhone(invoiceInfo.getPhone());
+                    }
+                    if (StrUtil.isBlank(command.getBuyerEmail()) && StrUtil.isNotBlank(invoiceInfo.getEmail())) {
+                        command.setBuyerEmail(invoiceInfo.getEmail());
+                    }
+                    // 设置购方地址、银行信息
+                    command.setBuyerAddress(invoiceInfo.getAddress());
+                    command.setBuyerBankName(invoiceInfo.getBankName());
+                    command.setBuyerBankAccount(invoiceInfo.getBankAccount());
+                    log.info("购方完整信息: taxNo={}, address={}, bankName={}, bankAccount={}",
+                        command.getBuyerTaxNo(), command.getBuyerAddress(),
+                        command.getBuyerBankName(), command.getBuyerBankAccount());
+                }
+            }
+
             // 5. 更新申请状态为处理中
             BillInvoiceRequest updateRequest = new BillInvoiceRequest();
             updateRequest.setId(requestId);
@@ -487,33 +530,86 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             log.info("开始更新发票记录: recordInvoiceNo={}, resultInvoiceNo={}, shouldUpdate={}",
                     currentInvoiceNo, result.getInvoiceNo(), shouldUpdate);
 
-            if (shouldUpdate) {
+            // 获取平台返回的原始状态
+            String rawStatus = result.getRawData() != null ? (String) result.getRawData().get("status") : null;
+            log.info("平台返回的发票状态: rawStatus={}, invoiceStatus={}", rawStatus, result.getInvoiceStatus());
+
+            // 状态映射：
+            // 诺诺: 0=开票中, 1=开票完成, 2=已红冲
+            // 百望青云: 01=开票完成, 02=已红冲, 03=已作废, 04=已部分红冲
+            boolean isCompleted = false;
+            if ("2".equals(rawStatus) || "01".equals(rawStatus) || "1".equals(rawStatus)) {
+                isCompleted = true;
+            }
+
+            if (shouldUpdate || isCompleted) {
                 BillInvoiceRecord updateRecord = new BillInvoiceRecord();
                 updateRecord.setId(recordId);
-                updateRecord.setInvoiceNo(result.getInvoiceNo());
+
+                // 更新发票号
+                if (result.getInvoiceNo() != null && (currentInvoiceNo == null || "PENDING".equals(currentInvoiceNo))) {
+                    updateRecord.setInvoiceNo(result.getInvoiceNo());
+                    record.setInvoiceNo(result.getInvoiceNo());
+                }
+
+                // 更新发票金额
                 if (result.getInvoiceAmount() != null) {
                     updateRecord.setInvoiceAmount(result.getInvoiceAmount());
-                }
-                if (result.getPdfUrl() != null) {
-                    updateRecord.setPdfUrl(result.getPdfUrl());
-                }
-                if (result.getQrCode() != null) {
-                    updateRecord.setQrCode(result.getQrCode());
-                }
-                // 如果发票已完成，更新状态
-                String rawStatus = result.getRawData() != null ? (String) result.getRawData().get("status") : null;
-                log.info("诺诺返回的发票状态: rawStatus={}", rawStatus);
-                if ("2".equals(rawStatus)) {
-                    updateRecord.setStatus("ACTIVE");
-                    log.info("发票已完成，状态更新为 ACTIVE");
-                }
-                recordMapper.updateById(updateRecord);
-                // 更新本地 record 对象用于返回
-                record.setInvoiceNo(result.getInvoiceNo());
-                if (result.getInvoiceAmount() != null) {
                     record.setInvoiceAmount(result.getInvoiceAmount());
                 }
-                log.info("发票记录已更新: invoiceNo={}", result.getInvoiceNo());
+
+                // 更新PDF地址
+                if (result.getPdfUrl() != null) {
+                    updateRecord.setPdfUrl(result.getPdfUrl());
+                    record.setPdfUrl(result.getPdfUrl());
+                }
+
+                // 更新OFD地址
+                if (result.getOfdUrl() != null) {
+                    updateRecord.setOfdUrl(result.getOfdUrl());
+                    record.setOfdUrl(result.getOfdUrl());
+                }
+
+                // 更新XML地址
+                if (result.getXmlUrl() != null) {
+                    updateRecord.setXmlUrl(result.getXmlUrl());
+                    record.setXmlUrl(result.getXmlUrl());
+                }
+
+                // 更新二维码
+                if (result.getQrCode() != null) {
+                    updateRecord.setQrCode(result.getQrCode());
+                    record.setQrCode(result.getQrCode());
+                }
+
+                // 更新数电票号码
+                if (result.getElecInvoiceNumber() != null) {
+                    updateRecord.setElecInvoiceNumber(result.getElecInvoiceNumber());
+                    record.setElecInvoiceNumber(result.getElecInvoiceNumber());
+                }
+
+                // 更新发票日期
+                if (result.getInvoiceDate() != null) {
+                    try {
+                        LocalDateTime invoiceDate = LocalDateTime.parse(result.getInvoiceDate(),
+                                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+                        updateRecord.setInvoiceDate(invoiceDate);
+                        record.setInvoiceDate(invoiceDate);
+                    } catch (Exception e) {
+                        log.warn("解析发票日期失败: {}", result.getInvoiceDate());
+                    }
+                }
+
+                // 如果发票已完成，更新状态
+                if (isCompleted) {
+                    updateRecord.setStatus("ACTIVE");
+                    record.setStatus("ACTIVE");
+                    log.info("发票已完成，状态更新为 ACTIVE");
+                }
+
+                recordMapper.updateById(updateRecord);
+                log.info("发票记录已更新: invoiceNo={}, pdfUrl={}, ofdUrl={}, xmlUrl={}",
+                        result.getInvoiceNo(), result.getPdfUrl(), result.getOfdUrl(), result.getXmlUrl());
             } else {
                 log.info("无需更新发票记录: recordInvoiceNo已存在 或 resultInvoiceNo为空");
             }

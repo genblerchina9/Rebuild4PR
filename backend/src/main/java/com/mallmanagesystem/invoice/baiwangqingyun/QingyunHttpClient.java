@@ -112,18 +112,16 @@ public class QingyunHttpClient {
                 // 4. 构建请求头
                 String effectiveTaxNo = StrUtil.isNotBlank(taxNo) ? taxNo : defaultTaxNo;
 
-                log.info("发送请求 - URL: {}, 尝试: {}/{}, appKey: {}, taxNo: {}",
-                        url, attempt, retryTimes, appKey, effectiveTaxNo);
+                log.info("发送请求 - URL: {}, 尝试: {}/{}, appKey: {}, taxNo: {}", url, attempt, retryTimes, appKey, effectiveTaxNo);
+                log.info("请求明文 - {}", JSON.toJSONString(request));
 
                 HttpRequest httpRequest = HttpRequest.post(url)
                         .timeout(timeout)
                         .header("Content-Type", "application/json")
                         .header("appKey", appKey);
 
-                // 税号为可选，有值时才添加
-                if (StrUtil.isNotBlank(effectiveTaxNo)) {
-                    httpRequest.header("taxNo", effectiveTaxNo);
-                }
+                // 注意：根据演示环境说明，Header中不要勾选taxNo，taxNo通过请求体传入
+                // 移除此处的 taxNo header
 
                 httpRequest.body(requestJson);
 
@@ -223,9 +221,7 @@ public class QingyunHttpClient {
                     .header("Content-Type", "application/json")
                     .header("appKey", appKey);
 
-            if (StrUtil.isNotBlank(effectiveTaxNo)) {
-                httpRequest.header("taxNo", effectiveTaxNo);
-            }
+            // 注意：根据演示环境说明，Header中不要勾选taxNo
 
             httpRequest.body(JSON.toJSONString(requestBody));
 
@@ -286,5 +282,97 @@ public class QingyunHttpClient {
      */
     public String getDefaultTaxNo() {
         return defaultTaxNo;
+    }
+
+    /**
+     * 发送 POST 请求，返回解密后的原始字符串（用于处理数组响应）
+     *
+     * @param apiPath API 路径
+     * @param request 请求对象（明文）
+     * @return 解密后的响应字符串
+     */
+    public String postRaw(String apiPath, Object request) {
+        return postRaw(apiPath, request, null);
+    }
+
+    /**
+     * 发送 POST 请求，返回解密后的原始字符串（用于处理数组响应，可指定税号）
+     */
+    public String postRaw(String apiPath, Object request, String taxNo) {
+        if (StrUtil.isBlank(sm4Key)) {
+            throw new QingyunApiException("SM4 密钥未初始化，请检查 appSecret 配置");
+        }
+
+        String url = baseUrl + apiPath;
+
+        try {
+            // 1. 序列化请求对象
+            String jsonBody = JSON.toJSONString(request);
+            log.debug("请求明文 - API: {}, Body: {}", apiPath, jsonBody);
+
+            // 2. SM4 加密
+            String encryptedData = QingyunSM4Util.encrypt(sm4Key, jsonBody);
+
+            // 3. 构建请求体
+            Map<String, String> requestBody = new HashMap<>();
+            requestBody.put("data", encryptedData);
+            String requestJson = JSON.toJSONString(requestBody);
+
+            // 4. 构建请求头
+            String effectiveTaxNo = StrUtil.isNotBlank(taxNo) ? taxNo : defaultTaxNo;
+
+            log.info("发送请求 - URL: {}, appKey: {}, taxNo: {}", url, appKey, effectiveTaxNo);
+
+            HttpRequest httpRequest = HttpRequest.post(url)
+                    .timeout(timeout)
+                    .header("Content-Type", "application/json")
+                    .header("appKey", appKey);
+
+            httpRequest.body(requestJson);
+
+            // 5. 发送请求
+            HttpResponse response = httpRequest.execute();
+
+            // 6. 检查 HTTP 状态
+            if (!response.isOk()) {
+                String errorBody = response.body();
+                log.error("HTTP 错误 - 状态码: {}, 响应: {}", response.getStatus(), errorBody);
+                throw new QingyunApiException("HTTP 请求失败，状态码: " + response.getStatus());
+            }
+
+            // 7. 解析响应
+            String responseBody = response.body();
+            log.debug("响应体 - {}", responseBody);
+
+            JSONObject respJson = JSON.parseObject(responseBody);
+
+            // 检查业务状态
+            Boolean success = respJson.getBoolean("success");
+            String code = respJson.getString("code");
+            String message = respJson.getString("message");
+
+            if (success == null || !success) {
+                log.error("业务错误 - code: {}, message: {}", code, message);
+                throw new QingyunApiException(code, message);
+            }
+
+            // 8. 解密响应数据
+            String encryptedRespData = respJson.getString("data");
+            if (StrUtil.isBlank(encryptedRespData)) {
+                log.warn("响应 data 为空");
+                return null;
+            }
+
+            String decryptedData = QingyunSM4Util.decrypt(sm4Key, encryptedRespData);
+            log.debug("响应明文 - {}", decryptedData);
+
+            return decryptedData;
+
+        } catch (QingyunApiException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("请求异常 - URL: {}, 错误: {}", url, e.getMessage(), e);
+            throw new QingyunApiException("REQUEST_FAILED", "请求失败: " + e.getMessage(), e);
+        }
     }
 }

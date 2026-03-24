@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>收款登记 - 原型设计 v3</title>
+  <link href="https://cdn.jsdelivr.net/npm/element-plus@2.4.4/dist/index.css" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #C49A6C;
+      --primary-light: #D4B896;
+      --primary-alpha: rgba(196, 154, 108, 0.1);
+      --success: #2D8A56;
+      --warning: #D4840A;
+      --danger: #C53030;
+      --text-primary: #1A1A1A;
+      --text-secondary: #666666;
+      --text-placeholder: #999999;
+      --bg-card: #FFFFFF;
+      --bg-section: #F8F9FA;
+      --border-base: #E5E7EB;
+      --border-light: #EEEEEE;
+      --radius-sm: 4px;
+      --radius-base: 6px;
+      --radius-lg: 8px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      background: #F0F2F5;
+      color: var(--text-primary);
+      min-height: 100vh;
+      font-size: 13px;
+    }
+
+    .page-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* 页面头部 */
+    .page-header {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-base);
+      color: var(--text-secondary);
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+
+    .back-btn:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    /* 卡片通用 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 20px;
+      background: var(--bg-section);
+      border-bottom: 1px solid var(--border-base);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .card-title-icon {
+      width: 20px;
+      height: 20px;
+      background: var(--primary);
+      color: white;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    .card-footer {
+      padding: 12px 20px;
+      background: var(--bg-section);
+      border-top: 1px solid var(--border-base);
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13px;
+    }
+
+    .footer-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .footer-label {
+      color: var(--text-secondary);
+    }
+
+    .footer-value {
+      font-weight: 600;
+      font-family: "Arial", sans-serif;
+    }
+
+    .footer-value.primary { color: var(--primary); }
+    .footer-value.success { color: var(--success); }
+    .footer-value.danger { color: var(--danger); }
+    .footer-value.warning { color: var(--warning); }
+
+    /* 表单样式 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .form-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-item.full {
+      grid-column: span 2;
+    }
+
+    .form-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .form-label .required {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    .form-input {
+      padding: 8px 12px;
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-base);
+      font-size: 13px;
+      transition: border-color 0.2s;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .form-input:disabled {
+      background: var(--bg-section);
+      color: var(--text-secondary);
+    }
+
+    /* 表格样式 */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .data-table th {
+      background: var(--bg-section);
+      padding: 10px 12px;
+      text-align: left;
+      font-weight: 500;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-base);
+      font-size: 12px;
+    }
+
+    .data-table td {
+      padding: 12px;
+      border-bottom: 1px solid var(--border-light);
+      vertical-align: middle;
+    }
+
+    .data-table tbody tr:hover {
+      background: #FAFAFA;
+    }
+
+    .data-table .text-center { text-align: center; }
+    .data-table .text-right { text-align: right; }
+
+    .data-table .amount {
+      font-family: "Arial", sans-serif;
+      font-weight: 500;
+    }
+
+    .data-table .highlight {
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .data-table .danger { color: var(--danger); }
+    .data-table .success { color: var(--success); }
+
+    .data-table input {
+      width: 90px;
+      padding: 6px 8px;
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      text-align: right;
+    }
+
+    .data-table input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .data-table input.offset {
+      background: #FFF9E6;
+      border-color: #E6D9B8;
+    }
+
+    /* 按钮样式 */
+    .btn {
+      padding: 8px 16px;
+      border: 1px solid var(--border-base);
+      background: var(--bg-card);
+      font-size: 13px;
+      cursor: pointer;
+      border-radius: var(--radius-base);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s;
+    }
+
+    .btn:hover {
+      border-color: #999;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-light);
+      border-color: var(--primary-light);
+    }
+
+    .btn-sm {
+      padding: 5px 12px;
+      font-size: 12px;
+    }
+
+    .btn-text {
+      background: none;
+      border: none;
+      color: var(--primary);
+      padding: 4px 8px;
+    }
+
+    .btn-text:hover {
+      background: var(--primary-alpha);
+    }
+
+    /* 标签 */
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 11px;
+      border-radius: 10px;
+      font-weight: 500;
+    }
+
+    .tag-success { background: rgba(45, 138, 86, 0.1); color: var(--success); }
+    .tag-warning { background: rgba(212, 132, 10, 0.1); color: var(--warning); }
+    .tag-danger { background: rgba(197, 48, 48, 0.1); color: var(--danger); }
+    .tag-info { background: var(--primary-alpha); color: var(--primary); }
+
+    /* 冲抵区域 */
+    .offset-section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: #FFFDF5;
+      border: 1px solid #F0E6C8;
+      border-radius: var(--radius-base);
+      margin-bottom: 16px;
+    }
+
+    .offset-label {
+      font-size: 13px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .offset-input {
+      width: 140px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-base);
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+    }
+
+    .offset-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .offset-hint {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .offset-balance {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .offset-balance strong {
+      color: var(--success);
+      font-size: 14px;
+    }
+
+    /* 发票提示 */
+    .invoice-hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background: #F0F8F4;
+      border: 1px solid #C8E6D0;
+      border-radius: var(--radius-base);
+      font-size: 12px;
+      color: #2D8A56;
+    }
+
+    /* 底部操作栏 */
+    .action-bar {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .summary-info {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+    }
+
+    .summary-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .summary-label {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .summary-value {
+      font-size: 18px;
+      font-weight: 700;
+      font-family: "Arial", sans-serif;
+    }
+
+    .summary-value.primary { color: var(--primary); }
+    .summary-value.success { color: var(--success); }
+    .summary-value.warning { color: var(--warning); }
+
+    .action-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-lg {
+      padding: 12px 28px;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    /* 凭证/发票列表 */
+    .file-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--bg-section);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-base);
+      min-width: 200px;
+    }
+
+    .file-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--primary-alpha);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .file-info {
+      flex: 1;
+    }
+
+    .file-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .file-meta {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .file-status {
+      padding: 2px 8px;
+      font-size: 11px;
+      border-radius: 10px;
+    }
+
+    /* 空状态 */
+    .empty-state {
+      padding: 24px;
+      text-align: center;
+      color: var(--text-placeholder);
+      font-size: 13px;
+    }
+
+    /* 模态框 */
+    .modal-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0, 0, 0, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      width: 800px;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-base);
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .modal-close {
+      width: 32px;
+      height: 32px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 20px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .modal-close:hover {
+      background: var(--bg-section);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .modal-footer {
+      padding: 16px 20px;
+      border-top: 1px solid var(--border-base);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* 响应式 */
+    @media (max-width: 1000px) {
+      .form-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 768px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .summary-info {
+        flex-wrap: wrap;
+        gap: 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-container">
+    <!-- 页面头部 -->
+    <div class="page-header">
+      <div class="header-left">
+        <button class="back-btn" onclick="history.back()">← 返回</button>
+        <span class="page-title">收款登记</span>
+      </div>
+      <span style="color: var(--text-secondary); font-size: 13px;">单据号：<strong style="color: var(--primary);">REC-202603-0001</strong></span>
+    </div>
+
+    <!-- 基本信息 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-title-icon">收</span>
+          收款信息
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="form-grid">
+          <div class="form-item">
+            <label class="form-label">商户<span class="required">*</span></label>
+            <input type="text" class="form-input" value="星巴克咖啡" readonly style="background: var(--bg-section);">
+          </div>
+          <div class="form-item">
+            <label class="form-label">收款日期<span class="required">*</span></label>
+            <input type="date" class="form-input" value="2026-03-22">
+          </div>
+          <div class="form-item">
+            <label class="form-label">收款方式</label>
+            <select class="form-input">
+              <option>银行转账</option>
+              <option>微信支付</option>
+              <option>支付宝</option>
+              <option>现金</option>
+              <option>支票</option>
+            </select>
+          </div>
+          <div class="form-item">
+            <label class="form-label">银行回单号</label>
+            <input type="text" class="form-input" placeholder="请输入">
+          </div>
+          <div class="form-item">
+            <label class="form-label">收款人</label>
+            <input type="text" class="form-input" value="张三" readonly style="background: var(--bg-section);">
+          </div>
+          <div class="form-item full">
+            <label class="form-label">备注</label>
+            <input type="text" class="form-input" placeholder="收款备注信息..." style="width: 100%;">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 账单明细 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-title-icon">账</span>
+          账单明细
+          <span class="tag tag-info" style="margin-left: 8px;">3 笔</span>
+        </span>
+        <button class="btn btn-sm" onclick="showBillSelector()">+ 选择账单</button>
+      </div>
+      <div class="card-body" style="padding: 0;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 40px;"></th>
+              <th>账单编号</th>
+              <th>费用年月</th>
+              <th class="text-right">账单金额</th>
+              <th class="text-right">已收金额</th>
+              <th class="text-right">欠款金额</th>
+              <th class="text-right">本次收款</th>
+              <th class="text-right">本次冲抵</th>
+              <th class="text-right">滞纳金</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><button class="btn-text" onclick="removeRow(this)" style="color: var(--danger);">×</button></td>
+              <td class="highlight">BILL-202603-0001</td>
+              <td>2026-03</td>
+              <td class="text-right amount">¥100,000.00</td>
+              <td class="text-right amount success">¥20,000.00</td>
+              <td class="text-right amount danger">¥80,000.00</td>
+              <td class="text-right"><input type="text" value="60,000.00"></td>
+              <td class="text-right"><input type="text" class="offset" value="13,333.33" readonly></td>
+              <td class="text-right"><input type="text" value="0.00"></td>
+            </tr>
+            <tr>
+              <td><button class="btn-text" onclick="removeRow(this)" style="color: var(--danger);">×</button></td>
+              <td class="highlight">BILL-202603-0002</td>
+              <td>2026-04</td>
+              <td class="text-right amount">¥50,000.00</td>
+              <td class="text-right amount">¥0.00</td>
+              <td class="text-right amount danger">¥50,000.00</td>
+              <td class="text-right"><input type="text" value="40,000.00"></td>
+              <td class="text-right"><input type="text" class="offset" value="8,333.33" readonly></td>
+              <td class="text-right"><input type="text" value="0.00"></td>
+            </tr>
+            <tr>
+              <td><button class="btn-text" onclick="removeRow(this)" style="color: var(--danger);">×</button></td>
+              <td class="highlight">BILL-202603-0003</td>
+              <td>2026-05</td>
+              <td class="text-right amount">¥50,000.00</td>
+              <td class="text-right amount">¥0.00</td>
+              <td class="text-right amount danger">¥50,000.00</td>
+              <td class="text-right"><input type="text" value="30,000.00"></td>
+              <td class="text-right"><input type="text" class="offset" value="8,333.34" readonly></td>
+              <td class="text-right"><input type="text" value="0.00"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer">
+        <div class="footer-item">
+          <span class="footer-label">账单金额</span>
+          <span class="footer-value primary">¥200,000.00</span>
+        </div>
+        <div class="footer-item">
+          <span class="footer-label">已收金额</span>
+          <span class="footer-value success">¥20,000.00</span>
+        </div>
+        <div class="footer-item">
+          <span class="footer-label">欠款金额</span>
+          <span class="footer-value danger">¥180,000.00</span>
+        </div>
+        <div class="footer-item">
+          <span class="footer-label">本次收款</span>
+          <span class="footer-value primary">¥130,000.00</span>
+        </div>
+        <div class="footer-item">
+          <span class="footer-label">本次冲抵</span>
+          <span class="footer-value warning">¥30,000.00</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 预收款冲抵（简化版） -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-title-icon">抵</span>
+          预收款冲抵
+        </span>
+      </div>
+      <div class="card-body">
+        <div class="offset-section">
+          <span class="offset-label">冲抵金额</span>
+          <input type="text" class="offset-input" id="offsetAmount" value="30,000.00" onchange="distributeOffset()">
+          <button class="btn btn-sm btn-primary" onclick="distributeOffset()">按比例拆分</button>
+          <span class="offset-hint">系统自动按欠款比例分配到各账单</span>
+          <span class="offset-balance">可用余额：<strong>¥80,000.00</strong></span>
+        </div>
+
+        <!-- 冲抵分配明细（折叠显示） -->
+        <details open style="margin-top: 12px;">
+          <summary style="cursor: pointer; font-size: 13px; color: var(--text-secondary); margin-bottom: 10px;">
+            查看冲抵分配明细
+          </summary>
+          <table class="data-table" style="font-size: 12px;">
+            <thead>
+              <tr>
+                <th>账单编号</th>
+                <th class="text-right">欠款金额</th>
+                <th class="text-right">占比</th>
+                <th class="text-right">冲抵金额</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>BILL-202603-0001</td>
+                <td class="text-right">¥80,000.00</td>
+                <td class="text-right">44.4%</td>
+                <td class="text-right highlight">¥13,333.33</td>
+              </tr>
+              <tr>
+                <td>BILL-202603-0002</td>
+                <td class="text-right">¥50,000.00</td>
+                <td class="text-right">27.8%</td>
+                <td class="text-right highlight">¥8,333.33</td>
+              </tr>
+              <tr>
+                <td>BILL-202603-0003</td>
+                <td class="text-right">¥50,000.00</td>
+                <td class="text-right">27.8%</td>
+                <td class="text-right highlight">¥8,333.34</td>
+              </tr>
+            </tbody>
+          </table>
+        </details>
+      </div>
+    </div>
+
+    <!-- 收款凭证 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-title-icon">证</span>
+          收款凭证
+          <span class="tag tag-warning" style="margin-left: 8px;">1 个待审核</span>
+        </span>
+        <button class="btn btn-sm">+ 上传凭证</button>
+      </div>
+      <div class="card-body">
+        <div class="file-list">
+          <div class="file-item">
+            <div class="file-icon">📄</div>
+            <div class="file-info">
+              <div class="file-name">转账凭证_20260320.jpg</div>
+              <div class="file-meta">¥130,000.00 · 银行转账 · 2026-03-20 上传</div>
+            </div>
+            <span class="tag tag-warning">待审核</span>
+          </div>
+        </div>
+        <div style="margin-top: 12px; display: flex; align-items: center; gap: 12px;">
+          <span style="font-size: 12px; color: var(--text-secondary);">审核意见：</span>
+          <input type="text" class="form-input" style="flex: 1;" placeholder="凭证真实有效，同意登记收款" value="凭证真实有效">
+          <button class="btn btn-sm btn-primary">审核通过</button>
+        </div>
+        <div style="margin-top: 10px; font-size: 12px; color: var(--text-placeholder);">
+          💡 提示：无凭证也可直接登记收款
+        </div>
+      </div>
+    </div>
+
+    <!-- 发票信息 -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">
+          <span class="card-title-icon">票</span>
+          发票信息
+        </span>
+        <span style="font-size: 12px; color: var(--text-secondary);">已开发票金额：</span>
+        <span style="font-size: 14px; font-weight: 600; color: var(--success);">¥150,000.00</span>
+      </div>
+      <div class="card-body">
+        <div class="file-list">
+          <div class="file-item">
+            <div class="file-icon" style="background: rgba(45, 138, 86, 0.1);">🧾</div>
+            <div class="file-info">
+              <div class="file-name">FP-202603-0158</div>
+              <div class="file-meta">增值税专票 · ¥100,000.00 · 2026-03-15 开票</div>
+            </div>
+            <span class="tag tag-success">已开票</span>
+          </div>
+          <div class="file-item">
+            <div class="file-icon" style="background: rgba(45, 138, 86, 0.1);">🧾</div>
+            <div class="file-info">
+              <div class="file-name">FP-202603-0189</div>
+              <div class="file-meta">增值税专票 · ¥50,000.00 · 2026-03-18 开票</div>
+            </div>
+            <span class="tag tag-success">已开票</span>
+          </div>
+        </div>
+        <div class="invoice-hint" style="margin-top: 12px;">
+          <span>💡</span>
+          <span>收款金额不能超过已开票金额，当前还可收款 <strong>¥150,000.00</strong>，如需超额收款请先补开发票</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部操作栏 -->
+    <div class="action-bar">
+      <div class="summary-info">
+        <div class="summary-item">
+          <span class="summary-label">应收总额</span>
+          <span class="summary-value primary">¥180,000.00</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">本次收款</span>
+          <span class="summary-value primary">¥160,000.00</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">其中冲抵</span>
+          <span class="summary-value warning">¥30,000.00</span>
+        </div>
+        <div class="summary-item">
+          <span class="summary-label">现金收款</span>
+          <span class="summary-value success">¥130,000.00</span>
+        </div>
+      </div>
+      <div class="action-buttons">
+        <button class="btn">取消</button>
+        <button class="btn">保存草稿</button>
+        <button class="btn btn-primary btn-lg" onclick="submitPayment()">确认登记收款</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 账单选择弹窗 -->
+  <div class="modal-overlay" id="billSelectorModal">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">选择账单</span>
+        <button class="modal-close" onclick="hideBillSelector()">×</button>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom: 16px; display: flex; gap: 12px; align-items: center;">
+          <div class="form-item" style="flex: 1;">
+            <label class="form-label">商户</label>
+            <input type="text" class="form-input" value="星巴克咖啡" readonly style="background: var(--bg-section);">
+          </div>
+          <div class="form-item" style="width: 120px;">
+            <label class="form-label">账单状态</label>
+            <select class="form-input">
+              <option>全部</option>
+              <option>已确认</option>
+              <option>部分收款</option>
+            </select>
+          </div>
+        </div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th style="width: 40px; text-align: center;">
+                <input type="checkbox" style="width: 16px; height: 16px;">
+              </th>
+              <th>账单编号</th>
+              <th>费用年月</th>
+              <th class="text-right">账单金额</th>
+              <th class="text-right">已收金额</th>
+              <th class="text-right">欠款金额</th>
+              <th>到期日</th>
+              <th>状态</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="text-center"><input type="checkbox" checked style="width: 16px; height: 16px;"></td>
+              <td class="highlight">BILL-202603-0001</td>
+              <td>2026-03</td>
+              <td class="text-right amount">¥100,000.00</td>
+              <td class="text-right amount success">¥20,000.00</td>
+              <td class="text-right amount danger">¥80,000.00</td>
+              <td>2026-03-25</td>
+              <td><span class="tag tag-warning">部分收款</span></td>
+            </tr>
+            <tr>
+              <td class="text-center"><input type="checkbox" checked style="width: 16px; height: 16px;"></td>
+              <td class="highlight">BILL-202603-0002</td>
+              <td>2026-04</td>
+              <td class="text-right amount">¥50,000.00</td>
+              <td class="text-right amount">¥0.00</td>
+              <td class="text-right amount danger">¥50,000.00</td>
+              <td>2026-04-25</td>
+              <td><span class="tag tag-success">已确认</span></td>
+            </tr>
+            <tr>
+              <td class="text-center"><input type="checkbox" checked style="width: 16px; height: 16px;"></td>
+              <td class="highlight">BILL-202603-0003</td>
+              <td>2026-05</td>
+              <td class="text-right amount">¥50,000.00</td>
+              <td class="text-right amount">¥0.00</td>
+              <td class="text-right amount danger">¥50,000.00</td>
+              <td>2026-05-25</td>
+              <td><span class="tag tag-success">已确认</span></td>
+            </tr>
+            <tr>
+              <td class="text-center"><input type="checkbox" style="width: 16px; height: 16px;"></td>
+              <td class="highlight">BILL-202603-0004</td>
+              <td>2026-06</td>
+              <td class="text-right amount">¥50,000.00</td>
+              <td class="text-right amount">¥0.00</td>
+              <td class="text-right amount danger">¥50,000.00</td>
+              <td>2026-06-25</td>
+              <td><span class="tag tag-success">已确认</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size: 13px; color: var(--text-secondary);">
+          已选择 <strong style="color: var(--primary);">3</strong> 笔，
+          欠款金额 <strong style="color: var(--danger);">¥180,000.00</strong>
+        </span>
+        <div style="flex: 1;"></div>
+        <button class="btn" onclick="hideBillSelector()">取消</button>
+        <button class="btn btn-primary" onclick="hideBillSelector()">确认选择</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function showBillSelector() {
+      document.getElementById('billSelectorModal').classList.add('active');
+    }
+
+    function hideBillSelector() {
+      document.getElementById('billSelectorModal').classList.remove('active');
+    }
+
+    function removeRow(btn) {
+      if (confirm('确定要移除该账单吗？')) {
+        btn.closest('tr').remove();
+      }
+    }
+
+    function distributeOffset() {
+      const totalOffset = parseFloat(document.getElementById('offsetAmount').value.replace(/,/g, '')) || 0;
+      alert(`已按欠款比例自动分配 ¥${totalOffset.toLocaleString()} 到各账单`);
+    }
+
+    function submitPayment() {
+      alert('收款登记成功！\n\n' +
+        '本次收款：¥160,000.00\n' +
+        '- 现金收款：¥130,000.00\n' +
+        '- 预收冲抵：¥30,000.00\n\n' +
+        '涉及账单：3 笔');
+    }
+  </script>
+</body>
+</html>

@@ -75,15 +75,6 @@
               <text class="btn-icon">&#128065;</text>
               <text>查看详情</text>
             </view>
-            <!-- 已完成：下载发票 -->
-            <view
-              v-if="item.status === 'DONE'"
-              class="action-btn btn-primary"
-              @tap="downloadPdf(item)"
-            >
-              <text class="btn-icon">&#128229;</text>
-              <text>下载发票</text>
-            </view>
             <!-- 失败：重新开票 -->
             <view
               v-if="item.status === 'FAILED'"

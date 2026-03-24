@@ -231,7 +231,8 @@ public class BusinessCallbackHandler {
                     taskId, taskName, nodeId, assigneeId, assigneeName
             );
             eventPublisher.publishEvent(event);
-            log.debug("发布任务创建事件: taskId={}, taskName={}, assigneeId={}", taskId, taskName, assigneeId);
+            System.out.println("========== BusinessCallbackHandler 发布任务创建事件: taskId=" + taskId + ", taskName=" + taskName + ", assigneeId=" + assigneeId);
+            log.info("发布任务创建事件: taskId={}, taskName={}, assigneeId={}", taskId, taskName, assigneeId);
         } catch (Exception e) {
             log.error("发布任务创建事件失败: {}", e.getMessage(), e);
         }

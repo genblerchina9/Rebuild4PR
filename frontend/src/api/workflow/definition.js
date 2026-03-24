@@ -67,6 +67,14 @@ export function deployDefinition(id) {
   })
 }
 
+// 取消发布流程定义
+export function undeployDefinition(id) {
+  return request({
+    url: `/workflow/definition/${id}/undeploy`,
+    method: 'post'
+  })
+}
+
 // 更新流程定义状态
 export function updateDefinitionStatus(id, status) {
   return request({
@@ -89,6 +97,23 @@ export function updateGraphData(data) {
   return request({
     url: '/workflow/definition/graph',
     method: 'put',
+    data
+  })
+}
+
+// 获取流程通知配置
+export function getProcessNotificationConfig(processDefinitionId) {
+  return request({
+    url: `/workflow/notification-config/${processDefinitionId}`,
+    method: 'get'
+  })
+}
+
+// 保存流程通知配置
+export function saveProcessNotificationConfig(data) {
+  return request({
+    url: '/workflow/notification-config/save',
+    method: 'post',
     data
   })
 }

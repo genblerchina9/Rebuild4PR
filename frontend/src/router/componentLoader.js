@@ -63,7 +63,8 @@ export const iconMap = {
   'Promotion': 'Promotion',
   'Present': 'Present',
   'Histogram': 'Histogram',
-  'TrendCharts': 'TrendCharts'
+  'TrendCharts': 'TrendCharts',
+  'Wallet': 'Wallet'
 }
 
 /**

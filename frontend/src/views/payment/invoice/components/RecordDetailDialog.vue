@@ -221,12 +221,19 @@ const formatMoney = (amount) => {
 const getStatusType = (status) => {
   const types = {
     PENDING: 'warning',
-    PROCESSING: '',
+    PROCESSING: 'info',
     DONE: 'success',
     ISSUED: 'success',
     ACTIVE: 'success',
     RED_FLUSHED: 'danger',
-    CANCELLED: 'info'
+    CANCELLED: 'info',
+    // 兼容平台原始状态码
+    '01': 'success',  // 百望青云：开票完成
+    '02': 'danger',   // 百望青云：已红冲
+    '03': 'info',     // 百望青云：已作废
+    '0': 'info',      // 诺诺：开票中
+    '1': 'success',   // 诺诺：开票完成
+    '2': 'danger'     // 诺诺：已红冲
   }
   return types[status] ?? 'info'
 }
@@ -240,7 +247,14 @@ const getStatusLabel = (status) => {
     ISSUED: 'merchant.invoice.statusDone',
     ACTIVE: 'merchant.invoice.statusDone',
     RED_FLUSHED: 'merchant.invoice.redFlush',
-    CANCELLED: 'common.cancelled'
+    CANCELLED: 'common.cancelled',
+    // 兼容平台原始状态码
+    '01': 'merchant.invoice.statusDone',   // 百望青云：开票完成
+    '02': 'merchant.invoice.redFlush',     // 百望青云：已红冲
+    '03': 'common.cancelled',              // 百望青云：已作废
+    '0': 'merchant.invoice.statusProcessing', // 诺诺：开票中
+    '1': 'merchant.invoice.statusDone',       // 诺诺：开票完成
+    '2': 'merchant.invoice.redFlush'          // 诺诺：已红冲
   }
   return keyMap[status] ? t(keyMap[status]) : status
 }

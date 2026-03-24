@@ -31,6 +31,20 @@ public interface IWorkflowService {
                       String title, Map<String, Object> variables);
 
     /**
+     * 启动流程（带商户ID）
+     *
+     * @param processKey   流程标识
+     * @param businessType 业务类型
+     * @param businessId   业务ID
+     * @param title        业务标题
+     * @param variables    流程变量
+     * @param merchantId   商户ID（用于工作流通知解析商户收件人）
+     * @return 流程实例ID
+     */
+    Long startProcess(String processKey, String businessType, Long businessId,
+                      String title, Map<String, Object> variables, Long merchantId);
+
+    /**
      * 完成任务
      *
      * @param taskId  任务ID

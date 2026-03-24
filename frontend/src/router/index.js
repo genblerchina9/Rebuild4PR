@@ -114,7 +114,7 @@ export const constantRoutes = [
       }
     ]
   },
-  // 收款登记页面
+  // 收款登记页面（列表+新增）
   {
     path: '/payment/register',
     component: Layout,
@@ -125,6 +125,18 @@ export const constantRoutes = [
         name: 'PaymentRegister',
         component: () => import('@/views/payment/register/index.vue'),
         meta: { title: '收款登记', hidden: true }
+      },
+      {
+        path: 'add',
+        name: 'PaymentRegisterAdd',
+        component: () => import('@/views/payment/register/AddPage.vue'),
+        meta: { title: '新增收款', hidden: true }
+      },
+      {
+        path: 'edit/:id',
+        name: 'PaymentRegisterEdit',
+        component: () => import('@/views/payment/register/AddPage.vue'),
+        meta: { title: '编辑收款', hidden: true }
       }
     ]
   },

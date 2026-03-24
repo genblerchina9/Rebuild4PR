@@ -94,7 +94,7 @@ export function confirmImport(importId, generateBill = false) {
   return request({
     url: `${BASE_URL}/import/confirm`,
     method: 'post',
-    data: {
+    params: {
       importId,
       generateBill
     }

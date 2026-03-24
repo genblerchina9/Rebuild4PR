@@ -105,4 +105,14 @@
         AND deleted = 0
     </update>
 
+    <select id="selectLastCompletedAssigneeId" resultType="java.lang.Long">
+        SELECT assignee_id FROM wf_task
+        WHERE process_instance_id = #{processInstanceId}
+        AND task_status = 'COMPLETED'
+        AND assignee_id IS NOT NULL
+        AND deleted = 0
+        ORDER BY complete_time DESC
+        LIMIT 1
+    </select>
+
 </mapper>

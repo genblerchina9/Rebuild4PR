@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>工作流设计器 - UI原型 v2</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* 核心色彩 */
+      --navy-900: #0C1929;
+      --navy-800: #132238;
+      --navy-700: #1A2F4A;
+      --navy-600: #23415F;
+      --navy-500: #2D5474;
+      --navy-400: #4A7396;
+      --navy-300: #7BA3C4;
+      --navy-200: #B5D0E4;
+      --navy-100: #E8F1F9;
+      --navy-50: #F4F9FD;
+
+      --copper-600: #8B6542;
+      --copper-500: #A67D4F;
+      --copper-400: #C49A6C;
+      --copper-300: #D4B48E;
+      --copper-200: #E8D5BC;
+
+      --emerald-600: #1E6B3E;
+      --emerald-500: #2D8A56;
+      --emerald-400: #3DA76A;
+
+      --amber-600: #B36B00;
+      --amber-500: #D4840A;
+      --amber-400: #F5A623;
+
+      --ruby-600: #9B2C2C;
+      --ruby-500: #C53030;
+      --ruby-400: #E53E3E;
+
+      --slate-900: #1A202C;
+      --slate-700: #4A5568;
+      --slate-500: #718096;
+      --slate-400: #A0AEC0;
+      --slate-300: #CBD5E0;
+      --slate-200: #E2E8F0;
+      --slate-100: #EDF2F7;
+      --slate-50: #F7FAFC;
+
+      /* 功能变量 */
+      --bg-app: #F0F2F5;
+      --bg-card: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-subtle: #FAFBFC;
+      --bg-canvas: #F8FAFC;
+
+      --text-title: #0F172A;
+      --text-body: #334155;
+      --text-muted: #64748B;
+      --text-disabled: #94A3B8;
+      --text-inverse: #F8FAFC;
+
+      --border-default: #E2E8F0;
+      --border-subtle: #F1F5F9;
+
+      --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -2px rgba(0, 0, 0, 0.04);
+      --shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+      --shadow-inner: inset 0 2px 4px 0 rgba(0, 0, 0, 0.06);
+
+      --radius-sm: 6px;
+      --radius-md: 8px;
+      --radius-lg: 12px;
+      --radius-xl: 16px;
+      --radius-full: 9999px;
+
+      --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+      --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
+      --font-sans: 'DM Sans', 'Noto Sans SC', -apple-system, sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-body);
+      font-size: 14px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ===== 应用布局 ===== */
+    .app-layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* ===== 侧边栏 ===== */
+    .sidebar {
+      width: 240px;
+      background: linear-gradient(180deg, var(--navy-800) 0%, var(--navy-900) 100%);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .sidebar::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url("data:image/svg+xml,%3Csvg viewBox='0 0 400 400' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+      opacity: 0.03;
+      pointer-events: none;
+    }
+
+    .sidebar-brand {
+      padding: 24px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, var(--copper-400), var(--copper-500));
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .brand-icon svg {
+      width: 20px;
+      height: 20px;
+      color: white;
+    }
+
+    .brand-text {
+      color: white;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      padding: 16px 12px;
+      overflow-y: auto;
+    }
+
+    .nav-section {
+      margin-bottom: 24px;
+    }
+
+    .nav-section-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.35);
+      padding: 0 12px;
+      margin-bottom: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      color: rgba(255, 255, 255, 0.6);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      margin-bottom: 2px;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    .nav-item.active {
+      background: rgba(196, 154, 108, 0.15);
+      color: var(--copper-400);
+    }
+
+    .nav-item svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0.7;
+    }
+
+    .nav-item.active svg {
+      opacity: 1;
+    }
+
+    /* ===== 主内容区 ===== */
+    .main-area {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    /* ===== 顶部栏 ===== */
+    .topbar {
+      height: 60px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .breadcrumb {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .breadcrumb-item {
+      color: var(--text-muted);
+    }
+
+    .breadcrumb-item.current {
+      color: var(--text-title);
+      font-weight: 500;
+    }
+
+    .breadcrumb-sep {
+      color: var(--slate-300);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .user-avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-full);
+      background: linear-gradient(135deg, var(--navy-500), var(--navy-600));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform var(--transition-fast);
+    }
+
+    .user-avatar:hover {
+      transform: scale(1.05);
+    }
+
+    /* ===== 内容区 ===== */
+    .content-wrapper {
+      flex: 1;
+      padding: 24px;
+      overflow: hidden;
+    }
+
+    /* ===== 设计器容器 ===== */
+    .designer-container {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    /* ===== 设计器头部 ===== */
+    .designer-header {
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to bottom, var(--bg-card), var(--bg-subtle));
+    }
+
+    .header-start {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .back-action {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      color: var(--text-body);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+
+    .back-action:hover {
+      background: var(--bg-card);
+      border-color: var(--navy-400);
+      color: var(--navy-600);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .back-action svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .process-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .process-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .process-name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-title);
+      letter-spacing: -0.01em;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: var(--radius-full);
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .status-badge.published {
+      background: rgba(45, 138, 86, 0.1);
+      color: var(--emerald-600);
+    }
+
+    .status-badge.readonly {
+      background: rgba(160, 174, 192, 0.15);
+      color: var(--slate-500);
+    }
+
+    .status-badge .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .process-tags {
+      display: flex;
+      gap: 8px;
+    }
+
+    .tag {
+      padding: 3px 10px;
+      border-radius: var(--radius-sm);
+      font-size: 12px;
+      font-weight: 500;
+      background: var(--navy-50);
+      color: var(--navy-600);
+    }
+
+    .header-end {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+      border: none;
+      white-space: nowrap;
+    }
+
+    .btn svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-muted);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-subtle);
+      color: var(--text-body);
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      color: var(--text-body);
+    }
+
+    .btn-outline:hover {
+      border-color: var(--navy-400);
+      color: var(--navy-600);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--navy-600), var(--navy-700));
+      color: white;
+      box-shadow: 0 2px 8px rgba(26, 47, 74, 0.25);
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, var(--navy-500), var(--navy-600));
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(26, 47, 74, 0.3);
+    }
+
+    /* ===== Tab导航 ===== */
+    .tab-bar {
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+    }
+
+    .tab-item {
+      padding: 14px 4px;
+      margin-right: 24px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      transition: color var(--transition-fast);
+    }
+
+    .tab-item:hover {
+      color: var(--text-body);
+    }
+
+    .tab-item.active {
+      color: var(--navy-600);
+    }
+
+    .tab-item.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, var(--navy-500), var(--copper-400));
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* ===== 设计器主体 ===== */
+    .designer-main {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    /* ===== 节点面板 ===== */
+    .node-panel {
+      width: 200px;
+      border-right: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-subtle);
+    }
+
+    .panel-header {
+      padding: 16px 20px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .node-list {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .node-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      cursor: grab;
+      transition: all var(--transition-fast);
+    }
+
+    .node-card:hover {
+      border-color: var(--navy-300);
+      box-shadow: var(--shadow-md);
+      transform: translateY(-2px);
+    }
+
+    .node-card:active {
+      cursor: grabbing;
+      transform: scale(0.98);
+    }
+
+    .node-icon-wrap {
+      width: 36px;
+      height: 36px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .node-icon-wrap svg {
+      width: 18px;
+      height: 18px;
+      color: white;
+    }
+
+    .node-icon-wrap.start {
+      background: linear-gradient(135deg, var(--emerald-500), var(--emerald-600));
+      box-shadow: 0 3px 8px rgba(45, 138, 86, 0.35);
+    }
+
+    .node-icon-wrap.end {
+      background: linear-gradient(135deg, var(--ruby-500), var(--ruby-600));
+      box-shadow: 0 3px 8px rgba(197, 48, 48, 0.35);
+    }
+
+    .node-icon-wrap.task {
+      background: linear-gradient(135deg, var(--navy-500), var(--navy-600));
+      box-shadow: 0 3px 8px rgba(45, 84, 116, 0.35);
+    }
+
+    .node-icon-wrap.condition {
+      background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+      box-shadow: 0 3px 8px rgba(212, 132, 10, 0.35);
+    }
+
+    .node-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .node-name {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-title);
+      margin-bottom: 2px;
+    }
+
+    .node-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* ===== 画布区域 ===== */
+    .canvas-area {
+      flex: 1;
+      position: relative;
+      background:
+        radial-gradient(circle at 50% 50%, var(--navy-50) 0%, transparent 70%),
+        linear-gradient(var(--slate-100) 1px, transparent 1px),
+        linear-gradient(90deg, var(--slate-100) 1px, transparent 1px);
+      background-size: 100% 100%, 24px 24px, 24px 24px;
+      overflow: hidden;
+    }
+
+    /* 工具栏 */
+    .canvas-toolbar {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      z-index: 10;
+    }
+
+    .tool-btn {
+      width: 34px;
+      height: 34px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      background: transparent;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      color: var(--text-muted);
+      transition: all var(--transition-fast);
+    }
+
+    .tool-btn:hover {
+      background: var(--bg-subtle);
+      color: var(--text-body);
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .tool-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .tool-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border-default);
+      margin: 0 4px;
+    }
+
+    .tool-btn.danger:hover {
+      background: rgba(197, 48, 48, 0.08);
+      color: var(--ruby-500);
+    }
+
+    /* 流程图预览 */
+    .flow-canvas {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .flow-diagram {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .flow-node {
+      position: relative;
+    }
+
+    /* 节点样式 */
+    .node-shape {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: white;
+      transition: all var(--transition-fast);
+      cursor: pointer;
+    }
+
+    .node-shape.circle {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      font-size: 12px;
+    }
+
+    .node-shape.circle.start {
+      background: linear-gradient(135deg, var(--emerald-500), var(--emerald-600));
+      box-shadow: 0 4px 16px rgba(45, 138, 86, 0.4);
+    }
+
+    .node-shape.circle.end {
+      background: linear-gradient(135deg, var(--ruby-500), var(--ruby-600));
+      box-shadow: 0 4px 16px rgba(197, 48, 48, 0.4);
+    }
+
+    .node-shape.rect {
+      min-width: 140px;
+      height: 48px;
+      padding: 0 20px;
+      border-radius: var(--radius-lg);
+    }
+
+    .node-shape.rect.task {
+      background: linear-gradient(135deg, var(--navy-500), var(--navy-600));
+      box-shadow: 0 4px 16px rgba(45, 84, 116, 0.4);
+    }
+
+    .node-shape.rect.selected {
+      box-shadow: 0 0 0 3px var(--copper-400), 0 4px 16px rgba(45, 84, 116, 0.4);
+      transform: scale(1.02);
+    }
+
+    .node-shape.diamond {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, var(--amber-500), var(--amber-600));
+      transform: rotate(45deg);
+      box-shadow: 0 4px 16px rgba(212, 132, 10, 0.4);
+    }
+
+    .node-shape.diamond span {
+      transform: rotate(-45deg);
+      font-size: 12px;
+    }
+
+    /* 连接线 */
+    .flow-line {
+      width: 2px;
+      height: 48px;
+      background: linear-gradient(to bottom, var(--slate-300), var(--slate-400));
+      position: relative;
+    }
+
+    .flow-line::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 8px solid var(--slate-400);
+    }
+
+    /* 分支布局 */
+    .flow-branch {
+      display: flex;
+      gap: 100px;
+      position: relative;
+    }
+
+    .branch-connector {
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      width: 2px;
+      height: 24px;
+      background: var(--slate-300);
+    }
+
+    .branch-connector::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -50px;
+      right: -50px;
+      height: 2px;
+      background: var(--slate-300);
+    }
+
+    .branch-item {
+      position: relative;
+    }
+
+    .branch-item::before {
+      content: '';
+      position: absolute;
+      top: -24px;
+      left: 50%;
+      width: 2px;
+      height: 24px;
+      background: var(--slate-300);
+    }
+
+    /* 小地图 */
+    .minimap {
+      position: absolute;
+      right: 16px;
+      bottom: 16px;
+      width: 180px;
+      height: 120px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .minimap-header {
+      padding: 8px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      border-bottom: 1px solid var(--border-subtle);
+      background: var(--bg-subtle);
+    }
+
+    .minimap-body {
+      padding: 8px;
+      height: calc(100% - 32px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .minimap-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      margin: 2px;
+    }
+
+    /* ===== 属性面板 ===== */
+    .property-panel {
+      width: 320px;
+      border-left: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+    }
+
+    .property-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .property-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-title);
+    }
+
+    .node-type-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      background: var(--navy-50);
+      border-radius: var(--radius-full);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--navy-600);
+    }
+
+    .node-type-badge svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .property-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    /* 表单组件 */
+    .form-section {
+      margin-bottom: 24px;
+    }
+
+    .form-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .section-title svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.6;
+    }
+
+    .form-field {
+      margin-bottom: 16px;
+    }
+
+    .form-field:last-child {
+      margin-bottom: 0;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-body);
+      margin-bottom: 6px;
+    }
+
+    .form-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 14px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--text-title);
+      background: var(--bg-card);
+      transition: all var(--transition-fast);
+    }
+
+    .form-input:hover {
+      border-color: var(--navy-300);
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--navy-500);
+      box-shadow: 0 0 0 3px rgba(35, 65, 95, 0.1);
+    }
+
+    .form-input:disabled {
+      background: var(--bg-subtle);
+      color: var(--text-disabled);
+      cursor: not-allowed;
+      border-color: var(--border-subtle);
+    }
+
+    .form-select {
+      width: 100%;
+      height: 38px;
+      padding: 0 36px 0 14px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--text-title);
+      background: var(--bg-card);
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+      transition: all var(--transition-fast);
+    }
+
+    .form-select:hover {
+      border-color: var(--navy-300);
+    }
+
+    .form-select:focus {
+      outline: none;
+      border-color: var(--navy-500);
+      box-shadow: 0 0 0 3px rgba(35, 65, 95, 0.1);
+    }
+
+    .form-textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-default);
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      color: var(--text-title);
+      background: var(--bg-card);
+      resize: vertical;
+      font-family: inherit;
+      line-height: 1.5;
+      transition: all var(--transition-fast);
+    }
+
+    .form-textarea:hover {
+      border-color: var(--navy-300);
+    }
+
+    .form-textarea:focus {
+      outline: none;
+      border-color: var(--navy-500);
+      box-shadow: 0 0 0 3px rgba(35, 65, 95, 0.1);
+    }
+
+    /* 开关 */
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      color: var(--text-body);
+    }
+
+    .toggle {
+      width: 44px;
+      height: 24px;
+      background: var(--slate-200);
+      border-radius: var(--radius-full);
+      position: relative;
+      cursor: pointer;
+      transition: background var(--transition-fast);
+    }
+
+    .toggle.on {
+      background: var(--navy-500);
+    }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 20px;
+      height: 20px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: var(--shadow-sm);
+      transition: transform var(--transition-fast);
+    }
+
+    .toggle.on::after {
+      transform: translateX(20px);
+    }
+
+    /* 复选框组 */
+    .checkbox-group {
+      display: flex;
+      gap: 20px;
+    }
+
+    .checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .checkbox-box {
+      width: 18px;
+      height: 18px;
+      border: 2px solid var(--border-default);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition-fast);
+    }
+
+    .checkbox-item:hover .checkbox-box {
+      border-color: var(--navy-400);
+    }
+
+    .checkbox-item.checked .checkbox-box {
+      background: var(--navy-500);
+      border-color: var(--navy-500);
+    }
+
+    .checkbox-box svg {
+      width: 12px;
+      height: 12px;
+      color: white;
+      opacity: 0;
+      transition: opacity var(--transition-fast);
+    }
+
+    .checkbox-item.checked .checkbox-box svg {
+      opacity: 1;
+    }
+
+    .checkbox-label {
+      font-size: 13px;
+      color: var(--text-body);
+    }
+
+    /* 帮助文本 */
+    .form-help {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    /* 删除按钮 */
+    .delete-action {
+      width: 100%;
+      margin-top: 24px;
+      padding: 12px;
+      background: rgba(197, 48, 48, 0.06);
+      border: 1px solid rgba(197, 48, 48, 0.15);
+      border-radius: var(--radius-md);
+      color: var(--ruby-500);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all var(--transition-fast);
+    }
+
+    .delete-action:hover {
+      background: var(--ruby-500);
+      border-color: var(--ruby-500);
+      color: white;
+    }
+
+    .delete-action svg {
+      width: 16px;
+      height: 16px;
+    }
+
+    /* ===== 空状态 ===== */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 24px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: var(--radius-xl);
+      background: linear-gradient(135deg, var(--navy-50), var(--slate-100));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+    }
+
+    .empty-icon svg {
+      width: 32px;
+      height: 32px;
+      color: var(--slate-400);
+    }
+
+    .empty-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-title);
+      margin-bottom: 4px;
+    }
+
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-layout">
+    <!-- 侧边栏 -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-logo">
+          <div class="brand-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+              <polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+          </div>
+          <span class="brand-text">咔咔租赁</span>
+        </div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section">
+          <div class="nav-section-title">主菜单</div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="7" height="7"/>
+              <rect x="14" y="3" width="7" height="7"/>
+              <rect x="14" y="14" width="7" height="7"/>
+              <rect x="3" y="14" width="7" height="7"/>
+            </svg>
+            首页工作台
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="16" y1="13" x2="8" y2="13"/>
+              <line x1="16" y1="17" x2="8" y2="17"/>
+            </svg>
+            合同管理
+          </div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <line x1="12" y1="1" x2="12" y2="23"/>
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+            费用管理
+          </div>
+          <div class="nav-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+            </svg>
+            工作流管理
+          </div>
+        </div>
+        <div class="nav-section">
+          <div class="nav-section-title">系统</div>
+          <div class="nav-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            系统设置
+          </div>
+        </div>
+      </nav>
+    </aside>
+
+    <main class="main-area">
+      <!-- 顶部栏 -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <nav class="breadcrumb">
+            <span class="breadcrumb-item">工作流管理</span>
+            <span class="breadcrumb-sep">/</span>
+            <span class="breadcrumb-item current">流程定义</span>
+          </nav>
+        </div>
+        <div class="topbar-right">
+          <div class="user-avatar">AD</div>
+        </div>
+      </header>
+
+      <!-- 内容区 -->
+      <div class="content-wrapper">
+        <div class="designer-container">
+          <!-- 设计器头部 -->
+          <header class="designer-header">
+            <div class="header-start">
+              <button class="back-action">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M19 12H5M12 19l-7-7 7-7"/>
+                </svg>
+                返回列表
+              </button>
+              <div class="process-meta">
+                <div class="process-title">
+                  <span class="process-name">账单审批流程</span>
+                  <span class="status-badge published">
+                    <span class="dot"></span>
+                    已发布
+                  </span>
+                  <span class="status-badge readonly">
+                    <span class="dot"></span>
+                    只读
+                  </span>
+                </div>
+                <div class="process-tags">
+                  <span class="tag">BILL_APPROVAL</span>
+                  <span class="tag">费用管理</span>
+                </div>
+              </div>
+            </div>
+            <div class="header-end">
+              <button class="btn btn-ghost">取消</button>
+              <button class="btn btn-primary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                  <polyline points="17 21 17 13 7 13 7 21"/>
+                  <polyline points="7 3 7 8 15 8"/>
+                </svg>
+                保存流程
+              </button>
+            </div>
+          </header>
+
+          <!-- Tab导航 -->
+          <div class="tab-bar">
+            <div class="tab-item active">流程设计</div>
+            <div class="tab-item">通知配置</div>
+          </div>
+
+          <!-- 设计器主体 -->
+          <div class="designer-main">
+            <!-- 节点面板 -->
+            <aside class="node-panel">
+              <div class="panel-header">流程节点</div>
+              <div class="node-list">
+                <div class="node-card" draggable="true">
+                  <div class="node-icon-wrap start">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <polygon points="5 3 19 12 5 21 5 3"/>
+                    </svg>
+                  </div>
+                  <div class="node-info">
+                    <div class="node-name">开始节点</div>
+                    <div class="node-desc">流程起点</div>
+                  </div>
+                </div>
+                <div class="node-card" draggable="true">
+                  <div class="node-icon-wrap end">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="6" y="6" width="12" height="12"/>
+                    </svg>
+                  </div>
+                  <div class="node-info">
+                    <div class="node-name">结束节点</div>
+                    <div class="node-desc">流程终点</div>
+                  </div>
+                </div>
+                <div class="node-card" draggable="true">
+                  <div class="node-icon-wrap task">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M9 11l3 3L22 4"/>
+                      <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                    </svg>
+                  </div>
+                  <div class="node-info">
+                    <div class="node-name">审批节点</div>
+                    <div class="node-desc">人工审批处理</div>
+                  </div>
+                </div>
+                <div class="node-card" draggable="true">
+                  <div class="node-icon-wrap condition">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <line x1="5" y1="12" x2="19" y2="12"/>
+                      <polyline points="12 5 19 12 12 19"/>
+                    </svg>
+                  </div>
+                  <div class="node-info">
+                    <div class="node-name">条件节点</div>
+                    <div class="node-desc">条件分支判断</div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+
+            <!-- 画布区域 -->
+            <div class="canvas-area">
+              <!-- 工具栏 -->
+              <div class="canvas-toolbar">
+                <button class="tool-btn" title="放大">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    <line x1="11" y1="8" x2="11" y2="14"/>
+                    <line x1="8" y1="11" x2="14" y2="11"/>
+                  </svg>
+                </button>
+                <button class="tool-btn" title="缩小">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"/>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    <line x1="8" y1="11" x2="14" y2="11"/>
+                  </svg>
+                </button>
+                <button class="tool-btn" title="适应画布">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+                  </svg>
+                </button>
+                <div class="tool-divider"></div>
+                <button class="tool-btn" title="撤销" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M3 7v6h6"/>
+                    <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>
+                  </svg>
+                </button>
+                <button class="tool-btn" title="重做" disabled>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 7v6h-6"/>
+                    <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/>
+                  </svg>
+                </button>
+                <div class="tool-divider"></div>
+                <button class="tool-btn danger" title="删除">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                </button>
+              </div>
+
+              <!-- 流程图 -->
+              <div class="flow-canvas">
+                <div class="flow-diagram">
+                  <div class="flow-node">
+                    <div class="node-shape circle start">开始</div>
+                  </div>
+                  <div class="flow-line"></div>
+                  <div class="flow-node">
+                    <div class="node-shape rect task selected">财务审批</div>
+                  </div>
+                  <div class="flow-line"></div>
+                  <div class="flow-node">
+                    <div class="node-shape diamond"><span>条件</span></div>
+                  </div>
+                  <div class="flow-branch">
+                    <div class="branch-item">
+                      <div class="flow-line"></div>
+                      <div class="flow-node">
+                        <div class="node-shape rect task">经理审批</div>
+                      </div>
+                    </div>
+                    <div class="branch-item">
+                      <div class="flow-line"></div>
+                      <div class="flow-node">
+                        <div class="node-shape rect task">总监审批</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- 小地图 -->
+              <div class="minimap">
+                <div class="minimap-header">预览</div>
+                <div class="minimap-body">
+                  <svg width="140" height="70" viewBox="0 0 140 70">
+                    <circle cx="70" cy="10" r="4" fill="var(--emerald-500)"/>
+                    <line x1="70" y1="14" x2="70" y2="24" stroke="var(--slate-300)" stroke-width="1"/>
+                    <rect x="45" y="26" width="50" height="10" rx="3" fill="var(--navy-500)"/>
+                    <line x1="70" y1="36" x2="70" y2="42" stroke="var(--slate-300)" stroke-width="1"/>
+                    <rect x="60" y="42" width="20" height="20" rx="2" fill="var(--amber-500)" transform="rotate(45 70 52)"/>
+                    <line x1="55" y1="62" x2="35" y2="66" stroke="var(--slate-300)" stroke-width="1"/>
+                    <line x1="85" y1="62" x2="105" y2="66" stroke="var(--slate-300)" stroke-width="1"/>
+                    <rect x="15" y="64" width="30" height="6" rx="2" fill="var(--navy-400)"/>
+                    <rect x="95" y="64" width="30" height="6" rx="2" fill="var(--navy-400)"/>
+                  </svg>
+                </div>
+              </div>
+            </div>
+
+            <!-- 属性面板 -->
+            <aside class="property-panel">
+              <div class="property-header">
+                <span class="property-title">节点属性</span>
+                <span class="node-type-badge">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"/>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                  </svg>
+                  审批节点
+                </span>
+              </div>
+              <div class="property-body">
+                <!-- 基础信息 -->
+                <div class="form-section">
+                  <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="10"/>
+                      <line x1="12" y1="16" x2="12" y2="12"/>
+                      <line x1="12" y1="8" x2="12.01" y2="8"/>
+                    </svg>
+                    基础信息
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">节点ID</label>
+                    <input type="text" class="form-input" value="task_finance_001" disabled>
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">节点名称</label>
+                    <input type="text" class="form-input" value="财务审批" placeholder="请输入节点名称">
+                  </div>
+                </div>
+
+                <!-- 审批设置 -->
+                <div class="form-section">
+                  <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                      <circle cx="9" cy="7" r="4"/>
+                      <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                      <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </svg>
+                    审批设置
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">审批人类型</label>
+                    <select class="form-select">
+                      <option>指定用户</option>
+                      <option selected>角色</option>
+                      <option>部门</option>
+                      <option>发起人</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">审批角色</label>
+                    <select class="form-select">
+                      <option selected>财务经理</option>
+                      <option>营运经理</option>
+                      <option>招商经理</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">多实例类型</label>
+                    <select class="form-select">
+                      <option selected>单人审批</option>
+                      <option>顺序审批</option>
+                      <option>并行审批</option>
+                      <option>会签</option>
+                    </select>
+                  </div>
+                </div>
+
+                <!-- 高级设置 -->
+                <div class="form-section">
+                  <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <circle cx="12" cy="12" r="3"/>
+                      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                    </svg>
+                    高级设置
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">超时时间（小时）</label>
+                    <input type="number" class="form-input" value="24" placeholder="0 表示不限">
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">驳回策略</label>
+                    <select class="form-select">
+                      <option selected>退回上一步</option>
+                      <option>退回发起人</option>
+                      <option>直接终止</option>
+                    </select>
+                  </div>
+                  <div class="toggle-row">
+                    <span class="toggle-label">允许转办</span>
+                    <div class="toggle on"></div>
+                  </div>
+                  <div class="toggle-row">
+                    <span class="toggle-label">允许加签</span>
+                    <div class="toggle"></div>
+                  </div>
+                </div>
+
+                <!-- 通知设置 -->
+                <div class="form-section">
+                  <div class="section-title">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                      <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                    </svg>
+                    通知设置
+                  </div>
+                  <div class="toggle-row">
+                    <span class="toggle-label">启用通知</span>
+                    <div class="toggle on"></div>
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">通知模板</label>
+                    <select class="form-select">
+                      <option value="">请选择模板</option>
+                      <option selected>审批待办通知</option>
+                      <option>审批通过通知</option>
+                      <option>审批驳回通知</option>
+                    </select>
+                  </div>
+                  <div class="form-field">
+                    <label class="form-label">通知渠道</label>
+                    <div class="checkbox-group">
+                      <div class="checkbox-item checked">
+                        <div class="checkbox-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                        </div>
+                        <span class="checkbox-label">站内信</span>
+                      </div>
+                      <div class="checkbox-item checked">
+                        <div class="checkbox-box">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                            <polyline points="20 6 9 17 4 12"/>
+                          </svg>
+                        </div>
+                        <span class="checkbox-label">小程序</span>
+                      </div>
+                    </div>
+                    <p class="form-help">选择通知发送渠道，支持多选</p>
+                  </div>
+                </div>
+
+                <button class="delete-action">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+                  </svg>
+                  删除节点
+                </button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Toggle switches
+    document.querySelectorAll('.toggle').forEach(toggle => {
+      toggle.addEventListener('click', function() {
+        this.classList.toggle('on');
+      });
+    });
+
+    // Checkboxes
+    document.querySelectorAll('.checkbox-item').forEach(item => {
+      item.addEventListener('click', function() {
+        this.classList.toggle('checked');
+      });
+    });
+
+    // Tabs
+    document.querySelectorAll('.tab-item').forEach(tab => {
+      tab.addEventListener('click', function() {
+        document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+        this.classList.add('active');
+      });
+    });
+
+    // Node cards hover effect
+    document.querySelectorAll('.node-card').forEach(card => {
+      card.addEventListener('mousedown', function() {
+        this.style.cursor = 'grabbing';
+      });
+      card.addEventListener('mouseup', function() {
+        this.style.cursor = 'grab';
+      });
+    });
+  </script>
+</body>
+</html>

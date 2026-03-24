@@ -1,6 +1,7 @@
 package com.mallmanagesystem.workflow.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -8,6 +9,9 @@ import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.workflow.dto.NodeConfigDTO;
 import com.mallmanagesystem.workflow.dto.ProcessDefinitionDTO;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.mallmanagesystem.workflow.engine.GraphParser;
 import com.mallmanagesystem.workflow.entity.WfNodeConfig;
 import com.mallmanagesystem.workflow.entity.WfProcessDefinition;
@@ -40,6 +44,36 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
     private final WfNodeConfigMapper nodeConfigMapper;
     private final GraphParser graphParser;
     private final com.mallmanagesystem.workflow.mapper.WfBusinessProcessMapper businessProcessMapper;
+    private final com.mallmanagesystem.workflow.mapper.WfProcessInstanceMapper processInstanceMapper;
+
+    /**
+     * 启动时回填节点属性：将 graphData 中的节点 properties 同步到 wf_node_config 表。
+     * 解决历史数据中 node_properties 为 NULL 导致通知不发送的问题。
+     */
+    @PostConstruct
+    public void backfillNodePropertiesFromGraphData() {
+        try {
+            LambdaQueryWrapper<WfProcessDefinition> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(WfProcessDefinition::getDeployed, 1)
+                   .isNotNull(WfProcessDefinition::getGraphData)
+                   .ne(WfProcessDefinition::getGraphData, "");
+            List<WfProcessDefinition> deployedDefs = this.list(wrapper);
+            int count = 0;
+            for (WfProcessDefinition def : deployedDefs) {
+                try {
+                    syncNodePropertiesFromGraph(def.getId(), def.getGraphData());
+                    count++;
+                } catch (Exception e) {
+                    log.warn("回填节点属性失败: processDefinitionId={}, error={}", def.getId(), e.getMessage());
+                }
+            }
+            if (count > 0) {
+                log.info("启动回填节点属性完成，共处理 {} 个流程定义", count);
+            }
+        } catch (Exception e) {
+            log.warn("启动回填节点属性失败: {}", e.getMessage());
+        }
+    }
 
     /**
      * 启动时检查已部署的流程定义是否缺少 wf_business_process 绑定，自动补充；
@@ -375,6 +409,43 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
         }
     }
 
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean undeployProcessDefinition(Long id) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("流程定义ID不能为空");
+            }
+
+            WfProcessDefinition definition = getProcessDefinitionById(id);
+            if (definition == null) {
+                throw BusinessException.notFound("流程定义不存在");
+            }
+
+            if (definition.getDeployed() != 1) {
+                throw BusinessException.badRequest("该流程定义未发布，无需取消发布");
+            }
+
+            // 检查是否有运行中的实例
+            int runningCount = processInstanceMapper.countRunningByProcessDefinitionId(id);
+            if (runningCount > 0) {
+                throw BusinessException.badRequest("该流程存在 " + runningCount + " 个运行中的实例，无法取消发布，请先结束所有流程实例");
+            }
+
+            // 取消发布：deployed=0, status=0
+            definition.setDeployed(0);
+            definition.setDeployTime(null);
+            definition.setStatus(0);
+
+            return this.updateById(definition);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("取消发布流程定义失败, id: {}", id, e);
+            throw BusinessException.systemError("取消发布流程定义失败: " + e.getMessage());
+        }
+    }
+
     /**
      * 部署时自动同步 wf_business_process 绑定记录：
      * 如果该业务类型已有绑定记录则更新，否则新建。
@@ -491,12 +562,110 @@ public class WfProcessDefinitionServiceImpl extends ServiceImpl<WfProcessDefinit
             }
 
             definition.setGraphData(graphData);
-            return this.updateById(definition);
+            boolean updated = this.updateById(definition);
+
+            // 同步提取节点属性并更新到 wf_node_config 表
+            if (updated && StringUtils.hasText(graphData)) {
+                syncNodePropertiesFromGraph(id, graphData);
+            }
+
+            return updated;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
             log.error("更新流程图数据失败, id: {}", id, e);
             throw BusinessException.systemError("更新流程图数据失败");
+        }
+    }
+
+    /**
+     * 从图JSON中提取节点属性并同步到 wf_node_config 表
+     */
+    private void syncNodePropertiesFromGraph(Long processDefinitionId, String graphData) {
+        try {
+            JSONObject json = JSON.parseObject(graphData);
+            JSONArray nodes = json.getJSONArray("nodes");
+            if (nodes == null || nodes.isEmpty()) {
+                return;
+            }
+
+            for (int i = 0; i < nodes.size(); i++) {
+                JSONObject node = nodes.getJSONObject(i);
+                String nodeId = node.getString("id");
+                if (nodeId == null || nodeId.isEmpty()) {
+                    continue;
+                }
+
+                // 获取节点属性
+                JSONObject properties = node.getJSONObject("properties");
+                if (properties == null || properties.isEmpty()) {
+                    continue;
+                }
+
+                // 转换为 node_properties JSON 字符串
+                // 筛选出节点配置相关的属性
+                JSONObject nodeProperties = new JSONObject();
+                nodeProperties.put("notificationEnabled", properties.getBoolean("notificationEnabled"));
+                nodeProperties.put("notifyAssignee", properties.getBoolean("notifyAssignee"));
+                nodeProperties.put("templateKey", properties.getString("notificationTemplateKey"));
+                nodeProperties.put("notifyOthers", properties.getJSONArray("notifyOthers"));
+                nodeProperties.put("notificationChannels", properties.getJSONArray("notificationChannels"));
+                // 也保留其他审批相关属性
+                nodeProperties.put("name", properties.getString("name"));
+                nodeProperties.put("assigneeType", properties.getString("assigneeType"));
+                nodeProperties.put("assigneeIds", properties.getString("assigneeIds"));
+                nodeProperties.put("multiInstanceType", properties.getString("multiInstanceType"));
+                nodeProperties.put("passRatio", properties.getInteger("passRatio"));
+                nodeProperties.put("timeout", properties.getInteger("timeout"));
+                nodeProperties.put("rejectStrategy", properties.getString("rejectStrategy"));
+                nodeProperties.put("allowTransfer", properties.getBoolean("allowTransfer"));
+                nodeProperties.put("allowDelegate", properties.getBoolean("allowDelegate"));
+                nodeProperties.put("condition", properties.getString("condition"));
+                nodeProperties.put("priority", properties.getInteger("priority"));
+
+                String nodePropertiesJson = nodeProperties.toJSONString();
+
+                // 更新 wf_node_config 表
+                WfNodeConfig existingConfig = nodeConfigMapper.selectByDefinitionAndNodeId(processDefinitionId, nodeId);
+                if (existingConfig != null) {
+                    // 更新现有记录
+                    LambdaUpdateWrapper<WfNodeConfig> updateWrapper = new LambdaUpdateWrapper<>();
+                    updateWrapper.eq(WfNodeConfig::getId, existingConfig.getId())
+                            .set(WfNodeConfig::getNodeProperties, nodePropertiesJson);
+                    // 同时更新节点名称（如果有）
+                    String nodeName = properties.getString("name");
+                    if (StringUtils.hasText(nodeName)) {
+                        updateWrapper.set(WfNodeConfig::getNodeName, nodeName);
+                    }
+                    String assigneeType = properties.getString("assigneeType");
+                    if (StringUtils.hasText(assigneeType)) {
+                        updateWrapper.set(WfNodeConfig::getAssigneeType, assigneeType);
+                    }
+                    String assigneeIds = properties.getString("assigneeIds");
+                    if (StringUtils.hasText(assigneeIds)) {
+                        updateWrapper.set(WfNodeConfig::getAssigneeIds, assigneeIds);
+                    }
+                    nodeConfigMapper.update(null, updateWrapper);
+                    log.debug("同步节点属性: processDefinitionId={}, nodeId={}", processDefinitionId, nodeId);
+                } else {
+                    // 新建节点配置记录
+                    WfNodeConfig newConfig = new WfNodeConfig();
+                    newConfig.setProcessDefinitionId(processDefinitionId);
+                    newConfig.setNodeId(nodeId);
+                    newConfig.setNodeName(properties.getString("name"));
+                    newConfig.setNodeType(properties.getString("nodeType"));
+                    newConfig.setAssigneeType(properties.getString("assigneeType"));
+                    newConfig.setAssigneeIds(properties.getString("assigneeIds"));
+                    newConfig.setNodeProperties(nodePropertiesJson);
+                    newConfig.setStatus(1);
+                    nodeConfigMapper.insert(newConfig);
+                    log.debug("新建节点配置: processDefinitionId={}, nodeId={}", processDefinitionId, nodeId);
+                }
+            }
+            log.info("节点属性同步完成: processDefinitionId={}", processDefinitionId);
+        } catch (Exception e) {
+            log.error("同步节点属性失败: processDefinitionId={}, error={}", processDefinitionId, e.getMessage(), e);
+            // 不影响主流程，仅记录日志
         }
     }
 }

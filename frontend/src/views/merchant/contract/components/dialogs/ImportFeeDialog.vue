@@ -75,7 +75,7 @@
             <span>{{ t('merchant.contract.monthlyFee.viewErrors') }}</span>
           </div>
           <el-table :data="validateResult.errors" border size="small" max-height="200">
-            <el-table-column prop="row" label="行号" width="80" />
+            <el-table-column prop="rowNum" label="行号" width="80" />
             <el-table-column prop="contractNo" :label="t('merchant.contract.contractNo')" width="140" />
             <el-table-column prop="error" label="错误信息" />
           </el-table>
@@ -85,10 +85,10 @@
         <div v-if="validateResult.preview && validateResult.preview.length > 0" class="preview-section">
           <div class="preview-header">数据预览（前10条）</div>
           <el-table :data="validateResult.preview" border size="small" max-height="200">
-            <el-table-column prop="row" label="行号" width="60" />
+            <el-table-column prop="rowNum" label="行号" width="60" />
             <el-table-column prop="contractNo" :label="t('merchant.contract.contractNo')" width="120" />
             <el-table-column prop="merchantName" :label="t('merchant.contract.merchantName')" width="100" />
-            <el-table-column prop="feeItem" :label="t('merchant.contract.monthlyFee.feeItem')" width="80" />
+            <el-table-column prop="feeItemName" :label="t('merchant.contract.monthlyFee.feeItem')" width="80" />
             <el-table-column prop="yearMonth" :label="t('merchant.contract.monthlyFee.yearMonth')" width="90" />
             <el-table-column prop="amount" :label="t('merchant.contract.monthlyFee.inputAmount')" align="right" />
           </el-table>

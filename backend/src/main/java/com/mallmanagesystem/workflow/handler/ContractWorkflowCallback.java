@@ -14,6 +14,7 @@ import com.mallmanagesystem.service.IRenovationService;
 import com.mallmanagesystem.workflow.entity.WfProcessInstance;
 import com.mallmanagesystem.workflow.entity.WfTask;
 import com.mallmanagesystem.workflow.mapper.WfProcessInstanceMapper;
+import com.mallmanagesystem.service.IMerchantDepositService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -44,6 +45,7 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
     private final MerchantIntentionMapper merchantIntentionMapper;
     private final NotificationHelper notificationHelper;
     private final WfProcessInstanceMapper processInstanceMapper;
+    private final IMerchantDepositService merchantDepositService;
 
     @Override
     public String getBusinessType() {
@@ -196,6 +198,18 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
         // 发送通知给流程发起人（提交审批的人，非合同创建人）
         String notifyTarget = resolveInitiatorName(contract);
         notificationHelper.notify("CONTRACT_APPROVED", businessId, contract.getContractNo(), notifyTarget);
+
+        // 合同审批通过后，自动生成保证金应收（检测合同中的 DEPOSIT/INTENTION 类费用项目）
+        try {
+            merchantDepositService.autoGenerateFromContract(
+                    contract.getId(),
+                    contract.getContractNo(),
+                    contract.getMerchantId(),
+                    contract.getMerchantName()
+            );
+        } catch (Exception e) {
+            log.error("自动生成保证金失败, contractId={}, error={}", businessId, e.getMessage(), e);
+        }
     }
 
     /**

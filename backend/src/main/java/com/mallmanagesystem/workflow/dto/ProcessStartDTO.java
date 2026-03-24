@@ -44,6 +44,11 @@ public class ProcessStartDTO {
     private String businessUrl;
 
     /**
+     * 商户ID（用于工作流通知解析商户收件人）
+     */
+    private Long merchantId;
+
+    /**
      * 流程变量
      */
     private Map<String, Object> variables;

@@ -109,6 +109,13 @@ public class WfProcessInstance implements Serializable {
     private String currentNodeName;
 
     /**
+     * 商户ID（用于工作流通知解析商户收件人）
+     */
+    @TableField("merchant_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long merchantId;
+
+    /**
      * 流程状态（RUNNING进行中 COMPLETED已完成 REJECTED已驳回 CANCELLED已取消 SUSPENDED已挂起 SUPERSEDED已废弃）
      */
     @TableField("instance_status")

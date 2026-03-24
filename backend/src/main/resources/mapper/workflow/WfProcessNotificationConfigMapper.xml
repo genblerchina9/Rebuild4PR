@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.workflow.mapper.WfProcessNotificationConfigMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.workflow.entity.WfProcessNotificationConfig">
+        <id column="id" property="id" />
+        <result column="process_definition_id" property="processDefinitionId" />
+        <result column="process_key" property="processKey" />
+        <result column="notify_creator" property="notifyCreator" />
+        <result column="notify_prev_approver" property="notifyPrevApprover" />
+        <result column="notify_roles" property="notifyRoles" />
+        <result column="comment_required" property="commentRequired" />
+        <result column="enable_notification" property="enableNotification" />
+        <result column="create_by" property="createBy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="update_time" property="updateTime" />
+        <result column="deleted" property="deleted" />
+        <result column="remark" property="remark" />
+    </resultMap>
+
+    <select id="selectByProcessDefinitionId" resultMap="BaseResultMap">
+        SELECT * FROM wf_process_notification_config
+        WHERE process_definition_id = #{processDefinitionId}
+          AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <select id="selectByProcessKey" resultMap="BaseResultMap">
+        SELECT * FROM wf_process_notification_config
+        WHERE process_key = #{processKey}
+          AND deleted = 0
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <delete id="deleteByProcessDefinitionId">
+        UPDATE wf_process_notification_config
+        SET deleted = 1
+        WHERE process_definition_id = #{processDefinitionId}
+    </delete>
+
+</mapper>

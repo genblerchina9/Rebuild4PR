@@ -2,13 +2,18 @@ package com.mallmanagesystem.workflow.handler;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
+import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
+import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
+import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.workflow.entity.WfTask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import javax.annotation.Resource;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -30,6 +35,12 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
 
     @Resource
     private NotificationHelper notificationHelper;
+
+    @Resource
+    private MerchantContractMapper merchantContractMapper;
+
+    @Resource
+    private IMerchantAccountService merchantAccountService;
 
     @Override
     public String getBusinessType() {
@@ -85,18 +96,24 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
 
             log.debug("账单状态更新为已确认: businessId={}, billNo={}", businessId, bill.getBillNo());
 
-            // 通知财务经理账单已确认
-            try {
-                notificationHelper.notify("BILL_CONFIRMED", businessId, bill.getBillNo());
-            } catch (Exception e) {
-                log.warn("发送账单确认通知失败: businessId={}, error={}", businessId, e.getMessage());
-            }
+            // 通知财务经理账单已确认（仅在流程最终完成时发送，财务经理已在 finance_approve 节点收到待办通知）
+            // 注意：finance_approve 节点配置了 notifyAssignee=true，财务经理的任务创建时已收到通知
+            // 此处仅补充通知财务经理流程已最终确认，避免重复通知财务经理（finance_approve 节点通知 + 此处）
+            // 如果希望财务经理只在最终完成时收到通知，可取消下面的注释：
+            // try {
+            //     notificationHelper.notify("BILL_CONFIRMED", businessId, bill.getBillNo());
+            // } catch (Exception e) {
+            //     log.warn("发送账单确认通知失败: businessId={}, error={}", businessId, e.getMessage());
+            // }
 
-            // 通知商户账单已确认
+            // 通知商户账单已确认（通过 contractId 查找商户用户）
             try {
-                notificationHelper.notify("BILL_READY_FOR_CONFIRM", businessId, bill.getBillNo());
+                List<Long> merchantUserIds = resolveMerchantUserIds(bill);
+                if (merchantUserIds != null && !merchantUserIds.isEmpty()) {
+                    notificationHelper.notifyUsers("BILL_READY_FOR_CONFIRM", merchantUserIds, businessId, bill.getBillNo());
+                }
             } catch (Exception e) {
-                log.warn("发送通知失败: businessId={}, error={}", businessId, e.getMessage());
+                log.warn("发送商户通知失败: businessId={}, error={}", businessId, e.getMessage());
             }
         } catch (Exception e) {
             log.error("处理账单审批通过失败: businessId={}, error={}", businessId, e.getMessage(), e);
@@ -124,14 +141,9 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
 
             log.debug("账单状态退回到待审核: businessId={}, billNo={}", businessId, bill.getBillNo());
 
-            // 通知提交人账单被驳回
-            if (bill.getCreateBy() != null) {
-                try {
-                    notificationHelper.notify("BILL_REJECTED", businessId, bill.getBillNo(), bill.getCreateBy());
-                } catch (Exception e) {
-                    log.warn("发送驳回通知失败: businessId={}, error={}", businessId, e.getMessage());
-                }
-            }
+            // 注意：不再发送 BILL_REJECTED 通知
+            // WorkflowNotificationListener.onProcessCompleted 会自动发送驳回通知给申请人
+            // 避免重复通知
         } catch (Exception e) {
             log.error("处理账单审批驳回失败: businessId={}, error={}", businessId, e.getMessage(), e);
         }
@@ -152,12 +164,15 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
             String nodeId = task.getNodeId();
             if ("APPROVE".equals(action)) {
                 if ("operation_approve".equals(nodeId)) {
-                    // 营运审批通过，通知财务经理
-                    try {
-                        notificationHelper.notify("BILL_OPERATION_APPROVED", businessId, bill.getBillNo());
-                    } catch (Exception e) {
-                        log.warn("发送营运通过通知失败: businessId={}, error={}", businessId, e.getMessage());
-                    }
+                    // 营运审批通过，通过 notifyUsers 直接通知财务经理（不走模板的 recipientRoles，避免与 finance_approve 节点通知重复）
+                    // finance_approve 节点的 notifyAssignee=true 已通过 WorkflowNodeNotificationHandler 通知财务经理
+                    // 此处额外通知财务经理：让他知道营运已通过，任务即将到达
+                    // 但由于 finance_approve 节点也会通知财务经理（待办通知），此处注释掉以避免重复
+                    // try {
+                    //     notificationHelper.notifyUsers("BILL_OPERATION_APPROVED", merchantUserIds, businessId, bill.getBillNo());
+                    // } catch (Exception e) {
+                    //     log.warn("发送营运通过通知失败: businessId={}, error={}", businessId, e.getMessage());
+                    // }
                 }
             }
         } catch (Exception e) {
@@ -206,5 +221,23 @@ public class BillWorkflowCallback implements WorkflowBusinessCallback {
     @Override
     public String getBusinessUrl(Long businessId) {
         return "/bill/detail/" + businessId;
+    }
+
+    /**
+     * 通过账单关联的合同查找商户用户ID列表
+     */
+    private List<Long> resolveMerchantUserIds(ContractPaymentPlan bill) {
+        if (bill.getContractId() == null) {
+            return Collections.emptyList();
+        }
+        try {
+            MerchantContract contract = merchantContractMapper.selectById(bill.getContractId());
+            if (contract != null && contract.getMerchantId() != null) {
+                return merchantAccountService.getUserIdsByMerchantId(contract.getMerchantId());
+            }
+        } catch (Exception e) {
+            log.warn("解析商户用户失败: contractId={}, error={}", bill.getContractId(), e.getMessage());
+        }
+        return Collections.emptyList();
     }
 }

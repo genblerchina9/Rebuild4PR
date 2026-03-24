@@ -122,7 +122,11 @@
                       <Icon name="ToggleLeft" :size="14" style="margin-right: 6px;" />
                       {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
                     </el-dropdown-item>
-                    <el-dropdown-item command="delete" divided v-if="row.deployed !== 1">
+                    <el-dropdown-item command="undeploy" divided v-if="row.deployed === 1">
+                      <Icon name="CornerUpLeft" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                      {{ t('workflow.definition.undeploy') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item command="delete" v-if="row.deployed !== 1">
                       <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
@@ -251,12 +255,50 @@
         </template>
 
         <div class="designer-content">
-          <ProcessDesigner
-            ref="processDesignerRef"
-            v-model="currentGraphData"
-            :readonly="!isEditing"
-            @save="handleDesignerSave"
-          />
+          <el-tabs v-model="designerTab" class="designer-tabs">
+            <el-tab-pane :label="t('workflow.definition.processDesign')" name="designer">
+              <ProcessDesigner
+                ref="processDesignerRef"
+                v-model="currentGraphData"
+                :readonly="!isEditing"
+                @save="handleDesignerSave"
+              />
+            </el-tab-pane>
+            <el-tab-pane :label="t('workflow.definition.notificationConfig')" name="notification">
+              <div class="notification-config-panel">
+                <el-form label-width="120px" size="default">
+                  <el-form-item :label="t('workflow.definition.enableNotification')">
+                    <el-switch v-model="notificationConfig.enableNotification" :disabled="!isEditing" />
+                  </el-form-item>
+                  <template v-if="notificationConfig.enableNotification">
+                    <el-form-item :label="t('workflow.definition.notifyCreator')">
+                      <el-switch v-model="notificationConfig.notifyCreator" :disabled="!isEditing" />
+                      <span class="form-tip">{{ t('workflow.definition.notifyCreatorTip') }}</span>
+                    </el-form-item>
+                    <el-form-item :label="t('workflow.definition.notifyPrevApprover')">
+                      <el-switch v-model="notificationConfig.notifyPrevApprover" :disabled="!isEditing" />
+                      <span class="form-tip">{{ t('workflow.definition.notifyPrevApproverTip') }}</span>
+                    </el-form-item>
+                    <el-form-item :label="t('workflow.definition.notifyRoles')">
+                      <el-select v-model="notificationConfig.notifyRoles" multiple :disabled="!isEditing" style="width: 100%" :teleported="false" clearable :placeholder="t('workflow.definition.notifyRolesPlaceholder')">
+                        <el-option v-for="r in roleOptions" :key="r.key" :label="r.label" :value="r.key" />
+                      </el-select>
+                      <span class="form-tip">{{ t('workflow.definition.notifyRolesTip') }}</span>
+                    </el-form-item>
+                    <el-form-item :label="t('workflow.definition.commentRequired')">
+                      <el-switch v-model="notificationConfig.commentRequired" :disabled="!isEditing" />
+                      <span class="form-tip">{{ t('workflow.definition.commentRequiredTip') }}</span>
+                    </el-form-item>
+                  </template>
+                  <el-form-item v-if="isEditing">
+                    <el-button type="primary" @click="handleSaveNotificationConfig" :loading="notificationSaveLoading">
+                      {{ t('common.save') }}
+                    </el-button>
+                  </el-form-item>
+                </el-form>
+              </div>
+            </el-tab-pane>
+          </el-tabs>
         </div>
       </el-card>
     </div>
@@ -277,7 +319,10 @@ import {
   updateGraphData,
   deleteDefinition,
   deployDefinition,
-  updateDefinitionStatus
+  undeployDefinition,
+  updateDefinitionStatus,
+  getProcessNotificationConfig,
+  saveProcessNotificationConfig
 } from '@/api/workflow/definition'
 import { parseTime } from '@/utils'
 import ProcessDesigner from '@/components/workflow/ProcessDesigner.vue'
@@ -304,6 +349,26 @@ const currentDefinitionId = ref(null)
 const currentDefinition = ref({})
 const isEditing = ref(false)
 const designSaveLoading = ref(false)
+const designerTab = ref('designer')
+const notificationConfig = ref({
+  processDefinitionId: null,
+  enableNotification: true,
+  notifyCreator: true,
+  notifyPrevApprover: false,
+  notifyRoles: [],
+  commentRequired: true,
+  remark: ''
+})
+const notificationSaveLoading = ref(false)
+
+const roleOptions = [
+  { key: 'admin', label: '超级管理员' },
+  { key: 'finance_manager', label: '财务经理' },
+  { key: 'operation_manager', label: '营运经理' },
+  { key: 'recruitment_manager', label: '招商经理' },
+  { key: 'property_supervisor', label: '物业主管' },
+  { key: 'merchant', label: '商户' }
+]
 
 const queryParams = ref({
   page: 1,
@@ -438,8 +503,53 @@ const handleDesign = async (row) => {
     currentGraphData.value = definition.graphData || ''
     isEditing.value = false
     showDesigner.value = true
+    designerTab.value = 'designer'
+    // 加载通知配置
+    await loadNotificationConfig(definition.id)
   } catch (error) {
     ElMessage.error(t('workflow.definition.getDetailFailed'))
+  }
+}
+
+// 加载通知配置
+const loadNotificationConfig = async (processDefinitionId) => {
+  try {
+    const res = await getProcessNotificationConfig(processDefinitionId)
+    if (res.code === 200 && res.data) {
+      notificationConfig.value = {
+        processDefinitionId: processDefinitionId,
+        enableNotification: res.data.enableNotification !== false,
+        notifyCreator: res.data.notifyCreator !== false,
+        notifyPrevApprover: res.data.notifyPrevApprover === true,
+        notifyRoles: res.data.notifyRoles ? res.data.notifyRoles.split(',').filter(Boolean) : [],
+        commentRequired: res.data.commentRequired !== false,
+        remark: res.data.remark || ''
+      }
+    }
+  } catch (error) {
+    console.error('加载通知配置失败', error)
+  }
+}
+
+// 保存通知配置
+const handleSaveNotificationConfig = async () => {
+  try {
+    notificationSaveLoading.value = true
+    const data = {
+      processDefinitionId: currentDefinitionId.value,
+      enableNotification: notificationConfig.value.enableNotification,
+      notifyCreator: notificationConfig.value.notifyCreator,
+      notifyPrevApprover: notificationConfig.value.notifyPrevApprover,
+      notifyRoles: notificationConfig.value.notifyRoles.join(','),
+      commentRequired: notificationConfig.value.commentRequired,
+      remark: notificationConfig.value.remark
+    }
+    await saveProcessNotificationConfig(data)
+    ElMessage.success(t('workflow.definition.notificationSaveSuccess'))
+  } catch (error) {
+    ElMessage.error(error.message || t('workflow.definition.notificationSaveFailed'))
+  } finally {
+    notificationSaveLoading.value = false
   }
 }
 
@@ -490,6 +600,9 @@ const handleCommand = (command, row) => {
     case 'toggleStatus':
       handleStatusChange(row)
       break
+    case 'undeploy':
+      handleUndeploy(row)
+      break
     case 'delete':
       handleDelete(row)
       break
@@ -524,6 +637,22 @@ const handleDeploy = (row) => {
       getList()
     } catch (error) {
       ElMessage.error(error.message || t('workflow.definition.deployFailed'))
+    }
+  }).catch(() => {})
+}
+
+const handleUndeploy = (row) => {
+  ElMessageBox.confirm(t('workflow.definition.undeployConfirm'), t('workflow.definition.undeployConfirmTitle'), {
+    confirmButtonText: t('common.confirm'),
+    cancelButtonText: t('common.cancel'),
+    type: 'warning'
+  }).then(async () => {
+    try {
+      await undeployDefinition(row.id)
+      ElMessage.success(t('workflow.definition.undeploySuccess'))
+      getList()
+    } catch (error) {
+      ElMessage.error(error.message || t('workflow.definition.undeployFailed'))
     }
   }).catch(() => {})
 }
@@ -597,7 +726,9 @@ onMounted(() => {
 
 .designer-page :deep(.el-card__body) {
   flex: 1;
-  overflow: hidden;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   padding: 0;
 }
 
@@ -625,10 +756,61 @@ onMounted(() => {
 }
 
 .designer-content {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .designer-content :deep(.process-designer) {
+  flex: 1;
+}
+
+.designer-tabs {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.designer-tabs :deep(.el-tabs__header) {
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0 12px;
+}
+
+.designer-tabs :deep(.el-tabs__nav-wrap) {
+  padding: 0;
+}
+
+.designer-tabs :deep(.el-tabs__content) {
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+}
+
+.designer-tabs :deep(.el-tab-pane) {
   height: 100%;
+}
+
+.designer-tabs :deep(.el-tab-pane:first-child) {
+  display: flex;
+  flex-direction: column;
+}
+
+.designer-tabs :deep(.el-tab-pane:first-child > div) {
+  flex: 1;
+  min-height: 0;
+}
+
+.notification-config-panel {
+  padding: 20px;
+  max-width: 600px;
+}
+
+.notification-config-panel .form-tip {
+  margin-left: 12px;
+  font-size: 12px;
+  color: var(--el-text-color-secondary);
 }
 </style>

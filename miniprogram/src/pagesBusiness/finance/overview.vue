@@ -31,7 +31,7 @@
         </view>
       </view>
 
-      <!-- 搜索栏 -->
+      <!-- 搜索栏 + 月份筛选 -->
       <view class="search-bar">
         <view class="search-input-wrap">
           <text class="search-icon">&#x1F50D;</text>
@@ -45,6 +45,12 @@
           />
           <text v-if="keyword" class="search-clear" @tap="clearSearch">&#x2715;</text>
         </view>
+        <picker mode="date" fields="month" :value="selectedMonth" @change="onMonthChange" class="month-picker">
+          <view class="month-picker-btn">
+            <text>{{ formatPickerMonth(selectedMonth) }}</text>
+            <text class="picker-arrow">&#x25BC;</text>
+          </view>
+        </picker>
       </view>
 
       <!-- 状态筛选 -->
@@ -63,62 +69,59 @@
         </view>
       </scroll-view>
 
-      <!-- 账单列表（按月分组） -->
+      <!-- 账单列表 -->
       <view v-if="!loading && list.length === 0" class="page-empty">
         <text class="empty-icon">&#x1F4B0;</text>
         <text class="empty-text">暂无账单记录</text>
       </view>
 
-      <!-- 按月份分组显示 -->
-      <view v-for="group in groupedBills" :key="group.month" class="month-group">
-        <!-- 月份标题 -->
-        <view class="month-header">
-          <text class="month-title">{{ group.monthLabel }}</text>
-          <view class="month-summary">
-            <text class="month-total">应收: ¥{{ formatMoney(group.totalAmount) }}</text>
-            <text class="month-paid">已收: ¥{{ formatMoney(group.paidAmount) }}</text>
+      <!-- 月份汇总 -->
+      <view v-if="list.length > 0" class="month-header">
+        <text class="month-title">{{ formatMonthTitle(selectedMonth) }}</text>
+        <view class="month-summary">
+          <text class="month-total">应收: ¥{{ formatMoney(monthSummary.totalAmount) }}</text>
+          <text class="month-paid">已收: ¥{{ formatMoney(monthSummary.paidAmount) }}</text>
+        </view>
+      </view>
+
+      <!-- 账单列表 -->
+      <view
+        v-for="item in list"
+        :key="item.id"
+        class="bill-card"
+        @tap="goDetail(item)"
+      >
+        <view class="bill-header">
+          <view class="bill-info">
+            <text class="bill-merchant">{{ item.merchantName || '-' }}</text>
+            <text class="bill-no">{{ item.contractNo || '' }}</text>
+          </view>
+          <view class="bill-status" :class="'st-' + getBillStatusType(item.status)">
+            <text>{{ getBillStatusLabel(item.status) }}</text>
           </view>
         </view>
 
-        <!-- 该月的账单列表 -->
-        <view
-          v-for="item in group.bills"
-          :key="item.id"
-          class="bill-card"
-          @tap="goDetail(item)"
-        >
-          <view class="bill-header">
-            <view class="bill-info">
-              <text class="bill-merchant">{{ item.merchantName || '-' }}</text>
-              <text class="bill-no">{{ item.contractNo || '' }}</text>
+        <view class="bill-body">
+          <view class="bill-amount-row">
+            <view class="bill-amount-item">
+              <text class="amount-label">应收</text>
+              <text class="amount-value">¥{{ formatMoney(item.planAmount) }}</text>
             </view>
-            <view class="bill-status" :class="'st-' + getBillStatusType(item.status)">
-              <text>{{ getBillStatusLabel(item.status) }}</text>
+            <view class="bill-amount-item">
+              <text class="amount-label">已收</text>
+              <text class="amount-value paid">¥{{ formatMoney(item.paidAmount) }}</text>
             </view>
-          </view>
-
-          <view class="bill-body">
-            <view class="bill-amount-row">
-              <view class="bill-amount-item">
-                <text class="amount-label">应收</text>
-                <text class="amount-value">¥{{ formatMoney(item.planAmount) }}</text>
-              </view>
-              <view class="bill-amount-item">
-                <text class="amount-label">已收</text>
-                <text class="amount-value paid">¥{{ formatMoney(item.paidAmount) }}</text>
-              </view>
-              <view class="bill-amount-item">
-                <text class="amount-label">欠款</text>
-                <text class="amount-value" :class="{ overdue: getOwed(item) > 0 }">¥{{ formatMoney(getOwed(item)) }}</text>
-              </view>
+            <view class="bill-amount-item">
+              <text class="amount-label">欠款</text>
+              <text class="amount-value" :class="{ overdue: getOwed(item) > 0 }">¥{{ formatMoney(getOwed(item)) }}</text>
             </view>
           </view>
+        </view>
 
-          <view class="bill-footer">
-            <text class="bill-date">到期日 {{ formatDate(item.dueDate) }}</text>
-            <view v-if="isOverdue(item)" class="overdue-tag">
-              <text>已逾期</text>
-            </view>
+        <view class="bill-footer">
+          <text class="bill-date">到期日 {{ formatDate(item.dueDate) }}</text>
+          <view v-if="isOverdue(item)" class="overdue-tag">
+            <text>已逾期</text>
           </view>
         </view>
       </view>
@@ -147,7 +150,17 @@ var scrollHeight = ref(500)
 var summary = ref({ totalAmount: 0, paidAmount: 0, overdueAmount: 0, collectionRate: 0 })
 var keyword = ref('')
 
-var queryParams = reactive({ page: 1, size: 20, status: '', keyword: '' })
+// 月份筛选：默认当前月份
+function getCurrentMonth() {
+  var now = new Date()
+  var year = now.getFullYear()
+  var month = String(now.getMonth() + 1).padStart(2, '0')
+  return year + '-' + month
+}
+var selectedMonth = ref(getCurrentMonth())
+var monthSummary = ref({ totalAmount: 0, paidAmount: 0 })
+
+var queryParams = reactive({ page: 1, size: 20, status: '', keyword: '', month: '' })
 
 // 搜索相关
 var searchTimer = null
@@ -169,6 +182,24 @@ function clearSearch() {
   loadData()
 }
 
+// 月份选择
+function onMonthChange(e) {
+  selectedMonth.value = e.detail.value
+  loadData()
+}
+
+function formatPickerMonth(month) {
+  if (!month) return '选择月份'
+  var parts = month.split('-')
+  return parts[0] + '年' + parseInt(parts[1]) + '月'
+}
+
+function formatMonthTitle(month) {
+  if (!month) return ''
+  var parts = month.split('-')
+  return parts[0] + '年' + parseInt(parts[1]) + '月'
+}
+
 var statusTabs = [
   { key: '', label: '全部', count: 0 },
   { key: 'PLAN', label: '计划', count: 0 },
@@ -184,54 +215,6 @@ var statusMap = {
   PARTIAL: { label: '部分收款', type: 'primary' },
   PAID: { label: '已收款', type: 'success' },
   OVERDUE: { label: '已逾期', type: 'danger' }
-}
-
-// 按月分组的账单列表
-var groupedBills = computed(function() {
-  if (!list.value || list.value.length === 0) return []
-
-  // 按月份分组
-  var groups = {}
-  list.value.forEach(function(item) {
-    // 使用 periodStart 或 dueDate 来确定月份
-    var dateStr = item.periodStart || item.dueDate
-    var monthKey = 'unknown'
-    if (dateStr) {
-      var date = new Date(dateStr)
-      var year = date.getFullYear()
-      var month = String(date.getMonth() + 1).padStart(2, '0')
-      monthKey = year + '-' + month
-    }
-
-    if (!groups[monthKey]) {
-      groups[monthKey] = {
-        month: monthKey,
-        monthLabel: formatMonthLabel(monthKey),
-        bills: [],
-        totalAmount: 0,
-        paidAmount: 0
-      }
-    }
-    groups[monthKey].bills.push(item)
-    groups[monthKey].totalAmount += Number(item.planAmount) || 0
-    groups[monthKey].paidAmount += Number(item.paidAmount) || 0
-  })
-
-  // 转换为数组并按月份倒序排列
-  var result = Object.values(groups).sort(function(a, b) {
-    return b.month.localeCompare(a.month)
-  })
-  return result
-})
-
-function formatMonthLabel(monthKey) {
-  if (!monthKey || monthKey === 'unknown') return '未知月份'
-  var parts = monthKey.split('-')
-  if (parts.length !== 2) return monthKey
-  var year = parseInt(parts[0])
-  var month = parseInt(parts[1])
-  var monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月']
-  return year + '年' + monthNames[month - 1]
 }
 
 function getBillStatusLabel(s) { return (statusMap[s] || {}).label || s || '未知' }
@@ -293,6 +276,24 @@ async function loadData() {
   queryParams.page = 1
   queryParams.status = activeStatus.value
   noMore.value = false
+
+  // 将月份转换为日期范围
+  if (selectedMonth.value) {
+    var parts = selectedMonth.value.split('-')
+    var year = parseInt(parts[0])
+    var month = parseInt(parts[1])
+    // 月初
+    var startDate = year + '-' + String(month).padStart(2, '0') + '-01'
+    // 月末（获取该月最后一天）
+    var lastDay = new Date(year, month, 0).getDate()
+    var endDate = year + '-' + String(month).padStart(2, '0') + '-' + String(lastDay).padStart(2, '0')
+    queryParams.dueDateStart = startDate
+    queryParams.dueDateEnd = endDate
+  } else {
+    delete queryParams.dueDateStart
+    delete queryParams.dueDateEnd
+  }
+
   // 只有当前身份是商户身份时，才按商户ID过滤
   // 商管身份（isMerchant=false）应该看到所有账单
   if (userStore.isMerchant) {
@@ -318,6 +319,14 @@ async function loadData() {
       list.value = []
       noMore.value = true
     }
+    // 计算当月汇总
+    var total = 0
+    var paid = 0
+    for (var i = 0; i < list.value.length; i++) {
+      total += Number(list.value[i].planAmount) || 0
+      paid += Number(list.value[i].paidAmount) || 0
+    }
+    monthSummary.value = { totalAmount: total, paidAmount: paid }
   } catch (e) {
     list.value = []
   } finally {
@@ -361,11 +370,15 @@ function goDetail(item) {
 .finance-page { min-height: 100vh; background-color: $bg-page; display: flex; flex-direction: column; }
 
 .search-bar {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
   padding: 16rpx 32rpx;
   background: $bg-card;
 }
 
 .search-input-wrap {
+  flex: 1;
   display: flex;
   align-items: center;
   background: $bg-page;
@@ -390,6 +403,19 @@ function goDetail(item) {
   color: $text-muted;
   padding: 8rpx;
 }
+
+.month-picker { flex-shrink: 0; }
+.month-picker-btn {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 16rpx 20rpx;
+  background: $bg-page;
+  border-radius: 40rpx;
+  font-size: 26rpx;
+  color: $text-primary;
+}
+.picker-arrow { font-size: 20rpx; color: $text-muted; }
 
 .finance-scroll { flex: 1; }
 

@@ -179,4 +179,12 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @return 用户信息
      */
     SysUser selectUserByWxOpenid(@Param("wxOpenid") String wxOpenid);
+
+    /**
+     * 根据商户ID查询关联用户列表
+     *
+     * @param merchantId 商户ID
+     * @return 用户列表
+     */
+    List<SysUser> selectUsersByMerchantId(@Param("merchantId") Long merchantId);
 }

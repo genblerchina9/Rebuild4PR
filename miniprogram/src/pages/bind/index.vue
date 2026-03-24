@@ -1,22 +1,5 @@
 <template>
   <view class="bind-page">
-    <!-- 顶部导航栏 -->
-    <view class="nav-bar" :style="{ paddingTop: statusBarPx + 'px' }">
-      <view class="nav-back" @tap="goBack">
-        <text class="nav-back-icon">&#x2190;</text>
-      </view>
-      <text class="nav-title">绑定账号</text>
-      <view class="nav-right">
-        <view class="nav-icon-btn">
-          <text class="nav-icon">&#x1F4DE;</text>
-        </view>
-        <view class="nav-divider"></view>
-        <view class="nav-icon-btn">
-          <text class="nav-icon">&#x2699;</text>
-        </view>
-      </view>
-    </view>
-
     <!-- 蓝色头部区域 -->
     <view class="header-area">
       <view class="deco-circle deco-circle--1"></view>
@@ -57,6 +40,7 @@
           <input
             class="form-input"
             :type="showPassword ? 'text' : 'password'"
+            :password="!showPassword"
             v-model="form.password"
             placeholder="请输入登录密码"
             placeholder-class="input-placeholder"
@@ -114,7 +98,6 @@ import { useUserStore } from '../../stores/user'
 const loading = ref(false)
 const showPassword = ref(false)
 const tempToken = ref('')
-const statusBarPx = ref(0)
 const wxUserInfo = ref({
   nickName: '',
   avatarUrl: ''
@@ -127,9 +110,6 @@ const form = reactive({
 
 // 页面加载
 onLoad((options) => {
-  const sysInfo = uni.getSystemInfoSync()
-  statusBarPx.value = sysInfo.statusBarHeight || 0
-
   if (options && options.tempToken) {
     tempToken.value = options.tempToken
   }
@@ -225,65 +205,6 @@ function goBack() {
 .bind-page {
   min-height: 100vh;
   background: #F4F6FB;
-}
-
-/* ========== 顶部导航栏 ========== */
-.nav-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 112rpx;
-  background: #FFFFFF;
-  padding: 0 32rpx;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
-  position: relative;
-  z-index: 10;
-}
-
-.nav-back {
-  width: 80rpx;
-  height: 80rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.nav-back-icon {
-  font-size: 48rpx;
-  color: #1D293D;
-}
-
-.nav-title {
-  font-size: 34rpx;
-  font-weight: 500;
-  color: #1D293D;
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 16rpx;
-  background: #FFFFFF;
-  border: 2rpx solid #E2E8F0;
-  border-radius: 64rpx;
-  padding: 8rpx 16rpx 8rpx 26rpx;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1);
-}
-
-.nav-icon-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.nav-icon {
-  font-size: 36rpx;
-}
-
-.nav-divider {
-  width: 2rpx;
-  height: 32rpx;
-  background: #E2E8F0;
 }
 
 /* ========== 蓝色头部区域 ========== */

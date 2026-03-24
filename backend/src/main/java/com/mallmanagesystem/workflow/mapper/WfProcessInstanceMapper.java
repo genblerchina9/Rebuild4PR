@@ -49,4 +49,12 @@ public interface WfProcessInstanceMapper extends BaseMapper<WfProcessInstance> {
      * @return 统计结果
      */
     List<java.util.Map<String, Object>> countByStatus(@Param("initiatorId") Long initiatorId);
+
+    /**
+     * 统计指定流程定义下运行中的实例数量
+     *
+     * @param processDefinitionId 流程定义ID
+     * @return 运行中实例数量
+     */
+    int countRunningByProcessDefinitionId(@Param("processDefinitionId") Long processDefinitionId);
 }

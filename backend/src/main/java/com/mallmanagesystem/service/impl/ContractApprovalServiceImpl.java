@@ -80,7 +80,7 @@ public class ContractApprovalServiceImpl implements IContractApprovalService {
                 // processKey 传 null，由 wf_business_process 配置自动解析（支持父类型回退）
                 Long instanceId = workflowService.startProcess(
                         null, businessType, contractId,
-                        "合同审批-" + contract.getContractNo(), variables);
+                        "合同审批-" + contract.getContractNo(), variables, contract.getMerchantId());
                 log.info("合同审批流程已启动, contractId={}, contractNo={}, processInstanceId={}",
                         contractId, contract.getContractNo(), instanceId);
             } catch (Exception e) {

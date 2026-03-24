@@ -9,6 +9,7 @@ import com.mallmanagesystem.entity.ContractPaymentPlan;
 import com.mallmanagesystem.entity.PaymentVoucher;
 import com.mallmanagesystem.exception.BusinessException;
 import com.mallmanagesystem.mapper.PaymentVoucherMapper;
+import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
 import com.mallmanagesystem.service.IPaymentVoucherService;
 import lombok.extern.slf4j.Slf4j;
@@ -34,9 +35,12 @@ public class PaymentVoucherServiceImpl extends ServiceImpl<PaymentVoucherMapper,
         implements IPaymentVoucherService {
 
     private final IContractPaymentPlanService paymentPlanService;
+    private final NotificationHelper notificationHelper;
 
-    public PaymentVoucherServiceImpl(@Lazy IContractPaymentPlanService paymentPlanService) {
+    public PaymentVoucherServiceImpl(@Lazy IContractPaymentPlanService paymentPlanService,
+                                     NotificationHelper notificationHelper) {
         this.paymentPlanService = paymentPlanService;
+        this.notificationHelper = notificationHelper;
     }
 
     @Override
@@ -103,6 +107,13 @@ public class PaymentVoucherServiceImpl extends ServiceImpl<PaymentVoucherMapper,
 
         log.info("商户提交付款凭证成功, voucherId: {}, planId: {}, amount: {}",
                 voucher.getId(), dto.getPlanId(), dto.getPaidAmount());
+
+        // 通知财务经理有新凭证待审核
+        try {
+            notificationHelper.notify("VOUCHER_SUBMITTED", voucher.getId(), plan.getBillNo());
+        } catch (Exception e) {
+            log.warn("发送凭证提交通知失败: voucherId={}, error={}", voucher.getId(), e.getMessage());
+        }
 
         return voucher;
     }

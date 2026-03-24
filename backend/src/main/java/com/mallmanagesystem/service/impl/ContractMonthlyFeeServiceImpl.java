@@ -1286,13 +1286,42 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         for (com.mallmanagesystem.dto.FeeImportDTO dto : importList) {
             try {
-                // 解析日期
-                LocalDate billDate = LocalDate.parse(dto.getBillDate());
-                LocalDate dueDate = LocalDate.parse(dto.getDueDate());
+                // 解析日期（支持多种格式）
+                LocalDate billDate = parseExcelDate(dto.getBillDate());
+                LocalDate dueDate = parseExcelDate(dto.getDueDate());
+
+                if (billDate == null) {
+                    log.warn("导入费用失败, 出单日期格式错误, row={}, billDate={}", dto.getRowNum(), dto.getBillDate());
+                    failCount++;
+                    continue;
+                }
+                if (dueDate == null) {
+                    log.warn("导入费用失败, 应付截止日格式错误, row={}, dueDate={}", dto.getRowNum(), dto.getDueDate());
+                    failCount++;
+                    continue;
+                }
 
                 // 获取合同和费用项目
                 MerchantContract contract = merchantContractService.getById(dto.getContractId());
+                if (contract == null) {
+                    log.warn("导入费用失败, 合同不存在, contractId={}", dto.getContractId());
+                    failCount++;
+                    continue;
+                }
+
+                // feeItemId 为 null 说明校验阶段费用项目未匹配
+                if (dto.getFeeItemId() == null) {
+                    log.warn("导入费用失败, 费用项目ID为空, row={}, feeItemName={}", dto.getRowNum(), dto.getFeeItemName());
+                    failCount++;
+                    continue;
+                }
+
                 BaseFeeItem feeItem = baseFeeItemService.getById(dto.getFeeItemId());
+                if (feeItem == null) {
+                    log.warn("导入费用失败, 费用项目不存在, feeItemId={}", dto.getFeeItemId());
+                    failCount++;
+                    continue;
+                }
 
                 // 创建费用记录
                 ContractMonthlyFee fee = new ContractMonthlyFee();
@@ -1363,6 +1392,45 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             case "补录": return "SUPPLEMENT";
             default: return "NORMAL";
         }
+    }
+
+    /**
+     * 解析 Excel 日期（支持多种格式）
+     * 支持格式：yyyy-MM-dd、yyyy/MM/dd、Excel 数字格式（如 45678.0）
+     */
+    private LocalDate parseExcelDate(String dateStr) {
+        if (dateStr == null || dateStr.trim().isEmpty()) {
+            return null;
+        }
+        dateStr = dateStr.trim();
+
+        // 尝试标准格式 yyyy-MM-dd
+        try {
+            return LocalDate.parse(dateStr);
+        } catch (Exception ignored) {}
+
+        // 尝试格式 yyyy/MM/dd
+        try {
+            java.time.format.DateTimeFormatter formatter = java.time.format.DateTimeFormatter.ofPattern("yyyy/MM/dd");
+            return LocalDate.parse(dateStr, formatter);
+        } catch (Exception ignored) {}
+
+        // 尝试 Excel 数字格式（如 45678.0 或 45678）
+        try {
+            String numStr = dateStr;
+            if (numStr.endsWith(".0")) {
+                numStr = numStr.substring(0, numStr.length() - 2);
+            }
+            double excelDateNum = Double.parseDouble(numStr);
+            // Excel 日期起点：1900-01-01 = 1（但 Excel 有一个闰年bug，1900-02-29 被视为存在）
+            // 所以实际转换需要减去 2
+            int days = (int) excelDateNum - 2;
+            LocalDate baseDate = LocalDate.of(1900, 1, 1);
+            return baseDate.plusDays(days);
+        } catch (Exception ignored) {}
+
+        log.warn("无法解析日期格式: {}", dateStr);
+        return null;
     }
 
     // ========== 审核确认 / 退还 ==========
@@ -1754,6 +1822,18 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         plan.setBillDate(firstFee.getBillDate() != null ? firstFee.getBillDate() : LocalDate.now());
         plan.setPlanDate(LocalDate.now());
         plan.setDueDate(firstFee.getDueDate() != null ? firstFee.getDueDate() : LocalDate.now().plusDays(30));
+        // 从费用的 yearMonth 设置账单周期（格式：YYYY-MM → 当月第一天）
+        if (firstFee.getYearMonth() != null && firstFee.getYearMonth().length() == 7) {
+            try {
+                int year = Integer.parseInt(firstFee.getYearMonth().substring(0, 4));
+                int month = Integer.parseInt(firstFee.getYearMonth().substring(5, 7));
+                LocalDate periodStart = LocalDate.of(year, month, 1);
+                plan.setPeriodStart(periodStart);
+                plan.setPeriodEnd(periodStart);
+            } catch (NumberFormatException e) {
+                // ignore
+            }
+        }
         plan.setPlanAmount(planAmount);
         plan.setPaidAmount(BigDecimal.ZERO);
         plan.setLateFeeAmount(BigDecimal.ZERO);

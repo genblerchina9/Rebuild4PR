@@ -91,6 +91,14 @@ public interface IWfProcessDefinitionService extends IService<WfProcessDefinitio
     boolean deployProcessDefinition(Long id);
 
     /**
+     * 取消发布流程定义（设为草稿）
+     *
+     * @param id 流程定义ID
+     * @return 取消发布结果
+     */
+    boolean undeployProcessDefinition(Long id);
+
+    /**
      * 更新流程定义状态
      *
      * @param id     流程定义ID

@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>账单审批详情页 - UI原型</title>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* 主色 - 深海军蓝 */
+      --primary-dark: #0F2440;
+      --primary: #1A365D;
+      --primary-light: #2A4A7F;
+      --primary-lighter: #3D5F99;
+      --primary-alpha: rgba(26, 54, 93, 0.08);
+
+      /* 强调色 - 铜金色 */
+      --accent: #C49A6C;
+      --accent-light: #D4B48E;
+      --accent-lighter: #E8D5BC;
+      --accent-alpha: rgba(196, 154, 108, 0.1);
+
+      /* 功能色 */
+      --success: #2D8A56;
+      --warning: #D4840A;
+      --danger: #C53030;
+      --info: #64748B;
+
+      /* 文字色 */
+      --text-primary: #1A202C;
+      --text-regular: #4A5568;
+      --text-secondary: #718096;
+      --text-placeholder: #A0AEC0;
+
+      /* 背景色 */
+      --bg-page: #F7F8FA;
+      --bg-card: #FFFFFF;
+      --bg-section: #f5f7fa;
+
+      /* 边框色 */
+      --border-base: #E2E8F0;
+      --border-light: #EDF2F7;
+
+      /* 圆角 */
+      --radius-sm: 4px;
+      --radius-base: 6px;
+      --radius-lg: 8px;
+
+      /* 阴影 */
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --shadow-base: 0 2px 8px rgba(0, 0, 0, 0.08);
+
+      /* 间距 */
+      --space-xs: 4px;
+      --space-sm: 8px;
+      --space-md: 16px;
+      --space-lg: 24px;
+
+      /* 字体 */
+      --font-family-base: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      --font-family-number: 'DIN Alternate', 'DIN', 'Helvetica Neue', sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-family-base);
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text-regular);
+      background: var(--bg-page);
+      min-height: 100vh;
+    }
+
+    /* ============================================
+       弹窗容器
+       ============================================ */
+    .dialog-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 36, 64, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+    }
+
+    .dialog-container {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.12);
+      width: 100%;
+      max-width: 1100px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ============================================
+       弹窗头部
+       ============================================ */
+    .dialog-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border-base);
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: white;
+    }
+
+    .dialog-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .dialog-title h3 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .dialog-title .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .dialog-title .badge svg {
+      width: 14px;
+      height: 14px;
+    }
+
+    .close-btn {
+      width: 32px;
+      height: 32px;
+      border: none;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-sm);
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.2s;
+    }
+
+    .close-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    /* ============================================
+       审批提示条
+       ============================================ */
+    .approval-notice {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 24px;
+      background: linear-gradient(90deg, #FEF3C7 0%, #FDE68A 100%);
+      border-bottom: 1px solid #F59E0B;
+    }
+
+    .approval-notice .icon {
+      width: 20px;
+      height: 20px;
+      color: var(--warning);
+      flex-shrink: 0;
+    }
+
+    .approval-notice .text {
+      font-size: 13px;
+      color: #92400E;
+    }
+
+    .approval-notice .text strong {
+      color: var(--warning);
+    }
+
+    /* ============================================
+       弹窗主体 - 三列布局
+       ============================================ */
+    .dialog-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+    }
+
+    .three-column-layout {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 0.8fr;
+      gap: 20px;
+      height: 100%;
+    }
+
+    /* ============================================
+       通用卡片样式
+       ============================================ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      background: var(--bg-section);
+      border-bottom: 1px solid var(--border-base);
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .card-title .icon {
+      width: 18px;
+      height: 18px;
+      color: var(--primary);
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    /* ============================================
+       左列 - 基本信息
+       ============================================ */
+    .info-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .info-item {
+      display: flex;
+      align-items: flex-start;
+      padding: 10px 0;
+      border-bottom: 1px dashed var(--border-light);
+    }
+
+    .info-item:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      width: 80px;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .info-value {
+      flex: 1;
+      font-size: 14px;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .info-value.highlight {
+      font-family: var(--font-family-number);
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .info-value .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      font-size: 12px;
+      border-radius: var(--radius-sm);
+      font-weight: 500;
+    }
+
+    .tag-warning {
+      background: rgba(212, 132, 10, 0.1);
+      color: var(--warning);
+    }
+
+    .tag-success {
+      background: rgba(45, 138, 86, 0.1);
+      color: var(--success);
+    }
+
+    .tag-danger {
+      background: rgba(197, 48, 48, 0.1);
+      color: var(--danger);
+    }
+
+    .tag-info {
+      background: rgba(100, 116, 139, 0.1);
+      color: var(--info);
+    }
+
+    /* ============================================
+       中列 - 金额信息
+       ============================================ */
+    .amount-section {
+      margin-bottom: 16px;
+    }
+
+    .amount-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+
+    .amount-card {
+      padding: 16px;
+      background: var(--bg-section);
+      border-radius: var(--radius-base);
+      text-align: center;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    .amount-card:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .amount-card.primary {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+      color: white;
+    }
+
+    .amount-card.warning {
+      background: linear-gradient(135deg, var(--warning) 0%, #E5A828 100%);
+      color: white;
+    }
+
+    .amount-card.danger {
+      background: linear-gradient(135deg, var(--danger) 0%, #E54545 100%);
+      color: white;
+    }
+
+    .amount-card.success {
+      background: linear-gradient(135deg, var(--success) 0%, #3A9D6A 100%);
+      color: white;
+    }
+
+    .amount-label {
+      font-size: 12px;
+      opacity: 0.8;
+      margin-bottom: 4px;
+    }
+
+    .amount-value {
+      font-family: var(--font-family-number);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .amount-value small {
+      font-size: 14px;
+      font-weight: 400;
+      opacity: 0.8;
+    }
+
+    /* 费用明细表格 */
+    .fee-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    .fee-table th,
+    .fee-table td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    .fee-table th {
+      background: var(--bg-section);
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .fee-table td {
+      color: var(--text-primary);
+    }
+
+    .fee-table tr:hover td {
+      background: rgba(26, 54, 93, 0.02);
+    }
+
+    .fee-table .text-right {
+      text-align: right;
+    }
+
+    .fee-table .text-center {
+      text-align: center;
+    }
+
+    .fee-table .amount-cell {
+      font-family: var(--font-family-number);
+      font-weight: 500;
+    }
+
+    .fee-table .total-row {
+      background: var(--bg-section);
+      font-weight: 600;
+    }
+
+    .fee-table .total-row td {
+      border-bottom: none;
+    }
+
+    /* ============================================
+       右列 - 审批操作
+       ============================================ */
+    .approval-panel {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .approval-status {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px;
+      background: var(--accent-alpha);
+      border-radius: var(--radius-base);
+      margin-bottom: 16px;
+    }
+
+    .approval-status .icon {
+      width: 40px;
+      height: 40px;
+      background: var(--accent);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+    }
+
+    .approval-status .info h4 {
+      font-size: 14px;
+      color: var(--text-primary);
+      margin-bottom: 2px;
+    }
+
+    .approval-status .info p {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .approval-form {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .form-label .required {
+      color: var(--danger);
+      margin-left: 2px;
+    }
+
+    .form-textarea {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-base);
+      font-family: var(--font-family-base);
+      font-size: 14px;
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 100px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .form-textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(26, 54, 93, 0.08);
+    }
+
+    .form-textarea::placeholder {
+      color: var(--text-placeholder);
+    }
+
+    /* 审批按钮组 */
+    .approval-actions {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .btn-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 20px;
+      border: none;
+      border-radius: var(--radius-base);
+      font-family: var(--font-family-base);
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .btn-approve {
+      background: linear-gradient(135deg, var(--success) 0%, #3A9D6A 100%);
+      color: white;
+      box-shadow: 0 4px 12px rgba(45, 138, 86, 0.3);
+    }
+
+    .btn-approve:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(45, 138, 86, 0.4);
+    }
+
+    .btn-reject {
+      background: var(--bg-card);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+    }
+
+    .btn-reject:hover {
+      background: rgba(197, 48, 48, 0.05);
+    }
+
+    .btn-secondary {
+      background: var(--bg-section);
+      color: var(--text-secondary);
+    }
+
+    .btn-secondary:hover {
+      background: var(--border-light);
+    }
+
+    /* ============================================
+       响应式调整
+       ============================================ */
+    @media (max-width: 1200px) {
+      .three-column-layout {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .approval-panel {
+        grid-column: span 2;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .three-column-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .approval-panel {
+        grid-column: span 1;
+      }
+
+      .amount-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="dialog-overlay">
+    <div class="dialog-container">
+      <!-- 弹窗头部 -->
+      <div class="dialog-header">
+        <div class="dialog-title">
+          <h3>账单审批</h3>
+          <span class="badge">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="12,6 12,12 16,14"/>
+            </svg>
+            待审批
+          </span>
+        </div>
+        <button class="close-btn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- 审批提示条 -->
+      <div class="approval-notice">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+          <line x1="12" y1="9" x2="12" y2="13"/>
+          <line x1="12" y1="17" x2="12.01" y2="17"/>
+        </svg>
+        <span class="text">请仔细核对账单信息，确认无误后进行审批。<strong>营运审批</strong> 通过后将流转至财务经理</span>
+      </div>
+
+      <!-- 弹窗主体 - 三列布局 -->
+      <div class="dialog-body">
+        <div class="three-column-layout">
+          <!-- 左列 - 基本信息 -->
+          <div class="column-left">
+            <div class="card">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                    <polyline points="14,2 14,8 20,8"/>
+                    <line x1="16" y1="13" x2="8" y2="13"/>
+                    <line x1="16" y1="17" x2="8" y2="17"/>
+                  </svg>
+                  账单基本信息
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="info-list">
+                  <div class="info-item">
+                    <span class="info-label">账单编号</span>
+                    <span class="info-value highlight">BILL-202603-0020</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">合同编号</span>
+                    <span class="info-value">HT-2025-0012</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">商户名称</span>
+                    <span class="info-value">杭州XX餐饮管理有限公司</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">铺位位置</span>
+                    <span class="info-value">A栋 3F-301</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">期数</span>
+                    <span class="info-value">第 3 期</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">账单周期</span>
+                    <span class="info-value">2026-03-01 ~ 2026-03-31</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">账单日期</span>
+                    <span class="info-value">2026-03-01</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">到期日期</span>
+                    <span class="info-value">
+                      2026-03-15
+                      <span class="tag tag-warning">即将到期</span>
+                    </span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">账单状态</span>
+                    <span class="info-value">
+                      <span class="tag tag-info">审批中</span>
+                    </span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">费用来源</span>
+                    <span class="info-value">系统生成</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">备注</span>
+                    <span class="info-value">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 中列 - 金额信息 -->
+          <div class="column-middle">
+            <div class="card" style="height: 100%; display: flex; flex-direction: column;">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="12" y1="1" x2="12" y2="23"/>
+                    <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+                  </svg>
+                  金额明细
+                </div>
+              </div>
+              <div class="card-body" style="flex: 1; overflow-y: auto;">
+                <!-- 金额概览 -->
+                <div class="amount-section">
+                  <div class="amount-grid">
+                    <div class="amount-card primary">
+                      <div class="amount-label">应收金额</div>
+                      <div class="amount-value"><small>¥</small> 28,500.00</div>
+                    </div>
+                    <div class="amount-card success">
+                      <div class="amount-label">已收金额</div>
+                      <div class="amount-value"><small>¥</small> 0.00</div>
+                    </div>
+                    <div class="amount-card warning">
+                      <div class="amount-label">滞纳金</div>
+                      <div class="amount-value"><small>¥</small> 0.00</div>
+                    </div>
+                    <div class="amount-card danger">
+                      <div class="amount-label">欠款金额</div>
+                      <div class="amount-value"><small>¥</small> 28,500.00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- 费用明细表格 -->
+                <div class="card-title" style="margin-bottom: 12px; font-size: 13px;">
+                  <svg class="icon" style="width: 16px; height: 16px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+                    <line x1="3" y1="9" x2="21" y2="9"/>
+                    <line x1="9" y1="21" x2="9" y2="9"/>
+                  </svg>
+                  费用明细
+                </div>
+                <table class="fee-table">
+                  <thead>
+                    <tr>
+                      <th>费用项目</th>
+                      <th class="text-center">月份</th>
+                      <th class="text-right">金额</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>租金</td>
+                      <td class="text-center">2026-03</td>
+                      <td class="text-right amount-cell">¥ 20,000.00</td>
+                    </tr>
+                    <tr>
+                      <td>物业费</td>
+                      <td class="text-center">2026-03</td>
+                      <td class="text-right amount-cell">¥ 5,000.00</td>
+                    </tr>
+                    <tr>
+                      <td>推广费</td>
+                      <td class="text-center">2026-03</td>
+                      <td class="text-right amount-cell">¥ 3,000.00</td>
+                    </tr>
+                    <tr>
+                      <td>水电费</td>
+                      <td class="text-center">2026-03</td>
+                      <td class="text-right amount-cell">¥ 500.00</td>
+                    </tr>
+                    <tr class="total-row">
+                      <td colspan="2"><strong>合计</strong></td>
+                      <td class="text-right amount-cell"><strong>¥ 28,500.00</strong></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- 右列 - 审批操作 -->
+          <div class="column-right">
+            <div class="card approval-panel">
+              <div class="card-header">
+                <div class="card-title">
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 11l3 3L22 4"/>
+                    <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>
+                  </svg>
+                  审批操作
+                </div>
+              </div>
+              <div class="card-body" style="flex: 1; display: flex; flex-direction: column;">
+                <!-- 当前审批状态 -->
+                <div class="approval-status">
+                  <div class="icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                      <circle cx="12" cy="7" r="4"/>
+                    </svg>
+                  </div>
+                  <div class="info">
+                    <h4>营运审批</h4>
+                    <p>当前节点 · 等待您的审批</p>
+                  </div>
+                </div>
+
+                <!-- 审批表单 -->
+                <div class="approval-form">
+                  <div class="form-group">
+                    <label class="form-label">
+                      审批意见
+                    </label>
+                    <textarea class="form-textarea" placeholder="请输入审批意见（可选）&#10;&#10;如：账单信息已核对，金额无误，同意确认。"></textarea>
+                  </div>
+
+                  <!-- 审批按钮 -->
+                  <div class="approval-actions">
+                    <div class="btn-group">
+                      <button class="btn btn-approve">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <polyline points="20,6 9,17 4,12"/>
+                        </svg>
+                        审批通过
+                      </button>
+                      <button class="btn btn-reject">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="10"/>
+                          <line x1="15" y1="9" x2="9" y2="15"/>
+                          <line x1="9" y1="9" x2="15" y2="15"/>
+                        </svg>
+                        驳回账单
+                      </button>
+                      <button class="btn btn-secondary">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                          <circle cx="12" cy="12" r="10"/>
+                          <line x1="12" y1="8" x2="12" y2="12"/>
+                          <line x1="12" y1="16" x2="12.01" y2="16"/>
+                        </svg>
+                        转交他人
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

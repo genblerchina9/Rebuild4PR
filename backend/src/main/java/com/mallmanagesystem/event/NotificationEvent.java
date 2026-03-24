@@ -21,9 +21,17 @@ public class NotificationEvent extends ApplicationEvent {
     private final String bizType;
     private final Long bizId;
     private final String priority;
+    /** 通知渠道列表，如 ["IN_APP", "MINI_APP"]；null/空表示使用模板默认渠道 */
+    private final List<String> channels;
 
     public NotificationEvent(Object source, List<Long> userIds, String type, String title,
                               String content, String link, String bizType, Long bizId, String priority) {
+        this(source, userIds, type, title, content, link, bizType, bizId, priority, null);
+    }
+
+    public NotificationEvent(Object source, List<Long> userIds, String type, String title,
+                              String content, String link, String bizType, Long bizId, String priority,
+                              List<String> channels) {
         super(source);
         this.userIds = userIds;
         this.type = type;
@@ -33,6 +41,7 @@ public class NotificationEvent extends ApplicationEvent {
         this.bizType = bizType;
         this.bizId = bizId;
         this.priority = priority;
+        this.channels = channels;
     }
 
     /**
@@ -40,6 +49,6 @@ public class NotificationEvent extends ApplicationEvent {
      */
     public static NotificationEvent of(Object source, Long userId, String type, String title,
                                          String content, String link, String bizType, Long bizId) {
-        return new NotificationEvent(source, Collections.singletonList(userId), type, title, content, link, bizType, bizId, "NORMAL");
+        return new NotificationEvent(source, Collections.singletonList(userId), type, title, content, link, bizType, bizId, "NORMAL", null);
     }
 }

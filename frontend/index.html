@@ -6,12 +6,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>融商智管</title>
 
-    <!-- Google Fonts - 方案A 商务精致风字体 -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <!-- Noto Sans SC: 中文正文/标题 (400/500/600/700) -->
-    <!-- DIN Alternate: 数字/数据 (400/500/600/700) -->
-    <link href="https://fonts.googleapis.com/css2?family=DIN+Alternate:wght@400;500;600;700&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 使用国内可访问的字体CDN -->
+    <style>
+      /* 系统字体回退方案 - 优先使用本地字体 */
+      :root {
+        --font-family-base: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+        --font-family-number: "DIN Alternate", "SF Mono", "Monaco", "Inconsolata", "Fira Mono", "Droid Sans Mono", monospace;
+      }
+      body {
+        font-family: var(--font-family-base);
+      }
+    </style>
   </head>
   <body>
     <div id="app"></div>

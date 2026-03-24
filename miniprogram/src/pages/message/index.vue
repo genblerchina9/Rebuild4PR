@@ -187,35 +187,68 @@ function formatMessageTime(time) {
 }
 
 // 将后端通知链接映射为小程序页面路径
-function resolveMiniLink(link) {
-  if (!link) return ''
+function resolveMiniLink(item) {
+  const link = item.link || ''
+  const bizType = item.bizType || ''
+  const bizId = item.bizId || ''
+
   // 提取 query 参数中的 id
   const idMatch = link.match(/[?&]id=([^&]+)/)
-  const id = idMatch ? idMatch[1] : ''
+  const queryId = idMatch ? idMatch[1] : ''
+
+  // 提取 RESTful 路径中的 id (如 /bill/detail/123)
+  const restfulMatch = link.match(/\/(\w+)\/detail\/(\d+)/)
+  const restfulId = restfulMatch ? restfulMatch[2] : ''
+
+  // 优先使用 bizId
+  const targetId = bizId || queryId || restfulId
 
   // Web路由 → 小程序路径映射
-  if (link.includes('workflow/todo') || link.includes('workflow/done')) {
-    return '/pages/workorder/list'
+  // 账单详情：直接跳转到账单详情页
+  if (link.includes('/bill/detail/') || link.includes('/billing') || bizType === 'BILLING') {
+    if (targetId) {
+      return '/pagesBusiness/finance/payment?id=' + targetId
+    }
+    return '/pagesBusiness/finance/overview'
   }
-  // 工单：/tenant/workorder?id=xxx 或 /property/workorder?id=xxx 或 /workorder/xxx
-  if ((link.includes('workorder') || link.includes('work-order')) && id) {
-    return '/pagesWorkorder/workorder/detail?id=' + id
+
+  // 审批任务：直接跳转到审批详情页
+  if (link.includes('workflow/todo') || link.includes('workflow/done') || bizType === 'TASK') {
+    // 从 link 中提取 taskId
+    const taskIdMatch = link.match(/[?&]taskId=([^&]+)/)
+    const taskId = taskIdMatch ? taskIdMatch[1] : ''
+    if (taskId) {
+      return '/pagesApproval/approval/detail?taskId=' + taskId
+    }
+    return '/pagesApproval/approval/list'
+  }
+
+  // 工单：直接跳转到工单详情页
+  if ((link.includes('workorder') || link.includes('work-order')) && targetId) {
+    return '/pagesWorkorder/workorder/detail?id=' + targetId
   }
   if (link.includes('workorder') || link.includes('work-order')) {
     return '/pages/workorder/list'
   }
-  if (link.includes('/contract') && id) {
+
+  // 合同
+  if (link.includes('/contract') && targetId) {
     return '/pagesBusiness/contract/list'
   }
-  if (link.includes('/intention') && id) {
-    return '/pagesBusiness/intention/detail?id=' + id
+
+  // 意向
+  if (link.includes('/intention') && targetId) {
+    return '/pagesBusiness/intention/detail?id=' + targetId
   }
-  if (link.includes('/renovation') && id) {
-    return '/pagesBusiness/renovation/detail?id=' + id
+
+  // 开业筹备/装修
+  if (link.includes('/renovation') && targetId) {
+    return '/pagesBusiness/renovation/detail?id=' + targetId
   }
-  if (link.includes('/billing') || link.includes('/payment')) {
-    return '/pagesBusiness/finance/overview'
+  if (bizType === 'RENOVATION' && targetId) {
+    return '/pagesBusiness/renovation/detail?id=' + targetId
   }
+
   // 无法映射的链接不跳转
   return ''
 }
@@ -232,7 +265,7 @@ async function handleRead(item) {
     }
   }
   // 根据链接跳转（映射为小程序路径）
-  const miniLink = resolveMiniLink(item.link)
+  const miniLink = resolveMiniLink(item)
   if (miniLink) {
     uni.navigateTo({
       url: miniLink,

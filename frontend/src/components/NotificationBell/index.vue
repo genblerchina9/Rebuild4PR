@@ -140,6 +140,13 @@ async function handleItemClick(item) {
     }
     // 截取路径部分（去掉查询参数）用于路由匹配检查
     const pathOnly = targetLink.split('?')[0]
+    // 静态路由白名单 - 这些路由是静态配置的，不需要权限检查
+    const staticRoutePrefixes = ['/bill/detail/', '/merchant/policy/', '/redirect/', '/contract/amend/', '/system/printTemplate/designer']
+    const isStaticRoute = staticRoutePrefixes.some(prefix => pathOnly.startsWith(prefix))
+    if (isStaticRoute) {
+      router.push(targetLink)
+      return
+    }
     const resolved = router.resolve(pathOnly)
     // 排除 catch-all 路由，确认是真实注册的路由
     const isRealRoute = resolved.matched.some(r => r.path !== '/:pathMatch(.*)*')

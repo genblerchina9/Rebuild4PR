@@ -1,121 +1,131 @@
 <template>
   <view class="invoice-request-page">
-    <!-- 顶部栏：添加账单(左) + 开票记录(右) -->
-    <view class="top-bar">
-      <view class="top-left-btn" @tap="goSelectBills">
-        <text class="btn-icon">+</text>
-        <text class="btn-text">添加账单</text>
-      </view>
-      <view class="top-right-btn" @tap="goToMyRequests">
-        <text class="btn-text">开票记录</text>
-      </view>
-    </view>
-
-    <!-- 已选账单汇总 -->
-    <view class="summary-section">
-      <view class="summary-card">
-        <text class="summary-label">已选账单</text>
-        <view class="summary-amount-wrap">
-          <text class="summary-amount">¥{{ formatMoney(totalAmount) }}</text>
-          <text class="summary-count">{{ selectedBills.length }}笔</text>
+    <scroll-view
+      scroll-y
+      class="page-scroll"
+      :style="{ height: scrollHeight + 'px' }"
+    >
+      <!-- 顶部栏：添加账单(左) + 开票记录(右) -->
+      <view class="top-bar">
+        <view class="top-left-btn" @tap="goSelectBills">
+          <text class="btn-icon">+</text>
+          <text class="btn-text">添加账单</text>
+        </view>
+        <view class="top-right-btn" @tap="goToMyRequests">
+          <text class="btn-text">开票记录</text>
         </view>
       </view>
-    </view>
 
-    <!-- 已选账单列表 -->
-    <view class="selected-bills" v-if="selectedBills.length > 0">
-      <scroll-view scroll-x class="bills-scroll">
-        <view class="bill-tag" v-for="(bill, index) in selectedBills" :key="bill.id">
-          <text class="bill-no">{{ bill.billNo }}</text>
-          <text class="bill-amount">¥{{ formatMoney(bill.paidAmount || bill.planAmount) }}</text>
-          <text class="bill-remove" @tap="removeBill(index)">&#10005;</text>
+      <!-- 已选账单汇总 -->
+      <view class="summary-section">
+        <view class="summary-card">
+          <text class="summary-label">已选账单</text>
+          <view class="summary-amount-wrap">
+            <text class="summary-amount">¥{{ formatMoney(totalAmount) }}</text>
+            <text class="summary-count">{{ selectedBills.length }}笔</text>
+          </view>
         </view>
-      </scroll-view>
-    </view>
-
-    <!-- 开票信息选择 -->
-    <view class="invoice-info-section">
-      <view class="section-header">
-        <text class="section-title">发票抬头</text>
-        <text class="section-action" @tap="goSelectInvoiceInfo">
-          {{ selectedInvoiceInfo ? '更换' : '选择' }} >
-        </text>
       </view>
 
-      <view class="info-card" v-if="selectedInvoiceInfo">
-        <view class="info-row">
-          <text class="info-label">抬头类型</text>
-          <text class="info-value">
-            <text class="type-tag" :class="selectedInvoiceInfo.titleType === 1 ? 'company' : 'personal'">
-              {{ selectedInvoiceInfo.titleType === 1 ? '企业' : '个人' }}
-            </text>
+      <!-- 已选账单列表 -->
+      <view class="selected-bills" v-if="selectedBills.length > 0">
+        <scroll-view scroll-x class="bills-scroll">
+          <view class="bill-tag" v-for="(bill, index) in selectedBills" :key="bill.id">
+            <text class="bill-no">{{ bill.billNo }}</text>
+            <text class="bill-amount">¥{{ formatMoney(bill.paidAmount || bill.planAmount) }}</text>
+            <text class="bill-remove" @tap="removeBill(index)">&#10005;</text>
+          </view>
+        </scroll-view>
+      </view>
+
+      <!-- 开票信息选择 -->
+      <view class="invoice-info-section">
+        <view class="section-header">
+          <text class="section-title">发票抬头</text>
+          <text class="section-action" @tap="goSelectInvoiceInfo">
+            {{ selectedInvoiceInfo ? '更换' : '选择' }} >
           </text>
         </view>
-        <view class="info-row">
-          <text class="info-label">发票抬头</text>
-          <text class="info-value">{{ selectedInvoiceInfo.titleName }}</text>
+
+        <view class="info-card" v-if="selectedInvoiceInfo">
+          <view class="info-row">
+            <text class="info-label">抬头类型</text>
+            <text class="info-value">
+              <text class="type-tag" :class="selectedInvoiceInfo.titleType === 1 ? 'company' : 'personal'">
+                {{ selectedInvoiceInfo.titleType === 1 ? '企业' : '个人' }}
+              </text>
+            </text>
+          </view>
+          <view class="info-row">
+            <text class="info-label">发票抬头</text>
+            <text class="info-value">{{ selectedInvoiceInfo.titleName }}</text>
+          </view>
+          <view class="info-row" v-if="selectedInvoiceInfo.taxNo">
+            <text class="info-label">税号</text>
+            <text class="info-value">{{ selectedInvoiceInfo.taxNo }}</text>
+          </view>
+          <view class="info-row" v-if="selectedInvoiceInfo.phone">
+            <text class="info-label">电话</text>
+            <text class="info-value">{{ selectedInvoiceInfo.phone }}</text>
+          </view>
+          <view class="info-row" v-if="selectedInvoiceInfo.email">
+            <text class="info-label">邮箱</text>
+            <text class="info-value">{{ selectedInvoiceInfo.email }}</text>
+          </view>
         </view>
-        <view class="info-row" v-if="selectedInvoiceInfo.taxNo">
-          <text class="info-label">税号</text>
-          <text class="info-value">{{ selectedInvoiceInfo.taxNo }}</text>
-        </view>
-        <view class="info-row" v-if="selectedInvoiceInfo.phone">
-          <text class="info-label">电话</text>
-          <text class="info-value">{{ selectedInvoiceInfo.phone }}</text>
-        </view>
-        <view class="info-row" v-if="selectedInvoiceInfo.email">
-          <text class="info-label">邮箱</text>
-          <text class="info-value">{{ selectedInvoiceInfo.email }}</text>
+
+        <view class="empty-info" v-else @tap="goSelectInvoiceInfo">
+          <text class="empty-text">请选择开票信息</text>
+          <text class="empty-action">+ 新增开票信息</text>
         </view>
       </view>
 
-      <view class="empty-info" v-else @tap="goSelectInvoiceInfo">
-        <text class="empty-text">请选择开票信息</text>
-        <text class="empty-action">+ 新增开票信息</text>
+      <!-- 交付方式 -->
+      <view class="deliver-section">
+        <view class="section-title">交付方式</view>
+        <view class="deliver-options">
+          <view
+            class="deliver-option"
+            :class="{ active: formData.deliverType === '1' }"
+            @tap="formData.deliverType = '1'"
+          >
+            <view class="option-icon">&#128178;</view>
+            <text class="option-text">微信卡包</text>
+          </view>
+          <view
+            class="deliver-option"
+            :class="{ active: formData.deliverType === '2' }"
+            @tap="formData.deliverType = '2'"
+          >
+            <view class="option-icon">&#128233;</view>
+            <text class="option-text">邮箱</text>
+          </view>
+        </view>
+        <view class="email-input-wrap" v-if="formData.deliverType === '2'">
+          <text class="email-label">接收邮箱地址</text>
+          <input
+            class="email-input"
+            type="text"
+            :placeholder="getEmailPlaceholder()"
+            v-model="formData.buyerEmail"
+          />
+        </view>
       </view>
-    </view>
 
-    <!-- 交付方式 -->
-    <view class="deliver-section">
-      <view class="section-title">交付方式</view>
-      <view class="deliver-options">
-        <view
-          class="deliver-option"
-          :class="{ active: formData.deliverType === '1' }"
-          @tap="formData.deliverType = '1'"
-        >
-          <view class="option-icon">&#128178;</view>
-          <text class="option-text">微信卡包</text>
-        </view>
-        <view
-          class="deliver-option"
-          :class="{ active: formData.deliverType === '2' }"
-          @tap="formData.deliverType = '2'"
-        >
-          <view class="option-icon">&#128233;</view>
-          <text class="option-text">邮箱</text>
-        </view>
-      </view>
-      <view class="email-input-wrap" v-if="formData.deliverType === '2'">
-        <input
-          class="email-input"
-          type="text"
-          :placeholder="selectedInvoiceInfo?.email || '请输入收票邮箱'"
-          v-model="formData.buyerEmail"
+      <!-- 备注 -->
+      <view class="remark-section">
+        <view class="section-title">备注</view>
+        <textarea
+          class="remark-input"
+          placeholder="请输入备注信息（选填）"
+          v-model="formData.remark"
+          maxlength="200"
         />
       </view>
-    </view>
 
-    <!-- 备注 -->
-    <view class="remark-section">
-      <view class="section-title">备注</view>
-      <textarea
-        class="remark-input"
-        placeholder="请输入备注信息（选填）"
-        v-model="formData.remark"
-        maxlength="200"
-      />
-    </view>
+      <!-- 底部留白 -->
+      <view style="height: 200rpx;"></view>
+    </scroll-view>
 
     <!-- 提交按钮 -->
     <view class="submit-section">
@@ -124,17 +134,11 @@
         <text v-else>提交中...</text>
       </button>
     </view>
-
-    <!-- 空状态提示 -->
-    <view class="empty-state" v-if="selectedBills.length === 0">
-      <text class="empty-icon">&#128196;</text>
-      <text class="empty-text">请先添加账单</text>
-    </view>
   </view>
 </template>
 
 <script>
-import { createInvoiceRequest, getDefaultInvoiceInfo, getMyInvoiceInfoList } from '../api/invoice'
+import { createInvoiceRequest, getDefaultInvoiceInfo } from '../api/invoice'
 
 export default {
   data() {
@@ -142,11 +146,12 @@ export default {
       selectedBills: [],
       selectedInvoiceInfo: null,
       formData: {
-        deliverType: '1',
+        deliverType: '2',
         buyerEmail: '',
         remark: ''
       },
-      submitting: false
+      submitting: false,
+      scrollHeight: 500
     }
   },
   computed: {
@@ -163,6 +168,12 @@ export default {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2
       })
+    },
+
+    getEmailPlaceholder() {
+      return (this.selectedInvoiceInfo && this.selectedInvoiceInfo.email)
+        ? this.selectedInvoiceInfo.email
+        : '请输入收票邮箱'
     },
 
     goToMyRequests() {
@@ -275,6 +286,10 @@ export default {
     }
 
     this.loadDefaultInvoiceInfo()
+  },
+  onReady() {
+    const sysInfo = uni.getSystemInfoSync()
+    this.scrollHeight = sysInfo.windowHeight - 100
   }
 }
 </script>
@@ -283,9 +298,12 @@ export default {
 .invoice-request-page {
   min-height: 100vh;
   background: #F5F6FA;
-  padding-bottom: 120rpx;
-  box-sizing: border-box;
-  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.page-scroll {
+  flex: 1;
 }
 
 /* 顶部栏 */
@@ -295,6 +313,7 @@ export default {
   align-items: center;
   padding: 20rpx 24rpx;
   background: #FFFFFF;
+  margin-bottom: 16rpx;
 }
 
 .top-left-btn,
@@ -328,13 +347,9 @@ export default {
   color: #374151;
 }
 
-.top-right-btn:active {
-  background: linear-gradient(135deg, #E5E7EB, #D1D5DB);
-}
-
 /* 已选账单汇总 */
 .summary-section {
-  padding: 20rpx 24rpx;
+  padding: 0 24rpx 16rpx;
 }
 
 .summary-card {
@@ -410,9 +425,7 @@ export default {
 
 /* 开票信息区域 */
 .invoice-info-section {
-  padding: 16rpx 32rpx;
-  overflow: hidden;
-  box-sizing: border-box;
+  padding: 16rpx 24rpx;
 }
 
 .section-header {
@@ -437,8 +450,6 @@ export default {
   background: #FFFFFF;
   border-radius: 12rpx;
   padding: 16rpx;
-  overflow: hidden;
-  box-sizing: border-box;
 }
 
 .info-row {
@@ -447,7 +458,6 @@ export default {
   align-items: center;
   padding: 12rpx 0;
   border-bottom: 1rpx solid #F3F4F6;
-  overflow: hidden;
 }
 
 .info-row:last-child {
@@ -514,9 +524,7 @@ export default {
 
 /* 交付方式 */
 .deliver-section {
-  padding: 16rpx 32rpx;
-  overflow: hidden;
-  box-sizing: border-box;
+  padding: 16rpx 24rpx;
 }
 
 .deliver-options {
@@ -551,24 +559,34 @@ export default {
 }
 
 .email-input-wrap {
-  margin-top: 12rpx;
+  margin-top: 16rpx;
+  padding: 16rpx;
+  background: #FFFFFF;
+  border-radius: 12rpx;
+  border: 2rpx solid #E5E7EB;
+}
+
+.email-label {
+  font-size: 24rpx;
+  color: #6B7280;
+  margin-bottom: 8rpx;
+  display: block;
 }
 
 .email-input {
   width: 100%;
-  background: #FFFFFF;
+  background: #F9FAFB;
   border: 2rpx solid #E5E7EB;
   border-radius: 8rpx;
-  padding: 16rpx;
-  font-size: 24rpx;
+  padding: 20rpx 16rpx;
+  font-size: 28rpx;
   box-sizing: border-box;
+  color: #1F2937;
 }
 
 /* 备注 */
 .remark-section {
-  padding: 16rpx 32rpx;
-  overflow: hidden;
-  box-sizing: border-box;
+  padding: 16rpx 24rpx;
 }
 
 .remark-input {
@@ -588,42 +606,24 @@ export default {
   bottom: 0;
   left: 0;
   right: 0;
-  padding: 16rpx 24rpx;
+  padding: 24rpx 32rpx;
   background: #FFFFFF;
-  box-shadow: 0 -2rpx 8rpx rgba(0, 0, 0, 0.05);
+  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.08);
+  z-index: 100;
 }
 
 .submit-btn {
   width: 100%;
-  height: 80rpx;
+  height: 88rpx;
   background: #2563EB;
   border-radius: 12rpx;
   color: #FFFFFF;
-  font-size: 28rpx;
+  font-size: 32rpx;
   font-weight: 600;
   border: none;
 }
 
 .submit-btn[disabled] {
   background: #9CA3AF;
-}
-
-/* 空状态 */
-.empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding-top: 160rpx;
-}
-
-.empty-icon {
-  font-size: 100rpx;
-  margin-bottom: 20rpx;
-}
-
-.empty-text {
-  font-size: 26rpx;
-  color: #9CA3AF;
 }
 </style>

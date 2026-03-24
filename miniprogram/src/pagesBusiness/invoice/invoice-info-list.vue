@@ -61,122 +61,116 @@
   </view>
 </template>
 
-<script setup>
-import { ref, onMounted } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+<script>
 import request from '@/utils/request'
 
-const loading = ref(false)
-const invoiceList = ref([])
-const selectMode = ref(false) // 是否是选择模式
-
-// 加载列表
-const loadList = async () => {
-  loading.value = true
-  try {
-    const res = await request({
-      url: '/merchant/invoice-info/my-list',
-      method: 'get'
-    })
-    if (res.code === 200) {
-      invoiceList.value = res.data || []
+export default {
+  data() {
+    return {
+      loading: false,
+      invoiceList: [],
+      selectMode: false,
+      eventChannel: null
     }
-  } catch (e) {
-    console.error('加载开票信息失败', e)
-  } finally {
-    loading.value = false
-  }
-}
+  },
+  methods: {
+    async loadList() {
+      this.loading = true
+      try {
+        const res = await request({
+          url: '/merchant/invoice-info/my-list',
+          method: 'get'
+        })
+        if (res.code === 200) {
+          this.invoiceList = res.data || []
+        }
+      } catch (e) {
+        console.error('加载开票信息失败', e)
+      } finally {
+        this.loading = false
+      }
+    },
 
-// 新增
-const handleAdd = () => {
-  uni.navigateTo({
-    url: '/pagesBusiness/invoice/invoice-info-edit'
-  })
-}
+    handleAdd() {
+      uni.navigateTo({
+        url: '/pagesBusiness/invoice/invoice-info-edit'
+      })
+    },
 
-// 编辑
-const handleEdit = (item) => {
-  uni.navigateTo({
-    url: `/pagesBusiness/invoice/invoice-info-edit?id=${item.id}`
-  })
-}
+    handleEdit(item) {
+      uni.navigateTo({
+        url: '/pagesBusiness/invoice/invoice-info-edit?id=' + item.id
+      })
+    },
 
-// 设为默认
-const handleSetDefault = async (item) => {
-  try {
-    uni.showLoading({ title: '设置中...' })
-    const res = await request({
-      url: '/merchant/invoice-info/set-default',
-      method: 'put',
-      data: { infoId: item.id }
-    })
-    uni.hideLoading()
-    if (res.code === 200) {
-      uni.showToast({ title: '设置成功', icon: 'success' })
-      loadList()
-    } else {
-      uni.showToast({ title: res.message || '设置失败', icon: 'none' })
+    async handleSetDefault(item) {
+      try {
+        uni.showLoading({ title: '设置中...' })
+        const res = await request({
+          url: '/merchant/invoice-info/set-default',
+          method: 'put',
+          data: { infoId: item.id }
+        })
+        uni.hideLoading()
+        if (res.code === 200) {
+          uni.showToast({ title: '设置成功', icon: 'success' })
+          this.loadList()
+        } else {
+          uni.showToast({ title: res.message || '设置失败', icon: 'none' })
+        }
+      } catch (e) {
+        uni.hideLoading()
+        uni.showToast({ title: '设置失败', icon: 'none' })
+      }
+    },
+
+    async handleDelete(item) {
+      const [err] = await uni.showModal({
+        title: '提示',
+        content: '确定要删除此开票信息吗？'
+      })
+      if (err) return
+
+      try {
+        uni.showLoading({ title: '删除中...' })
+        const res = await request({
+          url: '/merchant/invoice-info/' + item.id,
+          method: 'delete'
+        })
+        uni.hideLoading()
+        if (res.code === 200) {
+          uni.showToast({ title: '删除成功', icon: 'success' })
+          this.loadList()
+        } else {
+          uni.showToast({ title: res.message || '删除失败', icon: 'none' })
+        }
+      } catch (e) {
+        uni.hideLoading()
+        uni.showToast({ title: '删除失败', icon: 'none' })
+      }
+    },
+
+    handleSelect(item) {
+      if (!this.selectMode) return
+      // 通过 eventChannel 传递数据
+      if (this.eventChannel) {
+        this.eventChannel.emit('selectInvoiceInfo', item)
+      }
+      uni.navigateBack()
     }
-  } catch (e) {
-    uni.hideLoading()
-    uni.showToast({ title: '设置失败', icon: 'none' })
-  }
-}
-
-// 删除
-const handleDelete = async (item) => {
-  const [err] = await uni.showModal({
-    title: '提示',
-    content: '确定要删除此开票信息吗？'
-  })
-  if (err) return
-
-  try {
-    uni.showLoading({ title: '删除中...' })
-    const res = await request({
-      url: `/merchant/invoice-info/${item.id}`,
-      method: 'delete'
-    })
-    uni.hideLoading()
-    if (res.code === 200) {
-      uni.showToast({ title: '删除成功', icon: 'success' })
-      loadList()
-    } else {
-      uni.showToast({ title: res.message || '删除失败', icon: 'none' })
+  },
+  onLoad(options) {
+    if (options.select === 'true') {
+      this.selectMode = true
+      uni.setNavigationBarTitle({ title: '选择开票信息' })
+      // 获取 eventChannel
+      const pages = getCurrentPages()
+      const currentPage = pages[pages.length - 1]
+      this.eventChannel = currentPage.getOpenerEventChannel?.()
     }
-  } catch (e) {
-    uni.hideLoading()
-    uni.showToast({ title: '删除失败', icon: 'none' })
+    this.loadList()
   }
 }
-
-// 选择（从开票申请页面跳转过来时）
-const handleSelect = (item) => {
-  if (!selectMode.value) return
-  // 返回选择的开票信息
-  const pages = getCurrentPages()
-  const prevPage = pages[pages.length - 2]
-  if (prevPage) {
-    // 通过 eventChannel 传递数据
-    const eventChannel = prevPage.getOpenerEventChannel?.()
-    if (eventChannel) {
-      eventChannel.emit('selectInvoiceInfo', item)
-    }
-  }
-  uni.navigateBack()
-}
-
-onLoad((options) => {
-  if (options.select === 'true') {
-    selectMode.value = true
-    uni.setNavigationBarTitle({ title: '选择开票信息' })
-  }
-})
-
-onMounted(() => {
-  loadList()
-})
 </script>
 
 <style lang="scss" scoped>

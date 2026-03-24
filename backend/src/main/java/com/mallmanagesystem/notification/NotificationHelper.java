@@ -15,6 +15,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 通知助手 —— 业务层唯一入口
@@ -31,6 +32,9 @@ import java.util.Set;
 @Component
 @RequiredArgsConstructor
 public class NotificationHelper {
+
+    /** 全局通知幂等性缓存：防止同一业务+模板重复发送 */
+    private static final Map<String, Long> GLOBAL_DEDUP = new ConcurrentHashMap<>();
 
     private final NotificationTemplateRegistry registry;
     private final ApplicationEventPublisher eventPublisher;
@@ -213,6 +217,15 @@ public class NotificationHelper {
             return;
         }
 
+        // 全局幂等检查
+        String dedupKey = templateKey + ":" + bizId;
+        Long now = System.currentTimeMillis();
+        Long lastSent = GLOBAL_DEDUP.get(dedupKey);
+        if (lastSent != null && (now - lastSent) < 60_000) {
+            log.warn("通知幂等跳过(4-param): template={}, bizId={}, 距上次 {}ms", templateKey, bizId, (now - lastSent));
+            return;
+        }
+
         NotificationTemplate template = registry.getTemplate(templateKey);
         if (template == null) {
             log.warn("通知模板未找到: {}", templateKey);
@@ -229,6 +242,12 @@ public class NotificationHelper {
                 this, userIds, template.getType(), title, content, link,
                 template.getBizType(), bizId, template.getPriority()
         ));
+
+        // 全局幂等记录
+        GLOBAL_DEDUP.put(dedupKey, now);
+        if (GLOBAL_DEDUP.size() > 1000) {
+            GLOBAL_DEDUP.entrySet().removeIf(e -> (System.currentTimeMillis() - e.getValue()) > 60_000);
+        }
 
         log.info("通知已发布(指定用户): template={}, bizId={}, userCount={}", templateKey, bizId, userIds.size());
     }
@@ -267,6 +286,68 @@ public class NotificationHelper {
 
         log.info("通知已发布(指定用户+自定义链接): template={}, bizId={}, link={}, userCount={}",
                 templateKey, bizId, link, userIds.size());
+    }
+
+    /**
+     * 指定收件人发送通知（带额外占位符替换，如驳回原因）
+     *
+     * @param templateKey 模板标识
+     * @param userIds     指定的收件人ID列表
+     * @param bizId       业务ID
+     * @param bizNo       业务编号
+     * @param extraReplacements 额外占位符替换（如 comment）
+     */
+    public void notifyUsers(String templateKey, List<Long> userIds, Long bizId, String bizNo,
+                           Map<String, String> extraReplacements) {
+        notifyUsers(templateKey, userIds, bizId, bizNo, null, extraReplacements);
+    }
+
+    /**
+     * 指定收件人发送通知（带额外占位符替换和自定义链接）
+     *
+     * @param templateKey 模板标识
+     * @param userIds     指定的收件人ID列表
+     * @param bizId       业务ID
+     * @param bizNo       业务编号
+     * @param customLink  自定义链接（覆盖模板的linkPattern）
+     * @param extraReplacements 额外占位符替换（如 comment）
+     */
+    public void notifyUsers(String templateKey, List<Long> userIds, Long bizId, String bizNo,
+                           String customLink, Map<String, String> extraReplacements) {
+        if (userIds == null || userIds.isEmpty()) {
+            return;
+        }
+
+        NotificationTemplate template = registry.getTemplate(templateKey);
+        if (template == null) {
+            log.warn("通知模板未找到: {}", templateKey);
+            return;
+        }
+
+        String bizIdStr = bizId != null ? bizId.toString() : "";
+        String bizNoStr = bizNo != null ? bizNo : "";
+        String title = replacePlaceholders(template.getTitlePattern(), bizIdStr, bizNoStr);
+        String content = replacePlaceholders(template.getContentPattern(), bizIdStr, bizNoStr);
+        String link = (customLink != null && !customLink.isEmpty()) ? customLink
+                : replacePlaceholders(template.getLinkPattern(), bizIdStr, bizNoStr);
+
+        // 替换额外占位符
+        if (extraReplacements != null) {
+            for (Map.Entry<String, String> entry : extraReplacements.entrySet()) {
+                String placeholder = "{" + entry.getKey() + "}";
+                String value = entry.getValue() != null ? entry.getValue() : "";
+                title = title.replace(placeholder, value);
+                content = content.replace(placeholder, value);
+            }
+        }
+
+        eventPublisher.publishEvent(new NotificationEvent(
+                this, userIds, template.getType(), title, content, link,
+                template.getBizType(), bizId, template.getPriority()
+        ));
+
+        log.info("通知已发布(指定用户+额外占位符): template={}, bizId={}, userCount={}",
+                templateKey, bizId, userIds.size());
     }
 
     private String replacePlaceholders(String pattern, String bizId, String bizNo) {

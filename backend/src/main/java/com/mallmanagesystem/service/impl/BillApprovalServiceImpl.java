@@ -4,7 +4,9 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
+import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
+import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IBillApprovalService;
 import com.mallmanagesystem.common.Result;
@@ -32,6 +34,9 @@ public class BillApprovalServiceImpl implements IBillApprovalService {
 
     @Resource
     private ContractPaymentPlanMapper paymentPlanMapper;
+
+    @Resource
+    private MerchantContractMapper merchantContractMapper;
 
     @Resource
     private IWorkflowService workflowService;
@@ -165,7 +170,8 @@ public class BillApprovalServiceImpl implements IBillApprovalService {
                 "BILL",
                 billId,
                 "账单审批-" + bill.getBillNo(),
-                variables);
+                variables,
+                getMerchantIdFromBill(bill));
 
         if (instanceId == null) {
             throw new RuntimeException("启动审批流程失败");
@@ -239,5 +245,21 @@ public class BillApprovalServiceImpl implements IBillApprovalService {
         }
 
         return "APPROVING".equals(bill.getApprovalStatus());
+    }
+
+    private Long getMerchantIdFromBill(ContractPaymentPlan bill) {
+        if (bill == null || bill.getContractId() == null) {
+            return null;
+        }
+        try {
+            MerchantContract contract = merchantContractMapper.selectById(bill.getContractId());
+            if (contract != null) {
+                return contract.getMerchantId();
+            }
+        } catch (Exception e) {
+            log.warn("获取账单商户ID失败: billId={}, contractId={}, error={}",
+                    bill.getId(), bill.getContractId(), e.getMessage());
+        }
+        return null;
     }
 }

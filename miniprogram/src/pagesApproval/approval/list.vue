@@ -60,6 +60,10 @@
         <!-- 信息行 -->
         <view class="card-meta">
           <view class="meta-row">
+            <text class="meta-label">流程编号</text>
+            <text class="meta-value meta-value--id">{{ item.processInstanceId || '-' }}</text>
+          </view>
+          <view class="meta-row">
             <text class="meta-label">申请人</text>
             <text class="meta-value">{{ item.assigneeName || '-' }}</text>
           </view>
@@ -369,6 +373,12 @@ function goDetail(id) {
 
 .meta-value {
   color: $text-secondary;
+
+  &--id {
+    font-family: monospace;
+    font-size: 20rpx;
+    color: $text-muted;
+  }
 }
 
 .card-footer {

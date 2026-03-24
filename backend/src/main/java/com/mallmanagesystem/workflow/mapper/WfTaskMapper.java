@@ -91,4 +91,12 @@ public interface WfTaskMapper extends BaseMapper<WfTask> {
      */
     List<WfTask> selectByProcessInstanceAndNodeId(@Param("processInstanceId") Long processInstanceId,
                                                    @Param("nodeId") String nodeId);
+
+    /**
+     * 查询流程实例中最后一个完成任务的审批人ID
+     *
+     * @param processInstanceId 流程实例ID
+     * @return 最后一个完成任务的审批人ID
+     */
+    Long selectLastCompletedAssigneeId(@Param("processInstanceId") Long processInstanceId);
 }

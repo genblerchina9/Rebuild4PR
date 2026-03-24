@@ -47,6 +47,21 @@ public class InvoiceIssueCommand {
     private String buyerPhone;
 
     /**
+     * 购方地址
+     */
+    private String buyerAddress;
+
+    /**
+     * 购方银行名称
+     */
+    private String buyerBankName;
+
+    /**
+     * 购方银行账号
+     */
+    private String buyerBankAccount;
+
+    /**
      * 购方邮箱
      */
     private String buyerEmail;

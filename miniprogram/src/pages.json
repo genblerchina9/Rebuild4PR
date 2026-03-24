@@ -161,6 +161,14 @@
         {
           "path": "invoice/invoice-info-edit",
           "style": { "navigationBarTitleText": "开票信息编辑" }
+        },
+        {
+          "path": "deposit/list",
+          "style": { "navigationBarTitleText": "我的保证金" }
+        },
+        {
+          "path": "deposit/detail",
+          "style": { "navigationBarTitleText": "保证金详情" }
         }
       ]
     }
