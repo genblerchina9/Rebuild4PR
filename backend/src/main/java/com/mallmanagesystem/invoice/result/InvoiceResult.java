@@ -41,7 +41,7 @@ public class InvoiceResult {
     private String invoiceDate;
 
     /**
-     * 发票金额
+     * 发票金额（含税）
      */
     private BigDecimal invoiceAmount;
 
@@ -86,12 +86,12 @@ public class InvoiceResult {
     private BigDecimal taxAmount;
 
     /**
-     * 数电票 OFD 原文地址（诺诺专用）
+     * 数电票 OFD 原文地址
      */
     private String ofdUrl;
 
     /**
-     * 数电票 XML 原文地址（诺诺专用）
+     * 数电票 XML 原文地址
      */
     private String xmlUrl;
 
@@ -109,6 +109,11 @@ public class InvoiceResult {
      * 发票状态（百望青云: 01=开票完成, 诺诺: 0=开票中, 1=开票完成, 2=已红冲）
      */
     private String invoiceStatus;
+
+    /**
+     * 发票类型（1=蓝票, 2=红票）
+     */
+    private String invoiceType;
 
     public static InvoiceResult success(String invoiceNo, String platformRequestId) {
         InvoiceResult result = new InvoiceResult();

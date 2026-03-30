@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.joint.mapper.JointGuaranteePeriodMapper">
+
+    <select id="selectByContractId" resultType="com.mallmanagesystem.joint.entity.JointGuaranteePeriod">
+        SELECT * FROM joint_guarantee_period
+        WHERE contract_id = #{contractId}
+        ORDER BY period_index ASC
+    </select>
+
+</mapper>

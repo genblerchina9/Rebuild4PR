@@ -493,6 +493,10 @@ public class WorkflowNodeNotificationHandler {
         if (businessUrl != null) {
             params.put("link", businessUrl);
         }
+        // 审批任务通知：添加 taskId 到额外参数（小程序可通过此字段判断跳转审批页面）
+        if (event.getTaskId() != null) {
+            params.put("taskId", String.valueOf(event.getTaskId()));
+        }
         if (event.getAssigneeName() != null) {
             params.put("assigneeName", event.getAssigneeName());
         }

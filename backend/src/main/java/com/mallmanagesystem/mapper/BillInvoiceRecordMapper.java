@@ -44,4 +44,12 @@ public interface BillInvoiceRecordMapper extends BaseMapper<BillInvoiceRecord> {
             "AND r.create_time >= #{monthStart}")
     List<BillInvoiceRecord> selectMonthRecordsByMerchant(@Param("merchantId") Long merchantId,
                                                           @Param("monthStart") LocalDateTime monthStart);
+
+    /**
+     * 根据原发票记录ID查询红字发票
+     * @param originalRecordId 原发票记录ID
+     * @return 红字发票记录
+     */
+    @Select("SELECT * FROM bill_invoice_record WHERE original_record_id = #{originalRecordId} AND deleted = 0 LIMIT 1")
+    BillInvoiceRecord selectRedInvoiceByOriginalId(@Param("originalRecordId") Long originalRecordId);
 }

@@ -1,5 +1,6 @@
 package com.mallmanagesystem.task;
 
+import com.mallmanagesystem.scheduler.TaskExecutionLogger;
 import com.mallmanagesystem.service.PerformanceMonitorService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -19,18 +20,17 @@ import org.springframework.stereotype.Component;
 public class PerformanceMonitorTask {
 
     private final PerformanceMonitorService performanceMonitorService;
+    private final TaskExecutionLogger taskLogger;
 
     /**
      * 每天凌晨重置统计数据
      */
-    @Scheduled(cron = "0 0 0 * * ?") // 每天凌晨0点执行
+    @Scheduled(cron = "0 0 0 * * ?")
     public void dailyReset() {
-        try {
+        taskLogger.executeAndLog("性能监控统计重置", "DAILY", "0 0 0 * * ?", () -> {
             // 可选：每天重置统计数据
             // performanceMonitorService.resetStats();
             log.info("每日统计数据重置完成");
-        } catch (Exception e) {
-            log.error("每日统计数据重置失败", e);
-        }
+        });
     }
 }

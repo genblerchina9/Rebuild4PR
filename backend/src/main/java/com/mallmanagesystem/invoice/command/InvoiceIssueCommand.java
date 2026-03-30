@@ -87,6 +87,21 @@ public class InvoiceIssueCommand {
     private String remark;
 
     /**
+     * 开票员
+     */
+    private String drawer;
+
+    /**
+     * 复核人
+     */
+    private String checker;
+
+    /**
+     * 收款人
+     */
+    private String payee;
+
+    /**
      * 商品明细列表
      */
     private List<InvoiceItem> items;

@@ -24,38 +24,38 @@ public class DashboardScheduler {
     private final ScheduledNotificationService scheduledNotificationService;
     private final IMerchantContractService merchantContractService;
     private final IContractPaymentPlanService paymentPlanService;
+    private final TaskExecutionLogger taskLogger;
+
+    private static final String CRON_DAILY = "0 0 0 * * ?";
+    private static final String GROUP_DAILY = "DAILY";
 
     /**
      * 每日零点刷新工作台数据并发送定时通知
      */
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = CRON_DAILY)
     public void dailyRefresh() {
         log.info("=== 工作台每日定时任务开始 ===");
-        try {
+
+        // 1. 工作台缓存刷新
+        taskLogger.executeAndLog("工作台缓存刷新", GROUP_DAILY, CRON_DAILY, () -> {
             dashboardService.refreshDashboardCache();
-            log.info("工作台缓存刷新完成");
-        } catch (Exception e) {
-            log.error("工作台缓存刷新失败", e);
-        }
+        });
 
-        try {
+        // 2. 定时通知检测
+        taskLogger.executeAndLog("定时通知检测", GROUP_DAILY, CRON_DAILY, () -> {
             scheduledNotificationService.executeScheduledNotifications();
-        } catch (Exception e) {
-            log.error("定时通知检测失败", e);
-        }
+        });
 
-        // 归档已到期且有续签合同的原合同
-        try {
+        // 3. 归档已到期且有续签合同的原合同
+        taskLogger.executeAndLog("到期原合同归档", GROUP_DAILY, CRON_DAILY, () -> {
             int archived = merchantContractService.archiveExpiredParentContracts();
             if (archived > 0) {
                 log.info("定时归档到期原合同完成，归档数量: {}", archived);
             }
-        } catch (Exception e) {
-            log.error("定时归档到期原合同失败", e);
-        }
+        });
 
-        // 激活待生效的续签合同，并生成首期账单
-        try {
+        // 4. 激活待生效的续签合同，并生成首期账单
+        taskLogger.executeAndLog("续签合同激活及账单生成", GROUP_DAILY, CRON_DAILY, () -> {
             List<Long> activatedIds = merchantContractService.activatePendingEffectiveRenewals();
             for (Long contractId : activatedIds) {
                 try {
@@ -68,9 +68,7 @@ public class DashboardScheduler {
             if (!activatedIds.isEmpty()) {
                 log.info("定时激活待生效续签合同完成，激活数量: {}", activatedIds.size());
             }
-        } catch (Exception e) {
-            log.error("定时激活待生效续签合同失败", e);
-        }
+        });
 
         log.info("=== 工作台每日定时任务完成 ===");
     }

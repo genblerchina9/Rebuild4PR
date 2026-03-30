@@ -92,9 +92,12 @@ public interface IInvoiceRecordService {
      * @param merchantName 商户名称
      * @param invoiceNo    发票号码
      * @param invoiceType  发票类型
+     * @param startDate    开始日期 (格式: yyyy-MM-dd)
+     * @param endDate      结束日期 (格式: yyyy-MM-dd)
      * @return 合并列表
      */
     Result<Page<Map<String, Object>>> getAllList(Integer page, Integer size, String status,
-                                                   String merchantName, String invoiceNo, String invoiceType);
+                                                   String merchantName, String invoiceNo, String invoiceType,
+                                                   String startDate, String endDate);
 
 }

@@ -47,6 +47,16 @@ public class RedFlushCommand {
      */
     private String platformRequestId;
 
+    /**
+     * 原始开票订单号（百望青云红冲需要，用于查找原蓝票）
+     */
+    private String originalOrderNo;
+
+    /**
+     * 红冲备注（会显示在红字发票上）
+     */
+    private String remark;
+
     // ======== 诺诺专用字段（百旺冲红时忽略）========
 
     /**

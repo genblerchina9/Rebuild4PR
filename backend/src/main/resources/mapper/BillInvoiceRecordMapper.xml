@@ -43,4 +43,43 @@
         WHERE id = #{recordId} AND deleted = 0
     </select>
 
+    <!-- 根据原发票记录ID查询红字发票 -->
+    <select id="selectRedInvoiceByOriginalId" resultType="com.mallmanagesystem.entity.BillInvoiceRecord">
+        SELECT
+            id,
+            record_no AS recordNo,
+            request_id AS requestId,
+            platform,
+            platform_bill_no AS platformBillNo,
+            buyer_name AS buyerName,
+            buyer_email AS buyerEmail,
+            platform_request_id AS platformRequestId,
+            invoice_type AS invoiceType,
+            invoice_no AS invoiceNo,
+            invoice_date AS invoiceDate,
+            invoice_amount AS invoiceAmount,
+            elec_invoice_number AS elecInvoiceNumber,
+            invoice_code AS invoiceCode,
+            invoice_serial_no AS invoiceSerialNo,
+            ex_tax_amount AS exTaxAmount,
+            tax_amount AS taxAmount,
+            pdf_url AS pdfUrl,
+            ofd_url AS ofdUrl,
+            xml_url AS xmlUrl,
+            qr_code AS qrCode,
+            status,
+            red_flush_reason AS redFlushReason,
+            red_flush_time AS redFlushTime,
+            red_flush_by AS redFlushBy,
+            original_record_id AS originalRecordId,
+            deleted,
+            create_by AS createBy,
+            create_time AS createTime,
+            update_by AS updateBy,
+            update_time AS updateTime
+        FROM bill_invoice_record
+        WHERE original_record_id = #{originalRecordId} AND deleted = 0 AND status = 'RED_INVOICE'
+        LIMIT 1
+    </select>
+
 </mapper>

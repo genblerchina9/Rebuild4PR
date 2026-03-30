@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.joint.mapper.JointContractMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.joint.entity.JointContract">
+        <id column="id" property="id"/>
+        <result column="contract_no" property="contractNo"/>
+        <result column="manual_no" property="manualNo"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="merchant_name" property="merchantName"/>
+        <result column="business_type" property="businessType"/>
+        <result column="main_brand" property="mainBrand"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date" property="endDate"/>
+        <result column="decoration_start_date" property="decorationStartDate"/>
+        <result column="decoration_end_date" property="decorationEndDate"/>
+        <result column="opening_date" property="openingDate"/>
+        <result column="settlement_mode" property="settlementMode"/>
+        <result column="settlement_day" property="settlementDay"/>
+        <result column="default_commission_rate" property="defaultCommissionRate"/>
+        <result column="guarantee_tiers" property="guaranteeTiers"/>
+        <result column="target_tiers" property="targetTiers"/>
+        <result column="sign_department" property="signDepartment"/>
+        <result column="sign_user_id" property="signUserId"/>
+        <result column="sign_user_name" property="signUserName"/>
+        <result column="sign_date" property="signDate"/>
+        <result column="status" property="status"/>
+        <result column="workflow_instance_id" property="workflowInstanceId"/>
+        <result column="source_contract_id" property="sourceContractId"/>
+        <result column="contract_type" property="contractType"/>
+        <result column="remark" property="remark"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 联营合同铺位关联 -->
+    <resultMap id="ContractShopResultMap" type="com.mallmanagesystem.joint.entity.JointContractShop">
+        <id column="id" property="id"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="shop_id" property="shopId"/>
+        <result column="shop_code" property="shopCode"/>
+        <result column="shop_name" property="shopName"/>
+        <result column="floor_id" property="floorId"/>
+        <result column="building_id" property="buildingId"/>
+        <result column="area" property="area"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 保底区段 -->
+    <resultMap id="GuaranteePeriodResultMap" type="com.mallmanagesystem.joint.entity.JointGuaranteePeriod">
+        <id column="id" property="id"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="period_index" property="periodIndex"/>
+        <result column="period_name" property="periodName"/>
+        <result column="start_date" property="startDate"/>
+        <result column="end_date" property="endDate"/>
+        <result column="guarantee1_amount" property="guarantee1Amount"/>
+        <result column="guarantee1_rate" property="guarantee1Rate"/>
+        <result column="guarantee2_amount" property="guarantee2Amount"/>
+        <result column="guarantee2_rate" property="guarantee2Rate"/>
+        <result column="guarantee3_amount" property="guarantee3Amount"/>
+        <result column="guarantee3_rate" property="guarantee3Rate"/>
+        <result column="guarantee4_amount" property="guarantee4Amount"/>
+        <result column="guarantee4_rate" property="guarantee4Rate"/>
+        <result column="guarantee5_amount" property="guarantee5Amount"/>
+        <result column="guarantee5_rate" property="guarantee5Rate"/>
+        <result column="target1_amount" property="target1Amount"/>
+        <result column="target1_rate" property="target1Rate"/>
+        <result column="target2_amount" property="target2Amount"/>
+        <result column="target2_rate" property="target2Rate"/>
+        <result column="target3_amount" property="target3Amount"/>
+        <result column="target3_rate" property="target3Rate"/>
+        <result column="target4_amount" property="target4Amount"/>
+        <result column="target4_rate" property="target4Rate"/>
+        <result column="target5_amount" property="target5Amount"/>
+        <result column="target5_rate" property="target5Rate"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 月度分解 -->
+    <resultMap id="GuaranteeMonthlyResultMap" type="com.mallmanagesystem.joint.entity.JointGuaranteeMonthly">
+        <id column="id" property="id"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="period_id" property="periodId"/>
+        <result column="year_month" property="yearMonth"/>
+        <result column="month_index" property="monthIndex"/>
+        <result column="guarantee1_amount" property="guarantee1Amount"/>
+        <result column="guarantee1_rate" property="guarantee1Rate"/>
+        <result column="guarantee2_amount" property="guarantee2Amount"/>
+        <result column="guarantee2_rate" property="guarantee2Rate"/>
+        <result column="guarantee3_amount" property="guarantee3Amount"/>
+        <result column="guarantee3_rate" property="guarantee3Rate"/>
+        <result column="guarantee4_amount" property="guarantee4Amount"/>
+        <result column="guarantee4_rate" property="guarantee4Rate"/>
+        <result column="guarantee5_amount" property="guarantee5Amount"/>
+        <result column="guarantee5_rate" property="guarantee5Rate"/>
+        <result column="target1_amount" property="target1Amount"/>
+        <result column="target1_rate" property="target1Rate"/>
+        <result column="target2_amount" property="target2Amount"/>
+        <result column="target2_rate" property="target2Rate"/>
+        <result column="target3_amount" property="target3Amount"/>
+        <result column="target3_rate" property="target3Rate"/>
+        <result column="target4_amount" property="target4Amount"/>
+        <result column="target4_rate" property="target4Rate"/>
+        <result column="target5_amount" property="target5Amount"/>
+        <result column="target5_rate" property="target5Rate"/>
+        <result column="actual_sales" property="actualSales"/>
+        <result column="cash_sales" property="cashSales"/>
+        <result column="wechat_sales" property="wechatSales"/>
+        <result column="alipay_sales" property="alipaySales"/>
+        <result column="bank_sales" property="bankSales"/>
+        <result column="other_sales" property="otherSales"/>
+        <result column="period_settled" property="periodSettled"/>
+        <result column="cumulative_settled" property="cumulativeSettled"/>
+        <result column="guarantee_met" property="guaranteeMet"/>
+        <result column="total_commission" property="totalCommission"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 扣率设置 -->
+    <resultMap id="CommissionRateResultMap" type="com.mallmanagesystem.joint.entity.JointCommissionRate">
+        <id column="id" property="id"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="rate_name" property="rateName"/>
+        <result column="rate_group" property="rateGroup"/>
+        <result column="applicable_stage" property="applicableStage"/>
+        <result column="tier_amount" property="tierAmount"/>
+        <result column="tier_index" property="tierIndex"/>
+        <result column="commission_rate" property="commissionRate"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <!-- 支付手续费 -->
+    <resultMap id="PaymentFeeResultMap" type="com.mallmanagesystem.joint.entity.JointPaymentFee">
+        <id column="id" property="id"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="payment_method" property="paymentMethod"/>
+        <result column="fee_rate" property="feeRate"/>
+        <result column="fee_bearer" property="feeBearer"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_time" property="createTime"/>
+    </resultMap>
+
+    <!-- 结算单 -->
+    <resultMap id="SettlementResultMap" type="com.mallmanagesystem.joint.entity.JointSettlement">
+        <id column="id" property="id"/>
+        <result column="settlement_no" property="settlementNo"/>
+        <result column="contract_id" property="contractId"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="merchant_name" property="merchantName"/>
+        <result column="settlement_month" property="settlementMonth"/>
+        <result column="settlement_start_date" property="settlementStartDate"/>
+        <result column="settlement_end_date" property="settlementEndDate"/>
+        <result column="total_sales" property="totalSales"/>
+        <result column="cash_sales" property="cashSales"/>
+        <result column="wechat_sales" property="wechatSales"/>
+        <result column="alipay_sales" property="alipaySales"/>
+        <result column="bank_sales" property="bankSales"/>
+        <result column="other_sales" property="otherSales"/>
+        <result column="applied_rate" property="appliedRate"/>
+        <result column="guarantee_amount" property="guaranteeAmount"/>
+        <result column="guarantee_rate" property="guaranteeRate"/>
+        <result column="guarantee_met" property="guaranteeMet"/>
+        <result column="sales_shortfall" property="salesShortfall"/>
+        <result column="base_commission" property="baseCommission"/>
+        <result column="excess_commission" property="excessCommission"/>
+        <result column="total_commission" property="totalCommission"/>
+        <result column="payment_fee" property="paymentFee"/>
+        <result column="adjustment_amount" property="adjustmentAmount"/>
+        <result column="payable_amount" property="payableAmount"/>
+        <result column="status" property="status"/>
+        <result column="payment_voucher" property="paymentVoucher"/>
+        <result column="payment_time" property="paymentTime"/>
+        <result column="payment_by" property="paymentBy"/>
+        <result column="remark" property="remark"/>
+        <result column="deleted" property="deleted"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+</mapper>

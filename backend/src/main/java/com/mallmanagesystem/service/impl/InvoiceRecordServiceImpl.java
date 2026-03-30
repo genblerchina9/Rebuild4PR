@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import javax.annotation.Resource;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -250,6 +251,10 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             command.setDeliverType(request.getDeliverType());
             command.setBuyerOpenId(request.getBuyerOpenId());
             command.setTotalAmount(request.getTotalAmount());
+            // 备注优先级：1.开票时传入的备注 2.申请单的备注
+            if (StrUtil.isBlank(remark) && StrUtil.isNotBlank(request.getRemark())) {
+                remark = request.getRemark();
+            }
             command.setRemark(remark);
             command.setItems(commandItems);
 
@@ -480,6 +485,22 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 }
             }
 
+            // 如果是已红冲状态，查询关联的红字发票记录
+            if ("RED_FLUSHED".equals(record.getStatus())) {
+                BillInvoiceRecord redInvoice = recordMapper.selectRedInvoiceByOriginalId(recordId);
+                if (redInvoice != null) {
+                    data.put("redInvoice", redInvoice);
+                }
+            }
+
+            // 如果是红字发票，查询原蓝票信息
+            if ("RED_INVOICE".equals(record.getStatus()) && record.getOriginalRecordId() != null) {
+                BillInvoiceRecord originalInvoice = recordMapper.selectById(record.getOriginalRecordId());
+                if (originalInvoice != null) {
+                    data.put("originalInvoice", originalInvoice);
+                }
+            }
+
             return Result.success(data);
         } catch (Exception e) {
             log.error("获取发票详情失败: recordId={}", recordId, e);
@@ -498,9 +519,70 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             log.info("查询发票状态开始: recordId={}, currentStatus={}, platformRequestId={}, platformBillNo={}",
                     recordId, record.getStatus(), record.getPlatformRequestId(), record.getPlatformBillNo());
 
+            // 如果是已红冲状态（RED_FLUSHED），则查询并刷新关联的红票记录
+            if ("RED_FLUSHED".equals(record.getStatus())) {
+                log.info("原蓝票已红冲，查询关联的红票记录: originalRecordId={}", recordId);
+                BillInvoiceRecord redInvoice = recordMapper.selectRedInvoiceByOriginalId(recordId);
+                if (redInvoice != null) {
+                    log.info("找到关联红票记录: redInvoiceId={}, status={}", redInvoice.getId(), redInvoice.getStatus());
+                    // 递归调用刷新红票状态
+                    return queryInvoiceStatus(redInvoice.getId());
+                } else {
+                    log.warn("未找到关联的红票记录: originalRecordId={}", recordId);
+                    return Result.error("未找到关联的红票记录");
+                }
+            }
+
             // 调用平台查询接口：优先用流水号查询（platform_request_id），其次用订单号
             InvoiceResult result;
-            if (StrUtil.isNotBlank(record.getPlatformRequestId())) {
+
+            // 特殊处理：红票记录
+            // 百望青云红票查询必须使用 query-page 接口，按数电票号码查询
+            // query 接口（批量查询）不支持返回红票
+            if ("RED_INVOICE".equals(record.getStatus()) && record.getOriginalRecordId() != null) {
+                // 获取原蓝票记录
+                BillInvoiceRecord originalRecord = recordMapper.selectById(record.getOriginalRecordId());
+
+                // 判断红票的流水号是否有效（真正的发票流水号以 "26" 开头）
+                boolean hasValidSerialNo = StrUtil.isNotBlank(record.getPlatformRequestId())
+                        && record.getPlatformRequestId().startsWith("26");
+
+                // 红票订单号：红冲时保存的 platformBillNo
+                // 注意：RED-INVxxx 格式是系统内部格式，百望青云不认识，不能用于查询
+                String redOrderNo = record.getPlatformBillNo();
+                boolean hasValidRedOrderNo = StrUtil.isNotBlank(redOrderNo) && !redOrderNo.startsWith("RED-");
+
+                // 红票数电票号码（优先使用）
+                String redDigitInvoiceNo = StrUtil.isNotBlank(record.getElecInvoiceNumber())
+                        ? record.getElecInvoiceNumber()
+                        : record.getInvoiceNo();
+                boolean hasRedDigitInvoiceNo = StrUtil.isNotBlank(redDigitInvoiceNo);
+
+                if (hasValidSerialNo) {
+                    // 有有效的流水号，直接查询
+                    log.info("红票使用流水号查询: serialNo={}", record.getPlatformRequestId());
+                    result = platformRouter.getActivePlatform()
+                            .queryDetail(record.getPlatformRequestId());
+                } else if (hasRedDigitInvoiceNo) {
+                    // 优先使用红票数电票号码查询（最可靠）
+                    log.info("红票使用数电票号码查询(query-page): digitInvoiceNo={}", redDigitInvoiceNo);
+                    result = platformRouter.getActivePlatform()
+                            .query(null, redDigitInvoiceNo, "1");
+                } else if (hasValidRedOrderNo) {
+                    // 使用有效的红票订单号查询（不能是 RED- 前缀的系统内部格式）
+                    log.info("红票使用订单号查询(query-page): redOrderNo={}", redOrderNo);
+                    result = platformRouter.getActivePlatform()
+                            .query("RED-PAGE:" + redOrderNo, null, "1");
+                } else if (originalRecord != null && StrUtil.isNotBlank(originalRecord.getPlatformBillNo())) {
+                    // 最后尝试使用原蓝票订单号查询
+                    log.info("红票使用原蓝票订单号查询(query-page): originalOrderNo={}", originalRecord.getPlatformBillNo());
+                    result = platformRouter.getActivePlatform()
+                            .query("RED-PAGE:" + originalRecord.getPlatformBillNo(), null, "1");
+                } else {
+                    log.warn("红票无有效查询参数");
+                    return Result.error("红票查询失败：缺少有效的查询参数");
+                }
+            } else if (StrUtil.isNotBlank(record.getPlatformRequestId())) {
                 // 按流水号查询（更可靠）
                 log.info("使用流水号查询: serialNo={}", record.getPlatformRequestId());
                 result = platformRouter.getActivePlatform()
@@ -545,6 +627,13 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             if (shouldUpdate || isCompleted) {
                 BillInvoiceRecord updateRecord = new BillInvoiceRecord();
                 updateRecord.setId(recordId);
+
+                // 更新流水号（如果之前没有，现在查到了）
+                if (result.getPlatformRequestId() != null && StrUtil.isBlank(record.getPlatformRequestId())) {
+                    updateRecord.setPlatformRequestId(result.getPlatformRequestId());
+                    record.setPlatformRequestId(result.getPlatformRequestId());
+                    log.info("更新流水号: {}", result.getPlatformRequestId());
+                }
 
                 // 更新发票号
                 if (result.getInvoiceNo() != null && (currentInvoiceNo == null || "PENDING".equals(currentInvoiceNo))) {
@@ -747,9 +836,11 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             // 构造红冲指令
             RedFlushCommand command = new RedFlushCommand();
             command.setOriginalInvoiceNo(record.getInvoiceNo());
-            // 数电票红冲：优先使用诺诺流水号（platformRequestId），其次使用发票号码
-            String elecInvoiceNumber = StrUtil.isNotBlank(record.getPlatformRequestId())
-                    ? record.getPlatformRequestId()
+            // 百望青云红冲需要原始订单号来查找原蓝票
+            command.setOriginalOrderNo(record.getPlatformBillNo());
+            // 数电票红冲：优先使用存储的数电发票号码（elecInvoiceNumber），其次使用发票号码
+            String elecInvoiceNumber = StrUtil.isNotBlank(record.getElecInvoiceNumber())
+                    ? record.getElecInvoiceNumber()
                     : record.getInvoiceNo();
             command.setElecInvoiceNumber(elecInvoiceNumber);
             command.setReason(reason);
@@ -757,21 +848,27 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             command.setInvoiceType(record.getInvoiceType());
             command.setPlatformRequestId(record.getPlatformRequestId());
             command.setBuyerName(record.getBuyerName());
-            // 从原始申请单获取购方税号
+            // 从原始申请单获取购方税号和备注
             if (record.getRequestId() != null) {
                 BillInvoiceRequest req = requestMapper.selectById(record.getRequestId());
-                if (req != null && StrUtil.isNotBlank(req.getBuyerTaxNo())) {
-                    command.setBuyerTaxNo(req.getBuyerTaxNo());
+                if (req != null) {
+                    if (StrUtil.isNotBlank(req.getBuyerTaxNo())) {
+                        command.setBuyerTaxNo(req.getBuyerTaxNo());
+                    }
+                    // 使用原始申请单的备注作为红字发票的备注
+                    if (StrUtil.isNotBlank(req.getRemark())) {
+                        command.setRemark(req.getRemark());
+                    }
                 }
             }
-            log.info("红冲指令参数: recordId={}, invoiceNo={}, invoiceType={}, platformRequestId={}, buyerName={}, buyerTaxNo={}",
-                    recordId, record.getInvoiceNo(), record.getInvoiceType(), record.getPlatformRequestId(), record.getBuyerName(), command.getBuyerTaxNo());
+            log.info("红冲指令参数: recordId={}, invoiceNo={}, originalOrderNo={}, platformRequestId={}, buyerName={}, buyerTaxNo={}, remark={}",
+                    recordId, record.getInvoiceNo(), record.getPlatformBillNo(), record.getPlatformRequestId(), record.getBuyerName(), command.getBuyerTaxNo(), command.getRemark());
 
             // 调用红冲接口
             InvoiceResult result = platformRouter.getActivePlatform().redFlush(command);
 
             if (result.isSuccess()) {
-                // 更新发票状态
+                // 1. 更新原蓝票状态
                 BillInvoiceRecord update = new BillInvoiceRecord();
                 update.setId(recordId);
                 update.setStatus("RED_FLUSHED");
@@ -784,7 +881,114 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 }
                 recordMapper.updateById(update);
 
-                log.info("发票红冲成功: recordId={}, invoiceNo={}", recordId, record.getInvoiceNo());
+                // 2. 创建红字发票记录，保存所有返回信息
+                BillInvoiceRecord redInvoice = new BillInvoiceRecord();
+                redInvoice.setRecordNo("RED-" + record.getRecordNo());
+                redInvoice.setRequestId(record.getRequestId());
+                redInvoice.setPlatform(record.getPlatform());
+
+                // 红票订单号：优先使用百望青云返回的 redOrderNo，否则使用 RED-前缀+原蓝票订单号
+                String redOrderNo = result.getRawData() != null && result.getRawData().get("redOrderNo") != null
+                        ? result.getRawData().get("redOrderNo").toString() : null;
+                if (StrUtil.isNotBlank(redOrderNo)) {
+                    redInvoice.setPlatformBillNo(redOrderNo);
+                    log.info("红票订单号使用百望青云返回的 redOrderNo: {}", redOrderNo);
+                } else {
+                    redInvoice.setPlatformBillNo("RED-" + record.getPlatformBillNo());
+                    log.info("红票订单号使用 RED-前缀+原蓝票订单号: RED-{}", record.getPlatformBillNo());
+                }
+
+                redInvoice.setBuyerName(record.getBuyerName());
+                redInvoice.setBuyerEmail(record.getBuyerEmail());
+                redInvoice.setInvoiceType(record.getInvoiceType());
+                redInvoice.setStatus("RED_INVOICE"); // 红字发票状态
+
+                // 保存红冲返回的发票信息
+                if (StrUtil.isNotBlank(result.getInvoiceNo())) {
+                    redInvoice.setInvoiceNo(result.getInvoiceNo());
+                }
+                if (StrUtil.isNotBlank(result.getElecInvoiceNumber())) {
+                    redInvoice.setElecInvoiceNumber(result.getElecInvoiceNumber());
+                }
+                if (StrUtil.isNotBlank(result.getPlatformRequestId())) {
+                    redInvoice.setPlatformRequestId(result.getPlatformRequestId());
+                } else {
+                    // 如果没有流水号，尝试从 rawData 中获取 redSerialNo
+                    String redSerialNo = result.getRawData() != null && result.getRawData().get("redSerialNo") != null
+                            ? result.getRawData().get("redSerialNo").toString() : null;
+                    if (StrUtil.isNotBlank(redSerialNo)) {
+                        redInvoice.setPlatformRequestId(redSerialNo);
+                        log.info("红票流水号使用百望青云返回的 redSerialNo: {}", redSerialNo);
+                    }
+                }
+                // PDF/OFD/XML 文件地址
+                if (StrUtil.isNotBlank(result.getPdfUrl())) {
+                    redInvoice.setPdfUrl(result.getPdfUrl());
+                }
+                if (StrUtil.isNotBlank(result.getOfdUrl())) {
+                    redInvoice.setOfdUrl(result.getOfdUrl());
+                }
+                if (StrUtil.isNotBlank(result.getXmlUrl())) {
+                    redInvoice.setXmlUrl(result.getXmlUrl());
+                }
+                if (StrUtil.isNotBlank(result.getQrCode())) {
+                    redInvoice.setQrCode(result.getQrCode());
+                }
+                if (StrUtil.isNotBlank(result.getInvoiceCode())) {
+                    redInvoice.setInvoiceCode(result.getInvoiceCode());
+                }
+                if (StrUtil.isNotBlank(result.getInvoiceSerialNo())) {
+                    redInvoice.setInvoiceSerialNo(result.getInvoiceSerialNo());
+                }
+                // 金额 - 红字金额为负数
+                if (result.getInvoiceAmount() != null) {
+                    redInvoice.setInvoiceAmount(result.getInvoiceAmount().negate());
+                } else if (record.getInvoiceAmount() != null) {
+                    // 如果百望没有返回金额，使用原蓝票金额的负数
+                    redInvoice.setInvoiceAmount(record.getInvoiceAmount().negate());
+                }
+                if (result.getExTaxAmount() != null) {
+                    redInvoice.setExTaxAmount(result.getExTaxAmount().negate());
+                }
+                if (result.getTaxAmount() != null) {
+                    redInvoice.setTaxAmount(result.getTaxAmount().negate());
+                }
+                // 开票日期
+                if (StrUtil.isNotBlank(result.getInvoiceDate())) {
+                    try {
+                        redInvoice.setInvoiceDate(LocalDateTime.parse(result.getInvoiceDate() + " 00:00:00",
+                                DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+                    } catch (Exception e) {
+                        log.warn("解析红字发票日期失败: {}", result.getInvoiceDate());
+                        // 使用当前日期
+                        redInvoice.setInvoiceDate(LocalDateTime.now());
+                    }
+                } else {
+                    // 如果没有返回日期，使用当前日期
+                    redInvoice.setInvoiceDate(LocalDateTime.now());
+                }
+
+                // 关联原蓝票
+                redInvoice.setOriginalRecordId(recordId);
+                redInvoice.setRedFlushReason(reason);
+                redInvoice.setRedFlushTime(LocalDateTime.now());
+                try {
+                    redInvoice.setRedFlushBy(SecurityUtils.getCurrentUsername());
+                    redInvoice.setCreateBy(SecurityUtils.getCurrentUsername());
+                    redInvoice.setUpdateBy(SecurityUtils.getCurrentUsername());
+                } catch (Exception e) {
+                    redInvoice.setRedFlushBy("system");
+                    redInvoice.setCreateBy("system");
+                    redInvoice.setUpdateBy("system");
+                }
+                redInvoice.setCreateTime(LocalDateTime.now());
+                redInvoice.setUpdateTime(LocalDateTime.now());
+                redInvoice.setDeleted(0);
+
+                recordMapper.insert(redInvoice);
+
+                log.info("发票红冲成功: recordId={}, invoiceNo={}, 红字发票ID={}, 红字发票号={}",
+                        recordId, record.getInvoiceNo(), redInvoice.getId(), redInvoice.getInvoiceNo());
                 return Result.success();
             } else {
                 return Result.error("红冲失败: " + result.getErrorMessage());
@@ -983,6 +1187,14 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             );
             summary.put("ordinaryCount", ordinaryCount != null ? ordinaryCount : 0L);
 
+            // 7. 红票数量（RED_INVOICE 状态的发票记录）
+            Long redInvoiceCount = recordMapper.selectCount(
+                    new LambdaQueryWrapper<BillInvoiceRecord>()
+                            .eq(BillInvoiceRecord::getDeleted, 0)
+                            .eq(BillInvoiceRecord::getStatus, "RED_INVOICE")
+            );
+            summary.put("redInvoiceCount", redInvoiceCount != null ? redInvoiceCount : 0L);
+
             return Result.success(summary);
         } catch (Exception e) {
             log.error("获取发票管理汇总失败", e);
@@ -992,11 +1204,22 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
 
     @Override
     public Result<Page<Map<String, Object>>> getAllList(Integer page, Integer size, String status,
-                                                         String merchantName, String invoiceNo, String invoiceType) {
+                                                         String merchantName, String invoiceNo, String invoiceType,
+                                                         String startDate, String endDate) {
         try {
             Page<Map<String, Object>> pageInfo = new Page<Map<String, Object>>(page, size);
 
             List<Map<String, Object>> allRecords = new ArrayList<Map<String, Object>>();
+
+            // 日期筛选条件
+            LocalDateTime startDateTime = null;
+            LocalDateTime endDateTime = null;
+            if (StrUtil.isNotBlank(startDate)) {
+                startDateTime = LocalDateTime.parse(startDate + " 00:00:00", DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            }
+            if (StrUtil.isNotBlank(endDate)) {
+                endDateTime = LocalDateTime.parse(endDate + " 23:59:59", DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            }
 
             // 如果状态为空或为 PENDING/PROCESSING/DONE，从申请表查
             if (StrUtil.isBlank(status) || "PENDING".equals(status) || "PROCESSING".equals(status) || "DONE".equals(status)) {
@@ -1012,6 +1235,14 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
 
                 if (StrUtil.isNotBlank(merchantName)) {
                     requestWrapper.like(BillInvoiceRequest::getMerchantName, merchantName);
+                }
+
+                // 日期筛选
+                if (startDateTime != null) {
+                    requestWrapper.ge(BillInvoiceRequest::getCreateTime, startDateTime);
+                }
+                if (endDateTime != null) {
+                    requestWrapper.le(BillInvoiceRequest::getCreateTime, endDateTime);
                 }
 
                 requestWrapper.orderByDesc(BillInvoiceRequest::getCreateTime);
@@ -1081,13 +1312,17 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 }
             }
 
-            // 如果状态为空或为 RED_FLUSHED，从发票记录表查红冲记录
-            if (StrUtil.isBlank(status) || "RED_FLUSHED".equals(status)) {
+            // 如果状态为空或为 RED_FLUSHED/RED_INVOICE，从发票记录表查红冲相关记录
+            if (StrUtil.isBlank(status) || "RED_FLUSHED".equals(status) || "RED_INVOICE".equals(status)) {
                 LambdaQueryWrapper<BillInvoiceRecord> recordWrapper = new LambdaQueryWrapper<BillInvoiceRecord>();
                 recordWrapper.eq(BillInvoiceRecord::getDeleted, 0);
 
                 if (StrUtil.isNotBlank(status)) {
+                    // RED_FLUSHED 查已红冲的蓝票，RED_INVOICE 查红字发票
                     recordWrapper.eq(BillInvoiceRecord::getStatus, status);
+                } else {
+                    // 状态为空时，同时查 RED_FLUSHED 和 RED_INVOICE
+                    recordWrapper.in(BillInvoiceRecord::getStatus, "RED_FLUSHED", "RED_INVOICE");
                 }
 
                 if (StrUtil.isNotBlank(invoiceNo)) {
@@ -1098,13 +1333,32 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                     recordWrapper.eq(BillInvoiceRecord::getInvoiceType, invoiceType);
                 }
 
+                // 日期筛选
+                if (StrUtil.isNotBlank(startDate)) {
+                    LocalDate start = LocalDate.parse(startDate);
+                    if (start != null) {
+                        recordWrapper.ge(BillInvoiceRecord::getCreateTime, start.atStartOfDay());
+                    }
+                }
+                if (StrUtil.isNotBlank(endDate)) {
+                    LocalDate end = LocalDate.parse(endDate);
+                    if (end != null) {
+                        recordWrapper.le(BillInvoiceRecord::getCreateTime, end.atTime(23, 59, 59));
+                    }
+                }
+
                 recordWrapper.orderByDesc(BillInvoiceRecord::getCreateTime);
 
                 List<BillInvoiceRecord> records = recordMapper.selectList(recordWrapper);
+                log.info("第二个查询块返回记录数: {}, 状态分布: RED_FLUSHED={}, RED_INVOICE={}",
+                        records.size(),
+                        records.stream().filter(r -> "RED_FLUSHED".equals(r.getStatus())).count(),
+                        records.stream().filter(r -> "RED_INVOICE".equals(r.getStatus())).count());
 
                 for (BillInvoiceRecord rec : records) {
-                    // 跳过已经在申请列表中的（非红冲状态）
-                    if (!"RED_FLUSHED".equals(rec.getStatus()) && rec.getRequestId() != null) {
+                    // 注意：RED_INVOICE（红票）是独立记录，不应该被跳过
+                    // 只有非 RED_FLUSHED 且非 RED_INVOICE 的记录才检查是否重复
+                    if (!"RED_FLUSHED".equals(rec.getStatus()) && !"RED_INVOICE".equals(rec.getStatus()) && rec.getRequestId() != null) {
                         boolean alreadyIncluded = false;
                         for (Map<String, Object> existing : allRecords) {
                             if (rec.getRequestId().equals(existing.get("requestId"))) {
@@ -1119,12 +1373,28 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                     item.put("id", rec.getId());
                     item.put("recordId", rec.getId());
                     item.put("requestId", rec.getRequestId());
+
+                    // 红字发票（RED_INVOICE）显示自己的记录编号，已红冲蓝票（RED_FLUSHED）显示原申请编号
                     BillInvoiceRequest linkedReq = rec.getRequestId() != null
                             ? requestMapper.selectById(rec.getRequestId()) : null;
-                    item.put("requestNo", linkedReq != null ? linkedReq.getRequestNo() : null);
-                    item.put("invoiceNo", rec.getInvoiceNo());
-                    // 商户名称从关联申请单获取，而非使用发票抬头（buyerName）
-                    item.put("merchantName", linkedReq != null ? linkedReq.getMerchantName() : null);
+                    if ("RED_INVOICE".equals(rec.getStatus())) {
+                        // 红票显示自己的记录编号
+                        item.put("requestNo", rec.getRecordNo());
+                        // 红票的发票号优先显示数电票号码
+                        item.put("invoiceNo", StrUtil.isNotBlank(rec.getElecInvoiceNumber())
+                                ? rec.getElecInvoiceNumber() : rec.getInvoiceNo());
+                    } else {
+                        // 已红冲蓝票显示原申请编号
+                        item.put("requestNo", linkedReq != null ? linkedReq.getRequestNo() : rec.getRecordNo());
+                        item.put("invoiceNo", rec.getInvoiceNo());
+                    }
+
+                    // 商户名称：优先从关联申请单获取，其次从发票抬头获取
+                    String merchantNameValue = linkedReq != null ? linkedReq.getMerchantName() : null;
+                    if (StrUtil.isBlank(merchantNameValue)) {
+                        merchantNameValue = rec.getBuyerName();
+                    }
+                    item.put("merchantName", merchantNameValue);
                     item.put("totalAmount", rec.getInvoiceAmount());
                     item.put("invoiceAmount", rec.getInvoiceAmount());
                     item.put("invoiceType", rec.getInvoiceType());
@@ -1142,9 +1412,20 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                         }
                     }
 
+                    // 调试日志：打印红票记录的返回数据
+                    if ("RED_INVOICE".equals(rec.getStatus())) {
+                        log.info("红票列表数据: recordNo={}, requestNo={}, invoiceNo={}, elecInvoiceNumber={}, status={}",
+                                rec.getRecordNo(), item.get("requestNo"), item.get("invoiceNo"),
+                                rec.getElecInvoiceNumber(), rec.getStatus());
+                    }
                     allRecords.add(item);
                 }
             }
+
+            // 调试日志：打印返回的总记录数
+            log.info("getAllList 返回记录数: {}, 其中RED_INVOICE记录: {}",
+                    allRecords.size(),
+                    allRecords.stream().filter(r -> "RED_INVOICE".equals(r.get("status"))).count());
 
             // 按时间排序
             allRecords.sort((a, b) -> {

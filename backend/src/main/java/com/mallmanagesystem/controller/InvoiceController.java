@@ -232,7 +232,7 @@ public class InvoiceController {
 
     /**
      * 获取发票管理列表（合并待开票申请和已开票记录）
-     * 支持按状态、商户名称、发票号、发票类型筛选
+     * 支持按状态、商户名称、发票号、发票类型、日期段筛选
      */
     @GetMapping("/all/list")
     @PreAuthorize("hasAuthority('invoice:manage')")
@@ -242,7 +242,9 @@ public class InvoiceController {
             @RequestParam(required = false) String status,
             @RequestParam(required = false) String merchantName,
             @RequestParam(required = false) String invoiceNo,
-            @RequestParam(required = false) String invoiceType) {
-        return invoiceRecordService.getAllList(page, size, status, merchantName, invoiceNo, invoiceType);
+            @RequestParam(required = false) String invoiceType,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        return invoiceRecordService.getAllList(page, size, status, merchantName, invoiceNo, invoiceType, startDate, endDate);
     }
 }
