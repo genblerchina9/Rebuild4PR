@@ -241,7 +241,7 @@ const getOperationTypeTag = (type) => {
     'LOGIN': 'success',
     'LOGOUT': 'info'
   }
-  return map[type] || ''
+  return map[type] || 'info'
 }
 
 const getOperationTypeText = (type) => {

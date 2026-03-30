@@ -111,6 +111,44 @@
             {{ recordData.redFlushBy || '-' }}
           </el-descriptions-item>
         </el-descriptions>
+
+        <!-- 红字发票信息 -->
+        <div v-if="detailData?.redInvoice" style="margin-top: 16px;">
+          <h4 class="detail-section__title">{{ t('merchant.invoice.redInvoice') }}</h4>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('merchant.invoice.invoiceNo')">
+              <span class="red-text">{{ detailData.redInvoice.invoiceNo || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.elecInvoiceNumber')">
+              <span class="red-text">{{ detailData.redInvoice.elecInvoiceNumber || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.invoiceAmount')">
+              <span class="red-text">{{ detailData.redInvoice.invoiceAmount || '-' }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.invoice.invoiceDate')">
+              {{ detailData.redInvoice.invoiceDate || '-' }}
+            </el-descriptions-item>
+          </el-descriptions>
+        </div>
+      </div>
+
+      <!-- 红字发票显示原蓝票信息 -->
+      <div class="detail-section" v-if="recordData?.status === 'RED_INVOICE' && detailData?.originalInvoice">
+        <h4 class="detail-section__title">原蓝票信息</h4>
+        <el-descriptions :column="2" border>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceNo')">
+            {{ detailData.originalInvoice.invoiceNo || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.elecInvoiceNumber')">
+            {{ detailData.originalInvoice.elecInvoiceNumber || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceAmount')">
+            {{ detailData.originalInvoice.invoiceAmount || '-' }}
+          </el-descriptions-item>
+          <el-descriptions-item :label="t('merchant.invoice.invoiceDate')">
+            {{ detailData.originalInvoice.invoiceDate || '-' }}
+          </el-descriptions-item>
+        </el-descriptions>
       </div>
 
       <!-- 发票二维码 -->
@@ -189,6 +227,7 @@ const loading = ref(false)
 const recordData = ref(null)
 const invoiceInfo = ref(null)
 const requestData = ref(null)
+const detailData = ref(null) // 存储完整响应数据，包含 redInvoice/originalInvoice
 
 // 账单列表 - 兼容两种数据格式
 // getRecordDetail 返回 billItems 数组
@@ -308,6 +347,7 @@ const loadDetail = async () => {
       const res = await invoiceApi.getRecordDetail(props.recordId)
       if (res.code === 200 && res.data) {
         console.log('Record detail data:', res.data)
+        detailData.value = res.data // 存储完整响应
         recordData.value = res.data.record
         invoiceInfo.value = res.data.invoiceInfo
         requestData.value = res.data.request
@@ -316,6 +356,7 @@ const loadDetail = async () => {
         if (recordData.value?.status === 'PROCESSING') {
           const refreshRes = await invoiceApi.refreshInvoiceStatus(props.recordId)
           if (refreshRes.code === 200 && refreshRes.data) {
+            detailData.value = refreshRes.data
             recordData.value = refreshRes.data.record
             invoiceInfo.value = refreshRes.data.invoiceInfo
             requestData.value = refreshRes.data.request

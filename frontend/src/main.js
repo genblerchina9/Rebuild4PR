@@ -73,7 +73,9 @@ const commonLucideIcons = [
   // 水电煤仪表图标
   'Gauge', 'Banknote', 'CheckCheck',
   // 商户账号管理
-  'UserCog'
+  'UserCog',
+  // 联营结算
+  'Calculator'
 ]
 
 for (const iconName of commonLucideIcons) {

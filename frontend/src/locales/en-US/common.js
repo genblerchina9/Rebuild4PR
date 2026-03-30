@@ -59,6 +59,7 @@ export default {
     floor: 'Floor',
     selectPlaceholder: 'Please select',
     inputPlaceholder: 'Please enter',
+    autoGenerate: 'Auto-generated',
     required: 'Required',
     deleteConfirm: 'Are you sure to delete? This cannot be undone.',
     deleteTitle: 'Delete Confirmation',

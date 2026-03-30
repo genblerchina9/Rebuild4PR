@@ -63,6 +63,8 @@ export default {
     floor: '楼层',
     selectPlaceholder: '请选择',
     inputPlaceholder: '请输入',
+    autoGenerate: '系统自动生成',
+    selectDate: '选择日期',
     required: '必填',
     deleteConfirm: '确定要删除吗？此操作不可恢复。',
     deleteTitle: '删除确认',

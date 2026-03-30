@@ -2708,6 +2708,7 @@ export default {
       downloadPdf: '下载PDF',
       qrCode: '发票二维码',
       redFlush: '发票红冲',
+      redInvoice: '红字发票',
       redFlushConfirm: '确认红冲该发票？',
       redFlushReason: '红冲原因',
       redFlushReasonPlaceholder: '请输入红冲原因',

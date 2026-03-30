@@ -14,6 +14,7 @@ import dashboard from './dashboard'
 import property from './property'
 import payment from './payment'
 import deposit from './deposit'
+import joint from './joint'
 
 export default {
   ...common,
@@ -29,4 +30,5 @@ export default {
   ...property,
   ...payment,
   ...deposit,
+  ...joint,
 }

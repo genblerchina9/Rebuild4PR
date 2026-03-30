@@ -33,11 +33,15 @@ export const useAppStore = defineStore('app', {
         const text = this.unreadCount > 99 ? '99+' : String(this.unreadCount)
         uni.setTabBarBadge({
           index: 2, // 消息是第3个tab（从0开始）
-          text: text
+          text: text,
+          fail: () => {} // 非 TabBar 页面静默失败
         })
       } else {
         // 没有未读消息时移除角标
-        uni.removeTabBarBadge({ index: 2 })
+        uni.removeTabBarBadge({
+          index: 2,
+          fail: () => {} // 非 TabBar 页面静默失败
+        })
       }
     },
 

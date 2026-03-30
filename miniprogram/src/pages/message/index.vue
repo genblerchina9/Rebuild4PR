@@ -81,6 +81,7 @@ import { onPullDownRefresh, onShow } from '@dcloudio/uni-app'
 import { useAppStore } from '../../stores/app'
 import { useUserStore } from '../../stores/user'
 import { getNotifications, markAsRead, markAllRead } from '../../api/notification'
+import { getTodoTaskIdByBusiness } from '../../pagesApproval/api/task'
 import { formatDate } from '../../utils/format'
 
 const appStore = useAppStore()
@@ -203,6 +204,11 @@ function resolveMiniLink(item) {
   // 优先使用 bizId
   const targetId = bizId || queryId || restfulId
 
+  // 审批任务：直接跳转到审批列表页（详情页需要 taskId，由 handleRead 特殊处理）
+  if (link.includes('workflow/todo') || link.includes('workflow/done') || bizType === 'TASK') {
+    return '/pagesApproval/approval/list'
+  }
+
   // Web路由 → 小程序路径映射
   // 账单详情：直接跳转到账单详情页
   if (link.includes('/bill/detail/') || link.includes('/billing') || bizType === 'BILLING') {
@@ -210,17 +216,6 @@ function resolveMiniLink(item) {
       return '/pagesBusiness/finance/payment?id=' + targetId
     }
     return '/pagesBusiness/finance/overview'
-  }
-
-  // 审批任务：直接跳转到审批详情页
-  if (link.includes('workflow/todo') || link.includes('workflow/done') || bizType === 'TASK') {
-    // 从 link 中提取 taskId
-    const taskIdMatch = link.match(/[?&]taskId=([^&]+)/)
-    const taskId = taskIdMatch ? taskIdMatch[1] : ''
-    if (taskId) {
-      return '/pagesApproval/approval/detail?taskId=' + taskId
-    }
-    return '/pagesApproval/approval/list'
   }
 
   // 工单：直接跳转到工单详情页
@@ -253,6 +248,13 @@ function resolveMiniLink(item) {
   return ''
 }
 
+// 检测是否是审批任务通知
+function isApprovalTaskNotification(item) {
+  const title = item.title || ''
+  // 标题包含"待办"关键字，且不是单纯的业务通知
+  return title.includes('待办') || title.includes('审批')
+}
+
 // 点击消息项
 async function handleRead(item) {
   if (item.readStatus === 0) {
@@ -264,6 +266,24 @@ async function handleRead(item) {
       // 静默处理
     }
   }
+
+  // 特殊处理：审批任务通知
+  if (isApprovalTaskNotification(item) && item.bizType && item.bizId) {
+    try {
+      const res = await getTodoTaskIdByBusiness(item.bizType, item.bizId)
+      const taskId = res.data
+      if (taskId) {
+        uni.navigateTo({
+          url: '/pagesApproval/approval/detail?id=' + taskId
+        })
+        return
+      }
+    } catch (e) {
+      // API 失败，降级到普通跳转
+      console.log('获取待办任务ID失败，使用默认跳转')
+    }
+  }
+
   // 根据链接跳转（映射为小程序路径）
   const miniLink = resolveMiniLink(item)
   if (miniLink) {

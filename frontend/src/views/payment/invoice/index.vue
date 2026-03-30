@@ -53,6 +53,17 @@
       </el-col>
       <el-col :span="4">
         <div class="summary-card">
+          <div class="summary-icon red-invoice">
+            <Icon name="XCircle" :size="18" />
+          </div>
+          <div class="summary-content">
+            <div class="summary-label">红票数量</div>
+            <div class="summary-value">{{ summary.redInvoiceCount || 0 }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="4">
+        <div class="summary-card">
           <div class="summary-icon special">
             <Icon name="FileEdit" :size="18" />
           </div>
@@ -62,28 +73,31 @@
           </div>
         </div>
       </el-col>
-      <el-col :span="4">
-        <div class="summary-card">
-          <div class="summary-icon ordinary">
-            <Icon name="File" :size="18" />
-          </div>
-          <div class="summary-content">
-            <div class="summary-label">{{ t('merchant.invoice.ordinaryCount') }}</div>
-            <div class="summary-value">{{ summary.ordinaryCount }}</div>
-          </div>
-        </div>
-      </el-col>
     </el-row>
 
     <!-- 筛选区 -->
     <div class="filter-section">
       <el-form :inline="true" size="default">
+        <el-form-item label="开票日期">
+          <el-date-picker
+            v-model="queryParams.dateRange"
+            type="daterange"
+            range-separator="至"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            value-format="YYYY-MM-DD"
+            style="width: 260px"
+            :shortcuts="dateShortcuts"
+            @change="handleSearch"
+          />
+        </el-form-item>
         <el-form-item :label="t('merchant.invoice.status')">
           <el-select v-model="queryParams.status" clearable style="width: 120px" @change="handleSearch">
             <el-option :label="t('merchant.invoice.statusPending')" value="PENDING" />
             <el-option :label="t('merchant.invoice.statusProcessing')" value="PROCESSING" />
             <el-option :label="t('merchant.invoice.statusDone')" value="DONE" />
-            <el-option :label="t('merchant.invoice.redFlush')" value="RED_FLUSHED" />
+            <el-option label="已红冲" value="RED_FLUSHED" />
+            <el-option label="红字发票" value="RED_INVOICE" />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('merchant.billing.merchantName')">
@@ -156,7 +170,9 @@
         <vxe-column field="merchantName" :title="t('merchant.billing.merchantName')" min-width="120" show-overflow />
         <vxe-column field="totalAmount" :title="t('merchant.invoice.totalAmount')" width="100" align="right">
           <template #default="{ row }">
-            <span class="amount">{{ formatMoney(row.totalAmount || row.invoiceAmount) }}</span>
+            <span :class="row.status === 'RED_INVOICE' ? 'red-amount' : 'amount'">
+              {{ row.status === 'RED_INVOICE' ? '-' : '' }}{{ formatMoney(row.totalAmount || row.invoiceAmount) }}
+            </span>
           </template>
         </vxe-column>
         <vxe-column field="invoiceType" :title="t('merchant.invoice.invoiceType')" width="70" align="center">
@@ -191,13 +207,9 @@
                       <Icon name="Send" :size="14" style="margin-right:6px;" />
                       {{ t('merchant.invoice.issueInvoice') }}
                     </el-dropdown-item>
-                    <el-dropdown-item command="refresh" v-if="row.status === 'PROCESSING'">
+                    <el-dropdown-item command="refresh" v-if="!row.invoiceNo || row.status === 'PROCESSING' || row.status === 'RED_INVOICE' || row.status === 'RED_FLUSHED' || row.status === 'PENDING' || row.status === 'FAILED'">
                       <Icon name="RefreshCcw" :size="14" style="margin-right:6px;" />
                       刷新状态
-                    </el-dropdown-item>
-                    <el-dropdown-item command="pdf" v-if="row.pdfUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
-                      <Icon name="FileText" :size="14" style="margin-right:6px;" />
-                      下载 PDF
                     </el-dropdown-item>
                     <el-dropdown-item command="ofd" v-if="row.ofdUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
                       <Icon name="FileText" :size="14" style="margin-right:6px;" />
@@ -288,14 +300,7 @@
               <el-radio value="1">{{ t('merchant.invoice.invoiceTypeOrdinary') }}</el-radio>
             </el-radio-group>
           </el-form-item>
-          <el-form-item :label="t('merchant.invoice.remark')">
-            <el-input
-              v-model="issueForm.remark"
-              type="textarea"
-              :rows="2"
-              :placeholder="t('merchant.invoice.remarkPlaceholder')"
-            />
-          </el-form-item>
+          <!-- 备注信息已从发票申请中读取，此处不再手动输入 -->
         </el-form>
       </div>
 
@@ -385,13 +390,68 @@ const summary = reactive({
   ordinaryCount: 0
 })
 
-// 筛选参数
+// 筛选参数 - 默认显示当天数据
+const today = new Date()
+const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
 const queryParams = reactive({
   status: '',
   merchantName: '',
   invoiceNo: '',
-  invoiceType: ''
+  invoiceType: '',
+  dateRange: [todayStr, todayStr]  // 默认今天
 })
+
+// 日期快捷选项
+const dateShortcuts = [
+  {
+    text: '今天',
+    value: () => {
+      const d = new Date()
+      const str = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      return [str, str]
+    }
+  },
+  {
+    text: '昨天',
+    value: () => {
+      const d = new Date()
+      d.setDate(d.getDate() - 1)
+      const str = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      return [str, str]
+    }
+  },
+  {
+    text: '近7天',
+    value: () => {
+      const end = new Date()
+      const start = new Date()
+      start.setDate(start.getDate() - 6)
+      const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`
+      const startStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+      return [startStr, endStr]
+    }
+  },
+  {
+    text: '近30天',
+    value: () => {
+      const end = new Date()
+      const start = new Date()
+      start.setDate(start.getDate() - 29)
+      const endStr = `${end.getFullYear()}-${String(end.getMonth() + 1).padStart(2, '0')}-${String(end.getDate()).padStart(2, '0')}`
+      const startStr = `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`
+      return [startStr, endStr]
+    }
+  },
+  {
+    text: '本月',
+    value: () => {
+      const d = new Date()
+      const startStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`
+      const endStr = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+      return [startStr, endStr]
+    }
+  }
+]
 
 // 列表数据
 const loading = ref(false)
@@ -427,8 +487,7 @@ const redFlushFormRef = ref()
 const deliverFormRef = ref()
 
 const issueForm = reactive({
-  invoiceType: '2',
-  remark: ''
+  invoiceType: '2'
 })
 
 const issueRules = {
@@ -472,6 +531,7 @@ const getStatusType = (status) => {
     ISSUED: 'success',
     ACTIVE: 'success',
     RED_FLUSHED: 'danger',
+    RED_INVOICE: 'danger',  // 红字发票
     FAILED: 'danger',
     // 兼容平台原始状态码
     '01': 'success',  // 百望青云：开票完成
@@ -486,23 +546,24 @@ const getStatusType = (status) => {
 
 // 获取状态标签
 const getStatusLabel = (status) => {
-  const keyMap = {
-    PENDING: 'merchant.invoice.statusPending',
-    PROCESSING: 'merchant.invoice.statusProcessing',
-    DONE: 'merchant.invoice.statusDone',
-    ISSUED: 'merchant.invoice.statusDone',
-    ACTIVE: 'merchant.invoice.statusDone',
-    RED_FLUSHED: 'merchant.invoice.redFlush',
-    FAILED: 'merchant.invoice.statusFailed',
+  const labelMap = {
+    PENDING: '待开票',
+    PROCESSING: '开票中',
+    DONE: '已完成',
+    ISSUED: '已完成',
+    ACTIVE: '已完成',
+    RED_FLUSHED: '已红冲',
+    RED_INVOICE: '红字发票',
+    FAILED: '开票失败',
     // 兼容平台原始状态码
-    '01': 'merchant.invoice.statusDone',   // 百望青云：开票完成
-    '02': 'merchant.invoice.redFlush',     // 百望青云：已红冲
-    '03': 'common.cancelled',              // 百望青云：已作废
-    '0': 'merchant.invoice.statusProcessing', // 诺诺：开票中
-    '1': 'merchant.invoice.statusDone',       // 诺诺：开票完成
-    '2': 'merchant.invoice.redFlush'          // 诺诺：已红冲
+    '01': '已完成',   // 百望青云：开票完成
+    '02': '已红冲',   // 百望青云：已红冲
+    '03': '已作废',   // 百望青云：已作废
+    '0': '开票中',    // 诺诺：开票中
+    '1': '已完成',    // 诺诺：开票完成
+    '2': '已红冲'     // 诺诺：已红冲
   }
-  return keyMap[status] ? t(keyMap[status]) : status
+  return labelMap[status] || status
 }
 
 // 加载列表
@@ -512,7 +573,13 @@ const loadList = async () => {
     const params = {
       page: pagination.page,
       size: pagination.size,
-      ...queryParams
+      status: queryParams.status,
+      merchantName: queryParams.merchantName,
+      invoiceNo: queryParams.invoiceNo,
+      invoiceType: queryParams.invoiceType,
+      // 日期参数
+      startDate: queryParams.dateRange?.[0] || '',
+      endDate: queryParams.dateRange?.[1] || ''
     }
     const res = await invoiceApi.getInvoiceList(params)
     if (res.code === 200) {
@@ -599,7 +666,6 @@ const handleIssue = async (row) => {
   currentRequest.value = row
   currentInvoiceInfo.value = null
   issueForm.invoiceType = '2'
-  issueForm.remark = ''
   loadingIssueDetail.value = true
   showIssueDialog.value = true
 
@@ -690,8 +756,8 @@ const handleConfirmIssue = async () => {
     issuing.value = true
     const data = {
       requestId: currentRequest.value.id,
-      invoiceType: issueForm.invoiceType,
-      remark: issueForm.remark
+      invoiceType: issueForm.invoiceType
+      // 备注从发票申请中自动读取，无需手动传入
     }
 
     const res = await invoiceApi.issueInvoice(data)
@@ -845,8 +911,8 @@ onUnmounted(() => {
         &.processing { background: rgba(144, 147, 153, 0.15); color: #909399; }
         &.done { background: rgba(103, 194, 58, 0.15); color: #67c23a; }
         &.amount { background: rgba(64, 158, 255, 0.15); color: #409eff; }
+        &.red-invoice { background: rgba(245, 108, 108, 0.15); color: #f56c6c; }
         &.special { background: rgba(245, 108, 108, 0.15); color: #f56c6c; }
-        &.ordinary { background: rgba(103, 194, 58, 0.15); color: #67c23a; }
       }
 
       .summary-content {
@@ -874,6 +940,16 @@ onUnmounted(() => {
   .amount {
     font-weight: 600;
     color: var(--el-color-primary);
+  }
+
+  .red-amount {
+    font-weight: 600;
+    color: #f56c6c;
+  }
+
+  .red-invoice {
+    background: rgba(245, 108, 108, 0.15);
+    color: #f56c6c;
   }
 
   .section {

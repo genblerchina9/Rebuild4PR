@@ -947,6 +947,45 @@ export default {
       deleteConfirm: '确定要删除通知模板 "{name}" 吗？',
     },
 
+    // ======== 支付工具 payInstrument ========
+    payInstrument: {
+      title: '支付工具管理',
+      subtitle: '管理支付工具定义（现金/微信/支付宝/银行卡等）',
+      addItem: '新增支付工具',
+      editItem: '编辑支付工具',
+      instrumentCode: '支付编码',
+      instrumentName: '支付名称',
+      instrumentType: '支付类型',
+      processMode: '处理模式',
+      isSales: '计入销售',
+      isInvoice: '可开票',
+      sortOrder: '排序',
+      statusText: '状态',
+      remark: '备注',
+      // 类型
+      typeCash: '现金',
+      typeWechat: '微信',
+      typeAlipay: '支付宝',
+      typeCoupon: '优惠券',
+      typeBankCard: '银行卡',
+      typeCheck: '支票',
+      typeGiftCard: '礼品卡',
+      // 处理模式
+      modeNoLimit: '无限制',
+      modeNoChange: '余额不找零',
+      modeNoOverpay: '不可超额',
+      // 占位符
+      searchPlaceholder: '编码或名称',
+      instrumentCodePlaceholder: '请输入支付编码（如 CASH）',
+      instrumentNamePlaceholder: '请输入支付名称',
+      // 验证
+      instrumentCodeRequired: '请输入支付编码',
+      instrumentNameRequired: '请输入支付名称',
+      // 消息
+      fetchFailed: '获取支付工具列表失败',
+      deleteConfirm: '确定要删除支付工具 "{name}" 吗？',
+    },
+
     // ======== 通用 (系统管理范围内) ========
     common: {
       keyword: '关键词',
@@ -961,6 +1000,36 @@ export default {
       create: '创建',
       update: '更新',
       user: '用户',
+    },
+
+    // ======== 定时任务日志 jobLog ========
+    jobLog: {
+      title: '定时任务日志',
+      subtitle: '查看系统定时任务执行记录',
+      taskName: '任务名称',
+      taskGroup: '任务分组',
+      cronExpr: 'Cron表达式',
+      status: '执行状态',
+      success: '成功',
+      fail: '失败',
+      startTime: '开始时间',
+      endTime: '结束时间',
+      duration: '耗时(ms)',
+      resultMsg: '结果摘要',
+      errorMsg: '错误信息',
+      allTasks: '全部任务',
+      searchPlaceholder: '搜索任务名称',
+      cleanLogs: '清理日志',
+      cleanConfirm: '确定要清理30天前的任务日志吗？此操作不可恢复。',
+      cleanSuccess: '清理成功',
+      cleanFailed: '清理失败',
+      trigger: '手动触发',
+      triggerConfirm: '确定要手动触发任务 "{name}" 吗？',
+      triggerSuccess: '任务已触发',
+      triggerFailed: '触发失败',
+      fetchFailed: '获取任务日志失败',
+      logDetail: '日志详情',
+      noData: '暂无数据',
     },
   },
 }

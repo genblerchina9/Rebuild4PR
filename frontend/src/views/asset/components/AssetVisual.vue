@@ -134,7 +134,7 @@
           <el-checkbox
             v-for="type in assetTypeOptions"
             :key="type.value"
-            :label="type.value"
+            :value="type.value"
           >
             <span class="type-dot" :style="{ background: type.color }"></span>
             {{ type.label }}

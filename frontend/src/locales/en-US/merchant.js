@@ -2677,6 +2677,7 @@ export default {
       pdfUrl: 'Invoice PDF',
       downloadPdf: 'Download PDF',
       redFlush: 'Red Flush',
+      redInvoice: 'Red Invoice',
       redFlushConfirm: 'Confirm to red flush this invoice?',
       redFlushReason: 'Red Flush Reason',
       redFlushReasonPlaceholder: 'Enter red flush reason',
