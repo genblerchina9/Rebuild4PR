@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mallmanagesystem.annotation.DataPermission;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.AssetBuilding;
@@ -39,13 +40,16 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
     private final AssetFloorMapper assetFloorMapper;
 
     @Override
+    @DataPermission(orgFieldName = "primary_dept_id", enableDeptFilter = false)
     public PageResult<AssetBuilding> getBuildingPage(Integer page, Integer size, String keyword, Long orgId) {
         try {
             LambdaQueryWrapper<AssetBuilding> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(AssetBuilding::getDeleted, 0);
 
             // 组织过滤
-            queryWrapper.eq(orgId != null, AssetBuilding::getOrgId, orgId);
+            if (orgId != null) {
+                queryWrapper.eq(AssetBuilding::getOrgId, orgId);
+            }
 
             // 关键词搜索
             if (StringUtils.hasText(keyword)) {
@@ -74,12 +78,18 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
     }
 
     @Override
+    @DataPermission(orgFieldName = "primary_dept_id", enableDeptFilter = false)
     public List<AssetBuilding> getAllBuildings(Long orgId) {
         try {
             LambdaQueryWrapper<AssetBuilding> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(AssetBuilding::getDeleted, 0)
-                      .eq(orgId != null, AssetBuilding::getOrgId, orgId)
-                      .orderByAsc(AssetBuilding::getSortOrder)
+            queryWrapper.eq(AssetBuilding::getDeleted, 0);
+
+            // 组织过滤
+            if (orgId != null) {
+                queryWrapper.eq(AssetBuilding::getOrgId, orgId);
+            }
+
+            queryWrapper.orderByAsc(AssetBuilding::getSortOrder)
                       .orderByDesc(AssetBuilding::getCreateTime);
 
             return this.list(queryWrapper);
@@ -289,6 +299,7 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
     }
 
     @Override
+    @DataPermission(orgFieldName = "primary_dept_id", enableDeptFilter = false)
     public List<AssetBuilding> getBuildingsByType(String buildingType) {
         try {
             LambdaQueryWrapper<AssetBuilding> queryWrapper = new LambdaQueryWrapper<>();
