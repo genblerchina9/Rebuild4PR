@@ -39,10 +39,15 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
     private final AssetBuildingMapper assetBuildingMapper;
 
     @Override
-    public PageResult<AssetFloor> getFloorPage(Integer page, Integer size, Long buildingId, String keyword, Integer status) {
+    public PageResult<AssetFloor> getFloorPage(Integer page, Integer size, Long buildingId, String keyword, Integer status, Long effectiveOrgId) {
         try {
             LambdaQueryWrapper<AssetFloor> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(AssetFloor::getDeleted, 0);
+
+            // 组织过滤
+            if (effectiveOrgId != null) {
+                queryWrapper.eq(AssetFloor::getOrgId, effectiveOrgId);
+            }
 
             // 建筑物筛选
             if (buildingId != null) {
@@ -184,6 +189,11 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
             // 检查楼层号在建筑物内是否重复
             if (checkFloorNumberExists(floor.getBuildingId(), floor.getFloorNumber(), null)) {
                 throw BusinessException.badRequest("该楼层号在此建筑物中已存在");
+            }
+
+            // 继承建筑物的组织ID
+            if (floor.getOrgId() == null && building.getOrgId() != null) {
+                floor.setOrgId(building.getOrgId());
             }
 
             // 设置默认值

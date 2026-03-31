@@ -146,6 +146,13 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
                 throw BusinessException.badRequest("广告位编码已存在");
             }
 
+            // 继承所属建筑物的组织ID
+            if (advertising.getOrgId() == null) {
+                if (building != null && building.getOrgId() != null) {
+                    advertising.setOrgId(building.getOrgId());
+                }
+            }
+
             if (!StringUtils.hasText(advertising.getStatus())) {
                 advertising.setStatus("AVAILABLE");
             }

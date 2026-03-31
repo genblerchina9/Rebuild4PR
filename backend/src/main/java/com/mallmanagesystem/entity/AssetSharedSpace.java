@@ -143,6 +143,12 @@ public class AssetSharedSpace implements Serializable {
     private String remark;
 
     /**
+     * 所属组织ID（映射 primary_dept_id 字段）
+     */
+    @TableField("primary_dept_id")
+    private Long orgId;
+
+    /**
      * 关联的建筑物信息
      */
     @TableField(exist = false)

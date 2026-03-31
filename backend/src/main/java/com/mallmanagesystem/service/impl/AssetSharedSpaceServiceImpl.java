@@ -146,6 +146,13 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
                 throw BusinessException.badRequest("空间编码已存在");
             }
 
+            // 继承所属建筑物的组织ID
+            if (sharedSpace.getOrgId() == null) {
+                if (building != null && building.getOrgId() != null) {
+                    sharedSpace.setOrgId(building.getOrgId());
+                }
+            }
+
             if (!StringUtils.hasText(sharedSpace.getStatus())) {
                 sharedSpace.setStatus("AVAILABLE");
             }

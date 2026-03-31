@@ -26,7 +26,7 @@ public interface IAssetFloorService extends IService<AssetFloor> {
      * @param status 状态
      * @return 分页结果
      */
-    PageResult<AssetFloor> getFloorPage(Integer page, Integer size, Long buildingId, String keyword, Integer status);
+    PageResult<AssetFloor> getFloorPage(Integer page, Integer size, Long buildingId, String keyword, Integer status, Long effectiveOrgId);
 
     /**
      * 获取所有楼层列表

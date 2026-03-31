@@ -158,6 +158,15 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
                 throw BusinessException.badRequest("铺位编码已存在");
             }
 
+            // 继承所属建筑物的组织ID（通过楼层追溯）
+            if (shop.getOrgId() == null) {
+                if (floor.getOrgId() != null) {
+                    shop.setOrgId(floor.getOrgId());
+                } else if (building.getOrgId() != null) {
+                    shop.setOrgId(building.getOrgId());
+                }
+            }
+
             // 设置默认值
             if (!StringUtils.hasText(shop.getStatus())) {
                 shop.setStatus("AVAILABLE");

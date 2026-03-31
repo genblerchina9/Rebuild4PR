@@ -14,6 +14,31 @@
     >
       <el-row :gutter="20">
         <el-col :span="12">
+          <el-form-item label="所属组织" prop="orgId">
+            <el-select
+              v-if="isHQUser"
+              v-model="formData.orgId"
+              placeholder="请选择所属组织"
+              style="width: 100%"
+              :teleported="false"
+            >
+              <el-option
+                v-for="org in orgOptions"
+                :key="org.id"
+                :label="org.orgName"
+                :value="org.id"
+              />
+            </el-select>
+            <el-input
+              v-else
+              :model-value="userStore.orgName"
+              disabled
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20">
+        <el-col :span="12">
           <el-form-item :label="t('asset.building.name')" prop="buildingName">
             <el-input v-model="formData.buildingName" :placeholder="t('asset.building.namePlaceholder')" />
           </el-form-item>
@@ -99,6 +124,8 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getBuildingById, createBuilding, updateBuilding } from '@/api/asset/building'
+import { useUserStore } from '@/stores/user'
+import { getOrgsForSelect } from '@/api/organization'
 
 const { t } = useI18n()
 
@@ -108,10 +135,14 @@ const formRef = ref(null)
 const dialogVisible = ref(false)
 const submitLoading = ref(false)
 const buildingId = ref(null)
+const userStore = useUserStore()
+const orgOptions = ref([])
+const isHQUser = computed(() => userStore.orgLevel === 1 || userStore.orgLevel === '1')
 
 const dialogTitle = computed(() => buildingId.value ? t('asset.building.editTitle') : t('asset.building.addTitle'))
 
 const formData = ref({
+  orgId: null,
   buildingName: '',
   buildingCode: '',
   buildingType: 'MALL',
@@ -148,6 +179,13 @@ function open(id) {
   buildingId.value = id
   dialogVisible.value = true
 
+  // 总部用户加载组织列表
+  if (isHQUser.value && orgOptions.value.length === 0) {
+    getOrgsForSelect().then(res => {
+      orgOptions.value = res.data || []
+    })
+  }
+
   if (id) {
     loadBuildingData(id)
   } else {
@@ -165,6 +203,7 @@ function loadBuildingData(id) {
 // 重置表单
 function resetForm() {
   formData.value = {
+    orgId: isHQUser.value ? null : userStore.orgId,
     buildingName: '',
     buildingCode: '',
     buildingType: 'MALL',

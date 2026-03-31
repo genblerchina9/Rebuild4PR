@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import com.mallmanagesystem.util.SecurityUtils;
+
 import java.util.List;
 import java.util.Map;
 
@@ -41,7 +43,13 @@ public class AssetFloorController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer status) {
         try {
-            PageResult<AssetFloor> result = assetFloorService.getFloorPage(page, size, buildingId, keyword, status);
+            // 组织过滤：非总部用户只能查看本组织数据
+            Long effectiveOrgId = null;
+            Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+            if (orgLevel != null && orgLevel != 1) {
+                effectiveOrgId = SecurityUtils.getCurrentOrgId();
+            }
+            PageResult<AssetFloor> result = assetFloorService.getFloorPage(page, size, buildingId, keyword, status, effectiveOrgId);
             return Result.success(result);
         } catch (Exception e) {
             log.error("分页查询楼层列表失败", e);

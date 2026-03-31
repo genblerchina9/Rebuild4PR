@@ -92,10 +92,16 @@ public class AssetBuildingController {
     @PreAuthorize("hasAuthority('asset:building:create')")
     public Result<Void> createBuilding(@Valid @RequestBody AssetBuilding building) {
         try {
-            // 自动填充当前用户的组织ID
+            // 组织归属逻辑：总部用户可指定任意组织，门店用户强制使用当前组织
+            Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
             if (building.getOrgId() == null) {
+                // 未指定组织：使用当前用户的组织
+                building.setOrgId(SecurityUtils.getCurrentOrgId());
+            } else if (orgLevel == null || orgLevel != 1) {
+                // 非总部用户不允许指定组织，强制使用当前用户的组织
                 building.setOrgId(SecurityUtils.getCurrentOrgId());
             }
+            // 总部用户（orgLevel==1）指定了组织则使用指定的值
             boolean result = assetBuildingService.createBuilding(building);
             if (result) {
                 return Result.success();
