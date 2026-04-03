@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.voucher.core.mapper.VcVoucherRecordMapper">
+
+    <sql id="baseColumns">
+        id, voucher_id, erp_type, voucher_date, input_date,
+        input_user_id, input_user_name, status, error_message,
+        ou_code, ou_name, file_path, file_content, voucher_no,
+        voucher_summary, upload_flag, deleted,
+        create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <select id="selectPageList" resultType="com.mallmanagesystem.voucher.core.entity.VcVoucherRecord">
+        SELECT <include refid="baseColumns"/>
+        FROM vc_voucher_record
+        WHERE deleted = 0
+        <if test="voucherId != null">
+            AND voucher_id = #{voucherId}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND voucher_date &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND voucher_date &lt;= #{endDate}
+        </if>
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectPageCount" resultType="long">
+        SELECT COUNT(*)
+        FROM vc_voucher_record
+        WHERE deleted = 0
+        <if test="voucherId != null">
+            AND voucher_id = #{voucherId}
+        </if>
+        <if test="status != null and status != ''">
+            AND status = #{status}
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND voucher_date &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND voucher_date &lt;= #{endDate}
+        </if>
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+    </select>
+
+</mapper>

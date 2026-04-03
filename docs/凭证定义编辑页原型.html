@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>凭证定义 - 编辑页原型</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #f0f2f5; color: #303133; }
+
+  .page { max-width: 1200px; margin: 0 auto; padding: 20px; }
+
+  /* 顶部操作栏 */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding-bottom: 16px; margin-bottom: 20px;
+    border-bottom: 1px solid #e4e7ed;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 16px; }
+  .topbar-left h2 { font-size: 18px; font-weight: 600; }
+  .btn-back {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 8px 16px; border: 1px solid #dcdfe6; border-radius: 4px;
+    background: #fff; cursor: pointer; font-size: 14px; color: #606266;
+  }
+  .btn-back:hover { border-color: #409eff; color: #409eff; }
+  .topbar-right { display: flex; gap: 8px; }
+  .btn { padding: 8px 20px; border: 1px solid #dcdfe6; border-radius: 4px; background: #fff; cursor: pointer; font-size: 14px; }
+  .btn:hover { border-color: #c0c4cc; }
+  .btn-primary { background: #409eff; color: #fff; border-color: #409eff; }
+  .btn-primary:hover { background: #66b1ff; border-color: #66b1ff; }
+
+  /* 卡片区块 */
+  .section-card {
+    background: #fff; border: 1px solid #e4e7ed; border-radius: 8px;
+    margin-bottom: 20px;
+  }
+  .section-card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 20px; border-bottom: 1px solid #ebeef5;
+    background: #fafafa; border-radius: 8px 8px 0 0;
+  }
+  .section-card-header h4 {
+    font-size: 14px; font-weight: 600; padding-left: 8px;
+    border-left: 3px solid #409eff; margin: 0;
+  }
+  .section-card-body { padding: 20px; }
+
+  /* 表单 */
+  .form-row { display: flex; gap: 16px; margin-bottom: 16px; }
+  .form-row:last-child { margin-bottom: 0; }
+  .form-item { display: flex; align-items: center; gap: 8px; flex: 1; }
+  .form-label { font-size: 14px; color: #606266; white-space: nowrap; min-width: 80px; text-align: right; }
+  .form-label.required::before { content: '*'; color: #f56c6c; margin-right: 2px; }
+  .form-input {
+    flex: 1; height: 32px; padding: 0 12px; border: 1px solid #dcdfe6;
+    border-radius: 4px; font-size: 14px; outline: none;
+  }
+  .form-input:focus { border-color: #409eff; }
+  .form-select {
+    flex: 1; height: 32px; padding: 0 12px; border: 1px solid #dcdfe6;
+    border-radius: 4px; font-size: 14px; outline: none; background: #fff;
+  }
+  .form-select:focus { border-color: #409eff; }
+  .switch { display: flex; align-items: center; gap: 4px; font-size: 13px; color: #606266; }
+  .switch-track {
+    width: 40px; height: 20px; border-radius: 10px; background: #dcdfe6;
+    position: relative; cursor: pointer; transition: background .3s;
+  }
+  .switch-track.active { background: #409eff; }
+  .switch-track::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 16px; height: 16px; border-radius: 50%; background: #fff;
+    transition: transform .3s;
+  }
+  .switch-track.active::after { transform: translateX(20px); }
+
+  /* 分录表格 */
+  .entry-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .entry-table th {
+    background: #f5f7fa; color: #909399; font-weight: 600;
+    padding: 8px 12px; text-align: left; border: 1px solid #ebeef5;
+    white-space: nowrap;
+  }
+  .entry-table td {
+    padding: 6px 8px; border: 1px solid #ebeef5; vertical-align: middle;
+  }
+  .entry-table .cell-input {
+    width: 100%; height: 28px; padding: 0 8px; border: 1px solid transparent;
+    border-radius: 3px; font-size: 13px; outline: none; background: transparent;
+  }
+  .entry-table .cell-input:focus { border-color: #409eff; background: #fff; }
+  .entry-table .cell-select {
+    width: 100%; height: 28px; padding: 0 4px; border: 1px solid transparent;
+    border-radius: 3px; font-size: 13px; outline: none; background: transparent;
+  }
+  .entry-table .cell-select:focus { border-color: #409eff; background: #fff; }
+
+  /* SQL预览单元格 */
+  .sql-preview-cell {
+    display: flex; align-items: center; gap: 6px; cursor: pointer;
+    min-height: 28px;
+  }
+  .sql-preview-text {
+    flex: 1; font-family: Consolas, Monaco, monospace; font-size: 12px;
+    color: #909399; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 200px;
+  }
+  .sql-has-content .sql-preview-text { color: #303133; }
+  .sql-edit-btn {
+    flex-shrink: 0; padding: 2px 8px; border: 1px solid #dcdfe6; border-radius: 3px;
+    font-size: 12px; color: #409eff; background: #ecf5ff; cursor: pointer;
+    white-space: nowrap;
+  }
+  .sql-edit-btn:hover { background: #d9ecff; }
+
+  /* SQL展开编辑区 */
+  .sql-expand-row td { padding: 0 !important; background: #f0f7ff; }
+  .sql-expand-area {
+    padding: 12px 16px;
+    border-top: none;
+  }
+  .sql-expand-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .sql-expand-title {
+    font-size: 13px; font-weight: 500; color: #409eff;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .sql-expand-close {
+    padding: 2px 8px; border: 1px solid #dcdfe6; border-radius: 3px;
+    font-size: 12px; color: #909399; background: #fff; cursor: pointer;
+  }
+  .sql-expand-close:hover { color: #409eff; border-color: #409eff; }
+  .sql-editor {
+    width: 100%; min-height: 160px; padding: 12px; border: 1px solid #b3d8ff;
+    border-radius: 4px; font-family: Consolas, Monaco, 'Courier New', monospace;
+    font-size: 13px; line-height: 1.7; resize: vertical; outline: none;
+    background: #fff; color: #303133;
+  }
+  .sql-editor:focus { border-color: #409eff; box-shadow: 0 0 0 2px rgba(64,158,255,0.15); }
+
+  /* 小标签 */
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 10px;
+    font-size: 12px; line-height: 18px;
+  }
+  .tag-blue { background: #ecf5ff; color: #409eff; border: 1px solid #d9ecff; }
+  .tag-orange { background: #fdf6ec; color: #e6a23c; border: 1px solid #faecd8; }
+
+  /* 操作按钮 */
+  .op-btn {
+    padding: 2px 4px; border: none; background: transparent; cursor: pointer;
+    font-size: 14px; color: #909399; border-radius: 3px;
+  }
+  .op-btn:hover { color: #409eff; background: #ecf5ff; }
+  .op-btn.danger:hover { color: #f56c6c; background: #fef0f0; }
+  .op-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .op-btn:disabled:hover { color: #909399; background: transparent; }
+
+  /* 注释说明 */
+  .note {
+    margin-top: 32px; padding: 16px 20px; background: #fff;
+    border: 1px dashed #dcdfe6; border-radius: 8px; font-size: 13px;
+    color: #909399; line-height: 1.8;
+  }
+  .note strong { color: #606266; }
+  .note ul { margin-top: 8px; padding-left: 20px; }
+  .note li { margin-bottom: 4px; }
+  .highlight { color: #409eff; font-weight: 500; }
+
+  /* 方案切换按钮 */
+  .scheme-tabs {
+    display: flex; gap: 0; margin-bottom: 20px; border: 1px solid #dcdfe6;
+    border-radius: 4px; overflow: hidden; width: fit-content;
+  }
+  .scheme-tab {
+    padding: 8px 24px; font-size: 14px; cursor: pointer;
+    background: #fff; border: none; color: #606266;
+    border-right: 1px solid #dcdfe6;
+  }
+  .scheme-tab:last-child { border-right: none; }
+  .scheme-tab.active { background: #409eff; color: #fff; }
+  .scheme-tab:hover:not(.active) { background: #f5f7fa; }
+  .scheme-desc {
+    font-size: 13px; color: #909399; margin-bottom: 20px; padding: 8px 12px;
+    background: #fafafa; border-radius: 4px; border-left: 3px solid #409eff;
+  }
+
+  /* 方案B: 底部面板 */
+  .bottom-panel {
+    background: #fff; border: 1px solid #e4e7ed; border-radius: 8px;
+    overflow: hidden;
+  }
+  .bottom-panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px; background: #f0f7ff; border-bottom: 1px solid #d9ecff;
+  }
+  .bottom-panel-title { font-size: 13px; font-weight: 500; color: #409eff; }
+  .bottom-panel-body { padding: 16px; }
+
+  /* 选中行高亮 */
+  .entry-table tr.row-active td { background: #ecf5ff !important; }
+  .entry-table tr:hover td { background: #f5f7fa; }
+
+  /* 空SQL提示 */
+  .sql-empty-hint { color: #c0c4cc; font-size: 12px; font-style: italic; }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="page">
+  <!-- 顶部操作栏 -->
+  <div class="topbar">
+    <div class="topbar-left">
+      <button class="btn-back">← 返回列表</button>
+      <h2>新增凭证</h2>
+    </div>
+    <div class="topbar-right">
+      <button class="btn">取消</button>
+      <button class="btn btn-primary">保存</button>
+    </div>
+  </div>
+
+  <!-- 方案选择 -->
+  <div class="scheme-tabs">
+    <button class="scheme-tab active" onclick="switchScheme('A')">方案A：行内展开SQL编辑</button>
+    <button class="scheme-tab" onclick="switchScheme('B')">方案B：底部面板SQL编辑</button>
+  </div>
+
+  <!-- ========== 方案A说明 ========== -->
+  <div id="descA" class="scheme-desc">
+    <strong>方案A：行内展开</strong> — 表格中SQL列显示截断预览，点击「编辑SQL」按钮后在该行下方展开一个完整的SQL编辑区，收起后回到紧凑表格视图。适合逐条编辑。
+  </div>
+  <div id="descB" class="scheme-desc hidden">
+    <strong>方案B：底部面板</strong> — 表格中点击任意分录行，底部出现固定的SQL编辑面板，显示当前选中分录的SQL。适合需要频繁切换查看不同分录SQL的场景。
+  </div>
+
+  <!-- 基本信息 -->
+  <div class="section-card">
+    <div class="section-card-header">
+      <h4>基本信息</h4>
+    </div>
+    <div class="section-card-body">
+      <div class="form-row">
+        <div class="form-item">
+          <span class="form-label required">凭证名称</span>
+          <input class="form-input" placeholder="请输入凭证名称" value="租金收入凭证">
+        </div>
+        <div class="form-item">
+          <span class="form-label required">凭证类别</span>
+          <select class="form-select">
+            <option>记帐凭证</option>
+            <option>付款凭证</option>
+          </select>
+        </div>
+        <div class="form-item">
+          <span class="form-label required">ERP类型</span>
+          <select class="form-select">
+            <option>用友NC</option>
+            <option>金蝶</option>
+            <option>SAP</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-item">
+          <span class="form-label">状态</span>
+          <div class="switch"><div class="switch-track active"></div> 启用</div>
+        </div>
+        <div class="form-item">
+          <span class="form-label">自动抛转</span>
+          <div class="switch"><div class="switch-track"></div> 否</div>
+        </div>
+        <div class="form-item">
+          <span class="form-label">分组上传字段</span>
+          <input class="form-input" placeholder="留空则普通模式">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-item" style="flex: 2;">
+          <span class="form-label">凭证说明</span>
+          <input class="form-input" placeholder="请输入凭证说明" value="每月租金收入自动生成凭证，按合同分录借贷">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 分录定义 -->
+  <div class="section-card">
+    <div class="section-card-header">
+      <h4>分录定义</h4>
+      <button class="btn btn-primary" style="padding: 4px 12px; font-size: 13px;">+ 添加分录</button>
+    </div>
+    <div class="section-card-body" style="padding: 0;">
+      <!-- ========== 方案A：行内展开 ========== -->
+      <div id="schemeA">
+        <table class="entry-table">
+          <thead>
+            <tr>
+              <th style="width:50px;text-align:center">#</th>
+              <th style="width:130px">分录名称</th>
+              <th style="width:70px;text-align:center">方向</th>
+              <th style="width:110px">科目代码</th>
+              <th style="min-width:140px">摘要</th>
+              <th style="width:70px;text-align:center">SQL类型</th>
+              <th style="width:240px">SQL语句</th>
+              <th style="width:80px;text-align:center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBodyA">
+            <!-- 第1条分录 - SQL已展开 -->
+            <tr class="row-active">
+              <td style="text-align:center">1</td>
+              <td><input class="cell-input" value="租金收入-借方"></td>
+              <td style="text-align:center"><span class="tag tag-blue">借</span></td>
+              <td><input class="cell-input" value="1002.01"></td>
+              <td><input class="cell-input" value="收到商户租金"></td>
+              <td style="text-align:center"><span class="tag tag-blue">查询</span></td>
+              <td>
+                <div class="sql-preview-cell sql-has-content" onclick="toggleSql('row1-sql')">
+                  <span class="sql-preview-text">SELECT SUM(d.amount) as debit_amount...</span>
+                  <span class="sql-edit-btn">编辑SQL ▼</span>
+                </div>
+              </td>
+              <td style="text-align:center">
+                <button class="op-btn danger" title="删除">🗑</button>
+              </td>
+            </tr>
+            <!-- SQL展开行 -->
+            <tr id="row1-sql" class="sql-expand-row">
+              <td colspan="8">
+                <div class="sql-expand-area">
+                  <div class="sql-expand-header">
+                    <div class="sql-expand-title">
+                      ✏️ 分录 #1 · 租金收入-借方 · SQL编辑
+                    </div>
+                    <button class="sql-expand-close" onclick="toggleSql('row1-sql')">收起 ▲</button>
+                  </div>
+                  <textarea class="sql-editor">SELECT
+    SUM(d.amount) as debit_amount,
+    d.contract_no,
+    d.merchant_name
+FROM biz_rent_detail d
+INNER JOIN biz_contract c ON d.contract_id = c.id
+WHERE d.billing_period = #{period}
+  AND d.status = 1
+  AND c.status = 'ACTIVE'
+GROUP BY d.contract_no, d.merchant_name</textarea>
+                </div>
+              </td>
+            </tr>
+
+            <!-- 第2条分录 - SQL未展开 -->
+            <tr>
+              <td style="text-align:center">2</td>
+              <td><input class="cell-input" value="租金收入-贷方"></td>
+              <td style="text-align:center"><span class="tag tag-orange">贷</span></td>
+              <td><input class="cell-input" value="6001.01"></td>
+              <td><input class="cell-input" value="确认租金收入"></td>
+              <td style="text-align:center"><span class="tag tag-blue">查询</span></td>
+              <td>
+                <div class="sql-preview-cell sql-has-content" onclick="toggleSql('row2-sql')">
+                  <span class="sql-preview-text">SELECT SUM(d.amount) as credit_amount...</span>
+                  <span class="sql-edit-btn">编辑SQL ▼</span>
+                </div>
+              </td>
+              <td style="text-align:center">
+                <button class="op-btn danger" title="删除">🗑</button>
+              </td>
+            </tr>
+            <!-- SQL展开行（默认隐藏） -->
+            <tr id="row2-sql" class="sql-expand-row hidden">
+              <td colspan="8">
+                <div class="sql-expand-area">
+                  <div class="sql-expand-header">
+                    <div class="sql-expand-title">
+                      ✏️ 分录 #2 · 租金收入-贷方 · SQL编辑
+                    </div>
+                    <button class="sql-expand-close" onclick="toggleSql('row2-sql')">收起 ▲</button>
+                  </div>
+                  <textarea class="sql-editor">SELECT
+    SUM(d.amount) as credit_amount,
+    d.contract_no
+FROM biz_rent_detail d
+WHERE d.billing_period = #{period}
+  AND d.status = 1
+GROUP BY d.contract_no</textarea>
+                </div>
+              </td>
+            </tr>
+
+            <!-- 第3条分录 - 空SQL -->
+            <tr>
+              <td style="text-align:center">3</td>
+              <td><input class="cell-input" value="税金-借方"></td>
+              <td style="text-align:center"><span class="tag tag-blue">借</span></td>
+              <td><input class="cell-input" value="2221.01"></td>
+              <td><input class="cell-input" value="应交增值税"></td>
+              <td style="text-align:center"><span class="tag tag-blue">查询</span></td>
+              <td>
+                <div class="sql-preview-cell" onclick="toggleSql('row3-sql')">
+                  <span class="sql-empty-hint">暂无SQL，点击编辑</span>
+                  <span class="sql-edit-btn">编辑SQL ▼</span>
+                </div>
+              </td>
+              <td style="text-align:center">
+                <button class="op-btn danger" title="删除">🗑</button>
+              </td>
+            </tr>
+            <tr id="row3-sql" class="sql-expand-row hidden">
+              <td colspan="8">
+                <div class="sql-expand-area">
+                  <div class="sql-expand-header">
+                    <div class="sql-expand-title">
+                      ✏️ 分录 #3 · 税金-借方 · SQL编辑
+                    </div>
+                    <button class="sql-expand-close" onclick="toggleSql('row3-sql')">收起 ▲</button>
+                  </div>
+                  <textarea class="sql-editor" placeholder="请输入取值SQL语句..."></textarea>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ========== 方案B：底部面板 ========== -->
+      <div id="schemeB" class="hidden">
+        <table class="entry-table">
+          <thead>
+            <tr>
+              <th style="width:50px;text-align:center">#</th>
+              <th style="width:130px">分录名称</th>
+              <th style="width:70px;text-align:center">方向</th>
+              <th style="width:110px">科目代码</th>
+              <th style="min-width:160px">摘要</th>
+              <th style="width:70px;text-align:center">SQL类型</th>
+              <th style="width:100px;text-align:center">SQL预览</th>
+              <th style="width:80px;text-align:center">操作</th>
+            </tr>
+          </thead>
+          <tbody id="tableBodyB">
+            <tr class="row-active" onclick="selectRow(this, 1)">
+              <td style="text-align:center">1</td>
+              <td><input class="cell-input" value="租金收入-借方"></td>
+              <td style="text-align:center"><span class="tag tag-blue">借</span></td>
+              <td><input class="cell-input" value="1002.01"></td>
+              <td><input class="cell-input" value="收到商户租金"></td>
+              <td style="text-align:center"><span class="tag tag-blue">查询</span></td>
+              <td style="text-align:center; font-size:12px; color:#67c23a">● 已配置</td>
+              <td style="text-align:center">
+                <button class="op-btn danger" title="删除">🗑</button>
+              </td>
+            </tr>
+            <tr onclick="selectRow(this, 2)">
+              <td style="text-align:center">2</td>
+              <td><input class="cell-input" value="租金收入-贷方"></td>
+              <td style="text-align:center"><span class="tag tag-orange">贷</span></td>
+              <td><input class="cell-input" value="6001.01"></td>
+              <td><input class="cell-input" value="确认租金收入"></td>
+              <td style="text-align:center"><span class="tag tag-blue">查询</span></td>
+              <td style="text-align:center; font-size:12px; color:#67c23a">● 已配置</td>
+              <td style="text-align:center">
+                <button class="op-btn danger" title="删除">🗑</button>
+              </td>
+            </tr>
+            <tr onclick="selectRow(this, 3)">
+              <td style="text-align:center">3</td>
+              <td><input class="cell-input" value="税金-借方"></td>
+              <td style="text-align:center"><span class="tag tag-blue">借</span></td>
+              <td><input class="cell-input" value="2221.01"></td>
+              <td><input class="cell-input" value="应交增值税"></td>
+              <td style="text-align:center"><span class="tag tag-blue">查询</span></td>
+              <td style="text-align:center; font-size:12px; color:#c0c4cc">○ 未配置</td>
+              <td style="text-align:center">
+                <button class="op-btn danger" title="删除">🗑</button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <!-- 底部SQL面板 -->
+        <div class="bottom-panel" style="margin-top: 16px;">
+          <div class="bottom-panel-header">
+            <div class="bottom-panel-title">
+              ✏️ 分录 #1 · 租金收入-借方 — SQL编辑区
+              <span style="font-size:12px; color:#909399; margin-left:8px;">（点击表格行切换分录）</span>
+            </div>
+          </div>
+          <div class="bottom-panel-body">
+            <textarea class="sql-editor" style="min-height: 180px;">SELECT
+    SUM(d.amount) as debit_amount,
+    d.contract_no,
+    d.merchant_name
+FROM biz_rent_detail d
+INNER JOIN biz_contract c ON d.contract_id = c.id
+WHERE d.billing_period = #{period}
+  AND d.status = 1
+  AND c.status = 'ACTIVE'
+GROUP BY d.contract_no, d.merchant_name</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 设计说明 -->
+  <div class="note">
+    <strong>原型说明：</strong><br>
+    本原型展示了两种SQL编辑交互方案，请在浏览器中操作体验后选择方案。<br><br>
+    <strong>共同点：</strong>
+    <ul>
+      <li>去掉了凭证头SQL（SQL是每条分录的取数逻辑，凭证头不需要SQL）</li>
+      <li>分录表格结构保持不变（名称、方向、科目、摘要、SQL类型）</li>
+      <li>全页面编辑模式，空间充裕</li>
+    </ul>
+    <br>
+    <strong>方案A（行内展开）：</strong>
+    <ul>
+      <li>SQL列显示截断预览 + 「编辑SQL」按钮</li>
+      <li>点击后在该行下方展开完整SQL编辑区（等宽字体、160px+高度、可拖拽调整）</li>
+      <li>点「收起」回到紧凑视图，一次只展开一条</li>
+      <li class="highlight">优点：SQL和分录信息在同一视线内，编辑完收起表格依然整洁</li>
+    </ul>
+    <br>
+    <strong>方案B（底部面板）：</strong>
+    <ul>
+      <li>表格更紧凑，SQL列只显示配置状态（已配置/未配置）</li>
+      <li>点击任意行，底部面板联动显示该分录的SQL编辑区</li>
+      <li>底部面板固定可见，切换行时内容跟随变化</li>
+      <li class="highlight">优点：表格始终完整可见，适合分录多时快速切换对比</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+function toggleSql(id) {
+  var row = document.getElementById(id);
+  row.classList.toggle('hidden');
+}
+
+function switchScheme(scheme) {
+  var tabs = document.querySelectorAll('.scheme-tab');
+  tabs.forEach(function(t) { t.classList.remove('active'); });
+  if (scheme === 'A') {
+    tabs[0].classList.add('active');
+    document.getElementById('schemeA').classList.remove('hidden');
+    document.getElementById('schemeB').classList.add('hidden');
+    document.getElementById('descA').classList.remove('hidden');
+    document.getElementById('descB').classList.add('hidden');
+  } else {
+    tabs[1].classList.add('active');
+    document.getElementById('schemeA').classList.add('hidden');
+    document.getElementById('schemeB').classList.remove('hidden');
+    document.getElementById('descA').classList.add('hidden');
+    document.getElementById('descB').classList.remove('hidden');
+  }
+}
+
+function selectRow(tr, index) {
+  var rows = document.querySelectorAll('#tableBodyB tr');
+  rows.forEach(function(r) { r.classList.remove('row-active'); });
+  tr.classList.add('row-active');
+}
+</script>
+
+</body>
+</html>

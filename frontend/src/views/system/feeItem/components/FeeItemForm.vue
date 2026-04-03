@@ -3,14 +3,17 @@
     v-model="visible"
     :title="dialogTitle"
     width="700px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
+    class="feeitem-form-dialog"
     @close="handleClose"
   >
     <el-form
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="100px"
+      label-width="120px"
     >
       <el-row :gutter="20">
         <el-col :span="12">
@@ -343,3 +346,14 @@ const handleSubmit = async () => {
   }
 }
 </script>
+
+<style lang="scss">
+.feeitem-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+}
+</style>

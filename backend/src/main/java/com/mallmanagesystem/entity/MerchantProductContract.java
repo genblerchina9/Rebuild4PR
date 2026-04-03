@@ -48,9 +48,17 @@ public class MerchantProductContract implements Serializable {
     @TableField("retail_price")
     private BigDecimal retailPrice;
 
-    /** 成本价/进货价 */
-    @TableField("cost_price")
-    private BigDecimal costPrice;
+    /** 批发价 */
+    @TableField("wholesale_price")
+    private BigDecimal wholesalePrice;
+
+    /** 会员价 */
+    @TableField("member_price")
+    private BigDecimal memberPrice;
+
+    /** 采购价/进货价 */
+    @TableField("purchase_price")
+    private BigDecimal purchasePrice;
 
     /** 结算方式（RENT/COMMISSION/PURCHASE） */
     @TableField("settlement_method")
@@ -83,10 +91,6 @@ public class MerchantProductContract implements Serializable {
 
     @TableField("update_time")
     private LocalDateTime updateTime;
-
-    @TableLogic
-    @TableField("deleted")
-    private Integer deleted;
 
     // ========== 非数据库字段（关联展示） ==========
 

@@ -1,7 +1,10 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mallmanagesystem.annotation.DataPermission;
+import com.mallmanagesystem.annotation.DataPermission.DataScope;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.ContractAmendment;
@@ -12,11 +15,17 @@ import com.mallmanagesystem.mapper.ContractAmendmentMapper;
 import com.mallmanagesystem.mapper.ContractHistoryMapper;
 import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
+import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
+import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.entity.BaseBusinessType;
 import com.mallmanagesystem.entity.ContractFeeItem;
 import com.mallmanagesystem.entity.ContractPeriod;
 import com.mallmanagesystem.service.IContractPeriodService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mallmanagesystem.util.DataScopeHelper;
+import com.mallmanagesystem.util.DataScopeHelper.DataScopeContext;
+import com.mallmanagesystem.util.SecurityUtils;
 import com.mallmanagesystem.vo.ContractChainVO;
 import com.mallmanagesystem.vo.ContractCompareVO;
 import com.mallmanagesystem.vo.ContractDetailVO;
@@ -61,21 +70,26 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
     private final MerchantContractMapper merchantContractMapper;
     private final MerchantIntentionMapper merchantIntentionMapper;
     private final ContractAmendmentMapper contractAmendmentMapper;
+    private final BaseBusinessTypeMapper baseBusinessTypeMapper;
+    private final SysDeptMapper sysDeptMapper;
     private final ContractHistoryMapper contractHistoryMapper;
     private final ObjectMapper objectMapper;
+    private final DataScopeHelper dataScopeHelper;
 
     @Autowired @Lazy
     private IContractPeriodService contractPeriodService;
 
     @Override
+    // 数据权限：通过buildDataScopeSql()手动注入SQL片段到XML查询
     public PageResult<ContractDetailVO> getContractPage(Integer page, Integer size, String keyword,
                                                          String contractStatus, Long merchantId, Long assetId,
                                                          String contractType) {
         try {
+            String dataScopeSql = buildDataScopeSql("c.org_id", "c.dept_id", "c.create_by");
             long offset = (long) (page - 1) * size;
             List<ContractDetailVO> records = merchantContractMapper.selectContractPage(
-                    keyword, contractStatus, merchantId, assetId, contractType, offset, size);
-            long total = merchantContractMapper.selectContractCount(keyword, contractStatus, merchantId, assetId, contractType);
+                    keyword, contractStatus, merchantId, assetId, contractType, offset, size, dataScopeSql);
+            long total = merchantContractMapper.selectContractCount(keyword, contractStatus, merchantId, assetId, contractType, dataScopeSql);
             return PageResult.of(records, total, size, page);
         } catch (Exception e) {
             log.error("查询合同分页列表失败", e);
@@ -121,6 +135,9 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
                 contract.setContractStatus("DRAFT");
             }
 
+            // 自动填充派生字段（业态名称、分类名称、销售部门名称）
+            fillDerivedFields(contract);
+
             return this.save(contract);
         } catch (BusinessException e) {
             throw e;
@@ -152,6 +169,9 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
             contract.setCreateBy(existing.getCreateBy());
             contract.setCreateTime(existing.getCreateTime());
             contract.setContractNo(existing.getContractNo());
+
+            // 自动填充派生字段
+            fillDerivedFields(contract);
 
             return this.updateById(contract);
         } catch (BusinessException e) {
@@ -302,25 +322,143 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
     }
 
     @Override
+    // 数据权限：通过buildDataScopeSql()手动注入SQL片段到XML查询
     public List<ContractDetailVO> getActiveContracts() {
-        return merchantContractMapper.selectActiveContracts();
+        String dataScopeSql = buildDataScopeSql("c.org_id", "c.dept_id", "c.create_by");
+        return merchantContractMapper.selectActiveContracts(dataScopeSql);
     }
 
     @Override
+    // 数据权限：通过buildDataScopeSql()手动注入SQL片段到XML查询
     public List<ContractDetailVO> getActiveContracts(String keyword) {
-        return merchantContractMapper.selectActiveContractsByKeyword(keyword);
+        String dataScopeSql = buildDataScopeSql("c.org_id", "c.dept_id", "c.create_by");
+        return merchantContractMapper.selectActiveContractsByKeyword(keyword, dataScopeSql);
     }
 
     @Override
+    // 数据权限：通过applyDataScopeToWrapper()手动注入到内部创建的QueryWrapper
     public List<MerchantContract> getActiveContractsByMerchantId(Long merchantId) {
         if (merchantId == null) {
             return Collections.emptyList();
         }
-        LambdaQueryWrapper<MerchantContract> w = new LambdaQueryWrapper<>();
-        w.eq(MerchantContract::getMerchantId, merchantId)
-         .eq(MerchantContract::getDeleted, 0)
-         .eq(MerchantContract::getContractStatus, "ACTIVE");
+        QueryWrapper<MerchantContract> w = new QueryWrapper<>();
+        w.eq("merchant_id", merchantId)
+         .eq("deleted", 0)
+         .eq("contract_status", "ACTIVE");
+
+        applyDataScopeToWrapper(w, "org_id", "dept_id", "create_by");
+
         return this.list(w);
+    }
+
+    // ==================== 数据权限辅助方法 ====================
+
+    /**
+     * 构建数据权限SQL片段（用于自定义XML查询）
+     * @param orgField  组织字段名，如 "c.org_id"
+     * @param deptField 部门字段名，如 "c.dept_id"
+     * @param userField 用户字段名，如 "c.create_by"
+     * @return SQL条件片段，如 " AND c.org_id = 123"，无过滤时返回空字符串
+     */
+    private String buildDataScopeSql(String orgField, String deptField, String userField) {
+        if (SecurityUtils.isSuperAdmin()) {
+            return "";
+        }
+        Long userId = SecurityUtils.getCurrentUserId();
+        if (userId == null) {
+            return "";
+        }
+        DataScopeContext ctx = dataScopeHelper.resolveContext(
+                userId,
+                SecurityUtils.getCurrentDeptId(),
+                SecurityUtils.getCurrentOrgId(),
+                SecurityUtils.getCurrentOrgLevel());
+
+        StringBuilder sql = new StringBuilder();
+
+        // Tier1: 组织维度过滤
+        Integer orgLevel = ctx.getOrgLevel();
+        Long orgId = ctx.getOrgId();
+        if (orgLevel != null && orgLevel != 1 && orgId != null) {
+            sql.append(" AND ").append(orgField).append(" = ").append(orgId);
+        }
+
+        // Tier2: 部门/个人维度过滤
+        DataScope scope = ctx.getScope();
+        if (scope != null) {
+            switch (scope) {
+                case ALL:
+                    break;
+                case CUSTOM:
+                case DEPT:
+                case DEPT_AND_CHILD:
+                    List<Long> deptIds = ctx.getDeptIds();
+                    if (deptIds != null && !deptIds.isEmpty()) {
+                        sql.append(" AND ").append(deptField).append(" IN (");
+                        for (int i = 0; i < deptIds.size(); i++) {
+                            if (i > 0) {
+                                sql.append(",");
+                            }
+                            sql.append(deptIds.get(i));
+                        }
+                        sql.append(")");
+                    } else {
+                        sql.append(" AND 1 = 0");
+                    }
+                    break;
+                case SELF:
+                    if (ctx.getUserId() != null) {
+                        sql.append(" AND ").append(userField).append(" = ").append(ctx.getUserId());
+                    }
+                    break;
+            }
+        }
+
+        return sql.toString();
+    }
+
+    /**
+     * 向QueryWrapper手动注入数据权限条件（用于LambdaQueryWrapper等内部构建的场景）
+     */
+    private void applyDataScopeToWrapper(QueryWrapper<?> wrapper, String orgField, String deptField, String userField) {
+        if (SecurityUtils.isSuperAdmin()) {
+            return;
+        }
+        Long userId = SecurityUtils.getCurrentUserId();
+        if (userId == null) {
+            return;
+        }
+        DataScopeContext ctx = dataScopeHelper.resolveContext(
+                userId,
+                SecurityUtils.getCurrentDeptId(),
+                SecurityUtils.getCurrentOrgId(),
+                SecurityUtils.getCurrentOrgLevel());
+        DataPermission dp = newDataPermissionInstance(orgField, deptField, userField);
+        dataScopeHelper.applyFilters(wrapper, dp, ctx);
+    }
+
+    /**
+     * 构造DataPermission注解实例（用于手动调用DataScopeHelper）
+     */
+    private DataPermission newDataPermissionInstance(final String orgField, final String deptField, final String userField) {
+        return new DataPermission() {
+            @Override
+            public DataScope scope() { return DataScope.ALL; }
+            @Override
+            public String orgFieldName() { return orgField; }
+            @Override
+            public String deptFieldName() { return deptField; }
+            @Override
+            public String userFieldName() { return userField; }
+            @Override
+            public boolean enableOrgFilter() { return true; }
+            @Override
+            public boolean enableDeptFilter() { return true; }
+            @Override
+            public boolean useRoleScope() { return true; }
+            @Override
+            public Class<DataPermission> annotationType() { return DataPermission.class; }
+        };
     }
 
     /**
@@ -1128,5 +1266,47 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
             }
         }
         return activatedIds;
+    }
+
+    /**
+     * 根据categoryId和salesDeptId自动填充派生字段
+     * - categoryName: 从 base_business_type 取
+     * - businessType / businessTypeName: 从 categoryId 的父节点取
+     * - salesDeptName: 从 sys_dept 取
+     */
+    private void fillDerivedFields(MerchantContract contract) {
+        if (contract == null) return;
+
+        // 从分类反推业态
+        if (contract.getCategoryId() != null) {
+            try {
+                BaseBusinessType category = baseBusinessTypeMapper.selectById(contract.getCategoryId());
+                if (category != null) {
+                    contract.setCategoryName(category.getTypeName());
+                    // 查父节点获取业态
+                    if (category.getParentId() != null && category.getParentId() > 0) {
+                        BaseBusinessType parent = baseBusinessTypeMapper.selectById(category.getParentId());
+                        if (parent != null) {
+                            contract.setBusinessType(parent.getTypeCode());
+                            contract.setBusinessTypeName(parent.getTypeName());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("填充业态/分类派生字段失败, categoryId={}", contract.getCategoryId(), e);
+            }
+        }
+
+        // 从部门ID取部门名称
+        if (contract.getSalesDeptId() != null) {
+            try {
+                com.mallmanagesystem.entity.SysDept dept = sysDeptMapper.selectById(contract.getSalesDeptId());
+                if (dept != null) {
+                    contract.setSalesDeptName(dept.getDeptName());
+                }
+            } catch (Exception e) {
+                log.warn("填充销售部门名称失败, salesDeptId={}", contract.getSalesDeptId(), e);
+            }
+        }
     }
 }

@@ -4,13 +4,16 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="700px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
+    class="org-form-dialog"
   >
     <el-form
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="110px"
+      label-width="120px"
       class="org-form"
     >
       <el-row :gutter="20">
@@ -445,5 +448,16 @@ const handleSubmit = async () => {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+</style>
+
+<style lang="scss">
+.org-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

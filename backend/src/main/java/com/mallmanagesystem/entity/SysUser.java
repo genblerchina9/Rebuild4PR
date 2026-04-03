@@ -34,6 +34,12 @@ public class SysUser {
     private String username;
 
     /**
+     * 用户编码（自动生成，如USR-000001）
+     */
+    @TableField("user_code")
+    private String userCode;
+
+    /**
      * 密码
      */
     @TableField("password")

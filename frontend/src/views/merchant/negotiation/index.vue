@@ -55,6 +55,12 @@
       <el-table-column :label="t('merchant.intention.merchant')" align="center" prop="merchantName" min-width="120" sortable show-overflow-tooltip />
       <el-table-column :label="t('merchant.negotiation.brand')" align="center" prop="brandName" min-width="100" sortable show-overflow-tooltip />
       <el-table-column :label="t('merchant.negotiation.shop')" align="center" prop="assetName" min-width="100" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.negotiation.round')" align="center" width="90">
+        <template #default="{ row }">
+          <el-tag v-if="row.negotiationRound" size="small" :type="roundTagType(row.negotiationRound)">{{ getRoundLabel(row.negotiationRound) }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.negotiation.method')" align="center" prop="negotiationType" width="100" sortable>
         <template #default="scope">
           <el-tag size="small">{{ getTypeLabel(scope.row.negotiationType) }}</el-tag>
@@ -66,6 +72,12 @@
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.negotiation.content')" align="left" prop="negotiationContent" min-width="200" sortable show-overflow-tooltip />
+      <el-table-column :label="t('merchant.negotiation.agreementStatus')" align="center" width="100">
+        <template #default="{ row }">
+          <el-tag v-if="row.agreementStatus" size="small" :type="agreementTagType(row.agreementStatus)">{{ getAgreementLabel(row.agreementStatus) }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.negotiation.result')" align="center" width="100" sortable>
         <template #default="scope">
           <el-tag :type="getResultTagType(scope.row.result)" size="small">{{ getResultLabel(scope.row.result) }}</el-tag>
@@ -128,123 +140,215 @@
       />
     </div>
 
-    <!-- 添加或修改洽谈对话框 -->
-    <el-dialog :title="dialogTitle" v-model="dialogOpen" width="700px" append-to-body destroy-on-close>
-      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
-        <el-row>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.intention.merchant')" prop="merchantId">
-              <el-select v-model="form.merchantId" :placeholder="t('merchant.negotiation.selectMerchant')" filterable clearable style="width: 100%" :loading="loadingMerchants" :teleported="false">
-                <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.brand')">
-              <el-select v-model="form.brandId" :placeholder="t('common.selectPlaceholder')" filterable clearable style="width: 100%" :loading="loadingBrands" :teleported="false">
-                <el-option v-for="brand in brandOptions" :key="brand.id" :label="brand.brandName" :value="brand.id" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.shop')">
-              <el-select v-model="form.assetIds" :placeholder="t('merchant.negotiation.shopPlaceholder')" filterable clearable multiple collapse-tags collapse-tags-tooltip style="width: 100%" :loading="loadingShops" :teleported="false">
-                <el-option v-for="shop in shopOptions" :key="shop.id" :label="shop.shopName" :value="shop.id" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.method')" prop="negotiationType">
-              <el-select v-model="form.negotiationType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
-                <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.date')" prop="negotiationDate">
-              <el-date-picker v-model="form.negotiationDate" type="datetime" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DDTHH:mm:ss" :teleported="false" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.location')" prop="location">
-              <el-input v-model="form.location" :placeholder="t('merchant.negotiation.locationPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.responsible')" prop="negotiator">
-              <el-input v-model="form.negotiator" :placeholder="t('merchant.negotiation.responsiblePlaceholder')" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="t('merchant.negotiation.participants')" prop="participants">
-              <el-input v-model="form.participants" :placeholder="t('merchant.negotiation.participantsPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="t('merchant.negotiation.content')" prop="negotiationContent">
-              <el-input v-model="form.negotiationContent" type="textarea" :rows="3" :placeholder="t('merchant.negotiation.contentPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="t('merchant.negotiation.merchantDemand')" prop="merchantRequirements">
-              <el-input v-model="form.merchantRequirements" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.merchantDemandPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="t('merchant.negotiation.ourProposal')" prop="proposedSolution">
-              <el-input v-model="form.proposedSolution" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.ourProposalPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="t('merchant.negotiation.nextPlan')" prop="nextSteps">
-              <el-input v-model="form.nextSteps" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.nextPlanPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="8">
-            <el-form-item :label="t('merchant.negotiation.result')" prop="result">
-              <el-select v-model="form.result" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
-                <el-option v-for="item in resultOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item :label="t('merchant.negotiation.successRate')" prop="probability">
-              <el-input-number v-model="form.probability" :min="0" :max="100" controls-position="right" style="width: 100%" />
-            </el-form-item>
-          </el-col>
-          <el-col :span="8">
-            <el-form-item :label="t('merchant.negotiation.followUpDate')" prop="followUpDate">
-              <el-date-picker v-model="form.followUpDate" type="date" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DD" :teleported="false" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row>
-          <el-col :span="24">
-            <el-form-item :label="t('common.remark')" prop="remark">
-              <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.remarkPlaceholder')" />
-            </el-form-item>
-          </el-col>
-        </el-row>
+    <!-- 添加或修改洽谈对话框（分区布局） -->
+    <el-dialog
+      :title="dialogTitle"
+      v-model="dialogOpen"
+      width="900px"
+      append-to-body
+      destroy-on-close
+      :close-on-click-modal="false"
+      class="negotiation-form-dialog"
+    >
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="120px">
+        <!-- Section 1: 基本信息 -->
+        <div class="form-section">
+          <div class="section-title">{{ t('merchant.negotiation.sectionBasic') }}</div>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.intention.merchant')" prop="merchantId">
+                <el-select v-model="form.merchantId" :placeholder="t('merchant.negotiation.selectMerchant')" filterable clearable style="width: 100%" :loading="loadingMerchants" :teleported="false">
+                  <el-option v-for="m in merchantOptions" :key="m.id" :label="m.merchantName" :value="m.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.brand')">
+                <el-select v-model="form.brandId" :placeholder="t('common.selectPlaceholder')" filterable clearable style="width: 100%" :loading="loadingBrands" :teleported="false">
+                  <el-option v-for="brand in brandOptions" :key="brand.id" :label="brand.brandName" :value="brand.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.shop')">
+                <el-select v-model="form.assetIds" :placeholder="t('merchant.negotiation.shopPlaceholder')" filterable clearable multiple collapse-tags collapse-tags-tooltip style="width: 100%" :loading="loadingShops" :teleported="false">
+                  <el-option v-for="shop in shopOptions" :key="shop.id" :label="shop.shopName" :value="shop.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.method')" prop="negotiationType">
+                <el-select v-model="form.negotiationType" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false" @change="handleTypeChange">
+                  <el-option v-for="item in typeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.date')" prop="negotiationDate">
+                <el-date-picker v-model="form.negotiationDate" type="datetime" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DDTHH:mm:ss" :teleported="false" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.round')">
+                <el-select v-model="form.negotiationRound" :placeholder="t('merchant.negotiation.roundPlaceholder')" clearable style="width: 100%" :teleported="false">
+                  <el-option v-for="item in roundOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.locationType')">
+                <el-select v-model="form.locationType" :placeholder="t('merchant.negotiation.locationTypePlaceholder')" clearable style="width: 100%" :teleported="false">
+                  <el-option v-for="item in locationTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.location')">
+                <el-input v-model="form.location" :placeholder="t('merchant.negotiation.locationPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.responsible')">
+                <el-input v-model="form.negotiator" :placeholder="t('merchant.negotiation.responsiblePlaceholder')" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.participants')">
+                <el-input v-model="form.participants" :placeholder="t('merchant.negotiation.participantsPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </div>
+
+        <!-- Section 2: 带看信息 -->
+        <div class="form-section" v-if="showViewingSection">
+          <div class="section-title">
+            {{ t('merchant.negotiation.sectionViewing') }}
+            <el-switch v-if="form.negotiationType !== 'VISIT'" v-model="viewingEnabled" size="small" style="margin-left: 12px;" />
+          </div>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.viewingShops')">
+                <el-select v-model="form.viewingAssetIds" :placeholder="t('merchant.negotiation.viewingShopsPlaceholder')" filterable clearable multiple collapse-tags collapse-tags-tooltip style="width: 100%" :loading="loadingShops" :teleported="false">
+                  <el-option v-for="shop in shopOptions" :key="shop.id" :label="shop.shopName" :value="shop.id" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.viewingResult')">
+                <el-select v-model="form.viewingResult" :placeholder="t('merchant.negotiation.viewingResultPlaceholder')" clearable style="width: 100%" :teleported="false">
+                  <el-option v-for="item in viewingResultOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.siteEvaluation')">
+                <el-input v-model="form.siteEvaluation" type="textarea" :rows="3" :placeholder="t('merchant.negotiation.siteEvaluationPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.viewingRemark')">
+                <el-input v-model="form.viewingRemark" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.viewingRemarkPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </div>
+
+        <!-- Section 3: 洽谈核心内容 -->
+        <div class="form-section">
+          <div class="section-title">{{ t('merchant.negotiation.sectionCore') }}</div>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.content')" prop="negotiationContent">
+                <el-input v-model="form.negotiationContent" type="textarea" :rows="3" :placeholder="t('merchant.negotiation.contentPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.ourOffer')">
+                <el-input v-model="form.ourOffer" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.ourOfferPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.merchantDemand')">
+                <el-input v-model="form.merchantRequirements" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.merchantDemandPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.disputes')">
+                <el-input v-model="form.disputes" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.disputesPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="12">
+              <el-form-item :label="t('merchant.negotiation.agreementStatus')">
+                <el-select v-model="form.agreementStatus" :placeholder="t('merchant.negotiation.agreementStatusPlaceholder')" clearable style="width: 100%" :teleported="false">
+                  <el-option v-for="item in agreementOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </div>
+
+        <!-- Section 4: 结果与后续 -->
+        <div class="form-section">
+          <div class="section-title">{{ t('merchant.negotiation.sectionFollowUp') }}</div>
+          <el-row :gutter="20">
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.negotiation.result')" prop="result">
+                <el-select v-model="form.result" :placeholder="t('merchant.common.pleaseSelect')" style="width: 100%" :teleported="false">
+                  <el-option v-for="item in resultOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-select>
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.negotiation.successRate')">
+                <el-input-number v-model="form.probability" :min="0" :max="100" controls-position="right" style="width: 100%" />
+              </el-form-item>
+            </el-col>
+            <el-col :span="8">
+              <el-form-item :label="t('merchant.negotiation.followUpDate')">
+                <el-date-picker v-model="form.followUpDate" type="date" :placeholder="t('merchant.negotiation.selectDate')" style="width: 100%" value-format="YYYY-MM-DD" :teleported="false" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('merchant.negotiation.nextPlan')">
+                <el-input v-model="form.nextSteps" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.nextPlanPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+          <el-row :gutter="20">
+            <el-col :span="24">
+              <el-form-item :label="t('common.remark')">
+                <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.remarkPlaceholder')" />
+              </el-form-item>
+            </el-col>
+          </el-row>
+        </div>
       </el-form>
       <template #footer>
-        <el-button type="primary" @click="submitForm">{{ t('common.confirm') }}</el-button>
         <el-button @click="dialogOpen = false">{{ t('common.cancel') }}</el-button>
+        <el-button type="primary" @click="submitForm" :loading="submitLoading">{{ t('common.confirm') }}</el-button>
       </template>
     </el-dialog>
 
@@ -257,39 +361,96 @@
     />
 
     <!-- 洽谈详情对话框 -->
-    <el-dialog :title="t('merchant.negotiation.negotiationDetail')" v-model="detailOpen" width="700px" append-to-body>
-      <el-descriptions :column="2" border>
-        <el-descriptions-item :label="t('merchant.intention.merchant')">{{ detailData.merchantName || detailData.merchantId || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.brand')">{{ detailData.brandName || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.shop')">{{ detailData.assetName || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.method')">{{ getTypeLabel(detailData.negotiationType) }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.date')">{{ formatDateTime(detailData.negotiationDate) }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.location')">{{ detailData.location || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.responsible')">{{ detailData.negotiator || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.participants')">{{ detailData.participants || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.content')" :span="2">
-          <div class="text-content">{{ detailData.negotiationContent || '-' }}</div>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.merchantDemand')" :span="2">
-          <div class="text-content">{{ detailData.merchantRequirements || '-' }}</div>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.ourProposal')" :span="2">
-          <div class="text-content">{{ detailData.proposedSolution || '-' }}</div>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.nextPlan')" :span="2">
-          <div class="text-content">{{ detailData.nextSteps || '-' }}</div>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.result')">
-          <el-tag :type="getResultTagType(detailData.result)" size="small">{{ getResultLabel(detailData.result) }}</el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.successRate')">{{ detailData.probability != null ? detailData.probability + '%' : '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('merchant.negotiation.followUpDate')">{{ detailData.followUpDate || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="t('common.status')">
-          <el-tag :type="detailData.status === 1 ? 'success' : 'danger'" size="small">{{ detailData.status === 1 ? t('common.enable') : t('common.disable') }}</el-tag>
-        </el-descriptions-item>
-        <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detailData.createTime) }}</el-descriptions-item>
-        <el-descriptions-item :label="t('common.remark')">{{ detailData.remark || '-' }}</el-descriptions-item>
-      </el-descriptions>
+    <el-dialog :title="t('merchant.negotiation.negotiationDetail')" v-model="detailOpen" width="800px" append-to-body class="negotiation-detail-dialog">
+      <div v-loading="detailLoading" class="detail-content">
+        <!-- 基本信息 -->
+        <div class="detail-section">
+          <div class="detail-section-title">{{ t('merchant.negotiation.sectionBasic') }}</div>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('merchant.intention.merchant')">{{ detailData.merchantName || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.brand')">{{ detailData.brandName || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.shop')">{{ detailData.assetName || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.round')">
+              <el-tag v-if="detailData.negotiationRound" size="small" :type="roundTagType(detailData.negotiationRound)">{{ getRoundLabel(detailData.negotiationRound) }}</el-tag>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.method')">{{ getTypeLabel(detailData.negotiationType) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.date')">{{ formatDateTime(detailData.negotiationDate) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.locationType')">
+              <span v-if="detailData.locationType">{{ getLocationTypeLabel(detailData.locationType) }}</span>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.location')">{{ detailData.location || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.responsible')">{{ detailData.negotiator || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.participants')">{{ detailData.participants || '-' }}</el-descriptions-item>
+          </el-descriptions>
+        </div>
+
+        <!-- 带看信息 -->
+        <div class="detail-section" v-if="hasViewingData">
+          <div class="detail-section-title">{{ t('merchant.negotiation.sectionViewing') }}</div>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('merchant.negotiation.viewingShops')" :span="2">
+              <span v-if="detailData.viewingAssetNames && detailData.viewingAssetNames.length">{{ detailData.viewingAssetNames.join('、') }}</span>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.viewingResult')">
+              <el-tag v-if="detailData.viewingResult" size="small" :type="viewingResultTagType(detailData.viewingResult)">{{ getViewingResultLabel(detailData.viewingResult) }}</el-tag>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.siteEvaluation')">
+              <div class="text-content">{{ detailData.siteEvaluation || '-' }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.viewingRemark')" :span="2">
+              <div class="text-content">{{ detailData.viewingRemark || '-' }}</div>
+            </el-descriptions-item>
+          </el-descriptions>
+        </div>
+
+        <!-- 洽谈核心内容 -->
+        <div class="detail-section">
+          <div class="detail-section-title">{{ t('merchant.negotiation.sectionCore') }}</div>
+          <el-descriptions :column="1" border>
+            <el-descriptions-item :label="t('merchant.negotiation.content')">
+              <div class="text-content">{{ detailData.negotiationContent || '-' }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.ourOffer')" v-if="detailData.ourOffer">
+              <div class="text-content">{{ detailData.ourOffer }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.merchantDemand')" v-if="detailData.merchantRequirements">
+              <div class="text-content">{{ detailData.merchantRequirements }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.disputes')" v-if="detailData.disputes">
+              <div class="text-content">{{ detailData.disputes }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.agreementStatus')">
+              <el-tag v-if="detailData.agreementStatus" size="small" :type="agreementTagType(detailData.agreementStatus)">{{ getAgreementLabel(detailData.agreementStatus) }}</el-tag>
+              <span v-else>-</span>
+            </el-descriptions-item>
+          </el-descriptions>
+        </div>
+
+        <!-- 结果与后续 -->
+        <div class="detail-section">
+          <div class="detail-section-title">{{ t('merchant.negotiation.sectionFollowUp') }}</div>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('merchant.negotiation.result')">
+              <el-tag :type="getResultTagType(detailData.result)" size="small">{{ getResultLabel(detailData.result) }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.successRate')">{{ detailData.probability != null ? detailData.probability + '%' : '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.followUpDate')">{{ detailData.followUpDate || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('common.status')">
+              <el-tag :type="detailData.status === 1 ? 'success' : 'danger'" size="small">{{ detailData.status === 1 ? t('common.enable') : t('common.disable') }}</el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.nextPlan')" :span="2" v-if="detailData.nextSteps">
+              <div class="text-content">{{ detailData.nextSteps }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('common.remark')" :span="2" v-if="detailData.remark">{{ detailData.remark }}</el-descriptions-item>
+            <el-descriptions-item :label="t('common.createTime')">{{ formatDateTime(detailData.createTime) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('common.updateTime')">{{ formatDateTime(detailData.updateTime) }}</el-descriptions-item>
+          </el-descriptions>
+        </div>
+      </div>
     </el-dialog>
   </div>
 </template>
@@ -319,6 +480,7 @@ const queryFormRef = ref(null)
 const negotiationList = ref([])
 const dialogOpen = ref(false)
 const detailOpen = ref(false)
+const detailLoading = ref(false)
 const loading = ref(true)
 const showSearch = ref(true)
 const ids = ref([])
@@ -333,6 +495,8 @@ const shopOptions = ref([])
 const intentionDialogVisible = ref(false)
 const currentNegotiationData = ref(null)
 const currentNegotiationShopList = ref([])
+const submitLoading = ref(false)
+const viewingEnabled = ref(false)
 
 const loadBrands = async () => {
   loadingBrands.value = true
@@ -389,6 +553,44 @@ const resultOptions = computed(() => [
   { label: t('merchant.negotiation.resultTerminated'), value: 'TERMINATE' }
 ])
 
+// 洽谈轮次选项
+const roundOptions = computed(() => [
+  { label: t('merchant.negotiation.roundFirst'), value: 'FIRST' },
+  { label: t('merchant.negotiation.roundSecond'), value: 'SECOND' },
+  { label: t('merchant.negotiation.roundFinal'), value: 'FINAL' }
+])
+
+// 地点类型选项
+const locationTypeOptions = computed(() => [
+  { label: t('merchant.negotiation.locationTypeOnSite'), value: 'ON_SITE' },
+  { label: t('merchant.negotiation.locationTypeMeetingRoom'), value: 'MEETING_ROOM' },
+  { label: t('merchant.negotiation.locationTypeOther'), value: 'OTHER' }
+])
+
+// 带看结果选项
+const viewingResultOptions = computed(() => [
+  { label: t('merchant.negotiation.viewingResultVeryInterested'), value: 'VERY_INTERESTED' },
+  { label: t('merchant.negotiation.viewingResultGeneral'), value: 'GENERAL' },
+  { label: t('merchant.negotiation.viewingResultNotInterested'), value: 'NOT_INTERESTED' }
+])
+
+// 达成情况选项
+const agreementOptions = computed(() => [
+  { label: t('merchant.negotiation.agreementNone'), value: 'NONE' },
+  { label: t('merchant.negotiation.agreementPreliminary'), value: 'PRELIMINARY' },
+  { label: t('merchant.negotiation.agreementFull'), value: 'FULL' }
+])
+
+// 带看区域是否显示
+const showViewingSection = computed(() => {
+  return form.value.negotiationType === 'VISIT' || viewingEnabled.value
+})
+
+// 详情是否有带看数据
+const hasViewingData = computed(() => {
+  return detailData.value.viewingAssetIds || detailData.value.viewingResult || detailData.value.siteEvaluation || detailData.value.viewingRemark
+})
+
 const getTypeLabel = (val) => {
   const item = typeOptions.value.find(i => i.value === val)
   return item ? item.label : val || '-'
@@ -399,9 +601,50 @@ const getResultLabel = (val) => {
   return item ? item.label : val || '-'
 }
 
+const getRoundLabel = (val) => {
+  const item = roundOptions.value.find(i => i.value === val)
+  return item ? item.label : val || '-'
+}
+
+const getLocationTypeLabel = (val) => {
+  const item = locationTypeOptions.value.find(i => i.value === val)
+  return item ? item.label : val || '-'
+}
+
+const getViewingResultLabel = (val) => {
+  const item = viewingResultOptions.value.find(i => i.value === val)
+  return item ? item.label : val || '-'
+}
+
+const getAgreementLabel = (val) => {
+  const item = agreementOptions.value.find(i => i.value === val)
+  return item ? item.label : val || '-'
+}
+
+const roundTagType = (val) => {
+  const map = { FIRST: 'primary', SECOND: 'warning', FINAL: 'danger' }
+  return map[val] || 'info'
+}
+
 const getResultTagType = (val) => {
   const map = { CONTINUE: 'warning', NEGOTIATE: '', SIGN: 'success', TERMINATE: 'danger' }
   return map[val] || 'info'
+}
+
+const viewingResultTagType = (val) => {
+  const map = { VERY_INTERESTED: 'success', GENERAL: 'warning', NOT_INTERESTED: 'danger' }
+  return map[val] || 'info'
+}
+
+const agreementTagType = (val) => {
+  const map = { NONE: 'danger', PRELIMINARY: 'warning', FULL: 'success' }
+  return map[val] || 'info'
+}
+
+const handleTypeChange = (val) => {
+  if (val !== 'VISIT') {
+    viewingEnabled.value = false
+  }
 }
 
 const initFormData = () => ({
@@ -411,11 +654,20 @@ const initFormData = () => ({
   assetIds: [],
   negotiationType: 'VISIT',
   negotiationDate: null,
+  negotiationRound: null,
+  locationType: null,
   location: null,
   participants: null,
+  viewingAssetIds: [],
+  viewingResult: null,
+  siteEvaluation: null,
+  viewingRemark: null,
   negotiationContent: null,
   merchantRequirements: null,
   proposedSolution: null,
+  ourOffer: null,
+  disputes: null,
+  agreementStatus: null,
   nextSteps: null,
   result: 'CONTINUE',
   probability: 0,
@@ -486,14 +738,20 @@ function handleSelectionChange(selection) {
 
 function handleAdd() {
   form.value = initFormData()
+  viewingEnabled.value = false
   dialogOpen.value = true
   dialogTitle.value = t('merchant.negotiation.addNegotiation')
 }
 
 function handleView(row) {
+  detailLoading.value = true
+  detailOpen.value = true
   getNegotiationById(row.id).then(response => {
     detailData.value = response.data || {}
-    detailOpen.value = true
+  }).catch(() => {
+    detailData.value = {}
+  }).finally(() => {
+    detailLoading.value = false
   })
 }
 
@@ -502,7 +760,18 @@ function handleUpdate(row) {
     const data = response.data || {}
     // 编辑时把 assetId 转为 assetIds 数组供多选组件使用
     data.assetIds = data.assetId ? [data.assetId] : []
+    // 解析 viewingAssetIds JSON 为数组
+    if (data.viewingAssetIds) {
+      try {
+        data.viewingAssetIds = JSON.parse(data.viewingAssetIds)
+      } catch (e) {
+        data.viewingAssetIds = []
+      }
+    } else {
+      data.viewingAssetIds = []
+    }
     form.value = data
+    viewingEnabled.value = !!(data.viewingAssetIds?.length || data.viewingResult)
     dialogOpen.value = true
     dialogTitle.value = t('merchant.negotiation.editNegotiation')
   })
@@ -511,31 +780,48 @@ function handleUpdate(row) {
 function submitForm() {
   formRef.value.validate(valid => {
     if (!valid) return
+    submitLoading.value = true
+
+    const prepareData = (baseData) => {
+      const submitData = { ...baseData }
+      // viewingAssetIds 数组转 JSON
+      if (Array.isArray(submitData.viewingAssetIds)) {
+        submitData.viewingAssetIds = submitData.viewingAssetIds.length > 0
+          ? JSON.stringify(submitData.viewingAssetIds)
+          : null
+      }
+      return submitData
+    }
+
     if (form.value.id != null) {
-      // 编辑模式：取第一个铺位作为 assetId
-      const editData = { ...form.value }
+      // 编辑模式
+      const editData = prepareData(form.value)
       editData.assetId = editData.assetIds?.[0] || null
       delete editData.assetIds
+      delete editData.viewingAssetNames
       updateNegotiation(editData).then(() => {
         ElMessage.success(t('merchant.common.editSuccess'))
         dialogOpen.value = false
         getList()
+      }).finally(() => {
+        submitLoading.value = false
       })
     } else {
       // 新增模式：为每个铺位创建一条洽谈记录
       const assetIds = form.value.assetIds || []
-      const baseData = { ...form.value }
+      const baseData = prepareData(form.value)
       delete baseData.assetIds
+      delete baseData.viewingAssetNames
 
       if (assetIds.length === 0) {
-        // 无铺位，创建一条不关联铺位的记录
         createNegotiation({ ...baseData, assetId: null }).then(() => {
           ElMessage.success(t('merchant.common.addSuccess'))
           dialogOpen.value = false
           getList()
+        }).finally(() => {
+          submitLoading.value = false
         })
       } else {
-        // 多铺位，逐个创建
         Promise.all(assetIds.map(assetId => createNegotiation({ ...baseData, assetId }))).then(() => {
           ElMessage.success(assetIds.length > 1
             ? t('merchant.negotiation.batchCreateSuccess', { count: assetIds.length })
@@ -544,6 +830,8 @@ function submitForm() {
           getList()
         }).catch(() => {
           ElMessage.error(t('merchant.negotiation.addFailed'))
+        }).finally(() => {
+          submitLoading.value = false
         })
       }
     }
@@ -607,7 +895,6 @@ function handleCreateIntentionFromNeg(row) {
     brandName: row.brandName,
     assetId: row.assetId
   }
-  // 构造简单铺位对象用于独立模式
   if (row.assetId) {
     currentNegotiationShopList.value = [{ id: row.assetId, shopName: row.assetName || row.assetId }]
   } else {
@@ -634,7 +921,7 @@ loadMerchants()
 loadShops()
 </script>
 
-<style scoped>
+<style lang="scss" scoped>
 .app-container {
   padding: 20px;
 }
@@ -657,5 +944,56 @@ loadShops()
 }
 .op-more {
   padding: 2px 4px !important;
+}
+.form-section {
+  margin-bottom: 20px;
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+.section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 8px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+}
+.detail-content {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.detail-section {
+  margin-bottom: 20px;
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+.detail-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 8px 0;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+</style>
+
+<style lang="scss">
+.negotiation-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+}
+.negotiation-detail-dialog {
+  .el-dialog__body {
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

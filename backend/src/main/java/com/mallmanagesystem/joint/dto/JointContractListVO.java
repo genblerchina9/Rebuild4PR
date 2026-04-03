@@ -36,6 +36,12 @@ public class JointContractListVO implements Serializable {
     private String shopNames;
     /** 经营业态 */
     private String businessType;
+    /** 业态名称 */
+    private String businessTypeName;
+    /** 销售部门名称 */
+    private String salesDeptName;
+    /** 经营分类名称 */
+    private String categoryName;
     /** 主品牌 */
     private String mainBrand;
     /** 结算模式 */

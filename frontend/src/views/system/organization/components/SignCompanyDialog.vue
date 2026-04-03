@@ -4,6 +4,8 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="1100px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
   >
     <!-- 工具栏 -->
@@ -58,8 +60,10 @@
       :title="formMode === 'add' ? t('systemMgmt.signCompany.addCompany') : t('systemMgmt.signCompany.editCompany')"
       v-model="formVisible"
       width="860px"
-      :close-on-click-modal="false"
       append-to-body
+      destroy-on-close
+      :close-on-click-modal="false"
+      class="signcompany-inner-dialog signcompany-form-dialog"
     >
       <el-form
         ref="formRef"
@@ -424,5 +428,16 @@ const handleSubmit = async () => {
 
 .op-more {
   padding: 2px;
+}
+</style>
+
+<style lang="scss">
+.signcompany-inner-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

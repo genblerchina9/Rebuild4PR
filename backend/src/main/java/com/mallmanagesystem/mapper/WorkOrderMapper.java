@@ -31,7 +31,8 @@ public interface WorkOrderMapper extends BaseMapper<WorkOrder> {
             @Param("startTime") String startTime,
             @Param("endTime") String endTime,
             @Param("assignedTo") Long assignedTo,
-            @Param("creatorId") Long creatorId
+            @Param("creatorId") Long creatorId,
+            @Param("dataScopeSql") String dataScopeSql
     );
 
     /**
@@ -80,6 +81,7 @@ public interface WorkOrderMapper extends BaseMapper<WorkOrder> {
     IPage<WorkOrder> selectPageByCreatorAndSource(
             Page<WorkOrder> page,
             @Param("creatorId") Long creatorId,
-            @Param("sources") String sources
+            @Param("sources") String sources,
+            @Param("dataScopeSql") String dataScopeSql
     );
 }

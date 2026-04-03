@@ -5,7 +5,6 @@
     <!-- 通用查询条件（商品主数据） -->
     <sql id="queryCondition">
         <where>
-            p.deleted = 0
             <if test="keyword != null and keyword != ''">
                 AND (p.product_code LIKE CONCAT('%', #{keyword}, '%')
                      OR p.product_name LIKE CONCAT('%', #{keyword}, '%')
@@ -24,47 +23,36 @@
         </where>
     </sql>
 
-    <!-- 分页查询商品主数据列表（含默认绑定的业务属性 + 业务状态推导） -->
+    <!-- 分页查询商品主数据列表（含绑定统计 + SKU统计） -->
     <select id="selectProductPage" resultType="com.mallmanagesystem.entity.MerchantProduct">
-        SELECT p.id, p.product_code, p.product_name, p.brand_id, p.category_id,
-               p.barcode, p.sku, p.specification, p.unit, p.image_url,
+        SELECT p.id, p.product_code, p.product_name, p.full_name, p.pinyin_code,
+               p.brand_id, p.category_id,
+               p.barcode, p.barcode_type, p.sku, p.specification, p.unit, p.image_url,
                p.product_type, p.status, p.remark,
-               p.create_by, p.create_time, p.update_by, p.update_time, p.deleted,
+               p.origin, p.season, p.shelf_life_days, p.weight, p.color_pattern, p.quality_grade, p.texture_content,
+               p.customs_tax_rate, p.consumption_tax_rate, p.input_tax_rate, p.output_tax_rate, p.tax_category,
+               p.is_bulk, p.is_special_sale, p.allow_decimal_qty, p.is_fresh,
+               p.create_by, p.create_time, p.update_by, p.update_time,
                bt.type_name AS categoryName,
                bb.brand_name AS brandName,
-               (SELECT COUNT(1) FROM merchant_product_contract pc2 WHERE pc2.product_id = p.id AND pc2.deleted = 0) AS bindingCount,
+               (SELECT COUNT(1) FROM merchant_product_contract pc2 WHERE pc2.product_id = p.id) AS bindingCount,
+               (SELECT COUNT(1) FROM merchant_product_sku ps WHERE ps.product_id = p.id) AS skuCount,
                pc0.id AS bindingId,
-               COALESCE(pc0.contract_id, p.contract_id) AS contractId,
-               COALESCE(pc0.merchant_id, p.merchant_id) AS merchantId,
-               COALESCE(pc0.commission_rate, p.commission_rate) AS commissionRate,
+               pc0.contract_id AS contractId,
+               pc0.merchant_id AS merchantId,
+               pc0.commission_rate AS commissionRate,
                pc0.retail_price AS retailPrice,
-               pc0.cost_price AS costPrice,
+               pc0.purchase_price AS purchasePrice,
                pc0.settlement_method AS settlementMethod,
-               COALESCE(pc0.is_default, p.is_default) AS isDefault,
+               COALESCE(pc0.is_default, 0) AS isDefault,
                mc.contract_no AS contractNo,
-               mi.merchant_name AS merchantName,
-               CASE
-                   WHEN NOT EXISTS (SELECT 1 FROM merchant_product_contract pcx WHERE pcx.product_id = p.id AND pcx.deleted = 0)
-                       THEN 'UNBOUND'
-                   WHEN EXISTS (SELECT 1 FROM merchant_product_contract pcx
-                                JOIN merchant_contract mcx ON mcx.id = pcx.contract_id AND mcx.deleted = 0
-                                WHERE pcx.product_id = p.id AND pcx.deleted = 0 AND mcx.contract_status = 'ACTIVE')
-                        AND EXISTS (SELECT 1 FROM merchant_product_contract pcx
-                                    JOIN merchant_contract mcx ON mcx.id = pcx.contract_id AND mcx.deleted = 0
-                                    WHERE pcx.product_id = p.id AND pcx.deleted = 0 AND mcx.contract_status != 'ACTIVE')
-                       THEN 'PARTIAL'
-                   WHEN EXISTS (SELECT 1 FROM merchant_product_contract pcx
-                                JOIN merchant_contract mcx ON mcx.id = pcx.contract_id AND mcx.deleted = 0
-                                WHERE pcx.product_id = p.id AND pcx.deleted = 0 AND mcx.contract_status = 'ACTIVE')
-                       THEN 'ACTIVE'
-                   ELSE 'EXPIRED'
-               END AS businessStatus
+               mi.merchant_name AS merchantName
         FROM merchant_product p
-        LEFT JOIN base_business_type bt ON bt.id = p.category_id AND bt.deleted = 0
-        LEFT JOIN merchant_brand bb ON bb.id = p.brand_id AND bb.deleted = 0
-        LEFT JOIN merchant_product_contract pc0 ON pc0.product_id = p.id AND pc0.deleted = 0 AND pc0.is_default = 1
-        LEFT JOIN merchant_contract mc ON mc.id = pc0.contract_id AND mc.deleted = 0
-        LEFT JOIN merchant_info mi ON mi.id = pc0.merchant_id AND mi.deleted = 0
+        LEFT JOIN base_business_type bt ON bt.id = p.category_id
+        LEFT JOIN merchant_brand bb ON bb.id = p.brand_id
+        LEFT JOIN merchant_product_contract pc0 ON pc0.product_id = p.id AND pc0.is_default = 1
+        LEFT JOIN merchant_contract mc ON mc.id = pc0.contract_id
+        LEFT JOIN merchant_info mi ON mi.id = pc0.merchant_id
         <include refid="queryCondition" />
         ORDER BY p.create_time DESC
         LIMIT #{offset}, #{size}

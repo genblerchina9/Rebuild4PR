@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.*;
 import javax.validation.Valid;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import com.mallmanagesystem.util.SecurityUtils;
+
 import java.util.List;
 import java.util.Map;
 
@@ -44,7 +46,13 @@ public class MerchantIntentionController {
             @RequestParam(required = false) String intentionStatus,
             @RequestParam(required = false) String confirmationStatus) {
         try {
-            PageResult<MerchantIntention> pageResult = merchantIntentionService.getIntentionPage(page, size, keyword, merchantId, assetId, intentionStatus, confirmationStatus);
+            // 组织过滤：非总部用户只能查看本组织数据
+            Long effectiveOrgId = null;
+            Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+            if (orgLevel != null && orgLevel != 1) {
+                effectiveOrgId = SecurityUtils.getCurrentOrgId();
+            }
+            PageResult<MerchantIntention> pageResult = merchantIntentionService.getIntentionPage(page, size, keyword, merchantId, assetId, intentionStatus, confirmationStatus, effectiveOrgId);
             return Result.success(pageResult);
         } catch (Exception e) {
             log.error("分页查询意向列表失败", e);
@@ -56,7 +64,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getAllIntentions() {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getAllIntentions();
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getAllIntentions(effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("获取所有意向列表失败", e);
@@ -182,7 +191,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getIntentionsByMerchantId(@PathVariable @NotNull Long merchantId) {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByMerchantId(merchantId);
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByMerchantId(merchantId, effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("根据商户ID获取意向列表失败, merchantId: {}", merchantId, e);
@@ -194,7 +204,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getIntentionsByAssetId(@PathVariable @NotNull Long assetId) {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(assetId);
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(assetId, effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("根据资产ID获取意向列表失败, assetId: {}", assetId, e);
@@ -206,7 +217,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getIntentionsByStatus(@PathVariable String intentionStatus) {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByStatus(intentionStatus);
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByStatus(intentionStatus, effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("根据意向状态获取意向列表失败, intentionStatus: {}", intentionStatus, e);
@@ -218,7 +230,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getExpiringIntentions(@RequestParam(defaultValue = "30") int days) {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getExpiringIntentions(days);
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getExpiringIntentions(days, effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("获取即将到期的意向列表失败, days: {}", days, e);
@@ -230,7 +243,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getIntentionsByContractId(@PathVariable @NotNull Long contractId) {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByContractId(contractId);
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByContractId(contractId, effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("根据合同ID获取意向列表失败, contractId: {}", contractId, e);
@@ -242,7 +256,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<List<MerchantIntention>> getActiveIntentions() {
         try {
-            List<MerchantIntention> intentions = merchantIntentionService.getActiveIntentions();
+            Long effectiveOrgId = getEffectiveOrgId();
+            List<MerchantIntention> intentions = merchantIntentionService.getActiveIntentions(effectiveOrgId);
             return Result.success(intentions);
         } catch (Exception e) {
             log.error("获取有效的意向列表失败", e);
@@ -290,7 +305,8 @@ public class MerchantIntentionController {
     @PreAuthorize("hasAuthority('merchant:intention:list')")
     public Result<Map<String, Object>> getIntentionStatistics() {
         try {
-            Map<String, Object> statistics = merchantIntentionService.getIntentionStatistics();
+            Long effectiveOrgId = getEffectiveOrgId();
+            Map<String, Object> statistics = merchantIntentionService.getIntentionStatistics(effectiveOrgId);
             return Result.success(statistics);
         } catch (Exception e) {
             log.error("获取意向统计信息失败", e);
@@ -435,5 +451,16 @@ public class MerchantIntentionController {
             log.error("检查意向确认单编号是否存在失败, confirmationNo: {}, excludeId: {}", confirmationNo, excludeId, e);
             return Result.error("检查确认单编号失败");
         }
+    }
+
+    /**
+     * 获取有效的组织ID：非总部用户只能查看本组织数据
+     */
+    private Long getEffectiveOrgId() {
+        Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+        if (orgLevel != null && orgLevel != 1) {
+            return SecurityUtils.getCurrentOrgId();
+        }
+        return null;
     }
 }

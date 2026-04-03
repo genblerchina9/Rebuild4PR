@@ -464,9 +464,11 @@
             FALSE AS isOverdue,
             0 AS overdueDays,
             DATE_FORMAT(t.receive_time, '%Y-%m-%d') AS dueDate,
-            CASE t.business_type
-                WHEN 'BILL' THEN CONCAT('/bill/detail/', t.business_id, '?taskId=', t.id)
-                WHEN 'CONTRACT' THEN CONCAT('/contract/rent?id=', t.business_id, '&amp;taskId=', t.id)
+            CASE
+                WHEN t.business_type = 'BILL' THEN CONCAT('/bill/detail/', t.business_id, '?taskId=', t.id)
+                WHEN t.business_type = 'CONTRACT' THEN CONCAT('/contract/rent?id=', t.business_id, '&amp;taskId=', t.id)
+                WHEN t.business_type LIKE 'JOINT_CONTRACT%' THEN CONCAT('/contract/joint-contract?id=', t.business_id, '&amp;taskId=', t.id)
+                WHEN t.business_type = 'CONTRACT_TERMINATION' THEN CONCAT('/merchant-exit?id=', t.business_id, '&amp;taskId=', t.id)
                 ELSE '/workflow/todo'
             END AS link,
             t.business_type AS bizType,

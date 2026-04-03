@@ -57,6 +57,10 @@
                   <Icon name="Send" :size="14" />
                   {{ t('joint.contract.submitApproval') }}
                 </el-button>
+                <el-button type="success" @click="showApprovalDialog = true" v-if="approvalTaskId && formData.status === 'PENDING'">
+                  <Icon name="CheckCircle" :size="14" />
+                  {{ t('joint.contract.approve') }}
+                </el-button>
               </template>
               <template v-else>
                 <el-button @click="handleCancelEdit">{{ t('joint.contract.cancel') }}</el-button>
@@ -110,12 +114,21 @@
         </el-tabs>
         </el-form>
       </el-card>
+
+      <!-- 审批对话框 -->
+      <ApprovalForm
+        v-model="showApprovalDialog"
+        :task-id="approvalTaskId"
+        task-name="联营合同审批"
+        @success="handleApprovalSuccess"
+      />
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
@@ -135,6 +148,8 @@ import { getMerchantList } from '@/api/merchant/info'
 import { getBrandsByScene } from '@/api/merchant/brand'
 import { getShopList } from '@/api/asset/shop'
 import { getAvailableSignCompanies } from '@/api/system/signCompany'
+import { getMyTodoByBusiness } from '@/api/workflow/task'
+import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
 import SearchForm from './components/SearchForm.vue'
 import DataTable from './components/DataTable.vue'
 import BasicInfoTab from './components/BasicInfoTab.vue'
@@ -142,6 +157,7 @@ import SettlementTab from './components/SettlementTab.vue'
 import FeeTab from './components/FeeTab.vue'
 import ContractTermsTab from './components/ContractTermsTab.vue'
 
+const route = useRoute()
 const { t } = useI18n()
 
 // ==================== 列表相关 ====================
@@ -152,6 +168,19 @@ const showForm = ref(false)
 const isEditing = ref(false)
 const saving = ref(false)
 const activeTab = ref('basic')
+const approvalTaskId = ref(null)
+const showApprovalDialog = ref(false)
+
+// 审批成功回调
+const handleApprovalSuccess = () => {
+  showApprovalDialog.value = false
+  approvalTaskId.value = null
+  // 刷新详情
+  if (formData.value.id) {
+    handleView({ id: formData.value.id })
+  }
+  getList()
+}
 
 const queryParams = reactive({
   pageNum: 1,
@@ -312,6 +341,24 @@ const handleView = async (row) => {
     activeTab.value = 'basic'
     showForm.value = true
     await loadDropdowns()
+
+    // 查询当前用户是否有该合同的待办审批任务
+    if (data.status === 'PENDING' && data.workflowInstanceId) {
+      try {
+        let todoBizType = 'JOINT_CONTRACT_NEW'
+        if (data.contractType === 'RENEW') {
+          todoBizType = 'JOINT_CONTRACT_RENEW'
+        } else if (data.contractType === 'CHANGE') {
+          todoBizType = 'JOINT_CONTRACT_CHANGE'
+        }
+        const taskRes = await getMyTodoByBusiness({ businessType: todoBizType, businessId: row.id })
+        if (taskRes.data) {
+          approvalTaskId.value = taskRes.data
+        }
+      } catch (e) {
+        // ignore - 无权限或无待办
+      }
+    }
   } catch (error) {
     ElMessage.error(t('joint.contract.loadDetailFailed'))
   }
@@ -513,8 +560,17 @@ const getContractTypeLabel = (type) => {
   return map[type] || type || ''
 }
 
-onMounted(() => {
-  getList()
+onMounted(async () => {
+  await getList()
+  // If navigated with ?id=xxx, auto-open detail view
+  const id = route.query.id
+  const taskId = route.query.taskId
+  if (taskId) {
+    approvalTaskId.value = taskId
+  }
+  if (id) {
+    handleView({ id })
+  }
 })
 </script>
 

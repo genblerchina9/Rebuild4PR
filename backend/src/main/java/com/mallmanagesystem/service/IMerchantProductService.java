@@ -5,6 +5,8 @@ import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.dto.ProductSaveDTO;
 import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.entity.MerchantProduct;
+import com.mallmanagesystem.entity.MerchantProductSku;
+import com.mallmanagesystem.joint.entity.JointContract;
 
 import java.util.List;
 
@@ -65,4 +67,32 @@ public interface IMerchantProductService extends IService<MerchantProduct> {
      * 批量统一保存
      */
     int batchSaveWithBinding(List<ProductSaveDTO> dtoList);
+
+    /**
+     * 联营合同审批通过时，自动按扣率设置批量建档商品
+     *
+     * 规则：
+     * 1. 默认商品：按合同 defaultCommissionRate 创建
+     * 2. 扣率商品：按 JointCommissionRate 的 rateGroup 去重，每组创建一个商品
+     * 3. 所有商品 productType = "JOINT"
+     */
+    List<MerchantProduct> generateProductsForJoint(JointContract contract);
+
+    // ========== SKU管理 ==========
+
+    /**
+     * 查询商品的SKU列表
+     */
+    List<MerchantProductSku> getSkuList(Long productId);
+
+    /**
+     * 保存SKU列表（全量覆盖）
+     */
+    void saveSkuList(Long productId, List<ProductSaveDTO.SkuItem> skuItems);
+
+    /**
+     * 根据维度配置自动生成SKU
+     */
+    List<MerchantProductSku> generateSkus(Long productId, String dim1Name, List<String> dim1Values,
+                                                  String dim2Name, List<String> dim2Values);
 }

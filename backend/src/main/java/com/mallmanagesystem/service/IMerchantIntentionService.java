@@ -27,14 +27,14 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param intentionStatus 意向状态
      * @return 分页结果
      */
-    PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus, String confirmationStatus);
+    PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus, String confirmationStatus, Long effectiveOrgId);
 
     /**
      * 获取所有意向列表
      *
      * @return 意向列表
      */
-    List<MerchantIntention> getAllIntentions();
+    List<MerchantIntention> getAllIntentions(Long effectiveOrgId);
 
     /**
      * 根据ID获取意向详情
@@ -100,7 +100,7 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param merchantId 商户ID
      * @return 意向列表
      */
-    List<MerchantIntention> getIntentionsByMerchantId(Long merchantId);
+    List<MerchantIntention> getIntentionsByMerchantId(Long merchantId, Long effectiveOrgId);
 
     /**
      * 根据资产ID获取意向列表
@@ -108,7 +108,7 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param assetId 资产ID
      * @return 意向列表
      */
-    List<MerchantIntention> getIntentionsByAssetId(Long assetId);
+    List<MerchantIntention> getIntentionsByAssetId(Long assetId, Long effectiveOrgId);
 
     /**
      * 根据意向状态获取意向列表
@@ -116,7 +116,7 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param intentionStatus 意向状态
      * @return 意向列表
      */
-    List<MerchantIntention> getIntentionsByStatus(String intentionStatus);
+    List<MerchantIntention> getIntentionsByStatus(String intentionStatus, Long effectiveOrgId);
 
     /**
      * 获取即将到期的意向列表
@@ -124,7 +124,7 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param days 天数
      * @return 即将到期的意向列表
      */
-    List<MerchantIntention> getExpiringIntentions(int days);
+    List<MerchantIntention> getExpiringIntentions(int days, Long effectiveOrgId);
 
     /**
      * 根据合同ID获取意向列表
@@ -132,14 +132,14 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      * @param contractId 合同ID
      * @return 意向列表
      */
-    List<MerchantIntention> getIntentionsByContractId(Long contractId);
+    List<MerchantIntention> getIntentionsByContractId(Long contractId, Long effectiveOrgId);
 
     /**
      * 获取有效的意向列表
      *
      * @return 有效的意向列表
      */
-    List<MerchantIntention> getActiveIntentions();
+    List<MerchantIntention> getActiveIntentions(Long effectiveOrgId);
 
     /**
      * 转意向为合同
@@ -164,7 +164,7 @@ public interface IMerchantIntentionService extends IService<MerchantIntention> {
      *
      * @return 统计信息
      */
-    Map<String, Object> getIntentionStatistics();
+    Map<String, Object> getIntentionStatistics(Long effectiveOrgId);
 
     // ========================================
     // 意向确认相关方法

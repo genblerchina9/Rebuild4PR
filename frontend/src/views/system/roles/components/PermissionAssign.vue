@@ -4,6 +4,8 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="800px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
   >
     <div class="permission-content">
@@ -23,19 +25,19 @@
           <h4>{{ t('systemMgmt.role.permissionConfig') }}</h4>
           <div class="tree-actions">
             <el-button size="small" @click="handleExpandAll">
-              <el-icon><Plus /></el-icon>
+              <Icon name="ChevronsDown" :size="14" />
               {{ t('systemMgmt.role.expandAll') }}
             </el-button>
             <el-button size="small" @click="handleCollapseAll">
-              <el-icon><Minus /></el-icon>
+              <Icon name="ChevronsUp" :size="14" />
               {{ t('systemMgmt.role.collapseAll') }}
             </el-button>
             <el-button size="small" @click="handleCheckAll">
-              <el-icon><Check /></el-icon>
+              <Icon name="CheckSquare" :size="14" />
               {{ t('systemMgmt.role.checkAll') }}
             </el-button>
             <el-button size="small" @click="handleUncheckAll">
-              <el-icon><Close /></el-icon>
+              <Icon name="Square" :size="14" />
               {{ t('systemMgmt.role.uncheckAll') }}
             </el-button>
           </div>
@@ -85,12 +87,7 @@
 import { ref, watch, computed, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import {
-  Plus,
-  Minus,
-  Check,
-  Close
-} from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { roleApi } from '@/api/system/role'
 
 const { t } = useI18n()

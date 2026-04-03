@@ -1,26 +1,29 @@
 package com.mallmanagesystem.aspect;
 
+import com.baomidou.mybatisplus.core.conditions.AbstractWrapper;
 import com.mallmanagesystem.annotation.DataPermission;
-import com.mallmanagesystem.util.PermissionUtils;
+import com.mallmanagesystem.util.DataScopeHelper;
+import com.mallmanagesystem.util.DataScopeHelper.DataScopeContext;
+import com.mallmanagesystem.util.SecurityUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
-import org.aspectj.lang.reflect.MethodSignature;
 import org.springframework.stereotype.Component;
 
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
  * 数据权限处理切面
- * 用于处理@DataPermission注解，实现方法级别的数据权限过滤
+ * 拦截 @DataPermission 注解的方法，自动注入组织和部门维度的WHERE条件。
+ * <p>
+ * 过滤流程：
+ * 1. Admin用户 → 跳过所有过滤
+ * 2. Tier1 组织过滤：orgLevel≠1 → WHERE org_id = 当前orgId
+ * 3. Tier2 数据范围过滤：role.dataScope → WHERE dept_id/create_by
  *
  * @author system
- * @version 1.0.0
+ * @version 2.0.0
  * @since 2025-11-16
  */
 @Slf4j
@@ -28,209 +31,56 @@ import java.util.Map;
 @Component
 public class DataPermissionAspect {
 
-    @Around("@annotation(com.mallmanagesystem.annotation.DataPermission)")
-    public Object handleDataPermission(ProceedingJoinPoint joinPoint) throws Throwable {
+    private final DataScopeHelper dataScopeHelper;
+
+    public DataPermissionAspect(DataScopeHelper dataScopeHelper) {
+        this.dataScopeHelper = dataScopeHelper;
+    }
+
+    @Around("@annotation(dataPermission)")
+    public Object handleDataPermission(ProceedingJoinPoint joinPoint, DataPermission dataPermission) throws Throwable {
         try {
-            // 获取注解信息
-            DataPermission annotation = getDataPermissionAnnotation(joinPoint);
-            if (annotation == null) {
+            // 1. Admin跳过
+            if (SecurityUtils.isSuperAdmin()) {
+                log.debug("Admin用户跳过数据权限过滤");
                 return joinPoint.proceed();
             }
 
-            // 获取当前用户信息
-            Long currentUserId = PermissionUtils.getCurrentUserId();
-            Long currentUserDeptId = PermissionUtils.getCurrentUserDeptId();
-            boolean isAdmin = PermissionUtils.isAdmin();
+            // 2. 获取用户上下文
+            Long userId = SecurityUtils.getCurrentUserId();
+            Long deptId = SecurityUtils.getCurrentDeptId();
+            Long orgId = SecurityUtils.getCurrentOrgId();
+            Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
 
-            // 如果是管理员，直接执行
-            if (isAdmin) {
+            // 未登录用户不过滤（交给其他安全机制处理）
+            if (userId == null) {
+                log.debug("未检测到用户上下文，跳过数据权限过滤");
                 return joinPoint.proceed();
             }
 
-            // 处理数据权限过滤
+            // 3. 解析数据权限上下文（带请求级缓存）
+            DataScopeContext ctx = dataScopeHelper.resolveContext(userId, deptId, orgId, orgLevel);
+
+            // 4. 遍历参数，注入过滤条件
             Object[] args = joinPoint.getArgs();
-            Object[] filteredArgs = processParameters(args, annotation, currentUserId, currentUserDeptId);
-
-            return joinPoint.proceed(filteredArgs);
-        } catch (Exception e) {
-            log.error("数据权限处理异常", e);
-            throw e;
-        }
-    }
-
-    /**
-     * 获取数据权限注解
-     */
-    private DataPermission getDataPermissionAnnotation(ProceedingJoinPoint joinPoint) {
-        try {
-            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-            Method method = signature.getMethod();
-            return method.getAnnotation(DataPermission.class);
-        } catch (Exception e) {
-            log.error("获取数据权限注解失败", e);
-            return null;
-        }
-    }
-
-    /**
-     * 处理方法参数，添加数据权限过滤条件
-     */
-    private Object[] processParameters(Object[] args, DataPermission annotation, Long currentUserId, Long currentUserDeptId) {
-        if (args == null || args.length == 0) {
-            return args;
-        }
-
-        Object[] processedArgs = new Object[args.length];
-        System.arraycopy(args, 0, processedArgs, 0, args.length);
-
-        for (int i = 0; i < processedArgs.length; i++) {
-            if (processedArgs[i] instanceof Map) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> paramMap = (Map<String, Object>) processedArgs[i];
-                addDataPermissionToMap(paramMap, annotation, currentUserId, currentUserDeptId);
-                processedArgs[i] = paramMap;
-            }
-        }
-
-        return processedArgs;
-    }
-
-    /**
-     * 向Map参数中添加数据权限过滤条件
-     */
-    private void addDataPermissionToMap(Map<String, Object> paramMap, DataPermission annotation,
-                                      Long currentUserId, Long currentUserDeptId) {
-        DataPermission.DataScope scope = annotation.scope();
-        String fieldName = annotation.fieldName();
-        String userFieldName = annotation.userFieldName();
-        boolean includeChildren = annotation.includeChildren();
-
-        switch (scope) {
-            case ALL:
-                // 全部数据权限，不需要过滤
-                break;
-
-            case CUSTOM:
-                // 自定义数据权限，可以根据具体业务处理
-                log.debug("应用自定义数据权限过滤");
-                break;
-
-            case DEPT:
-                // 本部门数据权限
-                if (currentUserDeptId != null) {
-                    paramMap.put(fieldName, currentUserDeptId);
-                    log.debug("应用本部门数据权限过滤，部门ID：{}", currentUserDeptId);
-                }
-                break;
-
-            case DEPT_AND_CHILD:
-                // 本部门及以下数据权限
-                if (currentUserDeptId != null) {
-                    List<Long> deptIds = getChildDeptIds(currentUserDeptId, includeChildren);
-                    if (!deptIds.isEmpty()) {
-                        paramMap.put(fieldName + "s", deptIds);
-                        log.debug("应用本部门及子部门数据权限过滤，部门ID列表：{}", deptIds);
+            if (args != null && args.length > 0) {
+                for (int i = 0; i < args.length; i++) {
+                    if (args[i] instanceof AbstractWrapper) {
+                        dataScopeHelper.applyFilters((AbstractWrapper<?, ?, ?>) args[i], dataPermission, ctx);
+                        log.debug("数据权限条件已注入 AbstractWrapper 参数[{}]", i);
+                    } else if (args[i] instanceof Map) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> paramMap = (Map<String, Object>) args[i];
+                        dataScopeHelper.applyToMap(paramMap, dataPermission, ctx);
+                        log.debug("数据权限条件已注入 Map 参数[{}]", i);
                     }
                 }
-                break;
+            }
 
-            case SELF:
-                // 仅本人数据权限
-                if (currentUserId != null) {
-                    paramMap.put(userFieldName, currentUserId);
-                    log.debug("应用本人数据权限过滤，用户ID：{}", currentUserId);
-                }
-                break;
+            return joinPoint.proceed(args);
+        } catch (Throwable e) {
+            log.error("数据权限切面处理异常", e);
+            throw e;
         }
-    }
-
-    /**
-     * 获取子部门ID列表（模拟实现）
-     * 实际项目中应该从数据库查询
-     */
-    private List<Long> getChildDeptIds(Long deptId, boolean includeChildren) {
-        List<Long> deptIds = new ArrayList<>();
-        deptIds.add(deptId);
-
-        if (includeChildren) {
-            // 这里应该递归查询子部门
-            // 简化处理，实际项目中需要调用部门服务查询
-            log.debug("获取子部门ID列表，父部门ID：{}", deptId);
-        }
-
-        return deptIds;
-    }
-
-    /**
-     * 构建数据权限SQL条件
-     * 可以在Service层调用此方法来构建SQL条件
-     */
-    public static String buildDataPermissionSql(DataPermission.DataScope scope, Long currentUserId, Long currentUserDeptId) {
-        StringBuilder sql = new StringBuilder();
-
-        switch (scope) {
-            case ALL:
-                // 无需过滤
-                break;
-
-            case DEPT:
-                if (currentUserDeptId != null) {
-                    sql.append(" AND dept_id = ").append(currentUserDeptId);
-                }
-                break;
-
-            case DEPT_AND_CHILD:
-                if (currentUserDeptId != null) {
-                    sql.append(" AND dept_id IN (").append(currentUserDeptId);
-                    // 这里应该添加子部门ID
-                    sql.append(")");
-                }
-                break;
-
-            case SELF:
-                if (currentUserId != null) {
-                    sql.append(" AND user_id = ").append(currentUserId);
-                }
-                break;
-        }
-
-        return sql.toString();
-    }
-
-    /**
-     * 获取数据权限过滤条件Map
-     * 可以在Service层调用此方法来获取过滤条件
-     */
-    public static Map<String, Object> getDataPermissionFilter(DataPermission.DataScope scope, Long currentUserId, Long currentUserDeptId) {
-        Map<String, Object> filter = new HashMap<>();
-
-        switch (scope) {
-            case ALL:
-                // 无需过滤
-                break;
-
-            case DEPT:
-                if (currentUserDeptId != null) {
-                    filter.put("deptId", currentUserDeptId);
-                }
-                break;
-
-            case DEPT_AND_CHILD:
-                if (currentUserDeptId != null) {
-                    List<Long> deptIds = new ArrayList<>();
-                    deptIds.add(currentUserDeptId);
-                    // 这里应该添加子部门ID
-                    filter.put("deptIds", deptIds);
-                }
-                break;
-
-            case SELF:
-                if (currentUserId != null) {
-                    filter.put("userId", currentUserId);
-                }
-                break;
-        }
-
-        return filter;
     }
 }

@@ -72,13 +72,21 @@ public class WorkflowServiceImpl implements IWorkflowService {
         if (businessType == null || businessId == null) {
             return null;
         }
-        // 合同类业务统一跳转合同详情
+        // 联营合同类业务跳转联营合同详情
+        if (businessType.startsWith("JOINT_CONTRACT")) {
+            return "/contract/joint-contract?id=" + businessId;
+        }
+        // 租赁合同类业务统一跳转合同详情
         if (businessType.startsWith("CONTRACT")) {
             return "/contract/rent?id=" + businessId;
         }
         // 账单类业务跳转账单详情页
         if ("BILL".equals(businessType)) {
             return "/bill/detail/" + businessId;
+        }
+        // 退场类业务
+        if ("CONTRACT_TERMINATION".equals(businessType)) {
+            return "/merchant-exit?id=" + businessId;
         }
         return null;
     }

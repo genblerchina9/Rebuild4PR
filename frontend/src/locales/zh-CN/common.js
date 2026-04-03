@@ -17,6 +17,7 @@ export default {
     select: '请选择',
     available: '可开票',
     reset: '重置',
+    clear: '清除',
     export: '导出',
     import: '导入',
     print: '打印',
@@ -106,6 +107,7 @@ export default {
     remarkPlaceholder: '请输入备注',
     warning: '警告',
     addSuccess: '新增成功',
+    editSuccess: '编辑成功',
     updateSuccess: '修改成功',
     featureDeveloping: '功能开发中',
     // 分页和全屏

@@ -171,7 +171,7 @@
             <el-input v-model="form.processName" :placeholder="t('workflow.definition.processNamePlaceholder')" />
           </el-form-item>
           <el-form-item :label="t('workflow.definition.businessType')" prop="businessType">
-            <el-select v-model="form.businessType" :placeholder="t('workflow.definition.businessTypePlaceholder')" style="width: 100%" :teleported="false">
+            <el-select v-model="form.businessType" :placeholder="t('workflow.definition.businessTypePlaceholder')" style="width: 100%" :teleported="false" @change="handleBusinessTypeChange">
               <template v-for="group in groupedTypes" :key="group.label || group.children[0]?.typeCode">
                 <el-option-group v-if="group.label" :label="group.label">
                   <el-option
@@ -191,9 +191,6 @@
                 </template>
               </template>
             </el-select>
-          </el-form-item>
-          <el-form-item :label="t('workflow.definition.category')" prop="category">
-            <el-input v-model="form.category" :placeholder="t('workflow.definition.categoryPlaceholder')" />
           </el-form-item>
           <el-form-item :label="t('workflow.definition.processDescription')" prop="description">
             <el-input
@@ -382,7 +379,6 @@ const form = ref({
   processKey: '',
   processName: '',
   businessType: '',
-  category: '',
   description: '',
   graphData: '',
   remark: ''
@@ -437,10 +433,25 @@ const resetForm = () => {
     processKey: '',
     processName: '',
     businessType: '',
-    category: '',
     description: '',
     graphData: '',
     remark: ''
+  }
+}
+
+/** 选择业务类型时自动生成 processKey 和 processName */
+const handleBusinessTypeChange = (typeCode) => {
+  if (!typeCode) return
+  // 仅在新增模式且 processKey 为空时自动填充
+  if (!form.value.id && !form.value.processKey) {
+    form.value.processKey = typeCode.toLowerCase().replace(/_/g, '-')
+  }
+  // 自动填充 processName
+  if (!form.value.processName) {
+    const name = getBusinessTypeName(typeCode)
+    if (name) {
+      form.value.processName = name
+    }
   }
 }
 

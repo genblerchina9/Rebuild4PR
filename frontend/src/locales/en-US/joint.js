@@ -56,6 +56,7 @@ export default {
       save: 'Save',
       cancel: 'Cancel',
       confirm: 'Confirm',
+      approve: 'Approve',
       submitApproval: 'Submit Approval',
       withdrawApproval: 'Withdraw',
       renew: 'Renew',
@@ -89,6 +90,9 @@ export default {
       // Basic Info - Merchant
       sectionMerchantInfo: 'Merchant Info',
       businessType: 'Business Type',
+      salesDept: 'Sales Department',
+      category: 'Business Category',
+      categoryPlaceholder: 'Select business type first',
       businessTypeRetail: 'Retail',
       businessTypeCatering: 'Catering',
       businessTypeEntertainment: 'Entertainment',

@@ -9,6 +9,11 @@
         <result column="merchant_id" property="merchantId"/>
         <result column="merchant_name" property="merchantName"/>
         <result column="business_type" property="businessType"/>
+        <result column="business_type_name" property="businessTypeName"/>
+        <result column="sales_dept_id" property="salesDeptId"/>
+        <result column="sales_dept_name" property="salesDeptName"/>
+        <result column="category_id" property="categoryId"/>
+        <result column="category_name" property="categoryName"/>
         <result column="main_brand" property="mainBrand"/>
         <result column="start_date" property="startDate"/>
         <result column="end_date" property="endDate"/>

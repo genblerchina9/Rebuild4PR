@@ -17,6 +17,7 @@ export default {
     select: 'Select',
     available: 'Available',
     reset: 'Reset',
+    clear: 'Clear',
     export: 'Export',
     import: 'Import',
     print: 'Print',
@@ -101,6 +102,7 @@ export default {
     remarkPlaceholder: 'Enter remark',
     warning: 'Warning',
     addSuccess: 'Added successfully',
+    editSuccess: 'Edited successfully',
     updateSuccess: 'Updated successfully',
     featureDeveloping: 'Feature under development',
     // Pagination and fullscreen

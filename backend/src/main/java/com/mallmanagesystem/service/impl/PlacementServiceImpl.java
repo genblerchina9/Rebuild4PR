@@ -138,7 +138,7 @@ public class PlacementServiceImpl implements IPlacementService {
         }
 
         // 2. 检查是否已有有效意向
-        List<MerchantIntention> existingIntentions = merchantIntentionService.getIntentionsByAssetId(shopId);
+        List<MerchantIntention> existingIntentions = merchantIntentionService.getIntentionsByAssetId(shopId, null);
         boolean hasActive = existingIntentions.stream()
                 .anyMatch(i -> "ACTIVE".equals(i.getIntentionStatus()) || "CONVERTED".equals(i.getIntentionStatus()));
         if (hasActive) {
@@ -341,7 +341,7 @@ public class PlacementServiceImpl implements IPlacementService {
      * @return 取消的意向数量
      */
     private int cancelActiveIntentions(Long shopId) {
-        List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(shopId);
+        List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(shopId, null);
         int count = 0;
         for (MerchantIntention intention : intentions) {
             if ("ACTIVE".equals(intention.getIntentionStatus())) {

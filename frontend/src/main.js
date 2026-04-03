@@ -75,7 +75,9 @@ const commonLucideIcons = [
   // 商户账号管理
   'UserCog',
   // 联营结算
-  'Calculator'
+  'Calculator',
+  // 编码规则
+  'Hash'
 ]
 
 for (const iconName of commonLucideIcons) {

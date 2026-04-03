@@ -2,11 +2,13 @@ package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.mallmanagesystem.annotation.DataPermission;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.entity.SysOrganization;
 import com.mallmanagesystem.entity.SysSignCompany;
 import com.mallmanagesystem.mapper.SysSignCompanyMapper;
 import com.mallmanagesystem.service.ISysSignCompanyService;
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,6 +30,7 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
 
     private final SysSignCompanyMapper sysSignCompanyMapper;
     private final com.mallmanagesystem.mapper.SysOrganizationMapper sysOrganizationMapper;
+    private final DataScopeHelper dataScopeHelper;
 
     @Override
     public List<SysSignCompany> getByOrgId(Long orgId) {
@@ -56,13 +59,14 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
     }
 
     @Override
+    @DataPermission(enableDeptFilter = false)
     public List<SysSignCompany> getAvailableForCurrentUser() {
         try {
             Long orgId = SecurityUtils.getCurrentOrgId();
             Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
 
-            if (orgId == null) {
-                // 无组织信息，返回所有启用的签约公司
+            // 总部用户或无组织信息 → 返回所有启用的签约公司
+            if (orgId == null || (orgLevel != null && orgLevel == 1)) {
                 LambdaQueryWrapper<SysSignCompany> wrapper = new LambdaQueryWrapper<>();
                 wrapper.eq(SysSignCompany::getDeleted, 0)
                        .eq(SysSignCompany::getStatus, 1)
@@ -72,13 +76,11 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
                 return all;
             }
 
-            // 收集当前用户所属组织及其上级组织链的所有ID
+            // 非总部用户：收集组织链上的所有ID（当前组织+上级组织）
             List<Long> orgChainIds = getOrgChainIds(orgId);
-
             if (orgChainIds.isEmpty()) {
                 return Collections.emptyList();
             }
-
             return sysSignCompanyMapper.selectByOrgIds(orgChainIds);
         } catch (BusinessException e) {
             throw e;

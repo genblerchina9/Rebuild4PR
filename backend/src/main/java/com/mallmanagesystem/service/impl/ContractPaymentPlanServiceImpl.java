@@ -15,6 +15,7 @@ import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.*;
+import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -69,6 +70,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         queryWrapper.eq(ContractPaymentPlan::getStatus, status)
                 .eq(ContractPaymentPlan::getDeleted, 0)
                 .orderByAsc(ContractPaymentPlan::getDueDate);
+        applyOrgFilterSubQuery(queryWrapper);
         return this.list(queryWrapper);
     }
 
@@ -80,6 +82,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 .isNotNull(ContractPaymentPlan::getBillNo)
                 .in(ContractPaymentPlan::getStatus, "PENDING", "PARTIAL")
                 .lt(ContractPaymentPlan::getDueDate, today);
+        applyOrgFilterSubQuery(queryWrapper);
         return this.list(queryWrapper);
     }
 
@@ -678,12 +681,15 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         int offset = (int) ((page.getCurrent() - 1) * page.getSize());
         int size = (int) page.getSize();
 
+        // 数据权限：获取当前用户组织信息
+        Long filterOrgId = resolveOrgFilter();
+
         // status=PLAN：查询计划记录（bill_no IS NULL），走自定义 JOIN SQL
         if ("PLAN".equals(status)) {
             List<ContractPaymentPlan> records = baseMapper.selectPlanRecordsPage(
-                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, offset, size);
+                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, filterOrgId, offset, size);
             long total = baseMapper.selectPlanRecordsCount(
-                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd);
+                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, filterOrgId);
             // 将状态标记为 PLAN 以便前端识别
             records.forEach(r -> r.setStatus("PLAN"));
             page.setRecords(records);
@@ -693,12 +699,40 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         // 其他状态（含空）：查询正式账单（bill_no IS NOT NULL），使用 JOIN SQL 过滤 merchantId
         List<ContractPaymentPlan> records = baseMapper.selectBillsPage(
-                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, offset, size);
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, filterOrgId, offset, size);
         long total = baseMapper.selectBillsCount(
-                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable);
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, filterOrgId);
         page.setRecords(records);
         page.setTotal(total);
         return page;
+    }
+
+    /**
+     * 解析当前用户的数据权限组织过滤条件。
+     * 总部用户(orgLevel=1)不过滤，分部用户返回其orgId。
+     * @return orgId 用于SQL过滤，null表示不过滤
+     */
+    private Long resolveOrgFilter() {
+        if (SecurityUtils.isSuperAdmin()) {
+            return null;
+        }
+        Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+        if (orgLevel != null && orgLevel != 1) {
+            return SecurityUtils.getCurrentOrgId();
+        }
+        return null;
+    }
+
+    /**
+     * 向LambdaQueryWrapper追加组织过滤子查询条件。
+     * contract_payment_plan 表无 org_id，通过 contract_id 关联 merchant_contract 表的 org_id 进行过滤。
+     * 总部用户不过滤。
+     */
+    private void applyOrgFilterSubQuery(LambdaQueryWrapper<ContractPaymentPlan> queryWrapper) {
+        Long filterOrgId = resolveOrgFilter();
+        if (filterOrgId != null) {
+            queryWrapper.apply("contract_id IN (SELECT id FROM merchant_contract WHERE org_id = {0} AND deleted = 0)", filterOrgId);
+        }
     }
 
     @Override

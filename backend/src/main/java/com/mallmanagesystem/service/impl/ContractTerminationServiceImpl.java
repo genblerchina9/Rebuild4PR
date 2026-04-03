@@ -320,7 +320,7 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
 
         // 3. 关闭该铺位的所有活跃意向
         if (termination.getAssetId() != null) {
-            List<MerchantIntention> intentions = intentionService.getIntentionsByAssetId(termination.getAssetId());
+            List<MerchantIntention> intentions = intentionService.getIntentionsByAssetId(termination.getAssetId(), null);
             for (MerchantIntention intention : intentions) {
                 if ("ACTIVE".equals(intention.getIntentionStatus())
                         || "CONVERTED".equals(intention.getIntentionStatus())) {

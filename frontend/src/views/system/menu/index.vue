@@ -141,7 +141,10 @@
       v-model="dialogVisible"
       :title="dialogTitle"
       width="800px"
+      append-to-body
+      destroy-on-close
       :close-on-click-modal="false"
+      class="menu-form-dialog"
     >
       <el-form
         ref="menuFormRef"
@@ -160,6 +163,7 @@
                 :placeholder="t('systemMgmt.menu.parentMenuPlaceholder')"
                 check-strictly
                 clearable
+                :teleported="false"
               />
             </el-form-item>
           </el-col>
@@ -661,5 +665,16 @@ onMounted(() => {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-sm);
+}
+</style>
+
+<style lang="scss">
+.menu-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

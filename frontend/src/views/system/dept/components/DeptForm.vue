@@ -4,13 +4,16 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="720px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
+    class="dept-form-dialog"
   >
     <el-form
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="100px"
+      label-width="120px"
       class="dept-form"
     >
       <el-row :gutter="20">
@@ -39,27 +42,12 @@
 
       <el-row :gutter="20">
         <el-col :span="24">
-          <el-form-item :label="t('systemMgmt.dept.belongOrg')" prop="orgId">
-            <el-select
-              v-model="formData.orgId"
-              :placeholder="t('systemMgmt.dept.orgPlaceholder')"
-              filterable
-              :teleported="false"
+          <el-form-item :label="t('systemMgmt.dept.belongOrg')">
+            <el-input
+              :model-value="currentOrgName"
+              disabled
               style="width: 100%"
-            >
-              <el-option
-                v-for="org in orgList"
-                :key="org.id"
-                :label="org.orgName"
-                :value="org.id"
-              >
-                <span>{{ org.orgName }}</span>
-                <el-tag size="small" :type="org.orgLevel === 1 ? 'warning' : 'success'" style="margin-left: 8px;">
-                  {{ org.orgLevel === 1 ? t('systemMgmt.dept.headquarters') : t('systemMgmt.dept.store') }}
-                </el-tag>
-              </el-option>
-            </el-select>
-            <div class="form-tip">{{ t('systemMgmt.dept.orgTip') }}</div>
+            />
           </el-form-item>
         </el-col>
       </el-row>
@@ -75,21 +63,29 @@
             />
           </el-form-item>
         </el-col>
-        <el-col :span="12">
+        <el-col :span="24">
           <el-form-item :label="t('systemMgmt.dept.deptCode')" prop="deptCode">
-            <el-input
-              v-model="formData.deptCode"
-              :placeholder="t('systemMgmt.dept.deptCodePlaceholder')"
-              maxlength="100"
-              show-word-limit
-            />
-            <div class="form-tip">{{ t('systemMgmt.dept.codeTip') }}</div>
+            <div class="dept-code-input">
+              <el-input
+                v-if="parentCodePrefix"
+                :model-value="parentCodePrefix"
+                disabled
+                class="code-prefix-input"
+                style="width: auto"
+              />
+              <el-input
+                v-model="deptCodeSegment"
+                :placeholder="segmentPlaceholder"
+                :maxlength="segmentMaxLength"
+                class="code-segment-input"
+              />
+            </div>
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="20">
-        <el-col :span="24">
+        <el-col :span="18">
           <el-form-item :label="t('systemMgmt.dept.deptCategory')" prop="deptCategory">
             <el-select
               v-model="formData.deptCategory"
@@ -105,6 +101,16 @@
                 :value="item.value"
               />
             </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="6">
+          <el-form-item :label="t('systemMgmt.dept.isLeaf')">
+            <el-switch
+              v-model="formData.isLeaf"
+              :active-value="1"
+              :inactive-value="0"
+              :teleported="false"
+            />
           </el-form-item>
         </el-col>
       </el-row>
@@ -191,10 +197,12 @@
 import { ref, reactive, watch, nextTick, onMounted, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { getDeptTree, createDept, updateDept } from '@/api/dept'
+import { getDeptTree, createDept, updateDept, getDeptCodeConfig } from '@/api/dept'
 import { getOrgsForSelect } from '@/api/organization'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const props = defineProps({
   modelValue: {
@@ -218,6 +226,143 @@ const submitLoading = ref(false)
 const deptTree = ref([])
 const orgList = ref([])
 
+// 编码级次配置
+const levelLengths = ref([2, 2, 2, 2, 2, 3])
+const maxLevel = ref(6)
+const deptCodeSegment = ref('')
+
+// ---- 表单数据（必须在 computed/watch 之前声明） ----
+const formData = reactive({
+  id: null,
+  parentId: null,
+  orgId: null,
+  deptName: '',
+  deptCode: '',
+  deptCategory: null,
+  isLeaf: 0,
+  sortOrder: 1,
+  leader: '',
+  phone: '',
+  email: '',
+  status: 1,
+  remark: ''
+})
+
+// ---- 编码级次辅助 ----
+const findDeptInTree = (tree, id) => {
+  if (!id || !tree?.length) return null
+  for (const node of tree) {
+    if (String(node.id) === String(id)) return node
+    if (node.children) {
+      const found = findDeptInTree(node.children, id)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+const currentLevel = computed(() => {
+  if (!formData.parentId) return 1
+  let level = 1
+  let currentId = formData.parentId
+  const visited = new Set()
+  while (currentId && !visited.has(String(currentId))) {
+    level++
+    visited.add(String(currentId))
+    const dept = findDeptInTree(deptTree.value, currentId)
+    if (!dept) break
+    currentId = dept.parentId
+  }
+  return level
+})
+
+const parentCodePrefix = computed(() => {
+  if (!formData.parentId) return ''
+  const parent = findDeptInTree(deptTree.value, formData.parentId)
+  return parent?.deptCode || ''
+})
+
+const currentSegmentLength = computed(() => {
+  const idx = currentLevel.value - 1
+  return levelLengths.value[idx] || 2
+})
+
+const segmentMaxLength = computed(() => {
+  // 编辑模式下的旧版非数字编码不做长度限制
+  if (props.mode === 'edit' && formData.deptCode && !isNumericCode(formData.deptCode)) {
+    return undefined
+  }
+  const max = currentSegmentLength.value
+  // 当前值已超过预期位数（树未加载导致未拆分等情况），放开限制避免输入框"卡死"
+  if (deptCodeSegment.value.length > max) {
+    return undefined
+  }
+  return max
+})
+
+const segmentPlaceholder = computed(() => {
+  const len = currentSegmentLength.value
+  const level = currentLevel.value
+  return t('systemMgmt.dept.segmentPlaceholder', { level, length: len })
+})
+
+const assembleDeptCode = () => {
+  const prefix = parentCodePrefix.value || ''
+  const segment = deptCodeSegment.value || ''
+  formData.deptCode = prefix + segment
+}
+
+// 级次编码段变化 → 组装完整编码
+watch(deptCodeSegment, () => {
+  assembleDeptCode()
+})
+
+// 父部门变更 → 重置本级段 + 重新自动填充组织
+watch(() => formData.parentId, () => {
+  deptCodeSegment.value = ''
+  assembleDeptCode()
+  autoFillOrgId()
+})
+
+// 判断编码是否为数字格式（兼容旧版字母编码）
+const isNumericCode = (code) => /^\d+$/.test(code || '')
+
+// 编辑模式：从完整编码中提取本级段
+const extractSegmentFromFullCode = () => {
+  const code = formData.deptCode
+  if (!code) {
+    deptCodeSegment.value = ''
+    return
+  }
+  // 旧格式编码（含字母等）不做拆分，整段显示
+  if (!isNumericCode(code)) {
+    deptCodeSegment.value = code
+    return
+  }
+  if (parentCodePrefix.value) {
+    deptCodeSegment.value = code.slice(parentCodePrefix.value.length)
+  } else {
+    deptCodeSegment.value = code
+  }
+}
+
+// 自动填充组织：从父部门继承，否则用当前登录组织
+const autoFillOrgId = () => {
+  if (props.mode !== 'add') return
+  if (formData.parentId) {
+    const parent = findDeptInTree(deptTree.value, formData.parentId)
+    if (parent && parent.orgId) {
+      formData.orgId = parent.orgId
+      return
+    }
+  }
+  // 根部门 → 用登录用户的组织
+  const loginOrgId = userStore.orgId
+  if (loginOrgId) {
+    formData.orgId = Number(loginOrgId)
+  }
+}
+
 const deptCategoryOptions = [
   { value: 'HEADQUARTERS', label: t('systemMgmt.dept.categoryHeadquarters') },
   { value: 'PROJECT',      label: t('systemMgmt.dept.categoryProject') },
@@ -229,21 +374,6 @@ const deptCategoryOptions = [
   { value: 'FINANCE',      label: t('systemMgmt.dept.categoryFinance') },
   { value: 'OPERATION',    label: t('systemMgmt.dept.categoryOperation') }
 ]
-
-const formData = reactive({
-  id: null,
-  parentId: null,
-  orgId: null,
-  deptName: '',
-  deptCode: '',
-  deptCategory: null,
-  sortOrder: 1,
-  leader: '',
-  phone: '',
-  email: '',
-  status: 1,
-  remark: ''
-})
 
 const formRules = computed(() => ({
   parentId: [
@@ -282,6 +412,7 @@ const resetForm = () => {
     deptName: '',
     deptCode: '',
     deptCategory: null,
+    isLeaf: 0,
     sortOrder: 1,
     leader: '',
     phone: '',
@@ -289,6 +420,7 @@ const resetForm = () => {
     status: 1,
     remark: ''
   })
+  deptCodeSegment.value = ''
   nextTick(() => {
     formRef.value?.clearValidate()
   })
@@ -299,11 +431,33 @@ const loadDeptTree = async () => {
     const response = await getDeptTree()
     if (response.code === 200) {
       deptTree.value = response.data || []
+      // 编辑模式下提取编码段
+      if (props.mode === 'edit' && formData.deptCode) {
+        extractSegmentFromFullCode()
+      }
     }
   } catch (error) {
     console.error('Failed to load dept tree:', error)
   }
 }
+
+const loadCodeConfig = async () => {
+  try {
+    const response = await getDeptCodeConfig()
+    if (response.code === 200 && response.data) {
+      levelLengths.value = response.data.levelLengths || [2, 2, 2, 2, 2, 3]
+      maxLevel.value = response.data.maxLevel || 6
+    }
+  } catch (e) {
+    console.error('Failed to load dept code config:', e)
+  }
+}
+
+// 当前组织名称（用于只读显示）
+const currentOrgName = computed(() => {
+  const org = orgList.value.find(o => String(o.id) === String(formData.orgId))
+  return org ? org.orgName : ''
+})
 
 const loadOrgs = async () => {
   try {
@@ -322,6 +476,8 @@ const loadOrgs = async () => {
 onMounted(() => {
   loadDeptTree()
   loadOrgs()
+  loadCodeConfig()
+  nextTick(() => autoFillOrgId())
 })
 
 watch(
@@ -329,8 +485,13 @@ watch(
   (dept) => {
     if (dept) {
       Object.assign(formData, dept)
+      nextTick(() => {
+        extractSegmentFromFullCode()
+        autoFillOrgId()
+      })
     } else {
       resetForm()
+      nextTick(() => autoFillOrgId())
     }
   },
   { immediate: true, deep: true }
@@ -342,8 +503,12 @@ watch(
     if (visible) {
       loadDeptTree()
       loadOrgs()
-      if (props.mode === 'add') {
+      loadCodeConfig()
+      // 仅在「新增根部门」（无预设数据）时重置表单
+      // 「新增子部门」由 dept watch 处理（带 parentId 预填）
+      if (props.mode === 'add' && !props.dept) {
         resetForm()
+        nextTick(() => autoFillOrgId())
       }
     }
   }
@@ -407,5 +572,53 @@ const handleSubmit = async () => {
   display: flex;
   justify-content: flex-end;
   gap: 12px;
+}
+
+.dept-code-input {
+  display: flex;
+  gap: 0;
+  max-width: 360px;
+
+  .code-prefix-input {
+    :deep(.el-input__wrapper) {
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+      background: var(--el-fill-color-light);
+    }
+    width: auto;
+    flex-shrink: 0;
+  }
+
+  .code-segment-input {
+    flex: 1;
+    min-width: 100px;
+
+    :deep(.el-input__wrapper) {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
+  }
+}
+</style>
+
+<style lang="scss">
+.dept-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
+}
+</style>
+
+<style lang="scss">
+.payinstrument-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

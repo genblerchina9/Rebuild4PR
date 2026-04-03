@@ -1,6 +1,8 @@
 package com.mallmanagesystem.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mallmanagesystem.entity.SysRole;
+import com.mallmanagesystem.mapper.SysRoleMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.JwtService;
 import io.jsonwebtoken.Claims;
@@ -42,6 +44,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
     private final ObjectMapper objectMapper;
     private final SysUserMapper sysUserMapper;
+    private final SysRoleMapper sysRoleMapper;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
@@ -179,6 +182,29 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     Object orgPathObj = claims.get("orgPath");
                     if (orgPathObj != null) {
                         loginUser.setOrgPath(orgPathObj.toString());
+                    }
+
+                    // 加载dataScope提示值（实际过滤时从DB实时读取）
+                    try {
+                        Object dataScopeObj = claims.get("dataScope");
+                        if (dataScopeObj != null) {
+                            loginUser.setDataScope(dataScopeObj.toString());
+                        } else {
+                            // JWT中没有时从DB查
+                            List<SysRole> roles = sysRoleMapper.selectRolesByUserId(userId);
+                            String minScope = "5";
+                            if (roles != null) {
+                                for (SysRole role : roles) {
+                                    if (role.getDataScope() != null && role.getDataScope().compareTo(minScope) < 0) {
+                                        minScope = role.getDataScope();
+                                    }
+                                }
+                            }
+                            loginUser.setDataScope(minScope);
+                        }
+                    } catch (Exception e) {
+                        log.debug("加载数据范围提示失败 userId={}", userId);
+                        loginUser.setDataScope("5");
                     }
 
                     // 创建认证对象

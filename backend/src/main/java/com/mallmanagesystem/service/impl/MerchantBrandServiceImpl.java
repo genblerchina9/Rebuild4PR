@@ -8,6 +8,7 @@ import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.MerchantBrand;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IMerchantBrandService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +36,7 @@ import java.util.Objects;
 public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, MerchantBrand> implements IMerchantBrandService {
 
     private final MerchantBrandMapper merchantBrandMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<MerchantBrand> getBrandPage(Integer page, Integer size, String keyword) {
@@ -131,15 +133,23 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
             if (!StringUtils.hasText(brand.getBrandName())) {
                 throw BusinessException.badRequest("品牌名称不能为空");
             }
-            if (!StringUtils.hasText(brand.getBrandCode())) {
-                throw BusinessException.badRequest("品牌编码不能为空");
-            }
             if (brand.getIndustryId() == null) {
                 throw BusinessException.badRequest("所属行业不能为空");
             }
 
+            // 品牌编码为空时自动生成
+            if (!StringUtils.hasText(brand.getBrandCode())) {
+                try {
+                    String autoCode = codeRuleService.generateNextCode("BRAND");
+                    brand.setBrandCode(autoCode);
+                } catch (Exception e) {
+                    log.warn("自动生成品牌编码失败: {}", e.getMessage());
+                }
+            }
+
             // 检查品牌编码是否已存在
-            if (checkBrandCodeExists(brand.getBrandCode(), null)) {
+            if (StringUtils.hasText(brand.getBrandCode()) &&
+                checkBrandCodeExists(brand.getBrandCode(), null)) {
                 throw BusinessException.badRequest("品牌编码已存在");
             }
 

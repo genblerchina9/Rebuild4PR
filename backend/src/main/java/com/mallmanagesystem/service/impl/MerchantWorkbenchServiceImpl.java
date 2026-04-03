@@ -728,7 +728,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         // 1. 更新铺位状态为空置
         assetShopService.updateShopStatus(dto.getAssetId(), "AVAILABLE");
         // 2. 关闭该铺位的所有活跃意向
-        List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(dto.getAssetId());
+        List<MerchantIntention> intentions = merchantIntentionService.getIntentionsByAssetId(dto.getAssetId(), null);
         for (MerchantIntention intention : intentions) {
             if ("ACTIVE".equals(intention.getIntentionStatus()) ||
                 "CONVERTED".equals(intention.getIntentionStatus())) {

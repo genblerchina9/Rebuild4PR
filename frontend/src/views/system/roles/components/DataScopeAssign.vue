@@ -4,6 +4,8 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
   >
     <div class="data-scope-content">
@@ -35,23 +37,23 @@
           </el-radio-group>
           <div class="data-scope-tips">
             <div v-if="formData.dataScope === 1" class="tip-item">
-              <el-icon><InfoFilled /></el-icon>
+              <Icon name="Info" :size="16" />
               {{ t('systemMgmt.role.allDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 2" class="tip-item">
-              <el-icon><InfoFilled /></el-icon>
+              <Icon name="Info" :size="16" />
               {{ t('systemMgmt.role.customDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 3" class="tip-item">
-              <el-icon><InfoFilled /></el-icon>
+              <Icon name="Info" :size="16" />
               {{ t('systemMgmt.role.deptDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 4" class="tip-item">
-              <el-icon><InfoFilled /></el-icon>
+              <Icon name="Info" :size="16" />
               {{ t('systemMgmt.role.deptAndChildDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 5" class="tip-item">
-              <el-icon><InfoFilled /></el-icon>
+              <Icon name="Info" :size="16" />
               {{ t('systemMgmt.role.selfDataScopeDesc') }}
             </div>
           </div>
@@ -72,10 +74,11 @@
             :placeholder="t('systemMgmt.role.selectDeptPlaceholder')"
             style="width: 100%"
             clearable
+            :teleported="false"
             :props="{ label: 'deptName', value: 'id', children: 'children' }"
           />
           <div class="dept-tips">
-            <el-icon><InfoFilled /></el-icon>
+            <Icon name="Info" :size="16" />
             {{ t('systemMgmt.role.deptTip') }}
           </div>
         </el-form-item>
@@ -97,7 +100,7 @@
 import { ref, reactive, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { InfoFilled } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { roleApi } from '@/api/system/role'
 import { deptApi } from '@/api/system/dept'
 

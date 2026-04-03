@@ -91,7 +91,7 @@
         </el-form-item>
       </el-col>
       <el-col :span="8">
-        <el-form-item :label="t('merchant.contract.businessType')">
+        <el-form-item :label="t('merchant.contract.businessType')" prop="businessType">
           <el-select
             v-model="formData.businessType"
             :disabled="!isEditing"
@@ -99,12 +99,51 @@
             style="width: 100%"
             :teleported="false"
             clearable
+            @change="handleBusinessTypeChange"
           >
-            <el-option :label="t('config.businessType.retail')" value="RETAIL" />
-            <el-option :label="t('config.businessType.food')" value="FOOD" />
-            <el-option :label="t('config.businessType.entertainment')" value="ENTERTAINMENT" />
-            <el-option :label="t('config.businessType.service')" value="SERVICE" />
-            <el-option :label="t('config.businessType.mixed')" value="MIXED" />
+            <el-option
+              v-for="item in businessTypeOptions"
+              :key="item.id"
+              :label="item.typeName"
+              :value="item.typeCode"
+            />
+          </el-select>
+        </el-form-item>
+      </el-col>
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.category')" prop="categoryId">
+          <el-tree-select
+            v-model="formData.categoryId"
+            :disabled="!isEditing || !formData.businessType"
+            :data="categoryTreeData"
+            :placeholder="t('merchant.contract.categoryPlaceholder')"
+            style="width: 100%"
+            :teleported="false"
+            clearable
+            check-strictly
+            :render-after-expand="false"
+            @change="handleCategoryChange"
+          />
+        </el-form-item>
+      </el-col>
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.salesDept')" prop="salesDeptId">
+          <el-select
+            v-model="formData.salesDeptId"
+            :disabled="!isEditing"
+            filterable
+            clearable
+            :placeholder="t('common.selectPlaceholder')"
+            style="width: 100%"
+            :teleported="false"
+            @change="handleSalesDeptChange"
+          >
+            <el-option
+              v-for="item in salesDeptOptions"
+              :key="item.id"
+              :label="item.deptName"
+              :value="item.id"
+            />
           </el-select>
         </el-form-item>
       </el-col>
@@ -466,10 +505,11 @@
 </template>
 
 <script setup>
-import { computed, ref, watch, nextTick } from 'vue'
+import { computed, ref, watch, nextTick, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/Icon/index.vue'
 import { getProductListByContract } from '@/api/merchant/product'
+import { getBusinessTypesByLevel, getChildrenByParentId } from '@/api/system/businessType'
 
 const { t } = useI18n()
 
@@ -507,6 +547,80 @@ const contractEndDisabledDate = (time) => {
 }
 
 const emit = defineEmits(['dept-change', 'sign-person-change'])
+
+// ==================== 销售部门（从 deptOptions 中筛选 SALES 类别） ====================
+const salesDeptOptions = computed(() => {
+  return props.deptOptions.filter(d => d.deptCategory === 'SALES' && d.isLeaf === 1)
+})
+
+const handleSalesDeptChange = (deptId) => {
+  const selected = salesDeptOptions.value.find(d => d.id === deptId)
+  props.formData.salesDeptName = selected ? selected.deptName : ''
+}
+
+// ==================== 业态分类级联 ====================
+const businessTypeOptions = ref([])
+const categoryTreeData = ref([])
+
+const loadBusinessTypes = async () => {
+  try {
+    const res = await getBusinessTypesByLevel(1)
+    businessTypeOptions.value = res.data || []
+  } catch (e) {
+    console.error('加载业态列表失败:', e)
+  }
+}
+
+const handleBusinessTypeChange = async (typeCode) => {
+  // 清空分类
+  props.formData.categoryId = null
+  props.formData.categoryName = ''
+  categoryTreeData.value = []
+
+  if (!typeCode) return
+
+  // 找到对应的业态ID
+  const bt = businessTypeOptions.value.find(b => b.typeCode === typeCode)
+  if (!bt) return
+
+  // 加载子分类
+  try {
+    const res = await getChildrenByParentId(bt.id)
+    const children = res.data || []
+    categoryTreeData.value = children.map(c => ({
+      id: c.id,
+      label: c.typeName,
+      value: c.id
+    }))
+  } catch (e) {
+    console.error('加载分类列表失败:', e)
+  }
+}
+
+const handleCategoryChange = (categoryId) => {
+  if (!categoryId) {
+    props.formData.categoryName = ''
+    return
+  }
+  const cat = categoryTreeData.value.find(c => c.id === categoryId)
+  props.formData.categoryName = cat ? cat.label : ''
+}
+
+// 初始化时加载业态列表
+onMounted(() => {
+  loadBusinessTypes()
+})
+
+// 当已有 businessType 时加载分类（编辑/详情模式回显）
+watch(
+  () => props.formData.businessType,
+  (val) => {
+    if (val && categoryTreeData.value.length === 0) {
+      handleBusinessTypeChange(val)
+    }
+  },
+  { immediate: true }
+)
 
 // ==================== 签约部门和招商人员 ====================
 // 签约部门变更时同步更新 deptName

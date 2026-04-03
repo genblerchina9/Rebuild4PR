@@ -113,3 +113,11 @@ export function getDeptByUserId(userId) {
     method: 'get'
   })
 }
+
+// 获取部门编码级次配置
+export function getDeptCodeConfig() {
+  return request({
+    url: '/dept/code-config',
+    method: 'get'
+  })
+}

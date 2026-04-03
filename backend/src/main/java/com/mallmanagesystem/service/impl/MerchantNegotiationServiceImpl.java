@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.AssetShop;
@@ -124,6 +125,9 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
 
                 // 补充品牌信息
                 fillBrandInfo(records);
+
+                // 补充带看铺位名称
+                fillViewingAssetNames(records);
             }
 
             return PageResult.of(records, pageInfo.getTotal(), page, size);
@@ -178,6 +182,9 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
 
             // 补充品牌信息
             fillBrandInfo(Collections.singletonList(negotiation));
+
+            // 补充带看铺位名称
+            fillViewingAssetNames(Collections.singletonList(negotiation));
 
             return negotiation;
         } catch (BusinessException e) {
@@ -603,6 +610,39 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                 }
             } catch (Exception e) {
                 log.debug("反查品牌信息失败, negotiationId: {}", r.getId(), e);
+            }
+        }
+    }
+
+    private static final ObjectMapper objectMapper = new ObjectMapper();
+
+    /**
+     * 补充带看铺位名称列表
+     */
+    private void fillViewingAssetNames(List<MerchantNegotiation> records) {
+        if (records == null || records.isEmpty()) return;
+
+        for (MerchantNegotiation record : records) {
+            if (!StringUtils.hasText(record.getViewingAssetIds())) continue;
+            try {
+                // 解析 JSON 数组，兼容字符串和数字类型 ID
+                com.fasterxml.jackson.databind.JsonNode arr = objectMapper.readTree(record.getViewingAssetIds());
+                if (arr.isArray() && arr.size() > 0) {
+                    Set<Long> ids = new HashSet<>();
+                    for (com.fasterxml.jackson.databind.JsonNode node : arr) {
+                        ids.add(node.asLong());
+                    }
+                    if (!ids.isEmpty()) {
+                        List<String> names = assetShopMapper.selectBatchIds(ids)
+                                .stream()
+                                .map(AssetShop::getShopName)
+                                .filter(Objects::nonNull)
+                                .collect(Collectors.toList());
+                        record.setViewingAssetNames(names);
+                    }
+                }
+            } catch (Exception e) {
+                log.debug("解析带看铺位ID列表失败, negotiationId: {}", record.getId(), e);
             }
         }
     }

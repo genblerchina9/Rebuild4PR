@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.voucher.core.mapper.FinanceSubjectMapper">
+
+    <sql id="baseColumns">
+        id, erp_type, mapping_type,
+        fee_item_id, fee_item_name, fee_item_code,
+        subject_code, subject_name,
+        supplier_id, supplier_code, supplier_name,
+        channel_id, channel_code, channel_name,
+        sign_company_id, sign_company_name,
+        dept_id, dept_code, dept_name,
+        deleted, create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 根据费用项ID和ERP类型查询科目映射（兼容旧接口） -->
+    <select id="selectByFeeItemId" resultType="com.mallmanagesystem.voucher.core.entity.FinanceSubject">
+        SELECT <include refid="baseColumns"/>
+        FROM finance_subject
+        WHERE deleted = 0
+          AND mapping_type = 'FEE_ITEM'
+        <if test="feeItemId != null">
+            AND fee_item_id = #{feeItemId}
+        </if>
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 按对照类型查询科目映射列表 -->
+    <select id="selectByMappingType" resultType="com.mallmanagesystem.voucher.core.entity.FinanceSubject">
+        SELECT <include refid="baseColumns"/>
+        FROM finance_subject
+        WHERE deleted = 0
+          AND mapping_type = #{mappingType}
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="mappingType == 'FEE_ITEM'">
+                    AND (fee_item_name LIKE CONCAT('%', #{keyword}, '%')
+                         OR fee_item_code like CONCAT('%', #{keyword}, '%')
+                         OR subject_code like CONCAT('%', #{keyword}, '%'))
+                </when>
+                <when test="mappingType == 'SUPPLIER_CHANNEL'">
+                    AND (supplier_name like CONCAT('%', #{keyword}, '%')
+                         OR channel_name like CONCAT('%', #{keyword}, '%')
+                         OR sign_company_name like CONCAT('%', #{keyword}, '%')
+                         OR subject_code like CONCAT('%', #{keyword}, '%'))
+                </when>
+                <when test="mappingType == 'DEPARTMENT'">
+                    AND (dept_name like CONCAT('%', #{keyword}, '%')
+                         OR dept_code like CONCAT('%', #{keyword}, '%')
+                         OR subject_code like CONCAT('%', #{keyword}, '%'))
+                </when>
+            </choose>
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <!-- 按对照类型查询总数 -->
+    <select id="selectCountByMappingType" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM finance_subject
+        WHERE deleted = 0
+          AND mapping_type = #{mappingType}
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            <choose>
+                <when test="mappingType == 'FEE_ITEM'">
+                    AND (fee_item_name like CONCAT('%', #{keyword}, '%')
+                         OR fee_item_code like CONCAT('%', #{keyword}, '%')
+                         OR subject_code like CONCAT('%', #{keyword}, '%'))
+                </when>
+                <when test="mappingType == 'SUPPLIER_CHANNEL'">
+                    AND (supplier_name like CONCAT('%', #{keyword}, '%')
+                         OR channel_name like CONCAT('%', #{keyword}, '%')
+                         OR sign_company_name like CONCAT('%', #{keyword}, '%')
+                         OR subject_code like CONCAT('%', #{keyword}, '%'))
+                </when>
+                <when test="mappingType == 'DEPARTMENT'">
+                    AND (dept_name like CONCAT('%', #{keyword}, '%')
+                         OR dept_code like CONCAT('%', #{keyword}, '%')
+                         OR subject_code like CONCAT('%', #{keyword}, '%'))
+                </when>
+            </choose>
+        </if>
+    </select>
+
+</mapper>

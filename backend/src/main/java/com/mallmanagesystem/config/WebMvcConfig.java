@@ -1,6 +1,7 @@
 package com.mallmanagesystem.config;
 
 import com.mallmanagesystem.interceptor.ApiLogInterceptor;
+import com.mallmanagesystem.interceptor.DataScopeCleanupInterceptor;
 import com.mallmanagesystem.interceptor.JwtInterceptor;
 import com.mallmanagesystem.interceptor.PerformanceMonitorInterceptor;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class WebMvcConfig implements WebMvcConfigurer {
     private final JwtInterceptor jwtInterceptor;
     private final ApiLogInterceptor apiLogInterceptor;
     private final PerformanceMonitorInterceptor performanceMonitorInterceptor;
+    private final DataScopeCleanupInterceptor dataScopeCleanupInterceptor;
 
     @Value("${system.upload-path:D:/upload}")
     private String uploadPath;
@@ -43,6 +45,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
         registry.addInterceptor(apiLogInterceptor)
                 .addPathPatterns("/**")
                 .order(2); // 优先级设为2，后执行
+
+        // 数据权限ThreadLocal清理 - 必须在所有拦截器之后执行
+        registry.addInterceptor(dataScopeCleanupInterceptor)
+                .addPathPatterns("/**")
+                .order(10);
 
         // 注意：JWT认证已通过Spring Security的JwtAuthenticationFilter处理
         // 不再需要单独的JWT拦截器

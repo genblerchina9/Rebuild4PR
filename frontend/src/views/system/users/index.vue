@@ -75,6 +75,7 @@
       >
         <el-table-column type="selection" width="55" />
         <el-table-column prop="username" :label="t('systemMgmt.user.username')" width="120" sortable show-overflow-tooltip />
+        <el-table-column prop="userCode" :label="t('systemMgmt.user.userCode')" width="130" show-overflow-tooltip />
         <el-table-column prop="realname" :label="t('systemMgmt.user.realname')" width="120" sortable show-overflow-tooltip />
         <el-table-column prop="email" :label="t('common.email')" width="180" show-overflow-tooltip />
         <el-table-column prop="phone" :label="t('common.phone')" width="120" show-overflow-tooltip />

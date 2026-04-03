@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品管理 - 购物中心运营管理系统</title>
+<style>
+:root {
+  --brand-primary: #e2231a;
+  --brand-primary-light: #fdf0f0;
+  --brand-primary-dark: #b91c1c;
+  --bg-page: #f0f2f5;
+  --bg-card: #ffffff;
+  --text-primary: #1a1a1a;
+  --text-secondary: #595961;
+  --text-placeholder: #bfbfbf;
+  --border-light: #f0f0f0;
+  --border-base: #d9d9d9;
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.08);
+  --shadow-form: 0 2px 8px rgba(0,0,0,0.06);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Layout Shell ── */
+.layout-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ── Top Navigation ── */
+.topbar {
+  height: 52px;
+  background: #fff;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  gap: 24px;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.topbar-logo {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.topbar-nav {
+  display: flex;
+  gap: 2px;
+  flex: 1;
+}
+.topbar-nav a {
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  transition: all 0.15s;
+}
+.topbar-nav a:hover { background: var(--brand-primary-light); color: var(--brand-primary); }
+.topbar-nav a.active { background: var(--brand-primary); color: #fff; font-weight: 500; }
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: background 0.15s;
+}
+.topbar-user:hover { background: #f5f5f5; }
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── Page Container ── */
+.page-container {
+  padding: 20px 24px;
+  max-width: 1440px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+/* ── List Page ── */
+.page-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  gap: 12px;
+}
+.page-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-title::before {
+  content: '';
+  width: 4px;
+  height: 16px;
+  background: var(--brand-primary);
+  border-radius: 2px;
+}
+.page-subtitle {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+/* ── Search Card ── */
+.search-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-light);
+  padding: 18px 20px 4px;
+  margin-bottom: 12px;
+}
+.search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-end;
+  padding-bottom: 14px;
+}
+.search-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 170px;
+}
+.search-field label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.search-field input,
+.search-field select {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: #fff;
+  transition: border-color 0.15s;
+  outline: none;
+}
+.search-field input:focus,
+.search-field select:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px rgba(226,35,26,0.08);
+}
+.search-field input::placeholder { color: var(--text-placeholder); }
+.search-actions { display: flex; gap: 8px; align-items: flex-end; padding-bottom: 2px; }
+
+/* ── Toolbar ── */
+.toolbar-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-light);
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border-light);
+}
+.toolbar-left { display: flex; gap: 10px; align-items: center; flex: 1; }
+.toolbar-right { display: flex; gap: 8px; }
+
+/* ── Primary Button ── */
+.btn-primary {
+  height: 32px;
+  padding: 0 16px;
+  background: var(--brand-primary) !important;
+  border: 1px solid var(--brand-primary) !important;
+  color: #fff !important;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.btn-primary:hover {
+  background: var(--brand-primary-dark) !important;
+  border-color: var(--brand-primary-dark) !important;
+}
+.btn-outline {
+  height: 32px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid var(--border-base);
+  color: var(--text-primary);
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.15s;
+}
+.btn-outline:hover { border-color: var(--brand-primary); color: var(--brand-primary); background: var(--brand-primary-light); }
+.btn-danger {
+  height: 32px;
+  padding: 0 14px;
+  background: #fff;
+  border: 1px solid #ffccc7;
+  color: #cf1322;
+  font-size: 13px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-danger:hover { background: #fff2f0; border-color: #ff7875; }
+
+/* ── Table ── */
+.table-wrap { padding: 0 20px 16px; }
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.data-table th {
+  background: #fafafa;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover > td { background: #fdf6f6; }
+.checkbox-col { width: 36px; text-align: center; }
+.checkbox-col input[type="checkbox"] { accent-color: var(--brand-primary); width: 15px; height: 15px; cursor: pointer; }
+.code-col { font-family: 'SF Mono', 'Menlo', 'Consolas', monospace; color: #666; font-size: 12px; white-space: nowrap; }
+
+/* Product thumb */
+.thumb-placeholder {
+  width: 38px;
+  height: 38px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #fff0f0, #ffe0e0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e8aaaa;
+  font-size: 14px;
+  border: 1px solid #ffe0e0;
+  flex-shrink: 0;
+}
+
+/* Type tags */
+.type-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.type-tag.single { background: #e8f0ff; color: #1a56db; }
+.type-tag.category { background: #e8f5e9; color: #166534; }
+
+/* SKU count link */
+.sku-link {
+  color: var(--brand-primary);
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+  font-size: 13px;
+}
+.sku-link:hover { text-decoration: underline; }
+
+/* Status switch */
+.switch { position: relative; display: inline-block; }
+.switch input { opacity: 0; width: 0; height: 0; }
+.slider {
+  width: 36px;
+  height: 20px;
+  background: #ccc;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s;
+  display: block;
+}
+.slider::before {
+  content: '';
+  position: absolute;
+  height: 14px;
+  width: 14px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.2s;
+}
+input:checked + .slider { background: #e8f5e9; }
+input:checked + .slider::before { transform: translateX(16px); background: #2e7d32; }
+
+/* Row actions */
+.row-actions { display: flex; gap: 10px; align-items: center; }
+.row-actions button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 2px 0;
+  border-radius: 3px;
+  transition: all 0.15s;
+  color: var(--brand-primary);
+}
+.row-actions button:hover { color: var(--brand-primary-dark); background: var(--brand-primary-light); padding: 2px 6px; }
+.row-actions .del-btn { color: #999; }
+.row-actions .del-btn:hover { color: #cf1322; background: #fff2f0; padding: 2px 6px; }
+
+/* Pagination */
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 14px 0 4px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+.pagination strong { color: var(--text-primary); }
+.pg-btn {
+  min-width: 30px;
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-base);
+  background: #fff;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+.pg-btn:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+.pg-btn.active { background: var(--brand-primary); border-color: var(--brand-primary); color: #fff; font-weight: 600; }
+.pg-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.page-size-sel {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+
+/* ── Form Page ── */
+.form-page {
+  background: var(--bg-page);
+  min-height: calc(100vh - 52px);
+}
+
+/* Form Header Card */
+.form-header-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-light);
+  margin-bottom: 12px;
+}
+.form-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  gap: 16px;
+}
+.form-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-base);
+  background: #fff;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.15s;
+  text-decoration: none;
+}
+.back-btn:hover { border-color: var(--brand-primary); color: var(--brand-primary); }
+.record-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.record-code {
+  font-family: 'SF Mono', 'Menlo', monospace;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.record-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.record-status.draft { background: #f5f5f5; color: #666; }
+.record-status.active { background: #e8f5e9; color: #2e7d32; }
+.record-status.editing { background: #fff3e0; color: #e65100; }
+.form-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-mode-tag {
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 3px 10px;
+  background: #f5f5f5;
+  border-radius: 3px;
+}
+
+/* Tabs */
+.form-tabs-bar {
+  display: flex;
+  border-bottom: 2px solid var(--border-light);
+  padding: 0 20px;
+  background: #fafafa;
+  gap: 0;
+}
+.form-tab {
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.15s;
+  user-select: none;
+  white-space: nowrap;
+}
+.form-tab:hover { color: var(--brand-primary); }
+.form-tab.active { color: var(--brand-primary); border-bottom-color: var(--brand-primary); }
+.form-tab .tab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: var(--brand-primary-light);
+  color: var(--brand-primary);
+  border-radius: 9px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 4px;
+}
+
+/* Form Content Card */
+.form-content-card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-light);
+}
+.form-body { padding: 24px; }
+
+/* Form Sections */
+.form-section {
+  margin-bottom: 32px;
+}
+.form-section:last-child { margin-bottom: 0; }
+.section-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  background: var(--brand-primary);
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+.section-title .section-hint {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-placeholder);
+  margin-left: 6px;
+}
+
+/* 4-column grid */
+.form-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 20px;
+}
+.basic-info-layout { display: flex; gap: 24px; }
+.basic-info-main { flex: 1; min-width: 0; }
+.basic-info-side { width: 160px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.side-img-label { font-size: 12px; color: var(--text-secondary); font-weight: 500; margin-bottom: 2px; align-self: flex-start; }
+.side-img-box {
+  width: 140px; height: 140px; border: 2px dashed var(--border-base); border-radius: 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.15s; background: #fafafa; overflow: hidden; position: relative;
+}
+.side-img-box:hover { border-color: var(--brand-primary); background: var(--brand-primary-light); }
+.side-img-box .ph-icon { font-size: 30px; display: block; margin-bottom: 4px; }
+.side-img-box .ph-text { font-size: 12px; color: var(--text-placeholder); text-align: center; line-height: 1.5; }
+.side-img-box .uploaded { width: 100%; height: 100%; object-fit: cover; display: block; }
+.side-img-box .rm-btn {
+  position: absolute; top: 4px; right: 4px; width: 22px; height: 22px;
+  border-radius: 50%; background: rgba(0,0,0,0.45); color: #fff; border: none;
+  cursor: pointer; font-size: 11px; display: none; align-items: center; justify-content: center;
+}
+.side-img-box:hover .rm-btn { display: flex; }
+.side-img-hint { font-size: 11px; color: var(--text-placeholder); text-align: center; line-height: 1.4; }
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px 20px;
+}
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.form-item label {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+.form-item label .required { color: var(--brand-primary); }
+.form-item input,
+.form-item select,
+.form-item textarea {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--text-primary);
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+}
+.form-item textarea {
+  height: auto;
+  padding: 8px 10px;
+  resize: vertical;
+  min-height: 72px;
+  line-height: 1.6;
+  font-family: inherit;
+}
+.form-item input:focus,
+.form-item select:focus,
+.form-item textarea:focus {
+  border-color: var(--brand-primary);
+  box-shadow: 0 0 0 2px rgba(226,35,26,0.08);
+}
+.form-item input[readonly] {
+  background: #f5f5f5;
+  color: #999;
+  cursor: not-allowed;
+}
+.form-item input::placeholder,
+.form-item textarea::placeholder { color: var(--text-placeholder); }
+.form-item select { cursor: pointer; }
+.form-item.full { grid-column: span 4; }
+.form-item.wide { grid-column: span 2; }
+.form-item.triple { grid-column: span 3; }
+
+/* Code input with lock */
+.code-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.code-input-wrap input { flex: 1; }
+.lock-icon { color: #ccc; font-size: 14px; flex-shrink: 0; cursor: default; }
+
+/* Radio group */
+.radio-group { display: flex; gap: 20px; align-items: center; height: 34px; }
+.radio-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; color: var(--text-primary); }
+.radio-item input[type="radio"] { accent-color: var(--brand-primary); width: 15px; height: 15px; cursor: pointer; }
+
+/* Checkbox group */
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 16px 32px; padding-top: 4px; }
+.checkbox-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; color: var(--text-primary); }
+.checkbox-item input[type="checkbox"] { accent-color: var(--brand-primary); width: 15px; height: 15px; cursor: pointer; }
+
+/* Image upload */
+.img-upload-area {
+  width: 78px;
+  height: 78px;
+  border: 2px dashed var(--border-base);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: #fafafa;
+  color: var(--text-placeholder);
+  font-size: 11px;
+  gap: 3px;
+}
+.img-upload-area:hover { border-color: var(--brand-primary); color: var(--brand-primary); background: var(--brand-primary-light); }
+.img-upload-area .icon { font-size: 22px; line-height: 1; }
+.img-thumb {
+  width: 78px;
+  height: 78px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+}
+
+/* Collapsible */
+.collapse-toggle {
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 0;
+  width: fit-content;
+  transition: color 0.15s;
+}
+.collapse-toggle:hover { color: var(--brand-primary); }
+.collapse-toggle .arrow { transition: transform 0.2s; display: inline-block; }
+.collapse-toggle.open .arrow { transform: rotate(90deg); }
+.collapse-content { margin-top: 14px; }
+
+/* Barcode scan row */
+.barcode-row {
+  display: flex;
+  gap: 6px;
+}
+.barcode-row input { flex: 1; }
+.barcode-scan-btn {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.barcode-scan-btn:hover { border-color: var(--brand-primary); color: var(--brand-primary); background: var(--brand-primary-light); }
+
+/* Auto-gen badge */
+.auto-gen-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  color: #2e7d32;
+  background: #e8f5e9;
+  padding: 1px 6px;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.auto-gen-badge:hover { background: #c8e6c9; }
+
+/* ── SKU Tab ── */
+.sku-config-card {
+  background: #f9f9f9;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  margin-bottom: 16px;
+}
+.sku-config-row {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  margin-bottom: 14px;
+}
+.sku-dim { flex: 1; }
+.sku-dim label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; display: block; }
+.sku-dim input {
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  width: 100%;
+  outline: none;
+}
+.sku-dim input:focus { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(226,35,26,0.08); }
+
+/* Tag input */
+.tag-input-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  background: #fff;
+  cursor: text;
+  transition: border-color 0.15s;
+  align-items: center;
+}
+.tag-input-wrap:focus-within { border-color: var(--brand-primary); box-shadow: 0 0 0 2px rgba(226,35,26,0.08); }
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  background: var(--brand-primary-light);
+  color: var(--brand-primary);
+  border: 1px solid #f5c6c4;
+  border-radius: 3px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.tag .remove-tag { cursor: pointer; opacity: 0.6; font-size: 10px; }
+.tag .remove-tag:hover { opacity: 1; }
+.tag-input {
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 80px;
+  font-size: 13px;
+  background: transparent;
+  color: var(--text-primary);
+  height: 22px;
+}
+.tag-input::placeholder { color: var(--text-placeholder); }
+
+/* SKU preview */
+.sku-preview-row {
+  background: #fff;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.sku-preview-info { display: flex; align-items: center; gap: 10px; }
+.sku-preview-label { font-size: 13px; color: var(--text-secondary); }
+.sku-preview-value { font-size: 15px; font-weight: 700; color: var(--brand-primary); }
+.sku-preview-actions { display: flex; gap: 8px; }
+
+/* SKU Table */
+.sku-table-wrap {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.sku-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.sku-table th {
+  background: #fafafa;
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+  color: var(--text-primary);
+}
+.sku-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+.sku-table tr:last-child td { border-bottom: none; }
+.sku-table tr:hover > td { background: #fdf6f6; }
+.sku-code { font-family: 'SF Mono', monospace; color: #888; font-size: 12px; }
+.default-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.default-badge.yes { background: #fff3e0; color: #e65100; }
+.default-badge.no { background: #f5f5f5; color: #bbb; }
+.flag { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 3px; font-size: 11px; }
+.flag.on { background: #e8f5e9; color: #2e7d32; }
+.flag.off { background: #fafafa; color: #ddd; border: 1px solid #eee; }
+.attr-tag {
+  display: inline-flex;
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.attr-tag.color { background: #fce4ec; color: #c2185b; }
+.attr-tag.size { background: #e3f2fd; color: #1565c0; }
+
+/* SKU toolbar */
+.sku-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.sku-toolbar-info { font-size: 13px; color: var(--text-secondary); }
+.sku-toolbar-info strong { color: var(--text-primary); }
+.sku-toolbar-actions { display: flex; gap: 8px; }
+
+/* Empty SKU state */
+.sku-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-placeholder);
+}
+.sku-empty .icon { font-size: 36px; margin-bottom: 8px; display: block; }
+.sku-empty p { font-size: 13px; }
+
+/* ── Contract Binding Tab ── */
+.binding-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.binding-info { font-size: 13px; color: var(--text-secondary); }
+.binding-info strong { color: var(--text-primary); }
+.binding-table-wrap {
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.binding-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.binding-table th {
+  background: #fafafa;
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+}
+.binding-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+.binding-table tr:last-child td { border-bottom: none; }
+.binding-table tr:hover > td { background: #fdf6f6; }
+.settlement-tag {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.settlement-tag.rate { background: #fff3e0; color: #e65100; }
+.settlement-tag.rent { background: #e3f2fd; color: #1565c0; }
+.status-dot {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.status-dot.active { background: #e8f5e9; color: #2e7d32; }
+.status-dot.expiring { background: #fff3e0; color: #e65100; }
+.price { font-weight: 600; color: var(--brand-primary); }
+
+/* Note box */
+.note-box {
+  padding: 12px 16px;
+  background: #f9f9f9;
+  border: 1px dashed var(--border-base);
+  border-radius: var(--radius-md);
+  margin-top: 16px;
+}
+.note-box-title { font-size: 12px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+.note-box-body { font-size: 13px; color: var(--text-secondary); line-height: 1.7; }
+
+/* ── Footer Actions Bar ── */
+.form-footer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-light);
+  background: #fafafa;
+  flex-shrink: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+.footer-info { font-size: 12px; color: var(--text-placeholder); display: flex; gap: 16px; }
+.footer-info code { background: #f0f0f0; padding: 1px 5px; border-radius: 3px; font-family: 'SF Mono', monospace; font-size: 11px; }
+.footer-actions { display: flex; gap: 10px; }
+
+/* ── Animations ── */
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.form-page { animation: slideIn 0.2s ease; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #bbb; }
+
+/* Responsive */
+@media (max-width: 1100px) {
+  .form-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .form-item.full { grid-column: span 2; }
+  .form-item.wide { grid-column: span 2; }
+  .form-item.triple { grid-column: span 2; }
+}
+</style>
+</head>
+<body>
+
+<div class="layout-shell">
+
+  <!-- Top Navigation -->
+  <div class="topbar">
+    <div class="topbar-logo">MallMaster</div>
+    <nav class="topbar-nav">
+      <a href="#">首页工作台</a>
+      <a href="#">招商管理</a>
+      <a href="#">合同管理</a>
+      <a href="#">租赁管理</a>
+      <a href="#">销售管理</a>
+      <a href="#">物业服务</a>
+      <a href="#" class="active">商品管理</a>
+      <a href="#">系统设置</a>
+    </nav>
+    <div class="topbar-user">
+      <div class="user-avatar">陈</div>
+      <span>陈运营</span>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- LIST PAGE                                        -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="page-container" id="listPage">
+
+    <!-- Page Header -->
+    <div class="page-header">
+      <div class="page-title">商品管理</div>
+      <div class="page-subtitle">共 <strong>2,847</strong> 件商品</div>
+    </div>
+
+    <!-- Search Card -->
+    <div class="search-card">
+      <div class="search-row">
+        <div class="search-field" style="min-width:200px;">
+          <label>关键字搜索</label>
+          <input type="text" placeholder="商品名称 / 编码 / 条码 / SKU">
+        </div>
+        <div class="search-field">
+          <label>品类分类</label>
+          <select>
+            <option value="">全部品类</option>
+            <option value="1">服装 / 女装 / 连衣裙</option>
+            <option value="2">服装 / 男装 / 衬衫</option>
+            <option value="3">鞋帽 / 运动鞋</option>
+            <option value="4">化妆品 / 护肤</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>商品类型</label>
+          <select>
+            <option value="">全部</option>
+            <option value="SINGLE">单品</option>
+            <option value="CATEGORY">品类</option>
+          </select>
+        </div>
+        <div class="search-field">
+          <label>状态</label>
+          <select>
+            <option value="">全部</option>
+            <option value="1">启用</option>
+            <option value="0">停用</option>
+          </select>
+        </div>
+        <div class="search-actions">
+          <button class="btn-primary">查询</button>
+          <button class="btn-outline">重置</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar-card">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <button class="btn-primary" onclick="showFormPage('create')">+ 新增商品</button>
+          <button class="btn-outline">批量导入</button>
+          <button class="btn-danger">批量删除</button>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn-outline">导出</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th class="checkbox-col"><input type="checkbox"></th>
+              <th>商品编码</th>
+              <th style="width:52px;">图片</th>
+              <th>商品名称</th>
+              <th>品类分类</th>
+              <th>品牌</th>
+              <th>规格型号</th>
+              <th>单位</th>
+              <th>类型</th>
+              <th>SKU数</th>
+              <th>状态</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="checkbox-col"><input type="checkbox"></td>
+              <td class="code-col">0100010001</td>
+              <td><div class="thumb-placeholder">服</div></td>
+              <td style="font-weight:500;">春季新款雪纺连衣裙</td>
+              <td style="color:#666;">服装 / 女装 / 连衣裙</td>
+              <td>优衣库</td>
+              <td style="color:#888;">M/L/XL/XXL</td>
+              <td>件</td>
+              <td><span class="type-tag single">单品</span></td>
+              <td><span class="sku-link" onclick="showFormPage('edit-sku')">3个</span></td>
+              <td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td>
+              <td>
+                <div class="row-actions">
+                  <button onclick="showFormPage('edit')">编辑</button>
+                  <button class="del-btn">删除</button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="checkbox-col"><input type="checkbox"></td>
+              <td class="code-col">0100010002</td>
+              <td><div class="thumb-placeholder">鞋</div></td>
+              <td style="font-weight:500;">运动透气跑步鞋</td>
+              <td style="color:#666;">鞋帽 / 运动鞋</td>
+              <td>耐克</td>
+              <td style="color:#888;">38-44码</td>
+              <td>双</td>
+              <td><span class="type-tag single">单品</span></td>
+              <td><span class="sku-link" onclick="showFormPage('edit-sku')">7个</span></td>
+              <td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td>
+              <td>
+                <div class="row-actions">
+                  <button onclick="showFormPage('edit')">编辑</button>
+                  <button class="del-btn">删除</button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="checkbox-col"><input type="checkbox"></td>
+              <td class="code-col">0100010003</td>
+              <td><div class="thumb-placeholder">包</div></td>
+              <td style="font-weight:500;">真皮手提单肩包</td>
+              <td style="color:#666;">皮革制品 / 女包</td>
+              <td>COACH</td>
+              <td style="color:#888;">棕色/黑色</td>
+              <td>个</td>
+              <td><span class="type-tag category">品类</span></td>
+              <td><span class="sku-link" onclick="showFormPage('edit-sku')">5个</span></td>
+              <td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td>
+              <td>
+                <div class="row-actions">
+                  <button onclick="showFormPage('edit')">编辑</button>
+                  <button class="del-btn">删除</button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="checkbox-col"><input type="checkbox"></td>
+              <td class="code-col">0100010004</td>
+              <td><div class="thumb-placeholder">化</div></td>
+              <td style="font-weight:500;">保湿滋养面霜 50ml</td>
+              <td style="color:#666;">化妆品 / 护肤</td>
+              <td>兰蔻</td>
+              <td style="color:#888;">50ml</td>
+              <td>瓶</td>
+              <td><span class="type-tag single">单品</span></td>
+              <td><span class="sku-link" onclick="showFormPage('edit-sku')">1个</span></td>
+              <td><label class="switch"><input type="checkbox" checked><span class="slider"></span></label></td>
+              <td>
+                <div class="row-actions">
+                  <button onclick="showFormPage('edit')">编辑</button>
+                  <button class="del-btn">删除</button>
+                </div>
+              </td>
+            </tr>
+            <tr>
+              <td class="checkbox-col"><input type="checkbox"></td>
+              <td class="code-col">0100010005</td>
+              <td><div class="thumb-placeholder">玩</div></td>
+              <td style="font-weight:500;">积木玩具桶装</td>
+              <td style="color:#666;">玩具 / 益智玩具</td>
+              <td>乐高</td>
+              <td style="color:#888;">500粒装</td>
+              <td>桶</td>
+              <td><span class="type-tag single">单品</span></td>
+              <td><span class="sku-link" onclick="showFormPage('edit-sku')">2个</span></td>
+              <td><label class="switch"><input type="checkbox"><span class="slider"></span></label></td>
+              <td>
+                <div class="row-actions">
+                  <button onclick="showFormPage('edit')">编辑</button>
+                  <button class="del-btn">删除</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- Pagination -->
+        <div class="pagination">
+          <span>共 <strong>2,847</strong> 条</span>
+          <button class="pg-btn" disabled>&lt;</button>
+          <button class="pg-btn active">1</button>
+          <button class="pg-btn">2</button>
+          <button class="pg-btn">3</button>
+          <span style="color:#999;padding:0 4px;">...</span>
+          <button class="pg-btn">285</button>
+          <button class="pg-btn">&gt;</button>
+          <select class="page-size-sel">
+            <option>20条/页</option>
+            <option>50条/页</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════ -->
+  <!-- FORM PAGE                                         -->
+  <!-- ══════════════════════════════════════════════════ -->
+  <div class="form-page" id="formPage" style="display:none;">
+
+    <!-- Form Header -->
+    <div class="form-header-card">
+      <div class="form-header">
+        <div class="form-header-left">
+          <button class="back-btn" onclick="showListPage()">← 返回列表</button>
+          <div class="record-info">
+            <span class="record-code" id="recordCode">0100010001</span>
+            <span class="record-status draft" id="recordStatus">● 草稿</span>
+          </div>
+        </div>
+        <div class="form-header-right">
+          <span class="header-mode-tag" id="modeTag">编辑模式</span>
+          <button class="btn-outline" id="cancelBtn" onclick="showListPage()">取消</button>
+          <button class="btn-primary" id="saveBtn">保存</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="form-tabs-bar">
+        <div class="form-tab active" onclick="switchFormTab(this, 'tab-basic')">基本信息</div>
+        <div class="form-tab" onclick="switchFormTab(this, 'tab-binding')">合同绑定<span class="tab-badge">2</span></div>
+        <div class="form-tab" onclick="switchFormTab(this, 'tab-sku')">SKU拆码管理<span class="tab-badge">3</span></div>
+      </div>
+    </div>
+
+    <!-- Form Content -->
+    <div class="form-content-card">
+      <div class="form-body">
+
+        <!-- ── Tab: 基本信息 ── -->
+        <div id="tab-basic" class="tab-panel">
+
+          <!-- 基本信息 -->
+          <div class="form-section">
+            <div class="section-title">基本信息</div>
+            <div class="basic-info-layout">
+              <div class="basic-info-main">
+                <div class="form-grid-3">
+                  <div class="form-item">
+                    <label>商品编码</label>
+                    <input type="text" value="0100010001" placeholder="自动生成，可手动编辑" style="font-family:'SF Mono',monospace;">
+                  </div>
+                  <div class="form-item">
+                    <label><span class="required">*</span>商品名称</label>
+                    <input type="text" value="春季新款雪纺连衣裙" placeholder="请输入商品名称">
+                  </div>
+                  <div class="form-item">
+                    <label>商品全称</label>
+                    <input type="text" value="春季新款雪纺连衣裙女式中长款" placeholder="商品完整名称">
+                  </div>
+                  <div class="form-item">
+                    <label>拼音码</label>
+                    <input type="text" value="CJKXXFXSLQ" placeholder="根据商品名称自动生成" style="font-family:'SF Mono',monospace;">
+                  </div>
+                  <div class="form-item">
+                    <label><span class="required">*</span>品类分类</label>
+                    <select>
+                      <option value="">请选择品类</option>
+                      <option value="1" selected>服装 / 女装 / 连衣裙</option>
+                      <option value="2">服装 / 男装 / 衬衫</option>
+                      <option value="3">鞋帽 / 运动鞋</option>
+                    </select>
+                  </div>
+                  <div class="form-item">
+                    <label><span class="required">*</span>品牌</label>
+                    <select>
+                      <option value="">请选择品牌</option>
+                      <option value="1">优衣库</option>
+                      <option value="2" selected>ZARA</option>
+                      <option value="3">H&M</option>
+                      <option value="4">耐克</option>
+                    </select>
+                  </div>
+                </div>
+                <!-- 商品类型 + 标记位 独占一行 -->
+                <div style="display:flex; align-items:center; gap:40px; margin-top:16px; padding:10px 14px; background:#fafafa; border:1px solid var(--border-light); border-radius:var(--radius-md);">
+                  <div style="display:flex; align-items:center; gap:8px;">
+                    <label style="font-size:12px; color:var(--text-secondary); font-weight:500; white-space:nowrap;"><span class="required" style="color:var(--brand-primary);">*</span>商品类型</label>
+                    <div class="radio-group" style="height:auto;">
+                      <label class="radio-item">
+                        <input type="radio" name="prodType" value="SINGLE" checked>
+                        <span>单品</span>
+                      </label>
+                      <label class="radio-item">
+                        <input type="radio" name="prodType" value="CATEGORY">
+                        <span>品类</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div style="width:1px; height:20px; background:var(--border-light);"></div>
+                  <div style="display:flex; align-items:center; gap:20px;">
+                    <label style="font-size:12px; color:var(--text-secondary); font-weight:500; white-space:nowrap;">标记</label>
+                    <label class="checkbox-item"><input type="checkbox"> 散装</label>
+                    <label class="checkbox-item"><input type="checkbox"> 特卖商品</label>
+                    <label class="checkbox-item"><input type="checkbox" checked> 允许数量小数</label>
+                    <label class="checkbox-item"><input type="checkbox"> 生鲜</label>
+                  </div>
+                </div>
+              </div>
+              <div class="basic-info-side">
+                <span class="side-img-label">商品图片</span>
+                <div class="side-img-box" id="imgUploadBox" onclick="alert('调用图片上传接口')">
+                  <div class="ph-icon">📷</div>
+                  <div class="ph-text">点击上传<br>商品图片</div>
+                </div>
+                <div class="side-img-hint">支持 JPG/PNG<br>建议 800×800<br>不超过 5MB</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 标识与规格 -->
+          <div class="form-section">
+            <div class="section-title">标识与规格</div>
+            <div class="form-grid-4">
+              <div class="form-item wide">
+                <label>商品条码</label>
+                <div class="barcode-row">
+                  <input type="text" value="6901234567890" placeholder="扫描或输入条码">
+                  <button class="barcode-scan-btn" title="扫描条码">📷</button>
+                </div>
+              </div>
+              <div class="form-item">
+                <label>条码类型</label>
+                <select>
+                  <option value="EAN13" selected>EAN-13</option>
+                  <option value="CODE128">CODE-128</option>
+                  <option value="UPCA">UPC-A</option>
+                  <option value="CUSTOM">自定义</option>
+                </select>
+              </div>
+              <div class="form-item">
+                <label>规格型号</label>
+                <input type="text" value="M / L / XL / XXL" placeholder="规格/型号">
+              </div>
+              <div class="form-item">
+                <label>计量单位</label>
+                <select>
+                  <option value="件" selected>件</option>
+                  <option value="个">个</option>
+                  <option value="箱">箱</option>
+                  <option value="kg">kg</option>
+                  <option value="L">L</option>
+                  <option value="瓶">瓶</option>
+                  <option value="盒">盒</option>
+                  <option value="套">套</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 物理属性 -->
+          <div class="form-section">
+            <div class="section-title">物理属性</div>
+            <div class="form-grid-4">
+              <div class="form-item">
+                <label>产地</label>
+                <input type="text" value="中国上海" placeholder="生产地">
+              </div>
+              <div class="form-item">
+                <label>季节</label>
+                <select>
+                  <option value="SPRING" selected>春</option>
+                  <option value="SUMMER">夏</option>
+                  <option value="AUTUMN">秋</option>
+                  <option value="WINTER">冬</option>
+                  <option value="ALL">四季</option>
+                  <option value="NONE">无</option>
+                </select>
+              </div>
+              <div class="form-item">
+                <label>保质期(天)</label>
+                <input type="number" value="730" placeholder="天">
+              </div>
+              <div class="form-item">
+                <label>净重(千克)</label>
+                <input type="number" step="0.01" value="0.35" placeholder="kg">
+              </div>
+              <div class="form-item">
+                <label>商品花色</label>
+                <input type="text" placeholder="颜色/图案">
+              </div>
+              <div class="form-item">
+                <label>质量等级</label>
+                <select>
+                  <option value="QUALIFIED" selected>合格品</option>
+                  <option value="FIRST">一等品</option>
+                  <option value="TOP">优等品</option>
+                </select>
+              </div>
+              <div class="form-item">
+                <label>质地含量</label>
+                <input type="text" placeholder="如：棉80% 涤纶20%">
+              </div>
+            </div>
+          </div>
+
+          <!-- 税务信息 -->
+          <div class="form-section">
+            <div class="section-title">
+              <span class="collapse-toggle open" onclick="toggleTaxCollapse(this)" id="taxToggle">
+                <span class="arrow">▶</span>
+              </span>
+              税务信息
+              <span class="section-hint">（点击左侧箭头收起/展开）</span>
+            </div>
+            <div class="collapse-content" id="taxContent">
+              <div class="form-grid-4">
+                <div class="form-item">
+                  <label>关税税率(%)</label>
+                  <input type="number" step="0.01" value="5" placeholder="0">
+                </div>
+                <div class="form-item">
+                  <label>消费税率(%)</label>
+                  <input type="number" step="0.01" value="10" placeholder="0">
+                </div>
+                <div class="form-item">
+                  <label>进项税率(%)</label>
+                  <select>
+                    <option value="13" selected>13%</option>
+                    <option value="9">9%</option>
+                    <option value="6">6%</option>
+                    <option value="3">3%</option>
+                    <option value="0">0%</option>
+                  </select>
+                </div>
+                <div class="form-item">
+                  <label>销项税率(%)</label>
+                  <select>
+                    <option value="13" selected>13%</option>
+                    <option value="9">9%</option>
+                    <option value="6">6%</option>
+                    <option value="3">3%</option>
+                    <option value="0">0%</option>
+                  </select>
+                </div>
+                <div class="form-item wide">
+                  <label>税收分类</label>
+                  <input type="text" placeholder="税收分类编码">
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 备注 -->
+          <div class="form-section">
+            <div class="section-title">备注</div>
+            <div class="form-grid-4">
+              <div class="form-item full">
+                <textarea placeholder="请输入备注信息...">当季新品，线上线下同步销售</textarea>
+              </div>
+            </div>
+          </div>
+
+        </div><!-- end tab-basic -->
+
+        <!-- ── Tab: 合同绑定 ── -->
+        <div id="tab-binding" class="tab-panel" style="display:none;">
+          <div class="binding-header">
+            <div class="binding-info">已绑定 <strong>2</strong> 个合同</div>
+            <button class="btn-primary" style="height:30px;padding:0 14px;font-size:12px;">+ 绑定合同</button>
+          </div>
+
+          <div class="binding-table-wrap">
+            <table class="binding-table">
+              <thead>
+                <tr>
+                  <th>合同编号</th>
+                  <th>商户名称</th>
+                  <th>铺位/门店</th>
+                  <th>结算方式</th>
+                  <th>扣率(%)</th>
+                  <th>零售价(元)</th>
+                  <th>采购价(元)</th>
+                  <th>批发价(元)</th>
+                  <th>会员价(元)</th>
+                  <th>状态</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="code-col">HT-2024-0588</td>
+                  <td>优衣库商业有限公司</td>
+                  <td>L1-088 旗舰店</td>
+                  <td><span class="settlement-tag rate">扣率结算</span></td>
+                  <td>25.00%</td>
+                  <td><span class="price">¥299.00</span></td>
+                  <td>¥180.00</td>
+                  <td>¥299.00</td>
+                  <td>¥299.00</td>
+                  <td><span class="status-dot active">● 生效中</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button>编辑</button>
+                      <button class="del-btn">解绑</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="code-col">HT-2024-0601</td>
+                  <td>ZARA商业有限公司</td>
+                  <td>L2-015 品牌店</td>
+                  <td><span class="settlement-tag rent">租金结算</span></td>
+                  <td>—</td>
+                  <td><span class="price">¥399.00</span></td>
+                  <td>¥240.00</td>
+                  <td>¥399.00</td>
+                  <td>¥399.00</td>
+                  <td><span class="status-dot expiring">● 即将到期</span></td>
+                  <td>
+                    <div class="row-actions">
+                      <button>编辑</button>
+                      <button class="del-btn">解绑</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="note-box">
+            <div class="note-box-title">说明</div>
+            <div class="note-box-body">
+              商品的零售价、采购价、批发价、会员价、结算扣率由合同维度决定。<strong>单品</strong>类型商品使用绑定合同中设置的零售价进行结算；<strong>品类</strong>类型商品则由收银员在POS交易时手动输入实际销售价格。
+            </div>
+          </div>
+        </div><!-- end tab-binding -->
+
+        <!-- ── Tab: SKU拆码管理 ── -->
+        <div id="tab-sku" class="tab-panel" style="display:none;">
+
+          <!-- 拆码配置 -->
+          <div class="form-section">
+            <div class="section-title">拆码配置</div>
+            <div class="sku-config-card">
+              <div class="sku-config-row">
+                <div class="sku-dim">
+                  <label>拆码维度1名称（如：色号 / 口味）</label>
+                  <input type="text" id="dim1Name" value="色号" placeholder="请输入维度名称，如：色号">
+                </div>
+                <div class="sku-dim">
+                  <label>拆码维度2名称（如：尺码 / 容量）【选填】</label>
+                  <input type="text" id="dim2Name" value="尺码" placeholder="选填">
+                </div>
+              </div>
+
+              <!-- Dimension 1 Tags -->
+              <div style="margin-bottom:12px;">
+                <label style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;display:block;">维度1选项值</label>
+                <div class="tag-input-wrap" id="dim1TagsWrap" onclick="document.getElementById('dim1TagInput').focus()">
+                  <span class="tag">#01 玫瑰粉 <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <span class="tag">#02 天空蓝 <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <span class="tag">#03 柠檬黄 <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <span class="tag">#04 薄荷绿 <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <span class="tag">#05 奶油白 <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <input type="text" class="tag-input" id="dim1TagInput" placeholder="输入后回车添加" onkeydown="handleTagInput(event,'dim1TagsWrap',this)">
+                </div>
+              </div>
+
+              <!-- Dimension 2 Tags -->
+              <div style="margin-bottom:14px;">
+                <label style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;display:block;">维度2选项值</label>
+                <div class="tag-input-wrap" id="dim2TagsWrap" onclick="document.getElementById('dim2TagInput').focus()">
+                  <span class="tag">S <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <span class="tag">M <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <span class="tag">L <span class="remove-tag" onclick="removeTag(this,event)">✕</span></span>
+                  <input type="text" class="tag-input" id="dim2TagInput" placeholder="输入后回车添加" onkeydown="handleTagInput(event,'dim2TagsWrap',this)">
+                </div>
+              </div>
+
+              <!-- Preview -->
+              <div class="sku-preview-row">
+                <div class="sku-preview-info">
+                  <span class="sku-preview-label">自动拆码预览：</span>
+                  <span class="sku-preview-value">5 × 3 = 15 个SKU</span>
+                  <span style="font-size:12px;color:var(--text-secondary);margin-left:4px;">（基于当前维度配置）</span>
+                </div>
+                <div class="sku-preview-actions">
+                  <button class="btn-primary" style="height:30px;padding:0 14px;font-size:12px;" onclick="confirmSkuSplit()">确认拆码</button>
+                  <button class="btn-outline" style="height:30px;padding:0 14px;font-size:12px;">手动添加SKU</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SKU Toolbar -->
+          <div class="sku-toolbar">
+            <div class="sku-toolbar-info">SKU列表（<strong>3</strong> 个）</div>
+            <div class="sku-toolbar-actions">
+              <button class="btn-outline" style="height:30px;padding:0 12px;font-size:12px;">导入SKU</button>
+              <button class="btn-outline" style="height:30px;padding:0 12px;font-size:12px;">导出空表格</button>
+            </div>
+          </div>
+
+          <!-- SKU Table -->
+          <div class="sku-table-wrap">
+            <table class="sku-table">
+              <thead>
+                <tr>
+                  <th>SKU编码</th>
+                  <th>SKU名称</th>
+                  <th>SKU条码</th>
+                  <th>PLU码</th>
+                  <th>色号</th>
+                  <th>尺码</th>
+                  <th>默认</th>
+                  <th>销售上报</th>
+                  <th>库存管理</th>
+                  <th>排序</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="sku-code">0100010001-01</td>
+                  <td>春季新款雪纺连衣裙-玫瑰粉</td>
+                  <td class="sku-code">69012345678901</td>
+                  <td>—</td>
+                  <td><span class="attr-tag color">#01 玫瑰粉</span></td>
+                  <td><span class="attr-tag size">S</span></td>
+                  <td><span class="default-badge yes">✓ 默认</span></td>
+                  <td><span class="flag on">✓</span></td>
+                  <td><span class="flag on">✓</span></td>
+                  <td>1</td>
+                  <td>
+                    <div class="row-actions">
+                      <button>编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="sku-code">0100010001-02</td>
+                  <td>春季新款雪纺连衣裙-玫瑰粉</td>
+                  <td class="sku-code">69012345678902</td>
+                  <td>—</td>
+                  <td><span class="attr-tag color">#01 玫瑰粉</span></td>
+                  <td><span class="attr-tag size">M</span></td>
+                  <td><span class="default-badge no">—</span></td>
+                  <td><span class="flag on">✓</span></td>
+                  <td><span class="flag on">✓</span></td>
+                  <td>2</td>
+                  <td>
+                    <div class="row-actions">
+                      <button>编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="sku-code">0100010001-03</td>
+                  <td>春季新款雪纺连衣裙-柠檬黄</td>
+                  <td class="sku-code">69012345678903</td>
+                  <td>—</td>
+                  <td><span class="attr-tag color">#03 柠檬黄</span></td>
+                  <td><span class="attr-tag size">S</span></td>
+                  <td><span class="default-badge no">—</span></td>
+                  <td><span class="flag on">✓</span></td>
+                  <td><span class="flag off">—</span></td>
+                  <td>3</td>
+                  <td>
+                    <div class="row-actions">
+                      <button>编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Empty state (show when no SKUs) -->
+          <div class="sku-empty" id="skuEmpty" style="display:none;">
+            <span class="icon">📦</span>
+            <p>暂未生成SKU，请在上方配置拆码维度后点击"确认拆码"</p>
+          </div>
+        </div><!-- end tab-sku -->
+
+      </div><!-- end form-body -->
+    </div><!-- end form-content-card -->
+
+  </div><!-- end form-page -->
+
+</div><!-- end layout-shell -->
+
+<script>
+// ── Page Navigation ──
+function showListPage() {
+  document.getElementById('listPage').style.display = 'block';
+  document.getElementById('formPage').style.display = 'none';
+}
+
+function showFormPage(mode) {
+  document.getElementById('listPage').style.display = 'none';
+  document.getElementById('formPage').style.display = 'block';
+
+  // Reset to basic tab
+  document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.querySelector('.form-tab').classList.add('active');
+  document.getElementById('tab-basic').style.display = 'block';
+
+  // Mode handling
+  const recordCode = document.getElementById('recordCode');
+  const recordStatus = document.getElementById('recordStatus');
+  const modeTag = document.getElementById('modeTag');
+
+  if (mode === 'create') {
+    recordCode.textContent = '（自动生成）';
+    recordStatus.className = 'record-status draft';
+    recordStatus.textContent = '● 新建';
+    modeTag.textContent = '新增模式';
+  } else if (mode === 'edit-sku') {
+    // Jump to SKU tab
+    document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+    document.querySelectorAll('.form-tab')[2].classList.add('active');
+    document.getElementById('tab-sku').style.display = 'block';
+    recordCode.textContent = '0100010001';
+    recordStatus.className = 'record-status active';
+    recordStatus.textContent = '● 生效中';
+    modeTag.textContent = '编辑模式';
+  } else {
+    recordCode.textContent = '0100010001';
+    recordStatus.className = 'record-status editing';
+    recordStatus.textContent = '● 编辑中';
+    modeTag.textContent = '编辑模式';
+  }
+}
+
+// ── Tab Switching ──
+function switchFormTab(el, panelId) {
+  document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.getElementById(panelId).style.display = 'block';
+}
+
+// ── Tax Collapse ──
+function toggleTaxCollapse(toggle) {
+  toggle.classList.toggle('open');
+  const content = document.getElementById('taxContent');
+  content.style.display = toggle.classList.contains('open') ? 'block' : 'none';
+}
+
+// ── Code Regeneration ──
+function regenerateCode() {
+  const newCode = '01' + String(Math.floor(Math.random() * 900000 + 100000));
+  document.querySelector('.code-input-wrap input').value = newCode;
+  alert('商品编码已重新生成：' + newCode + '\n\n（实际以系统生成为准）');
+}
+
+// ── Tag Input (SKU dimension) ──
+function handleTagInput(e, wrapId, inputEl) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const val = inputEl.value.trim();
+    if (val) {
+      const tag = document.createElement('span');
+      tag.className = 'tag';
+      tag.innerHTML = `${val} <span class="remove-tag" onclick="removeTag(this,event)">✕</span>`;
+      inputEl.parentNode.insertBefore(tag, inputEl);
+      inputEl.value = '';
+    }
+  }
+}
+
+function removeTag(el, e) {
+  e.stopPropagation();
+  el.parentNode.parentNode.removeChild(el.parentNode);
+}
+
+function confirmSkuSplit() {
+  alert('自动拆码功能\n\n维度1: 色号 (#01-#05)\n维度2: 尺码 (S/M/L)\n将生成 5×3=15 个SKU\n\n（实际调用后端接口生成完整SKU列表）');
+}
+
+// ── ESC to go back ──
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape' && document.getElementById('formPage').style.display !== 'none') {
+    showListPage();
+  }
+});
+
+// ── Demo: auto-open form page for demo ──
+// Remove this line to show list page by default
+// showFormPage('edit');
+</script>
+
+</body>
+</html>

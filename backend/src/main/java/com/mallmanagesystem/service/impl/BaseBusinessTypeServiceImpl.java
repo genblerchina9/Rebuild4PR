@@ -7,10 +7,12 @@ import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.entity.BaseBusinessType;
 import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
 import com.mallmanagesystem.service.IBaseBusinessTypeService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +30,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class BaseBusinessTypeServiceImpl extends ServiceImpl<BaseBusinessTypeMapper, BaseBusinessType> implements IBaseBusinessTypeService {
+
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public List<BaseBusinessType> getBusinessTypeTree() {
@@ -123,6 +127,18 @@ public class BaseBusinessTypeServiceImpl extends ServiceImpl<BaseBusinessTypeMap
             // 校验编码唯一性
             if (checkTypeCodeExists(businessType.getTypeCode(), null)) {
                 throw BusinessException.badRequest("业态类型编码已存在");
+            }
+
+            // 校验层级编码格式
+            String parentCode = "";
+            if (businessType.getParentId() != null && businessType.getParentId() > 0) {
+                BaseBusinessType parent = this.getById(businessType.getParentId());
+                if (parent != null && StringUtils.hasText(parent.getTypeCode())) {
+                    parentCode = parent.getTypeCode();
+                }
+            }
+            if (StringUtils.hasText(businessType.getTypeCode())) {
+                codeRuleService.validateCode("CATEGORY", businessType.getTypeCode(), parentCode);
             }
 
             // 设置层级

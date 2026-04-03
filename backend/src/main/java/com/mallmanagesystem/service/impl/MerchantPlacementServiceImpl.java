@@ -16,6 +16,8 @@ import com.mallmanagesystem.service.IBaseBusinessTypeService;
 import com.mallmanagesystem.service.IMerchantBrandService;
 import com.mallmanagesystem.service.IMerchantPlacementService;
 import com.mallmanagesystem.service.IMerchantIntentionService;
+
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +52,7 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
     private final IBaseBusinessTypeService baseBusinessTypeService;
     private final IMerchantIntentionService merchantIntentionService;
     private final com.mallmanagesystem.service.IMerchantInfoService merchantInfoService;
+    private final DataScopeHelper dataScopeHelper;
 
     @Override
     public PageResult<MerchantPlacement> getPlacementPage(Integer page, Integer size, Long buildingId, Long floorId,
@@ -68,15 +71,7 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
                 shops = assetShopService.getShopsByBuildingId(buildingId);
             } else {
                 // 未指定楼层和建筑物时，按用户所属组织获取铺位
-                Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
-                if (orgLevel != null && orgLevel != 1) {
-                    // 非总公司用户，只获取其所属组织的铺位
-                    Long orgId = SecurityUtils.getCurrentOrgId();
-                    shops = assetShopService.getShopsByOrgId(orgId);
-                } else {
-                    // 总公司用户可查看所有铺位
-                    shops = assetShopService.getAllShops();
-                }
+                shops = getShopsWithOrgFilter();
             }
 
             if (shops.isEmpty()) {
@@ -599,15 +594,7 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
                 shops = assetShopService.getShopsByFloorId(floorId);
             } else {
                 // 未指定楼层时，按用户所属组织获取铺位
-                Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
-                if (orgLevel != null && orgLevel != 1) {
-                    // 非总公司用户，只获取其所属组织的铺位
-                    Long orgId = SecurityUtils.getCurrentOrgId();
-                    shops = assetShopService.getShopsByOrgId(orgId);
-                } else {
-                    // 总公司用户可查看所有铺位
-                    shops = assetShopService.getAllShops();
-                }
+                shops = getShopsWithOrgFilter();
             }
             int totalShops = shops.size();
 
@@ -717,6 +704,27 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
     }
 
     // ========== 私有方法 ==========
+
+    /**
+     * 按用户所属组织获取铺位列表（组织维度数据权限过滤）
+     * 非总公司用户只获取其所属组织的铺位，总公司用户获取所有铺位。
+     */
+    private List<AssetShop> getShopsWithOrgFilter() {
+        Long userId = SecurityUtils.getCurrentUserId();
+        Long deptId = SecurityUtils.getCurrentDeptId();
+        Long orgId = SecurityUtils.getCurrentOrgId();
+        Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+
+        DataScopeHelper.DataScopeContext ctx = dataScopeHelper.resolveContext(userId, deptId, orgId, orgLevel);
+
+        if (ctx.getOrgLevel() != null && ctx.getOrgLevel() != 1 && ctx.getOrgId() != null) {
+            // 非总公司用户，只获取其所属组织的铺位
+            return assetShopService.getShopsByOrgId(ctx.getOrgId());
+        } else {
+            // 总公司用户可查看所有铺位
+            return assetShopService.getAllShops();
+        }
+    }
 
     private void loadRelatedInfo(MerchantPlacement placement) {
         if (placement == null) {

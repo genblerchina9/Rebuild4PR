@@ -8,6 +8,7 @@ import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.mapper.MerchantInfoMapper;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IMerchantInfoService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,7 @@ import java.util.Objects;
 public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, MerchantInfo> implements IMerchantInfoService {
 
     private final MerchantInfoMapper merchantInfoMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<MerchantInfo> getMerchantPage(Integer page, Integer size, String keyword, String status) {
@@ -122,15 +124,23 @@ public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, Mer
             if (!StringUtils.hasText(merchant.getMerchantName())) {
                 throw BusinessException.badRequest("商户名称不能为空");
             }
-            if (!StringUtils.hasText(merchant.getMerchantCode())) {
-                throw BusinessException.badRequest("商户编码不能为空");
-            }
             if (merchant.getIndustryId() == null) {
                 throw BusinessException.badRequest("所属行业不能为空");
             }
 
+            // 商户编码为空时自动生成
+            if (!StringUtils.hasText(merchant.getMerchantCode())) {
+                try {
+                    String autoCode = codeRuleService.generateNextCode("MERCHANT");
+                    merchant.setMerchantCode(autoCode);
+                } catch (Exception e) {
+                    log.warn("自动生成商户编码失败，将使用空编码: {}", e.getMessage());
+                }
+            }
+
             // 检查商户编码是否已存在
-            if (checkMerchantCodeExists(merchant.getMerchantCode(), null)) {
+            if (StringUtils.hasText(merchant.getMerchantCode()) &&
+                checkMerchantCodeExists(merchant.getMerchantCode(), null)) {
                 throw BusinessException.badRequest("商户编码已存在");
             }
 

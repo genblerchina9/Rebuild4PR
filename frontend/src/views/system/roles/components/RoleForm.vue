@@ -4,13 +4,15 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
   >
     <el-form
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="100px"
+      label-width="120px"
       class="role-form"
     >
       <el-row :gutter="20">

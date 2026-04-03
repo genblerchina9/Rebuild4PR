@@ -45,6 +45,7 @@
     <sql id="planRecordWhere">
         p.deleted = 0 AND p.bill_no IS NULL AND c.contract_status = 'ACTIVE'
         <if test="merchantId != null">AND c.merchant_id = #{merchantId}</if>
+        <if test="filterOrgId != null">AND c.org_id = #{filterOrgId}</if>
         <if test="status != null and status != ''">AND p.status = #{status}</if>
         <if test="contractNo != null and contractNo != ''">AND c.contract_no LIKE CONCAT('%', #{contractNo}, '%')</if>
         <if test="merchantName != null and merchantName != ''">AND m.merchant_name LIKE CONCAT('%', #{merchantName}, '%')</if>
@@ -83,6 +84,7 @@
     <sql id="billsWhere">
         p.deleted = 0 AND p.bill_no IS NOT NULL
         <if test="merchantId != null">AND c.merchant_id = #{merchantId}</if>
+        <if test="filterOrgId != null">AND c.org_id = #{filterOrgId}</if>
         <if test="status != null and status != ''">AND p.status = #{status}</if>
         <if test="contractNo != null and contractNo != ''">AND p.contract_no LIKE CONCAT('%', #{contractNo}, '%')</if>
         <if test="merchantName != null and merchantName != ''">AND p.merchant_name LIKE CONCAT('%', #{merchantName}, '%')</if>

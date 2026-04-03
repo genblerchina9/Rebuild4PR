@@ -39,7 +39,7 @@ public class MerchantExitCallback implements WorkflowBusinessCallback {
         log.info("铺位状态已更新为AVAILABLE, assetId={}", businessId);
 
         // 2. 关闭该铺位的所有活跃意向
-        List<MerchantIntention> intentions = intentionService.getIntentionsByAssetId(businessId);
+        List<MerchantIntention> intentions = intentionService.getIntentionsByAssetId(businessId, null);
         for (MerchantIntention intention : intentions) {
             if ("ACTIVE".equals(intention.getIntentionStatus()) ||
                 "CONVERTED".equals(intention.getIntentionStatus())) {

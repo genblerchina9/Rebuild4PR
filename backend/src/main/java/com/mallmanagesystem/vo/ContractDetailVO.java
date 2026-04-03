@@ -81,6 +81,17 @@ public class ContractDetailVO implements Serializable {
 
     // 业态
     private String businessType;
+    private String businessTypeName;
+
+    // 销售部门
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long salesDeptId;
+    private String salesDeptName;
+
+    // 经营分类
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long categoryId;
+    private String categoryName;
 
     // 销售采集方式
     private String salesCollectionMethod;

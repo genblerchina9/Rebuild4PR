@@ -1,5 +1,7 @@
 import request from '@/utils/request'
 
+// ==================== 商品主数据 ====================
+
 // 分页查询商品主数据列表
 export function getProductPage(params) {
   return request({
@@ -85,5 +87,41 @@ export function getProductListByContract(contractId) {
     url: '/merchant-product/list',
     method: 'get',
     params: { contractId }
+  })
+}
+
+// ==================== SKU管理 ====================
+
+// 查询商品的SKU列表
+export function getSkuList(productId) {
+  return request({
+    url: `/merchant-product/${productId}/skus`,
+    method: 'get'
+  })
+}
+
+// 自动生成SKU（根据维度配置）
+export function generateSkus(productId, data) {
+  return request({
+    url: `/merchant-product/${productId}/skus/generate`,
+    method: 'post',
+    data
+  })
+}
+
+// 保存SKU列表
+export function saveSkuList(productId, skuItems) {
+  return request({
+    url: `/merchant-product/${productId}/skus`,
+    method: 'post',
+    data: skuItems
+  })
+}
+
+// 删除单个SKU
+export function deleteSku(skuId) {
+  return request({
+    url: `/merchant-product/sku/${skuId}`,
+    method: 'delete'
   })
 }

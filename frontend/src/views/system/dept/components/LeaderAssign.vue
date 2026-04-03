@@ -4,6 +4,8 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="600px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
   >
     <div class="leader-assign-content">
@@ -50,7 +52,7 @@
             </el-option>
           </el-select>
           <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
+            <Icon name="Info" :size="16" />
             {{ t('systemMgmt.dept.leaderPermTip') }}
           </div>
         </el-form-item>
@@ -81,7 +83,7 @@
             style="width: 100%"
           />
           <div class="form-tip">
-            <el-icon><InfoFilled /></el-icon>
+            <Icon name="Info" :size="16" />
             {{ t('systemMgmt.dept.effectiveTimeTip') }}
           </div>
         </el-form-item>
@@ -126,7 +128,7 @@
 import { ref, reactive, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { InfoFilled } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { userApi } from '@/api/system/user'
 import { deptApi } from '@/api/system/dept'
 

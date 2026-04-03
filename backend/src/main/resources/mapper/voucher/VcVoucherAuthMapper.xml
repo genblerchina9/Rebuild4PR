@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.voucher.core.mapper.VcVoucherAuthMapper">
+
+    <select id="selectByVoucherId" resultType="com.mallmanagesystem.voucher.core.entity.VcVoucherAuth">
+        SELECT id, voucher_id, user_id, user_name, create_time
+        FROM vc_voucher_auth
+        WHERE voucher_id = #{voucherId}
+        ORDER BY create_time
+    </select>
+
+    <select id="selectVoucherIdsByUserId" resultType="java.lang.Long">
+        SELECT DISTINCT voucher_id
+        FROM vc_voucher_auth
+        WHERE user_id = #{userId}
+    </select>
+
+    <delete id="deleteByVoucherId">
+        DELETE FROM vc_voucher_auth
+        WHERE voucher_id = #{voucherId}
+    </delete>
+
+</mapper>

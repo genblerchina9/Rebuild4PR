@@ -22,13 +22,15 @@ public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPla
             @Param("status") String status, @Param("contractNo") String contractNo,
             @Param("merchantName") String merchantName,
             @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
+            @Param("filterOrgId") Long filterOrgId,
             @Param("offset") int offset, @Param("size") int size);
 
     long selectPlanRecordsCount(
             @Param("merchantId") Long merchantId,
             @Param("status") String status, @Param("contractNo") String contractNo,
             @Param("merchantName") String merchantName,
-            @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd);
+            @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
+            @Param("filterOrgId") Long filterOrgId);
 
     // 账单分页查询（通过JOIN merchant_contract过滤merchantId）
     List<ContractPaymentPlan> selectBillsPage(
@@ -38,6 +40,7 @@ public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPla
             @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
             @Param("invoiceStatusFilter") String invoiceStatusFilter,
             @Param("billable") Boolean billable,
+            @Param("filterOrgId") Long filterOrgId,
             @Param("offset") int offset, @Param("size") int size);
 
     long selectBillsCount(
@@ -46,7 +49,8 @@ public interface ContractPaymentPlanMapper extends BaseMapper<ContractPaymentPla
             @Param("merchantName") String merchantName,
             @Param("dueDateStart") String dueDateStart, @Param("dueDateEnd") String dueDateEnd,
             @Param("invoiceStatusFilter") String invoiceStatusFilter,
-            @Param("billable") Boolean billable);
+            @Param("billable") Boolean billable,
+            @Param("filterOrgId") Long filterOrgId);
 
     /**
      * 查询商户待收账单（状态为CONFIRMED/PARTIAL/OVERDUE），按到期日升序

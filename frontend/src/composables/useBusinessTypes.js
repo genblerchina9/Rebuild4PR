@@ -86,7 +86,8 @@ export function useBusinessTypes() {
       const children = getChildTypes(top.typeCode)
       if (children.length > 0) {
         // 有子类型 → 作为分组
-        const groupItems = [top, ...children].map(t => ({
+        // 父类型仅用于回调路由回退，不应作为可选项，只展示子类型
+        const groupItems = children.map(t => ({
           typeCode: t.typeCode,
           label: isEn ? (t.typeNameEn || t.typeName) : t.typeName
         }))

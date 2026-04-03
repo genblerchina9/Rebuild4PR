@@ -17,6 +17,7 @@ import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.MerchantPolicyMapper;
 import com.mallmanagesystem.service.IBaseAssetTypeService;
 import com.mallmanagesystem.service.IMerchantPolicyService;
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,6 +47,7 @@ public class MerchantPolicyServiceImpl extends ServiceImpl<MerchantPolicyMapper,
     private final AssetShopMapper assetShopMapper;
     private final AssetFloorMapper assetFloorMapper;
     private final AssetBuildingMapper assetBuildingMapper;
+    private final DataScopeHelper dataScopeHelper;
 
     @Override
     public PageResult<MerchantPolicy> getPolicyPage(Integer page, Integer size, String keyword, String policyType, Long businessTypeId, Long assetTypeId, Integer policyLevel, Integer year) {
@@ -57,10 +59,14 @@ public class MerchantPolicyServiceImpl extends ServiceImpl<MerchantPolicyMapper,
             int level = (policyLevel != null) ? policyLevel : 0;
             queryWrapper.eq(MerchantPolicy::getPolicyLevel, level);
 
-            // 自动按当前用户 orgId 筛选
-            Long currentOrgId = SecurityUtils.getCurrentOrgId();
-            if (currentOrgId != null) {
-                queryWrapper.eq(MerchantPolicy::getOrgId, currentOrgId);
+            // 数据权限：组织维度过滤（替换原手动 SecurityUtils.getCurrentOrgId()）
+            DataScopeHelper.DataScopeContext ctx = dataScopeHelper.resolveContext(
+                    SecurityUtils.getCurrentUserId(),
+                    SecurityUtils.getCurrentDeptId(),
+                    SecurityUtils.getCurrentOrgId(),
+                    SecurityUtils.getCurrentOrgLevel());
+            if (ctx.getOrgLevel() != null && ctx.getOrgLevel() != 1 && ctx.getOrgId() != null) {
+                queryWrapper.eq(MerchantPolicy::getOrgId, ctx.getOrgId());
             }
 
             // 年度过滤
@@ -453,10 +459,17 @@ public class MerchantPolicyServiceImpl extends ServiceImpl<MerchantPolicyMapper,
             qw.eq(MerchantPolicy::getDeleted, 0)
               .eq(MerchantPolicy::getStatus, 1)
               .eq(MerchantPolicy::getPolicyLevel, 0);
-            Long orgId = SecurityUtils.getCurrentOrgId();
-            if (orgId != null) {
-                qw.eq(MerchantPolicy::getOrgId, orgId);
+
+            // 数据权限：组织维度过滤
+            DataScopeHelper.DataScopeContext ctx = dataScopeHelper.resolveContext(
+                    SecurityUtils.getCurrentUserId(),
+                    SecurityUtils.getCurrentDeptId(),
+                    SecurityUtils.getCurrentOrgId(),
+                    SecurityUtils.getCurrentOrgLevel());
+            if (ctx.getOrgLevel() != null && ctx.getOrgLevel() != 1 && ctx.getOrgId() != null) {
+                qw.eq(MerchantPolicy::getOrgId, ctx.getOrgId());
             }
+
             qw.orderByDesc(MerchantPolicy::getCreateTime);
             return this.list(qw);
         } catch (Exception e) {

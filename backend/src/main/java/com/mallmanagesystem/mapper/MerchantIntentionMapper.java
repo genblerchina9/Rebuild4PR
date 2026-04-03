@@ -32,7 +32,7 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @param merchantId 商户ID
      * @return 意向列表
      */
-    List<MerchantIntention> selectIntentionsByMerchantId(@Param("merchantId") Long merchantId);
+    List<MerchantIntention> selectIntentionsByMerchantId(@Param("merchantId") Long merchantId, @Param("effectiveOrgId") Long effectiveOrgId);
 
     /**
      * 根据资产ID获取意向列表
@@ -40,7 +40,7 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @param assetId 资产ID
      * @return 意向列表
      */
-    List<MerchantIntention> selectIntentionsByAssetId(@Param("assetId") Long assetId);
+    List<MerchantIntention> selectIntentionsByAssetId(@Param("assetId") Long assetId, @Param("effectiveOrgId") Long effectiveOrgId);
 
     /**
      * 根据意向状态获取意向列表
@@ -48,7 +48,7 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @param intentionStatus 意向状态
      * @return 意向列表
      */
-    List<MerchantIntention> selectIntentionsByStatus(@Param("intentionStatus") String intentionStatus);
+    List<MerchantIntention> selectIntentionsByStatus(@Param("intentionStatus") String intentionStatus, @Param("effectiveOrgId") Long effectiveOrgId);
 
     /**
      * 获取即将到期的意向列表
@@ -56,7 +56,7 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @param days 天数
      * @return 即将到期的意向列表
      */
-    List<MerchantIntention> selectExpiringIntentions(@Param("days") int days);
+    List<MerchantIntention> selectExpiringIntentions(@Param("days") int days, @Param("effectiveOrgId") Long effectiveOrgId);
 
     /**
      * 根据合同ID获取意向列表
@@ -64,14 +64,14 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @param contractId 合同ID
      * @return 意向列表
      */
-    List<MerchantIntention> selectIntentionsByContractId(@Param("contractId") Long contractId);
+    List<MerchantIntention> selectIntentionsByContractId(@Param("contractId") Long contractId, @Param("effectiveOrgId") Long effectiveOrgId);
 
     /**
      * 获取有效的意向列表
      *
      * @return 有效的意向列表
      */
-    List<MerchantIntention> selectActiveIntentions();
+    List<MerchantIntention> selectActiveIntentions(@Param("effectiveOrgId") Long effectiveOrgId);
 
     /**
      * 检查意向确认单编号是否存在
@@ -88,5 +88,5 @@ public interface MerchantIntentionMapper extends BaseMapper<MerchantIntention> {
      * @param confirmationStatus 确认状态
      * @return 意向列表
      */
-    List<MerchantIntention> selectByConfirmationStatus(@Param("confirmationStatus") String confirmationStatus);
+    List<MerchantIntention> selectByConfirmationStatus(@Param("confirmationStatus") String confirmationStatus, @Param("effectiveOrgId") Long effectiveOrgId);
 }

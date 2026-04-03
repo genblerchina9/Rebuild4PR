@@ -93,6 +93,12 @@ public class MerchantIntention implements Serializable {
     private String assetType;
 
     /**
+     * 所属组织ID
+     */
+    @TableField("org_id")
+    private Long orgId;
+
+    /**
      * 品牌ID
      */
     @TableField("brand_id")

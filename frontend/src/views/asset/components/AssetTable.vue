@@ -72,9 +72,9 @@
         </template>
       </el-table-column>
 
-      <el-table-column prop="rentableArea" :label="t('asset.table.columnRentableArea')" width="100" align="right">
+      <el-table-column prop="rentableArea" :label="t('asset.table.columnRentableArea')" width="120" align="right">
         <template #default="{ row }">
-          {{ row.rentableArea ? row.rentableArea.toFixed(2) + t('common.squareMeter') : '-' }}
+          {{ (row.extraData && row.extraData.rentableArea) ? Number(row.extraData.rentableArea).toFixed(2) + t('common.squareMeter') : '-' }}
         </template>
       </el-table-column>
 

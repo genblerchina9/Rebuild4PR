@@ -8,40 +8,42 @@
         <OrgSelector v-model="selectedOrgId" @change="handleOrgChange" class="org-selector" />
       </div>
       <div class="header-right">
+        <el-dropdown trigger="click" @command="handleAddAsset" v-if="selectedBuildingId">
+          <el-button type="success" icon="Plus">
+            {{ t('asset.manage.addAsset') }} <el-icon class="el-icon--right"><ArrowDown /></el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="type in assetTypeOptions"
+                :key="type.value"
+                :command="type.value"
+              >
+                <span class="type-dot" :style="{ background: type.color }"></span>
+                {{ type.label }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button type="primary" icon="Plus" @click="handleAddBuilding" v-hasPermi="['asset:building:create']">
           {{ t('asset.building.addTitle') }}
         </el-button>
       </div>
     </div>
 
-    <!-- 两栏布局 -->
+    <!-- 单栏布局 -->
     <div class="asset-content">
-      <!-- 左侧：建筑物树形导航 -->
-      <div class="building-panel">
-        <BuildingPanel
-          ref="buildingPanelRef"
-          :org-id="selectedOrgId"
-          @building-select="handleBuildingSelect"
-          @building-edit="handleBuildingEdit"
-          @building-delete="handleBuildingDelete"
-        />
-      </div>
-
-      <!-- 右侧：资产管理面板（包含楼层选择和资产可视化/列表） -->
-      <div class="asset-manage-panel-wrapper" v-show="selectedBuildingId">
-        <AssetManagePanel
-          ref="assetManagePanelRef"
-          :building-id="selectedBuildingId"
-          @floor-add="handleFloorAdd"
-          @floor-edit="handleFloorEdit"
-          @floor-delete="handleFloorDelete"
-        />
-      </div>
-
-      <!-- 未选择建筑物时的提示 -->
-      <div class="empty-panel" v-show="!selectedBuildingId">
-        <el-empty :description="t('asset.manage.selectBuildingFirst')" />
-      </div>
+      <AssetManagePanel
+        ref="assetManagePanelRef"
+        :building-id="selectedBuildingId"
+        :buildings="buildings"
+        @building-change="handleBuildingChange"
+        @building-edit="handleBuildingEdit"
+        @building-delete="handleBuildingDelete"
+        @floor-add="handleFloorAdd"
+        @floor-edit="handleFloorEdit"
+        @floor-delete="handleFloorDelete"
+      />
     </div>
 
     <!-- 建筑物表单对话框 -->
@@ -59,16 +61,19 @@
 </template>
 
 <script setup name="AssetManage">
-import { ref } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import { ArrowDown } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 
 const { t } = useI18n()
 import { deleteFloor as apiDeleteFloor } from '@/api/asset/floor'
+import { getBuildingList, deleteBuilding as apiDeleteBuilding } from '@/api/asset/building'
 import { useUserStore } from '@/stores/user'
+import { ASSET_TYPES } from '@/config/assetTypes'
 
 // 组件导入
-import BuildingPanel from './components/BuildingPanel.vue'
 import AssetManagePanel from './components/AssetManagePanel.vue'
 import BuildingForm from './components/BuildingForm.vue'
 import FloorForm from './components/FloorForm.vue'
@@ -77,30 +82,63 @@ import OrgSelector from '@/components/OrgSelector/index.vue'
 const userStore = useUserStore()
 
 // 引用
-const buildingPanelRef = ref(null)
 const assetManagePanelRef = ref(null)
 const buildingFormRef = ref(null)
 const floorFormRef = ref(null)
 
-// 状态 — 门店用户直接初始化orgId，避免先加载全量再过滤的竞态
+// 状态
 const selectedOrgId = ref(
   String(userStore.orgLevel) === '2' ? userStore.orgId : null
 )
 const selectedBuildingId = ref(null)
+const buildings = ref([])
+
+// 资产类型选项
+const assetTypeOptions = computed(() => {
+  return Object.values(ASSET_TYPES).map(item => ({
+    value: item.type,
+    label: t(item.label),
+    color: item.color
+  }))
+})
+
+// 加载建筑物列表
+async function loadBuildings() {
+  try {
+    const params = {}
+    if (selectedOrgId.value != null) {
+      params.orgId = selectedOrgId.value
+    }
+    const res = await getBuildingList(params)
+    buildings.value = res.data || []
+    // 自动选择第一个建筑物
+    if (buildings.value.length > 0 && !selectedBuildingId.value) {
+      selectedBuildingId.value = buildings.value[0].id
+    }
+  } catch (e) {
+    buildings.value = []
+  }
+}
 
 // 组织切换
 function handleOrgChange() {
   selectedBuildingId.value = null
+  loadBuildings()
 }
 
-// 处理建筑物选择
-function handleBuildingSelect(building) {
-  selectedBuildingId.value = building.id
+// 建筑物切换（从AssetManagePanel发出）
+function handleBuildingChange(buildingId) {
+  selectedBuildingId.value = buildingId
 }
 
 // 新增建筑物
 function handleAddBuilding() {
   buildingFormRef.value?.open(null)
+}
+
+// 新增资产（从页面头部按钮调用，委托给面板组件）
+function handleAddAsset(type) {
+  assetManagePanelRef.value?.handleAddAsset(type)
 }
 
 // 编辑建筑物
@@ -111,15 +149,24 @@ function handleBuildingEdit(building) {
 // 删除建筑物
 function handleBuildingDelete(building) {
   ElMessageBox.confirm(
-    t('asset.manage.deleteBuildingConfirm', { name: building.buildingName }),
+    t('asset.manage.deleteBuildingConfirm', { name: building?.buildingName || '' }),
     t('common.deleteTitle'),
     {
       confirmButtonText: t('common.confirm'),
       cancelButtonText: t('common.cancel'),
       type: 'warning'
     }
-  ).then(() => {
-    buildingPanelRef.value?.deleteBuilding(building.id)
+  ).then(async () => {
+    try {
+      await apiDeleteBuilding(building.id)
+      ElMessage.success(t('common.deleteSuccess'))
+      if (selectedBuildingId.value === building.id) {
+        selectedBuildingId.value = null
+      }
+      loadBuildings()
+    } catch (error) {
+      ElMessage.error(error.message || t('common.deleteFailed'))
+    }
   }).catch(() => {})
 }
 
@@ -139,9 +186,6 @@ function handleFloorEdit(floor) {
 
 // 删除楼层
 async function handleFloorDelete(floor) {
-  console.log('[index] handleFloorDelete called, floor:', floor?.id, floor?.floorName)
-
-  // 如果在全屏模式，先退出全屏（否则 ElMessageBox 会被遮挡）
   const wasFullscreen = !!document.fullscreenElement
   let fullscreenElement = null
   if (wasFullscreen) {
@@ -162,7 +206,6 @@ async function handleFloorDelete(floor) {
     }
   ).then(async () => {
     try {
-      console.log('[index] 正在调用删除API, floor.id:', floor?.id)
       const res = await apiDeleteFloor(floor.id)
       if (res.code === 200) {
         ElMessage.success(t('common.deleteSuccess'))
@@ -171,7 +214,6 @@ async function handleFloorDelete(floor) {
         throw new Error(res.message || t('common.deleteFailed'))
       }
     } catch (error) {
-      console.error('deleteFloor failed', error)
       ElMessage.error(error.message || t('common.deleteFailed'))
     } finally {
       if (wasFullscreen && fullscreenElement) {
@@ -187,7 +229,7 @@ async function handleFloorDelete(floor) {
 
 // 建筑物表单成功回调
 function handleBuildingFormSuccess() {
-  buildingPanelRef.value?.refresh()
+  loadBuildings()
 }
 
 // 楼层表单成功回调
@@ -195,11 +237,8 @@ function handleFloorFormSuccess() {
   assetManagePanelRef.value?.refresh()
 }
 
-// 刷新全部
-function refreshAll() {
-  buildingPanelRef.value?.refresh()
-  selectedBuildingId.value = null
-}
+// 初始化加载
+loadBuildings()
 </script>
 
 <style scoped lang="scss">
@@ -241,35 +280,12 @@ function refreshAll() {
   }
 
   .asset-content {
-    display: flex;
     flex: 1;
     overflow: hidden;
     padding: 16px;
-    gap: 16px;
 
-    .building-panel {
-      width: 280px;
-      flex-shrink: 0;
-      background: var(--bg-card);
-      border-radius: 4px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-      overflow: hidden;
-    }
-
-    .asset-manage-panel-wrapper {
-      flex: 1;
-      min-width: 0;
-      background: var(--bg-card);
-      border-radius: 4px;
-      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-      overflow: hidden;
-    }
-
-    .empty-panel {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+    :deep(> *) {
+      height: 100%;
       background: var(--bg-card);
       border-radius: 4px;
       box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);

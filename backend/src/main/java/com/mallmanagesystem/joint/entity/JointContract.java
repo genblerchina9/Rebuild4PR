@@ -47,6 +47,28 @@ public class JointContract implements Serializable {
     @TableField("business_type")
     private String businessType;
 
+    /** 业态名称 */
+    @TableField("business_type_name")
+    private String businessTypeName;
+
+    /** 销售部门ID */
+    @TableField("sales_dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long salesDeptId;
+
+    /** 销售部门名称 */
+    @TableField("sales_dept_name")
+    private String salesDeptName;
+
+    /** 经营分类ID（关联 base_business_type Level 2） */
+    @TableField("category_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long categoryId;
+
+    /** 经营分类名称 */
+    @TableField("category_name")
+    private String categoryName;
+
     /** 主品牌 */
     @TableField("main_brand")
     private String mainBrand;

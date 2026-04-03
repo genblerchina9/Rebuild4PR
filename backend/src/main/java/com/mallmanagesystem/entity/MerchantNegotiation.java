@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 商户洽谈记录实体类
@@ -85,10 +86,46 @@ public class MerchantNegotiation implements Serializable {
     private String negotiationType;
 
     /**
+     * 洽谈轮次（FIRST初次 SECOND二次 FINAL最终）
+     */
+    @TableField("negotiation_round")
+    private String negotiationRound;
+
+    /**
      * 洽谈地点
      */
     @TableField("location")
     private String location;
+
+    /**
+     * 地点类型（ON_SITE现场 MEETING_ROOM会议室 OTHER其他）
+     */
+    @TableField("location_type")
+    private String locationType;
+
+    /**
+     * 带看铺位ID列表（JSON数组）
+     */
+    @TableField("viewing_asset_ids")
+    private String viewingAssetIds;
+
+    /**
+     * 带看结果（VERY_INTERESTED非常有意向 GENERAL一般 NOT_INTERESTED无意向）
+     */
+    @TableField("viewing_result")
+    private String viewingResult;
+
+    /**
+     * 商户现场评价
+     */
+    @TableField("site_evaluation")
+    private String siteEvaluation;
+
+    /**
+     * 带看备注
+     */
+    @TableField("viewing_remark")
+    private String viewingRemark;
 
     /**
      * 参与人员（JSON格式）
@@ -113,6 +150,24 @@ public class MerchantNegotiation implements Serializable {
      */
     @TableField("proposed_solution")
     private String proposedSolution;
+
+    /**
+     * 我方报价
+     */
+    @TableField("our_offer")
+    private String ourOffer;
+
+    /**
+     * 分歧点
+     */
+    @TableField("disputes")
+    private String disputes;
+
+    /**
+     * 达成情况（NONE未达成 PRELIMINARY初步达成 FULL完全达成）
+     */
+    @TableField("agreement_status")
+    private String agreementStatus;
 
     /**
      * 下一步计划
@@ -203,4 +258,10 @@ public class MerchantNegotiation implements Serializable {
      */
     @TableField(exist = false)
     private String assetName;
+
+    /**
+     * 带看铺位名称列表（非数据库字段，查询时填充）
+     */
+    @TableField(exist = false)
+    private List<String> viewingAssetNames;
 }

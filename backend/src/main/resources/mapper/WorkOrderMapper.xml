@@ -73,6 +73,9 @@
                     OR s.shop_name LIKE CONCAT('%', #{keyword}, '%')
                 )
             </if>
+            <if test="dataScopeSql != null and dataScopeSql != ''">
+                AND ${dataScopeSql}
+            </if>
         </where>
         ORDER BY w.create_time DESC
     </select>
@@ -163,6 +166,9 @@
                 <foreach item="src" collection="sources.split(',')" open="(" separator="," close=")">
                     #{src}
                 </foreach>
+            </if>
+            <if test="dataScopeSql != null and dataScopeSql != ''">
+                AND ${dataScopeSql}
             </if>
         </where>
         ORDER BY w.create_time DESC

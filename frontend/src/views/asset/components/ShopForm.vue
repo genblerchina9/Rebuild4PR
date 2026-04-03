@@ -36,12 +36,14 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="t('common.status')" prop="status">
-            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
-              <el-option :label="t('asset.shop.statusAvailable')" value="AVAILABLE" />
-              <el-option :label="t('asset.shop.statusRented')" value="RENTED" />
-              <el-option :label="t('asset.shop.statusMaintenance')" value="MAINTENANCE" />
-              <el-option :label="t('asset.shop.statusReserved')" value="RESERVED" />
+          <el-form-item :label="t('asset.shop.managementDept')" prop="deptId">
+            <el-select v-model="formData.deptId" :placeholder="t('asset.shop.managementDeptPlaceholder')" clearable filterable style="width: 100%" :teleported="false">
+              <el-option
+                v-for="dept in deptOptions"
+                :key="dept.id"
+                :label="dept.deptName"
+                :value="dept.id"
+              />
             </el-select>
           </el-form-item>
         </el-col>
@@ -60,20 +62,13 @@
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
-          <el-form-item :label="t('asset.shop.minRent')" prop="minRent">
-            <el-input-number v-model="formData.minRent" :min="0" :precision="2" controls-position="right" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="t('asset.shop.standardRent')" prop="standardRent">
-            <el-input-number v-model="formData.standardRent" :min="0" :precision="2" controls-position="right" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-      <el-row :gutter="20">
-        <el-col :span="12">
-          <el-form-item :label="t('asset.shop.managementFee')" prop="managementFee">
-            <el-input-number v-model="formData.managementFee" :min="0" :precision="2" controls-position="right" style="width: 100%" />
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
+              <el-option :label="t('asset.shop.statusAvailable')" value="AVAILABLE" />
+              <el-option :label="t('asset.shop.statusRented')" value="RENTED" />
+              <el-option :label="t('asset.shop.statusMaintenance')" value="MAINTENANCE" />
+              <el-option :label="t('asset.shop.statusReserved')" value="RESERVED" />
+            </el-select>
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -112,11 +107,14 @@
 </template>
 
 <script setup name="ShopForm">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getShopById, createShop, updateShop, checkShopCodeExists } from '@/api/asset/shop'
+import { getDeptList } from '@/api/dept'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const emit = defineEmits(['success'])
 
@@ -129,17 +127,37 @@ const floorId = ref(null)
 
 const dialogTitle = computed(() => shopId.value ? t('asset.shop.editTitle') : t('asset.shop.addTitle'))
 
+// 部门选项
+const deptOptions = ref([])
+
+async function loadDeptOptions() {
+  try {
+    const res = await getDeptList()
+    const allDepts = res.data || []
+    const orgLevel = Number(userStore.orgLevel)
+    if (orgLevel === 2) {
+      deptOptions.value = allDepts.filter(d => String(d.orgId) === String(userStore.orgId))
+    } else {
+      deptOptions.value = allDepts
+    }
+  } catch (e) {
+    console.error('Failed to load departments:', e)
+  }
+}
+
+onMounted(() => {
+  loadDeptOptions()
+})
+
 const formData = ref({
   buildingId: null,
   floorId: null,
+  deptId: null,
   shopName: '',
   shopCode: '',
   shopType: 'RETAIL',
   area: null,
   rentableArea: null,
-  minRent: null,
-  standardRent: null,
-  managementFee: null,
   status: 'AVAILABLE',
   position: '',
   plannedBusiness: '',
@@ -228,9 +246,6 @@ function resetForm() {
     shopType: 'RETAIL',
     area: null,
     rentableArea: null,
-    minRent: null,
-    standardRent: null,
-    managementFee: null,
     status: 'AVAILABLE',
     position: '',
     plannedBusiness: '',

@@ -4,6 +4,7 @@ import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.annotation.RequirePermission;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.SysDept;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IDeptService;
 import com.mallmanagesystem.util.PermissionUtils;
 import lombok.RequiredArgsConstructor;
@@ -14,7 +15,9 @@ import org.springframework.web.bind.annotation.*;
 
 import javax.validation.Valid;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 部门管理控制器
@@ -26,6 +29,7 @@ import java.util.List;
 public class DeptController {
 
     private final IDeptService deptService;
+    private final ICodeRuleService codeRuleService;
 
     /**
      * 获取部门列表（所有认证用户可访问，部门是基础参考数据）
@@ -227,6 +231,14 @@ public class DeptController {
             log.error("更新部门状态失败，部门ID：{}，状态：{}", deptId, status, e);
             return Result.error("部门状态更新失败");
         }
+    }
+
+    /**
+     * 获取部门编码级次配置
+     */
+    @GetMapping("/code-config")
+    public Result<Map<String, Object>> getDeptCodeConfig() {
+        return Result.success(codeRuleService.getCodeConfig("DEPT"));
     }
 
     /**

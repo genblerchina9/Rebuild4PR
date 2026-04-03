@@ -6,6 +6,8 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.ProductSaveDTO;
 import com.mallmanagesystem.entity.MerchantProduct;
 import com.mallmanagesystem.entity.MerchantProductContract;
+import com.mallmanagesystem.entity.MerchantProductSku;
+import com.mallmanagesystem.mapper.MerchantProductSkuMapper;
 import com.mallmanagesystem.service.IMerchantProductContractService;
 import com.mallmanagesystem.service.IMerchantProductService;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 商品主数据Controller
@@ -27,6 +30,7 @@ public class MerchantProductController {
 
     private final IMerchantProductService merchantProductService;
     private final IMerchantProductContractService productContractService;
+    private final MerchantProductSkuMapper productSkuMapper;
 
     /**
      * 分页查询商品主数据列表
@@ -182,6 +186,86 @@ public class MerchantProductController {
             return Result.success("删除成功");
         } catch (Exception e) {
             log.error("删除商品失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ========== SKU管理端点 ==========
+
+    /**
+     * 查询商品的SKU列表
+     */
+    @GetMapping("/{id}/skus")
+    @PreAuthorize("hasAuthority('merchant:product:list')")
+    public Result<List<MerchantProductSku>> getSkuList(@PathVariable Long id) {
+        try {
+            List<MerchantProductSku> list = merchantProductService.getSkuList(id);
+            return Result.success(list);
+        } catch (Exception e) {
+            log.error("查询SKU列表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 自动生成SKU（根据维度配置）
+     */
+    @PostMapping("/{id}/skus/generate")
+    @PreAuthorize("hasAuthority('merchant:product:edit')")
+    @Log(module = "商品管理", function = "生成SKU", description = "根据维度配置自动生成SKU",
+         businessType = Log.BusinessType.INSERT, operationType = "ADD")
+    public Result<List<MerchantProductSku>> generateSkus(
+            @PathVariable Long id,
+            @RequestBody Map<String, Object> params) {
+        try {
+            String dim1Name = (String) params.get("dim1Name");
+            @SuppressWarnings("unchecked")
+            List<String> dim1Values = (List<String>) params.get("dim1Values");
+            String dim2Name = (String) params.get("dim2Name");
+            @SuppressWarnings("unchecked")
+            List<String> dim2Values = (List<String>) params.get("dim2Values");
+
+            List<MerchantProductSku> result = merchantProductService.generateSkus(
+                    id, dim1Name, dim1Values, dim2Name, dim2Values);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("生成SKU失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 保存SKU列表
+     */
+    @PostMapping("/{id}/skus")
+    @PreAuthorize("hasAuthority('merchant:product:edit')")
+    @Log(module = "商品管理", function = "保存SKU", description = "保存商品SKU列表",
+         businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<String> saveSkuList(
+            @PathVariable Long id,
+            @RequestBody List<ProductSaveDTO.SkuItem> skuItems) {
+        try {
+            merchantProductService.saveSkuList(id, skuItems);
+            return Result.success("保存成功");
+        } catch (Exception e) {
+            log.error("保存SKU列表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 删除单个SKU
+     */
+    @DeleteMapping("/sku/{skuId}")
+    @PreAuthorize("hasAuthority('merchant:product:remove')")
+    @Log(module = "商品管理", function = "删除SKU", description = "删除单个SKU",
+         businessType = Log.BusinessType.DELETE, operationType = "DELETE")
+    public Result<String> deleteSku(@PathVariable Long skuId) {
+        try {
+            productSkuMapper.deleteById(skuId);
+            return Result.success("删除成功");
+        } catch (Exception e) {
+            log.error("删除SKU失败", e);
             return Result.error(e.getMessage());
         }
     }

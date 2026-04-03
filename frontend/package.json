@@ -35,6 +35,7 @@
     "vue-plugin-hiprint": "^0.0.60",
     "vue-print-next": "^1.1.6",
     "vue-router": "^4.2.4",
+    "vuedraggable": "^4.1.0",
     "vxe-pc-ui": "^4.12.36",
     "vxe-table": "^4.17.48",
     "xlsx": "^0.18.5"

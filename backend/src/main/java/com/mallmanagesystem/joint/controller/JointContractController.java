@@ -67,6 +67,13 @@ public class JointContractController {
         jointContractService.submitForApproval(id);
         return Result.success();
     }
+    @PostMapping("/{id}/withdraw")
+    @PreAuthorize("hasAuthority('joint:contract:submit')")
+    @Log(module = "联营合同", function = "撤回审批", description = "撤回联营合同审批")
+    public Result<Void> withdraw(@PathVariable Long id) {
+        jointContractService.withdrawApproval(id);
+        return Result.success();
+    }
     // ========== 保底区段操作 ==========
     @GetMapping("/{id}/periods")
     @PreAuthorize("hasAuthority('joint:contract:query')")

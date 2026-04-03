@@ -2,15 +2,18 @@
   <el-dialog
     v-model="visible"
     :title="dialogTitle"
-    width="500px"
+    width="700px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
+    class="bustype-form-dialog"
     @close="handleClose"
   >
     <el-form
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="80px"
+      label-width="120px"
       @submit.prevent="handleSubmit"
     >
       <el-form-item :label="t('systemMgmt.businessType.editType')" prop="parentId">
@@ -367,5 +370,16 @@ const handleSubmit = async () => {
 .color-picker-wrapper {
   display: flex;
   align-items: center;
+}
+</style>
+
+<style lang="scss">
+.bustype-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

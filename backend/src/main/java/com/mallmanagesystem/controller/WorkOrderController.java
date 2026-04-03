@@ -44,7 +44,7 @@ public class WorkOrderController {
     @GetMapping("/shops/active")
     public Result<List<Map<String, Object>>> getActiveShops(
             @RequestParam(required = false) String keyword) {
-        List<ContractDetailVO> contracts = merchantContractMapper.selectActiveContractsByKeyword(keyword);
+        List<ContractDetailVO> contracts = merchantContractMapper.selectActiveContractsByKeyword(keyword, "");
         // 转换为简化的铺位选项列表
         List<Map<String, Object>> options = contracts.stream()
                 .map(c -> {

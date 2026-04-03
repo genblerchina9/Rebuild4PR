@@ -19,6 +19,7 @@ import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IDispatchService;
 import com.mallmanagesystem.service.IOrderLogService;
 import com.mallmanagesystem.service.IWorkOrderService;
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.SecurityUtils;
 import com.mallmanagesystem.vo.WorkOrderStatisticsVO;
 import com.mallmanagesystem.vo.WorkOrderVO;
@@ -51,6 +52,7 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
     private final IOrderLogService orderLogService;
     private final IDispatchService dispatchService;
     private final NotificationHelper notificationHelper;
+    private final DataScopeHelper dataScopeHelper;
 
     /** 允许的状态转换表 */
     private static final Map<String, List<String>> ALLOWED_TRANSITIONS;
@@ -592,17 +594,19 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
                                          String priority, String keyword,
                                          String startTime, String endTime,
                                          Long assignedTo, Long creatorId) {
+        String dataScopeSql = resolveWorkOrderOrgFilter();
         Page<WorkOrder> pageParam = new Page<WorkOrder>(page, size);
         IPage<WorkOrder> result = workOrderMapper.selectPageWithJoin(pageParam,
-                orderType, status, priority, keyword, startTime, endTime, assignedTo, creatorId);
+                orderType, status, priority, keyword, startTime, endTime, assignedTo, creatorId, dataScopeSql);
         return PageResult.of(result);
     }
 
     @Override
     public PageResult<WorkOrder> getPageByCreatorAndSource(int page, int size, Long creatorId, String sources) {
         log.info("getPageByCreatorAndSource: creatorId={}, sources={}", creatorId, sources);
+        String dataScopeSql = resolveWorkOrderOrgFilter();
         Page<WorkOrder> pageParam = new Page<WorkOrder>(page, size);
-        IPage<WorkOrder> result = workOrderMapper.selectPageByCreatorAndSource(pageParam, creatorId, sources);
+        IPage<WorkOrder> result = workOrderMapper.selectPageByCreatorAndSource(pageParam, creatorId, sources, dataScopeSql);
         log.info("getPageByCreatorAndSource result: total={}, records={}", result.getTotal(), result.getRecords().size());
         return PageResult.of(result);
     }
@@ -698,6 +702,28 @@ public class WorkOrderServiceImpl extends ServiceImpl<WorkOrderMapper, WorkOrder
         vo.setCreateTime(order.getCreateTime());
         vo.setCompletedAt(order.getCompletedAt());
         return vo;
+    }
+
+    // ==================== 数据权限 ====================
+
+    /**
+     * 解析工单的组织过滤SQL片段。
+     * WorkOrder无org_id，通过 building_id → asset_building.primary_dept_id 关联组织。
+     * 非总部用户只能看到本组织下楼栋关联的工单。
+     */
+    private String resolveWorkOrderOrgFilter() {
+        Long orgId = SecurityUtils.getCurrentOrgId();
+        Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
+
+        // 超级管理员或总部用户不过滤
+        if (orgId == null || (orgLevel != null && orgLevel == 1)) {
+            return null;
+        }
+
+        // 通过 building_id 关联 asset_building 的 primary_dept_id 过滤
+        // 对于没有 building_id 的工单（如公共报修），也允许看到（NULL安全）
+        return "(w.building_id IS NULL OR w.building_id IN " +
+               "(SELECT ab.id FROM asset_building ab WHERE ab.primary_dept_id = " + orgId + " AND ab.deleted = 0))";
     }
 
     // ==================== 内部方法 ====================

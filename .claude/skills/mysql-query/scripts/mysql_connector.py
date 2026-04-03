@@ -99,9 +99,11 @@ def validate_sql(sql: str) -> tuple[bool, str]:
     if not any(sql_upper.startswith(keyword) for keyword in allowed_keywords):
         return False, "只允许SELECT、SHOW、DESCRIBE、EXPLAIN查询"
 
-    # 检查是否包含禁止的关键词
+    # 检查是否包含禁止的关键词（使用单词边界匹配，避免误判 deleted 等字段名）
+    import re
     for keyword in forbidden_keywords:
-        if keyword in sql_upper:
+        pattern = r'\b' + keyword + r'\b'
+        if re.search(pattern, sql_upper):
             return False, f"禁止使用关键词: {keyword}"
 
     # 检查多语句

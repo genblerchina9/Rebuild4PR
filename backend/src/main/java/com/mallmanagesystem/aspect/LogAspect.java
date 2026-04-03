@@ -8,8 +8,8 @@ import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.aspectj.lang.JoinPoint;
-import org.aspectj.lang.annotation.AfterReturning;
-import org.aspectj.lang.annotation.AfterThrowing;
+import org.aspectj.lang.ProceedingJoinPoint;
+import org.aspectj.lang.annotation.Around;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Pointcut;
 import org.aspectj.lang.reflect.MethodSignature;
@@ -46,25 +46,29 @@ public class LogAspect {
     }
 
     /**
-     * 方法正常返回后记录日志
+     * 环绕通知：记录操作日志及耗时
      */
-    @AfterReturning(pointcut = "logPointCut()", returning = "result")
-    public void doAfterReturning(JoinPoint joinPoint, Object result) {
-        handleLog(joinPoint, null, result);
-    }
-
-    /**
-     * 方法抛出异常后记录日志
-     */
-    @AfterThrowing(pointcut = "logPointCut()", throwing = "e")
-    public void doAfterThrowing(JoinPoint joinPoint, Exception e) {
-        handleLog(joinPoint, e, null);
+    @Around("logPointCut()")
+    public Object doAround(ProceedingJoinPoint joinPoint) throws Throwable {
+        long startTime = System.currentTimeMillis();
+        Object result = null;
+        Exception exception = null;
+        try {
+            result = joinPoint.proceed();
+            return result;
+        } catch (Exception e) {
+            exception = e;
+            throw e;
+        } finally {
+            long costTime = System.currentTimeMillis() - startTime;
+            handleLog(joinPoint, exception, result, costTime);
+        }
     }
 
     /**
      * 处理日志记录
      */
-    private void handleLog(JoinPoint joinPoint, Exception e, Object result) {
+    private void handleLog(ProceedingJoinPoint joinPoint, Exception e, Object result, long costTime) {
         try {
             // 获取@Log注解
             MethodSignature signature = (MethodSignature) joinPoint.getSignature();
@@ -135,6 +139,8 @@ public class LogAspect {
 
             // 设置请求时间
             operationLog.setRequestTime(LocalDateTime.now());
+            // 设置响应耗时（毫秒）
+            operationLog.setResponseTime(costTime);
 
             if (e != null) {
                 // 异常情况

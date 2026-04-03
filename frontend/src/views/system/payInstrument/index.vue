@@ -104,9 +104,12 @@
       v-model="formDialogVisible"
       :title="formMode === 'add' ? t('systemMgmt.payInstrument.addItem') : t('systemMgmt.payInstrument.editItem')"
       width="520px"
+      append-to-body
+      destroy-on-close
       :close-on-click-modal="false"
+      class="payinstrument-form-dialog"
     >
-      <el-form :model="formData" :rules="formRules" ref="formRef" label-width="100px">
+      <el-form :model="formData" :rules="formRules" ref="formRef" label-width="120px">
         <el-form-item :label="t('systemMgmt.payInstrument.instrumentCode')" prop="instrumentCode">
           <el-input v-model="formData.instrumentCode" :placeholder="t('systemMgmt.payInstrument.instrumentCodePlaceholder')" :disabled="formMode === 'edit'" />
         </el-form-item>

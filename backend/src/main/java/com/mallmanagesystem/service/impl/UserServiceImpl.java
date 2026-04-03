@@ -6,6 +6,8 @@ import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.entity.SysUserLoginOrg;
 import com.mallmanagesystem.mapper.SysUserLoginOrgMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
+import com.mallmanagesystem.service.ICodeRuleService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IUserService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +32,9 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
     @Autowired
     private SysUserLoginOrgMapper userLoginOrgMapper;
 
+    @Autowired
+    private ICodeRuleService codeRuleService;
+
     @Override
     public SysUser getByUsername(String username) {
         return lambdaQuery().eq(SysUser::getUsername, username).one();
@@ -38,6 +43,14 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
     @Override
     @Transactional
     public boolean createUser(SysUser user, Long[] roleIds) {
+        // 自动生成用户编码
+        if (user.getUserCode() == null || user.getUserCode().isEmpty()) {
+            try {
+                user.setUserCode(codeRuleService.generateNextCode("USER"));
+            } catch (Exception e) {
+                log.warn("自动生成用户编码失败，将跳过: {}", e.getMessage());
+            }
+        }
         boolean saved = save(user);
         if (saved) {
             // 分配角色

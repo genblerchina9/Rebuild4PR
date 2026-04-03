@@ -53,6 +53,12 @@ public class AssetShop implements Serializable {
     private Long floorId;
 
     /**
+     * 管理部门ID
+     */
+    @TableField("dept_id")
+    private Long deptId;
+
+    /**
      * 铺位类型（RETAIL零售 FOOD餐饮 ENTERTAINMENT娱乐 SERVICE服务）
      */
     @TableField("shop_type")

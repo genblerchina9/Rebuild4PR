@@ -56,6 +56,7 @@ export default {
       save: '保存',
       cancel: '取消',
       confirm: '确定',
+      approve: '审批',
       submitApproval: '提交审批',
       withdrawApproval: '撤回审批',
       renew: '续签',
@@ -90,6 +91,9 @@ export default {
       // 基本信息 - 商户信息
       sectionMerchantInfo: '商户信息',
       businessType: '经营业态',
+      salesDept: '销售部门',
+      category: '经营分类',
+      categoryPlaceholder: '请先选择业态再选择分类',
       businessTypeRetail: '零售',
       businessTypeCatering: '餐饮',
       businessTypeEntertainment: '娱乐',

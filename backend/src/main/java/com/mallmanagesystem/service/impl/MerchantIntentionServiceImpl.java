@@ -56,10 +56,15 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     private final IIntentionDepositFeeService intentionDepositFeeService;
 
     @Override
-    public PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus, String confirmationStatus) {
+    public PageResult<MerchantIntention> getIntentionPage(Integer page, Integer size, String keyword, Long merchantId, Long assetId, String intentionStatus, String confirmationStatus, Long effectiveOrgId) {
         try {
             LambdaQueryWrapper<MerchantIntention> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(MerchantIntention::getDeleted, 0);
+
+            // 组织过滤
+            if (effectiveOrgId != null) {
+                queryWrapper.eq(MerchantIntention::getOrgId, effectiveOrgId);
+            }
 
             // 关键词搜索
             if (StringUtils.hasText(keyword)) {
@@ -109,12 +114,16 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getAllIntentions() {
+    public List<MerchantIntention> getAllIntentions(Long effectiveOrgId) {
         try {
             LambdaQueryWrapper<MerchantIntention> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(MerchantIntention::getDeleted, 0)
                     .orderByAsc(MerchantIntention::getSortOrder)
                     .orderByDesc(MerchantIntention::getCreateTime);
+
+            if (effectiveOrgId != null) {
+                queryWrapper.eq(MerchantIntention::getOrgId, effectiveOrgId);
+            }
 
             return this.list(queryWrapper);
         } catch (Exception e) {
@@ -189,11 +198,14 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
                 }
             }
 
-            // 查询并设置资产名称（铺位名）
+            // 查询并设置资产名称（铺位名）+ 继承组织ID
             if (intention.getAssetId() != null && "SHOP".equals(intention.getAssetType())) {
                 AssetShop shop = assetShopMapper.selectById(intention.getAssetId());
                 if (shop != null) {
                     intention.setAssetName(shop.getShopName());
+                    if (intention.getOrgId() == null && shop.getOrgId() != null) {
+                        intention.setOrgId(shop.getOrgId());
+                    }
                 }
             }
 
@@ -399,13 +411,13 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getIntentionsByMerchantId(Long merchantId) {
+    public List<MerchantIntention> getIntentionsByMerchantId(Long merchantId, Long effectiveOrgId) {
         try {
             if (merchantId == null) {
                 throw BusinessException.badRequest("商户ID不能为空");
             }
 
-            return merchantIntentionMapper.selectIntentionsByMerchantId(merchantId);
+            return merchantIntentionMapper.selectIntentionsByMerchantId(merchantId, effectiveOrgId);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -415,13 +427,13 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getIntentionsByAssetId(Long assetId) {
+    public List<MerchantIntention> getIntentionsByAssetId(Long assetId, Long effectiveOrgId) {
         try {
             if (assetId == null) {
                 throw BusinessException.badRequest("资产ID不能为空");
             }
 
-            return merchantIntentionMapper.selectIntentionsByAssetId(assetId);
+            return merchantIntentionMapper.selectIntentionsByAssetId(assetId, effectiveOrgId);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -431,13 +443,13 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getIntentionsByStatus(String intentionStatus) {
+    public List<MerchantIntention> getIntentionsByStatus(String intentionStatus, Long effectiveOrgId) {
         try {
             if (!StringUtils.hasText(intentionStatus)) {
                 throw BusinessException.badRequest("意向状态不能为空");
             }
 
-            return merchantIntentionMapper.selectIntentionsByStatus(intentionStatus);
+            return merchantIntentionMapper.selectIntentionsByStatus(intentionStatus, effectiveOrgId);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -447,9 +459,9 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getExpiringIntentions(int days) {
+    public List<MerchantIntention> getExpiringIntentions(int days, Long effectiveOrgId) {
         try {
-            return merchantIntentionMapper.selectExpiringIntentions(days);
+            return merchantIntentionMapper.selectExpiringIntentions(days, effectiveOrgId);
         } catch (Exception e) {
             log.error("获取即将到期的意向列表失败, days: {}", days, e);
             throw BusinessException.systemError("获取即将到期意向列表失败");
@@ -457,13 +469,13 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getIntentionsByContractId(Long contractId) {
+    public List<MerchantIntention> getIntentionsByContractId(Long contractId, Long effectiveOrgId) {
         try {
             if (contractId == null) {
                 throw BusinessException.badRequest("合同ID不能为空");
             }
 
-            return merchantIntentionMapper.selectIntentionsByContractId(contractId);
+            return merchantIntentionMapper.selectIntentionsByContractId(contractId, effectiveOrgId);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -473,9 +485,9 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public List<MerchantIntention> getActiveIntentions() {
+    public List<MerchantIntention> getActiveIntentions(Long effectiveOrgId) {
         try {
-            return merchantIntentionMapper.selectActiveIntentions();
+            return merchantIntentionMapper.selectActiveIntentions(effectiveOrgId);
         } catch (Exception e) {
             log.error("获取有效的意向列表失败", e);
             throw BusinessException.systemError("获取有效意向列表失败");
@@ -542,14 +554,17 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
     }
 
     @Override
-    public Map<String, Object> getIntentionStatistics() {
+    public Map<String, Object> getIntentionStatistics(Long effectiveOrgId) {
         try {
             Map<String, Object> statistics = new HashMap<>();
 
-            List<MerchantIntention> intentions = this.list(
-                new LambdaQueryWrapper<MerchantIntention>()
-                    .eq(MerchantIntention::getDeleted, 0)
-            );
+            LambdaQueryWrapper<MerchantIntention> queryWrapper = new LambdaQueryWrapper<MerchantIntention>()
+                .eq(MerchantIntention::getDeleted, 0);
+            if (effectiveOrgId != null) {
+                queryWrapper.eq(MerchantIntention::getOrgId, effectiveOrgId);
+            }
+
+            List<MerchantIntention> intentions = this.list(queryWrapper);
 
             // 1. 待跟进：ACTIVE状态且confirmationStatus为DRAFT或空（尚未提交确认）
             long pendingFollowUp = intentions.stream()

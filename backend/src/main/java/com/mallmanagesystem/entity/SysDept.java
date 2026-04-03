@@ -80,6 +80,12 @@ public class SysDept {
     private String deptCategory;
 
     /**
+     * 是否末级部门（0否 1是）- 末级部门不允许创建子部门
+     */
+    @TableField("is_leaf")
+    private Integer isLeaf;
+
+    /**
      * 关联的组织ID（如果是项目/门店类型）
      */
     @TableField("org_id")

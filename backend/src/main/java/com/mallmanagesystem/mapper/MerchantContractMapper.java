@@ -35,7 +35,8 @@ public interface MerchantContractMapper extends BaseMapper<MerchantContract> {
             @Param("assetId") Long assetId,
             @Param("contractType") String contractType,
             @Param("offset") long offset,
-            @Param("size") long size
+            @Param("size") long size,
+            @Param("dataScopeSql") String dataScopeSql
     );
 
     /**
@@ -46,7 +47,8 @@ public interface MerchantContractMapper extends BaseMapper<MerchantContract> {
             @Param("contractStatus") String contractStatus,
             @Param("merchantId") Long merchantId,
             @Param("assetId") Long assetId,
-            @Param("contractType") String contractType
+            @Param("contractType") String contractType,
+            @Param("dataScopeSql") String dataScopeSql
     );
 
     /**
@@ -57,12 +59,12 @@ public interface MerchantContractMapper extends BaseMapper<MerchantContract> {
     /**
      * 查询所有生效合同（用于开业筹备选铺位）
      */
-    List<ContractDetailVO> selectActiveContracts();
+    List<ContractDetailVO> selectActiveContracts(@Param("dataScopeSql") String dataScopeSql);
 
     /**
      * 查询生效合同（支持关键字搜索：合同号、商户名、品牌名、商铺名）
      */
-    List<ContractDetailVO> selectActiveContractsByKeyword(@Param("keyword") String keyword);
+    List<ContractDetailVO> selectActiveContractsByKeyword(@Param("keyword") String keyword, @Param("dataScopeSql") String dataScopeSql);
 
     /**
      * 根据资产ID查询有效合同

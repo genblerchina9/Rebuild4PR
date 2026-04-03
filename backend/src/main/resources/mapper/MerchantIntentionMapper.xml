@@ -9,6 +9,7 @@
         <result column="merchant_id" property="merchantId"/>
         <result column="asset_id" property="assetId"/>
         <result column="asset_type" property="assetType"/>
+        <result column="org_id" property="orgId"/>
         <result column="brand_id" property="brandId"/>
         <result column="business_type_id" property="businessTypeId"/>
         <result column="sign_company" property="signCompany"/>
@@ -61,7 +62,7 @@
 
     <!-- 基础列 -->
     <sql id="Base_Column_List">
-        id, intention_no, merchant_id, asset_id, asset_type, brand_id, business_type_id, sign_company,
+        id, intention_no, merchant_id, asset_id, asset_type, org_id, brand_id, business_type_id, sign_company,
         intention_date, proposed_rent, proposed_area, proposed_start_date, proposed_end_date,
         rent_free_period, deposit_amount, payment_method, rent_calculation, commission_rate,
         guaranteed_amount, management_fee, annual_increase_rate, intention_deposit_status,
@@ -90,6 +91,9 @@
         FROM merchant_intention
         WHERE merchant_id = #{merchantId}
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         ORDER BY create_time DESC
     </select>
 
@@ -99,6 +103,9 @@
         FROM merchant_intention
         WHERE asset_id = #{assetId}
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         ORDER BY create_time DESC
     </select>
 
@@ -108,6 +115,9 @@
         FROM merchant_intention
         WHERE intention_status = #{intentionStatus}
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         ORDER BY create_time DESC
     </select>
 
@@ -117,6 +127,9 @@
         FROM merchant_intention
         WHERE intention_status = 'ACTIVE'
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         AND proposed_end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
         ORDER BY proposed_end_date ASC
     </select>
@@ -127,6 +140,9 @@
         FROM merchant_intention
         WHERE contract_id = #{contractId}
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         ORDER BY create_time DESC
     </select>
 
@@ -136,6 +152,9 @@
         FROM merchant_intention
         WHERE intention_status IN ('ACTIVE', 'CONVERTED')
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         ORDER BY create_time DESC
     </select>
 
@@ -155,6 +174,9 @@
         FROM merchant_intention
         WHERE confirmation_status = #{confirmationStatus}
         AND deleted = 0
+        <if test="effectiveOrgId != null">
+            AND org_id = #{effectiveOrgId}
+        </if>
         ORDER BY create_time DESC
     </select>
 

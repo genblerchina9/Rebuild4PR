@@ -64,6 +64,12 @@ public class LoginUser implements UserDetails {
     private String orgPath;
 
     /**
+     * 数据范围提示值（"1"=全部 "2"=自定义 "3"=本部门 "4"=本部门及子部门 "5"=仅本人）
+     * 仅作缓存参考，实际以DB实时查询为准
+     */
+    private String dataScope;
+
+    /**
      * 权限列表
      */
     private List<? extends GrantedAuthority> authorities;

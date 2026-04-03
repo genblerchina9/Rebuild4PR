@@ -15,6 +15,7 @@ import property from './property'
 import payment from './payment'
 import deposit from './deposit'
 import joint from './joint'
+import finance from './finance'
 
 export default {
   ...common,
@@ -31,4 +32,5 @@ export default {
   ...payment,
   ...deposit,
   ...joint,
+  ...finance,
 }

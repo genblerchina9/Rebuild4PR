@@ -38,6 +38,11 @@
         c.payment_collection_type AS paymentCollectionType,
         c.split_type AS splitType,
         c.business_type AS businessType,
+        c.business_type_name AS businessTypeName,
+        c.sales_dept_id AS salesDeptId,
+        c.sales_dept_name AS salesDeptName,
+        c.category_id AS categoryId,
+        c.category_name AS categoryName,
         c.sales_collection_method AS salesCollectionMethod,
         c.rent_calculation AS rentCalculation,
         c.standard_rent AS standardRent,
@@ -121,6 +126,7 @@
         FROM merchant_contract c
         <include refid="contractJoins"/>
         WHERE <include refid="contractWhere"/>
+        ${dataScopeSql}
         ORDER BY c.create_time DESC
         LIMIT #{offset}, #{size}
     </select>
@@ -131,6 +137,7 @@
         FROM merchant_contract c
         <include refid="contractJoins"/>
         WHERE <include refid="contractWhere"/>
+        ${dataScopeSql}
     </select>
 
     <!-- 检查合同编号是否已存在 -->
@@ -152,6 +159,7 @@
         <include refid="contractJoins"/>
         WHERE c.deleted = 0
           AND c.contract_status = 'ACTIVE'
+        ${dataScopeSql}
         ORDER BY a.shop_name ASC, c.create_time DESC
     </select>
 
@@ -172,6 +180,7 @@
                 OR a.shop_name LIKE CONCAT('%', #{keyword}, '%')
             )
         </if>
+        ${dataScopeSql}
         ORDER BY a.shop_name ASC, c.create_time DESC
         LIMIT 100
     </select>

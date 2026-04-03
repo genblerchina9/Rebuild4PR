@@ -1,0 +1,1531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品管理 - 购物中心运营管理系统</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/element-plus@2.4.4/dist/index.css">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --brand-primary: #e2231a;
+  --brand-primary-light: #f5f0f0;
+  --el-color-primary: #e2231a;
+  --el-color-primary-light-3: #e9403a;
+  --el-color-primary-light-5: #ee6361;
+  --el-color-primary-light-7: #f48584;
+  --el-color-primary-light-8: #f7a5a4;
+  --el-color-primary-light-9: #fac5c4;
+  --bg-page: #f5f6f8;
+  --bg-card: #ffffff;
+  --text-primary: #262626;
+  --text-secondary: #666666;
+  --text-placeholder: #c0c4cc;
+  --border-light: #f0f0f0;
+  --border-base: #dcdfe6;
+  --shadow-card: 0 1px 4px rgba(0,0,0,0.08);
+  --shadow-dialog: 0 8px 32px rgba(0,0,0,0.14);
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-size: 14px;
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* ── Top Navigation Bar ── */
+.topbar {
+  height: 56px;
+  background: var(--bg-card);
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  padding: 0 24px;
+  gap: 32px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.topbar-logo {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--brand-primary);
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+.topbar-nav {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+}
+.topbar-nav a {
+  text-decoration: none;
+  color: var(--text-secondary);
+  font-size: 14px;
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.topbar-nav a:hover { background: var(--brand-primary-light); color: var(--brand-primary); }
+.topbar-nav a.active { background: var(--brand-primary); color: #fff; font-weight: 500; }
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  transition: background 0.2s;
+}
+.topbar-user:hover { background: #f5f5f5; }
+.user-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* ── Page Container ── */
+.page-container {
+  padding: 20px 24px;
+  max-width: 1600px;
+}
+
+/* ── Page Header ── */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.page-title::before {
+  content: '';
+  width: 4px;
+  height: 18px;
+  background: var(--brand-primary);
+  border-radius: 2px;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  border: 1px solid var(--border-light);
+}
+
+/* ── Search Bar ── */
+.search-bar {
+  padding: 20px 24px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: flex-end;
+}
+.search-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+.search-field label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+.search-field .el-input, .search-field .el-select {
+  width: 100%;
+}
+.search-actions {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  padding-bottom: 2px;
+}
+
+/* ── Toolbar ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--border-light);
+  margin-top: 16px;
+}
+.toolbar-left { display: flex; gap: 10px; align-items: center; flex: 1; }
+.toolbar-right { display: flex; gap: 8px; }
+
+/* ── Data Table ── */
+.data-table-wrap { padding: 0 24px 20px; }
+.el-table {
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  font-size: 13px;
+}
+.el-table th { background: #fafafa !important; font-weight: 600; color: var(--text-primary); }
+.el-table td { border-bottom: 1px solid var(--border-light) !important; }
+.el-table__row:hover > td { background: #fdf6f6 !important; }
+.el-table .cell { padding: 8px 12px; }
+
+/* ── Product Image Thumb ── */
+.product-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+  background: #f9f9f9;
+}
+.product-thumb-placeholder {
+  width: 40px;
+  height: 40px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #f0f0f0 0%, #e0e0e0 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ccc;
+  font-size: 16px;
+}
+
+/* ── Type Tags ── */
+.type-tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.type-tag.single { background: #e6f0ff; color: #1a73e8; }
+.type-tag.category { background: #e8f5e9; color: #2e7d32; }
+
+/* ── SKU Count Link ── */
+.sku-count {
+  color: var(--brand-primary);
+  cursor: pointer;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.sku-count:hover { color: #c01712; text-decoration: underline; }
+
+/* ── Pagination ── */
+.pagination-wrap {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16px 0 4px;
+}
+
+/* ── Primary Button ── */
+.btn-primary {
+  background: var(--brand-primary) !important;
+  border-color: var(--brand-primary) !important;
+  color: #fff !important;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  transition: all 0.2s;
+}
+.btn-primary:hover {
+  background: #c01712 !important;
+  border-color: #c01712 !important;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(226,35,26,0.25);
+}
+.btn-outline {
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  border-color: var(--border-base);
+}
+
+/* ── Dialog Overlay ── */
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 2000;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 40px;
+  animation: fadeIn 0.2s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+/* ── Dialog ── */
+.dialog {
+  background: var(--bg-card);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-dialog);
+  width: 1100px;
+  max-width: 95vw;
+  max-height: calc(100vh - 80px);
+  display: flex;
+  flex-direction: column;
+  animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border-light);
+  flex-shrink: 0;
+}
+.dialog-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.dialog-title .required-mark { color: var(--brand-primary); }
+.dialog-close {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  font-size: 18px;
+  transition: all 0.2s;
+}
+.dialog-close:hover { background: #f5f5f5; color: var(--text-primary); }
+
+/* ── Tabs ── */
+.form-tabs {
+  display: flex;
+  border-bottom: 2px solid var(--border-light);
+  padding: 0 24px;
+  flex-shrink: 0;
+  background: #fafafa;
+}
+.form-tab {
+  padding: 12px 20px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all 0.2s;
+  user-select: none;
+}
+.form-tab:hover { color: var(--brand-primary); }
+.form-tab.active {
+  color: var(--brand-primary);
+  border-bottom-color: var(--brand-primary);
+}
+
+/* ── Form Body ── */
+.dialog-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+}
+.form-section {
+  margin-bottom: 28px;
+}
+.form-section:last-child { margin-bottom: 0; }
+.form-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-light);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-section-title::before {
+  content: '';
+  width: 3px;
+  height: 14px;
+  background: var(--brand-primary);
+  border-radius: 2px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px 20px;
+}
+.form-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.form-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.form-item.full-width { grid-column: span 4; }
+.form-item.half-width { grid-column: span 2; }
+.form-item.triple-width { grid-column: span 3; }
+.form-item .el-input, .form-item .el-select, .form-item .el-input-number {
+  width: 100%;
+}
+.form-item label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.form-item label .required { color: var(--brand-primary); margin-left: 2px; }
+
+/* ── Code Input (readonly) ── */
+.code-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.code-input .el-input { flex: 1; }
+.code-input .lock-icon {
+  color: var(--text-placeholder);
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+/* ── Image Upload ── */
+.image-upload-area {
+  width: 80px;
+  height: 80px;
+  border: 2px dashed var(--border-base);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: #fafafa;
+  color: var(--text-placeholder);
+  font-size: 12px;
+  gap: 2px;
+}
+.image-upload-area:hover { border-color: var(--brand-primary); color: var(--brand-primary); background: var(--brand-primary-light); }
+.image-upload-area .icon { font-size: 24px; line-height: 1; }
+.image-upload-preview {
+  width: 80px;
+  height: 80px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--border-light);
+}
+
+/* ── Radio Group ── */
+.radio-group { display: flex; gap: 20px; align-items: center; }
+.radio-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; color: var(--text-primary); }
+.radio-item input[type="radio"] { accent-color: var(--brand-primary); width: 14px; height: 14px; }
+
+/* ── Checkbox Group ── */
+.checkbox-group { display: flex; flex-wrap: wrap; gap: 16px 28px; }
+.checkbox-item { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 14px; color: var(--text-primary); }
+.checkbox-item input[type="checkbox"] { accent-color: var(--brand-primary); width: 14px; height: 14px; }
+
+/* ── Collapsible Section ── */
+.collapsible-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--text-secondary);
+  user-select: none;
+  padding: 4px 0;
+  transition: color 0.2s;
+}
+.collapsible-toggle:hover { color: var(--brand-primary); }
+.collapsible-toggle .arrow { transition: transform 0.2s; font-size: 10px; }
+.collapsible-toggle.open .arrow { transform: rotate(90deg); }
+.collapsible-content { margin-top: 12px; }
+
+/* ── SKU Management Tab ── */
+.sku-config {
+  background: #f9f9f9;
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  margin-bottom: 16px;
+  border: 1px solid var(--border-light);
+}
+.sku-config-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 12px;
+}
+.sku-dim-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 12px;
+}
+.sku-dim-field { flex: 1; }
+.sku-dim-field label { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; display: block; }
+.sku-tag-input {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-sm);
+  min-height: 36px;
+  background: #fff;
+  cursor: text;
+  transition: border-color 0.2s;
+}
+.sku-tag-input:focus-within { border-color: var(--brand-primary); }
+.sku-tag {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--brand-primary-light);
+  color: var(--brand-primary);
+  border: 1px solid #f5c6c4;
+  border-radius: 3px;
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+.sku-tag .remove-tag {
+  cursor: pointer;
+  opacity: 0.7;
+  font-size: 10px;
+  margin-left: 2px;
+}
+.sku-tag .remove-tag:hover { opacity: 1; }
+.sku-tag-input input {
+  border: none;
+  outline: none;
+  flex: 1;
+  min-width: 60px;
+  font-size: 13px;
+  background: transparent;
+  color: var(--text-primary);
+}
+.sku-preview-card {
+  background: #fff;
+  border: 1px solid var(--border-base);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sku-preview-info { display: flex; align-items: center; gap: 10px; }
+.sku-preview-info .label { font-size: 13px; color: var(--text-secondary); }
+.sku-preview-info .value { font-size: 15px; font-weight: 600; color: var(--brand-primary); }
+.sku-preview-actions { display: flex; gap: 8px; }
+
+/* ── SKU Table ── */
+.sku-table-wrap { border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; }
+.sku-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sku-table th {
+  background: #fafafa;
+  color: var(--text-primary);
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+  white-space: nowrap;
+}
+.sku-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+  vertical-align: middle;
+}
+.sku-table tr:last-child td { border-bottom: none; }
+.sku-table tr:hover td { background: #fdf6f6; }
+.sku-table .sku-code { font-family: 'SF Mono', 'Menlo', monospace; color: var(--text-secondary); font-size: 12px; }
+.default-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.default-badge.yes { background: #fff3e0; color: #e65100; }
+.default-badge.no { background: #f5f5f5; color: #bdbdbd; }
+.flag-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+.flag-badge.on { background: #e8f5e9; color: #2e7d32; }
+.flag-badge.off { background: #fafafa; color: #e0e0e0; border: 1px solid #eee; }
+.action-btns { display: flex; gap: 8px; }
+.action-btns button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 3px;
+  transition: all 0.15s;
+}
+.action-btns .edit-btn { color: var(--brand-primary); }
+.action-btns .edit-btn:hover { background: var(--brand-primary-light); }
+.action-btns .del-btn { color: #999; }
+.action-btns .del-btn:hover { background: #fff0f0; color: #e53935; }
+
+/* ── Contract Binding Tab ── */
+.binding-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.binding-toolbar .info { font-size: 13px; color: var(--text-secondary); }
+.binding-table { border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; }
+.binding-table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.binding-table th {
+  background: #fafafa;
+  font-weight: 600;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid var(--border-light);
+}
+.binding-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+.binding-table tr:last-child td { border-bottom: none; }
+.binding-table tr:hover td { background: #fdf6f6; }
+
+/* ── Dialog Footer ── */
+.dialog-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 24px;
+  border-top: 1px solid var(--border-light);
+  background: #fafafa;
+  flex-shrink: 0;
+}
+.dialog-footer-left { font-size: 13px; color: var(--text-secondary); }
+.dialog-footer-right { display: flex; gap: 10px; }
+
+/* ── Status Switch ── */
+.status-switch .el-switch { --el-switch-on-color: #e8f5e9; --el-switch-off-color: #f5f5f5; }
+
+/* ── Animations ── */
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+.loading-dot { animation: pulse 1.5s infinite; }
+
+/* ── Empty State ── */
+.empty-sku {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-placeholder);
+}
+.empty-sku .icon { font-size: 40px; margin-bottom: 8px; display: block; }
+.empty-sku p { font-size: 13px; }
+
+/* ── Scrollbar ── */
+.dialog-body::-webkit-scrollbar { width: 6px; }
+.dialog-body::-webkit-scrollbar-track { background: transparent; }
+.dialog-body::-webkit-scrollbar-thumb { background: #d0d0d0; border-radius: 3px; }
+.dialog-body::-webkit-scrollbar-thumb:hover { background: #bbb; }
+
+/* ── Responsive ── */
+@media (max-width: 900px) {
+  .form-grid { grid-template-columns: repeat(2, 1fr); }
+  .form-item.full-width { grid-column: span 2; }
+  .form-item.half-width { grid-column: span 2; }
+  .form-item.triple-width { grid-column: span 2; }
+}
+</style>
+</head>
+<body>
+
+<!-- Top Navigation -->
+<div class="topbar">
+  <div class="topbar-logo">MallMaster</div>
+  <nav class="topbar-nav">
+    <a href="#">首页工作台</a>
+    <a href="#">招商管理</a>
+    <a href="#">合同管理</a>
+    <a href="#">租赁管理</a>
+    <a href="#">销售管理</a>
+    <a href="#">物业服务</a>
+    <a href="#" class="active">商品管理</a>
+    <a href="#">系统设置</a>
+  </nav>
+  <div class="topbar-right">
+    <div class="topbar-user">
+      <div class="user-avatar">陈</div>
+      <span>陈运营</span>
+    </div>
+  </div>
+</div>
+
+<!-- Page Content -->
+<div class="page-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-title">商品管理</div>
+    <div style="font-size:13px;color:var(--text-secondary);">共 <strong>2,847</strong> 件商品</div>
+  </div>
+
+  <!-- Search Card -->
+  <div class="card" style="margin-bottom:16px;">
+    <div class="search-bar">
+      <div class="search-field">
+        <label>关键字搜索</label>
+        <input type="text" placeholder="商品名称/编码/条码/SKU" style="width:200px;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+      </div>
+      <div class="search-field">
+        <label>品类分类</label>
+        <select style="width:160px;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+          <option value="">全部品类</option>
+          <option value="1">服装 / 女装 / 连衣裙</option>
+          <option value="2">服装 / 男装 / 衬衫</option>
+          <option value="3">鞋帽 / 运动鞋</option>
+          <option value="4">化妆品 / 护肤</option>
+        </select>
+      </div>
+      <div class="search-field">
+        <label>商品类型</label>
+        <select style="width:120px;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+          <option value="">全部</option>
+          <option value="SINGLE">单品</option>
+          <option value="CATEGORY">品类</option>
+        </select>
+      </div>
+      <div class="search-field">
+        <label>状态</label>
+        <select style="width:100px;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+          <option value="">全部</option>
+          <option value="1">启用</option>
+          <option value="0">停用</option>
+        </select>
+      </div>
+      <div class="search-actions">
+        <button style="padding:8px 16px;background:var(--brand-primary);color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:13px;font-weight:500;">查询</button>
+        <button style="padding:8px 16px;background:#fff;color:var(--text-primary);border:1px solid var(--border-base);border-radius:4px;cursor:pointer;font-size:13px;">重置</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Data Card -->
+  <div class="card">
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="toolbar-left">
+        <button class="btn-primary" style="padding:8px 16px;font-size:13px;" onclick="openDialog()">+ 新增商品</button>
+        <button style="padding:8px 14px;background:#fff;border:1px solid var(--border-base);border-radius:4px;cursor:pointer;font-size:13px;">批量导入</button>
+        <button style="padding:8px 14px;background:#fff;border:1px solid #fee;border-radius:4px;cursor:pointer;font-size:13px;color:#e53935;">批量删除</button>
+      </div>
+      <div class="toolbar-right">
+        <button style="padding:8px 12px;background:#fff;border:1px solid var(--border-base);border-radius:4px;cursor:pointer;font-size:13px;">导出</button>
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="data-table-wrap">
+      <table class="el-table" style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#fafafa;">
+            <th style="padding:10px 12px;text-align:left;width:40px;"><input type="checkbox"></th>
+            <th style="padding:10px 12px;text-align:left;">商品编码</th>
+            <th style="padding:10px 12px;text-align:left;width:56px;">图片</th>
+            <th style="padding:10px 12px;text-align:left;">商品名称</th>
+            <th style="padding:10px 12px;text-align:left;">品类分类</th>
+            <th style="padding:10px 12px;text-align:left;">品牌</th>
+            <th style="padding:10px 12px;text-align:left;">规格型号</th>
+            <th style="padding:10px 12px;text-align:left;">单位</th>
+            <th style="padding:10px 12px;text-align:left;">类型</th>
+            <th style="padding:10px 12px;text-align:left;">SKU数</th>
+            <th style="padding:10px 12px;text-align:left;">状态</th>
+            <th style="padding:10px 12px;text-align:left;">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:10px 12px;"><input type="checkbox"></td>
+            <td style="padding:10px 12px;font-family:'SF Mono',monospace;font-size:12px;color:#666;">0100010001</td>
+            <td style="padding:10px 12px;">
+              <div class="product-thumb-placeholder">服</div>
+            </td>
+            <td style="padding:10px 12px;font-weight:500;">春季新款雪纺连衣裙</td>
+            <td style="padding:10px 12px;color:#666;">服装 / 女装 / 连衣裙</td>
+            <td style="padding:10px 12px;">优衣库</td>
+            <td style="padding:10px 12px;color:#888;">M / L / XL</td>
+            <td style="padding:10px 12px;">件</td>
+            <td style="padding:10px 12px;"><span class="type-tag single">单品</span></td>
+            <td style="padding:10px 12px;"><span class="sku-count">3个</span></td>
+            <td style="padding:10px 12px;">
+              <label class="status-switch">
+                <input type="checkbox" checked style="accent-color:#2e7d32;">
+              </label>
+            </td>
+            <td style="padding:10px 12px;">
+              <div class="action-btns">
+                <button class="edit-btn" onclick="openDialog()">编辑</button>
+                <button class="del-btn">删除</button>
+              </div>
+            </td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:10px 12px;"><input type="checkbox"></td>
+            <td style="padding:10px 12px;font-family:'SF Mono',monospace;font-size:12px;color:#666;">0100010002</td>
+            <td style="padding:10px 12px;">
+              <div class="product-thumb-placeholder">鞋</div>
+            </td>
+            <td style="padding:10px 12px;font-weight:500;">运动透气跑步鞋</td>
+            <td style="padding:10px 12px;color:#666;">鞋帽 / 运动鞋</td>
+            <td style="padding:10px 12px;">耐克</td>
+            <td style="padding:10px 12px;color:#888;">38-44码</td>
+            <td style="padding:10px 12px;">双</td>
+            <td style="padding:10px 12px;"><span class="type-tag single">单品</span></td>
+            <td style="padding:10px 12px;"><span class="sku-count">7个</span></td>
+            <td style="padding:10px 12px;">
+              <label class="status-switch">
+                <input type="checkbox" checked style="accent-color:#2e7d32;">
+              </label>
+            </td>
+            <td style="padding:10px 12px;">
+              <div class="action-btns">
+                <button class="edit-btn" onclick="openDialog()">编辑</button>
+                <button class="del-btn">删除</button>
+              </div>
+            </td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:10px 12px;"><input type="checkbox"></td>
+            <td style="padding:10px 12px;font-family:'SF Mono',monospace;font-size:12px;color:#666;">0100010003</td>
+            <td style="padding:10px 12px;">
+              <div class="product-thumb-placeholder">包</div>
+            </td>
+            <td style="padding:10px 12px;font-weight:500;">真皮手提单肩包</td>
+            <td style="padding:10px 12px;color:#666;">皮革制品 / 女包</td>
+            <td style="padding:10px 12px;">COACH</td>
+            <td style="padding:10px 12px;color:#888;">棕色 / 黑色</td>
+            <td style="padding:10px 12px;">个</td>
+            <td style="padding:10px 12px;"><span class="type-tag category">品类</span></td>
+            <td style="padding:10px 12px;"><span class="sku-count">5个</span></td>
+            <td style="padding:10px 12px;">
+              <label class="status-switch">
+                <input type="checkbox" checked style="accent-color:#2e7d32;">
+              </label>
+            </td>
+            <td style="padding:10px 12px;">
+              <div class="action-btns">
+                <button class="edit-btn" onclick="openDialog()">编辑</button>
+                <button class="del-btn">删除</button>
+              </div>
+            </td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:10px 12px;"><input type="checkbox"></td>
+            <td style="padding:10px 12px;font-family:'SF Mono',monospace;font-size:12px;color:#666;">0100010004</td>
+            <td style="padding:10px 12px;">
+              <div class="product-thumb-placeholder">化</div>
+            </td>
+            <td style="padding:10px 12px;font-weight:500;">保湿滋养面霜 50ml</td>
+            <td style="padding:10px 12px;color:#666;">化妆品 / 护肤</td>
+            <td style="padding:10px 12px;">兰蔻</td>
+            <td style="padding:10px 12px;color:#888;">50ml</td>
+            <td style="padding:10px 12px;">瓶</td>
+            <td style="padding:10px 12px;"><span class="type-tag single">单品</span></td>
+            <td style="padding:10px 12px;"><span class="sku-count">1个</span></td>
+            <td style="padding:10px 12px;">
+              <label class="status-switch">
+                <input type="checkbox" checked style="accent-color:#2e7d32;">
+              </label>
+            </td>
+            <td style="padding:10px 12px;">
+              <div class="action-btns">
+                <button class="edit-btn" onclick="openDialog()">编辑</button>
+                <button class="del-btn">删除</button>
+              </div>
+            </td>
+          </tr>
+          <tr style="border-bottom:1px solid var(--border-light);">
+            <td style="padding:10px 12px;"><input type="checkbox"></td>
+            <td style="padding:10px 12px;font-family:'SF Mono',monospace;font-size:12px;color:#666;">0100010005</td>
+            <td style="padding:10px 12px;">
+              <div class="product-thumb-placeholder">玩</div>
+            </td>
+            <td style="padding:10px 12px;font-weight:500;">积木玩具桶装</td>
+            <td style="padding:10px 12px;color:#666;">玩具 / 益智玩具</td>
+            <td style="padding:10px 12px;">乐高</td>
+            <td style="padding:10px 12px;color:#888;">500粒装</td>
+            <td style="padding:10px 12px;">桶</td>
+            <td style="padding:10px 12px;"><span class="type-tag single">单品</span></td>
+            <td style="padding:10px 12px;"><span class="sku-count">2个</span></td>
+            <td style="padding:10px 12px;">
+              <label class="status-switch">
+                <input type="checkbox" style="accent-color:#2e7d32;">
+              </label>
+            </td>
+            <td style="padding:10px 12px;">
+              <div class="action-btns">
+                <button class="edit-btn" onclick="openDialog()">编辑</button>
+                <button class="del-btn">删除</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="pagination-wrap">
+        <div style="font-size:13px;color:var(--text-secondary);display:flex;align-items:center;gap:16px;">
+          <span>共 <strong>2,847</strong> 条</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button style="padding:6px 10px;border:1px solid var(--border-base);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;color:#999;" disabled>&lt;</button>
+            <button style="padding:6px 10px;border:1px solid var(--border-base);background:var(--brand-primary);color:#fff;border-radius:4px;cursor:pointer;font-size:12px;font-weight:600;">1</button>
+            <button style="padding:6px 10px;border:1px solid var(--border-base);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;">2</button>
+            <button style="padding:6px 10px;border:1px solid var(--border-base);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;">3</button>
+            <span style="color:#999;padding:0 4px;">...</span>
+            <button style="padding:6px 10px;border:1px solid var(--border-base);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;">285</button>
+            <button style="padding:6px 10px;border:1px solid var(--border-base);background:#fff;border-radius:4px;cursor:pointer;font-size:12px;">&gt;</button>
+            <select style="padding:6px 8px;border:1px solid var(--border-base);border-radius:4px;font-size:12px;margin-left:8px;">
+              <option>20条/页</option>
+              <option>50条/页</option>
+              <option>100条/页</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Dialog Overlay ── -->
+<div class="dialog-overlay" id="productDialog" style="display:none;">
+  <div class="dialog">
+    <!-- Header -->
+    <div class="dialog-header">
+      <div class="dialog-title">
+        <span class="required-mark">*</span> 商品信息定义
+        <span style="font-size:12px;color:#999;font-weight:400;margin-left:8px;">（带 <span style="color:var(--brand-primary);">*</span> 为必填项）</span>
+      </div>
+      <button class="dialog-close" onclick="closeDialog()">✕</button>
+    </div>
+
+    <!-- Tabs -->
+    <div class="form-tabs">
+      <div class="form-tab active" onclick="switchTab(this, 'tab-basic')">基本信息</div>
+      <div class="form-tab" onclick="switchTab(this, 'tab-sku')">SKU拆码管理</div>
+      <div class="form-tab" onclick="switchTab(this, 'tab-binding')">合同绑定</div>
+    </div>
+
+    <!-- Dialog Body -->
+    <div class="dialog-body">
+
+      <!-- ── Tab: 基本信息 ── -->
+      <div id="tab-basic" class="tab-panel">
+
+        <!-- 基本信息 -->
+        <div class="form-section">
+          <div class="form-section-title">基本信息</div>
+          <div class="form-grid">
+            <div class="form-item">
+              <label>商品编码</label>
+              <div class="code-input">
+                <input type="text" value="0100010001" readonly style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#f9f9f9;color:#999;font-family:'SF Mono',monospace;">
+                <span class="lock-icon">🔒</span>
+              </div>
+            </div>
+            <div class="form-item">
+              <label><span class="required">*</span>商品名称</label>
+              <input type="text" placeholder="请输入商品名称" value="春季新款雪纺连衣裙" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>商品全称</label>
+              <input type="text" placeholder="商品完整名称" value="春季新款雪纺连衣裙女式中长款" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>拼音码</label>
+              <input type="text" placeholder="自动生成" value="CJKXXFXSLQ" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;font-family:'SF Mono',monospace;">
+            </div>
+            <div class="form-item">
+              <label><span class="required">*</span>商品类型</label>
+              <div class="radio-group" style="padding-top:6px;">
+                <label class="radio-item">
+                  <input type="radio" name="productType" value="SINGLE" checked>
+                  <span>单品</span>
+                </label>
+                <label class="radio-item">
+                  <input type="radio" name="productType" value="CATEGORY">
+                  <span>品类</span>
+                </label>
+              </div>
+            </div>
+            <div class="form-item">
+              <label><span class="required">*</span>品类分类</label>
+              <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                <option value="">请选择品类</option>
+                <option value="1" selected>服装 / 女装 / 连衣裙</option>
+                <option value="2">服装 / 男装 / 衬衫</option>
+                <option value="3">鞋帽 / 运动鞋</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label><span class="required">*</span>品牌</label>
+              <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                <option value="">请选择品牌</option>
+                <option value="1">优衣库</option>
+                <option value="2" selected>ZARA</option>
+                <option value="3">H&M</option>
+                <option value="4">耐克</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label>货号</label>
+              <input type="text" placeholder="商品货号" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+          </div>
+        </div>
+
+        <!-- 标识与规格 -->
+        <div class="form-section">
+          <div class="form-section-title">标识与规格</div>
+          <div class="form-grid">
+            <div class="form-item">
+              <label>商品条码</label>
+              <div style="display:flex;gap:6px;">
+                <input type="text" placeholder="扫描或输入条码" value="6901234567890" style="flex:1;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+                <button style="padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;background:#fff;cursor:pointer;font-size:13px;color:var(--text-secondary);">🔍</button>
+              </div>
+            </div>
+            <div class="form-item">
+              <label>条码类型</label>
+              <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                <option value="EAN13" selected>EAN-13</option>
+                <option value="CODE128">CODE-128</option>
+                <option value="UPCA">UPC-A</option>
+                <option value="CUSTOM">自定义</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label>规格型号</label>
+              <input type="text" placeholder="规格/型号" value="M / L / XL / XXL" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>计量单位</label>
+              <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                <option value="件" selected>件</option>
+                <option value="个">个</option>
+                <option value="箱">箱</option>
+                <option value="kg">kg</option>
+                <option value="L">L</option>
+                <option value="m">m</option>
+                <option value="瓶">瓶</option>
+                <option value="盒">盒</option>
+                <option value="套">套</option>
+              </select>
+            </div>
+            <div class="form-item" style="grid-column:span 1;">
+              <label>商品图片</label>
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="image-upload-area" onclick="alert('图片上传功能')">
+                  <span class="icon">📷</span>
+                  <span>上传图片</span>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:4px;">
+                  <div style="width:56px;height:56px;background:linear-gradient(135deg,#fce4ec,#f8bbd9);border-radius:4px;display:flex;align-items:center;justify-content:center;color:#e91e63;font-size:22px;">👗</div>
+                  <span style="font-size:11px;color:#999;">支持 JPG/PNG</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 物理属性 -->
+        <div class="form-section">
+          <div class="form-section-title">物理属性</div>
+          <div class="form-grid">
+            <div class="form-item">
+              <label>产地</label>
+              <input type="text" placeholder="生产地" value="中国上海" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>季节</label>
+              <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                <option value="SPRING" selected>春</option>
+                <option value="SUMMER">夏</option>
+                <option value="AUTUMN">秋</option>
+                <option value="WINTER">冬</option>
+                <option value="ALL">四季</option>
+                <option value="NONE">无</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label>保质期(天)</label>
+              <input type="number" placeholder="天" value="730" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>净重(千克)</label>
+              <input type="number" step="0.01" placeholder="kg" value="0.35" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>商品花色</label>
+              <input type="text" placeholder="颜色/图案" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+            <div class="form-item">
+              <label>质量等级</label>
+              <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                <option value="QUALIFIED" selected>合格品</option>
+                <option value="FIRST">一等品</option>
+                <option value="TOP">优等品</option>
+              </select>
+            </div>
+            <div class="form-item">
+              <label>质地含量</label>
+              <input type="text" placeholder="如：棉80% 涤纶20%" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+            </div>
+          </div>
+        </div>
+
+        <!-- 税务信息 (可折叠) -->
+        <div class="form-section">
+          <div class="form-section-title" style="cursor:pointer;" onclick="toggleCollapse(this)">
+            <span class="collapsible-toggle open">
+              <span class="arrow">▶</span> 税务信息（点击收起）
+            </span>
+          </div>
+          <div class="collapsible-content" id="taxSection">
+            <div class="form-grid">
+              <div class="form-item">
+                <label>关税税率(%)</label>
+                <input type="number" step="0.01" placeholder="0" value="5" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+              </div>
+              <div class="form-item">
+                <label>消费税率(%)</label>
+                <input type="number" step="0.01" placeholder="0" value="10" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+              </div>
+              <div class="form-item">
+                <label>进项税率(%)</label>
+                <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                  <option value="13" selected>13%</option>
+                  <option value="9">9%</option>
+                  <option value="6">6%</option>
+                  <option value="3">3%</option>
+                  <option value="0">0%</option>
+                </select>
+              </div>
+              <div class="form-item">
+                <label>销项税率(%)</label>
+                <select style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;background:#fff;">
+                  <option value="13" selected>13%</option>
+                  <option value="9">9%</option>
+                  <option value="6">6%</option>
+                  <option value="3">3%</option>
+                  <option value="0">0%</option>
+                </select>
+              </div>
+              <div class="form-item half-width">
+                <label>税收分类</label>
+                <input type="text" placeholder="税收分类编码" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+              </div>
+              <div class="form-item half-width">
+                <label>返利率(%)</label>
+                <input type="number" step="0.01" placeholder="0" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 标记位 -->
+        <div class="form-section">
+          <div class="form-section-title">标记位</div>
+          <div class="checkbox-group">
+            <label class="checkbox-item"><input type="checkbox"> 散装</label>
+            <label class="checkbox-item"><input type="checkbox"> 特卖商品</label>
+            <label class="checkbox-item"><input type="checkbox" checked> 允许数量小数</label>
+            <label class="checkbox-item"><input type="checkbox"> 生鲜</label>
+          </div>
+        </div>
+
+        <!-- 备注 -->
+        <div class="form-section">
+          <div class="form-section-title">备注</div>
+          <textarea placeholder="请输入备注信息..." style="width:100%;padding:10px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;resize:vertical;min-height:72px;font-family:inherit;line-height:1.6;">当季新品，线上线下同步销售</textarea>
+        </div>
+
+      </div><!-- end tab-basic -->
+
+      <!-- ── Tab: SKU拆码管理 ── -->
+      <div id="tab-sku" class="tab-panel" style="display:none;">
+        <div style="margin-bottom:20px;">
+          <div class="form-section-title" style="margin-bottom:12px;">拆码配置</div>
+          <div class="sku-config">
+            <div class="sku-dim-row">
+              <div class="sku-dim-field">
+                <label>拆码维度1名称（如：色号/口味）</label>
+                <input type="text" id="dim1Name" value="色号" placeholder="请输入维度名称" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+              </div>
+              <div class="sku-dim-field">
+                <label>拆码维度2名称（如：尺码/容量）【选填】</label>
+                <input type="text" id="dim2Name" value="尺码" placeholder="选填" style="width:100%;padding:8px 12px;border:1px solid var(--border-base);border-radius:4px;font-size:13px;">
+              </div>
+            </div>
+
+            <!-- Dimension 1 Tags -->
+            <div style="margin-bottom:12px;">
+              <label style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;display:block;">维度1选项值</label>
+              <div class="sku-tag-input" id="dim1Tags" onclick="focusTagInput('dim1Input')">
+                <span class="sku-tag">#01 玫瑰粉 <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <span class="sku-tag">#02 天空蓝 <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <span class="sku-tag">#03 柠檬黄 <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <span class="sku-tag">#04 薄荷绿 <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <span class="sku-tag">#05 奶油白 <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <input type="text" id="dim1Input" placeholder="输入后回车添加" style="border:none;outline:none;flex:1;min-width:120px;font-size:13px;background:transparent;" onkeydown="handleTagInput(event, 'dim1Tags', 'dim1Input')">
+              </div>
+            </div>
+
+            <!-- Dimension 2 Tags -->
+            <div style="margin-bottom:16px;">
+              <label style="font-size:12px;color:var(--text-secondary);margin-bottom:6px;display:block;">维度2选项值</label>
+              <div class="sku-tag-input" id="dim2Tags" onclick="focusTagInput('dim2Input')">
+                <span class="sku-tag">S <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <span class="sku-tag">M <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <span class="sku-tag">L <span class="remove-tag" onclick="removeTag(this, event)">✕</span></span>
+                <input type="text" id="dim2Input" placeholder="输入后回车添加" style="border:none;outline:none;flex:1;min-width:120px;font-size:13px;background:transparent;" onkeydown="handleTagInput(event, 'dim2Tags', 'dim2Input')">
+              </div>
+            </div>
+
+            <!-- Preview Card -->
+            <div class="sku-preview-card">
+              <div class="sku-preview-info">
+                <span class="label">自动拆码预览：</span>
+                <span class="value">5 × 3 = 15 个SKU</span>
+              </div>
+              <div class="sku-preview-actions">
+                <button class="btn-primary" style="padding:6px 14px;font-size:12px;border-radius:4px;border:none;cursor:pointer;color:#fff;font-weight:500;" onclick="generateSku()">确认拆码</button>
+                <button style="padding:6px 14px;font-size:12px;border-radius:4px;border:1px solid var(--border-base);background:#fff;cursor:pointer;">添加SKU</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SKU Table -->
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+            <div style="font-size:14px;font-weight:600;color:var(--text-primary);">SKU列表（15个）</div>
+            <div style="display:flex;gap:8px;">
+              <button style="padding:6px 12px;font-size:12px;border:1px solid var(--border-base);border-radius:4px;background:#fff;cursor:pointer;">导入SKU</button>
+              <button style="padding:6px 12px;font-size:12px;border:1px solid var(--border-base);border-radius:4px;background:#fff;cursor:pointer;">导出空表格格式</button>
+            </div>
+          </div>
+          <div class="sku-table-wrap">
+            <table class="sku-table">
+              <thead>
+                <tr>
+                  <th>SKU编码</th>
+                  <th>SKU名称</th>
+                  <th>SKU条码</th>
+                  <th>PLU码</th>
+                  <th>色号</th>
+                  <th>尺码</th>
+                  <th>默认</th>
+                  <th>销售上报</th>
+                  <th>库存管理</th>
+                  <th>排序</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="sku-code">0100010001-01</td>
+                  <td>春季新款雪纺连衣裙-玫瑰粉</td>
+                  <td class="sku-code">69012345678901</td>
+                  <td>—</td>
+                  <td><span style="background:#fce4ec;color:#c2185b;padding:2px 6px;border-radius:3px;font-size:11px;">#01 玫瑰粉</span></td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">S</span></td>
+                  <td><span class="default-badge yes">✓ 默认</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td>1</td>
+                  <td>
+                    <div class="action-btns">
+                      <button class="edit-btn">编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="sku-code">0100010001-02</td>
+                  <td>春季新款雪纺连衣裙-玫瑰粉</td>
+                  <td class="sku-code">69012345678902</td>
+                  <td>—</td>
+                  <td><span style="background:#fce4ec;color:#c2185b;padding:2px 6px;border-radius:3px;font-size:11px;">#01 玫瑰粉</span></td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">M</span></td>
+                  <td><span class="default-badge no">—</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td>2</td>
+                  <td>
+                    <div class="action-btns">
+                      <button class="edit-btn">编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="sku-code">0100010001-03</td>
+                  <td>春季新款雪纺连衣裙-玫瑰粉</td>
+                  <td class="sku-code">69012345678903</td>
+                  <td>—</td>
+                  <td><span style="background:#fce4ec;color:#c2185b;padding:2px 6px;border-radius:3px;font-size:11px;">#01 玫瑰粉</span></td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">L</span></td>
+                  <td><span class="default-badge no">—</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td>3</td>
+                  <td>
+                    <div class="action-btns">
+                      <button class="edit-btn">编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="sku-code">0100010001-04</td>
+                  <td>春季新款雪纺连衣裙-天空蓝</td>
+                  <td class="sku-code">69012345678904</td>
+                  <td>—</td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">#02 天空蓝</span></td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">S</span></td>
+                  <td><span class="default-badge no">—</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td>4</td>
+                  <td>
+                    <div class="action-btns">
+                      <button class="edit-btn">编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td class="sku-code">0100010001-05</td>
+                  <td>春季新款雪纺连衣裙-天空蓝</td>
+                  <td class="sku-code">69012345678905</td>
+                  <td>—</td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">#02 天空蓝</span></td>
+                  <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 6px;border-radius:3px;font-size:11px;">M</span></td>
+                  <td><span class="default-badge no">—</span></td>
+                  <td><span class="flag-badge off">—</span></td>
+                  <td><span class="flag-badge on">✓</span></td>
+                  <td>5</td>
+                  <td>
+                    <div class="action-btns">
+                      <button class="edit-btn">编辑</button>
+                      <button class="del-btn">删除</button>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div><!-- end tab-sku -->
+
+      <!-- ── Tab: 合同绑定 ── -->
+      <div id="tab-binding" class="tab-panel" style="display:none;">
+        <div class="binding-toolbar">
+          <div class="info">已绑定 <strong>2</strong> 个合同</div>
+          <button class="btn-primary" style="padding:7px 16px;font-size:13px;border-radius:4px;border:none;cursor:pointer;color:#fff;font-weight:500;">+ 绑定合同</button>
+        </div>
+        <div class="binding-table">
+          <table>
+            <thead>
+              <tr>
+                <th>合同编号</th>
+                <th>商户名称</th>
+                <th>铺位/门店</th>
+                <th>结算方式</th>
+                <th>扣率(%)</th>
+                <th>零售价(元)</th>
+                <th>成本价(元)</th>
+                <th>状态</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-family:'SF Mono',monospace;font-size:12px;color:#666;">HT-2024-0588</td>
+                <td>优衣库商业有限公司</td>
+                <td>L1-088 旗舰店</td>
+                <td><span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:3px;font-size:12px;">扣率结算</span></td>
+                <td>25.00%</td>
+                <td style="font-weight:600;color:var(--brand-primary);">¥299.00</td>
+                <td>¥180.00</td>
+                <td><span style="background:#e8f5e9;color:#2e7d32;padding:2px 8px;border-radius:3px;font-size:12px;">● 生效中</span></td>
+                <td>
+                  <div class="action-btns">
+                    <button class="edit-btn">编辑</button>
+                    <button class="del-btn">解绑</button>
+                  </div>
+                </td>
+              </tr>
+              <tr>
+                <td style="font-family:'SF Mono',monospace;font-size:12px;color:#666;">HT-2024-0601</td>
+                <td>ZARA商业有限公司</td>
+                <td>L2-015 品牌店</td>
+                <td><span style="background:#e3f2fd;color:#1565c0;padding:2px 8px;border-radius:3px;font-size:12px;">租金结算</span></td>
+                <td>—</td>
+                <td style="font-weight:600;color:var(--brand-primary);">¥399.00</td>
+                <td>¥240.00</td>
+                <td><span style="background:#fff3e0;color:#e65100;padding:2px 8px;border-radius:3px;font-size:12px;">● 即将到期</span></td>
+                <td>
+                  <div class="action-btns">
+                    <button class="edit-btn">编辑</button>
+                    <button class="del-btn">解绑</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div style="margin-top:16px;padding:12px 16px;background:#f9f9f9;border-radius:6px;border:1px dashed var(--border-base);">
+          <div style="font-size:13px;color:var(--text-secondary);line-height:1.8;">
+            <strong style="color:var(--text-primary);">说明：</strong>商品的零售价、成本价、结算扣率由合同维度决定。在POS交易时，单品类型商品使用绑定合同中设置的零售价进行结算；品类类型商品则由收银员在交易时手动输入实际销售价格。
+          </div>
+        </div>
+      </div><!-- end tab-binding -->
+
+    </div><!-- end dialog-body -->
+
+    <!-- Footer -->
+    <div class="dialog-footer">
+      <div class="dialog-footer-left">
+        <span>状态：<strong style="color:#2e7d32;">● 启用</strong></span>
+        <span style="margin-left:16px;">商品编码：<code style="background:#f5f5f5;padding:2px 6px;border-radius:3px;font-family:'SF Mono',monospace;">0100010001</code></span>
+      </div>
+      <div class="dialog-footer-right">
+        <button style="padding:9px 20px;border:1px solid var(--border-base);border-radius:4px;background:#fff;cursor:pointer;font-size:13px;" onclick="closeDialog()">取消</button>
+        <button style="padding:9px 20px;border:none;border-radius:4px;background:var(--brand-primary);color:#fff;cursor:pointer;font-size:13px;font-weight:500;" onclick="closeDialog()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Dialog open/close
+function openDialog() {
+  document.getElementById('productDialog').style.display = 'flex';
+}
+function closeDialog() {
+  document.getElementById('productDialog').style.display = 'none';
+}
+
+// Tab switching
+function switchTab(el, panelId) {
+  document.querySelectorAll('.form-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.getElementById(panelId).style.display = 'block';
+}
+
+// Collapse tax section
+function toggleCollapse(el) {
+  const toggle = el.querySelector('.collapsible-toggle');
+  const content = document.getElementById('taxSection');
+  toggle.classList.toggle('open');
+  if (toggle.classList.contains('open')) {
+    content.style.display = 'block';
+    toggle.innerHTML = '<span class="arrow">▶</span> 税务信息（点击收起）';
+  } else {
+    content.style.display = 'none';
+    toggle.innerHTML = '<span class="arrow">▶</span> 税务信息（点击展开）';
+  }
+}
+
+// Tag input handling for SKU dimension values
+function focusTagInput(inputId) {
+  document.getElementById(inputId).focus();
+}
+
+function handleTagInput(e, containerId, inputId) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    const val = e.target.value.trim();
+    if (val) {
+      addTag(containerId, inputId, val);
+      e.target.value = '';
+    }
+  }
+}
+
+function addTag(containerId, inputId, value) {
+  const container = document.getElementById(containerId);
+  const input = document.getElementById(inputId);
+  const tag = document.createElement('span');
+  tag.className = 'sku-tag';
+  tag.innerHTML = `${value} <span class="remove-tag" onclick="removeTag(this, event)">✕</span>`;
+  container.insertBefore(tag, input);
+}
+
+function removeTag(el, event) {
+  event.stopPropagation();
+  el.parentElement.remove();
+}
+
+function generateSku() {
+  alert('自动拆码功能：生成 5×3=15 个SKU\n\n（此处调用后端接口生成完整SKU列表）');
+}
+
+// Close dialog on ESC key
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeDialog();
+});
+
+// Close dialog when clicking overlay
+document.getElementById('productDialog').addEventListener('click', function(e) {
+  if (e.target === this) closeDialog();
+});
+</script>
+
+</body>
+</html>

@@ -57,6 +57,11 @@ public interface IJointContractService extends IService<JointContract> {
     void submitForApproval(Long id);
 
     /**
+     * 撤回审批
+     */
+    void withdrawApproval(Long id);
+
+    /**
      * 续签合同
      */
     Long renewContract(Long sourceId, JointContractDetailVO dto);

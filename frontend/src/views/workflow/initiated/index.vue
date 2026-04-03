@@ -265,10 +265,23 @@ const handleDetail = (row) => {
 // 根据业务类型和业务ID构建详情页URL
 const buildBusinessUrl = (businessType, businessId) => {
   if (!businessType || !businessId) return null
-  const urlMap = {
-    'BILL': `/bill/detail/${businessId}`
+  // 联营合同子类型
+  if (businessType.startsWith('JOINT_CONTRACT')) {
+    return `/contract/joint-contract?id=${businessId}`
   }
-  return urlMap[businessType] || null
+  // 租赁合同类
+  if (businessType.startsWith('CONTRACT')) {
+    return `/contract/rent?id=${businessId}`
+  }
+  // 账单
+  if (businessType === 'BILL') {
+    return `/bill/detail/${businessId}`
+  }
+  // 退场
+  if (businessType === 'CONTRACT_TERMINATION') {
+    return `/merchant-exit?id=${businessId}`
+  }
+  return null
 }
 
 // 继续发起 - 跳转到业务详情页

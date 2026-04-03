@@ -38,6 +38,18 @@ public class JointContractDetailVO implements Serializable {
     private String merchantName;
     /** 经营业态 */
     private String businessType;
+    /** 业态名称 */
+    private String businessTypeName;
+    /** 销售部门ID */
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long salesDeptId;
+    /** 销售部门名称 */
+    private String salesDeptName;
+    /** 经营分类ID */
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long categoryId;
+    /** 经营分类名称 */
+    private String categoryName;
     /** 契约类型 */
     private String contractCategory;
     /** 主品牌 */

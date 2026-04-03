@@ -24,10 +24,14 @@
               :placeholder="t('joint.contract.signingDeptPlaceholder')"
               style="width: 100%"
               :teleported="false"
+              filterable
             >
-              <el-option :label="t('joint.contract.deptRecruitment')" value="招商部" />
-              <el-option :label="t('joint.contract.deptOperation')" value="营运部" />
-              <el-option :label="t('joint.contract.deptMarketing')" value="市场部" />
+              <el-option
+                v-for="item in signingDeptOptions"
+                :key="item.id"
+                :label="item.deptName"
+                :value="item.deptName"
+              />
             </el-select>
           </el-form-item>
         </el-col>
@@ -104,11 +108,53 @@
               style="width: 100%"
               :teleported="false"
               clearable
+              @change="handleBusinessTypeChange"
             >
-              <el-option :label="t('joint.contract.businessTypeRetail')" value="RETAIL" />
-              <el-option :label="t('joint.contract.businessTypeCatering')" value="CATERING" />
-              <el-option :label="t('joint.contract.businessTypeEntertainment')" value="ENTERTAINMENT" />
-              <el-option :label="t('joint.contract.businessTypeService')" value="SERVICE" />
+              <el-option
+                v-for="item in businessTypeOptions"
+                :key="item.typeCode"
+                :label="item.typeName"
+                :value="item.typeCode"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item :label="t('joint.contract.category')">
+            <el-tree-select
+              v-model="formData.categoryId"
+              :disabled="!isEditing || !formData.businessType"
+              :data="categoryTreeData"
+              :placeholder="t('joint.contract.categoryPlaceholder')"
+              style="width: 100%"
+              :teleported="false"
+              clearable
+              check-strictly
+              :render-after-expand="false"
+              @change="handleCategoryChange"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+      <el-row :gutter="20">
+        <el-col :span="8">
+          <el-form-item :label="t('joint.contract.salesDept')">
+            <el-select
+              v-model="formData.salesDeptId"
+              :disabled="!isEditing"
+              filterable
+              clearable
+              :placeholder="t('common.selectPlaceholder')"
+              style="width: 100%"
+              :teleported="false"
+              @change="handleSalesDeptChange"
+            >
+              <el-option
+                v-for="item in salesDeptOptions"
+                :key="item.id"
+                :label="item.deptName"
+                :value="item.id"
+              />
             </el-select>
           </el-form-item>
         </el-col>
@@ -370,8 +416,12 @@
 import { ref, computed, watch, nextTick, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { userApi } from '@/api/system/user'
+import { getBusinessTypesByLevel, getChildrenByParentId } from '@/api/system/businessType'
+import { getDeptList } from '@/api/dept'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 
 const props = defineProps({
   formData: { type: Object, required: true },
@@ -413,6 +463,99 @@ const handleMerchantChange = (merchantId) => {
     props.formData.merchantName = selected.merchantName || ''
   }
 }
+
+// ==================== 签订部门 + 销售部门 ====================
+const allDepts = ref([])
+const signingDeptOptions = computed(() => {
+  let depts = allDepts.value.filter(d => d.status === 1)
+  if (userStore.orgLevel === 2) {
+    depts = depts.filter(d => String(d.orgId) === String(userStore.orgId))
+  }
+  return depts
+})
+const salesDeptOptions = computed(() => {
+  let depts = allDepts.value.filter(d => d.deptCategory === 'SALES' && d.status === 1 && d.isLeaf === 1)
+  if (userStore.orgLevel === 2) {
+    depts = depts.filter(d => String(d.orgId) === String(userStore.orgId))
+  }
+  return depts
+})
+
+const loadAllDepts = async () => {
+  try {
+    const res = await getDeptList()
+    allDepts.value = res.data || []
+  } catch (e) {
+    console.error('加载部门列表失败:', e)
+  }
+}
+
+const handleSalesDeptChange = (deptId) => {
+  const selected = salesDeptOptions.value.find(d => d.id === deptId)
+  props.formData.salesDeptName = selected ? selected.deptName : ''
+}
+
+// ==================== 业态分类级联 ====================
+const businessTypeOptions = ref([])
+const categoryTreeData = ref([])
+
+const loadBusinessTypes = async () => {
+  try {
+    const res = await getBusinessTypesByLevel(1)
+    businessTypeOptions.value = res.data || []
+  } catch (e) {
+    console.error('加载业态列表失败:', e)
+  }
+}
+
+const handleBusinessTypeChange = async (typeCode) => {
+  props.formData.categoryId = null
+  props.formData.categoryName = ''
+  categoryTreeData.value = []
+
+  if (!typeCode) return
+
+  const bt = businessTypeOptions.value.find(b => b.typeCode === typeCode)
+  if (!bt) return
+
+  try {
+    const res = await getChildrenByParentId(bt.id)
+    const children = res.data || []
+    categoryTreeData.value = children.map(c => ({
+      id: c.id,
+      label: c.typeName,
+      value: c.id
+    }))
+  } catch (e) {
+    console.error('加载分类列表失败:', e)
+  }
+}
+
+const handleCategoryChange = (categoryId) => {
+  if (!categoryId) {
+    props.formData.categoryName = ''
+    return
+  }
+  const cat = categoryTreeData.value.find(c => c.id === categoryId)
+  props.formData.categoryName = cat ? cat.label : ''
+}
+
+// 初始化加载
+onMounted(() => {
+  loadBusinessTypes()
+  loadAllDepts()
+})
+
+// 编辑模式回显：当已有 businessType 时加载分类
+watch(
+  () => props.formData.businessType,
+  (val) => {
+    if (val && categoryTreeData.value.length === 0) {
+      handleBusinessTypeChange(val)
+    }
+  },
+  { immediate: true }
+)
 
 // ==================== Brand ====================
 const brandSelectValue = ref(null)

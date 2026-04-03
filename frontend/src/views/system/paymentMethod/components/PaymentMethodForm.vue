@@ -3,7 +3,10 @@
     v-model="visible"
     :title="dialogTitle"
     width="680px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
+    class="paymethod-form-dialog"
     @close="handleClose"
   >
     <el-form
@@ -365,5 +368,16 @@ const handleSubmit = async () => {
   color: var(--text-secondary);
   margin-top: 4px;
   line-height: 1.4;
+}
+</style>
+
+<style lang="scss">
+.paymethod-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>

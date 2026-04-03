@@ -62,10 +62,23 @@ public class WorkflowNotificationListener {
                 event.getVariables() != null ? event.getVariables().get("initiatorId") : "null",
                 Thread.currentThread().getName());
 
-        // 检查模板是否存在（避免未注册的业务类型产生警告）
+        // 检查模板是否存在，不存在时尝试父类型回退
+        // 例如: JOINT_CONTRACT_NEW_REJECTED → JOINT_CONTRACT_REJECTED
         if (registry.getTemplate(templateKey) == null) {
-            log.debug("工作流通知模板未注册: {}, 跳过通知", templateKey);
-            return;
+            String parentType = resolveParentType(event.getBusinessType());
+            if (parentType != null) {
+                String parentTemplateKey = parentType + suffix;
+                if (registry.getTemplate(parentTemplateKey) != null) {
+                    log.info("工作流通知模板回退: {} → {}", templateKey, parentTemplateKey);
+                    templateKey = parentTemplateKey;
+                } else {
+                    log.debug("工作流通知模板未注册: {} (含父类型回退 {}), 跳过通知", templateKey, parentTemplateKey);
+                    return;
+                }
+            } else {
+                log.debug("工作流通知模板未注册: {}, 跳过通知", templateKey);
+                return;
+            }
         }
 
         try {
@@ -186,5 +199,21 @@ public class WorkflowNotificationListener {
         }
 
         return new ArrayList<Long>(userIdSet);
+    }
+
+    /**
+     * 解析父类型（去掉子类型后缀）
+     * 例如: JOINT_CONTRACT_NEW → JOINT_CONTRACT, CONTRACT_TERMINATION_NEW → CONTRACT_TERMINATION
+     */
+    private String resolveParentType(String businessType) {
+        if (businessType == null) return null;
+        // 子类型后缀列表
+        String[] suffixes = {"_NEW", "_RENEW", "_CHANGE", "_TERMINATION"};
+        for (String suffix : suffixes) {
+            if (businessType.endsWith(suffix)) {
+                return businessType.substring(0, businessType.length() - suffix.length());
+            }
+        }
+        return null;
     }
 }

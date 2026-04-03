@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.voucher.core.mapper.VcVoucherDefMapper">
+
+    <sql id="baseColumns">
+        id, name, type, erp_type, h_sql, auto_cast, cast_day, cast_hour,
+        channel_id, illustration, status, group_field, deleted,
+        create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <select id="selectPageList" resultType="com.mallmanagesystem.voucher.core.entity.VcVoucherDef">
+        SELECT <include refid="baseColumns"/>
+        FROM vc_voucher_def
+        WHERE deleted = 0
+        <if test="name != null and name != ''">
+            AND name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        ORDER BY create_time DESC
+    </select>
+
+    <select id="selectPageCount" resultType="long">
+        SELECT COUNT(*)
+        FROM vc_voucher_def
+        WHERE deleted = 0
+        <if test="name != null and name != ''">
+            AND name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="erpType != null and erpType != ''">
+            AND erp_type = #{erpType}
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+    </select>
+
+</mapper>

@@ -1,15 +1,52 @@
 <template>
   <div class="asset-manage-panel">
-    <!-- 楼层选择器 -->
-    <FloorTabSelector
-      ref="floorTabSelectorRef"
-      :building-id="buildingId"
-      v-model="selectedFloorId"
-      :disabled="isVisualEditing"
-      @add-floor="$emit('floor-add')"
-      @edit-floor="$emit('floor-edit', $event)"
-      @delete-floor="handleFloorDeleteProxy"
-    />
+    <!-- 建筑物+楼层 选择栏 -->
+    <div class="building-floor-bar">
+      <div class="building-selector">
+        <span class="bar-label">{{ t('asset.building.title') }}</span>
+        <el-select
+          :model-value="buildingId"
+          @update:model-value="handleBuildingChange"
+          :placeholder="t('asset.manage.selectBuildingPlaceholder')"
+          filterable
+          style="width: 200px"
+          :teleported="false"
+        >
+          <el-option
+            v-for="b in buildings"
+            :key="b.id"
+            :label="b.buildingName"
+            :value="b.id"
+          >
+            <div class="building-option">
+              <span class="building-option-name">{{ b.buildingName }}</span>
+              <span class="building-option-meta">{{ b.buildingCode }}</span>
+            </div>
+          </el-option>
+        </el-select>
+        <el-dropdown trigger="click" @command="handleBuildingCommand" v-if="buildingId">
+          <el-button link class="building-action-btn"><Icon name="MoreVertical" :size="14" /></el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="edit"><Icon name="Pencil" :size="14" style="margin-right:6px" />{{ t('common.edit') }}</el-dropdown-item>
+              <el-dropdown-item command="delete"><Icon name="Trash2" :size="14" style="margin-right:6px;color:var(--danger)" />{{ t('common.delete') }}</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+        <el-divider direction="vertical" />
+      </div>
+      <div class="floor-tabs-wrapper">
+        <FloorTabSelector
+          ref="floorTabSelectorRef"
+          :building-id="buildingId"
+          v-model="selectedFloorId"
+          :disabled="isVisualEditing"
+          @add-floor="$emit('floor-add')"
+          @edit-floor="$emit('floor-edit', $event)"
+          @delete-floor="handleFloorDeleteProxy"
+        />
+      </div>
+    </div>
 
     <!-- 工具栏 -->
     <div class="panel-toolbar">
@@ -48,27 +85,6 @@
       </div>
 
       <div class="toolbar-right">
-        <el-dropdown
-          v-if="viewMode === 'list'"
-          @command="handleAddAsset"
-          trigger="click"
-        >
-          <el-button type="primary" icon="Plus">
-            {{ t('asset.manage.addAsset') }} <el-icon class="el-icon--right"><ArrowDown /></el-icon>
-          </el-button>
-          <template #dropdown>
-            <el-dropdown-menu>
-              <el-dropdown-item
-                v-for="type in assetTypeOptions"
-                :key="type.value"
-                :command="type.value"
-              >
-                <span class="type-dot" :style="{ background: type.color }"></span>
-                {{ type.label }}
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </template>
-        </el-dropdown>
         <el-button icon="Refresh" @click="refresh">{{ t('common.refresh') }}</el-button>
       </div>
     </div>
@@ -88,6 +104,7 @@
           ref="assetVisualRef"
           :floor-id="selectedFloorId"
           :assets="assets"
+          :show-type-filter="false"
           @asset-select="handleAssetSelect"
           @asset-edit="handleAssetEdit"
           @asset-delete="handleAssetDelete"
@@ -152,6 +169,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 
 const { t } = useI18n()
 import { ArrowDown, Loading } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import FloorTabSelector from './FloorTabSelector.vue'
 import AssetVisual from './AssetVisual.vue'
 import AssetTable from './AssetTable.vue'
@@ -173,12 +191,30 @@ const props = defineProps({
   buildingId: {
     type: [String, Number],
     default: null
+  },
+  buildings: {
+    type: Array,
+    default: () => []
   }
 })
 
-const emit = defineEmits(['floor-add', 'floor-edit', 'floor-delete'])
+const emit = defineEmits(['floor-add', 'floor-edit', 'floor-delete', 'building-change', 'building-edit', 'building-delete'])
 
 // 楼层删除事件代理
+// 建筑物切换
+function handleBuildingChange(val) {
+  emit('building-change', val)
+}
+
+// 建筑物操作（编辑/删除）
+function handleBuildingCommand(command) {
+  if (command === 'edit') {
+    emit('building-edit', { id: props.buildingId })
+  } else if (command === 'delete') {
+    emit('building-delete', { id: props.buildingId })
+  }
+}
+
 function handleFloorDeleteProxy(floor) {
   console.log('[AssetManagePanel] floor-delete proxy, floor:', floor?.id, floor?.floorName)
   emit('floor-delete', floor)
@@ -200,7 +236,6 @@ const viewMode = ref('visual')
 const loading = ref(false)
 const assets = ref([])
 const isDeletingAsset = ref(false) // 防止同时打开多个删除确认框
-
 // 可视化画布是否处于编辑模式（编辑时锁定楼层切换）
 const isVisualEditing = computed(() => {
   return assetVisualRef.value?.editMode ?? false
@@ -271,10 +306,15 @@ function refresh() {
 }
 
 // 新增资产
-function handleAddAsset(assetType) {
+async function handleAddAsset(assetType) {
   if (!selectedFloorId.value) {
     ElMessage.warning(t('asset.manage.selectFloorFirst'))
     return
+  }
+
+  // 全屏模式下先退出全屏，否则弹窗会被遮挡
+  if (document.fullscreenElement) {
+    await document.exitFullscreen().catch(() => {})
   }
 
   switch (assetType) {
@@ -302,7 +342,11 @@ function handleAssetSelect(asset) {
 }
 
 // 处理资产编辑
-function handleAssetEdit(asset) {
+async function handleAssetEdit(asset) {
+  // 全屏模式下先退出全屏，否则弹窗会被遮挡
+  if (document.fullscreenElement) {
+    await document.exitFullscreen().catch(() => {})
+  }
   switch (asset.assetType) {
     case 'SHOP':
       shopFormRef.value?.open(asset.id, props.buildingId, selectedFloorId.value)
@@ -432,7 +476,11 @@ async function handleAssetDelete(asset, onSuccess, onError) {
 }
 
 // 处理资产创建（从画布绘制）
-function handleAssetCreate(assetData) {
+async function handleAssetCreate(assetData) {
+  // 全屏模式下先退出全屏，否则弹窗会被遮挡
+  if (document.fullscreenElement) {
+    await document.exitFullscreen().catch(() => {})
+  }
   const position = assetData.position
   switch (assetData.assetType) {
     case 'SHOP':
@@ -540,7 +588,8 @@ watch(() => props.buildingId, () => {
 
 // 暴露方法
 defineExpose({
-  refresh
+  refresh,
+  handleAddAsset
 })
 </script>
 
@@ -628,6 +677,59 @@ defineExpose({
         font-size: 14px;
       }
     }
+  }
+
+  // 建筑物+楼层 选择栏
+  .building-floor-bar {
+    display: flex;
+    align-items: center;
+    padding: 0 12px;
+    background: var(--bg-card);
+    border-bottom: 1px solid var(--border-base);
+    min-height: 48px;
+    gap: 0;
+
+    .building-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+
+      .bar-label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .building-action-btn {
+        padding: 4px;
+      }
+    }
+
+    .floor-tabs-wrapper {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+    }
+  }
+}
+
+// 建筑物下拉选项样式（非scoped，因为el-select teleported）
+.building-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+
+  .building-option-name {
+    font-size: 14px;
+  }
+
+  .building-option-meta {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-left: 12px;
   }
 }
 </style>

@@ -10,11 +10,22 @@ import com.mallmanagesystem.joint.mapper.*;
 import com.mallmanagesystem.joint.service.IJointContractService;
 import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
+import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
+import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.entity.BaseBusinessType;
+import com.mallmanagesystem.entity.SysDept;
+import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
+import com.mallmanagesystem.mapper.SysDeptMapper;
 import com.mallmanagesystem.entity.AssetShop;
 import com.mallmanagesystem.entity.MerchantBrand;
+import com.mallmanagesystem.entity.BaseBusinessType;
+import com.mallmanagesystem.entity.SysDept;
+import com.mallmanagesystem.workflow.service.IWorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +39,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -50,6 +63,12 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
     private final JointContractFeeItemMapper feeItemMapper;
     private final AssetShopMapper assetShopMapper;
     private final MerchantBrandMapper brandMapper;
+    private final BaseBusinessTypeMapper baseBusinessTypeMapper;
+    private final SysDeptMapper sysDeptMapper;
+
+    @Lazy
+    @Autowired(required = false)
+    private IWorkflowService workflowService;
 
     private static final ObjectMapper JSON_MAPPER = new ObjectMapper();
 
@@ -131,6 +150,8 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         contract.setContractNo(generateContractNo());
         contract.setStatus("DRAFT");
         contract.setCreateTime(LocalDateTime.now());
+        // 自动填充派生字段
+        fillDerivedFields(contract);
         this.save(contract);
         // 保存铺位关联
         saveContractShops(contract.getId(), dto.getShopIds());
@@ -173,6 +194,8 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         existing.setSignCompanyIds(listToJson(dto.getSignCompanyIds()));
         existing.setAdvanceSettlementDays(dto.getAdvanceSettlementDays());
         existing.setUpdateTime(LocalDateTime.now());
+        // 自动填充派生字段
+        fillDerivedFields(existing);
         log.info("更新联营合同 {}: advanceSettlementDays={}", dto.getId(), dto.getAdvanceSettlementDays());
         this.updateById(existing);
         // 更新关联数据
@@ -221,10 +244,67 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         if (!"DRAFT".equals(contract.getStatus())) {
             throw new RuntimeException("只有草稿状态的合同可以提交审批");
         }
-        contract.setStatus("PENDING");
+
+        if (workflowService != null) {
+            Map<String, Object> variables = new HashMap<String, Object>();
+            variables.put("contractNo", contract.getContractNo());
+
+            // 根据合同类型动态确定业务类型，支持子类型独立审批流程
+            String businessType = "JOINT_CONTRACT_NEW";
+            String bizTitle = "联营合同新签审批-";
+            if ("RENEW".equals(contract.getContractType())) {
+                businessType = "JOINT_CONTRACT_RENEW";
+                bizTitle = "联营合同续签审批-";
+            } else if ("CHANGE".equals(contract.getContractType())) {
+                businessType = "JOINT_CONTRACT_CHANGE";
+                bizTitle = "联营合同变更审批-";
+            }
+
+            try {
+                Long instanceId = workflowService.startProcess(
+                        null, businessType, id,
+                        bizTitle + contract.getContractNo(), variables, contract.getMerchantId());
+                log.info("联营合同审批流程已启动, contractId={}, contractNo={}, businessType={}, processInstanceId={}",
+                        id, contract.getContractNo(), businessType, instanceId);
+            } catch (Exception e) {
+                log.warn("工作流启动失败，降级为直接状态变更, contractId={}, error={}", id, e.getMessage());
+                contract.setStatus("PENDING");
+                contract.setUpdateTime(LocalDateTime.now());
+                this.updateById(contract);
+            }
+        } else {
+            log.info("工作流服务不可用，使用降级模式");
+            contract.setStatus("PENDING");
+            contract.setUpdateTime(LocalDateTime.now());
+            this.updateById(contract);
+        }
+        log.info("联营合同审批已提交, contractId={}, contractNo={}", id, contract.getContractNo());
+    }
+
+    @Override
+    public void withdrawApproval(Long id) {
+        JointContract contract = this.getById(id);
+        if (contract == null) {
+            throw new RuntimeException("合同不存在");
+        }
+        if (!"PENDING".equals(contract.getStatus())) {
+            throw new RuntimeException("只有审批中的合同可以撤回");
+        }
+
+        if (workflowService != null && contract.getWorkflowInstanceId() != null) {
+            try {
+                workflowService.withdrawProcess(Long.valueOf(contract.getWorkflowInstanceId()), "申请人撤回");
+                log.info("联营合同审批已撤回, contractId={}", id);
+                return;
+            } catch (Exception e) {
+                log.warn("工作流撤回失败，降级为直接状态变更, contractId={}, error={}", id, e.getMessage());
+            }
+        }
+
+        contract.setStatus("DRAFT");
+        contract.setWorkflowInstanceId(null);
         contract.setUpdateTime(LocalDateTime.now());
         this.updateById(contract);
-        // TODO: 启动工作流审批
     }
 
     @Override
@@ -709,5 +789,43 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
             dtos.add(dto);
         }
         return dtos;
+    }
+
+    /**
+     * 根据categoryId和salesDeptId自动填充派生字段
+     */
+    private void fillDerivedFields(JointContract contract) {
+        if (contract == null) return;
+
+        // 从分类反推业态
+        if (contract.getCategoryId() != null) {
+            try {
+                BaseBusinessType category = baseBusinessTypeMapper.selectById(contract.getCategoryId());
+                if (category != null) {
+                    contract.setCategoryName(category.getTypeName());
+                    if (category.getParentId() != null && category.getParentId() > 0) {
+                        BaseBusinessType parent = baseBusinessTypeMapper.selectById(category.getParentId());
+                        if (parent != null) {
+                            contract.setBusinessType(parent.getTypeCode());
+                            contract.setBusinessTypeName(parent.getTypeName());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("填充业态/分类派生字段失败, categoryId={}", contract.getCategoryId(), e);
+            }
+        }
+
+        // 从部门ID取部门名称
+        if (contract.getSalesDeptId() != null) {
+            try {
+                SysDept dept = sysDeptMapper.selectById(contract.getSalesDeptId());
+                if (dept != null) {
+                    contract.setSalesDeptName(dept.getDeptName());
+                }
+            } catch (Exception e) {
+                log.warn("填充销售部门名称失败, salesDeptId={}", contract.getSalesDeptId(), e);
+            }
+        }
     }
 }

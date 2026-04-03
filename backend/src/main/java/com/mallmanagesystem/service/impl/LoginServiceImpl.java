@@ -10,9 +10,11 @@ import com.mallmanagesystem.entity.AssetShop;
 import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.entity.SysOrganization;
+import com.mallmanagesystem.entity.SysRole;
 import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.mapper.MerchantInfoMapper;
+import com.mallmanagesystem.mapper.SysRoleMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.ILoginService;
 import com.mallmanagesystem.service.IMerchantContractService;
@@ -70,6 +72,9 @@ public class LoginServiceImpl implements ILoginService {
 
     @Autowired
     private AssetShopMapper assetShopMapper;
+
+    @Autowired
+    private SysRoleMapper sysRoleMapper;
 
     @Override
     public LoginResponse login(LoginRequest loginRequest) {
@@ -138,15 +143,30 @@ public class LoginServiceImpl implements ILoginService {
             List<SysOrganization> availableOrgs = userAvailableOrgsResponse.getAvailableOrgs();
             SysOrganization defaultOrg = userAvailableOrgsResponse.getDefaultOrg();
 
-            // 11. 生成双Token
-            String accessToken = jwtUtil.generateTokenWithOrg(user, loginOrg, roles, permissions, currentOrgPermissions);
+            // 11. 解析用户角色的数据范围
+            String dataScope = "5";
+            try {
+                List<com.mallmanagesystem.entity.SysRole> roleObjects = sysRoleMapper.selectRolesByUserId(user.getId());
+                if (roleObjects != null) {
+                    for (com.mallmanagesystem.entity.SysRole role : roleObjects) {
+                        if (role.getDataScope() != null && role.getDataScope().compareTo(dataScope) < 0) {
+                            dataScope = role.getDataScope();
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("解析用户数据范围失败，使用默认值SELF: {}", e.getMessage());
+            }
+
+            // 12. 生成双Token（包含dataScope）
+            String accessToken = jwtUtil.generateTokenWithOrgAndScope(user, loginOrg, dataScope);
             String deviceInfo = getDeviceInfo();
             String loginIp = getClientIpAddress();
             String refreshToken = refreshTokenService.generateRefreshToken(
                 user.getId(), user.getUsername(), deviceInfo, loginIp
             );
 
-            // 12. 更新用户最后登录信息
+            // 13. 更新用户最后登录信息
             sysUserMapper.updateUserLoginInfo(user.getId(), loginIp);
 
             // 13. 构建响应结果

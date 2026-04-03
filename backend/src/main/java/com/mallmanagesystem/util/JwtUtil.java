@@ -120,19 +120,35 @@ public class JwtUtil {
     public String generateTokenWithOrg(SysUser user, SysOrganization loginOrg,
                                       List<String> roles, List<String> permissions,
                                       List<String> currentOrgPermissions) {
-        // 不再将权限存储在JWT中，只生成基础AccessToken
-        // 组织信息可以保留（不敏感）
+        return generateTokenWithOrgAndScope(user, loginOrg, "5");
+    }
+
+    /**
+     * 生成包含组织和数据范围的JWT Token
+     *
+     * @param user      用户信息
+     * @param loginOrg  登录组织
+     * @param dataScope 数据范围（"1"-"5"）
+     * @return JWT Token
+     */
+    public String generateTokenWithOrgAndScope(SysUser user, SysOrganization loginOrg,
+                                                String dataScope) {
         Map<String, Object> claims = new HashMap<>();
         claims.put("userId", user.getId());
         claims.put("username", user.getUsername());
         claims.put("tokenType", "access");
 
-        // 组织信息（保留）
+        // 组织信息
         claims.put("orgId", loginOrg.getId());
         claims.put("orgName", loginOrg.getOrgName());
         claims.put("orgCode", loginOrg.getOrgCode());
         claims.put("orgLevel", loginOrg.getOrgLevel());
         claims.put("orgPath", loginOrg.getOrgPath());
+
+        // 数据范围提示
+        if (dataScope != null) {
+            claims.put("dataScope", dataScope);
+        }
 
         return generateToken(claims, accessTokenExpiration);
     }

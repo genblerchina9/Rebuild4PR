@@ -139,42 +139,74 @@
     <el-dialog
       v-model="dialogVisible"
       :title="isEdit ? t('systemMgmt.user.editUser') : t('systemMgmt.user.addUser')"
-      width="600px"
+      width="700px"
+      append-to-body
+      destroy-on-close
+      :close-on-click-modal="false"
+      class="user-form-dialog"
       @close="resetForm"
     >
       <el-form
         ref="formRef"
         :model="form"
         :rules="formRules"
-        label-width="100px"
+        label-width="120px"
         class="dialog-form"
       >
-        <el-form-item :label="t('systemMgmt.user.username')" prop="username">
-          <el-input v-model="form.username" :placeholder="t('systemMgmt.user.usernamePlaceholderInput')" :disabled="isEdit" />
-        </el-form-item>
-        <template v-if="!isEdit">
-          <el-form-item :label="t('systemMgmt.user.password')" prop="password">
-            <el-input v-model="form.password" type="password" show-password :placeholder="t('systemMgmt.user.passwordPlaceholder')" />
-          </el-form-item>
-          <el-form-item :label="t('systemMgmt.user.confirmPassword')" prop="confirmPassword">
-            <el-input v-model="form.confirmPassword" type="password" show-password :placeholder="t('systemMgmt.user.confirmPasswordPlaceholder')" />
-          </el-form-item>
-        </template>
-        <el-form-item :label="t('systemMgmt.user.realname')" prop="realname">
-          <el-input v-model="form.realname" :placeholder="t('systemMgmt.user.realnamePlaceholderInput')" />
-        </el-form-item>
-        <el-form-item :label="t('common.phone')" prop="phone">
-          <el-input v-model="form.phone" :placeholder="t('systemMgmt.user.phonePlaceholder')" />
-        </el-form-item>
-        <el-form-item :label="t('common.email')" prop="email">
-          <el-input v-model="form.email" :placeholder="t('systemMgmt.user.emailPlaceholder')" />
-        </el-form-item>
-        <el-form-item :label="t('systemMgmt.user.gender')" prop="gender">
-          <el-radio-group v-model="form.gender">
-            <el-radio :value="1">{{ t('systemMgmt.user.male') }}</el-radio>
-            <el-radio :value="0">{{ t('systemMgmt.user.female') }}</el-radio>
-          </el-radio-group>
-        </el-form-item>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.user.username')" prop="username">
+              <el-input v-model="form.username" :placeholder="t('systemMgmt.user.usernamePlaceholderInput')" :disabled="isEdit" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.user.realname')" prop="realname">
+              <el-input v-model="form.realname" :placeholder="t('systemMgmt.user.realnamePlaceholderInput')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20" v-if="!isEdit">
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.user.password')" prop="password">
+              <el-input v-model="form.password" type="password" show-password :placeholder="t('systemMgmt.user.passwordPlaceholder')" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.user.confirmPassword')" prop="confirmPassword">
+              <el-input v-model="form.confirmPassword" type="password" show-password :placeholder="t('systemMgmt.user.confirmPasswordPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('common.phone')" prop="phone">
+              <el-input v-model="form.phone" :placeholder="t('systemMgmt.user.phonePlaceholder')" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('common.email')" prop="email">
+              <el-input v-model="form.email" :placeholder="t('systemMgmt.user.emailPlaceholder')" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.user.gender')" prop="gender">
+              <el-radio-group v-model="form.gender">
+                <el-radio :value="1">{{ t('systemMgmt.user.male') }}</el-radio>
+                <el-radio :value="0">{{ t('systemMgmt.user.female') }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('common.status')" prop="status">
+              <el-radio-group v-model="form.status">
+                <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+                <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-form-item :label="t('systemMgmt.user.dept')" prop="deptId">
           <el-tree-select
             v-model="form.deptId"
@@ -205,12 +237,6 @@
               {{ role.roleName }}
             </el-checkbox>
           </el-checkbox-group>
-        </el-form-item>
-        <el-form-item :label="t('common.status')" prop="status">
-          <el-radio-group v-model="form.status">
-            <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
-            <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
-          </el-radio-group>
         </el-form-item>
         <el-form-item :label="t('common.remark')" prop="remark">
           <el-input v-model="form.remark" type="textarea" :rows="2" :placeholder="t('systemMgmt.user.remarkPlaceholder')" />
@@ -926,6 +952,17 @@ onMounted(() => {
 
 .op-more {
   padding: 2px 4px !important;
+}
+</style>
+
+<style lang="scss">
+.user-form-dialog {
+  .el-dialog__body {
+    max-height: 65vh;
+    overflow-y: auto;
+    padding-top: 16px;
+    padding-bottom: 8px;
+  }
 }
 </style>
 

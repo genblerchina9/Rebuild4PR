@@ -4,6 +4,8 @@
     :model-value="modelValue"
     @update:model-value="handleClose"
     width="800px"
+    append-to-body
+    destroy-on-close
     :close-on-click-modal="false"
   >
     <div class="dept-users-content">
@@ -31,11 +33,11 @@
             style="width: 200px;"
           >
             <template #prefix>
-              <el-icon><Search /></el-icon>
+              <Icon name="Search" :size="16" />
             </template>
           </el-input>
           <el-button type="primary" @click="handleSearch">
-            <el-icon><Search /></el-icon>
+            <Icon name="Search" :size="16" />
             {{ t('common.search') }}
           </el-button>
         </div>
@@ -129,7 +131,7 @@
 import { ref, reactive, watch, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { Search } from '@element-plus/icons-vue'
+import Icon from '@/components/Icon/index.vue'
 import { userApi } from '@/api/system/user'
 
 const { t } = useI18n()

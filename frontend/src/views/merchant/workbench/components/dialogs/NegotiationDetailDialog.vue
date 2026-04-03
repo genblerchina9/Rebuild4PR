@@ -2,7 +2,7 @@
   <el-dialog
     :title="t('merchant.dialogs.negotiationDetailTitle')"
     v-model="visible"
-    width="700px"
+    width="750px"
     top="6vh"
     append-to-body
     destroy-on-close
@@ -19,29 +19,61 @@
             <el-descriptions-item :label="t('merchant.dialogs.merchantLabel')">{{ detail.merchantName || '-' }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.dialogs.detailNegotiationType')">{{ getNegotiationTypeLabel(detail.negotiationType) }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.dialogs.detailNegotiationDate')">{{ formatDateTime(detail.negotiationDate) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.round')">
+              <el-tag v-if="detail.negotiationRound" size="small" :type="roundTagType(detail.negotiationRound)">{{ getRoundLabel(detail.negotiationRound) }}</el-tag>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.locationType')">{{ getLocationTypeLabel(detail.locationType) }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.dialogs.detailLocation')">{{ detail.location || '-' }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.dialogs.detailNegotiator')">{{ detail.negotiator || '-' }}</el-descriptions-item>
             <el-descriptions-item :label="t('merchant.dialogs.detailParticipants')">{{ detail.participants || '-' }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
 
-        <!-- 洽谈内容 -->
+        <!-- 带看信息 -->
+        <el-card shadow="never" class="detail-card" v-if="hasViewingData">
+          <template #header>
+            <span class="group-title">{{ t('merchant.negotiation.sectionViewing') }}</span>
+          </template>
+          <el-descriptions :column="2" border>
+            <el-descriptions-item :label="t('merchant.negotiation.viewingShops')" :span="2">
+              <span v-if="detail.viewingAssetNames && detail.viewingAssetNames.length">{{ detail.viewingAssetNames.join('、') }}</span>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.viewingResult')">
+              <el-tag v-if="detail.viewingResult" size="small" :type="viewingResultTagType(detail.viewingResult)">{{ getViewingResultLabel(detail.viewingResult) }}</el-tag>
+              <span v-else>-</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.siteEvaluation')">
+              <div class="text-content">{{ detail.siteEvaluation || '-' }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.viewingRemark')" :span="2">
+              <div class="text-content">{{ detail.viewingRemark || '-' }}</div>
+            </el-descriptions-item>
+          </el-descriptions>
+        </el-card>
+
+        <!-- 洽谈核心内容 -->
         <el-card shadow="never" class="detail-card">
           <template #header>
-            <span class="group-title">{{ t('merchant.dialogs.detailContentSection') }}</span>
+            <span class="group-title">{{ t('merchant.negotiation.sectionCore') }}</span>
           </template>
           <el-descriptions :column="1" border>
             <el-descriptions-item :label="t('merchant.dialogs.negotiationContent')">
               <div class="text-content">{{ detail.negotiationContent || '-' }}</div>
             </el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.dialogs.detailMerchantRequirements')">
-              <div class="text-content">{{ detail.merchantRequirements || '-' }}</div>
+            <el-descriptions-item :label="t('merchant.negotiation.ourOffer')" v-if="detail.ourOffer">
+              <div class="text-content">{{ detail.ourOffer }}</div>
             </el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.dialogs.detailProposedSolution')">
-              <div class="text-content">{{ detail.proposedSolution || '-' }}</div>
+            <el-descriptions-item :label="t('merchant.dialogs.detailMerchantRequirements')" v-if="detail.merchantRequirements">
+              <div class="text-content">{{ detail.merchantRequirements }}</div>
             </el-descriptions-item>
-            <el-descriptions-item :label="t('merchant.dialogs.detailNextSteps')">
-              <div class="text-content">{{ detail.nextSteps || '-' }}</div>
+            <el-descriptions-item :label="t('merchant.negotiation.disputes')" v-if="detail.disputes">
+              <div class="text-content">{{ detail.disputes }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.negotiation.agreementStatus')">
+              <el-tag v-if="detail.agreementStatus" size="small" :type="agreementTagType(detail.agreementStatus)">{{ getAgreementLabel(detail.agreementStatus) }}</el-tag>
+              <span v-else>-</span>
             </el-descriptions-item>
           </el-descriptions>
         </el-card>
@@ -62,7 +94,10 @@
               <span v-else>-</span>
             </el-descriptions-item>
             <el-descriptions-item :label="t('merchant.dialogs.detailFollowUpDate')">{{ detail.followUpDate || '-' }}</el-descriptions-item>
-            <el-descriptions-item :label="t('common.remark')">{{ detail.remark || '-' }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.dialogs.detailNextSteps')" v-if="detail.nextSteps">
+              <div class="text-content">{{ detail.nextSteps }}</div>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t('common.remark')" :span="2" v-if="detail.remark">{{ detail.remark }}</el-descriptions-item>
           </el-descriptions>
         </el-card>
       </div>
@@ -97,6 +132,10 @@ const visible = computed({
 const loading = ref(false)
 const detail = ref({})
 
+const hasViewingData = computed(() => {
+  return detail.value.viewingAssetIds || detail.value.viewingResult || detail.value.siteEvaluation || detail.value.viewingRemark
+})
+
 watch(() => props.modelValue, async (val) => {
   if (val && props.negotiationId) {
     await loadDetail(props.negotiationId)
@@ -123,6 +162,41 @@ function getNegotiationTypeLabel(val) {
     ONLINE: t('merchant.dialogs.detailTypeOnline')
   }
   return map[val] || val || '-'
+}
+
+function getRoundLabel(val) {
+  const map = { FIRST: t('merchant.negotiation.roundFirst'), SECOND: t('merchant.negotiation.roundSecond'), FINAL: t('merchant.negotiation.roundFinal') }
+  return map[val] || val || '-'
+}
+
+function roundTagType(val) {
+  const map = { FIRST: 'primary', SECOND: 'warning', FINAL: 'danger' }
+  return map[val] || 'info'
+}
+
+function getLocationTypeLabel(val) {
+  const map = { ON_SITE: t('merchant.negotiation.locationTypeOnSite'), MEETING_ROOM: t('merchant.negotiation.locationTypeMeetingRoom'), OTHER: t('merchant.negotiation.locationTypeOther') }
+  return map[val] || val || '-'
+}
+
+function getViewingResultLabel(val) {
+  const map = { VERY_INTERESTED: t('merchant.negotiation.viewingResultVeryInterested'), GENERAL: t('merchant.negotiation.viewingResultGeneral'), NOT_INTERESTED: t('merchant.negotiation.viewingResultNotInterested') }
+  return map[val] || val || '-'
+}
+
+function viewingResultTagType(val) {
+  const map = { VERY_INTERESTED: 'success', GENERAL: 'warning', NOT_INTERESTED: 'danger' }
+  return map[val] || 'info'
+}
+
+function getAgreementLabel(val) {
+  const map = { NONE: t('merchant.negotiation.agreementNone'), PRELIMINARY: t('merchant.negotiation.agreementPreliminary'), FULL: t('merchant.negotiation.agreementFull') }
+  return map[val] || val || '-'
+}
+
+function agreementTagType(val) {
+  const map = { NONE: 'danger', PRELIMINARY: 'warning', FULL: 'success' }
+  return map[val] || 'info'
 }
 
 function getResultLabel(val) {

@@ -32,12 +32,20 @@ public class MerchantProduct implements Serializable {
     @TableField("product_name")
     private String productName;
 
+    /** 商品全称 */
+    @TableField("full_name")
+    private String fullName;
+
+    /** 拼音码 */
+    @TableField("pinyin_code")
+    private String pinyinCode;
+
     /** 关联品牌ID */
     @TableField("brand_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long brandId;
 
-    /** 品类ID（关联 base_business_type） */
+    /** 品类ID */
     @TableField("category_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long categoryId;
@@ -45,6 +53,10 @@ public class MerchantProduct implements Serializable {
     /** 条形码/国际码 */
     @TableField("barcode")
     private String barcode;
+
+    /** 条码类型 */
+    @TableField("barcode_type")
+    private String barcodeType;
 
     /** SKU编码 */
     @TableField("sku")
@@ -54,6 +66,34 @@ public class MerchantProduct implements Serializable {
     @TableField("specification")
     private String specification;
 
+    /** 产地 */
+    @TableField("origin")
+    private String origin;
+
+    /** 季节 */
+    @TableField("season")
+    private String season;
+
+    /** 保质期(天) */
+    @TableField("shelf_life_days")
+    private Integer shelfLifeDays;
+
+    /** 净重(kg) */
+    @TableField("weight")
+    private BigDecimal weight;
+
+    /** 商品花色 */
+    @TableField("color_pattern")
+    private String colorPattern;
+
+    /** 质量等级 */
+    @TableField("quality_grade")
+    private String qualityGrade;
+
+    /** 质地含量 */
+    @TableField("texture_content")
+    private String textureContent;
+
     /** 计量单位 */
     @TableField("unit")
     private String unit;
@@ -62,7 +102,7 @@ public class MerchantProduct implements Serializable {
     @TableField("image_url")
     private String imageUrl;
 
-    /** 商品类型（LEASE/JOINT/SELF） */
+    /** 商品类型（SINGLE/CATEGORY） */
     @TableField("product_type")
     private String productType;
 
@@ -73,6 +113,47 @@ public class MerchantProduct implements Serializable {
     /** 备注 */
     @TableField("remark")
     private String remark;
+
+    // ========== 税务信息 ==========
+    @TableField("customs_tax_rate")
+    private BigDecimal customsTaxRate;
+
+    @TableField("consumption_tax_rate")
+    private BigDecimal consumptionTaxRate;
+
+    @TableField("input_tax_rate")
+    private BigDecimal inputTaxRate;
+
+    @TableField("output_tax_rate")
+    private BigDecimal outputTaxRate;
+
+    @TableField("tax_category")
+    private String taxCategory;
+
+    // ========== 标记位 ==========
+    @TableField("is_bulk")
+    private Integer isBulk;
+
+    @TableField("is_special_sale")
+    private Integer isSpecialSale;
+
+    @TableField("allow_decimal_qty")
+    private Integer allowDecimalQty;
+
+    @TableField("is_fresh")
+    private Integer isFresh;
+
+    @TableField("create_by")
+    private String createBy;
+
+    @TableField("create_time")
+    private LocalDateTime createTime;
+
+    @TableField("update_by")
+    private String updateBy;
+
+    @TableField("update_time")
+    private LocalDateTime updateTime;
 
     // ========== 废弃字段（兼容过渡，暂不删除） ==========
 
@@ -98,22 +179,6 @@ public class MerchantProduct implements Serializable {
     @TableField("is_default")
     private Integer isDefault;
 
-    @TableField("create_by")
-    private String createBy;
-
-    @TableField("create_time")
-    private LocalDateTime createTime;
-
-    @TableField("update_by")
-    private String updateBy;
-
-    @TableField("update_time")
-    private LocalDateTime updateTime;
-
-    @TableLogic
-    @TableField("deleted")
-    private Integer deleted;
-
     // ========== 非数据库字段 ==========
 
     /** 品类名称 */
@@ -124,9 +189,14 @@ public class MerchantProduct implements Serializable {
     @TableField(exist = false)
     private String brandName;
 
-    /** 绑定合同数（用于列表展示） */
+    /** 绑定合同数 */
     @TableField(exist = false)
     private Integer bindingCount;
+
+
+    /** SKU数（用于列表展示） */
+    @TableField(exist = false)
+    private Integer skuCount;
 
     /** 默认绑定记录ID */
     @TableField(exist = false)
@@ -137,23 +207,23 @@ public class MerchantProduct implements Serializable {
     @TableField(exist = false)
     private BigDecimal retailPrice;
 
-    /** 成本价（来自绑定表） */
+    /** 采购价（来自绑定表） */
     @TableField(exist = false)
-    private BigDecimal costPrice;
+    private BigDecimal purchasePrice;
 
     /** 结算方式（来自绑定表） */
     @TableField(exist = false)
     private String settlementMethod;
 
-    /** 商户名称（兼容旧逻辑） */
+    /** 商户名称 */
     @TableField(exist = false)
     private String merchantName;
 
-    /** 合同编号（兼容旧逻辑） */
+    /** 合同编号 */
     @TableField(exist = false)
     private String contractNo;
 
-    /** 业务状态（根据绑定合同推导：ACTIVE/PARTIAL/EXPIRED/UNBOUND） */
+    /** 业务状态 */
     @TableField(exist = false)
     private String businessStatus;
 }
