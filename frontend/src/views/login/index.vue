@@ -233,8 +233,8 @@ const handleLogin = async () => {
         localStorage.removeItem('username')
       }
 
-      // 登录成功后强制刷新页面，确保切换身份后数据正确（因为 keep-alive 会缓存组件）
-      window.location.href = '/'
+      // 登录成功后使用 SPA 导航，避免整页刷新
+      router.push('/')
     } else {
       ElMessage.error(response.message || t('login.loginFailed'))
       if (captchaEnabled.value) {

@@ -10,13 +10,15 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.util.FileCopyUtils;
 import org.springframework.web.bind.annotation.*;
 
+import org.springframework.context.annotation.Profile;
+
 import javax.sql.DataSource;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
- * 公共访问控制器 - 无需身份验证
+ * 公共访问控制器 - 仅开发/测试环境可用，生产环境自动禁用
  *
  * @author system
  * @version 1.0.0
@@ -26,6 +28,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/public")
 @RequiredArgsConstructor
+@Profile("!prod")
 public class PublicController {
 
     private final ILoginService loginService;

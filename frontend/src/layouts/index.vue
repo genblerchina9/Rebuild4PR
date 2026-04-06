@@ -102,7 +102,7 @@
         <router-view v-slot="{ Component, route }">
           <transition name="fade-transform" mode="out-in">
             <keep-alive :include="settingsStore.cachedViews">
-              <component :is="patchComponentName(Component, route)" />
+              <component :is="patchComponentName(Component, route)" :key="route.fullPath" />
             </keep-alive>
           </transition>
         </router-view>

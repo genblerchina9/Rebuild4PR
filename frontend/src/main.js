@@ -2,6 +2,60 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 
+// === 页面刷新诊断钩子（调试完成后删除） ===
+// 使用 localStorage 持久化记录，因为整页刷新会清空控制台
+
+// 页面加载时，检查上次刷新原因并输出到控制台
+;(function checkLastReload() {
+  const last = localStorage.getItem('_diag_reload')
+  if (last) {
+    const info = JSON.parse(last)
+    console.error('%c[诊断] 上次页面刷新原因:', 'color:red;font-size:14px', info)
+    localStorage.removeItem('_diag_reload')
+  }
+})()
+
+// 记录 beforeunload（仅在没有更具体原因时才记录，避免覆盖 vite:beforeFullReload）
+window.addEventListener('beforeunload', (event) => {
+  const existing = localStorage.getItem('_diag_reload')
+  if (!existing) {
+    localStorage.setItem('_diag_reload', JSON.stringify({
+      type: 'beforeunload',
+      url: location.href,
+      time: new Date().toISOString()
+    }))
+  }
+})
+
+// Vite HMR 全量刷新（最常见的罪魁祸首）
+if (import.meta.hot) {
+  import.meta.hot.on('vite:beforeFullReload', (data) => {
+    const changedFiles = data?.updates?.map(u => u.path) || data?.path || 'unknown'
+    console.error('%c[诊断] Vite全量刷新！变化的文件:', 'color:red;font-size:16px', changedFiles)
+    console.error('[诊断] 完整data:', data)
+    localStorage.setItem('_diag_reload', JSON.stringify({
+      type: 'vite:beforeFullReload',
+      changedFiles: changedFiles,
+      dataType: data?.type,
+      url: location.href,
+      time: new Date().toISOString()
+    }))
+  })
+  import.meta.hot.on('vite:beforeUpdate', (data) => {
+    console.log('[诊断] Vite HMR 热更新:', data.updates?.map(u => u.path))
+  })
+  import.meta.hot.on('vite:error', (data) => {
+    console.error('[诊断] Vite HMR 错误:', data)
+    localStorage.setItem('_diag_reload', JSON.stringify({
+      type: 'vite:error',
+      error: data?.message || String(data),
+      url: location.href,
+      time: new Date().toISOString()
+    }))
+  })
+}
+// === 诊断钩子结束 ===
+
 import App from './App.vue'
 import router from './router'
 import i18n from '@/locales'
@@ -91,6 +145,22 @@ app.config.globalProperties.$ELEMENT = {
   size: 'default',
   zIndex: 3000
 }
+
+// 全局错误处理 - 防止未捕获的Vue错误导致页面白屏或刷新
+app.config.errorHandler = (err, instance, info) => {
+  console.error('[Vue Error Handler]', {
+    error: err,
+    message: err?.message,
+    stack: err?.stack?.split('\n').slice(0, 5).join('\n'),
+    component: instance?.$options?.name || instance?.$options?.__name || 'Unknown',
+    info
+  })
+}
+
+// 捕获Promise未处理的rejection
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('[Unhandled Promise Rejection]', event.reason)
+})
 
 var pinia = createPinia()
 app.use(pinia)

@@ -201,41 +201,6 @@ public class AuthController {
     }
 
     /**
-     * 重置admin密码端点 - 重置admin用户密码为安全密码
-     */
-    @GetMapping("/public/reset-password")
-    public Result<String> resetPassword(HttpServletRequest request) {
-        String clientIp = getClientIp(request);
-
-        try {
-            log.warn("admin密码重置操作 - 客户端IP: {}", clientIp);
-
-            if (loginService instanceof com.mallmanagesystem.service.impl.LoginServiceImpl) {
-                ((com.mallmanagesystem.service.impl.LoginServiceImpl) loginService).resetAdminPassword();
-                log.warn("admin密码重置成功 - 客户端IP: {}", clientIp);
-                return Result.success("密码重置成功，新密码为: Mall@2024");
-            }
-            throw new BusinessException("重置失败");
-        } catch (BusinessException e) {
-            log.error("admin密码重置失败 - 客户端IP: {}, 错误: {}", clientIp, e.getMessage());
-            throw e;
-        } catch (Exception e) {
-            log.error("admin密码重置异常 - 客户端IP: {}", clientIp, e);
-            throw new BusinessException("密码重置失败");
-        }
-    }
-
-    /**
-     * 简单测试端点
-     */
-    @GetMapping("/public/test")
-    public Result<String> test(HttpServletRequest request) {
-        String clientIp = getClientIp(request);
-        log.debug("API测试端点访问 - 客户端IP: {}", clientIp);
-        return Result.success("测试成功");
-    }
-
-    /**
      * 从请求中获取Token
      */
     private String getTokenFromRequest(HttpServletRequest request) {

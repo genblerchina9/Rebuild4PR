@@ -1,0 +1,67 @@
+# ============================================================
+# 生产环境安全配置
+# 通过 SPRING_PROFILES_ACTIVE=prod 激活
+# 与 application.yml 合并，同名配置覆盖默认值
+# ============================================================
+
+spring:
+  # 关闭 Druid SQL 监控页面
+  datasource:
+    druid:
+      stat-view-servlet:
+        enabled: false
+      web-stat-filter:
+        enabled: false
+
+  # 文件上传限制
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 20MB
+
+  # 关闭 SQL 日志打印
+  main:
+    allow-circular-references: true
+
+# MyBatis Plus - 关闭 SQL 打印
+mybatis-plus:
+  configuration:
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+
+# JWT - 强制从环境变量读取
+jwt:
+  secret: ${JWT_SECRET}  # 无默认值，必须设置环境变量
+
+# 系统配置
+system:
+  upload-allowed-types: jpg,jpeg,png,pdf,doc,docx,xls,xlsx
+  upload-max-size: 10
+  upload-path: ${UPLOAD_PATH:/app/upload/}
+
+# 日志 - 生产环境减少日志量
+logging:
+  level:
+    root: warn
+    com.mallmanagesystem: info
+    org.springframework.security: warn
+  file:
+    name: /app/logs/mall-manage-system.log
+
+# Actuator - 仅暴露 health，不暴露详情
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: when-authorized
+
+# 审计日志 - 生产环境精简
+audit:
+  log-request-params: true
+  log-response-data: false
+
+# CORS - 生产环境限制来源（需改为实际域名）
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:https://your-domain.com}

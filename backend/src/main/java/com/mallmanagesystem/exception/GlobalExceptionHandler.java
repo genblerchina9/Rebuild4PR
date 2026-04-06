@@ -109,7 +109,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
     public Result<Void> handleRuntimeException(RuntimeException e, HttpServletRequest request) {
         log.error("运行时异常 URL: {}, 错误信息: {}", request.getRequestURI(), e.getMessage(), e);
-        return Result.error("系统内部错误: " + e.getMessage());
+        return Result.error("系统内部错误，请联系管理员");
     }
 
     /**

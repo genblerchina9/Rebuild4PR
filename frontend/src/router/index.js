@@ -71,21 +71,8 @@ export const constantRoutes = [
       }
     ]
   },
-  // 合同列表页面（静态路由，防止动态路由加载前匹配到 /contract/amend/:contractId）
-  {
-    path: '/contract',
-    component: Layout,
-    redirect: '/contract',
-    meta: { hidden: true },
-    children: [
-      {
-        path: '',
-        name: 'ContractList',
-        component: () => import('@/views/merchant/contract/index.vue'),
-        meta: { title: '合同列表', hidden: true }
-      }
-    ]
-  },
+  // 注意：/contract 路由已由动态路由系统（RouteBuilder）生成，不再需要静态定义
+  // /contract/amend/:contractId 是独立页面，不需要 /contract 父路由即可工作
   // 合同变更页面
   {
     path: '/contract/amend/:contractId',
@@ -289,17 +276,13 @@ router.beforeEach(async (to, from, next) => {
     console.log('[Router] 动态路由注册完成，数量:', accessRoutes.length)
     console.log('[Router] permissionStore.routes:', permissionStore.routes.length)
 
-    // 检查是否是页面刷新场景（从首页或空白页跳转）
-    const isPageRefresh = from.path === '/' || from.name === undefined || from.matched.length === 0
-
-    if (isPageRefresh) {
-      // 页面刷新：需要重新导航以确保嵌套路由能被正确解析
-      console.log('[Router] 检测到页面刷新，重新导航:', to.path)
-      next({ ...to, replace: true })
-    } else {
-      // 菜单切换：路由已存在，直接放行避免不必要的刷新
-      console.log('[Router] 菜单切换，直接放行')
+    // 动态路由注册完成
+    // 如果目标路由已匹配静态路由（如 /dashboard），无需重新导航，直接放行
+    // 如果目标路由之前不匹配（如刷新页面在动态路由上），需要重新导航让 Router 重新解析
+    if (to.matched.length > 0) {
       next()
+    } else {
+      next({ ...to, replace: true })
     }
 
   } catch (error) {
@@ -325,10 +308,12 @@ router.afterEach((to, from) => {
 
 /**
  * 路由错误处理
+ * 注意：不再自动调用 window.location.reload()，避免整页刷新导致状态丢失
  */
 router.onError((error) => {
   console.error('[Router] 路由错误:', error)
   NProgress.done()
+  // 仅记录日志，不自动刷新页面。用户可手动刷新浏览器来恢复。
 })
 
 /**

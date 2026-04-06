@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { login, logout, getUserInfo } from '@/api/auth'
 import { getToken, setToken as setAuthToken, removeToken, getRefreshToken, setRefreshToken, removeRefreshToken, setUser, getUser } from '@/utils/auth'
+import { useSettingsStore } from './settings'
 
 export const useUserStore = defineStore('user', {
   state: () => ({
@@ -285,6 +286,9 @@ export const useUserStore = defineStore('user', {
         this.orgPath = ''
         removeToken()
         removeRefreshToken()
+        // 清除标签页和缓存视图
+        const settingsStore = useSettingsStore()
+        settingsStore.clearAllTags()
       }
 
       try {
@@ -321,6 +325,9 @@ export const useUserStore = defineStore('user', {
       this.orgPath = ''
       removeToken()
       removeRefreshToken()
+      // 清除标签页和缓存视图
+      const settingsStore = useSettingsStore()
+      settingsStore.clearAllTags()
     },
 
     // 更新用户信息

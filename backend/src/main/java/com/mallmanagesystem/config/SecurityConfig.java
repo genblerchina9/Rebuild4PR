@@ -33,6 +33,10 @@ public class SecurityConfig {
     @Autowired
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
+    /** CORS 允许的来源，开发环境默认 *，生产环境通过 application-prod.yml 配置 */
+    @org.springframework.beans.factory.annotation.Value("${cors.allowed-origins:*}")
+    private String allowedOrigins;
+
     /**
      * 密码编码器
      */
@@ -144,8 +148,14 @@ public class SecurityConfig {
         configuration.addAllowedHeader("*");
         // 允许跨域的方法
         configuration.addAllowedMethod("*");
-        // 可访问的外部域
-        configuration.addAllowedOriginPattern("*");
+        // 可访问的外部域（开发环境 *，生产环境通过配置限制）
+        if ("*".equals(allowedOrigins)) {
+            configuration.addAllowedOriginPattern("*");
+        } else {
+            for (String origin : allowedOrigins.split(",")) {
+                configuration.addAllowedOrigin(origin.trim());
+            }
+        }
         // 需要跨域用户凭证（cookie、HTTP认证及客户端SSL证明等）
         configuration.setAllowCredentials(true);
         // 跨域允许时间

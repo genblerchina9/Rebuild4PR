@@ -105,6 +105,7 @@ export const useSettingsStore = defineStore('settings', () => {
           existingTag.fullPath = view.fullPath || view.path
           existingTag.query = view.query || {}
           // 不需要重新缓存，因为组件实例已被keep-alive复用
+          saveTagsView()
           return
         }
       }
@@ -120,6 +121,7 @@ export const useSettingsStore = defineStore('settings', () => {
         affix
       })
       addCachedView(view)
+      saveTagsView()
     }
   }
 
@@ -129,6 +131,7 @@ export const useSettingsStore = defineStore('settings', () => {
       tagsView.value.splice(index, 1)
     }
     removeCachedView(view)
+    saveTagsView()
   }
 
   const closeOtherTags = (view) => {
@@ -136,6 +139,7 @@ export const useSettingsStore = defineStore('settings', () => {
     cachedViews.value = cachedViews.value.filter(name =>
       tagsView.value.some(v => v.name === name)
     )
+    saveTagsView()
   }
 
   const closeAllTags = () => {
@@ -143,6 +147,13 @@ export const useSettingsStore = defineStore('settings', () => {
     cachedViews.value = cachedViews.value.filter(name =>
       tagsView.value.some(v => v.name === name)
     )
+    saveTagsView()
+  }
+
+  const clearAllTags = () => {
+    tagsView.value = []
+    cachedViews.value = []
+    sessionStorage.removeItem('tagsView')
   }
 
   const closeLeftTags = (view) => {
@@ -151,6 +162,7 @@ export const useSettingsStore = defineStore('settings', () => {
       const closed = tagsView.value.slice(0, index).filter(v => !v.affix)
       tagsView.value = tagsView.value.filter((v, i) => v.affix || i >= index)
       closed.forEach(v => removeCachedView(v))
+      saveTagsView()
     }
   }
 
@@ -160,6 +172,7 @@ export const useSettingsStore = defineStore('settings', () => {
       const closed = tagsView.value.slice(index + 1).filter(v => !v.affix)
       tagsView.value = tagsView.value.filter((v, i) => v.affix || i <= index)
       closed.forEach(v => removeCachedView(v))
+      saveTagsView()
     }
   }
 
@@ -193,6 +206,46 @@ export const useSettingsStore = defineStore('settings', () => {
       showNotice: showNotice.value,
       themeConfig: themeConfig.value
     }))
+  }
+
+  // 保存标签页到 sessionStorage（仅在当前会话有效）
+  const saveTagsView = () => {
+    try {
+      const data = tagsView.value.map(v => ({
+        name: v.name,
+        path: v.path,
+        title: v.title,
+        fullPath: v.fullPath || v.path,
+        affix: v.affix,
+        meta: v.meta
+      }))
+      sessionStorage.setItem('tagsView', JSON.stringify(data))
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  // 恢复标签页
+  const restoreTagsView = () => {
+    try {
+      const saved = sessionStorage.getItem('tagsView')
+      if (saved) {
+        const data = JSON.parse(saved)
+        if (Array.isArray(data) && data.length > 0) {
+          tagsView.value = data
+          // 恢复缓存视图
+          data.forEach(v => {
+            if (v.name && !cachedViews.value.includes(v.name) && v.meta?.keepAlive !== false) {
+              cachedViews.value.push(v.name)
+            }
+          })
+          return true
+        }
+      }
+    } catch (e) {
+      // ignore
+    }
+    return false
   }
 
   // 从本地存储加载设置
@@ -232,6 +285,7 @@ export const useSettingsStore = defineStore('settings', () => {
     tagsView.value = []
     cachedViews.value = []
     localStorage.removeItem('settings')
+    sessionStorage.removeItem('tagsView')
   }
 
   // 应用主题到DOM
@@ -275,6 +329,7 @@ export const useSettingsStore = defineStore('settings', () => {
   // 初始化
   const init = () => {
     loadSettings()
+    restoreTagsView()
     initSystemThemeListener()
     applyTheme()
   }
@@ -311,6 +366,7 @@ export const useSettingsStore = defineStore('settings', () => {
     removeTagView,
     closeOtherTags,
     closeAllTags,
+    clearAllTags,
     closeLeftTags,
     closeRightTags,
     addCachedView,
@@ -318,6 +374,8 @@ export const useSettingsStore = defineStore('settings', () => {
     saveSettings,
     loadSettings,
     resetSettings,
+    saveTagsView,
+    restoreTagsView,
     applyTheme,
     init
   }
