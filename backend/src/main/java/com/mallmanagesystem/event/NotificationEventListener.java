@@ -26,7 +26,7 @@ public class NotificationEventListener {
 
     private final NotificationChannelDispatcher channelDispatcher;
 
-    @Async
+    @Async("notificationExecutor")
     @EventListener
     public void handleNotificationEvent(NotificationEvent event) {
         log.info("收到通知事件: type={}, title={}, userCount={}, channels={}",

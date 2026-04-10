@@ -90,4 +90,14 @@ public interface SysNotificationMapper extends BaseMapper<SysNotification> {
      */
     int countByBizAndType(@Param("bizType") String bizType, @Param("bizId") Long bizId,
                           @Param("type") String type, @Param("hoursAgo") int hoursAgo);
+
+    /**
+     * 删除超过指定天数的已读通知
+     * 用于定时归档，避免 sys_notification 表无限增长
+     *
+     * @param days 保留天数（超过此天数的已读通知将被删除）
+     * @return 删除条数
+     */
+    @Update("DELETE FROM sys_notification WHERE read_status = 1 AND read_time IS NOT NULL AND read_time < DATE_SUB(NOW(), INTERVAL #{days} DAY)")
+    int deleteArchivedReadNotifications(@Param("days") int days);
 }

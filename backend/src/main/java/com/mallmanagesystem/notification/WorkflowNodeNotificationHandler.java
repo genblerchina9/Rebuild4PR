@@ -2,9 +2,7 @@ package com.mallmanagesystem.notification;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mallmanagesystem.entity.SysRole;
 import com.mallmanagesystem.entity.SysUser;
-import com.mallmanagesystem.mapper.SysRoleMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.workflow.entity.WfNodeConfig;
 import com.mallmanagesystem.workflow.entity.WfProcessInstance;
@@ -25,7 +23,7 @@ import java.util.*;
 /**
  * 工作流节点级通知处理器
  * <p>
- * 监听工作流事件，读取节点配置中的通知配置，通过 NotificationCenter 发送通知。
+ * 监听工作流事件，读取节点配置中的通知配置，通过 NotificationHelper 发送通知。
  * </p>
  * <p>
  * 新版节点配置 node_properties JSON 格式：
@@ -57,11 +55,11 @@ public class WorkflowNodeNotificationHandler {
 
     private final WfNodeConfigMapper nodeConfigMapper;
     private final WfProcessInstanceMapper processInstanceMapper;
-    private final NotificationCenter notificationCenter;
+    private final NotificationHelper notificationHelper;
     private final BusinessCallbackHandler businessCallbackHandler;
     private final ObjectMapper objectMapper;
     private final SysUserMapper userMapper;
-    private final SysRoleMapper roleMapper;
+    private final RoleUserCache roleUserCache;
 
     // ==================== 事件监听 ====================
 
@@ -75,17 +73,14 @@ public class WorkflowNodeNotificationHandler {
     @Async
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void onTaskCreated(TaskCreatedEvent event) {
-        System.out.println("========== WorkflowNodeNotificationHandler.onTaskCreated START ==========");
-        System.out.println("taskId=" + event.getTaskId() + ", nodeId=" + event.getNodeId() + ", assigneeId=" + event.getAssigneeId());
-        log.info(">>> [DEBUG] WorkflowNodeNotificationHandler 收到任务创建事件: taskId={}, nodeId={}, assigneeId={}, bizType={}, bizId={}, thread={}",
-                event.getTaskId(), event.getNodeId(), event.getAssigneeId(), event.getBusinessType(), event.getBusinessId(), Thread.currentThread().getName());
+        log.debug("收到任务创建事件: taskId={}, nodeId={}, assigneeId={}, bizType={}, bizId={}",
+                event.getTaskId(), event.getNodeId(), event.getAssigneeId(),
+                event.getBusinessType(), event.getBusinessId());
         try {
             handleTaskNotification(event);
         } catch (Exception e) {
             log.error("处理任务创建通知失败: taskId={}, nodeId={}", event.getTaskId(), event.getNodeId(), e);
-            e.printStackTrace();
         }
-        System.out.println("========== WorkflowNodeNotificationHandler.onTaskCreated END ==========");
     }
 
     // ==================== 通知处理 ====================
@@ -94,11 +89,11 @@ public class WorkflowNodeNotificationHandler {
         NodeNotificationConfig config = loadNodeNotificationConfig(
                 event.getProcessInstanceId(), event.getNodeId());
         if (config == null) {
-            log.info(">>> [DEBUG] 节点无通知配置，跳过: processInstanceId={}, nodeId={}",
+            log.debug("节点无通知配置，跳过: processInstanceId={}, nodeId={}",
                     event.getProcessInstanceId(), event.getNodeId());
             return;
         }
-        log.info(">>> [DEBUG] 节点通知配置已加载: nodeId={}, newFormat={}, notificationEnabled={}, notifyAssignee={}, templateKey={}",
+        log.debug("节点通知配置已加载: nodeId={}, newFormat={}, notificationEnabled={}, notifyAssignee={}, templateKey={}",
                 event.getNodeId(), config.isNewFormat(), config.isNotificationEnabled(),
                 config.isNotifyAssignee(), config.getTemplateKey());
 
@@ -119,24 +114,158 @@ public class WorkflowNodeNotificationHandler {
         if (config.isNewFormat()) {
             handleNewFormatNotification(event, config, context, extraParams);
         } else {
-            // 旧格式：直接使用模板和收件人
+            // 旧格式：按 recipients 类型就地解析后直接调用 Helper
             if (config.getTemplateKey() == null || config.getTemplateKey().isEmpty()) {
                 log.debug("节点无通知模板, processInstanceId={}, nodeId={}",
                         event.getProcessInstanceId(), event.getNodeId());
                 return;
             }
 
-            notificationCenter.notifyWithContext(
+            List<Long> userIds = resolveOldFormatRecipients(
+                    config.getRecipients(), config.getRecipientParams(), event, context);
+            if (userIds.isEmpty()) {
+                log.debug("旧格式节点通知无收件人，跳过: template={}, taskId={}, nodeId={}",
+                        config.getTemplateKey(), event.getTaskId(), event.getNodeId());
+                return;
+            }
+
+            notificationHelper.notifyByContext(
                     config.getTemplateKey(),
+                    userIds,
                     context,
-                    config.getRecipients(),
                     config.getChannels(),
                     extraParams
             );
 
-            log.info("工作流节点任务通知已发送: template={}, taskId={}, nodeId={}, recipients={}",
+            log.debug("工作流节点任务通知已发送: template={}, taskId={}, nodeId={}, recipients={}",
                     config.getTemplateKey(), event.getTaskId(), event.getNodeId(), config.getRecipients());
         }
+    }
+
+    /**
+     * 解析旧格式配置的收件人类型列表
+     * <p>
+     * 支持 ASSIGNEE / INITIATOR / ROLES / USERS / MERCHANT 等类型，
+     * 逻辑与原 RecipientResolver 对齐，但就地解析避免额外间接层。
+     * </p>
+     */
+    private List<Long> resolveOldFormatRecipients(List<String> recipientTypes,
+                                                   Map<String, Object> recipientParams,
+                                                   com.mallmanagesystem.workflow.event.TaskCreatedEvent event,
+                                                   WorkflowNotificationContext context) {
+        if (recipientTypes == null || recipientTypes.isEmpty()) {
+            return new ArrayList<Long>();
+        }
+        Set<Long> userIdSet = new HashSet<Long>();
+        for (String typeRaw : recipientTypes) {
+            if (typeRaw == null) continue;
+            String type = typeRaw.trim().toUpperCase();
+            try {
+                if ("ASSIGNEE".equals(type)) {
+                    if (event.getAssigneeId() != null) {
+                        userIdSet.add(event.getAssigneeId());
+                    }
+                } else if ("INITIATOR".equals(type)) {
+                    if (context != null && context.getInitiatorId() != null) {
+                        userIdSet.add(context.getInitiatorId());
+                    }
+                } else if ("ROLES".equals(type)) {
+                    if (recipientParams != null) {
+                        Object roleKeysObj = recipientParams.get("roleKeys");
+                        if (roleKeysObj instanceof List) {
+                            @SuppressWarnings("unchecked")
+                            List<String> roleKeys = (List<String>) roleKeysObj;
+                            for (String roleKey : roleKeys) {
+                                if (roleKey != null && !roleKey.trim().isEmpty()) {
+                                    userIdSet.addAll(roleUserCache.getUserIdsByRoleKey(roleKey.trim()));
+                                }
+                            }
+                        } else if (roleKeysObj instanceof String) {
+                            for (String roleKey : ((String) roleKeysObj).split(",")) {
+                                if (roleKey != null && !roleKey.trim().isEmpty()) {
+                                    userIdSet.addAll(roleUserCache.getUserIdsByRoleKey(roleKey.trim()));
+                                }
+                            }
+                        }
+                    }
+                } else if ("USERS".equals(type)) {
+                    if (recipientParams != null) {
+                        Object userIdsObj = recipientParams.get("userIds");
+                        if (userIdsObj instanceof List) {
+                            @SuppressWarnings("unchecked")
+                            List<Object> rawIds = (List<Object>) userIdsObj;
+                            for (Object id : rawIds) {
+                                if (id instanceof Number) {
+                                    userIdSet.add(((Number) id).longValue());
+                                }
+                            }
+                        } else if (userIdsObj instanceof String) {
+                            for (String s : ((String) userIdsObj).split(",")) {
+                                try {
+                                    userIdSet.add(Long.parseLong(s.trim()));
+                                } catch (NumberFormatException ignored) {
+                                }
+                            }
+                        }
+                    }
+                } else if ("MERCHANT".equals(type)) {
+                    Long merchantId = null;
+                    if (recipientParams != null) {
+                        Object mObj = recipientParams.get("merchantId");
+                        if (mObj instanceof Number) {
+                            merchantId = ((Number) mObj).longValue();
+                        }
+                    }
+                    if (merchantId == null && context != null) {
+                        merchantId = context.getMerchantId();
+                    }
+                    if (merchantId != null) {
+                        try {
+                            List<SysUser> merchantUsers = userMapper.selectUsersByMerchantId(merchantId);
+                            if (merchantUsers != null) {
+                                for (SysUser u : merchantUsers) {
+                                    if (u != null && u.getId() != null) {
+                                        userIdSet.add(u.getId());
+                                    }
+                                }
+                            }
+                        } catch (Exception e) {
+                            log.warn("查询商户用户失败, merchantId={}", merchantId, e);
+                        }
+                    }
+                } else if ("PREV_ASSIGNEES".equals(type)) {
+                    if (context != null && context.getPrevAssigneeIds() != null) {
+                        userIdSet.addAll(context.getPrevAssigneeIds());
+                    }
+                } else if ("NEXT_ASSIGNEES".equals(type)) {
+                    if (context != null && context.getNextAssigneeIds() != null) {
+                        userIdSet.addAll(context.getNextAssigneeIds());
+                    }
+                } else {
+                    log.warn("未知收件人类型: {}", type);
+                }
+            } catch (Exception e) {
+                log.warn("解析收件人类型失败, type={}", type, e);
+            }
+        }
+        // creatorUsername 特殊处理（与原 RecipientResolver 行为对齐）
+        if (recipientParams != null) {
+            Object usernameObj = recipientParams.get("creatorUsername");
+            if (usernameObj instanceof String) {
+                String username = (String) usernameObj;
+                if (!username.isEmpty()) {
+                    try {
+                        SysUser user = userMapper.selectUserByUsername(username);
+                        if (user != null && user.getId() != null) {
+                            userIdSet.add(user.getId());
+                        }
+                    } catch (Exception e) {
+                        log.warn("按用户名解析用户失败, username={}", username, e);
+                    }
+                }
+            }
+        }
+        return new ArrayList<Long>(userIdSet);
     }
 
     /**
@@ -148,16 +277,16 @@ public class WorkflowNodeNotificationHandler {
         if (config.isNotifyAssignee() && event.getAssigneeId() != null) {
             List<Long> assigneeList = new ArrayList<Long>();
             assigneeList.add(event.getAssigneeId());
-            log.info(">>> [DEBUG] 准备发送节点审批人通知: template={}, taskId={}, assigneeId={}, channels={}",
+            log.debug("准备发送节点审批人通知: template={}, taskId={}, assigneeId={}, channels={}",
                     config.getTemplateKey(), event.getTaskId(), event.getAssigneeId(), config.getChannels());
-            notificationCenter.notifyUsersWithContext(
+            notificationHelper.notifyByContext(
                     config.getTemplateKey(),
                     assigneeList,
                     context,
                     config.getChannels(),
                     extraParams
             );
-            log.info(">>> [DEBUG] 节点审批人通知已提交: template={}, taskId={}, assigneeId={}",
+            log.debug("节点审批人通知已提交: template={}, taskId={}, assigneeId={}",
                     config.getTemplateKey(), event.getTaskId(), event.getAssigneeId());
         }
 
@@ -166,14 +295,14 @@ public class WorkflowNodeNotificationHandler {
             for (NotifyOther other : config.getNotifyOthers()) {
                 List<Long> userIds = resolveNotifyOther(other, event);
                 if (userIds != null && !userIds.isEmpty()) {
-                    notificationCenter.notifyUsersWithContext(
+                    notificationHelper.notifyByContext(
                             other.getTemplateKey(),
                             userIds,
                             context,
                             config.getChannels(),
                             extraParams
                     );
-                    log.info("工作流节点其他人通知已发送: template={}, taskId={}, type={}, userCount={}",
+                    log.debug("工作流节点其他人通知已发送: template={}, taskId={}, type={}, userCount={}",
                             other.getTemplateKey(), event.getTaskId(), other.getType(), userIds.size());
                 }
             }
@@ -214,7 +343,7 @@ public class WorkflowNodeNotificationHandler {
                 }
             }
         } else if ("ROLES".equals(type)) {
-            // 通知角色
+            // 通知角色（走缓存）
             Map<String, Object> params = other.getParams();
             if (params != null) {
                 Object roleKeysObj = params.get("roleKeys");
@@ -222,19 +351,7 @@ public class WorkflowNodeNotificationHandler {
                     @SuppressWarnings("unchecked")
                     List<String> roleKeys = (List<String>) roleKeysObj;
                     for (String roleKey : roleKeys) {
-                        try {
-                            SysRole role = roleMapper.selectRoleByKey(roleKey.trim());
-                            if (role != null) {
-                                List<SysUser> users = userMapper.selectUsersByRoleId(role.getId());
-                                if (users != null) {
-                                    for (SysUser user : users) {
-                                        userIdSet.add(user.getId());
-                                    }
-                                }
-                            }
-                        } catch (Exception e) {
-                            log.warn("解析角色收件人失败, roleKey={}", roleKey, e);
-                        }
+                        userIdSet.addAll(roleUserCache.getUserIdsByRoleKey(roleKey.trim()));
                     }
                 }
             }

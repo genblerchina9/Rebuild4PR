@@ -1,8 +1,6 @@
 package com.mallmanagesystem.notification;
 
-import com.mallmanagesystem.entity.SysRole;
 import com.mallmanagesystem.entity.SysUser;
-import com.mallmanagesystem.mapper.SysRoleMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.workflow.entity.WfProcessNotificationConfig;
 import com.mallmanagesystem.workflow.entity.WfProcessInstance;
@@ -43,7 +41,7 @@ public class WorkflowNotificationListener {
     private final IProcessNotificationConfigService processNotificationConfigService;
     private final WfProcessInstanceMapper processInstanceMapper;
     private final SysUserMapper userMapper;
-    private final SysRoleMapper roleMapper;
+    private final RoleUserCache roleUserCache;
 
     /**
      * 工作流审批完成 → 自动查找模板 → 发送通知
@@ -57,10 +55,8 @@ public class WorkflowNotificationListener {
     public void onProcessCompleted(ProcessCompletedEvent event) {
         String suffix = event.isApproved() ? "_APPROVED" : "_REJECTED";
         String templateKey = event.getBusinessType() + suffix;
-        log.info(">>> [DEBUG] WorkflowNotificationListener 收到流程完成事件: template={}, bizId={}, bizType={}, result={}, initiatorId={}, thread={}",
-                templateKey, event.getBusinessId(), event.getBusinessType(), event.getResult(),
-                event.getVariables() != null ? event.getVariables().get("initiatorId") : "null",
-                Thread.currentThread().getName());
+        log.debug("收到流程完成事件: template={}, bizId={}, bizType={}, result={}",
+                templateKey, event.getBusinessId(), event.getBusinessType(), event.getResult());
 
         // 检查模板是否存在，不存在时尝试父类型回退
         // 例如: JOINT_CONTRACT_NEW_REJECTED → JOINT_CONTRACT_REJECTED
@@ -69,7 +65,7 @@ public class WorkflowNotificationListener {
             if (parentType != null) {
                 String parentTemplateKey = parentType + suffix;
                 if (registry.getTemplate(parentTemplateKey) != null) {
-                    log.info("工作流通知模板回退: {} → {}", templateKey, parentTemplateKey);
+                    log.debug("工作流通知模板回退: {} → {}", templateKey, parentTemplateKey);
                     templateKey = parentTemplateKey;
                 } else {
                     log.debug("工作流通知模板未注册: {} (含父类型回退 {}), 跳过通知", templateKey, parentTemplateKey);
@@ -103,7 +99,7 @@ public class WorkflowNotificationListener {
             List<Long> recipientUserIds = resolveRecipients(instance, processConfig, event);
 
             if (recipientUserIds.isEmpty()) {
-                log.info("工作流通知无收件人: template={}, bizId={}", templateKey, event.getBusinessId());
+                log.debug("工作流通知无收件人: template={}, bizId={}", templateKey, event.getBusinessId());
                 return;
             }
 
@@ -116,7 +112,7 @@ public class WorkflowNotificationListener {
                         event.getBusinessTitle());
             }
 
-            log.info("工作流通知已发送: template={}, bizId={}, result={}, recipientCount={}",
+            log.debug("工作流通知已发送: template={}, bizId={}, result={}, recipientCount={}",
                     templateKey, event.getBusinessId(), event.getResult(), recipientUserIds.size());
         } catch (Exception e) {
             log.error("工作流通知发送失败: template={}, bizId={}", templateKey, event.getBusinessId(), e);
@@ -180,16 +176,8 @@ public class WorkflowNotificationListener {
                                 }
                             }
                         } else {
-                            // 正常角色解析
-                            SysRole role = roleMapper.selectRoleByKey(roleKey);
-                            if (role != null) {
-                                List<SysUser> users = userMapper.selectUsersByRoleId(role.getId());
-                                if (users != null) {
-                                    for (SysUser user : users) {
-                                        userIdSet.add(user.getId());
-                                    }
-                                }
-                            }
+                            // 正常角色解析（走缓存）
+                            userIdSet.addAll(roleUserCache.getUserIdsByRoleKey(roleKey));
                         }
                     } catch (Exception e) {
                         log.warn("解析角色收件人失败, roleKey={}", roleKey, e);

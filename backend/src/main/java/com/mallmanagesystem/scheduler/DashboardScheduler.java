@@ -1,15 +1,20 @@
 package com.mallmanagesystem.scheduler;
 
+import com.mallmanagesystem.mapper.SysNotificationMapper;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
 import com.mallmanagesystem.service.IDashboardService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.impl.ScheduledNotificationService;
+import com.mallmanagesystem.service.IUserService;
+import com.mallmanagesystem.entity.SysUser;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.time.LocalDateTime;
 
 /**
  * 工作台定时任务
@@ -25,9 +30,14 @@ public class DashboardScheduler {
     private final IMerchantContractService merchantContractService;
     private final IContractPaymentPlanService paymentPlanService;
     private final TaskExecutionLogger taskLogger;
+    private final IUserService userService;
+    private final SysNotificationMapper notificationMapper;
 
     private static final String CRON_DAILY = "0 0 0 * * ?";
     private static final String GROUP_DAILY = "DAILY";
+
+    /** 已读通知归档保留天数：超过此天数的已读通知将被物理删除 */
+    private static final int NOTIFICATION_ARCHIVE_DAYS = 90;
 
     /**
      * 每日零点刷新工作台数据并发送定时通知
@@ -70,6 +80,48 @@ public class DashboardScheduler {
             }
         });
 
+        // 5. 归档已读通知（物理删除超过保留天数的已读条目）
+        taskLogger.executeAndLog("已读通知归档", GROUP_DAILY, CRON_DAILY, () -> {
+            try {
+                int deleted = notificationMapper.deleteArchivedReadNotifications(NOTIFICATION_ARCHIVE_DAYS);
+                if (deleted > 0) {
+                    log.info("通知归档完成，删除超过 {} 天的已读通知 {} 条", NOTIFICATION_ARCHIVE_DAYS, deleted);
+                }
+            } catch (Exception e) {
+                log.error("通知归档失败", e);
+            }
+        });
+
         log.info("=== 工作台每日定时任务完成 ===");
+    }
+
+    /**
+     * 每天凌晨1点检查过期账号，自动禁用
+     */
+    @Scheduled(cron = "0 0 1 * * ?")
+    public void disableExpiredAccounts() {
+        log.info("=== 开始检查过期账号 ===");
+        try {
+            LambdaQueryWrapper<SysUser> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(SysUser::getStatus, 1)
+                   .isNotNull(SysUser::getExpireTime)
+                   .le(SysUser::getExpireTime, LocalDateTime.now());
+            List<SysUser> expiredUsers = userService.list(wrapper);
+            if (!expiredUsers.isEmpty()) {
+                for (SysUser user : expiredUsers) {
+                    SysUser update = new SysUser();
+                    update.setId(user.getId());
+                    update.setStatus(0);
+                    userService.updateById(update);
+                    log.info("账号已过期自动禁用: userId={}, username={}, expireTime={}",
+                            user.getId(), user.getUsername(), user.getExpireTime());
+                }
+                log.info("过期账号禁用完成，共处理 {} 个账号", expiredUsers.size());
+            } else {
+                log.info("无过期账号需要处理");
+            }
+        } catch (Exception e) {
+            log.error("检查过期账号异常", e);
+        }
     }
 }

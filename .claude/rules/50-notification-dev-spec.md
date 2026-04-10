@@ -25,21 +25,40 @@
 
 ### 第1步：注册模板
 
-在 `NotificationTemplateRegistry.init()` 中添加模板条目：
+通知模板统一存储在数据库 **`sys_notification_template`** 表中，`NotificationTemplateRegistry` 在 Spring 启动时通过 `@PostConstruct → loadTemplatesFromDatabase()` 自动把启用的模板加载进内存 Map，运行时修改后可调用 `reload()` 热刷新。
 
-```java
-register(NotificationTemplate.builder()
-    .key("LEASE_RENEWAL_REMINDER")        // 模板标识（全局唯一）
-    .type("BUSINESS")                      // BUSINESS / APPROVAL / SYSTEM
-    .titlePattern("续租提醒 - {bizNo}")     // 支持 {bizId} 和 {bizNo} 占位符
-    .contentPattern("合同 {bizNo} 即将到期，请安排续租事宜")
-    .linkPattern("/contract/rent?id={bizId}")
-    .recipientRoles(Arrays.asList("recruitment_manager"))  // 按角色发送
-    .notifyCreator(false)                  // 是否同时通知创建人
-    .priority("NORMAL")                    // NORMAL / HIGH
-    .bizType("CONTRACT")                   // CONTRACT / BILLING / RENOVATION / INTENTION / TASK
-    .build());
+新增模板有两种方式：
+
+**方式 A（推荐）：通过后台 *通知模板管理* 菜单或直接 `INSERT` 数据库**
+
+```sql
+INSERT INTO sys_notification_template
+  (template_key, type, title_pattern, content_pattern, link_pattern,
+   recipient_roles, notify_creator, priority, biz_type, channels, status)
+VALUES
+  ('LEASE_RENEWAL_REMINDER',
+   'BUSINESS',
+   '续租提醒 - {bizNo}',              -- 支持 {bizId} / {bizNo} 占位符
+   '合同 {bizNo} 即将到期，请安排续租事宜',
+   '/contract/rent?id={bizId}',
+   'recruitment_manager',             -- 多角色用逗号分隔
+   0,                                 -- notify_creator: 0/1
+   'NORMAL',                          -- NORMAL / HIGH
+   'CONTRACT',                        -- CONTRACT / BILLING / RENOVATION / INTENTION / TASK
+   'IN_APP',                          -- 渠道：IN_APP,SMS,EMAIL 逗号分隔
+   1);
 ```
+
+**字段取值约束**：
+- `template_key` 全局唯一，命名规范 `{业务域}_{动作}`，全大写下划线分隔
+- `type`: `BUSINESS` / `APPROVAL` / `SYSTEM`
+- `priority`: `NORMAL` / `HIGH`
+- `biz_type` 必须与 `SysNotification` 定义的枚举一致
+- 写入数据库后需重启后端服务才会生效（当前 `NotificationTemplateRegistry#reload()` 未暴露 HTTP 入口，后续若加热加载接口可在此补充）
+
+**方式 B（老代码参考用，不推荐）**
+
+历史版本曾在 `NotificationTemplateRegistry.init()` 里硬编码 `register(NotificationTemplate.builder()...)`，当前实现已迁移到数据库驱动，该硬编码入口仅保留给测试或 SQL 暂不可用的极端场景。请勿新增硬编码模板。
 
 ### 第2步：注入 NotificationHelper
 

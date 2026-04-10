@@ -8,12 +8,11 @@ import com.mallmanagesystem.util.SecurityUtils;
 import com.mallmanagesystem.vo.NotificationVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
  * 通知消息Controller
@@ -26,6 +25,17 @@ public class NotificationController {
 
     private final INotificationService notificationService;
     private final SysUserMapper sysUserMapper;
+
+    /** 分页 size 上限，避免前端传 10000 这类大值压垮 DB */
+    private static final int MAX_PAGE_SIZE = 200;
+
+    /**
+     * 商户用户可见的通知业务类型（逗号分隔）。
+     * 默认 WORK_ORDER,BILLING,RENOVATION，可通过 application.yml 中的
+     * {@code notification.merchant-biz-types} 覆盖，避免硬编码业务枚举。
+     */
+    @Value("${notification.merchant-biz-types:WORK_ORDER,BILLING,RENOVATION}")
+    private String merchantBizTypes;
 
     /**
      * 分页查询通知列表
@@ -40,14 +50,23 @@ public class NotificationController {
         try {
             Long userId = SecurityUtils.getCurrentUserId();
 
+            // 分页参数防御：避免 size 过大或非正
+            if (page == null || page < 1) {
+                page = 1;
+            }
+            if (size == null || size < 1) {
+                size = 20;
+            } else if (size > MAX_PAGE_SIZE) {
+                log.warn("通知分页 size={} 超过上限 {}，已截断", size, MAX_PAGE_SIZE);
+                size = MAX_PAGE_SIZE;
+            }
+
             // 从数据库查询用户类型（JWT中没有角色信息）
             String userType = null;
             try {
-                log.info("查询通知列表 - userId: {}", userId);
                 com.mallmanagesystem.entity.SysUser user = sysUserMapper.selectById(userId);
                 if (user != null) {
                     userType = user.getUserType();
-                    log.info("用户 {} 的 userType: {}", userId, userType);
                 } else {
                     log.warn("未找到用户 {}", userId);
                 }
@@ -59,14 +78,12 @@ public class NotificationController {
             // userType = "MERCHANT" 表示纯商户用户
             // userType = "STAFF" 或 null 表示商管用户
             boolean isMerchantOnly = "MERCHANT".equals(userType);
-            log.info("isMerchantOnly: {}, userType: {}", isMerchantOnly, userType);
 
-            // 商户角色只显示特定业务类型的通知
-            String bizTypes = null;
-            if (isMerchantOnly) {
-                // 商户只看到工单、账单、装修相关通知
-                bizTypes = "WORK_ORDER,BILLING,RENOVATION";
-                log.debug("商户用户 {} 只显示工单/账单/装修通知", userId);
+            // 商户角色只显示特定业务类型的通知（业务类型集合可配置）
+            String bizTypes = isMerchantOnly ? merchantBizTypes : null;
+            if (log.isDebugEnabled()) {
+                log.debug("通知列表查询: userId={}, userType={}, isMerchantOnly={}, bizTypes={}",
+                        userId, userType, isMerchantOnly, bizTypes);
             }
 
             return Result.success(notificationService.getNotificationPage(userId, type, readStatus, page, size, bizTypes));
