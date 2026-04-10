@@ -25,6 +25,10 @@ export const useDashboardStore = defineStore('dashboard', {
       SYSTEM: 0
     },
 
+    // 通知推送版本号：每次收到 SSE NOTIFICATION 时 +1
+    // 用于让 NotificationBell 等组件 watch 到新通知到达，触发列表刷新
+    notificationVersion: 0,
+
     // 加载状态
     overviewLoading: false,
     todoLoading: false,
@@ -131,10 +135,12 @@ export const useDashboardStore = defineStore('dashboard', {
       ])
     },
 
-    /** 处理WebSocket通知推送 */
+    /** 处理 SSE 通知推送 */
     handleNotificationPush() {
       // 收到推送后更新未读数
       this.loadUnreadCount()
+      // 通知所有订阅方（如 NotificationBell）有新通知到达
+      this.notificationVersion++
     }
   }
 })

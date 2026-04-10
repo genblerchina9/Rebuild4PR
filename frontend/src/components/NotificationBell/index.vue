@@ -1,5 +1,6 @@
 <template>
   <el-popover
+    v-model:visible="popoverVisible"
     placement="bottom-end"
     :width="380"
     trigger="click"
@@ -56,7 +57,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
@@ -72,6 +73,18 @@ const dashboardStore = useDashboardStore()
 const activeType = ref('all')
 const list = ref([])
 const loading = ref(false)
+const popoverVisible = ref(false)
+
+// 订阅 SSE 通知推送：dashboardStore.notificationVersion 在每次收到 NOTIFICATION 时 +1。
+// 若铃铛面板正打开，立即静默刷新列表（不显示 loading 遮罩，避免闪屏）。
+watch(
+  () => dashboardStore.notificationVersion,
+  () => {
+    if (popoverVisible.value) {
+      loadList(true)
+    }
+  }
+)
 
 const totalUnread = computed(() => dashboardStore.totalUnread)
 const typeTabs = computed(() => NOTIFICATION_TYPES)
@@ -81,8 +94,8 @@ function getTypeCount(key) {
   return dashboardStore.unreadCount[key] || 0
 }
 
-async function loadList() {
-  loading.value = true
+async function loadList(silent = false) {
+  if (!silent) loading.value = true
   try {
     const params = { page: 1, size: 20 }
     if (activeType.value !== 'all') {
@@ -93,7 +106,7 @@ async function loadList() {
   } catch (e) {
     console.error('加载通知列表失败:', e)
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
   }
 }
 
