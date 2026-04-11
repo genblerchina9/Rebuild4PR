@@ -140,18 +140,30 @@ const areaExceeded = computed(() => {
 function open(assetData) {
   sourceAsset.value = assetData
   const code = assetData.code || ''
+  const name = assetData.name || ''
+
+  // 检查是否来自画线拆分模式（携带 _splitItems）
+  const canvasItems = assetData._splitItems
+  const splitMethod = assetData._splitMethod || 'FORM'
+
   formData.value = {
     sourceAssetType: assetData.assetType,
     sourceAssetId: assetData.id,
     buildingId: assetData.buildingId,
     floorId: assetData.floorId,
-    splitMethod: 'FORM',
+    splitMethod: splitMethod,
     effectiveDate: '',
     reason: '',
-    items: [
-      { newCode: code + '-1', newName: (assetData.name || '') + '-1', newArea: Math.round(assetData.area / 2 * 100) / 100 },
-      { newCode: code + '-2', newName: (assetData.name || '') + '-2', newArea: Math.round(assetData.area / 2 * 100) / 100 }
-    ]
+    items: canvasItems
+      ? canvasItems.map(item => ({
+          newCode: item.newCode,
+          newName: item.newName,
+          newArea: item.newArea
+        }))
+      : [
+          { newCode: code + '-1', newName: name + '-1', newArea: Math.round(assetData.area / 2 * 100) / 100 },
+          { newCode: code + '-2', newName: name + '-2', newArea: Math.round(assetData.area / 2 * 100) / 100 }
+        ]
   }
   dialogVisible.value = true
 }

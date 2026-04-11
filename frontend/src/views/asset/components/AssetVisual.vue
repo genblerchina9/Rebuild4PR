@@ -112,8 +112,25 @@
       <div v-if="drawMode" class="draw-hint">
         {{ t('asset.visual.drawHint', { type: currentDrawType ? getAssetTypeLabel(currentDrawType) : '' }) }}
       </div>
+      <!-- 画线拆分模式工具栏 -->
+      <div v-if="splitMode" class="split-mode-toolbar">
+        <span class="split-mode-label">
+          {{ t('asset.splitMerge.actions.split') }}
+          <span v-if="splitLines.length > 0">({{ splitLines.length }})</span>
+        </span>
+        <span class="split-mode-hint">Shift {{ t('asset.splitMerge.visual') }}</span>
+        <el-button size="small" @click="undoSplitLine" :disabled="splitLines.length === 0">
+          Undo
+        </el-button>
+        <el-button size="small" type="primary" @click="confirmSplit" :disabled="splitLines.length === 0">
+          {{ t('common.confirm') }}
+        </el-button>
+        <el-button size="small" @click="exitSplitMode">
+          {{ t('common.cancel') }}
+        </el-button>
+      </div>
       <!-- 操作提示 -->
-      <div v-if="!drawMode" class="operation-hint">
+      <div v-if="!drawMode && !splitMode" class="operation-hint">
         {{ t('asset.visual.operationHint') }}
       </div>
       <!-- 资产Tooltip -->
@@ -416,6 +433,12 @@ function setupCanvasEvents() {
       return
     }
 
+    // 画线拆分模式
+    if (splitMode.value) {
+      splitMouseDown(options)
+      return
+    }
+
     // Alt + 左键 或 中键 开始平移
     if ((evt.altKey || evt.button === 1) && !drawMode.value) {
       isPanning.value = true
@@ -439,6 +462,12 @@ function setupCanvasEvents() {
   })
 
   canvas.on('mouse:move', (options) => {
+    // 画线拆分中
+    if (splitMode.value && splitDrawing.value) {
+      splitMouseMove(options)
+      return
+    }
+
     // 平移处理
     if (isPanning.value) {
       const evt = options.e
@@ -456,6 +485,12 @@ function setupCanvasEvents() {
   })
 
   canvas.on('mouse:up', (options) => {
+    // 画线拆分结束
+    if (splitMode.value && splitDrawing.value) {
+      splitMouseUp(options)
+      return
+    }
+
     // 结束平移
     if (isPanning.value) {
       isPanning.value = false
@@ -644,12 +679,18 @@ function handleContextMenuSelect(key) {
     .filter(a => SPLITABLE_TYPES.includes(a.assetType))
 
   if (key === 'split' && selectedAssets.length === 1) {
-    emit('asset-split', selectedAssets[0])
+    // 进入画线拆分模式
+    const fabricObj = activeObjects.find(obj => obj.assetData && SPLITABLE_TYPES.includes(obj.assetData.assetType))
+    enterSplitMode(fabricObj)
   } else if (key === 'merge' && selectedAssets.length >= 2) {
-    // 计算相邻性
+    // 计算相邻性 → 显示合并预览
     const objects = activeObjects.filter(obj => obj.assetData && SPLITABLE_TYPES.includes(obj.assetData.assetType))
     const adjacent = checkAdjacent(objects)
-    emit('asset-merge', { assets: selectedAssets, isAdjacent: adjacent })
+    showMergePreview(selectedAssets, objects, adjacent)
+    // 延迟弹出合并确认
+    setTimeout(() => {
+      emit('asset-merge', { assets: selectedAssets, isAdjacent: adjacent })
+    }, 800)
   } else if (key === 'lineage' && selectedAssets.length > 0) {
     const asset = selectedAssets[0]
     emit('asset-lineage', { assetType: asset.assetType, assetId: asset.id })
@@ -681,6 +722,438 @@ function checkAdjacent(objects, threshold = 10) {
 
 function closeContextMenu() {
   contextMenuVisible.value = false
+}
+
+// ==================== 画线拆分模式 ====================
+const splitMode = ref(false)
+const splitTarget = ref(null)       // 被拆分的 fabric 对象
+const splitTargetAsset = ref(null)  // 被拆分的资产数据
+const splitLines = ref([])          // 已画的分割线 fabric 对象
+const splitDrawing = ref(false)     // 正在画一条线
+const splitStartPoint = ref(null)
+const splitCurrentLine = ref(null)  // 正在画的临时线
+const splitPreviewRects = ref([])   // 预览子区域矩形
+
+function enterSplitMode(fabricObj) {
+  if (!canvas || !fabricObj?.assetData) return
+  const asset = fabricObj.assetData
+  if (!SPLITABLE_TYPES.includes(asset.assetType)) return
+
+  splitMode.value = true
+  splitTarget.value = fabricObj
+  splitTargetAsset.value = asset
+
+  // 锁定画布交互
+  canvas.selection = false
+  canvas.forEachObject(obj => {
+    if (obj !== fabricObj) {
+      obj.set({ selectable: false, evented: false })
+    }
+  })
+  // 目标对象不可拖动但可穿透事件
+  fabricObj.set({ selectable: false, evented: true })
+
+  // 高亮目标
+  fabricObj.set({ opacity: 0.7 })
+  canvas.requestRenderAll()
+}
+
+function exitSplitMode() {
+  if (!canvas) return
+
+  // 清除分割线和预览
+  splitLines.value.forEach(line => canvas.remove(line))
+  splitPreviewRects.value.forEach(rect => canvas.remove(rect))
+  splitLines.value = []
+  splitPreviewRects.value = []
+  if (splitCurrentLine.value) {
+    canvas.remove(splitCurrentLine.value)
+    splitCurrentLine.value = null
+  }
+
+  // 恢复所有对象交互
+  canvas.forEachObject(obj => {
+    if (obj.assetData) {
+      obj.set({ selectable: editMode.value, evented: true, opacity: 1 })
+    }
+  })
+  canvas.selection = editMode.value
+
+  splitMode.value = false
+  splitTarget.value = null
+  splitTargetAsset.value = null
+  splitDrawing.value = false
+  splitStartPoint.value = null
+
+  canvas.requestRenderAll()
+}
+
+// 拆分模式下鼠标事件
+function splitMouseDown(options) {
+  if (!splitMode.value || !splitTarget.value) return false
+  const evt = options.e
+  if (evt.button !== 0) return true // 不处理右键
+
+  const pointer = canvas.getPointer(evt)
+  const target = splitTarget.value
+  const bounds = target.getBoundingRect()
+
+  // 检查是否在目标对象范围内
+  const vpt = canvas.viewportTransform
+  const canvasRect = canvas.getElement().getBoundingClientRect()
+  const objLeft = bounds.left
+  const objTop = bounds.top
+  const objRight = bounds.left + bounds.width
+  const objBottom = bounds.top + bounds.height
+
+  if (pointer.x < target.left || pointer.x > target.left + target.width ||
+      pointer.y < target.top || pointer.y > target.top + target.height) {
+    return true // 点击在目标外部，不做处理
+  }
+
+  splitDrawing.value = true
+  splitStartPoint.value = { x: pointer.x, y: pointer.y }
+  return true
+}
+
+function splitMouseMove(options) {
+  if (!splitMode.value || !splitDrawing.value) return false
+  const pointer = canvas.getPointer(options.e)
+
+  // Shift 吸附：约束为水平或垂直
+  let endX = pointer.x
+  let endY = pointer.y
+  if (options.e.shiftKey) {
+    const dx = Math.abs(endX - splitStartPoint.value.x)
+    const dy = Math.abs(endY - splitStartPoint.value.y)
+    if (dx > dy) {
+      endY = splitStartPoint.value.y // 水平线
+    } else {
+      endX = splitStartPoint.value.x // 垂直线
+    }
+  }
+
+  // 约束到目标对象范围内
+  const target = splitTarget.value
+  endX = Math.max(target.left, Math.min(target.left + target.width, endX))
+  endY = Math.max(target.top, Math.min(target.top + target.height, endY))
+
+  if (splitCurrentLine.value) {
+    splitCurrentLine.value.set({ x2: endX, y2: endY })
+  } else {
+    splitCurrentLine.value = new fabric.Line(
+      [splitStartPoint.value.x, splitStartPoint.value.y, endX, endY],
+      {
+        stroke: '#f56c6c',
+        strokeWidth: 2,
+        strokeDashArray: [6, 3],
+        selectable: false,
+        evented: false
+      }
+    )
+    canvas.add(splitCurrentLine.value)
+  }
+  canvas.requestRenderAll()
+  return true
+}
+
+function splitMouseUp(options) {
+  if (!splitMode.value || !splitDrawing.value) return false
+  splitDrawing.value = false
+
+  if (splitCurrentLine.value) {
+    const dx = Math.abs(splitCurrentLine.value.x2 - splitCurrentLine.value.x1)
+    const dy = Math.abs(splitCurrentLine.value.y2 - splitCurrentLine.value.y1)
+    // 线段太短则丢弃
+    if (dx < 5 && dy < 5) {
+      canvas.remove(splitCurrentLine.value)
+    } else {
+      // 固化线条
+      splitCurrentLine.value.set({
+        stroke: '#e6a23c',
+        strokeWidth: 2,
+        strokeDashArray: [],
+        selectable: false,
+        evented: false
+      })
+      splitLines.value.push(splitCurrentLine.value)
+      updateSplitPreview()
+    }
+    splitCurrentLine.value = null
+  }
+  canvas.requestRenderAll()
+  return true
+}
+
+// 根据已有分割线更新预览子区域
+function updateSplitPreview() {
+  // 清除旧预览
+  splitPreviewRects.value.forEach(r => canvas.remove(r))
+  splitPreviewRects.value = []
+
+  const target = splitTarget.value
+  if (!target || splitLines.value.length === 0) return
+
+  const x = target.left
+  const y = target.top
+  const w = target.width
+  const h = target.height
+
+  // 收集所有分割线，按方向分类
+  const hLines = [] // 水平线 → 垂直分割
+  const vLines = [] // 垂直线 → 水平分割
+
+  splitLines.value.forEach(line => {
+    const dx = Math.abs(line.x2 - line.x1)
+    const dy = Math.abs(line.y2 - line.y1)
+    if (dx > dy) {
+      // 水平线 → 记录Y位置（在目标坐标系中的相对Y）
+      const relY = ((line.y1 + line.y2) / 2) - y
+      hLines.push(Math.max(0, Math.min(h, relY)))
+    } else {
+      // 垂直线 → 记录X位置
+      const relX = ((line.x1 + line.x2) / 2) - x
+      vLines.push(Math.max(0, Math.min(w, relX)))
+    }
+  })
+
+  // 生成子区域
+  const regions = computeSplitRegions(w, h, hLines, vLines)
+  const colors = ['rgba(64,158,255,0.15)', 'rgba(103,194,58,0.15)', 'rgba(230,162,60,0.15)', 'rgba(245,108,108,0.15)',
+                   'rgba(144,147,153,0.15)', 'rgba(156,39,176,0.15)']
+
+  regions.forEach((region, idx) => {
+    const rect = new fabric.Rect({
+      left: x + region.x,
+      top: y + region.y,
+      width: region.w,
+      height: region.h,
+      fill: colors[idx % colors.length],
+      stroke: '#409EFF',
+      strokeWidth: 1,
+      strokeDashArray: [4, 2],
+      selectable: false,
+      evented: false,
+      splitIndex: idx
+    })
+    canvas.add(rect)
+    splitPreviewRects.value.push(rect)
+  })
+
+  canvas.requestRenderAll()
+}
+
+// 计算分割后的子区域
+function computeSplitRegions(totalW, totalH, hLines, vLines) {
+  // 简化处理：仅支持全部水平分割或全部垂直分割
+  const regions = []
+
+  if (hLines.length > 0 && vLines.length === 0) {
+    // 水平分割线 → 左右分块
+    const sorted = [...hLines].sort((a, b) => a - b)
+    const cuts = [0, ...sorted, totalH]
+    for (let i = 0; i < cuts.length - 1; i++) {
+      regions.push({ x: 0, y: cuts[i], w: totalW, h: cuts[i + 1] - cuts[i] })
+    }
+  } else if (vLines.length > 0 && hLines.length === 0) {
+    // 垂直分割线 → 上下分块
+    const sorted = [...vLines].sort((a, b) => a - b)
+    const cuts = [0, ...sorted, totalW]
+    for (let i = 0; i < cuts.length - 1; i++) {
+      regions.push({ x: cuts[i], y: 0, w: cuts[i + 1] - cuts[i], h: totalH })
+    }
+  } else if (vLines.length > 0 && hLines.length > 0) {
+    // 混合分割 → 网格
+    const sortedV = [0, ...vLines.sort((a, b) => a - b), totalW]
+    const sortedH = [0, ...hLines.sort((a, b) => a - b), totalH]
+    for (let i = 0; i < sortedH.length - 1; i++) {
+      for (let j = 0; j < sortedV.length - 1; j++) {
+        regions.push({
+          x: sortedV[j], y: sortedH[i],
+          w: sortedV[j + 1] - sortedV[j],
+          h: sortedH[i + 1] - sortedH[i]
+        })
+      }
+    }
+  }
+
+  return regions
+}
+
+// 确认拆分 → 生成子资产数据并emit
+function confirmSplit() {
+  const target = splitTarget.value
+  const asset = splitTargetAsset.value
+  if (!target || !asset) return
+
+  const x = target.left
+  const y = target.top
+  const w = target.width
+  const h = target.height
+  const totalArea = asset.area || 0
+
+  // 收集分割线
+  const hLines = []
+  const vLines = []
+  splitLines.value.forEach(line => {
+    const dx = Math.abs(line.x2 - line.x1)
+    const dy = Math.abs(line.y2 - line.y1)
+    if (dx > dy) {
+      hLines.push(((line.y1 + line.y2) / 2) - y)
+    } else {
+      vLines.push(((line.x1 + line.x2) / 2) - x)
+    }
+  })
+
+  const regions = computeSplitRegions(w, h, hLines, vLines)
+  if (regions.length < 2) {
+    ElMessage.warning(t('asset.splitMerge.splitCount'))
+    return
+  }
+
+  // 按面积比例分配
+  const totalPixelArea = regions.reduce((s, r) => s + r.w * r.h, 0)
+  const items = regions.map((region, idx) => ({
+    newCode: (asset.code || '') + '-' + (idx + 1),
+    newName: (asset.name || '') + '-' + (idx + 1),
+    newArea: Math.round(totalArea * (region.w * region.h) / totalPixelArea * 100) / 100,
+    newPosition: {
+      x: Math.round((x + region.x) * 100) / 100,
+      y: Math.round((y + region.y) * 100) / 100,
+      width: Math.round(region.w * 100) / 100,
+      height: Math.round(region.h * 100) / 100
+    }
+  }))
+
+  // 修正面积合计误差
+  const sumArea = items.reduce((s, i) => s + i.newArea, 0)
+  if (totalArea > 0 && Math.abs(sumArea - totalArea) > 0.01) {
+    items[0].newArea = Math.round((items[0].newArea + totalArea - sumArea) * 100) / 100
+  }
+
+  emit('asset-split', { ...asset, _splitItems: items, _splitMethod: 'CANVAS' })
+  exitSplitMode()
+}
+
+// 撤销最后一条分割线
+function undoSplitLine() {
+  if (splitLines.value.length === 0) return
+  const line = splitLines.value.pop()
+  canvas.remove(line)
+  updateSplitPreview()
+}
+
+// ==================== 合并预览模式 ====================
+const mergePreviewActive = ref(false)
+const mergePreviewAssets = ref([])
+const mergePreviewRects = ref([])
+const mergePreviewLines = ref([])
+
+function showMergePreview(assetDataList, fabricObjects, adjacent) {
+  if (!canvas || fabricObjects.length < 2) return
+  mergePreviewActive.value = true
+  mergePreviewAssets.value = assetDataList
+
+  clearMergePreview()
+
+  if (adjacent) {
+    // 相邻 → 绘制外接矩形
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    fabricObjects.forEach(obj => {
+      const rect = obj.getBoundingRect()
+      minX = Math.min(minX, rect.left)
+      minY = Math.min(minY, rect.top)
+      maxX = Math.max(maxX, rect.left + rect.width)
+      maxY = Math.max(maxY, rect.top + rect.height)
+    })
+
+    const outline = new fabric.Rect({
+      left: minX, top: minY,
+      width: maxX - minX, height: maxY - minY,
+      fill: 'rgba(103,194,58,0.08)',
+      stroke: '#67c23a',
+      strokeWidth: 2,
+      strokeDashArray: [8, 4],
+      selectable: false,
+      evented: false
+    })
+    canvas.add(outline)
+    mergePreviewRects.value.push(outline)
+  } else {
+    // 非相邻 → 虚线连接
+    for (let i = 0; i < fabricObjects.length - 1; i++) {
+      const a = fabricObjects[i]
+      const b = fabricObjects[i + 1]
+      const aRect = a.getBoundingRect()
+      const bRect = b.getBoundingRect()
+      const line = new fabric.Line(
+        [
+          aRect.left + aRect.width / 2,
+          aRect.top + aRect.height / 2,
+          bRect.left + bRect.width / 2,
+          bRect.top + bRect.height / 2
+        ],
+        {
+          stroke: '#e6a23c',
+          strokeWidth: 2,
+          strokeDashArray: [6, 4],
+          selectable: false,
+          evented: false
+        }
+      )
+      canvas.add(line)
+      mergePreviewLines.value.push(line)
+    }
+
+    // 外接矩形（虚线）
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
+    fabricObjects.forEach(obj => {
+      const rect = obj.getBoundingRect()
+      minX = Math.min(minX, rect.left)
+      minY = Math.min(minY, rect.top)
+      maxX = Math.max(maxX, rect.left + rect.width)
+      maxY = Math.max(maxY, rect.top + rect.height)
+    })
+    const outline = new fabric.Rect({
+      left: minX, top: minY,
+      width: maxX - minX, height: maxY - minY,
+      fill: 'rgba(230,162,60,0.05)',
+      stroke: '#e6a23c',
+      strokeWidth: 1.5,
+      strokeDashArray: [8, 4],
+      selectable: false,
+      evented: false
+    })
+    canvas.add(outline)
+    mergePreviewRects.value.push(outline)
+  }
+
+  // 高亮所有选中资产
+  fabricObjects.forEach(obj => {
+    obj.set({ opacity: 0.6 })
+  })
+
+  canvas.requestRenderAll()
+}
+
+function clearMergePreview() {
+  mergePreviewRects.value.forEach(r => canvas.remove(r))
+  mergePreviewLines.value.forEach(l => canvas.remove(l))
+  mergePreviewRects.value = []
+  mergePreviewLines.value = []
+
+  // 恢复透明度
+  if (mergePreviewAssets.value.length > 0) {
+    canvas.forEachObject(obj => {
+      if (obj.assetData) {
+        obj.set({ opacity: 1 })
+      }
+    })
+  }
+
+  mergePreviewActive.value = false
+  mergePreviewAssets.value = []
+  canvas.requestRenderAll()
 }
 
 // 生成Tooltip内容
@@ -2086,6 +2559,16 @@ function handleResize() {
 }
 
 function handleKeyDown(e) {
+  // ESC 退出画线拆分模式
+  if (e.key === 'Escape' && splitMode.value) {
+    exitSplitMode()
+    return
+  }
+  // ESC 退出合并预览
+  if (e.key === 'Escape' && mergePreviewActive.value) {
+    clearMergePreview()
+    return
+  }
   if (e.key === 'Escape' && drawMode.value) {
     if (drawingRect.value) {
       canvas.remove(drawingRect.value)
@@ -2427,6 +2910,24 @@ defineExpose({
       font-size: 14px;
       pointer-events: none;
     }
+
+    .split-mode-toolbar {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(0, 0, 0, 0.8);
+      color: #fff;
+      border-radius: 6px;
+      font-size: 13px;
+      z-index: 10;
+    }
+    .split-mode-label { font-weight: 600; }
+    .split-mode-hint { color: #aaa; font-size: 12px; }
 
     .operation-hint {
       position: absolute;
