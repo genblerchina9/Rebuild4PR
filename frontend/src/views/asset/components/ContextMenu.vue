@@ -31,6 +31,9 @@ const props = defineProps({
 
 const emit = defineEmits(['select', 'close'])
 
+// 延迟注册click-outside，避免当前右键事件立即关闭菜单
+let clickOutsideReady = false
+
 const menuStyle = computed(() => {
   const maxX = window.innerWidth - 170
   const maxY = window.innerHeight - props.items.length * 36 - 20
@@ -47,18 +50,22 @@ function handleClick(item) {
 }
 
 function handleClickOutside(e) {
-  if (!props.visible) return
+  if (!props.visible || !clickOutsideReady) return
+  // 如果点击的是菜单本身，不关闭
+  if (e.target && e.target.closest && e.target.closest('.context-menu')) return
   emit('close')
 }
 
 onMounted(() => {
-  document.addEventListener('click', handleClickOutside, true)
-  document.addEventListener('contextmenu', handleClickOutside, true)
+  // 用 setTimeout 延迟注册，跳过触发菜单的那个事件
+  setTimeout(() => {
+    clickOutsideReady = true
+    document.addEventListener('mousedown', handleClickOutside, true)
+  }, 0)
 })
 
 onBeforeUnmount(() => {
-  document.removeEventListener('click', handleClickOutside, true)
-  document.removeEventListener('contextmenu', handleClickOutside, true)
+  document.removeEventListener('mousedown', handleClickOutside, true)
 })
 </script>
 

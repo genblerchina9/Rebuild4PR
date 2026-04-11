@@ -17,6 +17,25 @@
     </div>
 
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="100px" @submit.prevent>
+      <!-- 手动创建时选择源资产类型和ID -->
+      <template v-if="!sourceAsset">
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('asset.table.columnType')" prop="sourceAssetType">
+              <el-select v-model="formData.sourceAssetType" :teleported="false" style="width: 100%">
+                <el-option value="SHOP" label="铺位" />
+                <el-option value="SHARED_SPACE" label="共享空间" />
+                <el-option value="WAREHOUSE" label="仓库" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('asset.table.columnCode') + '/ID'" prop="sourceAssetId">
+              <el-input v-model="formData.sourceAssetId" placeholder="请输入源资产ID" />
+            </el-form-item>
+          </el-col>
+        </el-row>
+      </template>
       <!-- 拆分方式 -->
       <el-form-item :label="t('asset.splitMerge.splitMethod')">
         <el-radio-group v-model="formData.splitMethod">
@@ -125,6 +144,8 @@ const formData = ref({
 
 const rules = {
   effectiveDate: [{ required: true, message: t('common.required'), trigger: 'change' }],
+  sourceAssetType: [{ required: true, message: t('common.required'), trigger: 'change' }],
+  sourceAssetId: [{ required: true, message: t('common.required'), trigger: 'blur' }],
   items: [{ required: true, type: 'array', min: 2, message: t('asset.splitMerge.splitCount'), trigger: 'change' }]
 }
 
@@ -139,31 +160,47 @@ const areaExceeded = computed(() => {
 
 function open(assetData) {
   sourceAsset.value = assetData
-  const code = assetData.code || ''
-  const name = assetData.name || ''
 
-  // 检查是否来自画线拆分模式（携带 _splitItems）
-  const canvasItems = assetData._splitItems
-  const splitMethod = assetData._splitMethod || 'FORM'
+  if (!assetData) {
+    // 从列表页新建，无预选资产
+    formData.value = {
+      sourceAssetType: 'SHOP',
+      sourceAssetId: null,
+      buildingId: null,
+      floorId: null,
+      splitMethod: 'FORM',
+      effectiveDate: '',
+      reason: '',
+      items: [
+        { newCode: '', newName: '', newArea: 0 },
+        { newCode: '', newName: '', newArea: 0 }
+      ]
+    }
+  } else {
+    const code = assetData.code || ''
+    const name = assetData.name || ''
+    const canvasItems = assetData._splitItems
+    const splitMethod = assetData._splitMethod || 'FORM'
 
-  formData.value = {
-    sourceAssetType: assetData.assetType,
-    sourceAssetId: assetData.id,
-    buildingId: assetData.buildingId,
-    floorId: assetData.floorId,
-    splitMethod: splitMethod,
-    effectiveDate: '',
-    reason: '',
-    items: canvasItems
-      ? canvasItems.map(item => ({
-          newCode: item.newCode,
-          newName: item.newName,
-          newArea: item.newArea
-        }))
-      : [
-          { newCode: code + '-1', newName: name + '-1', newArea: Math.round(assetData.area / 2 * 100) / 100 },
-          { newCode: code + '-2', newName: name + '-2', newArea: Math.round(assetData.area / 2 * 100) / 100 }
-        ]
+    formData.value = {
+      sourceAssetType: assetData.assetType,
+      sourceAssetId: assetData.id,
+      buildingId: assetData.buildingId,
+      floorId: assetData.floorId,
+      splitMethod: splitMethod,
+      effectiveDate: '',
+      reason: '',
+      items: canvasItems
+        ? canvasItems.map(item => ({
+            newCode: item.newCode,
+            newName: item.newName,
+            newArea: item.newArea
+          }))
+        : [
+            { newCode: code + '-1', newName: name + '-1', newArea: Math.round(assetData.area / 2 * 100) / 100 },
+            { newCode: code + '-2', newName: name + '-2', newArea: Math.round(assetData.area / 2 * 100) / 100 }
+          ]
+    }
   }
   dialogVisible.value = true
 }

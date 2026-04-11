@@ -48,7 +48,7 @@
             />
           </el-tab-pane>
           <el-tab-pane :label="t('asset.splitMerge.splitOrder') + '/' + t('asset.splitMerge.mergeOrder')" name="orders">
-            <SplitMergeOrderList ref="orderListRef" :floor-id="floorId" />
+            <SplitMergeOrderList ref="orderListRef" :floor-id="floorId" @create-split="handleCreateSplit" @create-merge="handleCreateMerge" />
           </el-tab-pane>
         </el-tabs>
       </template>
@@ -310,9 +310,19 @@ function handleFormSuccess() {
   orderListRef.value?.loadData()
 }
 
-// 拆分处理
+// 拆分处理（从画布右键或列表页新建）
 function handleAssetSplit(asset) {
   splitFormRef.value?.open(asset)
+}
+
+// 从列表页新建拆分单（无预选资产）
+function handleCreateSplit() {
+  splitFormRef.value?.open(null)
+}
+
+// 从列表页新建合并单（无预选资产）
+function handleCreateMerge() {
+  mergeFormRef.value?.open([], false)
 }
 
 // 合并处理

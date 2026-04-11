@@ -13,6 +13,10 @@
         <el-option value="EFFECTIVE" :label="t('asset.splitMerge.status.EFFECTIVE')" />
         <el-option value="CANCELLED" :label="t('asset.splitMerge.status.CANCELLED')" />
       </el-select>
+      <div style="flex: 1"></div>
+      <el-button size="small" type="primary" @click="handleCreate">
+        {{ orderType === 'split' ? t('asset.splitMerge.createSplit') : t('asset.splitMerge.createMerge') }}
+      </el-button>
     </div>
 
     <!-- 表格 -->
@@ -69,6 +73,8 @@ const props = defineProps({
   floorId: { type: [String, Number], default: null }
 })
 
+const emit = defineEmits(['create-split', 'create-merge'])
+
 const orderType = ref('split')
 const statusFilter = ref('')
 const loading = ref(false)
@@ -110,6 +116,14 @@ async function loadData() {
 
 function viewDetail(row) {
   detailRef.value?.open(row.id, orderType.value)
+}
+
+function handleCreate() {
+  if (orderType.value === 'split') {
+    emit('create-split')
+  } else {
+    emit('create-merge')
+  }
 }
 
 async function handleSubmit(row) {

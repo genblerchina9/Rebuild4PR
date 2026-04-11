@@ -455,9 +455,10 @@ function setupCanvasEvents() {
       return
     }
 
-    // 点击对象 - 选中显示信息
-    if (options.target && options.target.assetData) {
-      selectAssetObject(options.target)
+    // 点击空白区域 - 清除选中
+    if (!options.target) {
+      // 让 Fabric.js 原生处理框选/多选，不手动干预
+      // selection:created / selection:updated / selection:cleared 会处理后续
     }
   })
 
@@ -494,7 +495,7 @@ function setupCanvasEvents() {
     // 结束平移
     if (isPanning.value) {
       isPanning.value = false
-      canvas.selection = editMode.value
+      canvas.selection = true  // 始终允许框选多选
       canvas.setCursor('default')
       return
     }
@@ -1449,7 +1450,7 @@ function exitDrawMode() {
   currentDrawType.value = null
 
   if (canvas) {
-    canvas.selection = editMode.value
+    canvas.selection = true  // 始终允许框选多选
     canvas.defaultCursor = 'default'
     canvasObjects.value.forEach(obj => {
       obj.set({
@@ -1747,8 +1748,8 @@ function renderAssets() {
       top: renderY + renderH / 2,
       originX: 'center',
       originY: 'center',
-      selectable: true,
-      evented: true,
+      selectable: true,       // 始终可选（支持多选和右键菜单）
+      evented: true,          // 始终响应事件
       lockMovementX: !editMode.value,
       lockMovementY: !editMode.value,
       lockScalingX: !editMode.value,
