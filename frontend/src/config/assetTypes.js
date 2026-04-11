@@ -97,6 +97,18 @@ export const ASSET_STATUS = {
     label: 'config.assetStatus.reserved',
     color: '#8B5CF6',
     bgColor: 'rgba(139, 92, 246, 0.1)'
+  },
+  SPLIT: {
+    value: 'SPLIT',
+    label: 'config.assetStatus.split',
+    color: '#9CA3AF',
+    bgColor: 'rgba(156, 163, 175, 0.1)'
+  },
+  MERGED: {
+    value: 'MERGED',
+    label: 'config.assetStatus.merged',
+    color: '#9CA3AF',
+    bgColor: 'rgba(156, 163, 175, 0.1)'
   }
 }
 

@@ -17,6 +17,8 @@ export default {
       rented: 'Rented',
       maintenance: 'Maintenance',
       reserved: 'Reserved',
+      split: 'Split',
+      merged: 'Merged',
     },
     advertisingType: {
       indoor: 'Indoor',

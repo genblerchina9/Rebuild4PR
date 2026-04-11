@@ -17,6 +17,8 @@ export default {
       rented: '已租',
       maintenance: '维修中',
       reserved: '预留',
+      split: '已拆分',
+      merged: '已合并',
     },
     advertisingType: {
       indoor: '室内',
