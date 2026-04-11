@@ -319,6 +319,8 @@ let highlightRect = null  // 独立的高亮边框对象
 const contextMenuVisible = ref(false)
 const contextMenuPosition = ref({ x: 0, y: 0 })
 const contextMenuItems = ref([])
+const contextMenuAssets = ref([])    // 缓存右键时的资产列表
+const contextMenuFabricObjs = ref([]) // 缓存右键时的fabric对象
 const SPLITABLE_TYPES = ['SHOP', 'SHARED_SPACE', 'WAREHOUSE']
 
 // 形状选项
@@ -631,11 +633,21 @@ function handleContextMenu(evt, options) {
   evt.preventDefault()
   evt.stopPropagation()
 
-  const activeObjects = canvas.getActiveObjects()
-  const selectedAssets = activeObjects
+  // 获取当前选中对象
+  let activeObjects = canvas.getActiveObjects()
+  let selectedAssets = activeObjects
     .filter(obj => obj.assetData)
     .map(obj => obj.assetData)
     .filter(a => SPLITABLE_TYPES.includes(a.assetType))
+
+  // 如果没有已选中对象，检查右键点击的对象
+  if (selectedAssets.length === 0 && options.target?.assetData) {
+    const clickedAsset = options.target.assetData
+    if (SPLITABLE_TYPES.includes(clickedAsset.assetType)) {
+      activeObjects = [options.target]
+      selectedAssets = [clickedAsset]
+    }
+  }
 
   const items = []
 
@@ -667,28 +679,25 @@ function handleContextMenu(evt, options) {
 
   if (items.length === 0) return
 
+  // 缓存右键时的选中对象，供 handleContextMenuSelect 使用
+  contextMenuAssets.value = selectedAssets
+  contextMenuFabricObjs.value = activeObjects
   contextMenuPosition.value = { x: evt.clientX, y: evt.clientY }
   contextMenuItems.value = items
   contextMenuVisible.value = true
 }
 
 function handleContextMenuSelect(key) {
-  const activeObjects = canvas.getActiveObjects()
-  const selectedAssets = activeObjects
-    .filter(obj => obj.assetData)
-    .map(obj => obj.assetData)
-    .filter(a => SPLITABLE_TYPES.includes(a.assetType))
+  const selectedAssets = contextMenuAssets.value
+  const activeObjects = contextMenuFabricObjs.value
 
   if (key === 'split' && selectedAssets.length === 1) {
-    // 进入画线拆分模式
     const fabricObj = activeObjects.find(obj => obj.assetData && SPLITABLE_TYPES.includes(obj.assetData.assetType))
     enterSplitMode(fabricObj)
   } else if (key === 'merge' && selectedAssets.length >= 2) {
-    // 计算相邻性 → 显示合并预览
     const objects = activeObjects.filter(obj => obj.assetData && SPLITABLE_TYPES.includes(obj.assetData.assetType))
     const adjacent = checkAdjacent(objects)
     showMergePreview(selectedAssets, objects, adjacent)
-    // 延迟弹出合并确认
     setTimeout(() => {
       emit('asset-merge', { assets: selectedAssets, isAdjacent: adjacent })
     }, 800)
@@ -744,14 +753,16 @@ function enterSplitMode(fabricObj) {
   splitTarget.value = fabricObj
   splitTargetAsset.value = asset
 
-  // 锁定画布交互
+  // 取消当前选中（清除选中高亮框）
+  canvas.discardActiveObject()
+
+  // 锁定画布框选和其他对象，但保留目标可接收事件
   canvas.selection = false
   canvas.forEachObject(obj => {
     if (obj !== fabricObj) {
       obj.set({ selectable: false, evented: false })
     }
   })
-  // 目标对象不可拖动但可穿透事件
   fabricObj.set({ selectable: false, evented: true })
 
   // 高亮目标
@@ -772,13 +783,23 @@ function exitSplitMode() {
     splitCurrentLine.value = null
   }
 
-  // 恢复所有对象交互
+  // 恢复所有对象交互（始终 selectable + evented，锁移动/缩放取决于 editMode）
   canvas.forEachObject(obj => {
     if (obj.assetData) {
-      obj.set({ selectable: editMode.value, evented: true, opacity: 1 })
+      obj.set({
+        selectable: true,
+        evented: true,
+        opacity: 1,
+        lockMovementX: !editMode.value,
+        lockMovementY: !editMode.value,
+        lockScalingX: !editMode.value,
+        lockScalingY: !editMode.value,
+        hasControls: editMode.value,
+        hoverCursor: editMode.value ? 'move' : 'pointer'
+      })
     }
   })
-  canvas.selection = editMode.value
+  canvas.selection = true
 
   splitMode.value = false
   splitTarget.value = null
@@ -797,18 +818,18 @@ function splitMouseDown(options) {
 
   const pointer = canvas.getScenePoint(evt)
   const target = splitTarget.value
-  const bounds = target.getBoundingRect()
+
+  // Group 用 originX/originY: center，所以 left/top 是中心点
+  const halfW = target.width / 2
+  const halfH = target.height / 2
+  const left = target.left - halfW
+  const top = target.top - halfH
+  const right = target.left + halfW
+  const bottom = target.top + halfH
 
   // 检查是否在目标对象范围内
-  const vpt = canvas.viewportTransform
-  const canvasRect = canvas.getElement().getBoundingClientRect()
-  const objLeft = bounds.left
-  const objTop = bounds.top
-  const objRight = bounds.left + bounds.width
-  const objBottom = bounds.top + bounds.height
-
-  if (pointer.x < target.left || pointer.x > target.left + target.width ||
-      pointer.y < target.top || pointer.y > target.top + target.height) {
+  if (pointer.x < left || pointer.x > right ||
+      pointer.y < top || pointer.y > bottom) {
     return true // 点击在目标外部，不做处理
   }
 
@@ -834,10 +855,16 @@ function splitMouseMove(options) {
     }
   }
 
-  // 约束到目标对象范围内
+  // 约束到目标对象范围内（Group originX:center，left 是中心点）
   const target = splitTarget.value
-  endX = Math.max(target.left, Math.min(target.left + target.width, endX))
-  endY = Math.max(target.top, Math.min(target.top + target.height, endY))
+  const halfW = target.width / 2
+  const halfH = target.height / 2
+  const left = target.left - halfW
+  const top = target.top - halfH
+  const right = target.left + halfW
+  const bottom = target.top + halfH
+  endX = Math.max(left, Math.min(right, endX))
+  endY = Math.max(top, Math.min(bottom, endY))
 
   if (splitCurrentLine.value) {
     splitCurrentLine.value.set({ x2: endX, y2: endY })
@@ -895,8 +922,11 @@ function updateSplitPreview() {
   const target = splitTarget.value
   if (!target || splitLines.value.length === 0) return
 
-  const x = target.left
-  const y = target.top
+  // Group originX:center → left 是中心点，转为左上角坐标
+  const halfW = target.width / 2
+  const halfH = target.height / 2
+  const x = target.left - halfW
+  const y = target.top - halfH
   const w = target.width
   const h = target.height
 
@@ -908,7 +938,7 @@ function updateSplitPreview() {
     const dx = Math.abs(line.x2 - line.x1)
     const dy = Math.abs(line.y2 - line.y1)
     if (dx > dy) {
-      // 水平线 → 记录Y位置（在目标坐标系中的相对Y）
+      // 水平线 → 记录Y位置（相对于目标左上角）
       const relY = ((line.y1 + line.y2) / 2) - y
       hLines.push(Math.max(0, Math.min(h, relY)))
     } else {
@@ -987,8 +1017,11 @@ function confirmSplit() {
   const asset = splitTargetAsset.value
   if (!target || !asset) return
 
-  const x = target.left
-  const y = target.top
+  // Group originX:center → 转为左上角坐标
+  const halfW = target.width / 2
+  const halfH = target.height / 2
+  const x = target.left - halfW
+  const y = target.top - halfH
   const w = target.width
   const h = target.height
   const totalArea = asset.area || 0

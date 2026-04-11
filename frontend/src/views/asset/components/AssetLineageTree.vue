@@ -70,6 +70,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
 import { getLineageTree } from '@/api/asset/lineage'
 
 const { t } = useI18n()
@@ -91,9 +92,12 @@ async function open(assetType, assetId) {
     const res = await getLineageTree(assetType, assetId)
     if (res.code === 200) {
       treeData.value = res.data
+    } else {
+      ElMessage.warning(res.message || '查询失败')
     }
   } catch (error) {
     console.error('Load lineage failed', error)
+    ElMessage.error('溯源查询失败：' + (error.message || '网络错误'))
   } finally {
     loading.value = false
   }
