@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.AssetMergeOrderMapper">
+
+    <select id="selectEffectiveOrders" resultType="com.mallmanagesystem.entity.AssetMergeOrder">
+        SELECT * FROM asset_merge_order
+        WHERE status = 'APPROVED' AND effective_date &lt;= #{today}
+        ORDER BY effective_date ASC, create_time ASC
+    </select>
+
+    <select id="selectMaxSeqByDate" resultType="java.lang.Integer">
+        SELECT MAX(CAST(SUBSTRING(order_no, LENGTH(#{prefix}) + 1) AS UNSIGNED))
+        FROM asset_merge_order
+        WHERE order_no LIKE CONCAT(#{prefix}, '%')
+    </select>
+
+</mapper>

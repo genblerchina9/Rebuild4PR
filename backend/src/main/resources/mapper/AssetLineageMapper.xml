@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.AssetLineageMapper">
+
+    <select id="selectParents" resultType="com.mallmanagesystem.entity.AssetLineage">
+        SELECT * FROM asset_lineage
+        WHERE asset_type = #{assetType} AND child_asset_id = #{childAssetId}
+        ORDER BY effective_date DESC
+    </select>
+
+    <select id="selectChildren" resultType="com.mallmanagesystem.entity.AssetLineage">
+        SELECT * FROM asset_lineage
+        WHERE asset_type = #{assetType} AND parent_asset_id = #{parentAssetId}
+        ORDER BY effective_date DESC
+    </select>
+
+</mapper>

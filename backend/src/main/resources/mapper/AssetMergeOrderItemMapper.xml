@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.AssetMergeOrderItemMapper">
+
+    <select id="countPendingByAssetId" resultType="int">
+        SELECT COUNT(*) FROM asset_merge_order_item mi
+        INNER JOIN asset_merge_order mo ON mi.order_id = mo.id
+        WHERE mi.source_asset_id = #{assetId}
+          AND mo.status IN ('DRAFT', 'PENDING', 'APPROVED')
+    </select>
+
+</mapper>
