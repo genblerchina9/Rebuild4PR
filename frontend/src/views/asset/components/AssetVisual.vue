@@ -115,23 +115,24 @@
       <!-- 画线拆分模式工具栏 -->
       <div v-if="splitMode" class="split-mode-toolbar">
         <span class="split-mode-label">
-          {{ t('asset.splitMerge.actions.split') }}
-          <span v-if="splitLines.length > 0">({{ splitLines.length }})</span>
+          {{ t('asset.splitMerge.actions.split') }}模式
         </span>
-        <span class="split-mode-hint">Shift {{ t('asset.splitMerge.visual') }}</span>
-        <el-button size="small" @click="undoSplitLine" :disabled="splitLines.length === 0">
-          Undo
-        </el-button>
-        <el-button size="small" type="primary" @click="confirmSplit" :disabled="splitLines.length === 0">
-          {{ t('common.confirm') }}
-        </el-button>
-        <el-button size="small" @click="exitSplitMode">
-          {{ t('common.cancel') }}
-        </el-button>
+        <span class="split-mode-hint">在资产上拖拽画线分割 | Shift约束水平/垂直</span>
+        <div class="split-mode-actions">
+          <el-button size="small" @click="undoSplitLine" :disabled="splitLines.length === 0">
+            撤销
+          </el-button>
+          <el-button size="small" type="primary" @click="confirmSplit" :disabled="splitLines.length === 0">
+            确认拆分
+          </el-button>
+          <el-button size="small" @click="exitSplitMode">
+            取消
+          </el-button>
+        </div>
       </div>
       <!-- 操作提示 -->
       <div v-if="!drawMode && !splitMode" class="operation-hint">
-        {{ t('asset.visual.operationHint') }}
+        滚轮缩放 | Alt+拖拽平移 | 右键拆分/合并/溯源 | Shift+点击多选 | 框选多个资产
       </div>
       <!-- 资产Tooltip -->
       <div
@@ -1067,6 +1068,7 @@ function confirmSplit() {
 
   emit('asset-split', { ...asset, _splitItems: items, _splitMethod: 'CANVAS' })
   exitSplitMode()
+  ElMessage.success('已生成 ' + items.length + ' 个子资产，请在弹出的表单中确认')
 }
 
 // 撤销最后一条分割线
@@ -2952,16 +2954,19 @@ defineExpose({
       transform: translateX(-50%);
       display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 8px 16px;
-      background: rgba(0, 0, 0, 0.8);
+      gap: 12px;
+      padding: 10px 20px;
+      background: rgba(0, 0, 0, 0.85);
       color: #fff;
-      border-radius: 6px;
+      border-radius: 8px;
       font-size: 13px;
-      z-index: 10;
+      z-index: 100;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
     }
-    .split-mode-label { font-weight: 600; }
-    .split-mode-hint { color: #aaa; font-size: 12px; }
+    .split-mode-label { font-weight: 700; color: #67c23a; font-size: 14px; }
+    .split-mode-hint { color: #ccc; font-size: 12px; }
+    .split-mode-actions { display: flex; gap: 6px; margin-left: 4px; }
 
     .operation-hint {
       position: absolute;

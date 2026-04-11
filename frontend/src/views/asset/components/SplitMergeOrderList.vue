@@ -2,24 +2,27 @@
   <div class="split-merge-order-list">
     <!-- 工具栏 -->
     <div class="toolbar">
-      <el-radio-group v-model="orderType" size="small" @change="handleTypeChange">
-        <el-radio-button value="split">{{ t('asset.splitMerge.splitOrder') }}</el-radio-button>
-        <el-radio-button value="merge">{{ t('asset.splitMerge.mergeOrder') }}</el-radio-button>
-      </el-radio-group>
-      <el-select v-model="statusFilter" :placeholder="t('asset.splitMerge.status')" clearable size="small" style="width: 120px; margin-left: 12px" :teleported="false" @change="loadData">
-        <el-option value="DRAFT" :label="t('asset.splitMerge.status.DRAFT')" />
-        <el-option value="PENDING" :label="t('asset.splitMerge.status.PENDING')" />
-        <el-option value="APPROVED" :label="t('asset.splitMerge.status.APPROVED')" />
-        <el-option value="EFFECTIVE" :label="t('asset.splitMerge.status.EFFECTIVE')" />
-        <el-option value="CANCELLED" :label="t('asset.splitMerge.status.CANCELLED')" />
-      </el-select>
-      <div style="flex: 1"></div>
-      <el-button size="small" type="primary" @click="emit('create-split')">
-        {{ t('asset.splitMerge.createSplit') }}
-      </el-button>
-      <el-button size="small" type="success" @click="emit('create-merge')" style="margin-left: 8px">
-        {{ t('asset.splitMerge.createMerge') }}
-      </el-button>
+      <div class="toolbar-row">
+        <el-radio-group v-model="orderType" size="small" @change="handleTypeChange">
+          <el-radio-button value="split">{{ t('asset.splitMerge.splitOrder') }}</el-radio-button>
+          <el-radio-button value="merge">{{ t('asset.splitMerge.mergeOrder') }}</el-radio-button>
+        </el-radio-group>
+        <el-select v-model="statusFilter" :placeholder="t('asset.splitMerge.status')" clearable size="small" style="width: 120px; margin-left: 12px" :teleported="false" @change="loadData">
+          <el-option value="DRAFT" :label="t('asset.splitMerge.status.DRAFT')" />
+          <el-option value="PENDING" :label="t('asset.splitMerge.status.PENDING')" />
+          <el-option value="APPROVED" :label="t('asset.splitMerge.status.APPROVED')" />
+          <el-option value="EFFECTIVE" :label="t('asset.splitMerge.status.EFFECTIVE')" />
+          <el-option value="CANCELLED" :label="t('asset.splitMerge.status.CANCELLED')" />
+        </el-select>
+      </div>
+      <div class="toolbar-actions">
+        <el-button size="default" type="primary" @click="emit('create-split')">
+          {{ t('asset.splitMerge.createSplit') }}
+        </el-button>
+        <el-button size="default" type="success" @click="emit('create-merge')">
+          {{ t('asset.splitMerge.createMerge') }}
+        </el-button>
+      </div>
     </div>
 
     <!-- 表格 -->
@@ -205,6 +208,18 @@ defineExpose({ loadData })
 
 <style scoped lang="scss">
 .split-merge-order-list { padding: 8px 0; }
-.toolbar { display: flex; align-items: center; margin-bottom: 12px; }
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #ebeef5;
+}
+.toolbar-row { display: flex; align-items: center; }
+.toolbar-actions {
+  display: flex;
+  gap: 8px;
+}
 .pagination-wrapper { display: flex; justify-content: flex-end; margin-top: 12px; }
 </style>
