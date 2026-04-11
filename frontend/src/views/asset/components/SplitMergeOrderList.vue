@@ -14,8 +14,11 @@
         <el-option value="CANCELLED" :label="t('asset.splitMerge.status.CANCELLED')" />
       </el-select>
       <div style="flex: 1"></div>
-      <el-button size="small" type="primary" @click="handleCreate">
-        {{ orderType === 'split' ? t('asset.splitMerge.createSplit') : t('asset.splitMerge.createMerge') }}
+      <el-button size="small" type="primary" @click="emit('create-split')">
+        {{ t('asset.splitMerge.createSplit') }}
+      </el-button>
+      <el-button size="small" type="success" @click="emit('create-merge')" style="margin-left: 8px">
+        {{ t('asset.splitMerge.createMerge') }}
       </el-button>
     </div>
 
@@ -116,14 +119,6 @@ async function loadData() {
 
 function viewDetail(row) {
   detailRef.value?.open(row.id, orderType.value)
-}
-
-function handleCreate() {
-  if (orderType.value === 'split') {
-    emit('create-split')
-  } else {
-    emit('create-merge')
-  }
 }
 
 async function handleSubmit(row) {

@@ -795,7 +795,7 @@ function splitMouseDown(options) {
   const evt = options.e
   if (evt.button !== 0) return true // 不处理右键
 
-  const pointer = canvas.getPointer(evt)
+  const pointer = canvas.getScenePoint(evt)
   const target = splitTarget.value
   const bounds = target.getBoundingRect()
 
@@ -819,7 +819,7 @@ function splitMouseDown(options) {
 
 function splitMouseMove(options) {
   if (!splitMode.value || !splitDrawing.value) return false
-  const pointer = canvas.getPointer(options.e)
+  const pointer = canvas.getScenePoint(options.e)
 
   // Shift 吸附：约束为水平或垂直
   let endX = pointer.x
