@@ -1,9 +1,14 @@
 package com.mallmanagesystem.scheduler;
 
+import com.mallmanagesystem.entity.AssetMergeOrder;
+import com.mallmanagesystem.entity.AssetSplitOrder;
+import com.mallmanagesystem.mapper.AssetMergeOrderMapper;
+import com.mallmanagesystem.mapper.AssetSplitOrderMapper;
 import com.mallmanagesystem.mapper.SysNotificationMapper;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
 import com.mallmanagesystem.service.IDashboardService;
 import com.mallmanagesystem.service.IMerchantContractService;
+import com.mallmanagesystem.service.impl.AssetChangeExecutor;
 import com.mallmanagesystem.service.impl.ScheduledNotificationService;
 import com.mallmanagesystem.service.IUserService;
 import com.mallmanagesystem.entity.SysUser;
@@ -13,6 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.time.LocalDateTime;
 
@@ -32,6 +38,9 @@ public class DashboardScheduler {
     private final TaskExecutionLogger taskLogger;
     private final IUserService userService;
     private final SysNotificationMapper notificationMapper;
+    private final AssetChangeExecutor assetChangeExecutor;
+    private final AssetSplitOrderMapper splitOrderMapper;
+    private final AssetMergeOrderMapper mergeOrderMapper;
 
     private static final String CRON_DAILY = "0 0 0 * * ?";
     private static final String GROUP_DAILY = "DAILY";
@@ -80,7 +89,32 @@ public class DashboardScheduler {
             }
         });
 
-        // 5. 归档已读通知（物理删除超过保留天数的已读条目）
+        // 5. 资产拆分合并定时生效
+        taskLogger.executeAndLog("资产拆分合并定时生效", GROUP_DAILY, CRON_DAILY, () -> {
+            LocalDate today = LocalDate.now();
+
+            List<AssetSplitOrder> splitOrders = splitOrderMapper.selectEffectiveOrders(today);
+            for (AssetSplitOrder order : splitOrders) {
+                try {
+                    assetChangeExecutor.executeSplitOrder(order.getId());
+                    log.info("定时执行拆分单成功: {}", order.getOrderNo());
+                } catch (Exception e) {
+                    log.error("定时执行拆分单失败: {}, error={}", order.getOrderNo(), e.getMessage(), e);
+                }
+            }
+
+            List<AssetMergeOrder> mergeOrders = mergeOrderMapper.selectEffectiveOrders(today);
+            for (AssetMergeOrder order : mergeOrders) {
+                try {
+                    assetChangeExecutor.executeMergeOrder(order.getId());
+                    log.info("定时执行合并单成功: {}", order.getOrderNo());
+                } catch (Exception e) {
+                    log.error("定时执行合并单失败: {}, error={}", order.getOrderNo(), e.getMessage(), e);
+                }
+            }
+        });
+
+        // 6. 归档已读通知（物理删除超过保留天数的已读条目）
         taskLogger.executeAndLog("已读通知归档", GROUP_DAILY, CRON_DAILY, () -> {
             try {
                 int deleted = notificationMapper.deleteArchivedReadNotifications(NOTIFICATION_ARCHIVE_DAYS);
