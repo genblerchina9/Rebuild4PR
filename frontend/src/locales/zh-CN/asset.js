@@ -524,6 +524,7 @@ export default {
       },
       visual: '可视化',
       form: '表单',
+      areaExceeded: '面积超出源资产',
     },
   },
 }

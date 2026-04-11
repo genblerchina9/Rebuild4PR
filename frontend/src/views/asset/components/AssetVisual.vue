@@ -106,7 +106,7 @@
     </div>
 
     <!-- Canvas 容器 -->
-    <div class="canvas-wrapper" ref="canvasWrapper">
+    <div class="canvas-wrapper" ref="canvasWrapper" @contextmenu.prevent>
       <canvas ref="fabricCanvas"></canvas>
       <!-- 绘制提示 -->
       <div v-if="drawMode" class="draw-hint">
@@ -125,6 +125,15 @@
         {{ tooltipContent }}
       </div>
     </div>
+
+    <!-- 右键菜单 -->
+    <ContextMenu
+      :visible="contextMenuVisible"
+      :position="contextMenuPosition"
+      :items="contextMenuItems"
+      @select="handleContextMenuSelect"
+      @close="closeContextMenu"
+    />
 
     <!-- 资产类型筛选器（可通过props控制显示） -->
     <div class="type-filter-panel" v-if="showTypeFilter">
@@ -187,7 +196,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="t('asset.table.columnArea')">
-          <el-input-number v-model="selectedAsset.area" :min="0" :precision="2" disabled />
+          <el-input v-model="selectedAsset.area" disabled />
         </el-form-item>
         <el-form-item>
           <el-button type="primary" size="small" @click="handleEditAsset">
@@ -216,6 +225,7 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { ArrowDown } from '@element-plus/icons-vue'
+import ContextMenu from './ContextMenu.vue'
 
 const { t } = useI18n()
 import * as fabric from 'fabric'
@@ -263,7 +273,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['asset-select', 'asset-edit', 'asset-delete', 'asset-create', 'refresh', 'svg-parsed'])
+const emit = defineEmits(['asset-select', 'asset-edit', 'asset-delete', 'asset-create', 'refresh', 'svg-parsed', 'asset-split', 'asset-merge', 'asset-lineage'])
 
 // 状态
 const canvasWrapper = ref(null)
@@ -287,6 +297,12 @@ const isFullscreen = ref(false)
 let canvas = null
 let previousSelectedObject = null
 let highlightRect = null  // 独立的高亮边框对象
+
+// 右键菜单状态
+const contextMenuVisible = ref(false)
+const contextMenuPosition = ref({ x: 0, y: 0 })
+const contextMenuItems = ref([])
+const SPLITABLE_TYPES = ['SHOP', 'SHARED_SPACE', 'WAREHOUSE']
 
 // 形状选项
 const shapeOptions = computed(() => [
@@ -393,6 +409,12 @@ function setupCanvasEvents() {
 
   canvas.on('mouse:down', (options) => {
     const evt = options.e
+
+    // 右键 → 上下文菜单
+    if (evt.button === 2) {
+      handleContextMenu(evt, options)
+      return
+    }
 
     // Alt + 左键 或 中键 开始平移
     if ((evt.altKey || evt.button === 1) && !drawMode.value) {
@@ -568,6 +590,99 @@ function setupCanvasEvents() {
   document.addEventListener('keydown', handleKeyDown)
 }
 
+// 右键菜单处理
+function handleContextMenu(evt, options) {
+  evt.preventDefault()
+  evt.stopPropagation()
+
+  const activeObjects = canvas.getActiveObjects()
+  const selectedAssets = activeObjects
+    .filter(obj => obj.assetData)
+    .map(obj => obj.assetData)
+    .filter(a => SPLITABLE_TYPES.includes(a.assetType))
+
+  const items = []
+
+  if (selectedAssets.length === 1) {
+    // 单选：可拆分 + 可溯源
+    items.push({
+      key: 'split',
+      label: t('asset.splitMerge.contextMenu.split'),
+      icon: 'Scissors'
+    })
+    items.push({
+      key: 'lineage',
+      label: t('asset.splitMerge.contextMenu.lineage'),
+      icon: 'GitBranch'
+    })
+  } else if (selectedAssets.length >= 2) {
+    // 多选：可合并 + 可溯源
+    items.push({
+      key: 'merge',
+      label: t('asset.splitMerge.contextMenu.merge'),
+      icon: 'Merge'
+    })
+    items.push({
+      key: 'lineage',
+      label: t('asset.splitMerge.contextMenu.lineage'),
+      icon: 'GitBranch'
+    })
+  }
+
+  if (items.length === 0) return
+
+  contextMenuPosition.value = { x: evt.clientX, y: evt.clientY }
+  contextMenuItems.value = items
+  contextMenuVisible.value = true
+}
+
+function handleContextMenuSelect(key) {
+  const activeObjects = canvas.getActiveObjects()
+  const selectedAssets = activeObjects
+    .filter(obj => obj.assetData)
+    .map(obj => obj.assetData)
+    .filter(a => SPLITABLE_TYPES.includes(a.assetType))
+
+  if (key === 'split' && selectedAssets.length === 1) {
+    emit('asset-split', selectedAssets[0])
+  } else if (key === 'merge' && selectedAssets.length >= 2) {
+    // 计算相邻性
+    const objects = activeObjects.filter(obj => obj.assetData && SPLITABLE_TYPES.includes(obj.assetData.assetType))
+    const adjacent = checkAdjacent(objects)
+    emit('asset-merge', { assets: selectedAssets, isAdjacent: adjacent })
+  } else if (key === 'lineage' && selectedAssets.length > 0) {
+    const asset = selectedAssets[0]
+    emit('asset-lineage', { assetType: asset.assetType, assetId: asset.id })
+  }
+  contextMenuVisible.value = false
+}
+
+// 相邻检测
+function checkAdjacent(objects, threshold = 10) {
+  if (objects.length < 2) return false
+  for (let i = 0; i < objects.length; i++) {
+    let foundNeighbor = false
+    for (let j = 0; j < objects.length; j++) {
+      if (i === j) continue
+      const a = objects[i].getBoundingRect()
+      const b = objects[j].getBoundingRect()
+      const overlapY = a.top < b.top + b.height && a.top + a.height > b.top
+      const overlapX = a.left < b.left + b.width && a.left + a.width > b.left
+      if ((overlapY && (Math.abs(a.left + a.width - b.left) <= threshold || Math.abs(b.left + b.width - a.left) <= threshold)) ||
+          (overlapX && (Math.abs(a.top + a.height - b.top) <= threshold || Math.abs(b.top + b.height - a.top) <= threshold))) {
+        foundNeighbor = true
+        break
+      }
+    }
+    if (!foundNeighbor) return false
+  }
+  return true
+}
+
+function closeContextMenu() {
+  contextMenuVisible.value = false
+}
+
 // 生成Tooltip内容
 function generateTooltipContent(asset) {
   const parts = []
@@ -605,6 +720,10 @@ const lastPanPosition = ref({ x: 0, y: 0 })
 // 底图状态
 const hasBackground = ref(false)
 const pendingClearBgFloorId = ref(null)  // 记录待清除底图的楼层ID（延迟到退出编辑时持久化）
+// SVG背景原始尺寸（用于资产位置换算）
+const bgSvgInfo = ref({ width: 0, height: 0 })
+// 加载背景时的canvas尺寸（用于与bgSvgInfo比例换算，避免resize后比例失调）
+const bgCanvasSize = ref({ width: 0, height: 0 })
 
 // Tooltip相关状态
 const tooltipVisible = ref(false)
@@ -1110,10 +1229,24 @@ function renderAssets() {
     // 获取形状类型（向后兼容，默认为矩形）
     const shapeType = position.shape || 'rect'
 
+    // 如果有SVG背景，按背景图比例换算位置坐标（SVG像素 → canvas像素）
+    let renderX = position.x || 100
+    let renderY = position.y || 100
+    let renderW = rectWidth
+    let renderH = rectHeight
+    if (bgSvgInfo.value.width > 0 && bgCanvasSize.value.width > 0) {
+      const scaleX = bgCanvasSize.value.width / bgSvgInfo.value.width
+      const scaleY = bgCanvasSize.value.height / bgSvgInfo.value.height
+      renderX = (position.x || 0) * scaleX
+      renderY = (position.y || 0) * scaleY
+      renderW = rectWidth * scaleX
+      renderH = rectHeight * scaleY
+    }
+
     // 创建形状对象（相对于Group中心的坐标，所以是0,0）
     const shape = createAssetShape(shapeType, {
-      width: rectWidth,
-      height: rectHeight,
+      width: renderW,
+      height: renderH,
       fill: fillColor,
       stroke: typeConfig ? typeConfig.color : getCanvasStroke(),
       strokeWidth: 2,
@@ -1137,8 +1270,8 @@ function renderAssets() {
 
     // 使用 Group 将形状和文字组合
     const group = new fabric.Group([shape, text], {
-      left: (position.x || 100) + rectWidth / 2,
-      top: (position.y || 100) + rectHeight / 2,
+      left: renderX + renderW / 2,
+      top: renderY + renderH / 2,
       originX: 'center',
       originY: 'center',
       selectable: true,
@@ -1416,6 +1549,31 @@ function handleFullscreenChange() {
 }
 
 function importBackground() {
+  // 检查是否有已有图层（底图或资产），若有则提示用户是清除还是取消
+  const hasExistingBg = hasBackground.value
+  const hasCanvasObjects = canvas ? canvas.getObjects().length > 0 : false
+  if (hasExistingBg || hasCanvasObjects) {
+    ElMessageBox.confirm(
+      t('asset.visual.confirmSvgBgWithExisting'),
+      t('asset.visual.confirmSvgBgTitle'),
+      {
+        confirmButtonText: t('common.confirm'),
+        cancelButtonText: t('common.cancel'),
+        type: 'warning'
+      }
+    ).then(() => {
+      // 确认：清空整个画布，然后继续打开文件选择
+      canvas.clear()
+      hasBackground.value = false
+      bgSvgInfo.value = { width: 0, height: 0 }
+      bgCanvasSize.value = { width: 0, height: 0 }
+      fileInput.value?.click()
+    }).catch(() => {
+      // 取消：什么都不做
+    })
+    return
+  }
+  // 无已有图层，直接打开文件选择
   fileInput.value?.click()
 }
 
@@ -1427,13 +1585,13 @@ function handleFileChange(e) {
   const isSvg = file.type === 'image/svg+xml' || file.name.toLowerCase().endsWith('.svg')
 
   if (isSvg) {
-    // SVG走解析流程
+    // SVG走解析流程：解析图形 + 触发预览弹窗（不在此处加载底图，等用户确认后再加载）
     const textReader = new FileReader()
     textReader.onload = (event) => {
       try {
         const svgContent = event.target.result
-        const shapes = parseSVGShapes(svgContent)
-        emit('svg-parsed', { shapes, svgContent })
+        const { shapes, cleanSvgContent } = parseSVGShapes(svgContent)
+        emit('svg-parsed', { shapes, svgContent, cleanSvgContent })
       } catch (error) {
         console.error('SVG解析失败', error)
       }
@@ -1466,19 +1624,22 @@ function handleFileChange(e) {
 
 /**
  * 解析SVG内容，提取所有图形元素的几何和属性信息
+ * 同时生成干净底图SVG（移除被识别为资产的shape，保留建筑轮廓/网格线/标注等）
  * @param {string} svgContent SVG文件的文本内容
- * @returns {Array} 解析后的形状数组
+ * @returns {{shapes: Array, cleanSvgContent: string|null}} 形状数组 + 干净底图SVG文本
  */
 function parseSVGShapes(svgContent) {
   const parser = new DOMParser()
   const doc = parser.parseFromString(svgContent, 'image/svg+xml')
   const svgEl = doc.querySelector('svg')
-  if (!svgEl) return []
+  if (!svgEl) return { shapes: [], cleanSvgContent: null }
 
   // 支持的图形元素选择器
   const shapeSelectors = 'rect, circle, ellipse, polygon, path'
   const elements = svgEl.querySelectorAll(shapeSelectors)
   const shapes = []
+  // 记录需要从背景SVG中移除的DOM元素（被识别为资产的shape）
+  const assetElementsToRemove = []
 
   elements.forEach((el, index) => {
     const tagName = el.tagName.toLowerCase()
@@ -1579,6 +1740,11 @@ function parseSVGShapes(svgContent) {
     else if (className && inferredType) source = 'class'
     else if (fillColor && inferredType) source = 'color'
 
+    // 标记为资产：从DOM中移除（背景SVG不包含资产色块，由canvas上的fabric.Group渲染）
+    if (inferredType) {
+      assetElementsToRemove.push(el)
+    }
+
     shapes.push({
       index,
       shape: shapeType,
@@ -1596,7 +1762,14 @@ function parseSVGShapes(svgContent) {
     })
   })
 
-  return shapes
+  // 从DOM中移除资产元素，生成干净底图SVG
+  let cleanSvgContent = null
+  if (assetElementsToRemove.length > 0) {
+    assetElementsToRemove.forEach(el => el.remove())
+    cleanSvgContent = new XMLSerializer().serializeToString(doc)
+  }
+
+  return { shapes, cleanSvgContent }
 }
 
 /**
@@ -1742,19 +1915,109 @@ async function applyBackgroundImage(dataUrl) {
     img.scaleToWidth(canvas.width)
     canvas.backgroundImage = img
     hasBackground.value = true
+    // raster图片背景：背景图本身已经是canvas尺寸，比例因子=1（不缩放资产位置）
+    bgSvgInfo.value = { width: canvas.width, height: canvas.height }
+    bgCanvasSize.value = { width: canvas.width, height: canvas.height }
     canvas.renderAll()
   } catch (error) {
     console.error('应用背景图失败', error)
   }
 }
 
+/**
+ * 将SVG文本内容作为背景图加载到画布
+ * 使用 fabric.loadSVGFromString 直接解析SVG文本
+ */
+async function applyBackgroundSVG(svgContent) {
+  console.log('applyBackgroundSVG被调用，svgContent长度=', svgContent?.length)
+  if (!canvas || !svgContent) return
+
+  // 如果canvas未初始化，等下一帧
+  if (!canvas.width || !canvas.height) {
+    await new Promise(resolve => requestAnimationFrame(resolve))
+  }
+
+  try {
+    canvas.backgroundImage = null
+
+    // 从SVG文本本身解析原始尺寸（不依赖fabric的img.width）
+    const parser = new DOMParser()
+    const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml')
+    const svgEl = svgDoc.querySelector('svg')
+    let svgWidth = canvas.width
+    let svgHeight = canvas.height
+    if (svgEl) {
+      const viewBox = svgEl.getAttribute('viewBox')
+      if (viewBox) {
+        const parts = viewBox.split(/[\s,]+/)
+        if (parts.length >= 4) {
+          svgWidth = parseFloat(parts[2])
+          svgHeight = parseFloat(parts[3])
+        }
+      }
+      if (!svgWidth || isNaN(svgWidth)) {
+        svgWidth = parseFloat(svgEl.getAttribute('width')) || canvas.width
+      }
+      if (!svgHeight || isNaN(svgHeight)) {
+        svgHeight = parseFloat(svgEl.getAttribute('height')) || canvas.height
+      }
+    }
+    console.log('[applyBackgroundSVG] SVG原始尺寸:', svgWidth, 'x', svgHeight)
+
+    // 将SVG文本编码为blob URL
+    const svgBlob = new Blob([svgContent], { type: 'image/svg+xml' })
+    const svgUrl = URL.createObjectURL(svgBlob)
+
+    const img = await fabric.Image.fromURL(svgUrl)
+    img.set({
+      selectable: false,
+      evented: false,
+      excludeFromExport: false
+    })
+
+    // 记录SVG原始尺寸（用解析出来的值，不用fabric的img.width）
+    bgSvgInfo.value = { width: svgWidth, height: svgHeight }
+    bgCanvasSize.value = { width: canvas.width, height: canvas.height }
+
+    // 缩放以适应canvas（保持宽高比）
+    const scaleX = canvas.width / svgWidth
+    const scaleY = canvas.height / svgHeight
+    const scale = Math.min(scaleX, scaleY)
+    img.scale(scale)
+    img.set({
+      left: 0,
+      top: 0,
+      originX: 'left',
+      originY: 'top'
+    })
+
+    canvas.backgroundImage = img
+    hasBackground.value = true
+    canvas.renderAll()
+
+    URL.revokeObjectURL(svgUrl)
+  } catch (error) {
+    console.error('应用SVG背景失败', error)
+    ElMessage.error(t('asset.visual.applySvgFailed') || '应用SVG背景失败')
+  }
+}
+
 function restoreBackgroundImage() {
   if (!props.floorId) return
-  const dataUrl = localStorage.getItem(`floor_bg_${props.floorId}`)
-  if (dataUrl) {
-    applyBackgroundImage(dataUrl)
-  } else {
+  const stored = localStorage.getItem(`floor_bg_${props.floorId}`)
+  if (!stored) {
     hasBackground.value = false
+    bgSvgInfo.value = { width: 0, height: 0 }
+    bgCanvasSize.value = { width: 0, height: 0 }
+    return
+  }
+  // 区分SVG文本和raster图片dataUrl
+  if (stored.trim().startsWith('<svg')) {
+    // SVG内容：使用SVG加载方法
+    applyBackgroundSVG(stored)
+  } else {
+    // raster图片dataUrl
+    applyBackgroundImage(stored)
   }
 }
 
@@ -1762,6 +2025,8 @@ function clearBackground() {
   if (!canvas) return
   canvas.backgroundImage = null
   hasBackground.value = false
+  bgSvgInfo.value = { width: 0, height: 0 }
+  bgCanvasSize.value = { width: 0, height: 0 }
   pendingClearBgFloorId.value = props.floorId
   canvas.renderAll()
 }
@@ -1788,6 +2053,8 @@ async function handleClearFloor() {
     if (canvas) {
       canvas.backgroundImage = null
       hasBackground.value = false
+      bgSvgInfo.value = { width: 0, height: 0 }
+      bgCanvasSize.value = { width: 0, height: 0 }
       canvas.renderAll()
     }
     if (props.floorId) {
@@ -1844,7 +2111,9 @@ watch(() => props.assets, () => {
 }, { deep: true })
 
 // 切换楼层时恢复该楼层的底图（编辑模式下楼层切换已被锁定，此处仅处理非编辑态切换）
-watch(() => props.floorId, () => {
+watch(() => props.floorId, async (newId) => {
+  if (!newId) return
+  await nextTick()
   if (canvas) {
     canvas.backgroundImage = null
     restoreBackgroundImage()
@@ -2070,7 +2339,9 @@ onBeforeUnmount(() => {
 defineExpose({
   refresh: renderAssets,
   applyBackgroundImage,
-  editMode
+  applyBackgroundSVG,
+  editMode,
+  hasBackground
 })
 </script>
 

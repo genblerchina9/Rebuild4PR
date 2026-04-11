@@ -505,6 +505,7 @@ export default {
       },
       visual: 'Visual',
       form: 'Form',
+      areaExceeded: 'Area exceeds source asset',
     },
   },
 }

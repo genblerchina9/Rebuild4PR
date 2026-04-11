@@ -30,17 +30,28 @@
         <el-icon class="is-loading" :size="40"><Loading /></el-icon>
         <p>{{ t('common.loading') }}</p>
       </div>
-      <AssetVisual
-        v-else
-        ref="assetVisualRef"
-        :floor-id="floorId"
-        :assets="assets"
-        @asset-select="handleAssetSelect"
-        @asset-edit="handleAssetEdit"
-        @asset-delete="handleAssetDelete"
-        @asset-create="handleAssetCreate"
-        @refresh="refresh"
-      />
+      <template v-else>
+        <el-tabs v-model="activeTab" class="visual-tabs">
+          <el-tab-pane :label="t('asset.splitMerge.visual')" name="visual">
+            <AssetVisual
+              ref="assetVisualRef"
+              :floor-id="floorId"
+              :assets="assets"
+              @asset-select="handleAssetSelect"
+              @asset-edit="handleAssetEdit"
+              @asset-delete="handleAssetDelete"
+              @asset-create="handleAssetCreate"
+              @refresh="refresh"
+              @asset-split="handleAssetSplit"
+              @asset-merge="handleAssetMerge"
+              @asset-lineage="handleAssetLineage"
+            />
+          </el-tab-pane>
+          <el-tab-pane :label="t('asset.splitMerge.splitOrder') + '/' + t('asset.splitMerge.mergeOrder')" name="orders">
+            <SplitMergeOrderList ref="orderListRef" :floor-id="floorId" />
+          </el-tab-pane>
+        </el-tabs>
+      </template>
     </div>
 
     <!-- 广告位表单 -->
@@ -60,6 +71,15 @@
       ref="warehouseFormRef"
       @success="handleFormSuccess"
     />
+
+    <!-- 拆分表单 -->
+    <SplitFormDialog ref="splitFormRef" @success="handleFormSuccess" />
+
+    <!-- 合并表单 -->
+    <MergeFormDialog ref="mergeFormRef" @success="handleFormSuccess" />
+
+    <!-- 溯源树 -->
+    <AssetLineageTree ref="lineageTreeRef" />
   </div>
 </template>
 
@@ -74,6 +94,10 @@ import AssetVisual from './AssetVisual.vue'
 import AdvertisingForm from './AdvertisingForm.vue'
 import SharedSpaceForm from './SharedSpaceForm.vue'
 import WarehouseForm from './WarehouseForm.vue'
+import SplitMergeOrderList from './SplitMergeOrderList.vue'
+import SplitFormDialog from './SplitFormDialog.vue'
+import MergeFormDialog from './MergeFormDialog.vue'
+import AssetLineageTree from './AssetLineageTree.vue'
 import { getFloorAssets } from '@/api/asset/visualization'
 import { deleteShop } from '@/api/asset/shop'
 import { deleteAdvertising } from '@/api/asset/advertising'
@@ -99,10 +123,15 @@ const assetVisualRef = ref(null)
 const advertisingFormRef = ref(null)
 const sharedSpaceFormRef = ref(null)
 const warehouseFormRef = ref(null)
+const splitFormRef = ref(null)
+const mergeFormRef = ref(null)
+const lineageTreeRef = ref(null)
+const orderListRef = ref(null)
 
 // 状态
 const loading = ref(false)
 const assets = ref([])
+const activeTab = ref('visual')
 
 // 统计数据
 const statistics = computed(() => {
@@ -278,6 +307,22 @@ function handleAssetCreate(assetData) {
 // 表单成功回调
 function handleFormSuccess() {
   refresh()
+  orderListRef.value?.loadData()
+}
+
+// 拆分处理
+function handleAssetSplit(asset) {
+  splitFormRef.value?.open(asset)
+}
+
+// 合并处理
+function handleAssetMerge({ assets, isAdjacent }) {
+  mergeFormRef.value?.open(assets, isAdjacent)
+}
+
+// 溯源处理
+function handleAssetLineage({ assetType, assetId }) {
+  lineageTreeRef.value?.open(assetType, assetId)
 }
 
 // 监听楼层变化
@@ -353,6 +398,23 @@ defineExpose({
     flex: 1;
     overflow: hidden;
     position: relative;
+    display: flex;
+    flex-direction: column;
+
+    .visual-tabs {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+
+      :deep(.el-tabs__content) {
+        flex: 1;
+        overflow: auto;
+      }
+      :deep(.el-tab-pane) {
+        height: 100%;
+      }
+    }
 
     .empty-placeholder,
     .loading-placeholder {
