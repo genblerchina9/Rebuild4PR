@@ -734,6 +734,17 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
         if (placement.getShopId() != null) {
             try {
                 AssetShop shop = assetShopService.getShopById(placement.getShopId());
+                // 加载楼层和建筑物信息
+                if (shop != null && shop.getFloorId() != null) {
+                    AssetFloor floor = assetFloorService.getById(shop.getFloorId());
+                    if (floor != null) {
+                        shop.setFloor(floor);
+                        if (floor.getBuildingId() != null) {
+                            AssetBuilding building = assetBuildingService.getById(floor.getBuildingId());
+                            floor.setBuilding(building);
+                        }
+                    }
+                }
                 placement.setShop(shop);
             } catch (Exception e) {
                 log.warn("加载铺位信息失败, shopId: {}", placement.getShopId());

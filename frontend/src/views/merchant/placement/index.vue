@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="app-container" :class="{ 'canvas-mode': viewMode === 'canvas' }">
     <!-- 概览卡片 -->
     <el-row :gutter="16" class="overview-row">
       <el-col :span="6">
@@ -226,6 +226,12 @@
           <span>{{ scope.row.shopArea != null ? `${scope.row.shopArea} m²` : '-' }}</span>
         </template>
       </el-table-column>
+      <el-table-column :label="t('merchant.placement.shopType')" align="center" prop="shopType" min-width="90" sortable>
+        <template #default="scope">
+          <el-tag v-if="scope.row.shopType" :type="getShopTypeTagType(scope.row.shopType)" size="small">{{ getShopTypeLabel(scope.row.shopType) }}</el-tag>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.placement.businessTypeName')" align="center" prop="businessTypeName" min-width="100" sortable show-overflow-tooltip>
         <template #default="scope">
           <span>{{ scope.row.businessTypeName || '-' }}</span>
@@ -235,15 +241,16 @@
         <template #default="scope">
           <template v-if="scope.row.allPlacements && scope.row.allPlacements.length > 0">
             <div v-for="(p, idx) in scope.row.allPlacements" :key="p.id" :style="idx > 0 ? 'margin-top: 4px;' : ''">
+              <el-tag size="small" :type="p.priority === 1 ? 'success' : (p.priority === 2 ? 'primary' : 'info')" style="margin-right: 4px;">{{ p.priority === 1 ? t('merchant.placement.preferred') : p.priority === 2 ? t('merchant.placement.secondary') : t('merchant.placement.alternative') }}</el-tag>
               <span>{{ p.brandName || '-' }}</span>
-              <el-tag v-if="p.brandLevel" size="small" type="warning" style="margin-left: 4px;">{{ p.brandLevel }}</el-tag>
-              <el-tag v-if="p.priorityName" size="small" :type="p.priority === 1 ? 'success' : (p.priority === 2 ? 'primary' : 'info')" style="margin-left: 4px;">{{ p.priorityName }}</el-tag>
+              <el-tag v-if="p.brandLevel" size="small" type="warning" style="margin-left: 4px;">{{ getBrandLevelLabel(p.brandLevel) }}</el-tag>
+              <el-tag v-if="p.brandType" size="small" style="margin-left: 4px;">{{ getBrandTypeLabel(p.brandType) }}</el-tag>
             </div>
           </template>
           <span v-else-if="scope.row.brandName">
             {{ scope.row.brandName }}
-            <el-tag v-if="scope.row.brandLevel" size="small" type="warning" style="margin-left: 4px;">{{ scope.row.brandLevel }}</el-tag>
-            <el-tag v-if="scope.row.brandType" size="small" style="margin-left: 4px;">{{ scope.row.brandType }}</el-tag>
+            <el-tag v-if="scope.row.brandLevel" size="small" type="warning" style="margin-left: 4px;">{{ getBrandLevelLabel(scope.row.brandLevel) }}</el-tag>
+            <el-tag v-if="scope.row.brandType" size="small" style="margin-left: 4px;">{{ getBrandTypeLabel(scope.row.brandType) }}</el-tag>
           </span>
           <span v-else>-</span>
         </template>
@@ -257,6 +264,11 @@
         <template #default="scope">
           <el-tag v-if="scope.row.placed" type="success" size="small">{{ t('merchant.placement.statusPlaced') }}</el-tag>
           <el-tag v-else type="info" size="small">{{ t('merchant.placement.statusUnplaced') }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('common.remark')" align="center" prop="remark" min-width="120" show-overflow-tooltip>
+        <template #default="scope">
+          <span>{{ scope.row.remark || '-' }}</span>
         </template>
       </el-table-column>
       <el-table-column :label="t('common.operation')" align="center" width="130" fixed="right">
@@ -311,13 +323,6 @@
       </div>
       <!-- 可视化画布 -->
       <template v-else>
-        <div class="canvas-toolbar">
-          <span class="toolbar-tip">{{ t('merchant.placement.canvasTip') }}</span>
-          <el-button size="small" @click="refreshCanvas">
-            <RefreshCw :size="14" class="el-icon--left" />
-            {{ t('common.refresh') }}
-          </el-button>
-        </div>
         <div class="canvas-wrapper">
           <AssetVisual
             ref="assetVisualRef"
@@ -326,7 +331,9 @@
             :read-only="true"
             :show-legend="false"
             :show-type-filter="false"
+            :show-refresh="true"
             @asset-select="handleCanvasAssetSelect"
+            @refresh="refreshCanvas"
           />
         </div>
       </template>
@@ -335,14 +342,14 @@
     <!-- 分页 -->
     <div class="pagination-container">
       <el-pagination
-        v-show="total > 0"
+        v-show="total > 0 && viewMode === 'list' && !singleShopMode"
         v-model:current-page="queryParams.page"
         v-model:page-size="queryParams.size"
         :page-sizes="[10, 20, 50, 100]"
         :total="total"
         layout="total, sizes, prev, pager, next, jumper"
-        @size-change="getList"
-        @current-change="getList"
+        @size-change="handlePageChange"
+        @current-change="handlePageChange"
       />
     </div>
 
@@ -517,9 +524,12 @@
 <script setup name="MerchantPlacement">
 import { ref, reactive, toRefs, onMounted, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const { t } = useI18n()
+const route = useRoute()
+const router = useRouter()
 import {
   getPlacementOverview,
   getPlacementPage,
@@ -527,6 +537,7 @@ import {
   replacePlacement,
   clearPlacement,
   getCandidateBrands,
+  getShopPlacements,
   batchPlacement
 } from '@/api/merchant/placement'
 import { getMerchantList } from '@/api/merchant/info'
@@ -557,6 +568,10 @@ const canvasAssets = ref([])
 const canvasLoading = ref(false)
 // 独立存储铺位原始信息，避免依赖 asset 对象上的自定义属性（可能在画布重渲染时丢失）
 const shopOriginalInfoMap = new Map()
+
+// 单铺位详情模式（从工作台进度链点击"详情"进入）
+const singleShopMode = ref(false)
+const singleShopId = ref(null)
 
 // Overview
 const overview = ref({
@@ -628,6 +643,23 @@ const replaceRules = {
 }
 
 // --- Helper functions ---
+
+function getShopTypeLabel(type) {
+  const map = { RETAIL: t('merchant.placement.shopTypeRetail'), FOOD: t('merchant.placement.shopTypeFood'), ENTERTAINMENT: t('merchant.placement.shopTypeEntertainment'), SERVICE: t('merchant.placement.shopTypeService') }
+  return map[type] || type || '-'
+}
+function getShopTypeTagType(type) {
+  const map = { RETAIL: 'primary', FOOD: 'warning', ENTERTAINMENT: 'danger', SERVICE: 'success' }
+  return map[type] || 'info'
+}
+function getBrandLevelLabel(level) {
+  const map = { INTERNATIONAL: t('merchant.brand.levelInternational'), NATIONAL: t('merchant.brand.levelNational'), ORDINARY: t('merchant.brand.levelOrdinary') }
+  return map[level] || level || ''
+}
+function getBrandTypeLabel(type) {
+  const map = { ANCHOR: t('merchant.brand.typeAnchor'), SUB_ANCHOR: t('merchant.brand.typeSubAnchor'), STANDARD: t('merchant.brand.typeStandard') }
+  return map[type] || type || ''
+}
 
 function formatRate(rate) {
   if (rate == null) return '0%'
@@ -738,8 +770,12 @@ function getList() {
 
 function handleQuery() {
   queryParams.value.page = 1
-  getList()
-  loadOverview()
+  if (singleShopMode.value && singleShopId.value) {
+    loadShopPlacements(singleShopId.value)
+  } else {
+    getList()
+    loadOverview()
+  }
 }
 
 function resetQuery() {
@@ -754,8 +790,12 @@ function resetQuery() {
   if (queryFormRef.value) {
     queryFormRef.value.resetFields()
   }
-  getList()
-  loadOverview()
+  if (singleShopMode.value && singleShopId.value) {
+    loadShopPlacements(singleShopId.value)
+  } else {
+    getList()
+    loadOverview()
+  }
 }
 
 // --- 操作列命令分发 ---
@@ -777,6 +817,7 @@ function handleAssign(row) {
     shopCode: row?.shopCode || '',
     shopName: row?.shopName || '',
     area: row?.shopArea || null,
+    shopType: row?.shopType || null,
     plannedBusinessTypeId: row?.businessTypeId || null,
     plannedBusinessTypeName: row?.businessTypeName || ''
   }
@@ -952,6 +993,7 @@ function loadCanvasAssets() {
         shopOriginalInfoMap.set(String(asset.id), {
           code: asset.code || '',
           name: asset.name || '',
+          shopType: asset.extraData?.shopType || asset.shopType || null,
           businessTypeId: asset.extraData?.businessTypeId || null,
           businessTypeName: asset.businessTypeName || ''
         })
@@ -971,14 +1013,16 @@ function loadCanvasAssets() {
 }
 
 function refreshCanvas() {
-  // 只调用 loadCanvasAssets()，不再额外调用 refresh()
-  // AssetVisual 组件有 deep watcher 监听 assets prop 变化，会自动触发 renderAssets()
-  // 同时调用两者会导致时序问题：refresh() 用旧数据渲染，然后 watcher 再用新数据渲染
+  canvasAssets.value = []
   loadCanvasAssets()
 }
 
-function handleCanvasAssetSelect(asset) {
+async function handleCanvasAssetSelect(asset) {
   if (!asset || asset.assetType !== 'SHOP') return
+  // 全屏模式下先退出全屏，否则 el-dialog 会被遮挡
+  if (document.fullscreenElement) {
+    await document.exitFullscreen().catch(() => {})
+  }
   // 从独立 Map 获取原始铺位信息（不受画布文字修改影响，不受重渲染影响）
   const original = shopOriginalInfoMap.get(String(asset.id))
   currentShopInfo.value = {
@@ -986,6 +1030,7 @@ function handleCanvasAssetSelect(asset) {
     shopCode: original?.code || asset.code || '',
     shopName: original?.name || asset.name || '',
     area: asset.area || null,
+    shopType: original?.shopType || asset.extraData?.shopType || null,
     plannedBusinessTypeId: original?.businessTypeId || asset.extraData?.businessTypeId || null,
     plannedBusinessTypeName: original?.businessTypeName || asset.businessTypeName || ''
   }
@@ -1009,21 +1054,124 @@ watch(viewMode, (newMode) => {
 // --- Init ---
 
 onMounted(() => {
-  getList()
-  loadOverview()
+  const assetId = route.query.assetId
+  // 加载下拉选项
   loadBuildingOptions()
   loadMerchantOptions()
   loadBusinessTypeOptions()
+  // 加载概览统计
+  loadOverview()
+
+  if (assetId) {
+    // 从工作台点击详情进入：用 getShopPlacements 获取该铺位的落位记录
+    singleShopMode.value = true
+    singleShopId.value = assetId
+    loadShopPlacements(assetId)
+  } else {
+    // 正常列表模式
+    getList()
+  }
 })
+
+function loadShopPlacements(shopId) {
+  loading.value = true
+  getShopPlacements(shopId).then(response => {
+    const placements = response.data?.data ?? response.data ?? []
+    // 将落位记录转换为正常列表页格式（每铺位一行，allPlacements 嵌套多品牌）
+    const shopMap = new Map()
+    for (const p of placements) {
+      if (!shopMap.has(p.shopId)) {
+        shopMap.set(p.shopId, {
+          shopId: p.shopId,
+          shopCode: p.shopCode,
+          shopName: p.shopName,
+          shopArea: p.shopArea,
+          shopType: p.shopType,
+          buildingId: p.buildingId,
+          buildingName: p.buildingName,
+          floorId: p.floorId,
+          floorName: p.floorName,
+          businessTypeId: p.businessTypeId,
+          businessTypeName: p.businessTypeName,
+          merchantId: p.merchantId,
+          merchantName: p.merchantName,
+          brandId: p.brandId,
+          brandName: p.brandName,
+          brandLevel: p.brandLevel,
+          brandType: p.brandType,
+          placed: p.placed,
+          placementStatus: p.placementStatus,
+          allPlacements: []
+        })
+      }
+      // 同一个铺位的多个品牌都加入 allPlacements
+      if (p.brandId) {
+        shopMap.get(p.shopId).allPlacements.push({
+          id: p.id,
+          brandId: p.brandId,
+          brandName: p.brandName,
+          brandLevel: p.brandLevel,
+          brandType: p.brandType,
+          businessTypeId: p.businessTypeId,
+          businessTypeName: p.businessTypeName,
+          priority: p.priority,
+          proposedRent: p.proposedRent,
+          status: p.placementStatus
+        })
+      }
+    }
+    placementList.value = Array.from(shopMap.values())
+    total.value = placementList.value.length
+    loading.value = false
+  }).catch(() => {
+    placementList.value = []
+    total.value = 0
+    loading.value = false
+  })
+}
+
+function handlePageChange() {
+  if (singleShopMode.value && singleShopId.value) {
+    loadShopPlacements(singleShopId.value)
+  } else {
+    getList()
+  }
+}
+
+function handleBackToWorkbench() {
+  router.push('/merchant/workbench')
+}
 </script>
 
 <style scoped>
 .app-container {
   padding: 20px;
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 84px);
+}
+
+/* 画布模式：固定高度以支持 flex: 1 子元素填满剩余空间 */
+.app-container.canvas-mode {
+  height: calc(100vh - 84px);
+  overflow: hidden;
 }
 
 .overview-row {
   margin-bottom: 16px;
+}
+
+.single-shop-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.single-shop-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
 }
 
 .overview-card {
@@ -1139,7 +1287,10 @@ onMounted(() => {
 }
 
 .canvas-mode-container {
-  min-height: 500px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 400px;
   border: 1px solid var(--border-base);
   border-radius: 4px;
   background: var(--bg-card);
@@ -1147,27 +1298,18 @@ onMounted(() => {
 }
 
 .canvas-empty {
-  min-height: 400px;
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.canvas-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border-base);
-  background: var(--bg-section);
-}
-
-.toolbar-tip {
-  color: var(--text-secondary);
-  font-size: 13px;
-}
-
 .canvas-wrapper {
-  height: 500px;
+  flex: 1;
+  min-height: 0;
+}
+
+.canvas-wrapper :deep(.asset-visual-container) {
+  height: 100%;
 }
 </style>

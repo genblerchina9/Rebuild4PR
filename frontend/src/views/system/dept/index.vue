@@ -318,7 +318,8 @@ const getDeptIcon = (row) => {
     PURCHASE: 'ShoppingCart',
     WAREHOUSE: 'Warehouse',
     FINANCE: 'DollarSign',
-    OPERATION: 'Settings'
+    OPERATION: 'Settings',
+    INVESTMENT: 'TrendingUp'
   }
   if (isRootNode(row)) return 'Building2'
   if (row.deptCategory && iconMap[row.deptCategory]) return iconMap[row.deptCategory]
@@ -337,7 +338,8 @@ const getDeptCategoryTagType = (category) => {
     WAREHOUSE: 'success',
     FINANCE: 'danger',
     OPERATION: 'info',
-    NORMAL: 'info'
+    NORMAL: 'info',
+    INVESTMENT: 'warning'
   }
   return typeMap[category]
 }
@@ -353,7 +355,8 @@ const getDeptCategoryLabel = (category) => {
     PURCHASE:     t('systemMgmt.dept.categoryPurchase'),
     WAREHOUSE:    t('systemMgmt.dept.categoryWarehouse'),
     FINANCE:      t('systemMgmt.dept.categoryFinance'),
-    OPERATION:    t('systemMgmt.dept.categoryOperation')
+    OPERATION:    t('systemMgmt.dept.categoryOperation'),
+    INVESTMENT:   t('systemMgmt.dept.categoryInvestment')
   }
   return labelMap[category] || category
 }
@@ -602,7 +605,7 @@ onMounted(async () => {
 
 // 左侧树面板
 .left-panel {
-  width: 320px;
+  width: 400px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;

@@ -93,7 +93,7 @@
           </el-select>
         </el-form-item>
         <el-form-item :label="t('asset.table.columnArea')">
-          <el-input-number v-model="selectedShop.area" :min="0" :precision="2" @change="updateSelectedShop" />
+          <el-input v-model="selectedShop.area" @change="updateSelectedShop" />
         </el-form-item>
       </el-form>
     </div>

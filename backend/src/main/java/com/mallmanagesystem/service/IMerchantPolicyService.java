@@ -167,5 +167,6 @@ public interface IMerchantPolicyService extends IService<MerchantPolicy> {
      * @param assetTypeId    资源类型ID
      * @return 可用资源列表
      */
-    List<Map<String, Object>> getAvailableAssets(Long parentPolicyId, Long assetTypeId);
+    List<Map<String, Object>> getAvailableAssets(Long parentPolicyId, Long assetTypeId,
+                                                  Long buildingId, Long floorId, String shopType);
 }

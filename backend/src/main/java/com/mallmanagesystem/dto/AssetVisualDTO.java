@@ -6,6 +6,7 @@ import lombok.Data;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -116,6 +117,13 @@ public class AssetVisualDTO implements Serializable {
          * 例如：圆形 {"radius": 40}, 椭圆 {"rx": 50, "ry": 30}
          */
         private Map<String, Object> shapeParams;
+
+        /**
+         * 非相邻合并时的多部件位置数组
+         * 每个元素包含 {x, y, width, height, shapeParams?}
+         * 前端检测到 parts 存在时，在每个位置分别渲染形状+虚线连接
+         */
+        private List<Map<String, Object>> parts;
 
         public Position() {}
 

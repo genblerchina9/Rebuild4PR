@@ -24,6 +24,11 @@ public class LeasingProgressVO implements Serializable {
     private Integer activeIntentions;
     private Integer monthNewContracts;
 
+    // 增强指标
+    private BigDecimal remainingRentableArea;
+    private Integer vacantShopCount;
+    private BigDecimal avgSigningCycleDays;
+
     // 各状态分布
     private List<StatusCount> progressDistribution;
 

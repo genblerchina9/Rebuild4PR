@@ -1,8 +1,9 @@
 <template>
   <el-dialog
-    v-model="dialogVisible"
     :title="isEdit ? t('asset.advertising.editTitle') : t('asset.advertising.addTitle')"
-    width="600px"
+    v-model="dialogVisible"
+    width="700px"
+    :close-on-click-modal="false"
     destroy-on-close
     @close="handleClose"
   >
@@ -13,7 +14,7 @@
       label-width="100px"
       @submit.prevent
     >
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.advertising.code')" prop="advertisingCode">
             <el-input v-model="formData.advertisingCode" :placeholder="t('asset.advertising.codePlaceholder')" />
@@ -26,7 +27,7 @@
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.advertising.type')" prop="advertisingType">
             <el-select v-model="formData.advertisingType" :placeholder="t('asset.advertising.typePlaceholder')" style="width: 100%" :teleported="false">
@@ -40,6 +41,24 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
+          <el-form-item :label="t('asset.advertising.managementDept')" prop="deptId">
+            <el-tree-select
+              v-model="formData.deptId"
+              :data="deptTreeOptions"
+              :props="{ value: 'id', label: 'deptName', children: 'children' }"
+              :placeholder="t('asset.advertising.managementDeptPlaceholder')"
+              check-strictly
+              clearable
+              filterable
+              style="width: 100%"
+              :teleported="false"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
           <el-form-item :label="t('asset.advertising.displayType')" prop="displayType">
             <el-select v-model="formData.displayType" :placeholder="t('asset.advertising.displayTypePlaceholder')" style="width: 100%" :teleported="false">
               <el-option
@@ -51,30 +70,30 @@
             </el-select>
           </el-form-item>
         </el-col>
-      </el-row>
-
-      <el-row :gutter="16">
-        <el-col :span="8">
-          <el-form-item :label="t('asset.advertising.widthMeter')" prop="width">
-            <el-input-number v-model="formData.width" :min="0" :precision="2" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="8">
-          <el-form-item :label="t('asset.advertising.heightMeter')" prop="height">
-            <el-input-number v-model="formData.height" :min="0" :precision="2" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="8">
-          <el-form-item :label="t('common.area')" prop="area">
-            <el-input-number v-model="formData.area" :min="0" :precision="2" style="width: 100%" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="16">
         <el-col :span="12">
-          <el-form-item :label="t('asset.advertising.monthlyFee')" prop="monthlyFee">
-            <el-input-number v-model="formData.monthlyFee" :min="0" :precision="2" style="width: 100%" />
+          <el-form-item :label="t('asset.advertising.area')" prop="area">
+            <el-input v-model="formData.area" :placeholder="t('asset.advertising.areaPlaceholder')" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('asset.advertising.widthMeter')" prop="width">
+            <el-input v-model="formData.width" :placeholder="t('asset.advertising.widthPlaceholder')" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('asset.advertising.heightMeter')" prop="height">
+            <el-input v-model="formData.height" :placeholder="t('asset.advertising.heightPlaceholder')" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('asset.advertising.rentableArea')" prop="rentableArea">
+            <el-input v-model="formData.rentableArea" :placeholder="t('asset.advertising.rentableAreaPlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -89,14 +108,18 @@
         </el-col>
       </el-row>
 
-      <el-form-item :label="t('common.remark')" prop="remark">
-        <el-input
-          v-model="formData.remark"
-          type="textarea"
-          :rows="3"
-          :placeholder="t('asset.form.remarkPlaceholder')"
-        />
-      </el-form-item>
+      <el-row>
+        <el-col :span="24">
+          <el-form-item :label="t('common.remark')" prop="remark">
+            <el-input
+              v-model="formData.remark"
+              type="textarea"
+              :rows="2"
+              :placeholder="t('asset.form.remarkPlaceholder')"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </el-form>
 
     <template #footer>
@@ -119,6 +142,8 @@ import {
   checkAdvertisingCodeExists
 } from '@/api/asset/advertising'
 import { ADVERTISING_TYPES, DISPLAY_TYPES } from '@/config/assetTypes'
+import { getDeptTree } from '@/api/dept'
+import { getBuildingById } from '@/api/asset/building'
 
 const { t } = useI18n()
 const emit = defineEmits(['success'])
@@ -127,6 +152,7 @@ const dialogVisible = ref(false)
 const isEdit = ref(false)
 const submitting = ref(false)
 const formRef = ref(null)
+const deptTreeOptions = ref([])
 
 let currentBuildingId = null
 let currentFloorId = null
@@ -141,12 +167,14 @@ const defaultFormData = {
   advertisingName: '',
   buildingId: null,
   floorId: null,
+  deptId: null,
   advertisingType: 'INDOOR',
   displayType: 'STATIC',
-  width: 0,
-  height: 0,
-  area: 0,
-  monthlyFee: 0,
+  width: null,
+  height: null,
+  area: null,
+  rentableArea: null,
+  monthlyFee: null,
   status: 'AVAILABLE',
   position: '',
   remark: ''
@@ -189,9 +217,36 @@ const rules = {
   displayType: [
     { required: true, message: t('asset.advertising.displayTypeRequired'), trigger: 'change' }
   ],
+  area: [
+    { required: true, message: t('asset.advertising.areaRequired'), trigger: 'blur' }
+  ],
+  rentableArea: [
+    { required: true, message: t('asset.advertising.rentableAreaRequired'), trigger: 'blur' }
+  ],
   status: [
     { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
+  ],
+  deptId: [
+    { required: true, message: t('asset.advertising.managementDeptRequired'), trigger: 'change' }
   ]
+}
+
+async function loadDeptOptionsByBuilding(buildingId) {
+  try {
+    let orgId = null
+    if (buildingId) {
+      try {
+        const bRes = await getBuildingById(buildingId)
+        orgId = bRes.data?.primaryDeptId || bRes.data?.orgId || null
+      } catch (e) {
+        console.error('Failed to load building for dept filter:', e)
+      }
+    }
+    const res = await getDeptTree(orgId)
+    deptTreeOptions.value = res.data || []
+  } catch (e) {
+    console.error('Failed to load departments:', e)
+  }
 }
 
 async function open(id, buildingId, floorId, position) {
@@ -200,6 +255,7 @@ async function open(id, buildingId, floorId, position) {
   initialPosition = position
 
   resetForm()
+  await loadDeptOptionsByBuilding(buildingId)
 
   if (id) {
     isEdit.value = true
@@ -211,7 +267,6 @@ async function open(id, buildingId, floorId, position) {
     if (position) {
       formData.position = JSON.stringify(position)
     }
-    // 生成默认编码
     formData.advertisingCode = `AD${Date.now()}`
   }
 

@@ -89,65 +89,39 @@ mall-manage-system/
 
 ## 快速开始
 
+> 详细启动指南请参考：[docs/系统启动指南.md](docs/系统启动指南.md)
+
 ### 环境要求
 
-- **JDK**: 11+
-- **Node.js**: 16.0+
-- **MySQL**: 8.0+
-- **Redis**: 6.0+ (可选)
+- **JDK**: **1.8**（必须是 Java 8，不支持高版本）
+- **Maven**: 3.9+
+- **Node.js**: 16+
+- **MySQL**: 8.0+（远程 124.222.222.13:6603）
+- **Redis**: 6.0+（远程 124.222.222.13:6379）
 
-### 安装步骤
+### 快速启动
 
-1. **克隆项目**
-   ```bash
-   git clone [repository-url]
-   cd mall-manage-system
-   ```
+```bash
+# 1. 设置环境变量
+export JAVA_HOME="/d/java/jdk1.8.0_251"
+export PATH="$JAVA_HOME/bin:/d/apache-maven-3.9.11/bin:$PATH"
 
-2. **数据库配置**
-   ```bash
-   # 创建数据库
-   mysql -u root -p
-   source database/sql/01_create_database.sql
+# 2. 启动后端（端口 9092）
+cd backend
+mvn compile -q
+nohup mvn spring-boot:run -q > logs/startup.log 2>&1 &
 
-   # 导入表结构和初始化数据
-   source database/sql/02_sys_tables.sql
-   source database/sql/03_base_tables.sql
-   source database/sql/04_asset_tables.sql
-   source database/sql/05_merchant_tables.sql
-   source database/sql/99_init_data.sql
-   ```
+# 3. 启动前端（端口 5001）
+cd ../frontend
+npm install
+npm run dev
+```
 
-3. **后端配置**
-   ```bash
-   cd backend
-   # 修改 application.yml 中的数据库连接信息
-   vim src/main/resources/application.yml
+### 访问地址
 
-   # 启动后端服务
-   mvn clean install
-   mvn spring-boot:run
-   ```
-
-4. **前端配置**
-   ```bash
-   cd frontend
-   # 安装依赖
-   npm install
-
-   # 启动前端开发服务
-   npm run dev
-   ```
-
-5. **访问应用**
-   - 前端地址: http://localhost:3000
-   - 后端地址: http://localhost:8080
-   - API文档: http://localhost:8080/api/doc.html
-
-### 默认账号
-
-- **用户名**: admin
-- **密码**: 123456
+- **前端**: http://localhost:5001
+- **后端 API**: http://localhost:9092/api
+- **默认账号**: admin / 123456
 
 ## 部署说明
 

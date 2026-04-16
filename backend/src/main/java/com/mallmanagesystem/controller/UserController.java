@@ -11,9 +11,11 @@ import com.mallmanagesystem.dto.UserUpdateRequest;
 import com.mallmanagesystem.entity.SysDept;
 import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.SysUserMapper;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IDeptService;
 import com.mallmanagesystem.service.IUserService;
 import com.mallmanagesystem.util.JwtUtil;
+import com.mallmanagesystem.util.SecurityUtils;
 import com.mallmanagesystem.util.PasswordValidator;
 import com.mallmanagesystem.util.PermissionUtils;
 import com.mallmanagesystem.annotation.RequirePermission;
@@ -47,6 +49,7 @@ public class UserController {
 
     private final IUserService userService;
     private final IDeptService deptService;
+    private final ICodeRuleService codeRuleService;
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
@@ -123,7 +126,7 @@ public class UserController {
      */
     @PostMapping("/add")
     @PreAuthorize("hasAuthority('system:user:add')")
-    @RequirePermission(resource = "user", operation = "add")
+    @RequirePermission(permissions = {"system:user:add"})
     @Log(module = "用户管理", function = "新增用户", description = "新增用户", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<Void> add(@Valid @RequestBody UserCreateRequest request) {
         log.info("新增用户，用户名：{}", request.getUsername());
@@ -134,14 +137,40 @@ public class UserController {
                 return Result.error("用户名已存在");
             }
 
+            // 校验用户编码
+            if (StringUtils.hasText(request.getUserCode())) {
+                boolean valid = codeRuleService.validateCode("USER", request.getUserCode(), null);
+                if (!valid) {
+                    return Result.error("用户编码格式不符合编码规则要求");
+                }
+                // 检查编码唯一性
+                LambdaQueryWrapper<SysUser> codeWrapper = new LambdaQueryWrapper<>();
+                codeWrapper.eq(SysUser::getUserCode, request.getUserCode());
+                if (userMapper.selectCount(codeWrapper) > 0) {
+                    return Result.error("用户编码已存在");
+                }
+            }
+
+            // 超级管理员角色（id=1）只允许分配给admin用户
+            if (request.getRoleIds() != null) {
+                for (Long roleId : request.getRoleIds()) {
+                    if (roleId != null && roleId == 1L && !"admin".equals(request.getUsername())) {
+                        return Result.error("超级管理员角色仅限admin用户，其他用户请选择其他角色");
+                    }
+                }
+            }
+
             // 创建用户对象
             SysUser user = new SysUser();
             user.setUsername(request.getUsername());
+            user.setUserCode(request.getUserCode());
             user.setRealname(request.getRealname());
             user.setEmail(request.getEmail());
             user.setPhone(request.getPhone());
+            user.setSex(request.getGender() != null ? String.valueOf(request.getGender()) : null);
             user.setDeptId(request.getDeptId());
             user.setStatus(request.getStatus() != null ? request.getStatus() : 1);
+            user.setExpireTime(request.getExpireTime());
 
             // 设置组织信息：优先使用请求中的orgId，否则从部门推导
             Long orgId = request.getOrgId();
@@ -174,7 +203,7 @@ public class UserController {
      */
     @PutMapping("/edit")
     @PreAuthorize("hasAuthority('system:user:edit')")
-    @RequirePermission(resource = "user", operation = "edit")
+    @RequirePermission(permissions = {"system:user:edit"})
     @Log(module = "用户管理", function = "修改用户", description = "修改用户信息", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> edit(@Valid @RequestBody UserUpdateRequest request) {
         log.info("修改用户，用户ID：{}", request.getId());
@@ -190,13 +219,25 @@ public class UserController {
                 return Result.error("用户名已存在");
             }
 
+            // 超级管理员角色（id=1）只允许分配给admin用户
+            if (request.getRoleIds() != null) {
+                for (Long roleId : request.getRoleIds()) {
+                    if (roleId != null && roleId == 1L && !"admin".equals(request.getUsername())) {
+                        return Result.error("超级管理员角色仅限admin用户，其他用户请选择其他角色");
+                    }
+                }
+            }
+
             // 更新用户信息
             user.setUsername(request.getUsername());
+            user.setUserCode(request.getUserCode());
             user.setRealname(request.getRealname());
             user.setEmail(request.getEmail());
             user.setPhone(request.getPhone());
+            user.setSex(request.getGender() != null ? String.valueOf(request.getGender()) : null);
             user.setDeptId(request.getDeptId());
             user.setStatus(request.getStatus());
+            user.setExpireTime(request.getExpireTime());
             user.setRemark(request.getRemark());
 
             // 设置组织信息：优先使用请求中的orgId，否则从部门推导
@@ -227,15 +268,18 @@ public class UserController {
      */
     @DeleteMapping("/remove/{ids}")
     @PreAuthorize("hasAuthority('system:user:remove')")
-    @RequirePermission(resource = "user", operation = "remove")
+    @RequirePermission(permissions = {"system:user:remove"})
     @Log(module = "用户管理", function = "删除用户", description = "删除用户", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<Void> remove(@PathVariable Long[] ids) {
         log.info("删除用户，用户ID：{}", Arrays.toString(ids));
 
         try {
             for (Long id : ids) {
-                if (id != null && id == 1L) { // admin-id
-                    return Result.error("不能删除系统管理员");
+                if (id != null) {
+                    SysUser u = userService.getById(id);
+                    if (u != null && "admin".equals(u.getUsername())) {
+                        return Result.error("不能删除系统管理员");
+                    }
                 }
             }
 
@@ -257,7 +301,7 @@ public class UserController {
      */
     @PutMapping("/reset-password")
     @PreAuthorize("hasAuthority('system:user:resetPwd')")
-    @RequirePermission(resource = "user", operation = "reset_password")
+    @RequirePermission(permissions = {"system:user:resetPwd"})
     @Log(module = "用户管理", function = "重置密码", description = "重置用户密码", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> resetPassword(@RequestBody PasswordResetRequest request) {
         log.info("重置用户密码，用户ID：{}", request.getUserId());
@@ -301,7 +345,7 @@ public class UserController {
                 return Result.error("用户不存在");
             }
 
-            if (id == 1L) { // admin-id
+            if ("admin".equals(user.getUsername())) {
                 return Result.error("不能修改系统管理员状态");
             }
 
@@ -342,7 +386,7 @@ public class UserController {
      */
     @PostMapping("/{id}/roles")
     @PreAuthorize("hasAuthority('system:user:edit')")
-    @RequirePermission(resource = "user", operation = "assign_roles")
+    @RequirePermission(permissions = {"system:user:edit"})
     @Log(module = "用户管理", function = "分配角色", description = "分配用户角色", businessType = Log.BusinessType.GRANT, operationType = "GRANT")
     public Result<Void> assignRoles(@PathVariable Long id, @RequestBody Long[] roleIds) {
         log.info("分配用户角色，用户ID：{}，角色ID：{}", id, Arrays.toString(roleIds));

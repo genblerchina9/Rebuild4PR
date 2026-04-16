@@ -30,6 +30,26 @@
         </el-col>
       </el-row>
 
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.user.userCode')" prop="userCode">
+            <el-input
+              v-model="formData.userCode"
+              :placeholder="formMode === 'add' ? '留空自动生成' : ''"
+              :disabled="formMode === 'edit'"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('common.status')" prop="status">
+            <el-radio-group v-model="formData.status">
+              <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+              <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
+            </el-radio-group>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
       <el-row :gutter="20" v-if="formMode === 'add'">
         <el-col :span="12">
           <el-form-item :label="t('systemMgmt.user.password')" prop="password">
@@ -81,22 +101,15 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="t('common.status')" prop="status">
-            <el-radio-group v-model="formData.status">
-              <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
-              <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
+          <el-form-item :label="t('systemMgmt.user.gender')" prop="gender">
+            <el-radio-group v-model="formData.gender">
+              <el-radio :value="1">{{ t('systemMgmt.user.male') }}</el-radio>
+              <el-radio :value="2">{{ t('systemMgmt.user.female') }}</el-radio>
+              <el-radio :value="0">{{ t('common.unknown') }}</el-radio>
             </el-radio-group>
           </el-form-item>
         </el-col>
       </el-row>
-
-      <el-form-item :label="t('systemMgmt.user.gender')" prop="gender">
-        <el-radio-group v-model="formData.gender">
-          <el-radio :value="1">{{ t('systemMgmt.user.male') }}</el-radio>
-          <el-radio :value="2">{{ t('systemMgmt.user.female') }}</el-radio>
-          <el-radio :value="0">{{ t('common.unknown') }}</el-radio>
-        </el-radio-group>
-      </el-form-item>
 
       <el-form-item :label="t('common.remark')" prop="remark">
         <el-input
@@ -145,6 +158,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'success'])
 
+const formMode = computed(() => props.mode)
 const formRef = ref()
 const submitLoading = ref(false)
 const deptOptions = ref([])
@@ -152,6 +166,7 @@ const deptOptions = ref([])
 const formData = reactive({
   id: null,
   username: '',
+  userCode: '',
   password: '',
   confirmPassword: '',
   realname: '',
@@ -236,6 +251,7 @@ const resetForm = () => {
   Object.assign(formData, {
     id: null,
     username: '',
+    userCode: '',
     password: '',
     confirmPassword: '',
     realname: '',

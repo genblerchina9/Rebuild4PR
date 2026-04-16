@@ -1,7 +1,7 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.mallmanagesystem.common.BusinessException;
+import com.mallmanagesystem.exception.BusinessException;
 import com.mallmanagesystem.dto.LoginRequest;
 import com.mallmanagesystem.dto.LoginResponse;
 import com.mallmanagesystem.dto.MerchantLoginInfo;
@@ -36,6 +36,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 
 import javax.servlet.http.HttpServletRequest;
 import java.time.Duration;
+import java.time.LocalDateTime;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,6 +92,16 @@ public class LoginServiceImpl implements ILoginService {
             // 3. 校验用户状态
             if (user.getStatus() != 1) {
                 throw new BusinessException("用户已被禁用");
+            }
+
+            // 3.1 校验账号有效期
+            if (user.getExpireTime() != null && LocalDateTime.now().isAfter(user.getExpireTime())) {
+                // 自动禁用过期账号
+                SysUser update = new SysUser();
+                update.setId(user.getId());
+                update.setStatus(0);
+                sysUserMapper.updateById(update);
+                throw new BusinessException("账号已过期，请联系管理员");
             }
 
             // 4. 校验密码
@@ -495,7 +506,7 @@ public class LoginServiceImpl implements ILoginService {
             return response;
         } catch (Exception e) {
             log.error("获取用户信息异常 - 用户名: {}", username, e);
-            throw BusinessException.systemError("获取用户信息失败");
+            throw new BusinessException("获取用户信息失败");
         }
     }
 

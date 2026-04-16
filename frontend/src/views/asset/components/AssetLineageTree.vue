@@ -4,6 +4,7 @@
     v-model="dialogVisible"
     width="600px"
     destroy-on-close
+    append-to-body
   >
     <div v-loading="loading" class="lineage-tree-content">
       <template v-if="treeData">
@@ -23,6 +24,9 @@
                 <el-tag v-if="data.changeType" size="small" style="margin-left: 4px">
                   {{ data.changeType === 'SPLIT' ? t('asset.splitMerge.actions.split') : t('asset.splitMerge.actions.merge') }}
                 </el-tag>
+                <el-link v-if="data.orderId" type="primary" :underline="false" style="margin-left: 4px; font-size: 12px" @click.stop="goToAdjustment(data)">
+                  {{ data.orderNo || data.orderId }}
+                </el-link>
               </span>
             </template>
           </el-tree>
@@ -50,6 +54,9 @@
                 <el-tag v-if="data.changeType" size="small" style="margin-left: 4px">
                   {{ data.changeType === 'SPLIT' ? t('asset.splitMerge.actions.split') : t('asset.splitMerge.actions.merge') }}
                 </el-tag>
+                <el-link v-if="data.orderId" type="primary" :underline="false" style="margin-left: 4px; font-size: 12px" @click.stop="goToAdjustment(data)">
+                  {{ data.orderNo || data.orderId }}
+                </el-link>
               </span>
             </template>
           </el-tree>
@@ -70,10 +77,12 @@
 <script setup>
 import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getLineageTree } from '@/api/asset/lineage'
 
 const { t } = useI18n()
+const router = useRouter()
 
 const dialogVisible = ref(false)
 const loading = ref(false)
@@ -85,6 +94,11 @@ const treeProps = {
 }
 
 async function open(assetType, assetId) {
+  console.log('[AssetLineageTree] open called, type:', assetType, 'id:', assetId)
+  if (!assetType || assetId === undefined || assetId === null) {
+    ElMessage.warning('缺少资产信息，无法查询溯源')
+    return
+  }
   dialogVisible.value = true
   loading.value = true
   treeData.value = null
@@ -104,14 +118,20 @@ async function open(assetType, assetId) {
 }
 
 defineExpose({ open })
+
+function goToAdjustment(data) {
+  const type = (data.changeType || 'SPLIT').toLowerCase()
+  dialogVisible.value = false
+  router.push({ path: '/asset/adjustment', query: { id: data.orderId, type } })
+}
 </script>
 
 <style scoped>
 .lineage-tree-content { min-height: 200px; }
 .lineage-section { margin-bottom: 16px; }
-.lineage-section h4 { margin: 0 0 8px; font-size: 14px; color: #303133; }
-.current-node { padding: 8px 12px; background: #f0f9eb; border-radius: 4px; display: flex; align-items: center; }
-.tree-node { display: flex; align-items: center; }
-.node-name { font-size: 13px; }
-.no-data { text-align: center; color: #909399; padding: 40px 0; }
+.lineage-section h4 { margin: 0 0 8px; font-size: 14px; color: var(--text-primary, #303133); }
+.current-node { padding: 8px 12px; background: var(--el-color-primary-light-9, #f0f9eb); border: 1px solid var(--el-color-primary-light-7, #c2e7b0); border-radius: 4px; display: flex; align-items: center; }
+.tree-node { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.node-name { font-size: 13px; color: var(--text-primary, #303133); }
+.no-data { text-align: center; color: var(--text-secondary, #909399); padding: 40px 0; }
 </style>

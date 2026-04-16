@@ -1,6 +1,7 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -13,6 +14,7 @@ import com.mallmanagesystem.mapper.AssetAdvertisingMapper;
 import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
 import com.mallmanagesystem.service.IAssetAdvertisingService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 广告位Service实现类
@@ -41,6 +44,7 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
     private final AssetAdvertisingMapper assetAdvertisingMapper;
     private final AssetBuildingMapper assetBuildingMapper;
     private final AssetFloorMapper assetFloorMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<AssetAdvertising> getPage(Integer page, Integer size, String keyword, String status) {
@@ -120,9 +124,6 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
             if (!StringUtils.hasText(advertising.getAdvertisingName())) {
                 throw BusinessException.badRequest("广告位名称不能为空");
             }
-            if (!StringUtils.hasText(advertising.getAdvertisingCode())) {
-                throw BusinessException.badRequest("广告位编码不能为空");
-            }
             if (advertising.getBuildingId() == null) {
                 throw BusinessException.badRequest("建筑物ID不能为空");
             }
@@ -139,6 +140,33 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
                 }
                 if (!Objects.equals(floor.getBuildingId(), advertising.getBuildingId())) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+                // 自动生成编码（如果未提供）
+                if (!StringUtils.hasText(advertising.getAdvertisingCode())) {
+                    String floorCode = floor.getFloorCode();
+                    if (floorCode != null && !floorCode.isEmpty()) {
+                        String generatedCode = codeRuleService.generateNextCode("ADVERTISING", floorCode);
+                        advertising.setAdvertisingCode(generatedCode);
+                        log.info("自动生成广告位编码: {}", generatedCode);
+                    } else {
+                        throw BusinessException.badRequest("楼层编码为空，无法自动生成广告位编码");
+                    }
+                }
+                // 校验资产面积不超过楼层剩余可租面积
+                BigDecimal existingAssetArea = BigDecimal.ZERO;
+                LambdaQueryWrapper<AssetAdvertising> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.eq(AssetAdvertising::getFloorId, advertising.getFloorId())
+                            .eq(AssetAdvertising::getDeleted, 0);
+                List<AssetAdvertising> existingList = assetAdvertisingMapper.selectList(queryWrapper);
+                for (AssetAdvertising existing : existingList) {
+                    if (existing.getArea() != null) {
+                        existingAssetArea = existingAssetArea.add(existing.getArea());
+                    }
+                }
+                BigDecimal floorRentableArea = floor.getRentableArea() != null ? floor.getRentableArea() : BigDecimal.ZERO;
+                BigDecimal remainingRentableArea = floorRentableArea.subtract(existingAssetArea);
+                if (advertising.getArea() != null && advertising.getArea().compareTo(remainingRentableArea) > 0) {
+                    throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
                 }
             }
 
@@ -213,6 +241,30 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
                 Long buildingId = advertising.getBuildingId() != null ? advertising.getBuildingId() : existing.getBuildingId();
                 if (!Objects.equals(floor.getBuildingId(), buildingId)) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+            }
+
+            // 校验资产面积不超过楼层剩余可租面积（编辑时排除自身）
+            if (advertising.getArea() != null) {
+                Long checkFloorId = advertising.getFloorId() != null ? advertising.getFloorId() : existing.getFloorId();
+                if (checkFloorId != null) {
+                    AssetFloor floorForCheck = assetFloorMapper.selectById(checkFloorId);
+                    if (floorForCheck != null) {
+                        LambdaQueryWrapper<AssetAdvertising> areaQueryWrapper = new LambdaQueryWrapper<>();
+                        areaQueryWrapper.eq(AssetAdvertising::getFloorId, checkFloorId)
+                                    .eq(AssetAdvertising::getDeleted, 0)
+                                    .ne(AssetAdvertising::getId, advertising.getId());
+                        List<AssetAdvertising> otherList = assetAdvertisingMapper.selectList(areaQueryWrapper);
+                        BigDecimal otherArea = otherList.stream()
+                            .filter(a -> a.getArea() != null)
+                            .map(AssetAdvertising::getArea)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        BigDecimal floorRentableArea = floorForCheck.getRentableArea() != null ? floorForCheck.getRentableArea() : BigDecimal.ZERO;
+                        BigDecimal remainingRentableArea = floorRentableArea.subtract(otherArea);
+                        if (advertising.getArea().compareTo(remainingRentableArea) > 0) {
+                            throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
+                        }
+                    }
                 }
             }
 
@@ -434,6 +486,15 @@ public class AssetAdvertisingServiceImpl extends ServiceImpl<AssetAdvertisingMap
             log.error("更新广告位坐标失败, id: {}", id, e);
             throw BusinessException.systemError("更新广告位坐标失败");
         }
+    }
+
+    @Override
+    public int updateNullDeptId(Long deptId) {
+        LambdaUpdateWrapper<AssetAdvertising> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.set(AssetAdvertising::getDeptId, deptId)
+               .isNull(AssetAdvertising::getDeptId)
+               .eq(AssetAdvertising::getDeleted, 0);
+        return assetAdvertisingMapper.update(null, wrapper);
     }
 
     private boolean isValidStatus(String status) {

@@ -109,8 +109,11 @@ public class BasePaymentMethodServiceImpl extends ServiceImpl<BasePaymentMethodM
     @Transactional(rollbackFor = Exception.class)
     public boolean createPaymentMethod(BasePaymentMethod paymentMethod) {
         try {
-            // 校验编码唯一性
-            if (StringUtils.hasText(paymentMethod.getMethodCode()) && checkMethodCodeExists(paymentMethod.getMethodCode(), null)) {
+            // 自动生成编码（如果未提供）
+            if (!StringUtils.hasText(paymentMethod.getMethodCode())) {
+                paymentMethod.setMethodCode(generateMethodCode(paymentMethod.getCycleType()));
+            } else if (checkMethodCodeExists(paymentMethod.getMethodCode(), null)) {
+                // 手动提供编码时校验唯一性
                 throw BusinessException.badRequest("付款方式编码已存在");
             }
 
@@ -286,5 +289,25 @@ public class BasePaymentMethodServiceImpl extends ServiceImpl<BasePaymentMethodM
             log.error("检查付款方式编码是否存在失败, methodCode: {}", methodCode, e);
             return false;
         }
+    }
+
+    /**
+     * 自动生成付款周期编码
+     * 规则：周期类型前缀 + 6位时间戳
+     */
+    private String generateMethodCode(String cycleType) {
+        String prefix = "PAY";
+        if (StringUtils.hasText(cycleType)) {
+            switch (cycleType) {
+                case "MONTHLY": prefix = "PAY_M"; break;
+                case "QUARTERLY": prefix = "PAY_Q"; break;
+                case "HALF_YEARLY": prefix = "PAY_H"; break;
+                case "YEARLY": prefix = "PAY_Y"; break;
+                case "CUSTOM": prefix = "PAY_C"; break;
+                case "ONE_TIME": prefix = "PAY_O"; break;
+                default: prefix = "PAY";
+            }
+        }
+        return prefix + "_" + System.currentTimeMillis() % 1000000;
     }
 }

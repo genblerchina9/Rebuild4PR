@@ -125,4 +125,12 @@ public interface IAssetWarehouseService extends IService<AssetWarehouse> {
      * @return 更新结果
      */
     boolean updatePosition(Long id, String positionJson);
+
+    /**
+     * 更新dept_id为空的记录，设置deptId
+     *
+     * @param deptId 部门ID
+     * @return 更新数量
+     */
+    int updateNullDeptId(Long deptId);
 }

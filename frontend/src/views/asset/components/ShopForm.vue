@@ -37,26 +37,29 @@
         </el-col>
         <el-col :span="12">
           <el-form-item :label="t('asset.shop.managementDept')" prop="deptId">
-            <el-select v-model="formData.deptId" :placeholder="t('asset.shop.managementDeptPlaceholder')" clearable filterable style="width: 100%" :teleported="false">
-              <el-option
-                v-for="dept in deptOptions"
-                :key="dept.id"
-                :label="dept.deptName"
-                :value="dept.id"
-              />
-            </el-select>
+            <el-tree-select
+              v-model="formData.deptId"
+              :data="deptTreeOptions"
+              :props="{ value: 'id', label: 'deptName', children: 'children' }"
+              :placeholder="t('asset.shop.managementDeptPlaceholder')"
+              check-strictly
+              clearable
+              filterable
+              style="width: 100%"
+              :teleported="false"
+            />
           </el-form-item>
         </el-col>
       </el-row>
       <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.shop.area')" prop="area">
-            <el-input-number v-model="formData.area" :min="0" :precision="2" controls-position="right" style="width: 100%" />
+            <el-input v-model="formData.area" :placeholder="t('asset.shop.areaPlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
           <el-form-item :label="t('asset.shop.rentableArea')" prop="rentableArea">
-            <el-input-number v-model="formData.rentableArea" :min="0" :precision="2" controls-position="right" style="width: 100%" />
+            <el-input v-model="formData.rentableArea" :placeholder="t('asset.shop.rentableAreaPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
@@ -73,7 +76,7 @@
         </el-col>
         <el-col :span="12">
           <el-form-item :label="t('common.sort')" prop="sortOrder">
-            <el-input-number v-model="formData.sortOrder" :min="0" controls-position="right" style="width: 100%" />
+            <el-input v-model="formData.sortOrder" :placeholder="t('asset.shop.sortOrderPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
@@ -110,7 +113,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { getShopById, createShop, updateShop, checkShopCodeExists } from '@/api/asset/shop'
-import { getDeptList } from '@/api/dept'
+import { getDeptTree } from '@/api/dept'
+import { getBuildingById } from '@/api/asset/building'
 import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
@@ -127,26 +131,42 @@ const floorId = ref(null)
 
 const dialogTitle = computed(() => shopId.value ? t('asset.shop.editTitle') : t('asset.shop.addTitle'))
 
-// 部门选项
-const deptOptions = ref([])
+// 部门树选项
+const deptTreeOptions = ref([])
 
-async function loadDeptOptions() {
+// 当前组织的部门ID（用于过滤）
+const currentOrgId = ref(null)
+
+async function loadDeptOptions(orgId) {
   try {
-    const res = await getDeptList()
-    const allDepts = res.data || []
-    const orgLevel = Number(userStore.orgLevel)
-    if (orgLevel === 2) {
-      deptOptions.value = allDepts.filter(d => String(d.orgId) === String(userStore.orgId))
-    } else {
-      deptOptions.value = allDepts
-    }
+    const res = await getDeptTree(orgId)
+    deptTreeOptions.value = res.data || []
   } catch (e) {
     console.error('Failed to load departments:', e)
   }
 }
 
+// 根据建筑物ID加载部门树（按组织过滤）
+async function loadDeptOptionsByBuilding(buildId) {
+  if (!buildId) {
+    loadDeptOptions(null)
+    return
+  }
+  try {
+    const res = await getBuildingById(buildId)
+    const building = res.data
+    // 使用建筑物的所属组织ID（primaryDeptId）来过滤部门
+    const orgId = building?.primaryDeptId || building?.orgId || null
+    currentOrgId.value = orgId
+    loadDeptOptions(orgId)
+  } catch (e) {
+    console.error('Failed to load building for dept filter:', e)
+    loadDeptOptions(null)
+  }
+}
+
 onMounted(() => {
-  loadDeptOptions()
+  // 初始不加载，等open时再按building过滤加载
 })
 
 const formData = ref({
@@ -201,8 +221,14 @@ const formRules = {
   area: [
     { required: true, message: t('asset.shop.areaRequired'), trigger: 'blur' }
   ],
+  rentableArea: [
+    { required: true, message: t('asset.shop.rentableAreaRequired'), trigger: 'blur' }
+  ],
   status: [
     { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
+  ],
+  deptId: [
+    { required: true, message: t('asset.shop.managementDeptRequired'), trigger: 'change' }
   ]
 }
 
@@ -225,6 +251,8 @@ function open(id, buildId, flId, position) {
     }
     formData.value.shopCode = `SP${Date.now()}`
   }
+  // 按建筑物的组织ID过滤部门选项
+  loadDeptOptionsByBuilding(buildId)
 }
 
 // 加载铺位数据
@@ -233,6 +261,8 @@ function loadShopData(id) {
     formData.value = response.data
     buildingId.value = response.data.buildingId
     floorId.value = response.data.floorId
+    // 编辑时也按建筑物的组织ID过滤部门选项
+    loadDeptOptionsByBuilding(response.data.buildingId)
   })
 }
 

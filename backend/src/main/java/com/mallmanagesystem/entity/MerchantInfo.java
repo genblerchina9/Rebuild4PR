@@ -289,4 +289,10 @@ public class MerchantInfo implements Serializable {
      */
     @TableField("remark")
     private String remark;
+
+    /**
+     * 关联品牌ID列表（非数据库字段，用于前端交互）
+     */
+    @TableField(exist = false)
+    private java.util.List<Long> brandIds;
 }

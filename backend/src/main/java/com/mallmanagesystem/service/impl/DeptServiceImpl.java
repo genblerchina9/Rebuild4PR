@@ -80,6 +80,9 @@ public class DeptServiceImpl extends ServiceImpl<SysDeptMapper, SysDept> impleme
             throw new BusinessException("部门信息不能为空");
         }
 
+        // 新增时清除ID，确保雪花算法生成新ID，避免前端传入null导致的重复
+        dept.setId(null);
+
         // 计算当前层级并校验编码格式
         int level = calculateDeptLevel(dept.getParentId());
         validateDeptCodeFormat(dept.getDeptCode(), level, dept.getParentId());

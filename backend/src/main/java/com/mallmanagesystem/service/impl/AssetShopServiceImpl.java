@@ -14,6 +14,7 @@ import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
 import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.service.IAssetShopService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -26,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 铺位Service实现类
@@ -42,6 +44,7 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
     private final AssetShopMapper assetShopMapper;
     private final AssetBuildingMapper assetBuildingMapper;
     private final AssetFloorMapper assetFloorMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<AssetShop> getShopPage(Integer page, Integer size, String keyword, String status) {
@@ -70,6 +73,22 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             // 分页查询
             IPage<AssetShop> pageInfo = new Page<>(page, size);
             pageInfo = this.page(pageInfo, queryWrapper);
+
+            // 回填建筑名称和楼层名称
+            for (AssetShop shop : pageInfo.getRecords()) {
+                if (shop.getBuildingId() != null) {
+                    AssetBuilding building = assetBuildingMapper.selectById(shop.getBuildingId());
+                    if (building != null) {
+                        shop.setBuildingName(building.getBuildingName());
+                    }
+                }
+                if (shop.getFloorId() != null) {
+                    AssetFloor floor = assetFloorMapper.selectById(shop.getFloorId());
+                    if (floor != null) {
+                        shop.setFloorName(floor.getFloorName());
+                    }
+                }
+            }
 
             return PageResult.of(pageInfo.getRecords(), pageInfo.getTotal(), page, size);
         } catch (Exception e) {
@@ -126,9 +145,6 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             if (!StringUtils.hasText(shop.getShopName())) {
                 throw BusinessException.badRequest("铺位名称不能为空");
             }
-            if (!StringUtils.hasText(shop.getShopCode())) {
-                throw BusinessException.badRequest("铺位编码不能为空");
-            }
             if (shop.getBuildingId() == null) {
                 throw BusinessException.badRequest("建筑物ID不能为空");
             }
@@ -148,9 +164,38 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
                 throw BusinessException.notFound("楼层不存在");
             }
 
+            // 自动生成铺位编码（如果未提供）
+            if (!StringUtils.hasText(shop.getShopCode())) {
+                String floorCode = floor.getFloorCode();
+                if (floorCode != null && !floorCode.isEmpty()) {
+                    String generatedCode = codeRuleService.generateNextCode("SHOP", floorCode);
+                    shop.setShopCode(generatedCode);
+                    log.info("自动生成铺位编码: {}", generatedCode);
+                } else {
+                    throw BusinessException.badRequest("楼层编码为空，无法自动生成铺位编码");
+                }
+            }
+
             // 检查楼层是否属于该建筑物
             if (!Objects.equals(floor.getBuildingId(), shop.getBuildingId())) {
                 throw BusinessException.badRequest("楼层不属于该建筑物");
+            }
+
+            // 校验资产面积不超过楼层剩余可租面积
+            BigDecimal existingAssetArea = BigDecimal.ZERO;
+            LambdaQueryWrapper<AssetShop> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(AssetShop::getFloorId, shop.getFloorId())
+                        .eq(AssetShop::getDeleted, 0);
+            List<AssetShop> existingShops = assetShopMapper.selectList(queryWrapper);
+            for (AssetShop existing : existingShops) {
+                if (existing.getArea() != null) {
+                    existingAssetArea = existingAssetArea.add(existing.getArea());
+                }
+            }
+            BigDecimal floorRentableArea = floor.getRentableArea() != null ? floor.getRentableArea() : BigDecimal.ZERO;
+            BigDecimal remainingRentableArea = floorRentableArea.subtract(existingAssetArea);
+            if (shop.getArea() != null && shop.getArea().compareTo(remainingRentableArea) > 0) {
+                throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
             }
 
             // 检查铺位编码是否已存在
@@ -240,6 +285,27 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             if (!Objects.equals(existingShop.getShopCode(), shop.getShopCode()) &&
                 checkShopCodeExists(shop.getShopCode(), floorId, shop.getId())) {
                 throw BusinessException.badRequest("铺位编码已存在");
+            }
+
+            // 校验资产面积不超过楼层剩余可租面积（编辑时排除自身）
+            if (shop.getArea() != null) {
+                AssetFloor floorForCheck = assetFloorMapper.selectById(floorId);
+                if (floorForCheck != null) {
+                    LambdaQueryWrapper<AssetShop> areaQueryWrapper = new LambdaQueryWrapper<>();
+                    areaQueryWrapper.eq(AssetShop::getFloorId, floorId)
+                                .eq(AssetShop::getDeleted, 0)
+                                .ne(AssetShop::getId, shop.getId());
+                    List<AssetShop> otherShops = assetShopMapper.selectList(areaQueryWrapper);
+                    BigDecimal otherArea = otherShops.stream()
+                        .filter(s -> s.getArea() != null)
+                        .map(AssetShop::getArea)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+                    BigDecimal floorRentableArea = floorForCheck.getRentableArea() != null ? floorForCheck.getRentableArea() : BigDecimal.ZERO;
+                    BigDecimal remainingRentableArea = floorRentableArea.subtract(otherArea);
+                    if (shop.getArea().compareTo(remainingRentableArea) > 0) {
+                        throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
+                    }
+                }
             }
 
             // 保持不能修改的字段
@@ -588,6 +654,15 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
             log.error("根据组织ID获取铺位列表失败, orgId: {}", orgId, e);
             throw BusinessException.systemError("获取铺位列表失败");
         }
+    }
+
+    @Override
+    public int updateNullDeptId(Long deptId) {
+        LambdaUpdateWrapper<AssetShop> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.set(AssetShop::getDeptId, deptId)
+               .isNull(AssetShop::getDeptId)
+               .eq(AssetShop::getDeleted, 0);
+        return assetShopMapper.update(null, wrapper);
     }
 
     /**

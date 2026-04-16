@@ -296,9 +296,12 @@ public class MerchantPolicyController {
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<List<Map<String, Object>>> getAvailableAssets(
             @PathVariable @NotNull Long parentId,
-            @RequestParam(required = false) Long assetTypeId) {
+            @RequestParam(required = false) Long assetTypeId,
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId,
+            @RequestParam(required = false) String shopType) {
         try {
-            List<Map<String, Object>> list = merchantPolicyService.getAvailableAssets(parentId, assetTypeId);
+            List<Map<String, Object>> list = merchantPolicyService.getAvailableAssets(parentId, assetTypeId, buildingId, floorId, shopType);
             return Result.success(list);
         } catch (Exception e) {
             log.error("查询可用资源列表失败, parentId: {}", parentId, e);

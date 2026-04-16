@@ -7,7 +7,9 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.MerchantInfo;
+import com.mallmanagesystem.entity.MerchantInfoBrandRel;
 import com.mallmanagesystem.mapper.MerchantInfoMapper;
+import com.mallmanagesystem.mapper.MerchantInfoBrandRelMapper;
 import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IMerchantInfoService;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 商户信息Service实现类
@@ -35,6 +38,7 @@ import java.util.Objects;
 public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, MerchantInfo> implements IMerchantInfoService {
 
     private final MerchantInfoMapper merchantInfoMapper;
+    private final MerchantInfoBrandRelMapper merchantInfoBrandRelMapper;
     private final ICodeRuleService codeRuleService;
 
     @Override
@@ -161,7 +165,12 @@ public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, Mer
                 merchant.setCreditRating("A");
             }
 
-            return this.save(merchant);
+            boolean result = this.save(merchant);
+            // 保存品牌关联
+            if (result && merchant.getBrandIds() != null && !merchant.getBrandIds().isEmpty()) {
+                saveMerchantBrandRels(merchant.getId(), merchant.getBrandIds());
+            }
+            return result;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -202,7 +211,19 @@ public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, Mer
             merchant.setCreateBy(existingMerchant.getCreateBy());
             merchant.setCreateTime(existingMerchant.getCreateTime());
 
-            return this.updateById(merchant);
+            boolean result = this.updateById(merchant);
+            // 更新品牌关联：先删除再新增
+            if (result) {
+                // 删除原有品牌关联
+                LambdaQueryWrapper<MerchantInfoBrandRel> delWrapper = new LambdaQueryWrapper<>();
+                delWrapper.eq(MerchantInfoBrandRel::getMerchantId, merchant.getId());
+                merchantInfoBrandRelMapper.delete(delWrapper);
+                // 保存新品牌关联
+                if (merchant.getBrandIds() != null && !merchant.getBrandIds().isEmpty()) {
+                    saveMerchantBrandRels(merchant.getId(), merchant.getBrandIds());
+                }
+            }
+            return result;
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
@@ -456,6 +477,40 @@ public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, Mer
         } catch (Exception e) {
             log.error("批量更新商户状态失败", e);
             throw BusinessException.systemError("批量更新状态失败");
+        }
+    }
+
+    @Override
+    public List<Long> getBrandIdsByMerchantId(Long merchantId) {
+        try {
+            if (merchantId == null) {
+                return new java.util.ArrayList<>();
+            }
+            LambdaQueryWrapper<MerchantInfoBrandRel> queryWrapper = new LambdaQueryWrapper<>();
+            queryWrapper.eq(MerchantInfoBrandRel::getMerchantId, merchantId)
+                      .eq(MerchantInfoBrandRel::getDeleted, 0)
+                      .orderByAsc(MerchantInfoBrandRel::getSortOrder);
+            List<MerchantInfoBrandRel> rels = merchantInfoBrandRelMapper.selectList(queryWrapper);
+            return rels.stream().map(MerchantInfoBrandRel::getBrandId).collect(Collectors.toList());
+        } catch (Exception e) {
+            log.error("获取商户品牌关联失败, merchantId: {}", merchantId, e);
+            return new java.util.ArrayList<>();
+        }
+    }
+
+    /**
+     * 保存商户品牌关联
+     */
+    private void saveMerchantBrandRels(Long merchantId, List<Long> brandIds) {
+        if (merchantId == null || brandIds == null || brandIds.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < brandIds.size(); i++) {
+            MerchantInfoBrandRel rel = new MerchantInfoBrandRel();
+            rel.setMerchantId(merchantId);
+            rel.setBrandId(brandIds.get(i));
+            rel.setSortOrder(i);
+            merchantInfoBrandRelMapper.insert(rel);
         }
     }
 }

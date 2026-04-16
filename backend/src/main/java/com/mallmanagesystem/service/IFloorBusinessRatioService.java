@@ -71,4 +71,20 @@ public interface IFloorBusinessRatioService {
      * @return 统计信息
      */
     java.util.Map<String, Object> getFloorStats(Long floorId);
+
+    /**
+     * 创建楼层业态配比
+     *
+     * @param ratio 配比对象
+     * @return 是否成功
+     */
+    boolean createRatio(FloorBusinessRatio ratio);
+
+    /**
+     * 删除楼层业态配比
+     *
+     * @param id 配比ID
+     * @return 是否成功
+     */
+    boolean deleteRatio(Long id);
 }

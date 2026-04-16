@@ -312,26 +312,31 @@ function handleFormSuccess() {
 
 // 拆分处理（从画布右键或列表页新建）
 function handleAssetSplit(asset) {
+  console.log('[AssetVisualPanel] handleAssetSplit called, splitFormRef:', splitFormRef.value, 'asset:', asset)
   splitFormRef.value?.open(asset)
 }
 
 // 从列表页新建拆分单（无预选资产）
 function handleCreateSplit() {
+  console.log('[AssetVisualPanel] handleCreateSplit called, splitFormRef:', splitFormRef.value)
   splitFormRef.value?.open(null)
 }
 
 // 从列表页新建合并单（无预选资产）
 function handleCreateMerge() {
+  console.log('[AssetVisualPanel] handleCreateMerge called, mergeFormRef:', mergeFormRef.value)
   mergeFormRef.value?.open([], false)
 }
 
 // 合并处理
 function handleAssetMerge({ assets, isAdjacent }) {
+  console.log('[AssetVisualPanel] handleAssetMerge called, mergeFormRef:', mergeFormRef.value, 'assets:', assets)
   mergeFormRef.value?.open(assets, isAdjacent)
 }
 
 // 溯源处理
 function handleAssetLineage({ assetType, assetId }) {
+  console.log('[AssetVisualPanel] handleAssetLineage called, lineageTreeRef:', lineageTreeRef.value, 'type:', assetType, 'id:', assetId)
   lineageTreeRef.value?.open(assetType, assetId)
 }
 

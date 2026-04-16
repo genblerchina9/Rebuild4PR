@@ -96,7 +96,13 @@
           </el-button>
         </template>
         <el-button
-          v-if="!readOnly"
+          v-if="showRefresh"
+          icon="RefreshCw"
+          @click="emit('refresh')"
+        >
+          {{ t('common.refresh') }}
+        </el-button>
+        <el-button
           :icon="isFullscreen ? 'Close' : 'FullScreen'"
           @click="toggleFullscreen"
         >
@@ -132,7 +138,7 @@
       </div>
       <!-- 操作提示 -->
       <div v-if="!drawMode && !splitMode" class="operation-hint">
-        滚轮缩放 | Alt+拖拽平移 | 右键拆分/合并/溯源 | Shift+点击多选 | 框选多个资产
+        滚轮缩放 | Alt+拖拽平移 | 右键拆分/合并/溯源 | Shift+点击多选(可逐个追加) | 框选多个资产
       </div>
       <!-- 资产Tooltip -->
       <div
@@ -288,6 +294,13 @@ const props = defineProps({
   selectedAssetId: {
     type: [String, Number],
     default: null
+  },
+  /**
+   * 是否显示工具栏刷新按钮（只读模式下用于刷新画布数据）
+   */
+  showRefresh: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -314,7 +327,7 @@ const selectedTypes = ref(Object.keys(ASSET_TYPES))
 const isFullscreen = ref(false)
 let canvas = null
 let previousSelectedObject = null
-let highlightRect = null  // 独立的高亮边框对象
+let highlightRects = []  // 高亮边框对象列表 [{ rect, target }]
 
 // 右键菜单状态
 const contextMenuVisible = ref(false)
@@ -322,7 +335,7 @@ const contextMenuPosition = ref({ x: 0, y: 0 })
 const contextMenuItems = ref([])
 const contextMenuAssets = ref([])    // 缓存右键时的资产列表
 const contextMenuFabricObjs = ref([]) // 缓存右键时的fabric对象
-const SPLITABLE_TYPES = ['SHOP', 'SHARED_SPACE', 'WAREHOUSE']
+const SPLITABLE_TYPES = ['SHOP', 'SHARED_SPACE', 'WAREHOUSE', 'OFFICE_SPACE']
 
 // 形状选项
 const shapeOptions = computed(() => [
@@ -359,7 +372,8 @@ const filteredAssets = computed(() => {
   return props.assets.filter(asset => selectedTypes.value.includes(asset.assetType))
 })
 
-// 状态图例数据
+// 状态图例数据（画布不渲染 SPLIT/MERGED，图例也不显示）
+const CANVAS_HIDDEN_STATUS = ['SPLIT', 'MERGED']
 const statusLegend = computed(() => {
   const counts = {}
   Object.keys(ASSET_STATUS).forEach(key => {
@@ -372,12 +386,14 @@ const statusLegend = computed(() => {
     }
   })
 
-  return Object.entries(ASSET_STATUS).map(([key, config]) => ({
-    status: key,
-    label: t(config.label),
-    color: config.color,
-    count: counts[key] || 0
-  }))
+  return Object.entries(ASSET_STATUS)
+    .filter(([key]) => !CANVAS_HIDDEN_STATUS.includes(key))
+    .map(([key, config]) => ({
+      status: key,
+      label: t(config.label),
+      color: config.color,
+      count: counts[key] || 0
+    }))
 })
 
 // 获取画布描边颜色（适配暗色模式）
@@ -461,7 +477,6 @@ function setupCanvasEvents() {
     // 点击空白区域 - 清除选中
     if (!options.target) {
       // 让 Fabric.js 原生处理框选/多选，不手动干预
-      // selection:created / selection:updated / selection:cleared 会处理后续
     }
   })
 
@@ -541,10 +556,12 @@ function setupCanvasEvents() {
       obj.setCoords()
 
       // 同步高亮边框位置
-      if (highlightRect && previousSelectedObject === obj) {
-        highlightRect.set({ left: obj.left, top: obj.top })
-        highlightRect.setCoords()
-      }
+      highlightRects.forEach(item => {
+        if (item.target === obj) {
+          item.rect.set({ left: obj.left, top: obj.top })
+          item.rect.setCoords()
+        }
+      })
 
       canvas.requestRenderAll()
     }
@@ -561,15 +578,17 @@ function setupCanvasEvents() {
       obj.setCoords()
 
       // 同步高亮边框尺寸和位置
-      if (highlightRect && previousSelectedObject === obj) {
-        const bound = obj.getBoundingRect()
-        const zoom = canvas.getZoom()
-        highlightRect.set({
-          left: obj.left, top: obj.top,
-          width: bound.width / zoom, height: bound.height / zoom
-        })
-        highlightRect.setCoords()
-      }
+      highlightRects.forEach(item => {
+        if (item.target === obj) {
+          const bound = obj.getBoundingRect()
+          const zoom = canvas.getZoom()
+          item.rect.set({
+            left: obj.left, top: obj.top,
+            width: bound.width / zoom, height: bound.height / zoom
+          })
+          item.rect.setCoords()
+        }
+      })
 
       canvas.requestRenderAll()
     }
@@ -583,18 +602,15 @@ function setupCanvasEvents() {
   })
 
   canvas.on('selection:created', (options) => {
-    if (options.selected && options.selected.length > 0 && options.selected[0].assetData) {
-      selectAssetObject(options.selected[0])
-    }
+    handleSelectionChange(options)
   })
 
   canvas.on('selection:updated', (options) => {
-    if (options.selected && options.selected.length > 0 && options.selected[0].assetData) {
-      selectAssetObject(options.selected[0])
-    }
+    handleSelectionChange(options)
   })
 
   canvas.on('selection:cleared', () => {
+    restoreAllHighlightFills()
     clearSelectionHighlight()
     selectedAsset.value = null
   })
@@ -627,6 +643,61 @@ function setupCanvasEvents() {
   })
 
   document.addEventListener('keydown', handleKeyDown)
+
+  // Shift+点击多选：在 mouse:down:before 中保存选中状态（Fabric.js 内部处理之前）
+  let shiftPrevSelection = null
+  let shiftClickedTarget = null
+
+  canvas.on('mouse:down:before', (options) => {
+    shiftPrevSelection = null
+    shiftClickedTarget = null
+    if (options.e.shiftKey && options.target && options.target.assetData) {
+      shiftPrevSelection = canvas.getActiveObjects().filter(o => o.assetData)
+      shiftClickedTarget = options.target
+    }
+  })
+
+  canvas.on('mouse:up', (options) => {
+    if (shiftPrevSelection === null || !shiftClickedTarget) {
+      shiftPrevSelection = null
+      shiftClickedTarget = null
+      return
+    }
+
+    const prev = shiftPrevSelection
+    const clicked = shiftClickedTarget
+    shiftPrevSelection = null
+    shiftClickedTarget = null
+
+    // Fabric.js 已在内部处理了 click 选中（改为仅选中 clicked），
+    // 这里用保存的之前选中状态覆盖，实现追加选中
+    restoreAllHighlightFills()
+
+    const alreadySelected = prev.includes(clicked)
+    let finalObjs
+    if (alreadySelected) {
+      const remaining = prev.filter(o => o !== clicked)
+      if (remaining.length === 0) {
+        canvas.discardActiveObject()
+        canvas.requestRenderAll()
+        return
+      }
+      finalObjs = remaining
+    } else {
+      finalObjs = [...prev, clicked]
+    }
+
+    if (finalObjs.length === 1) {
+      canvas.setActiveObject(finalObjs[0])
+      selectAssetObject(finalObjs[0])
+    } else {
+      canvas.setActiveObject(new fabric.ActiveSelection(finalObjs, { canvas }))
+      selectAssetObject(clicked)
+    }
+    applySelectionHighlight(finalObjs)
+    canvas.requestRenderAll()
+    return
+  })
 }
 
 // 右键菜单处理
@@ -665,12 +736,16 @@ function handleContextMenu(evt, options) {
       icon: 'GitBranch'
     })
   } else if (selectedAssets.length >= 2) {
-    // 多选：可合并 + 可溯源
-    items.push({
-      key: 'merge',
-      label: t('asset.splitMerge.contextMenu.merge'),
-      icon: 'Merge'
-    })
+    // 多选：检查所有选中资产是否为同一类型，才能合并
+    const allSameType = selectedAssets.every(a => a.assetType === selectedAssets[0].assetType)
+    const allMergeable = selectedAssets.every(a => SPLITABLE_TYPES.includes(a.assetType))
+    if (allSameType && allMergeable) {
+      items.push({
+        key: 'merge',
+        label: t('asset.splitMerge.contextMenu.merge'),
+        icon: 'Merge'
+      })
+    }
     items.push({
       key: 'lineage',
       label: t('asset.splitMerge.contextMenu.lineage'),
@@ -698,10 +773,7 @@ function handleContextMenuSelect(key) {
   } else if (key === 'merge' && selectedAssets.length >= 2) {
     const objects = activeObjects.filter(obj => obj.assetData && SPLITABLE_TYPES.includes(obj.assetData.assetType))
     const adjacent = checkAdjacent(objects)
-    showMergePreview(selectedAssets, objects, adjacent)
-    setTimeout(() => {
-      emit('asset-merge', { assets: selectedAssets, isAdjacent: adjacent })
-    }, 800)
+    emit('asset-merge', { assets: selectedAssets, isAdjacent: adjacent })
   } else if (key === 'lineage' && selectedAssets.length > 0) {
     const asset = selectedAssets[0]
     emit('asset-lineage', { assetType: asset.assetType, assetId: asset.id })
@@ -709,19 +781,48 @@ function handleContextMenuSelect(key) {
   contextMenuVisible.value = false
 }
 
-// 相邻检测
-function checkAdjacent(objects, threshold = 10) {
+// 相邻检测：使用场景坐标（不受缩放/平移影响）
+// Group 使用 originX/originY: center，所以 left/top 是中心点
+function checkAdjacent(objects, threshold = 15) {
   if (objects.length < 2) return false
-  for (let i = 0; i < objects.length; i++) {
+
+  // 将 Group 的中心点坐标转为左上角坐标
+  const rects = objects.map(obj => {
+    const w = obj.width * (obj.scaleX || 1)
+    const h = obj.height * (obj.scaleY || 1)
+    return {
+      left: obj.left - w / 2,
+      top: obj.top - h / 2,
+      right: obj.left + w / 2,
+      bottom: obj.top + h / 2
+    }
+  })
+
+  // 每个对象必须至少有一个邻居（边贴合或间隙 ≤ threshold）
+  for (let i = 0; i < rects.length; i++) {
     let foundNeighbor = false
-    for (let j = 0; j < objects.length; j++) {
+    for (let j = 0; j < rects.length; j++) {
       if (i === j) continue
-      const a = objects[i].getBoundingRect()
-      const b = objects[j].getBoundingRect()
-      const overlapY = a.top < b.top + b.height && a.top + a.height > b.top
-      const overlapX = a.left < b.left + b.width && a.left + a.width > b.left
-      if ((overlapY && (Math.abs(a.left + a.width - b.left) <= threshold || Math.abs(b.left + b.width - a.left) <= threshold)) ||
-          (overlapX && (Math.abs(a.top + a.height - b.top) <= threshold || Math.abs(b.top + b.height - a.top) <= threshold))) {
+      const a = rects[i]
+      const b = rects[j]
+
+      // Y 方向有重叠
+      const overlapY = a.top < b.bottom && a.bottom > b.top
+      // X 方向有重叠
+      const overlapX = a.left < b.right && a.right > b.left
+
+      // 水平相邻：Y重叠 + X边贴合（左-右 或 右-左）
+      const hAdjacent = overlapY && (
+        Math.abs(a.right - b.left) <= threshold ||
+        Math.abs(b.right - a.left) <= threshold
+      )
+      // 垂直相邻：X重叠 + Y边贴合（上-下 或 下-上）
+      const vAdjacent = overlapX && (
+        Math.abs(a.bottom - b.top) <= threshold ||
+        Math.abs(b.bottom - a.top) <= threshold
+      )
+
+      if (hAdjacent || vAdjacent) {
         foundNeighbor = true
         break
       }
@@ -1068,7 +1169,6 @@ function confirmSplit() {
 
   emit('asset-split', { ...asset, _splitItems: items, _splitMethod: 'CANVAS' })
   exitSplitMode()
-  ElMessage.success('已生成 ' + items.length + ' 个子资产，请在弹出的表单中确认')
 }
 
 // 撤销最后一条分割线
@@ -1085,6 +1185,20 @@ const mergePreviewAssets = ref([])
 const mergePreviewRects = ref([])
 const mergePreviewLines = ref([])
 
+// 从 fabric Group（originX/Y: center）获取场景坐标的左上角和尺寸
+function getGroupSceneRect(obj) {
+  const w = obj.width * (obj.scaleX || 1)
+  const h = obj.height * (obj.scaleY || 1)
+  return {
+    left: obj.left - w / 2,
+    top: obj.top - h / 2,
+    width: w,
+    height: h,
+    centerX: obj.left,
+    centerY: obj.top
+  }
+}
+
 function showMergePreview(assetDataList, fabricObjects, adjacent) {
   if (!canvas || fabricObjects.length < 2) return
   mergePreviewActive.value = true
@@ -1093,14 +1207,14 @@ function showMergePreview(assetDataList, fabricObjects, adjacent) {
   clearMergePreview()
 
   if (adjacent) {
-    // 相邻 → 绘制外接矩形
+    // 相邻 → 绘制外接矩形（使用场景坐标）
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
     fabricObjects.forEach(obj => {
-      const rect = obj.getBoundingRect()
-      minX = Math.min(minX, rect.left)
-      minY = Math.min(minY, rect.top)
-      maxX = Math.max(maxX, rect.left + rect.width)
-      maxY = Math.max(maxY, rect.top + rect.height)
+      const r = getGroupSceneRect(obj)
+      minX = Math.min(minX, r.left)
+      minY = Math.min(minY, r.top)
+      maxX = Math.max(maxX, r.left + r.width)
+      maxY = Math.max(maxY, r.top + r.height)
     })
 
     const outline = new fabric.Rect({
@@ -1116,19 +1230,12 @@ function showMergePreview(assetDataList, fabricObjects, adjacent) {
     canvas.add(outline)
     mergePreviewRects.value.push(outline)
   } else {
-    // 非相邻 → 虚线连接
+    // 非相邻 → 虚线连接（使用场景坐标中心点）
     for (let i = 0; i < fabricObjects.length - 1; i++) {
-      const a = fabricObjects[i]
-      const b = fabricObjects[i + 1]
-      const aRect = a.getBoundingRect()
-      const bRect = b.getBoundingRect()
+      const a = getGroupSceneRect(fabricObjects[i])
+      const b = getGroupSceneRect(fabricObjects[i + 1])
       const line = new fabric.Line(
-        [
-          aRect.left + aRect.width / 2,
-          aRect.top + aRect.height / 2,
-          bRect.left + bRect.width / 2,
-          bRect.top + bRect.height / 2
-        ],
+        [a.centerX, a.centerY, b.centerX, b.centerY],
         {
           stroke: '#e6a23c',
           strokeWidth: 2,
@@ -1141,14 +1248,14 @@ function showMergePreview(assetDataList, fabricObjects, adjacent) {
       mergePreviewLines.value.push(line)
     }
 
-    // 外接矩形（虚线）
+    // 外接矩形（虚线，使用场景坐标）
     let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
     fabricObjects.forEach(obj => {
-      const rect = obj.getBoundingRect()
-      minX = Math.min(minX, rect.left)
-      minY = Math.min(minY, rect.top)
-      maxX = Math.max(maxX, rect.left + rect.width)
-      maxY = Math.max(maxY, rect.top + rect.height)
+      const r = getGroupSceneRect(obj)
+      minX = Math.min(minX, r.left)
+      minY = Math.min(minY, r.top)
+      maxX = Math.max(maxX, r.left + r.width)
+      maxY = Math.max(maxY, r.top + r.height)
     })
     const outline = new fabric.Rect({
       left: minX, top: minY,
@@ -1504,20 +1611,163 @@ function exitDrawMode() {
 }
 
 function clearSelectionHighlight() {
-  // 移除独立高亮矩形
-  if (highlightRect && canvas) {
-    canvas.remove(highlightRect)
-    highlightRect = null
-  }
+  // 移除所有高亮矩形
+  highlightRects.forEach(({ rect }) => {
+    canvas && canvas.remove(rect)
+  })
+  highlightRects = []
   previousSelectedObject = null
+  // 清除多选高亮
+  multiSelectHighlights.forEach(r => canvas && canvas.remove(r))
+  multiSelectHighlights = []
   canvas?.requestRenderAll()
+}
+
+// 选中资产高亮：用 Set 追踪已高亮对象，恢复时从资产数据重新计算正确颜色
+const highlightedObjects = new Set()
+const HIGHLIGHT_FILL = 'rgba(64, 158, 255, 0.45)'
+
+// 根据资产数据计算原始填充色（与 renderAssets 中逻辑一致）
+function getOriginalFill(obj) {
+  if (!obj.assetData) return null
+  return obj.assetData.fill || getStatusColor(obj.assetData.status)
+}
+
+function applySelectionHighlight(fabricObjects) {
+  fabricObjects.forEach(obj => {
+    if (!obj.assetData) return
+    const innerShape = obj.getObjects && obj.getObjects()[0]
+    if (innerShape && !highlightedObjects.has(obj)) {
+      highlightedObjects.add(obj)
+      innerShape.set({ fill: HIGHLIGHT_FILL })
+    }
+  })
+}
+
+function restoreAllHighlightFills() {
+  highlightedObjects.forEach(obj => {
+    // 跳过已从画布移除的对象
+    if (!canvas || !canvas.getObjects().includes(obj)) return
+    const innerShape = obj.getObjects && obj.getObjects()[0]
+    if (innerShape) {
+      const fill = getOriginalFill(obj)
+      if (fill) innerShape.set({ fill })
+    }
+  })
+  highlightedObjects.clear()
+}
+
+// 恢复单个对象的高亮填充色
+function restoreObjectFill(obj) {
+  if (!obj) return
+  highlightedObjects.delete(obj)
+  const innerShape = obj.getObjects && obj.getObjects()[0]
+  if (innerShape) {
+    const fill = getOriginalFill(obj)
+    if (fill) innerShape.set({ fill })
+  }
+}
+
+// 多选高亮矩形列表（已弃用，保留清理逻辑）
+let multiSelectHighlights = []
+
+// 统一处理选中变化（单选/多选/框选）
+function handleSelectionChange(options) {
+  // 清除旧高亮
+  restoreAllHighlightFills()
+  multiSelectHighlights.forEach(r => canvas.remove(r))
+  multiSelectHighlights = []
+
+  // 从画布获取当前所有选中对象（不依赖事件参数，避免 options.selected 不完整）
+  const assetObjects = canvas.getActiveObjects().filter(obj => obj.assetData)
+  if (assetObjects.length === 0) return
+
+  // 收集所有需要高亮的对象（包括 part siblings）
+  const allHighlightTargets = new Set()
+  assetObjects.forEach(obj => {
+    allHighlightTargets.add(obj)
+    const siblings = findPartSiblings(obj.assetData)
+    siblings.forEach(s => allHighlightTargets.add(s))
+  })
+
+  // 统一应用高亮：直接修改资产形状的填充色
+  applySelectionHighlight([...allHighlightTargets])
+
+  if (assetObjects.length === 1) {
+    selectAssetObject(assetObjects[0])
+  } else {
+    clearSelectionHighlight()
+    const lastObj = assetObjects[assetObjects.length - 1]
+    selectedAsset.value = { ...lastObj.assetData }
+    emit('asset-select', selectedAsset.value)
+  }
+  canvas.requestRenderAll()
+}
+
+// 查找同一资产的所有部件（包括自身）
+function findPartSiblings(assetData) {
+  if (!assetData) return []
+  const baseKey = `${assetData.assetType}_${assetData.id}`
+  const siblings = []
+  for (const [key, obj] of canvasObjects.value) {
+    if (key === baseKey || key.startsWith(baseKey + '_part')) {
+      siblings.push(obj)
+    }
+  }
+  return siblings
+}
+
+// 创建绕过中间资产的连接路径点
+function createRoutedConnectionPoints(a, b) {
+  const aW = a.width * (a.scaleX || 1)
+  const aH = a.height * (a.scaleY || 1)
+  const bW = b.width * (b.scaleX || 1)
+  const bH = b.height * (b.scaleY || 1)
+
+  const aRight = a.left + aW / 2
+  const aLeft = a.left - aW / 2
+  const aBottom = a.top + aH / 2
+  const bRight = b.left + bW / 2
+  const bLeft = b.left - bW / 2
+  const bBottom = b.top + bH / 2
+
+  const dx = Math.abs(b.left - a.left)
+  const dy = Math.abs(b.top - a.top)
+  const offset = 15
+
+  if (dy >= dx) {
+    // 主要为垂直方向 → 从右侧绕行
+    const routeX = Math.max(aRight, bRight) + offset
+    return [
+      { x: aRight, y: a.top },
+      { x: routeX, y: a.top },
+      { x: routeX, y: b.top },
+      { x: bRight, y: b.top }
+    ]
+  } else {
+    // 主要为水平方向 → 从下方绕行
+    const routeY = Math.max(aBottom, bBottom) + offset
+    return [
+      { x: a.left, y: aBottom },
+      { x: a.left, y: routeY },
+      { x: b.left, y: routeY },
+      { x: b.left, y: bBottom }
+    ]
+  }
 }
 
 function selectAssetObject(fabricObject) {
   if (!fabricObject || !fabricObject.assetData) return
 
-  // 同一对象重复选中时跳过
-  if (previousSelectedObject === fabricObject) {
+  // 检查是否为同一资产（可能是不同部件）
+  const currentAssetKey = previousSelectedObject?.assetData
+    ? `${previousSelectedObject.assetData.assetType}_${previousSelectedObject.assetData.id}`
+    : null
+  const newAssetKey = `${fabricObject.assetData.assetType}_${fabricObject.assetData.id}`
+
+  if (currentAssetKey === newAssetKey) {
+    // 同一资产 - 仅更新追踪对象（用于移动/缩放同步）
+    previousSelectedObject = fabricObject
     selectedAsset.value = { ...fabricObject.assetData }
     emit('asset-select', selectedAsset.value)
     return
@@ -1526,35 +1776,39 @@ function selectAssetObject(fabricObject) {
   // 清除上一个高亮
   clearSelectionHighlight()
 
-  // 创建独立的高亮边框矩形，叠加在选中对象上方
-  // 不修改 Group 内部子对象，避免 Fabric.js v7 Group 缓存刷新问题
-  // 直接使用 Group 的 width/height（不含 getBoundingRect 的 stroke 外扩）
-  const w = fabricObject.width * fabricObject.scaleX
-  const h = fabricObject.height * fabricObject.scaleY
+  // 查找同一资产的所有部件
+  const siblings = findPartSiblings(fabricObject.assetData)
+  const allParts = [fabricObject, ...siblings.filter(s => s !== fabricObject)]
 
-  highlightRect = new fabric.Rect({
-    left: fabricObject.left,
-    top: fabricObject.top,
-    width: w,
-    height: h,
-    originX: 'center',
-    originY: 'center',
-    fill: 'transparent',
-    stroke: '#FF4081',
-    strokeWidth: 3,
-    strokeDashArray: [8, 4],
-    rx: 6,
-    ry: 6,
-    selectable: false,
-    evented: false,
-    excludeFromExport: true,
-    objectCaching: false,
-    shadow: new fabric.Shadow({ color: 'rgba(255, 64, 129, 0.5)', blur: 12 })
+  // 为每个部件创建高亮边框（填充色已由 handleSelectionChange 统一管理）
+  allParts.forEach(obj => {
+    const w = obj.width * (obj.scaleX || 1)
+    const h = obj.height * (obj.scaleY || 1)
+    const rect = new fabric.Rect({
+      left: obj.left,
+      top: obj.top,
+      width: w,
+      height: h,
+      originX: 'center',
+      originY: 'center',
+      fill: 'transparent',
+      stroke: '#FF4081',
+      strokeWidth: 3,
+      strokeDashArray: [8, 4],
+      rx: 6,
+      ry: 6,
+      selectable: false,
+      evented: false,
+      excludeFromExport: true,
+      objectCaching: false,
+      shadow: new fabric.Shadow({ color: 'rgba(255, 64, 129, 0.5)', blur: 12 })
+    })
+    canvas.add(rect)
+    canvas.bringObjectToFront(obj)
+    canvas.bringObjectToFront(rect)
+    highlightRects.push({ rect, target: obj })
   })
 
-  canvas.add(highlightRect)
-  canvas.bringObjectToFront(fabricObject)
-  canvas.bringObjectToFront(highlightRect)
   canvas.requestRenderAll()
 
   previousSelectedObject = fabricObject
@@ -1693,142 +1947,158 @@ function createAssetShape(shapeType, options) {
   }
 }
 
+// 根据位置信息换算渲染坐标（考虑 SVG 背景缩放）
+function calcRenderCoords(position) {
+  let x = position.x || 0
+  let y = position.y || 0
+  let w = position.width || 80
+  let h = position.height || 60
+  if (bgSvgInfo.value.width > 0 && bgCanvasSize.value.width > 0) {
+    const sx = bgCanvasSize.value.width / bgSvgInfo.value.width
+    const sy = bgCanvasSize.value.height / bgSvgInfo.value.height
+    x = (position.x || 0) * sx
+    y = (position.y || 0) * sy
+    w = (position.width || 80) * sx
+    h = (position.height || 60) * sy
+  }
+  return { x, y, w, h }
+}
+
+// 创建单个资产的 fabric Group
+function createAssetGroup(asset, renderX, renderY, renderW, renderH, fillColor, strokeColor, shapeType, shapeParams) {
+  const codePart = asset.code || ''
+  const namePart = asset.name || ''
+  const displayText = codePart && namePart ? `${codePart}\n${namePart}` : (codePart || namePart || '-')
+
+  const shape = createAssetShape(shapeType, {
+    width: renderW, height: renderH,
+    fill: fillColor, stroke: strokeColor, strokeWidth: 2,
+    shapeParams
+  })
+
+  const text = new fabric.Textbox(displayText, {
+    left: 0, top: 0, width: renderW,
+    fontSize: 12, fontWeight: 'bold', fill: '#ffffff',
+    textAlign: 'center', originX: 'center', originY: 'center',
+    selectable: false, evented: false, objectCaching: false,
+    splitByGrapheme: true
+  })
+
+  return new fabric.Group([shape, text], {
+    left: renderX + renderW / 2,
+    top: renderY + renderH / 2,
+    originX: 'center', originY: 'center',
+    selectable: true, evented: true,
+    lockMovementX: !editMode.value, lockMovementY: !editMode.value,
+    lockScalingX: !editMode.value, lockScalingY: !editMode.value,
+    lockRotation: true, lockUniScaling: false,
+    hasControls: editMode.value, hasBorders: true,
+    hoverCursor: editMode.value ? 'move' : 'pointer',
+    subTargetCheck: false, objectCaching: false
+  })
+}
+
 function renderAssets() {
   if (!canvas) return
 
-  // 保存当前视口状态（缩放/平移），重绘后恢复
   const savedTransform = canvas.viewportTransform ? [...canvas.viewportTransform] : null
-
-  // 清除对齐辅助线
   clearAlignmentLines()
-
-  // 重置高亮状态（对象即将被销毁）
+  restoreAllHighlightFills()
   clearSelectionHighlight()
   previousSelectedObject = null
 
-  // 记录刷新前已有的资源key，用于识别新增资源
   const previousKeys = new Set(canvasObjects.value.keys())
 
-  // 清除所有资产对象（包括可能不在 Map 中的对象）
+  // 清除所有资产对象
   const allObjects = canvas.getObjects()
   allObjects.forEach((obj) => {
-    // 只移除有 assetData 的对象（资产对象），保留网格线等
-    if (obj.assetData) {
-      canvas.remove(obj)
-    }
+    if (obj.assetData) canvas.remove(obj)
   })
   canvasObjects.value.clear()
 
   filteredAssets.value.forEach(asset => {
-    // 优先使用未保存的本地位置变化，避免刷新时资源跳回旧位置
+    if (asset.status === 'SPLIT' || asset.status === 'MERGED') return
+
     const posKey = `${asset.assetType}_${asset.id}`
     const pendingChange = positionChanges.value.get(posKey)
     const position = pendingChange
       ? { ...asset.position, ...pendingChange.position }
       : (asset.position || { x: 100, y: 100, width: 80, height: 60 })
+
     const typeConfig = ASSET_TYPES[asset.assetType]
-    // 优先使用传入的fill颜色（图层颜色），如果没有则使用状态颜色
     const fillColor = asset.fill || getStatusColor(asset.status)
-    const rectWidth = position.width || 80
-    const rectHeight = position.height || 60
-    const codePart = asset.code || ''
-    const namePart = asset.name || ''
-    const displayText = codePart && namePart ? `${codePart}\n${namePart}` : (codePart || namePart || '-')
-
-    // 获取形状类型（向后兼容，默认为矩形）
+    const strokeColor = typeConfig ? typeConfig.color : getCanvasStroke()
     const shapeType = position.shape || 'rect'
+    const key = posKey
 
-    // 如果有SVG背景，按背景图比例换算位置坐标（SVG像素 → canvas像素）
-    let renderX = position.x || 100
-    let renderY = position.y || 100
-    let renderW = rectWidth
-    let renderH = rectHeight
-    if (bgSvgInfo.value.width > 0 && bgCanvasSize.value.width > 0) {
-      const scaleX = bgCanvasSize.value.width / bgSvgInfo.value.width
-      const scaleY = bgCanvasSize.value.height / bgSvgInfo.value.height
-      renderX = (position.x || 0) * scaleX
-      renderY = (position.y || 0) * scaleY
-      renderW = rectWidth * scaleX
-      renderH = rectHeight * scaleY
+    // ===== 非相邻合并：parts 模式 =====
+    if (position.parts && Array.isArray(position.parts) && position.parts.length > 1) {
+      const partGroups = []
+
+      position.parts.forEach((part, idx) => {
+        const { x, y, w, h } = calcRenderCoords(part)
+        const group = createAssetGroup(asset, x, y, w, h, fillColor, strokeColor, shapeType, part.shapeParams)
+        group.assetData = asset
+
+        // 第一个 part 作为主 key，其余用 _partN 后缀
+        const partKey = idx === 0 ? key : `${key}_part${idx}`
+        canvas.add(group)
+        canvasObjects.value.set(partKey, group)
+        partGroups.push(group)
+      })
+
+      // 绘制虚线连接相邻 part（绕过中间资产）
+      for (let i = 0; i < partGroups.length - 1; i++) {
+        const a = partGroups[i]
+        const b = partGroups[i + 1]
+        const points = createRoutedConnectionPoints(a, b)
+        const line = new fabric.Polyline(points, {
+          stroke: '#e6a23c',
+          strokeWidth: 2,
+          strokeDashArray: [6, 4],
+          fill: 'transparent',
+          selectable: false,
+          evented: false,
+          assetData: asset
+        })
+        canvas.add(line)
+      }
+
+      // 新增高亮
+      if (previousKeys.size > 0 && !previousKeys.has(key)) {
+        partGroups.forEach(g => {
+          g.set({ shadow: new fabric.Shadow({ color: 'rgba(76, 175, 80, 0.7)', blur: 16, offsetX: 0, offsetY: 0 }) })
+          const inner = g.getObjects()[0]
+          if (inner) inner.set({ stroke: '#4CAF50', strokeWidth: 3, strokeDashArray: [6, 3] })
+        })
+        setTimeout(() => {
+          partGroups.forEach(g => {
+            g.set({ shadow: null })
+            const inner = g.getObjects()[0]
+            if (inner) inner.set({ stroke: strokeColor, strokeWidth: 2, strokeDashArray: null })
+          })
+          canvas?.requestRenderAll()
+        }, 3000)
+      }
+      return  // parts 模式处理完毕
     }
 
-    // 创建形状对象（相对于Group中心的坐标，所以是0,0）
-    const shape = createAssetShape(shapeType, {
-      width: renderW,
-      height: renderH,
-      fill: fillColor,
-      stroke: typeConfig ? typeConfig.color : getCanvasStroke(),
-      strokeWidth: 2,
-      shapeParams: position.shapeParams
-    })
+    // ===== 普通资产 / 相邻合并：单个形状 =====
+    const { x: renderX, y: renderY, w: renderW, h: renderH } = calcRenderCoords(position)
 
-    // 创建文字标签（相对于Group中心）
-    const text = new fabric.Text(displayText, {
-      left: 0,
-      top: 0,
-      fontSize: 12,
-      fontWeight: 'bold',
-      fill: '#ffffff',
-      textAlign: 'center',
-      originX: 'center',
-      originY: 'center',
-      selectable: false,
-      evented: false,
-      objectCaching: false
-    })
-
-    // 使用 Group 将形状和文字组合
-    const group = new fabric.Group([shape, text], {
-      left: renderX + renderW / 2,
-      top: renderY + renderH / 2,
-      originX: 'center',
-      originY: 'center',
-      selectable: true,       // 始终可选（支持多选和右键菜单）
-      evented: true,          // 始终响应事件
-      lockMovementX: !editMode.value,
-      lockMovementY: !editMode.value,
-      lockScalingX: !editMode.value,
-      lockScalingY: !editMode.value,
-      lockRotation: true,
-      lockUniScaling: false, // 允许非等比例缩放，可以单独调整宽度或高度
-      hasControls: editMode.value,
-      hasBorders: true,
-      hoverCursor: editMode.value ? 'move' : 'pointer',
-      subTargetCheck: false,
-      objectCaching: false
-    })
-
-    // 存储资产数据
+    const group = createAssetGroup(asset, renderX, renderY, renderW, renderH, fillColor, strokeColor, shapeType, position.shapeParams)
     group.assetData = asset
 
-    const key = `${asset.assetType}_${asset.id}`
-
-    // 新增资源高亮：虚线边框 + 发光阴影，3秒后自动消除
+    // 新增资源高亮
     const isNewAsset = previousKeys.size > 0 && !previousKeys.has(key)
     if (isNewAsset) {
-      group.set({
-        shadow: new fabric.Shadow({ color: 'rgba(76, 175, 80, 0.7)', blur: 16, offsetX: 0, offsetY: 0 }),
-        strokeWidth: 0
-      })
-      // 给内部shape加虚线边框
+      group.set({ shadow: new fabric.Shadow({ color: 'rgba(76, 175, 80, 0.7)', blur: 16, offsetX: 0, offsetY: 0 }), strokeWidth: 0 })
       const innerShape = group.getObjects()[0]
-      if (innerShape) {
-        innerShape.set({
-          stroke: '#4CAF50',
-          strokeWidth: 3,
-          strokeDashArray: [6, 3]
-        })
-      }
-      // 3秒后恢复正常样式
+      if (innerShape) innerShape.set({ stroke: '#4CAF50', strokeWidth: 3, strokeDashArray: [6, 3] })
       setTimeout(() => {
         group.set({ shadow: null })
         if (innerShape) {
-          const tc = ASSET_TYPES[asset.assetType]
-          innerShape.set({
-            stroke: tc ? tc.color : getCanvasStroke(),
-            strokeWidth: 2,
-            strokeDashArray: null
-          })
+          innerShape.set({ stroke: strokeColor, strokeWidth: 2, strokeDashArray: null })
         }
         canvas?.requestRenderAll()
       }, 3000)
@@ -1838,11 +2108,9 @@ function renderAssets() {
     canvasObjects.value.set(key, group)
   })
 
-  // 恢复视口状态（缩放/平移），保持编辑模式下的视图位置不变
   if (savedTransform) {
     canvas.setViewportTransform(savedTransform)
   }
-  // 保持编辑模式下画布的选择状态
   if (editMode.value) {
     canvas.selection = !drawMode.value
   }
@@ -2642,12 +2910,17 @@ watch(() => props.floorId, async (newId) => {
 // 外部选中联动画布高亮
 watch(() => props.selectedAssetId, (newId) => {
   if (!canvas || !newId) {
+    restoreAllHighlightFills()
     clearSelectionHighlight()
     return
   }
   // 查找对应 fabric 对象并高亮
   for (const [key, obj] of canvasObjects.value) {
     if (String(obj.assetData?.id) === String(newId)) {
+      restoreAllHighlightFills()
+      const siblings = findPartSiblings(obj.assetData)
+      const allParts = [obj, ...siblings.filter(s => s !== obj)]
+      applySelectionHighlight(allParts)
       canvas.setActiveObject(obj)
       selectAssetObject(obj)
       return
@@ -2833,9 +3106,16 @@ function clearAlignmentLines() {
 
 onMounted(() => {
   nextTick(() => {
-    initCanvas()
-    restoreBackgroundImage()
-    renderAssets()
+    // 使用 requestAnimationFrame 确保 flex 布局完成后再初始化画布尺寸
+    requestAnimationFrame(() => {
+      initCanvas()
+      restoreBackgroundImage()
+      renderAssets()
+      // 二次校验：flex 布局可能需要两帧才能稳定
+      requestAnimationFrame(() => {
+        handleResize()
+      })
+    })
   })
 
   // 监听全屏状态变化
@@ -2860,7 +3140,8 @@ defineExpose({
   applyBackgroundImage,
   applyBackgroundSVG,
   editMode,
-  hasBackground
+  hasBackground,
+  toggleFullscreen
 })
 </script>
 

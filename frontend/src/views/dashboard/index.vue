@@ -208,10 +208,18 @@ function renderChart() {
   if (!chartRef.value) return
   const chartData = dashboardStore.chartData?.shopOverview
   if (!chartData) return
+  if (chartRef.value.clientWidth === 0 || chartRef.value.clientHeight === 0) {
+    setTimeout(() => renderChart(), 100)
+    return
+  }
 
   if (!chartInstance) {
     chartInstance = echarts.init(chartRef.value)
   }
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const labelColor = isDark ? '#CBD5E1' : '#606266'
+  const borderColor = isDark ? '#1E3048' : '#fff'
 
   const option = {
     tooltip: { trigger: 'item', formatter: '{b}: {c}' },
@@ -221,8 +229,8 @@ function renderChart() {
       radius: ['45%', '70%'],
       center: ['50%', '50%'],
       avoidLabelOverlap: true,
-      itemStyle: { borderRadius: 4, borderColor: getComputedStyle(document.documentElement).getPropertyValue('--bg-card').trim() || '#fff', borderWidth: 2 },
-      label: { show: true, fontSize: 11 },
+      itemStyle: { borderRadius: 4, borderColor, borderWidth: 2 },
+      label: { show: true, fontSize: 11, color: labelColor },
       data: [
         { value: chartData.vacant || 0, name: t('dashboard.kpi.vacantShops') },
         { value: chartData.operating || 0, name: t('dashboard.kpi.operatingMerchants') },
@@ -414,7 +422,9 @@ window.addEventListener('resize', () => {
 }
 
 .todo-list {
-  min-height: 200px;
+  min-height: 120px;
+  max-height: 440px;
+  overflow-y: auto;
 }
 
 .todo-empty {

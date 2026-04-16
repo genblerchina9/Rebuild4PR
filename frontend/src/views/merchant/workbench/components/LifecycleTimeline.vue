@@ -8,7 +8,11 @@
         :color="getStageColor(stage.status)"
         :size="stage.status === 'IN_PROGRESS' ? 'large' : 'normal'"
       >
-        <div class="stage-content">
+        <div
+          class="stage-content"
+          :class="{ 'stage-content--active': isActiveStage(stage.stageKey) }"
+          @click="handleStageClick(stage)"
+        >
           <div class="stage-header">
             <span class="stage-name">{{ stage.stageName }}</span>
             <el-tag :type="getStatusTagType(stage.status)" size="small">
@@ -67,10 +71,14 @@ const props = defineProps({
   pendingApprovals: {
     type: Array,
     default: () => []
+  },
+  activeNodeKey: {
+    type: String,
+    default: null
   }
 })
 
-const emit = defineEmits(['action'])
+const emit = defineEmits(['action', 'stage-click'])
 
 const stages = computed(() => props.lifecycleData?.stages || [])
 const hasRunningApproval = computed(() => props.pendingApprovals.length > 0)
@@ -116,6 +124,15 @@ const handleAction = (action) => {
   emit('action', action)
 }
 
+const handleStageClick = (stage) => {
+  // 点击节点，展开对应卡片
+  emit('stage-click', stage.stageKey)
+}
+
+const isActiveStage = (stageKey) => {
+  return props.activeNodeKey === stageKey
+}
+
 const formatTime = (time) => {
   if (!time) return '-'
   const d = new Date(time)
@@ -133,38 +150,52 @@ const formatTime = (time) => {
   padding: 16px;
 
   .stage-content {
-    .stage-header {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 4px;
+    cursor: pointer;
+    border-radius: 4px;
+    padding: 4px 8px;
+    transition: background-color 0.2s;
+  }
 
-      .stage-name {
-        font-size: 15px;
-        font-weight: 600;
-        color: var(--text-primary);
-      }
-    }
+  .stage-content:hover {
+    background-color: var(--fill-color-light);
+  }
 
-    .stage-desc {
-      margin: 0 0 12px 0;
-      font-size: 13px;
-      color: var(--text-secondary);
-      line-height: 1.5;
-    }
+  .stage-content--active {
+    background-color: var(--color-primary-light-9);
+    border: 1px solid var(--color-primary-light-5);
+  }
 
-    .stage-actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-      margin-top: 12px;
-    }
+  .stage-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
 
-    .stage-time {
-      margin-top: 8px;
-      font-size: 12px;
-      color: var(--text-secondary);
+    .stage-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--text-primary);
     }
+  }
+
+  .stage-desc {
+    margin: 0 0 12px 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .stage-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .stage-time {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-secondary);
   }
 }
 </style>

@@ -8,6 +8,7 @@ import com.mallmanagesystem.dto.AssetPositionUpdateDTO;
 import com.mallmanagesystem.dto.AssetVisualDTO;
 import com.mallmanagesystem.dto.BatchAssetCreateDTO;
 import com.mallmanagesystem.entity.*;
+import com.mallmanagesystem.mapper.SysDeptMapper;
 import com.mallmanagesystem.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -41,9 +42,13 @@ public class AssetVisualizationController {
     private final IAssetSharedSpaceService assetSharedSpaceService;
     private final IAssetWarehouseService assetWarehouseService;
     private final IAssetParkingService assetParkingService;
+    private final IAssetOfficeSpaceService assetOfficeSpaceService;
     private final IMerchantPlacementService merchantPlacementService;
     private final IMerchantBrandService merchantBrandService;
     private final IBaseBusinessTypeService baseBusinessTypeService;
+    private final ICodeRuleService codeRuleService;
+    private final IAssetFloorService assetFloorService;
+    private final SysDeptMapper sysDeptMapper;
     private final ObjectMapper objectMapper;
 
     // 资产类型颜色配置
@@ -54,6 +59,7 @@ public class AssetVisualizationController {
         ASSET_TYPE_COLORS.put("SHARED_SPACE", "#9C27B0");   // 紫色
         ASSET_TYPE_COLORS.put("WAREHOUSE", "#795548");      // 棕色
         ASSET_TYPE_COLORS.put("PARKING", "#607D8B");        // 灰蓝色
+        ASSET_TYPE_COLORS.put("OFFICE_SPACE", "#00897B");   // 青绿色
     }
 
     // 状态颜色配置
@@ -181,6 +187,18 @@ public class AssetVisualizationController {
                 }
             }
 
+            // 获取写字间数据
+            if (typeFilter.isEmpty() || typeFilter.contains("OFFICE_SPACE")) {
+                try {
+                    List<AssetOfficeSpace> officeSpaces = assetOfficeSpaceService.getByFloorId(floorId);
+                    for (AssetOfficeSpace officeSpace : officeSpaces) {
+                        result.add(convertOfficeSpaceToVisualDTO(officeSpace));
+                    }
+                } catch (Exception e) {
+                    log.warn("获取写字间数据失败: {}", e.getMessage());
+                }
+            }
+
             return Result.success(result);
         } catch (Exception e) {
             log.error("获取楼层资产可视化数据失败, floorId: {}, 错误: {}", floorId, e.getMessage(), e);
@@ -285,6 +303,13 @@ public class AssetVisualizationController {
         parking.put("shape", "rect");
         types.add(parking);
 
+        Map<String, Object> officeSpace = new HashMap<>();
+        officeSpace.put("type", "OFFICE_SPACE");
+        officeSpace.put("label", "写字间");
+        officeSpace.put("color", ASSET_TYPE_COLORS.get("OFFICE_SPACE"));
+        officeSpace.put("shape", "rect");
+        types.add(officeSpace);
+
         return Result.success(types);
     }
 
@@ -345,6 +370,7 @@ public class AssetVisualizationController {
             typeNameMap.put("SHARED_SPACE", "共享空间");
             typeNameMap.put("WAREHOUSE", "仓库");
             typeNameMap.put("PARKING", "车位");
+            typeNameMap.put("OFFICE_SPACE", "写字间");
 
             // 各类型编码前缀映射
             Map<String, String> codePrefixMap = new HashMap<>();
@@ -353,9 +379,13 @@ public class AssetVisualizationController {
             codePrefixMap.put("SHARED_SPACE", "SS");
             codePrefixMap.put("WAREHOUSE", "WH");
             codePrefixMap.put("PARKING", "PK");
+            codePrefixMap.put("OFFICE_SPACE", "OF");
 
             // 各类型计数器（用于自动命名序号）
             Map<String, Integer> typeCounterMap = new HashMap<>();
+
+            // 缓存楼层编码，避免重复查询
+            Map<Long, String> floorCodeCache = new HashMap<>();
 
             for (int i = 0; i < createDTO.getItems().size(); i++) {
                 BatchAssetCreateDTO.AssetItem item = createDTO.getItems().get(i);
@@ -372,9 +402,26 @@ public class AssetVisualizationController {
                         continue;
                     }
 
-                    // 自动生成编码
-                    String code = item.getCode();
-                    if (code == null || code.isEmpty()) {
+                    // 查询楼层编码（带缓存）
+                    String floorCode = floorCodeCache.get(item.getFloorId());
+                    if (floorCode == null) {
+                        AssetFloor floor = assetFloorService.getFloorById(item.getFloorId());
+                        if (floor != null && floor.getFloorCode() != null) {
+                            floorCode = floor.getFloorCode();
+                            floorCodeCache.put(item.getFloorId(), floorCode);
+                        }
+                    }
+
+                    // 自动生成层级编码：楼层编码 + 资产前缀 + 流水号
+                    String code;
+                    if (floorCode != null) {
+                        try {
+                            code = codeRuleService.generateNextCode(assetType, floorCode);
+                        } catch (Exception e) {
+                            log.warn("编码规则[{}]未注册或生成失败，使用时间戳编码: {}", assetType, e.getMessage());
+                            code = codePrefixMap.get(assetType) + (timestamp + i);
+                        }
+                    } else {
                         code = codePrefixMap.get(assetType) + (timestamp + i);
                     }
 
@@ -387,14 +434,27 @@ public class AssetVisualizationController {
                     }
 
                     // 将position Map转为JSON字符串
-                    String positionJson = null;
+                    final String positionJson;
                     if (item.getPosition() != null && !item.getPosition().isEmpty()) {
                         positionJson = objectMapper.writeValueAsString(item.getPosition());
+                    } else {
+                        positionJson = null;
                     }
 
-                    // 根据类型创建对应资产
-                    Long createdId = createAssetByType(assetType, code, name,
-                            item.getBuildingId(), item.getFloorId(), positionJson, item.getArea());
+                    // 根据类型创建对应资产（编码冲突时自动生成唯一编码重试）
+                    Long createdId = null;
+                    try {
+                        createdId = createAssetByType(assetType, code, name,
+                                item.getBuildingId(), item.getFloorId(), positionJson, item.getArea(),
+                                item.getDeptId());
+                    } catch (org.springframework.dao.DuplicateKeyException dke) {
+                        // 编码全局冲突（其他楼层已存在相同编码），用时间戳编码重试
+                        String fallbackCode = codePrefixMap.get(assetType) + System.currentTimeMillis() + i;
+                        log.warn("资产编码冲突, 原编码={}, 重试编码={}", code, fallbackCode);
+                        createdId = createAssetByType(assetType, fallbackCode, name,
+                                item.getBuildingId(), item.getFloorId(), positionJson, item.getArea(),
+                                item.getDeptId());
+                    }
                     if (createdId != null) {
                         successCount++;
                         createdIds.add(String.valueOf(createdId));
@@ -474,6 +534,14 @@ public class AssetVisualizationController {
                 deletedCount += ids.size();
             }
 
+            // 删除写字间
+            List<AssetOfficeSpace> officeSpaces = assetOfficeSpaceService.getByFloorId(floorId);
+            if (!officeSpaces.isEmpty()) {
+                List<Long> ids = officeSpaces.stream().map(AssetOfficeSpace::getId).collect(Collectors.toList());
+                assetOfficeSpaceService.deleteBatch(ids);
+                deletedCount += ids.size();
+            }
+
             Map<String, Object> result = new HashMap<>();
             result.put("deletedCount", deletedCount);
             return Result.success(result);
@@ -486,10 +554,44 @@ public class AssetVisualizationController {
     // ==================== 私有方法 ====================
 
     /**
+     * 一次性迁移：补全历史资产的空缺管理部门
+     * 写字间 → 01070402（写字楼招商管理部）
+     * 其余   → 01070401（营业一部招商业务部）
+     */
+    @PostMapping("/migrate-dept")
+    public Result<Map<String, Object>> migrateDept() {
+        Long deptForOffice = 2043880048139100161L;   // 01070402
+        Long deptForOthers = 2043879935589146626L;   // 01070401
+        Map<String, Integer> counts = new HashMap<>();
+
+        // 写字间 → 01070402
+        int c1 = assetOfficeSpaceService.updateNullDeptId(deptForOffice);
+        counts.put("office_space", c1);
+
+        // 其余5种 → 01070401
+        int c2 = assetShopService.updateNullDeptId(deptForOthers);
+        counts.put("shop", c2);
+        int c3 = assetAdvertisingService.updateNullDeptId(deptForOthers);
+        counts.put("advertising", c3);
+        int c4 = assetSharedSpaceService.updateNullDeptId(deptForOthers);
+        counts.put("shared_space", c4);
+        int c5 = assetWarehouseService.updateNullDeptId(deptForOthers);
+        counts.put("warehouse", c5);
+        int c6 = assetParkingService.updateNullDeptId(deptForOthers);
+        counts.put("parking", c6);
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("updated", counts);
+        result.put("total", c1 + c2 + c3 + c4 + c5 + c6);
+        return Result.success(result);
+    }
+
+    /**
      * 根据资产类型创建资产，返回创建后的ID
      */
     private Long createAssetByType(String assetType, String code, String name,
-                                    Long buildingId, Long floorId, String positionJson, BigDecimal area) {
+                                    Long buildingId, Long floorId, String positionJson, BigDecimal area,
+                                    Long deptId) {
         switch (assetType) {
             case "SHOP": {
                 AssetShop entity = new AssetShop();
@@ -501,6 +603,7 @@ public class AssetVisualizationController {
                 entity.setStatus("AVAILABLE");
                 entity.setArea(area);
                 entity.setRentableArea(area);
+                entity.setDeptId(deptId);
                 assetShopService.createShop(entity);
                 return entity.getId();
             }
@@ -513,6 +616,7 @@ public class AssetVisualizationController {
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
                 entity.setArea(area);
+                entity.setDeptId(deptId);
                 assetAdvertisingService.create(entity);
                 return entity.getId();
             }
@@ -525,6 +629,7 @@ public class AssetVisualizationController {
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
                 entity.setArea(area);
+                entity.setDeptId(deptId);
                 assetSharedSpaceService.create(entity);
                 return entity.getId();
             }
@@ -538,6 +643,7 @@ public class AssetVisualizationController {
                 entity.setStatus("AVAILABLE");
                 entity.setTotalArea(area);
                 entity.setRentableArea(area);
+                entity.setDeptId(deptId);
                 assetWarehouseService.create(entity);
                 return entity.getId();
             }
@@ -549,8 +655,22 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
-                // 车位无面积字段，不处理area
+                entity.setDeptId(deptId);
                 assetParkingService.create(entity);
+                return entity.getId();
+            }
+            case "OFFICE_SPACE": {
+                AssetOfficeSpace entity = new AssetOfficeSpace();
+                entity.setOfficeCode(code);
+                entity.setOfficeName(name);
+                entity.setBuildingId(buildingId);
+                entity.setFloorId(floorId);
+                entity.setPosition(positionJson);
+                entity.setStatus("AVAILABLE");
+                entity.setArea(area);
+                entity.setRentableArea(area);
+                entity.setDeptId(deptId);
+                assetOfficeSpaceService.create(entity);
                 return entity.getId();
             }
             default:
@@ -584,6 +704,8 @@ public class AssetVisualizationController {
                 return assetWarehouseService.updatePosition(id, positionJson);
             case "PARKING":
                 return assetParkingService.updatePosition(id, positionJson);
+            case "OFFICE_SPACE":
+                return assetOfficeSpaceService.updatePosition(id, positionJson);
             default:
                 return false;
         }
@@ -609,6 +731,14 @@ public class AssetVisualizationController {
         extraData.put("standardRent", shop.getStandardRent());
         extraData.put("minRent", shop.getMinRent());
         extraData.put("managementFee", shop.getManagementFee());
+        extraData.put("deptId", shop.getDeptId());
+        // 查找部门名称
+        if (shop.getDeptId() != null) {
+            SysDept dept = sysDeptMapper.selectById(shop.getDeptId());
+            if (dept != null) {
+                extraData.put("deptName", dept.getDeptName());
+            }
+        }
         dto.setExtraData(extraData);
 
         return dto;
@@ -633,7 +763,16 @@ public class AssetVisualizationController {
         extraData.put("displayType", advertising.getDisplayType());
         extraData.put("width", advertising.getWidth());
         extraData.put("height", advertising.getHeight());
+        extraData.put("area", advertising.getArea());
+        extraData.put("rentableArea", advertising.getRentableArea());
         extraData.put("monthlyFee", advertising.getMonthlyFee());
+        extraData.put("deptId", advertising.getDeptId());
+        if (advertising.getDeptId() != null) {
+            SysDept dept = sysDeptMapper.selectById(advertising.getDeptId());
+            if (dept != null) {
+                extraData.put("deptName", dept.getDeptName());
+            }
+        }
         dto.setExtraData(extraData);
 
         return dto;
@@ -656,9 +795,17 @@ public class AssetVisualizationController {
         Map<String, Object> extraData = new HashMap<>();
         extraData.put("spaceType", sharedSpace.getSpaceType());
         extraData.put("capacity", sharedSpace.getCapacity());
+        extraData.put("rentableArea", sharedSpace.getRentableArea());
         extraData.put("availableTime", sharedSpace.getAvailableTime());
         extraData.put("usageRestrictions", sharedSpace.getUsageRestrictions());
         extraData.put("dailyFee", sharedSpace.getDailyFee());
+        extraData.put("deptId", sharedSpace.getDeptId());
+        if (sharedSpace.getDeptId() != null) {
+            SysDept dept = sysDeptMapper.selectById(sharedSpace.getDeptId());
+            if (dept != null) {
+                extraData.put("deptName", dept.getDeptName());
+            }
+        }
         dto.setExtraData(extraData);
 
         return dto;
@@ -686,6 +833,13 @@ public class AssetVisualizationController {
         extraData.put("hasVentilation", warehouse.getHasVentilation());
         extraData.put("hasFireProtection", warehouse.getHasFireProtection());
         extraData.put("monthlyFeePerSqm", warehouse.getMonthlyFeePerSqm());
+        extraData.put("deptId", warehouse.getDeptId());
+        if (warehouse.getDeptId() != null) {
+            SysDept dept = sysDeptMapper.selectById(warehouse.getDeptId());
+            if (dept != null) {
+                extraData.put("deptName", dept.getDeptName());
+            }
+        }
         dto.setExtraData(extraData);
 
         return dto;
@@ -708,7 +862,47 @@ public class AssetVisualizationController {
         extraData.put("parkingType", parking.getParkingType());
         extraData.put("parkingArea", parking.getParkingArea());
         extraData.put("section", parking.getSection());
+        extraData.put("rentableArea", parking.getRentableArea());
         extraData.put("monthlyFee", parking.getMonthlyFee());
+        extraData.put("deptId", parking.getDeptId());
+        if (parking.getDeptId() != null) {
+            SysDept dept = sysDeptMapper.selectById(parking.getDeptId());
+            if (dept != null) {
+                extraData.put("deptName", dept.getDeptName());
+            }
+        }
+        dto.setExtraData(extraData);
+
+        return dto;
+    }
+
+    private AssetVisualDTO convertOfficeSpaceToVisualDTO(AssetOfficeSpace officeSpace) {
+        AssetVisualDTO dto = new AssetVisualDTO();
+        dto.setId(officeSpace.getId());
+        dto.setAssetType("OFFICE_SPACE");
+        dto.setCode(officeSpace.getOfficeCode());
+        dto.setName(officeSpace.getOfficeName());
+        dto.setStatus(officeSpace.getStatus());
+        dto.setBuildingId(officeSpace.getBuildingId());
+        dto.setFloorId(officeSpace.getFloorId());
+        dto.setArea(officeSpace.getArea());
+        dto.setPosition(parsePosition(officeSpace.getPosition()));
+        dto.setDisplayColor(getDisplayColor("OFFICE_SPACE", officeSpace.getStatus()));
+        dto.setShape("rect");
+
+        Map<String, Object> extraData = new HashMap<>();
+        extraData.put("officeType", officeSpace.getOfficeType());
+        extraData.put("rentableArea", officeSpace.getRentableArea());
+        extraData.put("standardRent", officeSpace.getStandardRent());
+        extraData.put("minRent", officeSpace.getMinRent());
+        extraData.put("managementFee", officeSpace.getManagementFee());
+        extraData.put("deptId", officeSpace.getDeptId());
+        if (officeSpace.getDeptId() != null) {
+            SysDept dept = sysDeptMapper.selectById(officeSpace.getDeptId());
+            if (dept != null) {
+                extraData.put("deptName", dept.getDeptName());
+            }
+        }
         dto.setExtraData(extraData);
 
         return dto;

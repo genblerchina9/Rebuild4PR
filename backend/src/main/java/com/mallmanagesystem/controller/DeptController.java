@@ -70,7 +70,7 @@ public class DeptController {
      * 根据部门ID获取部门详情
      */
     @GetMapping("/{deptId}")
-    @RequirePermission(resource = "dept", operation = "view", permissions = {"system:dept:list"}, dept = true)
+    @RequirePermission(permissions = {"system:dept:list"}, dept = true)
     @PreAuthorize("hasAuthority('system:dept:list')")
     public Result<SysDept> getById(@PathVariable Long deptId) {
         log.info("获取部门详情，部门ID：{}", deptId);
@@ -107,7 +107,7 @@ public class DeptController {
      * 新增部门
      */
     @PostMapping("/create")
-    @RequirePermission(resource = "dept", operation = "add", permissions = {"system:dept:add"}, system = true)
+    @RequirePermission(permissions = {"system:dept:add"}, system = true)
     @PreAuthorize("hasAuthority('system:dept:add')")
     @Log(module = "部门管理", function = "新增部门", description = "新增部门", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<String> create(@Valid @RequestBody SysDept dept) {
@@ -141,7 +141,7 @@ public class DeptController {
      * 修改部门
      */
     @PutMapping("/update")
-    @RequirePermission(resource = "dept", operation = "edit", permissions = {"system:dept:edit"}, system = true)
+    @RequirePermission(permissions = {"system:dept:edit"}, system = true)
     @PreAuthorize("hasAuthority('system:dept:edit')")
     @Log(module = "部门管理", function = "修改部门", description = "修改部门信息", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<String> update(@Valid @RequestBody SysDept dept) {
@@ -175,7 +175,7 @@ public class DeptController {
      * 删除部门
      */
     @DeleteMapping("/{deptId}")
-    @RequirePermission(resource = "dept", operation = "delete", permissions = {"system:dept:remove"}, admin = true)
+    @RequirePermission(permissions = {"system:dept:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:dept:remove')")
     @Log(module = "部门管理", function = "删除部门", description = "删除部门", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<String> delete(@PathVariable Long deptId) {

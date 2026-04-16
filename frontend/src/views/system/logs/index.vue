@@ -73,6 +73,7 @@
         :data="logList"
         v-loading="loading"
         stripe
+        border
         height="calc(100vh - 280px)"
       >
         <el-table-column prop="id" :label="t('systemMgmt.logs.id')" width="80" />

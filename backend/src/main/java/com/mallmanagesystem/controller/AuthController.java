@@ -4,8 +4,10 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.LoginRequest;
 import com.mallmanagesystem.dto.LoginResponse;
 import com.mallmanagesystem.dto.RefreshTokenRequest;
+import com.mallmanagesystem.entity.SysOrganization;
 import com.mallmanagesystem.exception.BusinessException;
 import com.mallmanagesystem.service.ILoginService;
+import com.mallmanagesystem.service.IOrganizationService;
 import com.mallmanagesystem.util.JwtUtil;
 import com.mallmanagesystem.annotation.Log;
 import lombok.RequiredArgsConstructor;
@@ -16,7 +18,9 @@ import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
  * 认证控制器
@@ -33,6 +37,30 @@ public class AuthController {
 
     private final ILoginService loginService;
     private final JwtUtil jwtUtil;
+    private final IOrganizationService organizationService;
+
+    /**
+     * 获取启用的组织列表（公开接口，用于登录页组织选择）
+     */
+    @GetMapping("/organizations")
+    public Result<List<Map<String, Object>>> listActiveOrganizations() {
+        try {
+            SysOrganization query = new SysOrganization();
+            query.setStatus(1);
+            List<SysOrganization> orgs = organizationService.listOrgs(query);
+            List<Map<String, Object>> result = orgs.stream().map(org -> {
+                Map<String, Object> map = new HashMap<>();
+                map.put("id", org.getId());
+                map.put("orgName", org.getOrgName());
+                map.put("orgLevel", org.getOrgLevel());
+                return map;
+            }).collect(Collectors.toList());
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("获取组织列表失败", e);
+            return Result.error("获取组织列表失败");
+        }
+    }
 
     /**
      * 用户登录

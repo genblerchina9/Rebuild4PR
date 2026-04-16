@@ -49,5 +49,8 @@ public interface MerchantPolicyMapper extends BaseMapper<MerchantPolicy> {
      * @param parentPolicyId 大政策ID
      * @return 可用资源列表
      */
-    List<Map<String, Object>> selectAvailableAssets(@Param("parentPolicyId") Long parentPolicyId);
+    List<Map<String, Object>> selectAvailableAssets(@Param("parentPolicyId") Long parentPolicyId,
+                                                      @Param("buildingId") Long buildingId,
+                                                      @Param("floorId") Long floorId,
+                                                      @Param("shopType") String shopType);
 }

@@ -588,6 +588,7 @@ public class PlacementController {
             vo.setShopName(placement.getShop().getShopName());
             vo.setShopCode(placement.getShop().getShopCode());
             vo.setShopArea(placement.getShop().getArea());
+            vo.setShopType(placement.getShop().getShopType());
             if (placement.getShop().getFloor() != null) {
                 vo.setFloorId(placement.getShop().getFloor().getId());
                 vo.setFloorName(placement.getShop().getFloor().getFloorName());

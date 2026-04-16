@@ -84,10 +84,13 @@
         <el-col :span="12">
           <el-form-item :label="t('merchant.dialogs.brandLabel')">
             <el-select
-              v-model="formData.brandId"
+              v-model="formData.brandIds"
               :placeholder="t('merchant.dialogs.brandPlaceholder')"
               filterable
               clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               :teleported="false"
               style="width: 100%"
               :loading="loadingBrands"
@@ -487,7 +490,7 @@ const feeItemOptions = ref([])
 const initFormData = () => ({
   assetIds: [],
   merchantId: null,
-  brandId: null,
+  brandIds: [],
   signCompany: '',
   intentionDate: null,
   expiryDate: null,
@@ -633,10 +636,13 @@ const handleSubmit = async () => {
       }
     } else {
       // 工作台模式：走工作台专用接口
+      // 后端只支持单个品牌，取第一个
+      const { brandIds, ...rest } = restData
+      const brandId = brandIds && brandIds.length > 0 ? brandIds[0] : null
       if (assetIds.length === 1) {
-        await quickCreateIntention({ assetId: assetIds[0], ...restData })
+        await quickCreateIntention({ assetId: assetIds[0], brandId, ...rest })
       } else {
-        await batchCreateIntention({ assetIds, ...restData })
+        await batchCreateIntention({ assetIds, brandId, ...rest })
       }
       const count = assetIds.length
       ElMessage.success(count > 1 ? t('merchant.dialogs.intentionBatchCreateSuccess', { count }) : t('merchant.dialogs.intentionCreateSuccess'))
@@ -663,7 +669,7 @@ watch(visible, async (val) => {
   if (val) {
     resetForm()
     loadMerchants()
-    loadBrands()
+    await loadBrands()
     loadFeeItems()
 
     // 编辑模式：加载意向详情
@@ -675,7 +681,7 @@ watch(visible, async (val) => {
           formData.value = {
             assetIds: data.assetId ? [data.assetId] : [],
             merchantId: data.merchantId,
-            brandId: data.brandId,
+            brandIds: data.brandId ? [data.brandId] : [],
             signCompany: data.signCompany || '',
             intentionDate: data.intentionDate || null,
             expiryDate: data.expiryDate || null,
@@ -731,7 +737,7 @@ watch(visible, async (val) => {
         formData.value.merchantId = neg.merchantId
       }
       if (neg.brandId) {
-        formData.value.brandId = neg.brandId
+        formData.value.brandIds = [Number(neg.brandId)]
       }
       // 同时从 assetDetail 填充政策信息（租金、面积、物业费）
       const detail = props.assetDetail

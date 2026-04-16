@@ -52,7 +52,12 @@ public enum DeptCategoryEnum {
     /**
      * 运营部门
      */
-    OPERATION("OPERATION", "运营部门", 9);
+    OPERATION("OPERATION", "运营部门", 9),
+
+    /**
+     * 招商部门
+     */
+    INVESTMENT("INVESTMENT", "招商部门", 10);
 
     private final String code;
     private final String description;

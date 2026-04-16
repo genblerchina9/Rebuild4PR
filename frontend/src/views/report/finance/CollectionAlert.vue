@@ -1,5 +1,16 @@
 <template>
   <div class="collection-alert-page" v-loading="loading">
+    <!-- 筛选条件 -->
+    <ReportFilter
+      ref="filterRef"
+      date-type="month"
+      date-label="统计月份"
+      month-placeholder="选择月份"
+      show-building
+      @search="handleSearch"
+      @export="handleExport"
+    />
+
     <!-- 顶部统计卡片 -->
     <el-row :gutter="16" class="stat-cards">
       <el-col :xs="24" :sm="12" :md="4" :lg="4">
@@ -72,6 +83,10 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts'
 import { getCollectionAlert } from '@/api/report/index'
+import { exportToExcel } from '@/utils/excelExport'
+import { ElMessage } from 'element-plus'
+import ReportFilter from '@/components/ReportFilter/index.vue'
+import Icon from '@/components/Icon/index.vue'
 
 const { t } = useI18n()
 const loading = ref(false)
@@ -93,6 +108,7 @@ const overdueAmountTotal = ref(0)
 // 图表DOM引用
 const barChartRef = ref(null)
 const pieChartRef = ref(null)
+const filterRef = ref(null)
 
 // 图表实例
 let barChart = null
@@ -113,8 +129,18 @@ function formatMoneyPlain(value) {
 // 初始化柱状图（逾期天数分布）
 function initBarChart() {
   if (!barChartRef.value) return
+  // Check DOM has proper dimensions
+  if (barChartRef.value.clientWidth === 0 || barChartRef.value.clientHeight === 0) {
+    setTimeout(() => initBarChart(), 100)
+    return
+  }
 
+  if (barChart) barChart.dispose()
   barChart = echarts.init(barChartRef.value)
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const axisTextColor = isDark ? '#94A3B8' : '#606266'
+  const labelColor = isDark ? '#CBD5E1' : '#303133'
 
   const categories = [
     t('report.collection.days1to30'),
@@ -158,20 +184,20 @@ function initBarChart() {
       data: categories,
       axisLabel: {
         fontSize: 12,
-        color: '#606266'
+        color: axisTextColor
       },
       axisTick: { show: false },
-      axisLine: { lineStyle: { color: '#DCDFE6' } }
+      axisLine: { lineStyle: { color: isDark ? '#1E3048' : '#DCDFE6' } }
     },
     yAxis: {
       type: 'value',
       name: t('report.collection.billCount'),
-      nameTextStyle: { fontSize: 12, color: '#909399' },
+      nameTextStyle: { fontSize: 12, color: axisTextColor },
       axisLabel: {
         fontSize: 12,
-        color: '#909399'
+        color: axisTextColor
       },
-      splitLine: { lineStyle: { type: 'dashed', color: '#E4E7ED' } }
+      splitLine: { lineStyle: { type: 'dashed', color: isDark ? '#1E3048' : '#E4E7ED' } }
     },
     series: [
       {
@@ -188,7 +214,7 @@ function initBarChart() {
           show: true,
           position: 'top',
           fontSize: 11,
-          color: '#303133',
+          color: labelColor,
           formatter(params) {
             const idx = params.dataIndex
             const item = data[idx]
@@ -205,8 +231,17 @@ function initBarChart() {
 // 初始化环形图（逾期金额占比）
 function initPieChart() {
   if (!pieChartRef.value) return
+  // Check DOM has proper dimensions
+  if (pieChartRef.value.clientWidth === 0 || pieChartRef.value.clientHeight === 0) {
+    setTimeout(() => initPieChart(), 100)
+    return
+  }
 
+  if (pieChart) pieChart.dispose()
   pieChart = echarts.init(pieChartRef.value)
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const labelColor = isDark ? '#CBD5E1' : '#303133'
 
   const normal = normalAmount.value || 0
   const overdue = overdueAmountTotal.value || 0
@@ -223,7 +258,7 @@ function initPieChart() {
       bottom: 10,
       itemWidth: 14,
       itemHeight: 14,
-      textStyle: { fontSize: 13, color: '#606266' }
+      textStyle: { fontSize: 13, color: isDark ? '#94A3B8' : '#606266' }
     },
     series: [
       {
@@ -235,12 +270,13 @@ function initPieChart() {
           show: true,
           formatter: '{b}\n{d}%',
           fontSize: 12,
-          color: '#303133'
+          color: labelColor
         },
         labelLine: {
           show: true,
           length: 15,
-          length2: 10
+          length2: 10,
+          lineStyle: { color: isDark ? '#1E3048' : '#DCDFE6' }
         },
         data: [
           {
@@ -336,10 +372,10 @@ function updatePieChart() {
 }
 
 // 加载数据
-async function fetchData() {
+async function fetchData(params = {}) {
   loading.value = true
   try {
-    const res = await getCollectionAlert()
+    const res = await getCollectionAlert(params)
     const data = res.data || res
 
     // 摘要数据 — backend: overdueCount (not overdueBillCount)
@@ -368,6 +404,25 @@ async function fetchData() {
   } finally {
     loading.value = false
   }
+}
+
+// 筛选
+const handleSearch = (params) => { fetchData(params) }
+
+// 导出 Excel
+function handleExport() {
+  const data = overdueDistribution.value
+  if (!data || data.length === 0) {
+    ElMessage.warning('暂无数据可导出')
+    return
+  }
+  const columns = [
+    { key: 'range', title: '逾期区间' },
+    { key: 'count', title: '账单数' },
+    { key: 'amount', title: '逾期金额' }
+  ]
+  exportToExcel(data, columns, '催收预警报表')
+  ElMessage.success('导出成功')
 }
 
 // 窗口 resize
@@ -434,11 +489,11 @@ onBeforeUnmount(() => {
       text-overflow: ellipsis;
 
       &.success {
-        color: #67C23A;
+        color: var(--success);
       }
 
       &.danger {
-        color: #F56C6C;
+        color: var(--danger);
       }
     }
   }
@@ -460,7 +515,7 @@ onBeforeUnmount(() => {
       color: var(--text-primary);
       margin-bottom: 12px;
       padding-bottom: 10px;
-      border-bottom: 1px solid #EBEEF5;
+      border-bottom: 1px solid var(--border-base);
     }
 
     .chart-container {

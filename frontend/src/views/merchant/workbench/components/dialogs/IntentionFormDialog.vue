@@ -84,10 +84,13 @@
         <el-col :span="12">
           <el-form-item :label="t('merchant.dialogs.brandLabel')">
             <el-select
-              v-model="formData.brandId"
+              v-model="formData.brandIds"
               :placeholder="t('merchant.dialogs.brandPlaceholder')"
               filterable
               clearable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
               :teleported="false"
               style="width: 100%"
               :loading="loadingBrands"
@@ -411,7 +414,7 @@ const feeItemOptions = ref([])
 const formData = ref({
   assetIds: [],
   merchantId: null,
-  brandId: null,
+  brandIds: [],
   signCompany: '',
   proposedRent: null,
   proposedArea: null,
@@ -574,7 +577,7 @@ const resetForm = () => {
   formData.value = {
     assetIds: [],
     merchantId: null,
-    brandId: null,
+    brandIds: [],
     signCompany: '',
     proposedRent: null,
     proposedArea: null,
@@ -598,7 +601,7 @@ watch(visible, async (val) => {
   if (val) {
     resetForm()
     loadMerchants()
-    loadBrands()
+    await loadBrands()
     loadFeeItems()
 
     // 编辑模式：工作台版本不支持编辑，跳过
@@ -615,8 +618,9 @@ watch(visible, async (val) => {
       if (neg.merchantId) {
         formData.value.merchantId = neg.merchantId
       }
+      // 确保品牌ID是数字类型
       if (neg.brandId) {
-        formData.value.brandId = neg.brandId
+        formData.value.brandIds = [Number(neg.brandId)]
       }
       // 同时从 assetDetail 填充政策信息（租金、面积、物业费）
       const detail = props.assetDetail

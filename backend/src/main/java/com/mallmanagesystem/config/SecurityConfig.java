@@ -113,6 +113,7 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/swagger-resources/**"), // Swagger资源
                     new AntPathRequestMatcher("/error"),                // 错误页面
                     new AntPathRequestMatcher("/ws/**"),                // WebSocket端点（Token通过Query参数验证）
+                    new AntPathRequestMatcher("/sse/subscribe"),        // SSE订阅端点（用一次性ticket换取连接，/sse/ticket 仍需JWT认证）
                     new AntPathRequestMatcher("/uploads/**"),           // 上传文件静态资源
                     new AntPathRequestMatcher("/base/fee-item/list")    // 费用项列表（下拉选择用）
                 ).permitAll()

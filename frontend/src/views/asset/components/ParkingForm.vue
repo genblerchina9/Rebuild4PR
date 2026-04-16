@@ -1,8 +1,9 @@
 <template>
   <el-dialog
-    v-model="dialogVisible"
     :title="isEdit ? t('asset.parking.editTitle') : t('asset.parking.addTitle')"
-    width="650px"
+    v-model="dialogVisible"
+    width="700px"
+    :close-on-click-modal="false"
     destroy-on-close
     @close="handleClose"
   >
@@ -10,10 +11,10 @@
       ref="formRef"
       :model="formData"
       :rules="rules"
-      label-width="120px"
+      label-width="100px"
       @submit.prevent
     >
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.parking.code')" prop="parkingCode">
             <el-input v-model="formData.parkingCode" :placeholder="t('asset.parking.codePlaceholder')" />
@@ -26,7 +27,7 @@
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.parking.type')" prop="parkingType">
             <el-select v-model="formData.parkingType" :placeholder="t('asset.parking.typePlaceholder')" style="width: 100%" :teleported="false">
@@ -40,6 +41,50 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
+          <el-form-item :label="t('asset.parking.managementDept')" prop="deptId">
+            <el-tree-select
+              v-model="formData.deptId"
+              :data="deptTreeOptions"
+              :props="{ value: 'id', label: 'deptName', children: 'children' }"
+              :placeholder="t('asset.parking.managementDeptPlaceholder')"
+              check-strictly
+              clearable
+              filterable
+              style="width: 100%"
+              :teleported="false"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('asset.parking.area')" prop="parkingArea">
+            <el-input v-model="formData.parkingArea" :placeholder="t('asset.parking.areaPlaceholder')" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('asset.parking.rentableArea')" prop="rentableArea">
+            <el-input v-model="formData.rentableArea" :placeholder="t('asset.parking.rentableAreaPlaceholder')" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('asset.parking.section')" prop="section">
+            <el-input v-model="formData.section" :placeholder="t('asset.parking.sectionPlaceholder')" />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('asset.parking.monthlyFee')" prop="monthlyFee">
+            <el-input v-model="formData.monthlyFee" :placeholder="t('asset.parking.monthlyFeePlaceholder')" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
           <el-form-item :label="t('common.status')" prop="status">
             <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
               <el-option :label="t('asset.parking.statusAvailable')" value="AVAILABLE" />
@@ -50,35 +95,18 @@
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
-        <el-col :span="12">
-          <el-form-item :label="t('asset.parking.area')" prop="parkingArea">
-            <el-input v-model="formData.parkingArea" :placeholder="t('asset.parking.areaPlaceholder')" />
-          </el-form-item>
-        </el-col>
-        <el-col :span="12">
-          <el-form-item :label="t('asset.parking.section')" prop="section">
-            <el-input v-model="formData.section" :placeholder="t('asset.parking.sectionPlaceholder')" />
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="16">
-        <el-col :span="12">
-          <el-form-item :label="t('asset.parking.monthlyFee')" prop="monthlyFee">
-            <el-input-number v-model="formData.monthlyFee" :min="0" :precision="2" style="width: 100%" />
+      <el-row>
+        <el-col :span="24">
+          <el-form-item :label="t('common.remark')" prop="remark">
+            <el-input
+              v-model="formData.remark"
+              type="textarea"
+              :rows="2"
+              :placeholder="t('asset.form.remarkPlaceholder')"
+            />
           </el-form-item>
         </el-col>
       </el-row>
-
-      <el-form-item :label="t('common.remark')" prop="remark">
-        <el-input
-          v-model="formData.remark"
-          type="textarea"
-          :rows="3"
-          :placeholder="t('asset.form.remarkPlaceholder')"
-        />
-      </el-form-item>
     </el-form>
 
     <template #footer>
@@ -101,6 +129,8 @@ import {
   checkParkingCodeExists
 } from '@/api/asset/parking'
 import { PARKING_TYPES } from '@/config/assetTypes'
+import { getDeptTree } from '@/api/dept'
+import { getBuildingById } from '@/api/asset/building'
 
 const { t } = useI18n()
 const emit = defineEmits(['success'])
@@ -109,6 +139,7 @@ const dialogVisible = ref(false)
 const isEdit = ref(false)
 const submitting = ref(false)
 const formRef = ref(null)
+const deptTreeOptions = ref([])
 
 let currentBuildingId = null
 let currentFloorId = null
@@ -122,10 +153,12 @@ const defaultFormData = {
   parkingName: '',
   buildingId: null,
   floorId: null,
+  deptId: null,
   parkingType: 'NORMAL',
-  parkingArea: '',
+  parkingArea: null,
+  rentableArea: null,
   section: '',
-  monthlyFee: 0,
+  monthlyFee: null,
   status: 'AVAILABLE',
   position: '',
   remark: ''
@@ -162,9 +195,36 @@ const rules = {
   parkingType: [
     { required: true, message: t('asset.parking.typeRequired'), trigger: 'change' }
   ],
+  parkingArea: [
+    { required: true, message: t('asset.parking.areaRequired'), trigger: 'blur' }
+  ],
+  rentableArea: [
+    { required: true, message: t('asset.parking.rentableAreaRequired'), trigger: 'blur' }
+  ],
   status: [
     { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
+  ],
+  deptId: [
+    { required: true, message: t('asset.parking.managementDeptRequired'), trigger: 'change' }
   ]
+}
+
+async function loadDeptOptionsByBuilding(buildingId) {
+  try {
+    let orgId = null
+    if (buildingId) {
+      try {
+        const bRes = await getBuildingById(buildingId)
+        orgId = bRes.data?.primaryDeptId || bRes.data?.orgId || null
+      } catch (e) {
+        console.error('Failed to load building for dept filter:', e)
+      }
+    }
+    const res = await getDeptTree(orgId)
+    deptTreeOptions.value = res.data || []
+  } catch (e) {
+    console.error('Failed to load departments:', e)
+  }
 }
 
 async function open(id, buildingId, floorId, position) {
@@ -173,6 +233,7 @@ async function open(id, buildingId, floorId, position) {
   initialPosition = position
 
   resetForm()
+  await loadDeptOptionsByBuilding(buildingId)
 
   if (id) {
     isEdit.value = true

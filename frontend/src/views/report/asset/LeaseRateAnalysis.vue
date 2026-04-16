@@ -1,5 +1,16 @@
 <template>
   <div class="lease-rate-page">
+    <!-- 筛选条件 -->
+    <ReportFilter
+      ref="filterRef"
+      :show-date-range="false"
+      show-building
+      show-floor
+      show-biz-type
+      @search="handleSearch"
+      @export="handleExport"
+    />
+
     <!-- 顶部总览卡片 -->
     <el-row :gutter="16" class="overview-row">
       <el-col :span="6">
@@ -18,7 +29,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background-color: #67C23A">
+            <div class="stat-icon" style="background-color: var(--success)">
               <CheckCircle :size="28" color="#fff" />
             </div>
             <div class="stat-info">
@@ -31,7 +42,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background-color: #E6A23C">
+            <div class="stat-icon" style="background-color: var(--warning)">
               <AlertCircle :size="28" color="#fff" />
             </div>
             <div class="stat-info">
@@ -44,7 +55,7 @@
       <el-col :span="6">
         <el-card shadow="hover" class="stat-card">
           <div class="stat-content">
-            <div class="stat-icon" style="background-color: #F56C6C">
+            <div class="stat-icon" style="background-color: var(--danger)">
               <PieChart :size="28" color="#fff" />
             </div>
             <div class="stat-info">
@@ -98,7 +109,7 @@
       <vxe-table
         ref="tableRef"
         :data="tableData"
-        :export-config="{ types: ['xlsx', 'csv', 'html'], modes: ['current', 'all'] }"
+        :export-config="{ types: ['csv', 'html'], modes: ['current', 'all'] }"
         :print-config="{}"
         show-footer
         :footer-method="footerMethod"
@@ -130,14 +141,67 @@
         </vxe-column>
       </vxe-table>
     </el-card>
+
+    <!-- 空置铺位明细 -->
+    <el-card shadow="hover" class="table-card" style="margin-top: 16px;">
+      <template #header>
+        <div class="card-header">
+          <span>空置铺位明细</span>
+          <el-tag type="info" size="small">共 {{ vacantTotal }} 个</el-tag>
+        </div>
+      </template>
+      <vxe-toolbar ref="vacantToolbarRef" export print custom>
+        <template #tools>
+          <el-button circle :title="isVacantFullscreen ? t('common.exitFullscreen') : t('common.fullscreen')" @click="toggleVacantFullscreen">
+            <Minimize v-if="isVacantFullscreen" :size="14" />
+            <Maximize v-else :size="14" />
+          </el-button>
+        </template>
+      </vxe-toolbar>
+      <vxe-table
+        ref="vacantTableRef"
+        :data="vacantPageData"
+        :export-config="{ types: ['csv', 'html'], modes: ['current', 'all'] }"
+        :print-config="{}"
+        stripe
+        show-overflow="tooltip"
+        :loading="loading"
+        :height="vacantTableHeight"
+      >
+        <vxe-column type="seq" title="#" width="50" align="center" />
+        <vxe-column field="shopCode" title="铺位编号" width="160" />
+        <vxe-column field="shopName" title="铺位名称" min-width="140" />
+        <vxe-column field="floorName" title="楼层" width="100" />
+        <vxe-column field="businessTypeName" title="业态" width="100">
+          <template #default="{ row }">{{ row.businessTypeName || '-' }}</template>
+        </vxe-column>
+        <vxe-column field="area" title="面积(m²)" width="110" align="right">
+          <template #default="{ row }">{{ Number(row.area || 0).toFixed(2) }}</template>
+        </vxe-column>
+        <vxe-column field="rentableArea" title="可租面积(m²)" width="120" align="right">
+          <template #default="{ row }">{{ Number(row.rentableArea || 0).toFixed(2) }}</template>
+        </vxe-column>
+      </vxe-table>
+      <vxe-pager
+        v-model:current-page="vacantPage.page"
+        v-model:page-size="vacantPage.size"
+        :total="vacantTotal"
+        :page-sizes="[10, 20, 50, 100]"
+        :layouts="['PrevPage', 'JumpNumber', 'NextPage', 'Sizes', 'Total']"
+        @page-change="handleVacantPageChange"
+      />
+    </el-card>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts'
-import { getLeaseRateAnalysis } from '@/api/report/index'
+import { getLeaseRateAnalysis, getVacantShops } from '@/api/report/index'
+import { exportToExcel } from '@/utils/excelExport'
+import { ElMessage } from 'element-plus'
+import ReportFilter from '@/components/ReportFilter/index.vue'
 
 const { t } = useI18n()
 
@@ -154,6 +218,28 @@ const overview = reactive({
   overallLeaseRate: 0
 })
 
+// 空置铺位明细
+const vacantShops = ref([])
+const vacantTableRef = ref(null)
+const vacantToolbarRef = ref(null)
+const isVacantFullscreen = ref(false)
+const vacantTableHeight = ref(400)
+const vacantPage = reactive({ page: 1, size: 20 })
+const vacantTotal = computed(() => vacantShops.value.length)
+const vacantPageData = computed(() => {
+  const start = (vacantPage.page - 1) * vacantPage.size
+  return vacantShops.value.slice(start, start + vacantPage.size)
+})
+
+function handleVacantPageChange() {
+  // 前端分页，computed 自动更新
+}
+
+function toggleVacantFullscreen() {
+  isVacantFullscreen.value = !isVacantFullscreen.value
+  vacantTableHeight.value = isVacantFullscreen.value ? window.innerHeight - 340 : 400
+}
+
 // 表格明细数据
 const tableData = ref([])
 
@@ -164,6 +250,7 @@ const pieChartRef = ref(null)
 // vxe-table 相关
 const tableRef = ref(null)
 const toolbarRef = ref(null)
+const filterRef = ref(null)
 
 // 图表实例
 let barChart = null
@@ -171,10 +258,10 @@ let pieChart = null
 
 // ======================== 数据加载 ========================
 
-async function fetchData() {
+async function fetchData(params = {}) {
   loading.value = true
   try {
-    const res = await getLeaseRateAnalysis()
+    const res = await getLeaseRateAnalysis(params)
     const data = res.data
     if (!data) return
 
@@ -197,6 +284,14 @@ async function fetchData() {
       renderBarChart(byFloor)
       renderPieChart(byBiz)
     })
+
+    // 空置铺位明细
+    try {
+      const vacantRes = await getVacantShops(params)
+      vacantShops.value = (vacantRes.data || vacantRes) || []
+    } catch (e) {
+      console.error('获取空置铺位明细失败:', e)
+    }
   } catch (err) {
     console.error('获取出租率分析数据失败:', err)
   } finally {
@@ -204,10 +299,41 @@ async function fetchData() {
   }
 }
 
+// ======================== 筛选 & 导出 ========================
+
+const handleSearch = (params) => {
+  vacantPage.page = 1
+  fetchData(params)
+}
+
+function handleExport() {
+  // 导出明细表格数据
+  const data = tableData.value
+  if (!data || data.length === 0) {
+    ElMessage.warning('暂无数据可导出')
+    return
+  }
+  const columns = [
+    { key: 'name', title: '名称' },
+    { key: 'totalShops', title: '总铺位' },
+    { key: 'rentedShops', title: '已租铺位' },
+    { key: 'totalArea', title: '总面积(㎡)' },
+    { key: 'rentedArea', title: '已租面积(㎡)' },
+    { key: 'vacantArea', title: '空置面积(㎡)' },
+    { key: 'leaseRate', title: '出租率(%)' }
+  ]
+  exportToExcel(data, columns, '出租率分析')
+  ElMessage.success('导出成功')
+}
+
 // ======================== 柱状图 - 楼层出租率 ========================
 
 function renderBarChart(floorData) {
   if (!barChartRef.value) return
+  if (barChartRef.value.clientWidth === 0 || barChartRef.value.clientHeight === 0) {
+    setTimeout(() => renderBarChart(floorData), 100)
+    return
+  }
 
   if (!barChart) {
     barChart = echarts.init(barChartRef.value)
@@ -215,6 +341,10 @@ function renderBarChart(floorData) {
 
   const names = floorData.map(item => item.name)
   const values = floorData.map(item => item.leaseRate)
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const axisTextColor = isDark ? '#94A3B8' : '#606266'
+  const labelColor = isDark ? '#E2E8F0' : '#303133'
 
   const option = {
     tooltip: {
@@ -231,15 +361,17 @@ function renderBarChart(floorData) {
     xAxis: {
       type: 'category',
       data: names,
-      axisLabel: { fontSize: 12 }
+      axisLabel: { fontSize: 12, color: axisTextColor }
     },
     yAxis: {
       type: 'value',
       max: 100,
       axisLabel: {
         fontSize: 12,
+        color: axisTextColor,
         formatter: '{value}%'
-      }
+      },
+      splitLine: { lineStyle: { color: isDark ? '#1E3048' : '#E4E7ED' } }
     },
     series: [
       {
@@ -255,7 +387,8 @@ function renderBarChart(floorData) {
           show: true,
           position: 'top',
           formatter: '{c}%',
-          fontSize: 11
+          fontSize: 11,
+          color: labelColor
         },
         markLine: {
           silent: true,
@@ -273,7 +406,7 @@ function renderBarChart(floorData) {
                 formatter: '{b}: {c}%',
                 position: 'insideEndTop',
                 fontSize: 12,
-                color: '#F56C6C'
+                color: labelColor
               }
             }
           ]
@@ -289,6 +422,12 @@ function renderBarChart(floorData) {
 
 function renderPieChart(businessData) {
   if (!pieChartRef.value) return
+  if (pieChartRef.value.clientWidth === 0 || pieChartRef.value.clientHeight === 0) {
+    setTimeout(() => renderPieChart(businessData), 100)
+    return
+  }
+
+  const isDark = document.documentElement.classList.contains('dark')
 
   if (!pieChart) {
     pieChart = echarts.init(pieChartRef.value)
@@ -309,7 +448,7 @@ function renderPieChart(businessData) {
       bottom: 0,
       itemWidth: 14,
       itemHeight: 14,
-      textStyle: { fontSize: 12 }
+      textStyle: { fontSize: 12, color: isDark ? '#94A3B8' : '#606266' }
     },
     series: [
       {
@@ -320,10 +459,14 @@ function renderPieChart(businessData) {
         avoidLabelOverlap: true,
         label: {
           show: true,
-          formatter: '{b}\n{c}%'
+          formatter: '{b}\n{c}%',
+          color: isDark ? '#E2E8F0' : '#303133'
         },
         labelLine: {
-          show: true
+          show: true,
+          lineStyle: {
+            color: isDark ? '#1E3048' : '#DCDFE6'
+          }
         },
         data: seriesData
       }
@@ -377,13 +520,17 @@ function formatArea(val) {
 
 function formatPercent(rate) {
   if (rate === null || rate === undefined) return '-'
+  const num = Number(rate)
+  if (isNaN(num)) return '-'
   // 若后端返回 0~1 的小数则 *100，若返回 0~100 的百分值则直接使用
-  const pct = rate > 1 ? rate : rate * 100
+  const pct = num > 1 ? num : num * 100
   return `${pct.toFixed(1)}%`
 }
 
 function getLeaseRateClass(rate) {
-  const pct = rate > 1 ? rate : rate * 100
+  const num = Number(rate)
+  if (isNaN(num)) return 'rate-low'
+  const pct = num > 1 ? num : num * 100
   if (pct >= 90) return 'rate-high'
   if (pct >= 70) return 'rate-mid'
   return 'rate-low'
@@ -408,6 +555,9 @@ onMounted(() => {
     // 绑定工具栏到表格
     if (tableRef.value && toolbarRef.value) {
       tableRef.value.connect(toolbarRef.value)
+    }
+    if (vacantTableRef.value && vacantToolbarRef.value) {
+      vacantTableRef.value.connect(vacantToolbarRef.value)
     }
   })
   window.addEventListener('resize', handleResize)
@@ -463,8 +613,8 @@ onBeforeUnmount(() => {
         overflow: hidden;
         text-overflow: ellipsis;
 
-        &.success { color: #67C23A; }
-        &.warning { color: #E6A23C; }
+        &.success { color: var(--success); }
+        &.warning { color: var(--warning); }
         &.primary { color: var(--primary); }
       }
 
@@ -505,17 +655,17 @@ onBeforeUnmount(() => {
 
 // 出租率颜色
 .rate-high {
-  color: #67C23A;
+  color: var(--success);
   font-weight: 600;
 }
 
 .rate-mid {
-  color: #E6A23C;
+  color: var(--warning);
   font-weight: 600;
 }
 
 .rate-low {
-  color: #F56C6C;
+  color: var(--danger);
   font-weight: 600;
 }
 </style>

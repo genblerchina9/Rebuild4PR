@@ -111,6 +111,9 @@
           @asset-create="handleAssetCreate"
           @svg-parsed="handleSvgParsed"
           @refresh="loadAssets"
+          @asset-split="handleAssetSplit"
+          @asset-merge="handleAssetMergeFromCanvas"
+          @asset-lineage="handleAssetLineage"
         />
         <AssetTable
           v-show="viewMode === 'list'"
@@ -118,6 +121,9 @@
           :loading="loading"
           @edit="handleAssetEdit"
           @delete="handleAssetDelete"
+          @split="handleAssetSplit"
+          @merge="handleAssetMerge"
+          @lineage="handleAssetLineage"
         />
       </template>
     </div>
@@ -152,12 +158,28 @@
       @success="handleFormSuccess"
     />
 
+    <!-- 写字间表单 -->
+    <OfficeSpaceForm
+      ref="officeSpaceFormRef"
+      @success="handleFormSuccess"
+    />
+
+    <!-- 拆分表单 -->
+    <SplitFormDialog ref="splitFormRef" @success="handleFormSuccess" />
+
+    <!-- 合并表单 -->
+    <MergeFormDialog ref="mergeFormRef" @success="handleFormSuccess" />
+
+    <!-- 溯源树 -->
+    <AssetLineageTree ref="lineageTreeRef" />
+
     <!-- SVG导入对话框 -->
     <SvgImportDialog
       ref="svgImportDialogRef"
       :floor-id="selectedFloorId"
       :building-id="props.buildingId"
       @confirm="handleSvgImportConfirm"
+      @closed="handleSvgImportClosed"
     />
   </div>
 </template>
@@ -165,7 +187,7 @@
 <script setup name="AssetManagePanel">
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, ElLoading } from 'element-plus'
 
 const { t } = useI18n()
 import { ArrowDown, Loading } from '@element-plus/icons-vue'
@@ -178,13 +200,18 @@ import AdvertisingForm from './AdvertisingForm.vue'
 import SharedSpaceForm from './SharedSpaceForm.vue'
 import WarehouseForm from './WarehouseForm.vue'
 import ParkingForm from './ParkingForm.vue'
+import OfficeSpaceForm from './OfficeSpaceForm.vue'
 import SvgImportDialog from './SvgImportDialog.vue'
+import SplitFormDialog from './SplitFormDialog.vue'
+import MergeFormDialog from './MergeFormDialog.vue'
+import AssetLineageTree from './AssetLineageTree.vue'
 import { getFloorAssets, batchCreateAssets, clearFloorAssets } from '@/api/asset/visualization'
 import { deleteShop } from '@/api/asset/shop'
 import { deleteAdvertising } from '@/api/asset/advertising'
 import { deleteSharedSpace } from '@/api/asset/sharedSpace'
 import { deleteWarehouse } from '@/api/asset/warehouse'
 import { deleteParking } from '@/api/asset/parking'
+import { deleteOfficeSpace } from '@/api/asset/officeSpace'
 import { ASSET_TYPES, ASSET_STATUS } from '@/config/assetTypes'
 
 const props = defineProps({
@@ -198,7 +225,7 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['floor-add', 'floor-edit', 'floor-delete', 'building-change', 'building-edit', 'building-delete'])
+const emit = defineEmits(['floor-add', 'floor-edit', 'floor-delete', 'building-change', 'building-edit', 'building-delete', 'floor-change'])
 
 // 楼层删除事件代理
 // 建筑物切换
@@ -228,7 +255,11 @@ const advertisingFormRef = ref(null)
 const sharedSpaceFormRef = ref(null)
 const warehouseFormRef = ref(null)
 const parkingFormRef = ref(null)
+const officeSpaceFormRef = ref(null)
 const svgImportDialogRef = ref(null)
+const splitFormRef = ref(null)
+const mergeFormRef = ref(null)
+const lineageTreeRef = ref(null)
 
 // 状态
 const selectedFloorId = ref(null)
@@ -236,6 +267,8 @@ const viewMode = ref('visual')
 const loading = ref(false)
 const assets = ref([])
 const isDeletingAsset = ref(false) // 防止同时打开多个删除确认框
+// 记录导入前的底图状态（用于对话框取消时回滚）
+const prevBgData = ref({ existed: false, content: null }) // existed=true时content为localStorage字符串
 // 可视化画布是否处于编辑模式（编辑时锁定楼层切换）
 const isVisualEditing = computed(() => {
   return assetVisualRef.value?.editMode ?? false
@@ -263,7 +296,8 @@ const typeStatistics = computed(() => {
     ADVERTISING: { label: t('asset.manage.assetTypeAdvertising'), count: 0, color: ASSET_TYPES.ADVERTISING?.color || '#E91E63' },
     SHARED_SPACE: { label: t('asset.manage.assetTypeSharedSpace'), count: 0, color: ASSET_TYPES.SHARED_SPACE?.color || '#9C27B0' },
     WAREHOUSE: { label: t('asset.manage.assetTypeWarehouse'), count: 0, color: ASSET_TYPES.WAREHOUSE?.color || '#795548' },
-    PARKING: { label: t('asset.manage.assetTypeParking'), count: 0, color: ASSET_TYPES.PARKING?.color || '#607D8B' }
+    PARKING: { label: t('asset.manage.assetTypeParking'), count: 0, color: ASSET_TYPES.PARKING?.color || '#607D8B' },
+    OFFICE_SPACE: { label: t('asset.manage.assetTypeOfficeSpace'), count: 0, color: ASSET_TYPES.OFFICE_SPACE?.color || '#00897B' }
   }
 
   assets.value.forEach(asset => {
@@ -333,6 +367,9 @@ async function handleAddAsset(assetType) {
     case 'PARKING':
       parkingFormRef.value?.open(null, props.buildingId, selectedFloorId.value)
       break
+    case 'OFFICE_SPACE':
+      officeSpaceFormRef.value?.open(null, props.buildingId, selectedFloorId.value)
+      break
   }
 }
 
@@ -362,6 +399,9 @@ async function handleAssetEdit(asset) {
       break
     case 'PARKING':
       parkingFormRef.value?.open(asset.id, props.buildingId, selectedFloorId.value)
+      break
+    case 'OFFICE_SPACE':
+      officeSpaceFormRef.value?.open(asset.id, props.buildingId, selectedFloorId.value)
       break
   }
 }
@@ -426,6 +466,9 @@ async function handleAssetDelete(asset, onSuccess, onError) {
           break
         case 'PARKING':
           res = await deleteParking(asset.id)
+          break
+        case 'OFFICE_SPACE':
+          res = await deleteOfficeSpace(asset.id)
           break
       }
 
@@ -498,7 +541,36 @@ async function handleAssetCreate(assetData) {
     case 'PARKING':
       parkingFormRef.value?.open(null, props.buildingId, selectedFloorId.value, assetData.position)
       break
+    case 'OFFICE_SPACE':
+      officeSpaceFormRef.value?.open(null, props.buildingId, selectedFloorId.value, assetData.position)
+      break
   }
+}
+
+// 拆分处理（从列表页）
+function handleAssetSplit(asset) {
+  splitFormRef.value?.open(asset)
+}
+
+// 合并处理（从列表页多选）
+function handleAssetMerge(assetList) {
+  mergeFormRef.value?.open(assetList, false)
+}
+
+// 合并处理（从画布右键，包含相邻信息）
+function handleAssetMergeFromCanvas({ assets, isAdjacent }) {
+  mergeFormRef.value?.open(assets, isAdjacent)
+}
+
+// 溯源处理（从画布右键或列表页）
+function handleAssetLineage(asset) {
+  // 画布事件格式: { assetType, assetId }；列表事件格式: row 原始对象 (有 id)
+  const assetId = asset.assetId !== undefined ? asset.assetId : asset.id
+  if (!assetId) {
+    ElMessage.warning('无法获取资产ID')
+    return
+  }
+  lineageTreeRef.value?.open(asset.assetType, assetId)
 }
 
 // 表单成功回调（静默刷新，不设loading，避免AssetVisual组件被v-if销毁重建导致editMode丢失）
@@ -514,13 +586,43 @@ async function handleFormSuccess() {
   }
 }
 
-// SVG 解析完成 → 打开映射对话框
-function handleSvgParsed({ shapes, svgContent }) {
+// SVG 解析完成 → 保存当前底图状态 → 加载预览底图 → 打开映射对话框
+async function handleSvgParsed({ shapes, svgContent, cleanSvgContent }) {
   if (!shapes || shapes.length === 0) {
     ElMessage.warning(t('asset.manage.svgNoShapes'))
     return
   }
-  svgImportDialogRef.value?.open(shapes, svgContent)
+  // 保存当前底图状态（用于对话框取消时回滚）
+  const hasPrevBg = assetVisualRef.value?.hasBackground ?? false
+  prevBgData.value = {
+    existed: hasPrevBg,
+    content: hasPrevBg && selectedFloorId.value ? localStorage.getItem('floor_bg_' + selectedFloorId.value) : null
+  }
+  // 加载新底图预览（仅加载到画布，不在此处持久化）
+  const bgSvg = cleanSvgContent || svgContent
+  try {
+    await assetVisualRef.value?.applyBackgroundSVG(bgSvg)
+  } catch (e) {
+    console.warn('SVG底图加载失败', e)
+  }
+  // 打开映射对话框（用户确认后 persist，取消后需回滚）
+  svgImportDialogRef.value?.open(shapes, svgContent, cleanSvgContent)
+}
+
+// 对话框关闭（取消/确认后都会触发）→ 确认时由 handleSvgImportConfirm 负责持久化，此处仅处理取消回滚
+function handleSvgImportClosed(wasConfirmed) {
+  if (wasConfirmed) return // 已确认，handleSvgImportConfirm 已处理持久化
+  // 用户取消：回滚到之前的底图状态（区分SVG文本和raster图片）
+  if (prevBgData.value.existed && prevBgData.value.content) {
+    const content = prevBgData.value.content
+    if (content.trim().startsWith('<svg')) {
+      assetVisualRef.value?.applyBackgroundSVG(content)
+    } else {
+      assetVisualRef.value?.applyBackgroundImage(content)
+    }
+  } else {
+    assetVisualRef.value?.clearBackground()
+  }
 }
 
 // SVG 导入确认 → 清除现有资产 → 批量创建资产
@@ -530,6 +632,12 @@ async function handleSvgImportConfirm(data) {
     ElMessage.error(t('asset.manage.selectFloorFirst'))
     return
   }
+
+  const loadingInstance = ElLoading.service({
+    lock: true,
+    text: t('asset.manage.svgImporting') || '正在导入资产，请稍候...',
+    background: 'rgba(0, 0, 0, 0.5)'
+  })
 
   try {
     // 先清除该楼层现有资产
@@ -547,7 +655,8 @@ async function handleSvgImportConfirm(data) {
       position: s.position,
       name: s.name || null,
       code: s.code || null,
-      area: s.area != null ? s.area : null
+      area: s.area != null ? s.area : null,
+      deptId: s.deptId || null
     }))
 
     const res = await batchCreateAssets(items)
@@ -556,12 +665,14 @@ async function handleSvgImportConfirm(data) {
       ElMessage.success(t('asset.manage.svgImportSuccess', { success: result.successCount }) +
         (result.failCount > 0 ? t('asset.manage.svgImportFailed', { fail: result.failCount }) : ''))
 
-      // 如果选择了同时设为底图
-      if (data.setAsBackground && data.svgContent) {
-        const blob = new Blob([data.svgContent], { type: 'image/svg+xml' })
-        const url = URL.createObjectURL(blob)
-        await assetVisualRef.value?.applyBackgroundImage(url)
-        URL.revokeObjectURL(url)
+      // 应用底图（预览时已有，confirm时重新应用确保状态正确）并持久化到localStorage
+      if (data.svgContent) {
+        // 使用applyBackgroundSVG直接加载SVG文本（比blob URL更可靠）
+        await assetVisualRef.value?.applyBackgroundSVG(data.svgContent)
+        // 无论checkbox状态，都保存到localStorage（对话框的checkbox仅控制用户体验，不影响数据）
+        if (selectedFloorId.value) {
+          localStorage.setItem('floor_bg_' + selectedFloorId.value, data.svgContent)
+        }
       }
 
       // 刷新画布
@@ -572,11 +683,14 @@ async function handleSvgImportConfirm(data) {
   } catch (error) {
     console.error('SVG import failed', error)
     ElMessage.error(t('asset.manage.svgImportError', { msg: error.message || t('common.unknown') }))
+  } finally {
+    loadingInstance.close()
   }
 }
 
 // 监听楼层变化
-watch(selectedFloorId, () => {
+watch(selectedFloorId, (newVal) => {
+  emit('floor-change', newVal)
   loadAssets()
 })
 

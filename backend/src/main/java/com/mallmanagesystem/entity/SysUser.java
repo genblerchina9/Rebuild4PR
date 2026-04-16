@@ -107,6 +107,12 @@ public class SysUser {
     private Integer status;
 
     /**
+     * 账号有效期，NULL表示长期有效
+     */
+    @TableField("expire_time")
+    private LocalDateTime expireTime;
+
+    /**
      * 删除标志（0未删除 1已删除）
      */
     @TableField(value = "deleted", fill = FieldFill.INSERT)

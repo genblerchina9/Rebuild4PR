@@ -95,10 +95,11 @@
               style="width: 100%"
             >
               <el-option
-                v-for="item in deptCategoryOptions"
+                v-for="item in filteredDeptCategoryOptions"
                 :key="item.value"
                 :label="item.label"
                 :value="item.value"
+                :disabled="item.disabled"
               />
             </el-select>
           </el-form-item>
@@ -263,6 +264,16 @@ const findDeptInTree = (tree, id) => {
 
 const currentLevel = computed(() => {
   if (!formData.parentId) return 1
+  // 优先通过父部门编码长度推算层级，不依赖树遍历（避免树未加载导致层级错误）
+  const prefix = parentCodePrefix.value
+  if (prefix) {
+    let pos = 0
+    for (let i = 0; i < levelLengths.value.length && pos < prefix.length; i++) {
+      pos += levelLengths.value[i]
+      if (pos === prefix.length) return i + 2 // 父级是第(i+1)级，当前是第(i+2)级
+    }
+  }
+  // 回退：通过树遍历
   let level = 1
   let currentId = formData.parentId
   const visited = new Set()
@@ -372,8 +383,48 @@ const deptCategoryOptions = [
   { value: 'PURCHASE',     label: t('systemMgmt.dept.categoryPurchase') },
   { value: 'WAREHOUSE',    label: t('systemMgmt.dept.categoryWarehouse') },
   { value: 'FINANCE',      label: t('systemMgmt.dept.categoryFinance') },
-  { value: 'OPERATION',    label: t('systemMgmt.dept.categoryOperation') }
+  { value: 'OPERATION',    label: t('systemMgmt.dept.categoryOperation') },
+  { value: 'INVESTMENT',   label: t('systemMgmt.dept.categoryInvestment') }
 ]
+
+// 允许的子部门类型映射（按父部门类型）
+// 层级结构：总部 → 项目/门店 → 基层组织
+const allowedChildCategories = {
+  HEADQUARTERS: ['PROJECT', 'STORE'],
+  PROJECT:      ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  STORE:        ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  // 基层组织类型不能有总部/项目/门店类型的子部门，只能继续创建同级基层组织
+  NORMAL:       ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  SALES:        ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  PURCHASE:     ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  WAREHOUSE:    ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  FINANCE:      ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  OPERATION:   ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT'],
+  INVESTMENT:   ['NORMAL', 'SALES', 'PURCHASE', 'WAREHOUSE', 'FINANCE', 'OPERATION', 'INVESTMENT']
+}
+
+// 按父部门类型过滤后的选项
+const filteredDeptCategoryOptions = computed(() => {
+  // 根部门（无父部门）可选择所有类型
+  if (!formData.parentId || formData.parentId === 0) {
+    return deptCategoryOptions
+  }
+  const parentDept = findDeptInTree(deptTree.value, formData.parentId)
+  if (!parentDept) {
+    return deptCategoryOptions
+  }
+  const parentCategory = parentDept.deptCategory
+  const allowed = allowedChildCategories[parentCategory]
+  if (!allowed) {
+    return deptCategoryOptions
+  }
+  // 编辑时保留当前已选的值（即使不符合层级规则）
+  const currentValue = formData.deptCategory
+  return deptCategoryOptions.map(opt => ({
+    ...opt,
+    disabled: !allowed.includes(opt.value) && opt.value !== currentValue
+  }))
+})
 
 const formRules = computed(() => ({
   parentId: [
@@ -484,9 +535,16 @@ watch(
   () => props.dept,
   (dept) => {
     if (dept) {
-      Object.assign(formData, dept)
+      // 新增模式：先重置表单清除残留数据，再只赋值预填字段
+      if (props.mode === 'add') {
+        resetForm()
+        formData.parentId = dept.parentId || null
+        if (dept.orgId) formData.orgId = dept.orgId
+      } else {
+        Object.assign(formData, dept)
+      }
       nextTick(() => {
-        extractSegmentFromFullCode()
+        if (props.mode === 'edit') extractSegmentFromFullCode()
         autoFillOrgId()
       })
     } else {

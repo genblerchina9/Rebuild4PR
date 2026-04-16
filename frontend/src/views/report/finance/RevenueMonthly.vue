@@ -1,5 +1,15 @@
 <template>
   <div class="revenue-monthly-page">
+    <!-- 筛选条件 -->
+    <ReportFilter
+      ref="filterRef"
+      date-type="monthrange"
+      date-label="统计月份"
+      show-building
+      @search="handleSearch"
+      @export="handleExport"
+    />
+
     <!-- KPI 卡片行 -->
     <el-row :gutter="16" class="kpi-cards">
       <el-col :span="6">
@@ -77,6 +87,9 @@ import { ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import * as echarts from 'echarts'
 import { getRevenueMonthly } from '@/api/report/index'
+import { exportToExcel } from '@/utils/excelExport'
+import { ElMessage } from 'element-plus'
+import ReportFilter from '@/components/ReportFilter/index.vue'
 import Icon from '@/components/Icon/index.vue'
 
 const { t } = useI18n()
@@ -93,11 +106,15 @@ const kpiData = ref({
 const trendChartRef = ref(null)
 const pieChartRef = ref(null)
 const floorChartRef = ref(null)
+const filterRef = ref(null)
 
 // 图表实例
 let trendChart = null
 let pieChart = null
 let floorChart = null
+
+// 导出用的月度趋势数据
+const monthlyTrends = ref([])
 
 // 格式化金额（千分位）
 const formatMoney = (amount) => {
@@ -126,8 +143,18 @@ const tooltipMoneyFormatter = (value) => {
 // 初始化月度趋势折线图
 function initTrendChart(data) {
   if (!trendChartRef.value) return
+  if (trendChartRef.value.clientWidth === 0 || trendChartRef.value.clientHeight === 0) {
+    setTimeout(() => initTrendChart(data), 100)
+    return
+  }
 
+  if (trendChart) trendChart.dispose()
   trendChart = echarts.init(trendChartRef.value)
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const axisTextColor = isDark ? '#94A3B8' : '#909399'
+  const splitLineColor = isDark ? '#1E3048' : '#F2F6FC'
+  const legendColor = isDark ? '#94A3B8' : '#606266'
 
   const months = data?.months || []
   const receivableData = data?.receivable || []
@@ -152,7 +179,7 @@ function initTrendChart(data) {
       bottom: 0,
       itemWidth: 14,
       itemHeight: 10,
-      textStyle: { fontSize: 12, color: '#606266' }
+      textStyle: { fontSize: 12, color: legendColor }
     },
     grid: {
       left: '3%',
@@ -165,20 +192,20 @@ function initTrendChart(data) {
       type: 'category',
       boundaryGap: false,
       data: months,
-      axisLabel: { fontSize: 11, color: '#909399' },
-      axisLine: { lineStyle: { color: '#E4E7ED' } }
+      axisLabel: { fontSize: 11, color: axisTextColor },
+      axisLine: { lineStyle: { color: isDark ? '#1E3048' : '#E4E7ED' } }
     },
     yAxis: {
       type: 'value',
       axisLabel: {
         fontSize: 11,
-        color: '#909399',
+        color: axisTextColor,
         formatter: (value) => {
           if (value >= 10000) return (value / 10000).toFixed(0) + t('report.revenue.tenThousand')
           return value
         }
       },
-      splitLine: { lineStyle: { color: '#F2F6FC', type: 'dashed' } }
+      splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } }
     },
     series: [
       {
@@ -222,8 +249,16 @@ function initTrendChart(data) {
 // 初始化费用项目构成饼图
 function initPieChart(data) {
   if (!pieChartRef.value) return
+  if (pieChartRef.value.clientWidth === 0 || pieChartRef.value.clientHeight === 0) {
+    setTimeout(() => initPieChart(data), 100)
+    return
+  }
 
+  if (pieChart) pieChart.dispose()
   pieChart = echarts.init(pieChartRef.value)
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const labelColor = isDark ? '#CBD5E1' : '#606266'
 
   const pieData = data?.composition || [
     { name: t('report.revenue.fixedRent'), value: 0 },
@@ -247,7 +282,7 @@ function initPieChart(data) {
       bottom: 0,
       itemWidth: 12,
       itemHeight: 12,
-      textStyle: { fontSize: 12, color: '#606266' }
+      textStyle: { fontSize: 12, color: isDark ? '#94A3B8' : '#606266' }
     },
     series: [
       {
@@ -260,12 +295,13 @@ function initPieChart(data) {
           show: true,
           formatter: '{b}\n{d}%',
           fontSize: 11,
-          color: '#606266'
+          color: labelColor
         },
         labelLine: {
           show: true,
           length: 10,
-          length2: 12
+          length2: 12,
+          lineStyle: { color: isDark ? '#1E3048' : '#DCDFE6' }
         },
         data: pieData.map((item, index) => ({
           name: item.name,
@@ -282,8 +318,17 @@ function initPieChart(data) {
 // 初始化楼层收入对比柱状图
 function initFloorChart(data) {
   if (!floorChartRef.value) return
+  if (floorChartRef.value.clientWidth === 0 || floorChartRef.value.clientHeight === 0) {
+    setTimeout(() => initFloorChart(data), 100)
+    return
+  }
 
+  if (floorChart) floorChart.dispose()
   floorChart = echarts.init(floorChartRef.value)
+
+  const isDark = document.documentElement.classList.contains('dark')
+  const axisTextColor = isDark ? '#94A3B8' : '#909399'
+  const splitLineColor = isDark ? '#1E3048' : '#F2F6FC'
 
   const floors = data?.floors || []
   const floorReceivable = data?.floorReceivable || []
@@ -309,7 +354,7 @@ function initFloorChart(data) {
       bottom: 0,
       itemWidth: 14,
       itemHeight: 10,
-      textStyle: { fontSize: 12, color: '#606266' }
+      textStyle: { fontSize: 12, color: isDark ? '#94A3B8' : '#606266' }
     },
     grid: {
       left: '3%',
@@ -321,20 +366,20 @@ function initFloorChart(data) {
     xAxis: {
       type: 'category',
       data: floors,
-      axisLabel: { fontSize: 11, color: '#909399' },
-      axisLine: { lineStyle: { color: '#E4E7ED' } }
+      axisLabel: { fontSize: 11, color: axisTextColor },
+      axisLine: { lineStyle: { color: isDark ? '#1E3048' : '#E4E7ED' } }
     },
     yAxis: {
       type: 'value',
       axisLabel: {
         fontSize: 11,
-        color: '#909399',
+        color: axisTextColor,
         formatter: (value) => {
           if (value >= 10000) return (value / 10000).toFixed(0) + t('report.revenue.tenThousand')
           return value
         }
       },
-      splitLine: { lineStyle: { color: '#F2F6FC', type: 'dashed' } }
+      splitLine: { lineStyle: { color: splitLineColor, type: 'dashed' } }
     },
     series: [
       {
@@ -364,9 +409,9 @@ function initFloorChart(data) {
 }
 
 // 加载数据
-const loadData = async () => {
+const loadData = async (params = {}) => {
   try {
-    const res = await getRevenueMonthly()
+    const res = await getRevenueMonthly(params)
     const data = res.data || res
     if (!data) return
 
@@ -380,6 +425,7 @@ const loadData = async () => {
 
     // 转换 monthlyTrends[] → { months, receivable, received }
     const trends = data.monthlyTrends || []
+    monthlyTrends.value = trends
     const trendData = {
       months: trends.map(t => t.yearMonth),
       receivable: trends.map(t => Number(t.receivable || 0)),
@@ -415,6 +461,25 @@ const loadData = async () => {
       initFloorChart(null)
     })
   }
+}
+
+// 筛选
+const handleSearch = (params) => { loadData(params) }
+
+// 导出 Excel
+function handleExport() {
+  const data = monthlyTrends.value
+  if (!data || data.length === 0) {
+    ElMessage.warning('暂无数据可导出')
+    return
+  }
+  const columns = [
+    { key: 'yearMonth', title: '月份' },
+    { key: 'receivable', title: '应收金额' },
+    { key: 'received', title: '已收金额' }
+  ]
+  exportToExcel(data, columns, '月度营收报表')
+  ElMessage.success('导出成功')
 }
 
 // 窗口 resize 处理
@@ -453,7 +518,7 @@ onBeforeUnmount(() => {
       gap: 14px;
       padding: 20px;
       background: var(--bg-card);
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-base);
       border-radius: 8px;
       transition: box-shadow 0.2s;
 
@@ -484,7 +549,7 @@ onBeforeUnmount(() => {
         .kpi-value {
           font-size: 22px;
           font-weight: 700;
-          color: #1e293b;
+          color: var(--text-primary);
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
@@ -495,10 +560,10 @@ onBeforeUnmount(() => {
       &.receivable {
         .kpi-icon {
           background: var(--bg-info-light);
-          color: #2563eb;
+          color: var(--primary);
         }
         .kpi-value {
-          color: #2563eb;
+          color: var(--primary);
         }
       }
 
@@ -506,10 +571,10 @@ onBeforeUnmount(() => {
       &.received {
         .kpi-icon {
           background: var(--bg-success-light);
-          color: #16a34a;
+          color: var(--success);
         }
         .kpi-value {
-          color: #16a34a;
+          color: var(--success);
         }
       }
 
@@ -517,21 +582,21 @@ onBeforeUnmount(() => {
       &.arrears {
         .kpi-icon {
           background: var(--bg-danger-light);
-          color: #dc2626;
+          color: var(--danger);
         }
         .kpi-value {
-          color: #dc2626;
+          color: var(--danger);
         }
       }
 
       // 收缴率 - 默认
       &.collection-rate {
         .kpi-icon {
-          background: #f5f3ff;
-          color: #7c3aed;
+          background: var(--bg-info-light);
+          color: var(--primary);
         }
         .kpi-value {
-          color: #1e293b;
+          color: var(--text-primary);
         }
       }
     }
@@ -544,17 +609,17 @@ onBeforeUnmount(() => {
 
   .chart-card {
     background: var(--bg-card);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-base);
     border-radius: 8px;
     padding: 16px;
 
     .chart-title {
       font-size: 15px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary);
       margin-bottom: 12px;
       padding-left: 8px;
-      border-left: 3px solid #409EFF;
+      border-left: 3px solid var(--primary);
     }
 
     .chart-canvas {

@@ -155,6 +155,12 @@ public class AssetWarehouse implements Serializable {
     private String remark;
 
     /**
+     * 管理部门ID
+     */
+    @TableField("dept_id")
+    private Long deptId;
+
+    /**
      * 关联的建筑物信息
      */
     @TableField(exist = false)
@@ -165,4 +171,10 @@ public class AssetWarehouse implements Serializable {
      */
     @TableField(exist = false)
     private AssetFloor floor;
+
+    @TableField(exist = false)
+    private String buildingName;
+
+    @TableField(exist = false)
+    private String floorName;
 }

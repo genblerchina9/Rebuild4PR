@@ -65,6 +65,12 @@ public class AssetSharedSpace implements Serializable {
     private BigDecimal area;
 
     /**
+     * 计租面积
+     */
+    @TableField("rentable_area")
+    private BigDecimal rentableArea;
+
+    /**
      * 容量（人数）
      */
     @TableField("capacity")
@@ -149,6 +155,12 @@ public class AssetSharedSpace implements Serializable {
     private Long orgId;
 
     /**
+     * 管理部门ID
+     */
+    @TableField("dept_id")
+    private Long deptId;
+
+    /**
      * 关联的建筑物信息
      */
     @TableField(exist = false)
@@ -159,4 +171,10 @@ public class AssetSharedSpace implements Serializable {
      */
     @TableField(exist = false)
     private AssetFloor floor;
+
+    @TableField(exist = false)
+    private String buildingName;
+
+    @TableField(exist = false)
+    private String floorName;
 }

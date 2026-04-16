@@ -69,6 +69,17 @@ const props = defineProps({
 const { t } = useI18n()
 const emit = defineEmits(['refresh'])
 
+// 获取适配深色模式的文字/分割线颜色
+function getChartTextColor() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--text-regular').trim() || '#333'
+}
+function getChartMutedColor() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--text-secondary').trim() || '#999'
+}
+function getChartBorderColor() {
+  return getComputedStyle(document.documentElement).getPropertyValue('--border-base').trim() || '#ccc'
+}
+
 // 图表DOM引用
 const progressChartRef = ref(null)
 const businessTypeChartRef = ref(null)
@@ -82,6 +93,10 @@ let leaseRateChart = null
 // 初始化招商进度饼图
 function initProgressChart() {
   if (!progressChartRef.value) return
+  if (progressChartRef.value.clientWidth === 0 || progressChartRef.value.clientHeight === 0) {
+    setTimeout(() => initProgressChart(), 100)
+    return
+  }
 
   progressChart = echarts.init(progressChartRef.value)
 
@@ -95,14 +110,16 @@ function initProgressChart() {
   const option = {
     tooltip: {
       trigger: 'item',
-      formatter: '{b}: {c} ({d}%)'
+      formatter: '{b}: {c} ({d}%)',
+      backgroundColor: 'rgba(0,0,0,0.7)',
+      textStyle: { color: '#fff' }
     },
     legend: {
       orient: 'horizontal',
       bottom: 0,
       itemWidth: 12,
       itemHeight: 12,
-      textStyle: { fontSize: 12 }
+      textStyle: { fontSize: 12, color: getChartTextColor() }
     },
     series: [
       {
@@ -131,6 +148,10 @@ function initProgressChart() {
 // 初始化业态分布饼图
 function initBusinessTypeChart() {
   if (!businessTypeChartRef.value) return
+  if (businessTypeChartRef.value.clientWidth === 0 || businessTypeChartRef.value.clientHeight === 0) {
+    setTimeout(() => initBusinessTypeChart(), 100)
+    return
+  }
 
   businessTypeChart = echarts.init(businessTypeChartRef.value)
 
@@ -181,6 +202,10 @@ function initBusinessTypeChart() {
 // 初始化出租率柱状图
 function initLeaseRateChart() {
   if (!leaseRateChartRef.value) return
+  if (leaseRateChartRef.value.clientWidth === 0 || leaseRateChartRef.value.clientHeight === 0) {
+    setTimeout(() => initLeaseRateChart(), 100)
+    return
+  }
 
   leaseRateChart = echarts.init(leaseRateChartRef.value)
 

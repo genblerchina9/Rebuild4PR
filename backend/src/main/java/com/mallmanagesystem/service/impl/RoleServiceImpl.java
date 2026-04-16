@@ -5,6 +5,7 @@ import com.mallmanagesystem.entity.SysRole;
 import com.mallmanagesystem.entity.SysMenu;
 import com.mallmanagesystem.mapper.SysRoleMapper;
 import com.mallmanagesystem.mapper.SysMenuMapper;
+import com.mallmanagesystem.notification.RoleUserCache;
 import com.mallmanagesystem.service.RoleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +31,7 @@ public class RoleServiceImpl implements RoleService {
 
     private final SysRoleMapper roleMapper;
     private final SysMenuMapper menuMapper;
+    private final RoleUserCache roleUserCache;
 
     @Override
     public List<SysRole> getAllRoles() {
@@ -226,6 +228,9 @@ public class RoleServiceImpl implements RoleService {
             }
 
             int result = roleMapper.updateById(role);
+            if (result > 0) {
+                roleUserCache.invalidateAll();
+            }
             log.info("更新角色成功，角色ID：{}，角色名称：{}", role.getId(), role.getRoleName());
             return result > 0;
         } catch (Exception e) {
@@ -244,6 +249,9 @@ public class RoleServiceImpl implements RoleService {
 
         try {
             int result = roleMapper.updateRoleStatus(roleId, status);
+            if (result > 0) {
+                roleUserCache.invalidateAll();
+            }
             log.info("更新角色状态成功，角色ID：{}，状态：{}", roleId, status);
             return result > 0;
         } catch (Exception e) {
@@ -266,6 +274,9 @@ public class RoleServiceImpl implements RoleService {
 
             // 软删除角色
             int result = roleMapper.deleteById(roleId);
+            if (result > 0) {
+                roleUserCache.invalidateAll();
+            }
             log.info("删除角色成功，角色ID：{}", roleId);
             return result > 0;
         } catch (Exception e) {
@@ -290,6 +301,9 @@ public class RoleServiceImpl implements RoleService {
 
             // 批量删除角色
             int result = roleMapper.deleteRolesByIds(roleIds);
+            if (result > 0) {
+                roleUserCache.invalidateAll();
+            }
             log.info("批量删除角色成功，删除数量：{}", result);
             return result;
         } catch (Exception e) {

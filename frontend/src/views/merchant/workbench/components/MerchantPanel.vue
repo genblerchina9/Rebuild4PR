@@ -16,8 +16,8 @@
         </el-alert>
       </div>
 
-      <!-- 1. 基本信息（固定） -->
-      <el-card class="info-card" shadow="never">
+      <!-- 1. 基本信息（无激活节点时显示） -->
+      <el-card v-show="!activeNodeKey" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('basic')" style="cursor: pointer;">
             <el-icon><Document /></el-icon>
@@ -51,8 +51,59 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 2. 招商政策（固定） -->
-      <el-card class="info-card" shadow="never">
+      <!-- 1b. 模拟落位（点击 BUSINESS_PLAN 节点时显示） -->
+      <el-card v-show="activeNodeKey === 'BUSINESS_PLAN'" class="info-card" shadow="never">
+        <template #header>
+          <div class="card-header" @click="toggleCard('simPlacement')" style="cursor: pointer;">
+            <el-icon><Location /></el-icon>
+            <span>{{ t('merchant.workbench.simulatedPlacementInfo') }}</span>
+            <span v-if="simulatedPlacementCount > 0" class="record-count">({{ simulatedPlacementCount }})</span>
+            <div class="card-actions" @click.stop>
+              <el-button
+                v-if="simulatedPlacementCount > 0"
+                type="primary"
+                text
+                size="small"
+                @click="emitAction('VIEW_PLACEMENT', { assetId: assetDetail?.id })"
+              >
+                {{ t('common.detail') }}
+              </el-button>
+            </div>
+            <el-icon class="collapse-arrow" :class="{ 'is-collapsed': collapsedCards.simPlacement }">
+              <ArrowUp />
+            </el-icon>
+          </div>
+        </template>
+        <el-collapse-transition>
+          <div v-show="!collapsedCards.simPlacement">
+            <template v-if="simulatedPlacementCount > 0">
+              <div
+                v-for="(item, index) in displayedSimulatedPlacements"
+                :key="item.id"
+                class="record-item record-item--detail"
+                :class="{ 'record-item--border': index < displayedSimulatedPlacements.length - 1 }"
+              >
+                <div class="record-info">
+                  <div class="record-row">
+                    <span class="record-brand">{{ item.brandName || item.merchantName || '-' }}</span>
+                  </div>
+                  <div class="record-row record-row--secondary">
+                    <span>{{ getBrandTypeName(item.brandType) }}</span>
+                    <el-divider direction="vertical" />
+                    <span>{{ getBrandLevelName(item.brandLevel) }}</span>
+                    <el-divider direction="vertical" />
+                    <span>{{ item.businessTypeName || '-' }}</span>
+                  </div>
+                </div>
+              </div>
+            </template>
+            <el-empty v-else :description="t('merchant.workbench.noSimulatedPlacement')" :image-size="60" />
+          </div>
+        </el-collapse-transition>
+      </el-card>
+
+      <!-- 2. 招商政策（点击 POLICY_SETTING 节点时显示） -->
+      <el-card v-show="activeNodeKey === 'POLICY_SETTING'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('policy')" style="cursor: pointer;">
             <el-icon><Tickets /></el-icon>
@@ -128,8 +179,8 @@
 
       <!-- 3. 业务卡片（并列显示，合同/意向/洽谈各自独立展示） -->
 
-      <!-- 3a. 合同信息卡片（列表模式，显示最新一条） -->
-      <el-card class="info-card" shadow="never">
+      <!-- 3a. 合同信息卡片（点击 CONTRACT_SIGNED 节点时显示） -->
+      <el-card v-show="activeNodeKey === 'CONTRACT_SIGNED'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('contract')" style="cursor: pointer;">
             <el-icon><Document /></el-icon>
@@ -190,8 +241,8 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 3b. 洽谈记录卡片 -->
-      <el-card class="info-card" shadow="never">
+      <!-- 3b. 洽谈记录卡片（点击 NEGOTIATION 节点时显示） -->
+      <el-card v-show="activeNodeKey === 'NEGOTIATION'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('negotiation')" style="cursor: pointer;">
             <el-icon><ChatDotRound /></el-icon>
@@ -261,8 +312,8 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 3c. 意向记录卡片 -->
-      <el-card class="info-card" shadow="never">
+      <!-- 3c. 意向记录卡片（点击 INTENTION 节点时显示） -->
+      <el-card v-show="activeNodeKey === 'INTENTION'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('intention')" style="cursor: pointer;">
             <el-icon><UserFilled /></el-icon>
@@ -323,16 +374,16 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 3d. 正式落位卡片 -->
-      <el-card class="info-card" shadow="never">
+      <!-- 3d. 正式落位卡片（点击 FORMAL_PLACEMENT 节点时显示） -->
+      <el-card v-show="activeNodeKey === 'FORMAL_PLACEMENT'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('placement')" style="cursor: pointer;">
             <el-icon><Location /></el-icon>
             <span>{{ t('merchant.workbench.placementInfo') }}</span>
-            <span v-if="placementRecords.length > 0" class="record-count">({{ placementRecords.length }})</span>
+            <span v-if="formalPlacementCount > 0" class="record-count">({{ formalPlacementCount }})</span>
             <div class="card-actions" @click.stop>
               <el-button
-                v-if="placementRecords.length > 0"
+                v-if="formalPlacementCount > 0"
                 type="primary"
                 text
                 size="small"
@@ -357,7 +408,7 @@
         </template>
         <el-collapse-transition>
           <div v-show="!collapsedCards.placement">
-            <template v-if="placementRecords.length > 0">
+            <template v-if="formalPlacementCount > 0">
               <div
                 v-for="(item, index) in displayedPlacements"
                 :key="item.id"
@@ -401,7 +452,9 @@
             <LifecycleTimeline
               :lifecycle-data="lifecycleData"
               :pending-approvals="pendingApprovals"
+              :active-node-key="activeNodeKey"
               @action="handleLifecycleAction"
+              @stage-click="handleStageClick"
             />
           </div>
         </el-collapse-transition>
@@ -461,15 +514,66 @@ const props = defineProps({
 const emit = defineEmits(['close', 'action'])
 
 // ==================== 卡片收起/展开 ====================
+// 默认：只展开基本信息和招商进度链
 const collapsedCards = ref({
   basic: false,
-  policy: false,
-  contract: false,
-  intention: false,
-  negotiation: false,
-  placement: false,
+  simPlacement: true,
+  policy: true,
+  contract: true,
+  intention: true,
+  negotiation: true,
+  placement: true,
   lifecycle: false
 })
+
+// 当前激活的节点 key（点击进度链节点后，非空表示已激活某个节点）
+const activeNodeKey = ref(null)
+
+// 生命周期节点点击 → 激活该节点，隐藏基本信息，只显示对应卡片
+const handleStageClick = (stageKey) => {
+  // 点击已激活的节点 → 取消激活，恢复默认
+  if (activeNodeKey.value === stageKey) {
+    activeNodeKey.value = null
+    collapsedCards.value = {
+      basic: false,
+      simPlacement: true,
+      policy: true,
+      contract: true,
+      intention: true,
+      negotiation: true,
+      placement: true,
+      lifecycle: false
+    }
+    return
+  }
+  activeNodeKey.value = stageKey
+  // 收起所有卡片
+  Object.keys(collapsedCards.value).forEach(key => {
+    collapsedCards.value[key] = true
+  })
+  // 基本信息隐藏，只展开对应卡片和进度链
+  collapsedCards.value.lifecycle = false
+  switch (stageKey) {
+    case 'POLICY_SETTING':
+      collapsedCards.value.policy = false
+      break
+    case 'NEGOTIATION':
+      collapsedCards.value.negotiation = false
+      break
+    case 'INTENTION':
+      collapsedCards.value.intention = false
+      break
+    case 'FORMAL_PLACEMENT':
+      collapsedCards.value.placement = false
+      break
+    case 'CONTRACT_SIGNED':
+      collapsedCards.value.contract = false
+      break
+    case 'BUSINESS_PLAN':
+      collapsedCards.value.simPlacement = false
+      break
+  }
+}
 
 // ==================== 政策选择器 ====================
 const policyOptions = ref([])
@@ -481,7 +585,8 @@ const loadPolicies = async () => {
   loadingPolicies.value = true
   try {
     const res = await getPolicyList({ status: 1 })
-    policyOptions.value = res.data || []
+    // 仅显示大政策（policyLevel=0），过滤掉资源政策（policyLevel=1）
+    policyOptions.value = (res.data || []).filter(p => p.policyLevel === 0)
   } catch (e) {
     console.error('加载政策列表失败:', e)
   } finally {
@@ -525,7 +630,23 @@ const displayedNegotiations = computed(() => {
 })
 
 const displayedPlacements = computed(() => {
-  return props.placementRecords.slice(0, 1)
+  // 仅显示正式落位（isFormal=1），过滤掉模拟落位（isFormal=0或null）
+  const formalRecords = props.placementRecords.filter(r => r.isFormal === 1)
+  return formalRecords.slice(0, 1)
+})
+
+// 正式落位数量（用于计数badge，与显示保持一致）
+const formalPlacementCount = computed(() => {
+  return props.placementRecords.filter(r => r.isFormal === 1).length
+})
+
+// 模拟落位列表（isFormal=0 或 null）
+const displayedSimulatedPlacements = computed(() => {
+  return props.placementRecords.filter(r => r.isFormal === 0 || r.isFormal === null || r.isFormal === undefined).slice(0, 3)
+})
+
+const simulatedPlacementCount = computed(() => {
+  return props.placementRecords.filter(r => r.isFormal === 0 || r.isFormal === null || r.isFormal === undefined).length
 })
 
 const negotiationTotal = computed(() => {
@@ -630,6 +751,24 @@ const getPlacementStatusLabel = (status) => {
   return map[status] || status || t('common.unknown')
 }
 
+const getBrandTypeName = (type) => {
+  const map = {
+    ANCHOR: t('merchant.brand.typeAnchor'),
+    SUB_ANCHOR: t('merchant.brand.typeSubAnchor'),
+    STANDARD: t('merchant.brand.typeStandard')
+  }
+  return map[type] || type || '-'
+}
+
+const getBrandLevelName = (level) => {
+  const map = {
+    INTERNATIONAL: t('merchant.brand.levelInternational'),
+    NATIONAL: t('merchant.brand.levelNational'),
+    ORDINARY: t('merchant.brand.levelOrdinary')
+  }
+  return map[level] || level || '-'
+}
+
 const getNegotiationResultType = (result) => {
   if (!result) return 'info'
   // 使用后端枚举值判断，兼容中英文
@@ -660,6 +799,21 @@ const emitAction = (action, data) => {
 const handleLifecycleAction = (action) => {
   emit('action', action)
 }
+
+// 切换铺位时重置激活的节点，确保显示默认的基本信息卡片
+watch(() => props.assetDetail?.id, () => {
+  activeNodeKey.value = null
+  collapsedCards.value = {
+    basic: false,
+    simPlacement: true,
+    policy: true,
+    contract: true,
+    intention: true,
+    negotiation: true,
+    placement: true,
+    lifecycle: false
+  }
+})
 </script>
 
 <style scoped lang="scss">
@@ -769,7 +923,13 @@ const handleLifecycleAction = (action) => {
   padding: 8px 0;
 
   &--border {
-    border-bottom: 1px solid #f0f0f0;
+    border-bottom: 1px solid var(--border-light);
+  }
+
+  &--detail {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
   }
 
   .record-info {
@@ -786,6 +946,17 @@ const handleLifecycleAction = (action) => {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+  }
+
+  .record-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    &--secondary {
+      font-size: 12px;
+      color: var(--text-secondary);
     }
   }
 }

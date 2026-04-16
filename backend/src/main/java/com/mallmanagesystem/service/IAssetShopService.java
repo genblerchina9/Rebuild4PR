@@ -174,4 +174,12 @@ public interface IAssetShopService extends IService<AssetShop> {
      * @return 铺位列表
      */
     List<AssetShop> getShopsByOrgId(Long orgId);
+
+    /**
+     * 更新dept_id为空的记录，设置deptId
+     *
+     * @param deptId 部门ID
+     * @return 更新数量
+     */
+    int updateNullDeptId(Long deptId);
 }

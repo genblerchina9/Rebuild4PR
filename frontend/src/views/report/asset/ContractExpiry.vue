@@ -49,65 +49,22 @@
     </el-row>
 
     <!-- 筛选条件 -->
-    <div class="filter-section">
-      <el-form :inline="true" :model="queryParams" size="default">
+    <ReportFilter
+      ref="filterRef"
+      :show-date-range="false"
+      show-building
+      show-biz-type
+      @search="handleSearch"
+      @export="handleExport"
+    >
+      <template #extra>
         <el-form-item :label="t('report.contractExpiry.expiryRange')">
-          <el-select
-            v-model="queryParams.expiryDays"
-            :placeholder="t('common.selectPlaceholder')"
-            clearable
-            style="width: 160px"
-          >
-            <el-option
-              v-for="item in expiryRangeOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
+          <el-select v-model="expiryDays" :placeholder="t('common.selectPlaceholder')" clearable style="width: 160px" :teleported="false">
+            <el-option v-for="item in expiryRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </el-form-item>
-        <el-form-item :label="t('report.contractExpiry.building')">
-          <el-select
-            v-model="queryParams.buildingId"
-            :placeholder="t('common.selectPlaceholder')"
-            clearable
-            style="width: 160px"
-          >
-            <el-option
-              v-for="item in buildingOptions"
-              :key="item.id"
-              :label="item.buildingName"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('report.contractExpiry.businessType')">
-          <el-select
-            v-model="queryParams.businessType"
-            :placeholder="t('common.selectPlaceholder')"
-            clearable
-            style="width: 140px"
-          >
-            <el-option
-              v-for="item in businessTypeOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="14" />
-            {{ t('common.search') }}
-          </el-button>
-          <el-button @click="handleReset">
-            <Icon name="RotateCcw" :size="14" />
-            {{ t('common.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+      </template>
+    </ReportFilter>
 
     <!-- 工具栏 -->
     <vxe-toolbar ref="toolbarRef" export print custom>
@@ -190,9 +147,11 @@
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
+import ReportFilter from '@/components/ReportFilter/index.vue'
 import { getContractExpiry } from '@/api/report/index'
-import { getBuildingList } from '@/api/asset/building'
+import { exportToExcel } from '@/utils/excelExport'
 
 const { t } = useI18n()
 
@@ -201,9 +160,11 @@ const loading = ref(false)
 const isFullscreen = ref(false)
 const tableRef = ref()
 const toolbarRef = ref()
+const filterRef = ref()
 const tableHeight = ref(500)
 const tableData = ref([])
 const total = ref(0)
+const expiryDays = ref(null)
 
 // 预警统计
 const alertSummary = ref({
@@ -213,16 +174,10 @@ const alertSummary = ref({
   within365: 0
 })
 
-// 楼栋列表
-const buildingOptions = ref([])
-
 // 查询参数
 const queryParams = reactive({
   page: 1,
-  size: 20,
-  expiryDays: null,
-  buildingId: null,
-  businessType: null
+  size: 20
 })
 
 // ---------- Options (computed for i18n reactivity) ----------
@@ -231,13 +186,6 @@ const expiryRangeOptions = computed(() => [
   { label: t('report.contractExpiry.days90'), value: 90 },
   { label: t('report.contractExpiry.days180'), value: 180 },
   { label: t('report.contractExpiry.days365'), value: 365 }
-])
-
-const businessTypeOptions = computed(() => [
-  { label: t('report.contractExpiry.bizRetail'), value: 'retail' },
-  { label: t('report.contractExpiry.bizFood'), value: 'food' },
-  { label: t('report.contractExpiry.bizEntertainment'), value: 'entertainment' },
-  { label: t('report.contractExpiry.bizService'), value: 'service' }
 ])
 
 // 导出配置
@@ -284,16 +232,16 @@ const getContractStatusLabel = (status) => {
 }
 
 // ---------- Data Loading ----------
-const loadData = async () => {
+const loadData = async (params = {}) => {
   loading.value = true
   try {
-    const params = {
-      withinDays: queryParams.expiryDays || undefined,
-      buildingId: queryParams.buildingId || undefined,
-      businessType: queryParams.businessType || undefined
+    const requestParams = {
+      withinDays: expiryDays.value || undefined,
+      buildingId: params.buildingId || undefined,
+      businessType: params.businessType || undefined
     }
 
-    const res = await getContractExpiry(params)
+    const res = await getContractExpiry(requestParams)
     if (res.code === 200) {
       const d = res.data || {}
       tableData.value = d.list || []
@@ -315,34 +263,40 @@ const loadData = async () => {
   }
 }
 
-const loadBuildings = async () => {
-  try {
-    const res = await getBuildingList()
-    if (res.code === 200) {
-      buildingOptions.value = res.data || []
-    }
-  } catch (error) {
-    console.error('Load buildings failed:', error)
-  }
-}
-
 // ---------- Actions ----------
-const handleSearch = () => {
+const handleSearch = (params) => {
   queryParams.page = 1
-  loadData()
+  loadData(params)
 }
 
-const handleReset = () => {
-  queryParams.page = 1
-  queryParams.size = 20
-  queryParams.expiryDays = null
-  queryParams.buildingId = null
-  queryParams.businessType = null
-  loadData()
+const handleExport = () => {
+  if (!tableData.value || tableData.value.length === 0) {
+    ElMessage.warning(t('common.noData') || '暂无数据可导出')
+    return
+  }
+
+  const columns = [
+    { key: 'contractNo', title: t('report.contractExpiry.contractNo') },
+    { key: 'merchantName', title: t('report.contractExpiry.merchantName') },
+    { key: 'brandName', title: t('report.contractExpiry.brandName') },
+    { key: 'assetName', title: t('report.contractExpiry.shopName') },
+    { key: 'businessTypeName', title: t('report.contractExpiry.businessType') },
+    { key: 'contractStart', title: t('report.contractExpiry.contractStart') },
+    { key: 'contractEnd', title: t('report.contractExpiry.contractEnd') },
+    { key: 'remainingDays', title: t('report.contractExpiry.remainingDays') }
+  ]
+
+  const exportData = tableData.value.map(row => ({
+    ...row,
+    remainingDays: row.remainingDays != null ? row.remainingDays + t('report.contractExpiry.dayUnit') : '-'
+  }))
+
+  exportToExcel(exportData, columns, t('report.contractExpiry.title'))
 }
 
 const handlePageChange = () => {
-  loadData()
+  const params = filterRef.value ? filterRef.value.getParams() : {}
+  loadData(params)
 }
 
 const toggleFullscreen = () => {
@@ -357,7 +311,6 @@ onMounted(() => {
       tableRef.value.connect(toolbarRef.value)
     }
   })
-  loadBuildings()
   loadData()
 })
 </script>
@@ -377,7 +330,7 @@ onMounted(() => {
       gap: 14px;
       padding: 18px 16px;
       background: var(--bg-card);
-      border: 1px solid #e2e8f0;
+      border: 1px solid var(--border-base);
       border-radius: 8px;
       transition: box-shadow 0.2s;
 
@@ -396,19 +349,19 @@ onMounted(() => {
 
         &.danger {
           background: var(--bg-danger-light);
-          color: #dc2626;
+          color: var(--danger);
         }
         &.warning {
-          background: var(--bg-card)7ed;
-          color: #ea580c;
+          background: var(--bg-warning-light);
+          color: var(--warning);
         }
         &.caution {
-          background: #fefce8;
-          color: #ca8a04;
+          background: var(--bg-warning-light);
+          color: var(--warning);
         }
         &.info {
           background: var(--bg-info-light);
-          color: #2563eb;
+          color: var(--primary);
         }
       }
 
@@ -428,35 +381,26 @@ onMounted(() => {
           line-height: 1;
 
           &.danger {
-            color: #dc2626;
+            color: var(--danger);
           }
           &.warning {
-            color: #ea580c;
+            color: var(--warning);
           }
           &.caution {
-            color: #ca8a04;
+            color: var(--warning);
           }
           &.info {
-            color: #2563eb;
+            color: var(--primary);
           }
         }
       }
     }
   }
 
-  // ========== 筛选区 ==========
-  .filter-section {
-    padding: 16px;
-    background: var(--bg-card);
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    margin-bottom: 16px;
-  }
-
   // ========== 表格容器 ==========
   .table-container {
     background: var(--bg-card);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-base);
     border-radius: 8px;
     margin-bottom: 16px;
 
@@ -478,19 +422,19 @@ onMounted(() => {
 
       &.remaining-danger {
         background: var(--bg-danger-light);
-        color: #dc2626;
+        color: var(--danger);
       }
       &.remaining-warning {
-        background: var(--bg-card)7ed;
-        color: #ea580c;
+        background: var(--bg-warning-light);
+        color: var(--warning);
       }
       &.remaining-caution {
-        background: #fefce8;
-        color: #ca8a04;
+        background: var(--bg-warning-light);
+        color: var(--warning);
       }
       &.remaining-info {
         background: var(--bg-info-light);
-        color: #2563eb;
+        color: var(--primary);
       }
     }
   }

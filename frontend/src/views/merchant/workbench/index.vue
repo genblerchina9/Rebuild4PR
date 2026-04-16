@@ -35,6 +35,7 @@
           <div v-else class="canvas-container">
             <AssetVisual
               v-if="enhancedAssets.length > 0"
+              :floor-id="currentFloorId"
               :assets="enhancedAssets"
               :read-only="true"
               :show-legend="false"
@@ -303,7 +304,7 @@ const handleAction = (actionObj) => {
       router.push({ path: '/operation/renovation' })
       break
     case 'VIEW_PLACEMENT':
-      router.push({ path: '/merchant/placement' })
+      router.push({ path: '/merchant/placement', query: { assetId: actionObj?.data?.assetId || selectedAssetId.value, floorId: currentFloorId.value || undefined } })
       break
     case 'VIEW_FORMAL_PLACEMENT':
       router.push({ path: '/merchant/formalPlacement', query: { assetId: selectedAssetId.value } })

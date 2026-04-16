@@ -22,119 +22,190 @@
       </div>
     </div>
 
-    <!-- 搜索筛选区 -->
-    <el-card class="search-card">
-      <el-form :model="searchForm" :inline="true">
-        <el-form-item :label="t('systemMgmt.menu.menuName')">
+    <!-- 左右分栏布局 -->
+    <div class="menu-layout">
+      <!-- 左侧树面板 -->
+      <el-card class="left-panel" :body-style="{ padding: 0, flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }">
+        <div class="tree-search">
           <el-input
-            v-model="searchForm.menuName"
-            :placeholder="t('systemMgmt.menu.menuNamePlaceholder')"
+            v-model="filterText"
+            :placeholder="t('systemMgmt.menu.searchPlaceholder') || '搜索菜单...'"
             clearable
-            @clear="handleSearch"
-            @keyup.enter="handleSearch"
-          />
-        </el-form-item>
-        <el-form-item :label="t('common.status')">
-          <el-select
-            v-model="searchForm.status"
-            :placeholder="t('systemMgmt.menu.menuStatus')"
-            clearable
-            @clear="handleSearch"
-            @change="handleSearch"
+            size="default"
           >
-            <el-option :label="t('systemMgmt.common.enable')" :value="1" />
-            <el-option :label="t('systemMgmt.common.disable')" :value="0" />
-          </el-select>
-        </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
-            {{ t('common.search') }}
+            <template #prefix>
+              <Icon name="Search" :size="16" />
+            </template>
+          </el-input>
+        </div>
+        <div class="tree-wrapper" v-loading="loading">
+          <el-tree
+            ref="treeRef"
+            :data="menuList"
+            :props="{ label: 'menuName', children: 'children' }"
+            node-key="id"
+            highlight-current
+            :default-expanded-keys="defaultExpandedKeys"
+            :expand-on-click-node="false"
+            :filter-node-method="filterNode"
+            draggable
+            :allow-drop="allowDrop"
+            :allow-drag="allowDrag"
+            @node-click="handleNodeClick"
+            @node-drop="handleNodeDrop"
+            @node-drag-start="handleDragStart"
+            @node-drag-end="handleDragEnd"
+          >
+            <template #default="{ data }">
+              <div class="tree-node" :class="{ 'is-disabled': data.status === 0 || data.menuType === 'F' }">
+                <Icon name="GripVertical" :size="12" class="tree-node-drag-handle" />
+                <Icon v-if="data.icon" :name="getIconName(data.icon)" :size="15" class="tree-node-icon" />
+                <span class="tree-node-label">{{ data.menuName }}</span>
+                <el-tag v-if="data.menuType === 'M'" size="small" type="info" effect="plain" class="tree-node-type">目录</el-tag>
+                <el-tag v-if="data.menuType === 'C'" size="small" type="success" effect="plain" class="tree-node-type">菜单</el-tag>
+                <el-tag v-if="data.menuType === 'F'" size="small" type="warning" effect="plain" class="tree-node-type">按钮</el-tag>
+              </div>
+            </template>
+          </el-tree>
+        </div>
+        <div class="tree-footer">
+          <el-button text size="small" @click="handleExpandAll">
+            <Icon name="ChevronsDown" :size="14" />
+            {{ t('systemMgmt.menu.expandAll') }}
           </el-button>
-          <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
-        </el-form-item>
-      </el-form>
-    </el-card>
+          <el-button text size="small" @click="handleCollapseAll">
+            <Icon name="ChevronsUp" :size="14" />
+            {{ t('systemMgmt.menu.collapseAll') }}
+          </el-button>
+        </div>
+      </el-card>
 
-    <!-- 数据表格 -->
-    <el-card class="table-card">
-      <div class="table-header">
-        <h3 class="table-title">{{ t('systemMgmt.menu.menuList') }}</h3>
-      </div>
+      <!-- 右侧详情面板 -->
+      <div class="right-panel">
+        <!-- 空状态 -->
+        <el-card v-if="!selectedMenu" key="empty" class="empty-state">
+          <div class="empty-content">
+            <Icon name="Menu" :size="48" class="empty-icon" />
+            <p class="empty-text">请从左侧选择一个菜单节点</p>
+          </div>
+        </el-card>
 
-      <el-table
-        v-loading="loading"
-        :data="menuList"
-        row-key="id"
-        :tree-props="{ children: 'children', hasChildren: 'hasChildren' }"
-        :default-expand-all="isExpandAll"
-        border
-        class="data-table"
-      >
-        <el-table-column prop="menuName" :label="t('systemMgmt.menu.menuName')" min-width="200">
-          <template #default="{ row }">
-            <div class="menu-name-cell">
-              <Icon v-if="row.icon" :name="getIconName(row.icon)" :size="16" class="menu-icon" />
-              <span>{{ row.menuName }}</span>
-            </div>
-          </template>
-        </el-table-column>
+        <template v-else key="detail">
+          <!-- 菜单详情卡片 -->
+          <el-card class="detail-card">
+            <template #header>
+              <div class="detail-header">
+                <div class="detail-title-left">
+                  <Icon v-if="selectedMenu.icon" :name="getIconName(selectedMenu.icon)" :size="20" class="detail-icon" />
+                  <h3 class="detail-name">{{ selectedMenu.menuName }}</h3>
+                  <el-tag v-if="selectedMenu.menuType === 'M'" size="small" type="info">目录</el-tag>
+                  <el-tag v-if="selectedMenu.menuType === 'C'" size="small" type="success">菜单</el-tag>
+                  <el-tag v-if="selectedMenu.menuType === 'F'" size="small" type="warning">按钮</el-tag>
+                  <el-tag v-if="selectedMenu.status === 0" type="danger" size="small" effect="light">停用</el-tag>
+                </div>
+                <div class="detail-actions">
+                  <el-button size="small" @click="handleAddChild(selectedMenu)" v-if="selectedMenu.menuType !== 'F'">
+                    <Icon name="Plus" :size="14" />
+                    添加子菜单
+                  </el-button>
+                  <el-button size="small" type="primary" @click="handleEdit(selectedMenu)">
+                    <Icon name="Edit" :size="14" />
+                    {{ t('common.edit') }}
+                  </el-button>
+                  <el-button size="small" type="danger" plain @click="handleDelete(selectedMenu)">
+                    <Icon name="Trash2" :size="14" />
+                    {{ t('common.delete') }}
+                  </el-button>
+                </div>
+              </div>
+            </template>
+            <el-descriptions :column="3" border size="default" class="detail-desc">
+              <el-descriptions-item :label="t('systemMgmt.menu.routePath')">
+                <el-text type="info" size="small">{{ selectedMenu.path || '-' }}</el-text>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('systemMgmt.menu.component')">
+                <el-text type="info" size="small">{{ selectedMenu.component || '-' }}</el-text>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('systemMgmt.menu.perms')">
+                <el-text type="info" size="small">{{ selectedMenu.perms || '-' }}</el-text>
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('systemMgmt.menu.displayOrder')">
+                {{ selectedMenu.orderNum ?? '-' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('common.status')">
+                <el-switch
+                  :model-value="selectedMenu.status"
+                  :active-value="1"
+                  :inactive-value="0"
+                  @change="handleStatusChange(selectedMenu)"
+                  inline-prompt
+                  active-text="正常"
+                  inactive-text="停用"
+                  size="small"
+                />
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('systemMgmt.menu.visibleStatus')">
+                {{ selectedMenu.visible === 1 ? '显示' : '隐藏' }}
+              </el-descriptions-item>
+              <el-descriptions-item :label="t('common.remark')" :span="2">
+                <el-text type="info" size="small">{{ selectedMenu.remark || '-' }}</el-text>
+              </el-descriptions-item>
+            </el-descriptions>
+          </el-card>
 
-        <el-table-column prop="menuType" :label="t('systemMgmt.menu.menuType')" width="100" align="center">
-          <template #default="{ row }">
-            <el-tag :type="getMenuTypeTagType(row.menuType)" size="small">
-              {{ getMenuTypeText(row.menuType) }}
-            </el-tag>
-          </template>
-        </el-table-column>
-
-        <el-table-column prop="orderNum" :label="t('systemMgmt.menu.orderNum')" width="80" align="center" sortable />
-
-        <el-table-column prop="path" :label="t('systemMgmt.menu.routePath')" min-width="150" show-overflow-tooltip />
-
-        <el-table-column prop="component" :label="t('systemMgmt.menu.component')" min-width="150" show-overflow-tooltip />
-
-        <el-table-column prop="perms" :label="t('systemMgmt.menu.perms')" min-width="150" show-overflow-tooltip />
-
-        <el-table-column prop="status" :label="t('common.status')" width="100" align="center">
-          <template #default="{ row }">
-            <el-switch
-              v-model="row.status"
-              :active-value="1"
-              :inactive-value="0"
-              @change="handleStatusChange(row)"
-            />
-          </template>
-        </el-table-column>
-
-        <el-table-column prop="createTime" :label="t('common.createTime')" width="160" sortable />
-
-        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
-          <template #default="{ row }">
-            <div class="op-cell">
-              <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
-              <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
-                <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
-                </el-button>
-                <template #dropdown>
-                  <el-dropdown-menu>
-                    <el-dropdown-item command="delete">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
-                      {{ t('common.delete') }}
-                    </el-dropdown-item>
-                    <el-dropdown-item v-if="row.menuType !== 'F'" command="addChild" divided>
-                      <Icon name="Plus" :size="14" style="margin-right: 6px;" />
-                      {{ t('systemMgmt.menu.addChildMenu') }}
-                    </el-dropdown-item>
-                  </el-dropdown-menu>
+          <!-- 子菜单列表 -->
+          <el-card v-if="selectedMenuChildren.length > 0" class="children-card">
+            <template #header>
+              <div class="children-header">
+                <span class="children-title">子菜单（{{ selectedMenuChildren.length }}）</span>
+              </div>
+            </template>
+            <el-table :data="selectedMenuChildren" size="default" border style="width: 100%">
+              <el-table-column prop="menuName" label="菜单名称" min-width="200" show-overflow-tooltip>
+                <template #default="{ row }">
+                  <div class="child-name-cell">
+                    <Icon v-if="row.icon" :name="getIconName(row.icon)" :size="15" />
+                    <span>{{ row.menuName }}</span>
+                  </div>
                 </template>
-              </el-dropdown>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-    </el-card>
+              </el-table-column>
+              <el-table-column prop="menuType" label="类型" width="80" align="center">
+                <template #default="{ row }">
+                  <el-tag v-if="row.menuType === 'M'" size="small" type="info">目录</el-tag>
+                  <el-tag v-if="row.menuType === 'C'" size="small" type="success">菜单</el-tag>
+                  <el-tag v-if="row.menuType === 'F'" size="small" type="warning">按钮</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="orderNum" label="排序" width="60" align="center" />
+              <el-table-column prop="path" label="路由路径" min-width="150" show-overflow-tooltip />
+              <el-table-column prop="perms" label="权限标识" min-width="150" show-overflow-tooltip />
+              <el-table-column prop="status" label="状态" width="70" align="center">
+                <template #default="{ row }">
+                  <el-switch
+                    v-model="row.status"
+                    :active-value="1"
+                    :inactive-value="0"
+                    @change="handleStatusChange(row)"
+                    inline-prompt
+                    active-text="正常"
+                    inactive-text="停用"
+                    size="small"
+                  />
+                </template>
+              </el-table-column>
+              <el-table-column :label="t('common.operation')" width="120" align="center">
+                <template #default="{ row }">
+                  <div class="op-cell">
+                    <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
+                    <el-button link type="danger" size="small" @click="handleDelete(row)">{{ t('common.delete') }}</el-button>
+                  </div>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-card>
+        </template>
+      </div>
+    </div>
 
     <!-- 新增/编辑对话框 -->
     <el-dialog
@@ -275,7 +346,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
+import { ref, reactive, onMounted, computed, watch, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
@@ -285,12 +356,13 @@ import {
   createMenu,
   updateMenu,
   deleteMenu,
-  updateMenuStatus
+  updateMenuStatus,
+  updateMenuOrders
 } from '@/api/menu'
 
 const { t } = useI18n()
 
-// 图标名称映射（Element Plus -> Lucide）
+// 图标名称映射
 const iconNameMap = {
   'Setting': 'Settings',
   'User': 'User',
@@ -350,15 +422,17 @@ const getIconName = (iconName) => {
 const loading = ref(false)
 const submitLoading = ref(false)
 const dialogVisible = ref(false)
-const isExpandAll = ref(false)
+const isExpandAll = ref(true)
 const menuList = ref([])
 const menuTreeOptions = ref([])
+const filterText = ref('')
+const selectedMenu = ref(null)
+const draggingNodeData = ref(null)
+const defaultExpandedKeys = ref([])
 
-// 搜索表单
-const searchForm = reactive({
-  menuName: '',
-  status: null
-})
+// 树引用
+const treeRef = ref(null)
+const menuFormRef = ref(null)
 
 // 菜单表单
 const menuForm = reactive({
@@ -376,7 +450,16 @@ const menuForm = reactive({
   remark: ''
 })
 
-const menuFormRef = ref(null)
+// 计算选中菜单的直接子菜单
+const selectedMenuChildren = computed(() => {
+  if (!selectedMenu.value || !selectedMenu.value.children) return []
+  return selectedMenu.value.children
+})
+
+// 对话框标题
+const dialogTitle = computed(() => {
+  return menuForm.id ? t('systemMgmt.menu.editMenu') : t('systemMgmt.menu.addMenu')
+})
 
 // 表单验证规则
 const menuRules = computed(() => ({
@@ -395,91 +478,401 @@ const menuRules = computed(() => ({
   ]
 }))
 
-// 计算属性
-const dialogTitle = computed(() => {
-  return menuForm.id ? t('systemMgmt.menu.editMenu') : t('systemMgmt.menu.addMenu')
+// 树节点过滤
+const filterNode = (value, data) => {
+  if (!value) return true
+  return data.menuName.toLowerCase().includes(value.toLowerCase())
+}
+
+watch(filterText, (val) => {
+  treeRef.value?.filter(val)
 })
 
-// 方法
-const getMenuTypeText = (type) => {
-  const typeMap = {
-    'M': t('systemMgmt.menu.typeDir'),
-    'C': t('systemMgmt.menu.typeMenu'),
-    'F': t('systemMgmt.menu.typeBtn')
-  }
-  return typeMap[type] || ''
-}
+// 标记路径是否被用户手动编辑过（编辑时path来自数据库，不应自动覆盖）
+const pathManuallyEdited = ref(false)
 
-const getMenuTypeTagType = (type) => {
-  const typeMap = {
-    'M': 'info',
-    'C': 'success',
-    'F': 'warning'
+// 监听菜单名称变化，自动生成路由地址和组件路径
+watch(() => menuForm.menuName, (newName) => {
+  if (!newName) {
+    // 清空时也清空path和component
+    if (!menuForm.id) {
+      // 只有新增时清空，编辑时保持原值
+      menuForm.path = ''
+      menuForm.component = ''
+    }
+    pathManuallyEdited.value = false
+    return
   }
-  return typeMap[type] || 'info'
-}
 
-const loadMenuList = async () => {
+  // 如果是编辑模式（已有id），且用户之前手动编辑过path，不覆盖
+  if (menuForm.id && pathManuallyEdited.value) return
+
+  // 获取父级路径
+  const parentPath = getParentPath(menuForm.parentId)
+  const fullPath = generateFullPath(newName, parentPath)
+
+  // 如果path为空或是自动生成的，才更新
+  if (!menuForm.path || !pathManuallyEdited.value) {
+    menuForm.path = fullPath
+    pathManuallyEdited.value = false
+
+    // 自动生成component（仅对菜单类型有效）
+    if (menuForm.menuType === 'C' && fullPath) {
+      menuForm.component = `${fullPath}/index`
+    }
+  }
+})
+
+// 监听路径手动编辑
+watch(() => menuForm.path, (newPath, oldPath) => {
+  if (newPath && newPath !== oldPath) {
+    pathManuallyEdited.value = true
+  }
+})
+
+// 监听父菜单变化，重新生成路径
+watch(() => menuForm.parentId, (newParentId) => {
+  if (!menuForm.menuName) return
+  // 如果用户没有手动编辑过path，则重新生成
+  if (!pathManuallyEdited.value) {
+    const parentPath = getParentPath(newParentId)
+    menuForm.path = generateFullPath(menuForm.menuName, parentPath)
+    if (menuForm.menuType === 'C') {
+      menuForm.component = menuForm.path ? `${menuForm.path}/index` : ''
+    }
+  }
+})
+
+// 监听菜单类型变化
+watch(() => menuForm.menuType, (newType) => {
+  if (newType === 'C' && menuForm.path && !menuForm.component) {
+    menuForm.component = `${menuForm.path}/index`
+  }
+})
+
+// 加载菜单树
+const loadMenuTree = async () => {
   try {
     loading.value = true
-    const { data } = await getMenuTree()
-    menuList.value = data || []
-
-    menuTreeOptions.value = [
-      { id: 0, menuName: t('systemMgmt.menu.mainDir'), children: data || [] }
-    ]
+    const response = await getMenuTree()
+    if (response.code === 200) {
+      menuList.value = response.data || []
+      menuTreeOptions.value = [
+        { id: 0, menuName: t('systemMgmt.menu.mainDir'), children: response.data || [] }
+      ]
+      // 默认只展开根节点
+      defaultExpandedKeys.value = (response.data || []).map(m => m.id)
+    } else {
+      ElMessage.error(response.message || t('systemMgmt.menu.fetchFailed'))
+    }
   } catch (error) {
-    console.error('loadMenuList failed:', error)
+    console.error('loadMenuTree failed:', error)
     ElMessage.error(t('systemMgmt.menu.fetchFailed'))
   } finally {
     loading.value = false
   }
 }
 
-const handleCommand = (command, row) => {
-  switch (command) {
-    case 'addChild':
-      handleAddChild(row)
-      break
-    case 'delete':
-      handleDelete(row)
-      break
+// 树节点点击
+const handleNodeClick = (data) => {
+  selectedMenu.value = data
+}
+
+// 展开/收起
+const handleExpandAll = () => {
+  const tree = treeRef.value
+  if (!tree) return
+  isExpandAll.value = !isExpandAll.value
+  const nodes = tree.store._getAllNodes()
+  nodes.forEach(node => { node.expanded = isExpandAll.value })
+}
+
+const handleCollapseAll = () => {
+  const tree = treeRef.value
+  if (!tree) return
+  isExpandAll.value = false
+  const nodes = tree.store._getAllNodes()
+  nodes.forEach(node => { node.expanded = false })
+}
+
+// 拖拽开始
+const handleDragStart = (node, event) => {
+  draggingNodeData.value = node.data
+}
+
+// 拖拽放下限制：按钮节点不能作为拖入目标；不能拖入自己
+const allowDrop = (draggingNode, dropNode, type) => {
+  if (!draggingNode || !dropNode) return false
+  // 按钮节点不能作为拖入目标
+  if (dropNode.data.menuType === 'F') return false
+  // 不能拖入自己
+  if (draggingNode.data.id === dropNode.data.id) return false
+  return true
+}
+
+// 允许拖拽：按钮(type=F)不能单独拖拽；目录和菜单都可以拖拽（调整顺序或拖入其他目录）
+const allowDrag = (node) => {
+  // 按钮不允许拖拽（只能跟随父菜单一起移动）
+  if (node.data.menuType === 'F') return false
+  return true
+}
+
+// 根据父ID查找父级路径
+const getParentPath = (parentId) => {
+  if (!parentId || parentId === 0) return ''
+  // 在 menuTreeOptions 中查找（包含顶级"主目录"）
+  const findPath = (nodes) => {
+    for (const node of nodes) {
+      if (node.id === parentId) return node.path || ''
+      if (node.children && node.children.length > 0) {
+        const found = findPath(node.children)
+        if (found) return found
+      }
+    }
+    return ''
+  }
+  return findPath(menuTreeOptions.value)
+}
+
+// 从菜单名称生成路径slug（中文转拼音首字母简写，或保留英文单词）
+const generatePathSlug = (name) => {
+  if (!name) return ''
+  // 如果是纯英文（已有路径），直接返回
+  if (/^[a-zA-Z][a-zA-Z0-9/-]*$/.test(name)) return name.toLowerCase()
+  // 中文转拼音首字母的简化映射
+  const chineseToPinyin = {
+    '系统': 'system', '用户': 'user', '角色': 'role', '菜单': 'menu',
+    '部门': 'dept', '日志': 'log', '权限': 'perm', '组织': 'org',
+    '资产': 'asset', '招商': 'merchant', '合同': 'contract', '营运': 'operation',
+    '运营': 'operation', '缴费': 'payment', '能源': 'energy', '报表': 'report',
+    '商场': 'mall', '物业': 'property', '营销': 'marketing', '凭证': 'voucher',
+    '工作': 'work', '流程': 'flow', '费用': 'fee', '付款': 'pay',
+    '通知': 'notification', '打印': 'print', '任务': 'task', '定时': 'schedule',
+    '商品': 'product', '品牌': 'brand', '商户': 'merchant', '广场': 'plaza',
+    '楼层': 'floor', '工单': 'workorder', '设备': 'device', '抄表': 'meter',
+    '单价': 'price', '账单': 'bill', '收款': 'receive', '保证金': 'deposit',
+    '发票': 'invoice', '发票管理': 'invoice', '开票': 'invoice',
+    '意向': 'intention', '落位': 'placement', '洽谈': 'negotiation',
+    '正式': 'formal', '规划': 'planning', '进度': 'progress', '经营': 'business',
+    '租户': 'tenant', '租赁': 'rental', '共享': 'shared', '空间': 'space',
+    '广告': 'advertising', '仪表': 'meter', '考核': 'assessment',
+    '模板': 'template', '配置': 'config', '规则': 'rule', '编码': 'code',
+    '业态': 'businessType', '支付': 'payment', '工具': 'tool',
+    '账号': 'account', '编辑': 'edit', '查询': 'query', '新增': 'add',
+    '删除': 'delete', '导出': 'export', '导入': 'import', '重置': 'reset',
+    '分配': 'assign', '查看': 'view', '授权': 'grant', '撤销': 'revoke',
+    '管理': 'manage', '设置': 'setting', '首页': 'index', '驾驶舱': 'dashboard',
+    '销售': 'sales', '数据': 'data', '现场': 'site', '筹备': 'preparation',
+    '进场': 'entry', '验收': 'acceptance', '开业': 'opening', '完工': 'complete',
+    '审图': 'blueprint', '审批': 'approve', '提交': 'submit', '审核': 'audit',
+    '退场': 'exit', '录入': 'entry', '批量': 'batch', '刷新': 'refresh',
+    '生成': 'generate', '登记': 'register', '手动': 'manual', '拆分': 'split',
+    '转换': 'convert', '退款': 'refund', '抵扣': 'deduct', '接收': 'receive',
+    '扣款': 'deduct', '执行': 'execute', '发起': 'initiate', '激活': 'activate',
+    '挂起': 'suspend', '终止': 'terminate', '撤回': 'withdraw', '转办': 'transfer',
+    '委托': 'delegate', '签收': 'claim', '完成': 'complete', '作废': 'cancel'
+  }
+
+  let result = name.trim()
+
+  // 先替换已知的中文词组
+  for (const [cn, py] of Object.entries(chineseToPinyin)) {
+    result = result.replace(new RegExp(cn, 'g'), py)
+  }
+
+  // 移除非字母数字和非斜杠的字符
+  result = result.replace(/[^\w/]/g, '')
+
+  // 转换为小写，多个斜杠合并
+  result = result.toLowerCase().replace(/\/+/g, '/').replace(/^\/|\/$/g, '')
+
+  return result || ''
+}
+
+// 根据父级路径和菜单名称生成完整路径
+const generateFullPath = (menuName, parentPath) => {
+  const slug = generatePathSlug(menuName)
+  if (!slug) return ''
+  if (!parentPath) return slug
+  return `${parentPath}/${slug}`
+}
+
+// 拖拽结束（未成功放置）
+const handleDragEnd = () => {
+  draggingNodeData.value = null
+}
+
+// 拖拽放下
+const handleNodeDrop = async (draggingNode, dropNode, dropType) => {
+  try {
+    const draggingData = draggingNode.data
+
+    // 防御检查
+    if (!draggingData.id || !dropNode.data.id) {
+      ElMessage.error('拖拽数据无效')
+      await loadMenuTree()
+      return
+    }
+
+    // 所有ID都保持字符串形式，避免JavaScript大数字精度丢失
+    // 后端Jackson已配置Long序列化为String，前端收到的JSON中大ID都是字符串
+    let newParentId
+    let dropTargetName = ''
+
+    if (dropType === 'inner') {
+      // inner: 成为 dropTarget 的子节点，parentId = dropTarget.id（直接用字符串）
+      newParentId = String(dropNode.data.id)
+      dropTargetName = dropNode.data.menuName
+    } else {
+      // before/after: 保持与 dropTarget 相同的父级
+      const rawParentId = dropNode.data.parentId
+      newParentId = (rawParentId != null && rawParentId !== '') ? String(rawParentId) : '0'
+      // 获取父节点名称
+      const parentNode = dropNode.parent
+      dropTargetName = parentNode && parentNode.data && parentNode.data.menuName
+        ? parentNode.data.menuName
+        : (newParentId === '0' ? '根目录' : `ID=${newParentId}`)
+    }
+
+    // 验证 newParentId 非空
+    if (!newParentId || newParentId === 'NaN') {
+      ElMessage.error('拖拽目标无效')
+      await loadMenuTree()
+      return
+    }
+
+    // 计算排序
+    let siblings = []
+
+    if (dropType === 'inner') {
+      // inner: 直接使用 dropTarget 的 childNodes
+      siblings = (dropNode.childNodes || []).map(n => n.data)
+      if (!siblings.some(n => String(n.id) === String(draggingData.id))) {
+        siblings.push(draggingData)
+      }
+    } else {
+      // before/after: 从 dropNode.parent.childNodes 获取所有同级节点
+      const parent = dropNode.parent
+      if (!parent || !parent.childNodes || parent.childNodes.length === 0) {
+        ElMessage.error('无法获取同级节点')
+        await loadMenuTree()
+        return
+      }
+
+      siblings = parent.childNodes.map(n => n.data)
+      const dragIdx = siblings.findIndex(n => String(n.id) === String(draggingData.id))
+      const dropIdx = siblings.findIndex(n => String(n.id) === String(dropNode.data.id))
+
+      if (dragIdx < 0 || dropIdx < 0) {
+        ElMessage.error('节点位置异常')
+        await loadMenuTree()
+        return
+      }
+
+      // 先移除 draggingNode
+      siblings.splice(dragIdx, 1)
+      const adjustedDropIdx = dragIdx < dropIdx ? dropIdx - 1 : dropIdx
+      const insertIdx = dropType === 'before' ? adjustedDropIdx : adjustedDropIdx + 1
+      siblings.splice(insertIdx, 0, draggingData)
+    }
+
+    // 重新计算所有同级节点的 orderNum
+    // id 和 parentId 都保持字符串形式发送
+    const updates = siblings.map((item, index) => ({
+      id: String(item.id),
+      parentId: newParentId,
+      orderNum: index
+    }))
+
+    const validUpdates = updates.filter(u => u.id != null)
+    if (validUpdates.length === 0) {
+      ElMessage.error('没有有效的排序数据')
+      await loadMenuTree()
+      return
+    }
+
+    // ===== 确认提示 =====
+    const dropAction = dropType === 'inner'
+      ? `将「${draggingData.menuName}」移入「${dropTargetName}」`
+      : `将「${draggingData.menuName}」调整到「${dropTargetName}」下`
+
+    try {
+      await ElMessageBox.confirm(
+        `${dropAction}，共 ${validUpdates.length} 个节点将更新排序，是否确认？`,
+        '确认调整',
+        {
+          confirmButtonText: '确认',
+          cancelButtonText: '取消',
+          type: 'info'
+        }
+      )
+    } catch {
+      // 用户取消，刷新树恢复原状态
+      await loadMenuTree()
+      ElMessage.info('已取消调整')
+      return
+    }
+
+    // 用户确认，执行更新
+    await updateMenuOrders(validUpdates)
+    ElMessage.success('排序更新成功')
+
+    draggingNodeData.value = null
+    await loadMenuTree()
+
+    // 恢复选中状态
+    nextTick(() => {
+      if (treeRef.value) {
+        const key = String(draggingData.id)
+        treeRef.value.setCurrentKey(key)
+        const node = treeRef.value.getNode(key)
+        if (node) {
+          selectedMenu.value = node.data
+        }
+      }
+    })
+  } catch (error) {
+    console.error('handleNodeDrop failed:', error)
+    ElMessage.error('排序更新失败')
+    await loadMenuTree()
   }
 }
 
-const handleSearch = () => {
-  loadMenuList()
-}
 
-const handleReset = () => {
-  searchForm.menuName = ''
-  searchForm.status = null
-  loadMenuList()
-}
-
-const handleRefresh = () => {
-  loadMenuList()
-}
-
-const handleExpandAll = () => {
-  isExpandAll.value = !isExpandAll.value
-}
-
+// 新增根菜单
 const handleAdd = () => {
   resetForm()
+  menuForm.parentId = 0
   dialogVisible.value = true
 }
 
-const handleAddChild = (row) => {
+// 新增子菜单
+const handleAddChild = (parent) => {
   resetForm()
-  menuForm.parentId = row.id
+  menuForm.parentId = parent.id
   dialogVisible.value = true
 }
 
+// 编辑菜单
 const handleEdit = async (row) => {
   try {
     const { data } = await getMenuInfo(row.id)
-    Object.assign(menuForm, data)
+    Object.assign(menuForm, {
+      id: data.id,
+      parentId: data.parentId || 0,
+      menuName: data.menuName,
+      menuType: data.menuType,
+      orderNum: data.orderNum,
+      path: data.path || '',
+      component: data.component || '',
+      icon: data.icon || '',
+      perms: data.perms || '',
+      visible: data.visible,
+      status: data.status,
+      remark: data.remark || ''
+    })
+    // 编辑时标记path已被手动编辑（已有数据，不应被自动覆盖）
+    pathManuallyEdited.value = true
     dialogVisible.value = true
   } catch (error) {
     console.error('getMenuInfo failed:', error)
@@ -487,6 +880,7 @@ const handleEdit = async (row) => {
   }
 }
 
+// 删除菜单
 const handleDelete = (row) => {
   ElMessageBox.confirm(
     t('systemMgmt.menu.deleteConfirm', { name: row.menuName }),
@@ -500,7 +894,10 @@ const handleDelete = (row) => {
     try {
       await deleteMenu(row.id)
       ElMessage.success(t('common.deleteSuccess'))
-      loadMenuList()
+      if (selectedMenu.value && selectedMenu.value.id === row.id) {
+        selectedMenu.value = null
+      }
+      loadMenuTree()
     } catch (error) {
       console.error('deleteMenu failed:', error)
       ElMessage.error(t('systemMgmt.menu.deleteFailed'))
@@ -508,23 +905,26 @@ const handleDelete = (row) => {
   }).catch(() => {})
 }
 
+// 状态变更
 const handleStatusChange = async (row) => {
   try {
     await updateMenuStatus(row.id, row.status)
     ElMessage.success(t('systemMgmt.menu.statusUpdateSuccess'))
+    loadMenuTree()
   } catch (error) {
     console.error('updateMenuStatus failed:', error)
     ElMessage.error(t('systemMgmt.menu.statusUpdateFailed'))
+    // 回滚
     row.status = row.status === 1 ? 0 : 1
   }
 }
 
+// 提交表单
 const handleSubmit = async () => {
   if (!menuFormRef.value) return
 
   try {
     await menuFormRef.value.validate()
-
     submitLoading.value = true
 
     const formData = { ...menuForm }
@@ -539,7 +939,7 @@ const handleSubmit = async () => {
     }
 
     dialogVisible.value = false
-    loadMenuList()
+    loadMenuTree()
   } catch (error) {
     if (error.message) {
       console.error('Form validation failed:', error)
@@ -552,7 +952,9 @@ const handleSubmit = async () => {
   }
 }
 
+// 重置表单
 const resetForm = () => {
+  pathManuallyEdited.value = false
   if (menuFormRef.value) {
     menuFormRef.value.resetFields()
   }
@@ -572,9 +974,13 @@ const resetForm = () => {
   })
 }
 
+const handleRefresh = () => {
+  loadMenuTree()
+}
+
 // 生命周期
 onMounted(() => {
-  loadMenuList()
+  loadMenuTree()
 })
 </script>
 
@@ -608,57 +1014,226 @@ onMounted(() => {
   gap: var(--space-sm);
 }
 
-.search-card {
-  margin-bottom: var(--space-md);
-}
-
-.table-card {
-  :deep(.el-card__body) {
-    padding: 0;
-  }
-}
-
-.table-header {
+// 左右分栏
+.menu-layout {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: var(--space-md) var(--space-lg);
+  gap: var(--space-md);
+  height: calc(100vh - 180px);
+}
+
+// 左侧树面板
+.left-panel {
+  width: 340px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tree-search {
+  padding: var(--space-sm) var(--space-md);
   border-bottom: 1px solid var(--border-light);
 }
 
-.table-title {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-medium);
+.tree-wrapper {
+  flex: 1;
+  overflow-y: auto;
+  padding: var(--space-xs) 0;
+}
+
+.tree-footer {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-sm);
+  padding: var(--space-xs) var(--space-sm);
+  border-top: 1px solid var(--border-light);
+}
+
+// 树节点样式
+.tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+  overflow: hidden;
+  font-size: 13px;
+
+  &.is-disabled {
+    opacity: 0.5;
+  }
+}
+
+.tree-node-drag-handle {
+  flex-shrink: 0;
+  color: var(--text-placeholder);
+  cursor: grab;
+  opacity: 0.4;
+  transition: opacity 0.15s;
+
+  .tree-node:hover & {
+    opacity: 1;
+  }
+
+  .is-disabled & {
+    cursor: not-allowed;
+    opacity: 0.2;
+  }
+}
+
+.tree-node-icon {
+  flex-shrink: 0;
+  color: var(--text-secondary);
+}
+
+.tree-node-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+
+.tree-node-type {
+  flex-shrink: 0;
+  font-size: 10px;
+  padding: 0 4px;
+}
+
+// 右侧面板
+.right-panel {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  min-width: 0;
+}
+
+// 空状态
+.empty-state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.empty-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding: var(--space-xl) 0;
+}
+
+.empty-icon {
+  color: var(--text-secondary);
+  opacity: 0.3;
+}
+
+.empty-text {
+  color: var(--text-secondary);
+  font-size: var(--font-size-secondary);
+  margin: 0;
+}
+
+// 详情卡片
+.detail-card {
+  :deep(.el-card__header) {
+    padding: var(--space-sm) var(--space-lg);
+  }
+}
+
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.detail-title-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+}
+
+.detail-icon {
+  color: var(--primary);
+}
+
+.detail-name {
+  font-size: 18px;
+  font-weight: var(--font-weight-semibold);
   color: var(--text-primary);
   margin: 0;
 }
 
-.data-table {
-  :deep(.el-table__header-wrapper) {
-    .el-table__header {
-      background-color: var(--bg-page);
-    }
+.detail-actions {
+  display: flex;
+  gap: var(--space-xs);
+  flex-wrap: wrap;
+}
+
+.detail-desc {
+  :deep(.el-descriptions__body) {
+    padding: var(--space-md);
   }
 }
 
-.menu-name-cell {
+// 子菜单列表
+.children-card {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+
+  :deep(.el-card__header) {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  :deep(.el-card__body) {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0;
+  }
+
+  :deep(.el-table) {
+    height: 100%;
+  }
+
+  // 强制内部 table 元素始终 100% 宽度，拖拽列宽时不会撑大表格
+  :deep(.el-table__header),
+  :deep(.el-table__body) {
+    width: 100% !important;
+  }
+
+  :deep(.el-table__header-wrapper) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg-card, #fff);
+  }
+}
+
+.children-header {
   display: flex;
   align-items: center;
-  gap: var(--space-sm);
+}
 
-  .menu-icon {
-    color: var(--primary);
-  }
+.children-title {
+  font-size: var(--font-size-base);
+  font-weight: var(--font-weight-medium);
+  color: var(--text-primary);
+}
+
+.child-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .op-cell {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-}
-
-.op-more {
-  padding: 2px 4px !important;
+  gap: 4px;
 }
 
 .dialog-footer {

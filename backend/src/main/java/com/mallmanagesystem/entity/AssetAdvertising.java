@@ -89,6 +89,12 @@ public class AssetAdvertising implements Serializable {
     private BigDecimal area;
 
     /**
+     * 计租面积
+     */
+    @TableField("rentable_area")
+    private BigDecimal rentableArea;
+
+    /**
      * 月费用
      */
     @TableField("monthly_fee")
@@ -147,6 +153,12 @@ public class AssetAdvertising implements Serializable {
      */
     @TableField("primary_dept_id")
     private Long orgId;
+
+    /**
+     * 管理部门ID
+     */
+    @TableField("dept_id")
+    private Long deptId;
 
     /**
      * 关联的建筑物信息

@@ -4,6 +4,7 @@ import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.annotation.RequirePermission;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.MenuCreateRequest;
+import com.mallmanagesystem.dto.MenuOrderRequest;
 import com.mallmanagesystem.entity.SysMenu;
 import com.mallmanagesystem.service.IMenuService;
 import com.mallmanagesystem.util.PermissionUtils;
@@ -36,12 +37,12 @@ public class MenuController {
      * 获取菜单列表
      */
     @GetMapping("/list")
-    @RequirePermission(resource = "menu", operation = "view", permissions = {"system:menu:list"})
+    @RequirePermission(permissions = {"system:menu:list"})
     @PreAuthorize("hasAuthority('system:menu:list')")
     public Result<List<SysMenu>> list() {
         log.info("获取菜单列表");
         try {
-            List<SysMenu> menus = menuService.list();
+            List<SysMenu> menus = menuService.listNormalMenus();
             return Result.success(menus);
         } catch (Exception e) {
             log.error("获取菜单列表失败", e);
@@ -53,7 +54,7 @@ public class MenuController {
      * 获取菜单树结构
      */
     @GetMapping("/tree")
-    @RequirePermission(resource = "menu", operation = "view", permissions = {"system:menu:list"})
+    @RequirePermission(permissions = {"system:menu:list"})
     @PreAuthorize("hasAuthority('system:menu:list')")
     public Result<List<SysMenu>> tree() {
         log.info("获取菜单树");
@@ -89,7 +90,7 @@ public class MenuController {
      * 根据用户ID获取菜单树
      */
     @GetMapping("/user/{userId}")
-    @RequirePermission(resource = "menu", operation = "view", owner = true)
+    @RequirePermission(permissions = {"system:menu:list"}, owner = true)
     public Result<List<SysMenu>> getUserMenuTree(@PathVariable Long userId) {
         log.info("根据用户ID获取菜单树，用户ID：{}", userId);
         try {
@@ -124,7 +125,7 @@ public class MenuController {
      * 创建菜单
      */
     @PostMapping
-    @RequirePermission(resource = "menu", operation = "add", permissions = {"system:menu:add"}, system = true)
+    @RequirePermission(permissions = {"system:menu:add"}, system = true)
     @PreAuthorize("hasAuthority('system:menu:add')")
     @Log(module = "菜单管理", function = "创建菜单", description = "创建菜单", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<String> create(@Valid @RequestBody MenuCreateRequest request) {
@@ -149,7 +150,7 @@ public class MenuController {
      * 更新菜单
      */
     @PutMapping
-    @RequirePermission(resource = "menu", operation = "edit", permissions = {"system:menu:edit"}, system = true)
+    @RequirePermission(permissions = {"system:menu:edit"}, system = true)
     @PreAuthorize("hasAuthority('system:menu:edit')")
     @Log(module = "菜单管理", function = "更新菜单", description = "更新菜单", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<String> update(@Valid @RequestBody SysMenu menu) {
@@ -171,7 +172,7 @@ public class MenuController {
      * 删除菜单
      */
     @DeleteMapping("/{menuId}")
-    @RequirePermission(resource = "menu", operation = "delete", permissions = {"system:menu:remove"}, admin = true)
+    @RequirePermission(permissions = {"system:menu:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:menu:remove')")
     @Log(module = "菜单管理", function = "删除菜单", description = "删除菜单", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<String> remove(@PathVariable Long menuId) {
@@ -226,6 +227,22 @@ public class MenuController {
         } catch (Exception e) {
             log.error("更新菜单状态失败，菜单ID：{}，状态：{}", menuId, status, e);
             return Result.error("更新菜单状态失败：" + e.getMessage());
+        }
+    }
+
+    /**
+     * 批量更新菜单排序
+     */
+    @PutMapping("/order")
+    @PreAuthorize("hasAuthority('system:menu:edit')")
+    public Result<String> updateMenuOrders(@RequestBody List<MenuOrderRequest> orders) {
+        log.info("批量更新菜单排序，数量：{}", orders != null ? orders.size() : 0);
+        try {
+            menuService.updateMenuOrders(orders);
+            return Result.success("更新排序成功");
+        } catch (Exception e) {
+            log.error("批量更新菜单排序失败", e);
+            return Result.error("更新排序失败：" + e.getMessage());
         }
     }
 

@@ -38,7 +38,7 @@ public class OperationLogController {
      * 分页查询操作日志
      */
     @GetMapping("/page")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Map<String, Object>> page(@RequestParam(defaultValue = "1") Integer pageNum,
                                           @RequestParam(defaultValue = "10") Integer pageSize,
@@ -83,7 +83,7 @@ public class OperationLogController {
      * 根据ID查询操作日志详情
      */
     @GetMapping("/{logId}")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:query"})
+    @RequirePermission(permissions = {"system:log:query"})
     @PreAuthorize("hasAuthority('system:log:query')")
     public Result<SysOperationLog> getById(@PathVariable Long logId) {
         try {
@@ -103,7 +103,7 @@ public class OperationLogController {
      * 统计操作日志
      */
     @GetMapping("/statistics")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> statistics() {
         try {
@@ -119,7 +119,7 @@ public class OperationLogController {
      * 获取最近操作日志
      */
     @GetMapping("/recent")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<List<SysOperationLog>> getRecentLogs(@RequestParam(defaultValue = "10") Integer limit) {
         try {
@@ -135,7 +135,7 @@ public class OperationLogController {
      * 获取用户操作统计
      */
     @GetMapping("/user-stats/{userId}")
-    @RequirePermission(resource = "log", operation = "view", owner = true)
+    @RequirePermission(permissions = {"system:log:list"}, owner = true)
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> getUserStats(@PathVariable Long userId) {
         try {
@@ -156,7 +156,7 @@ public class OperationLogController {
      * 获取模块操作统计
      */
     @GetMapping("/module-stats/{moduleName}")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> getModuleStats(@PathVariable String moduleName) {
         try {
@@ -172,7 +172,7 @@ public class OperationLogController {
      * 导出操作日志
      */
     @PostMapping("/export")
-    @RequirePermission(resource = "log", operation = "export", permissions = {"system:log:export"}, system = true)
+    @RequirePermission(permissions = {"system:log:export"}, system = true)
     @PreAuthorize("hasAuthority('system:log:export')")
     public void exportLogs(@RequestParam(required = false) String username,
                           @RequestParam(required = false) String moduleName,
@@ -221,7 +221,7 @@ public class OperationLogController {
      * 清空操作日志
      */
     @DeleteMapping("/clean")
-    @RequirePermission(resource = "log", operation = "delete", permissions = {"system:log:remove"}, admin = true)
+    @RequirePermission(permissions = {"system:log:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:log:remove')")
     public Result<String> cleanLogs() {
         try {
@@ -242,7 +242,7 @@ public class OperationLogController {
      * 根据条件删除操作日志
      */
     @DeleteMapping("/delete")
-    @RequirePermission(resource = "log", operation = "delete", permissions = {"system:log:remove"}, system = true)
+    @RequirePermission(permissions = {"system:log:remove"}, system = true)
     @PreAuthorize("hasAuthority('system:log:remove')")
     public Result<String> deleteLogs(@RequestParam(required = false) LocalDateTime beginTime,
                                    @RequestParam(required = false) LocalDateTime endTime) {
@@ -270,7 +270,7 @@ public class OperationLogController {
      * 查询操作趋势数据
      */
     @GetMapping("/trend")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> getOperationTrend(@RequestParam(required = false) LocalDateTime beginTime,
                                            @RequestParam(required = false) LocalDateTime endTime,
@@ -302,7 +302,7 @@ public class OperationLogController {
      * 高级查询操作日志
      */
     @PostMapping("/advanced-query")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public PageResult<SysOperationLog> advancedQuery(@RequestBody Map<String, Object> params) {
         try {
@@ -324,7 +324,7 @@ public class OperationLogController {
      * 获取操作日志统计分析
      */
     @GetMapping("/analytics")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:analytics"})
+    @RequirePermission(permissions = {"system:log:analytics"})
     @PreAuthorize("hasAuthority('system:log:analytics')")
     public Result<Object> getAnalytics(@RequestParam(required = false) LocalDateTime beginTime,
                                              @RequestParam(required = false) LocalDateTime endTime) {
@@ -358,7 +358,7 @@ public class OperationLogController {
      * 获取热门操作统计
      */
     @GetMapping("/top-operations")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> getTopOperations(@RequestParam(defaultValue = "10") Integer limit) {
         try {
@@ -378,7 +378,7 @@ public class OperationLogController {
      * 获取用户操作排行
      */
     @GetMapping("/top-users")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> getTopUsers(@RequestParam(defaultValue = "10") Integer limit) {
         try {
@@ -398,7 +398,7 @@ public class OperationLogController {
      * 获取业务类型分布
      */
     @GetMapping("/business-distribution")
-    @RequirePermission(resource = "log", operation = "view", permissions = {"system:log:list"})
+    @RequirePermission(permissions = {"system:log:list"})
     @PreAuthorize("hasAuthority('system:log:list')")
     public Result<Object> getBusinessDistribution() {
         try {
@@ -418,7 +418,7 @@ public class OperationLogController {
      * 测试操作日志记录
      */
     @PostMapping("/test-record")
-    @RequirePermission(resource = "log", operation = "test")
+    @RequirePermission(permissions = {"system:log:list"})
     public Result<String> testRecordLog(@RequestParam String message) {
         try {
             Long currentUserId = PermissionUtils.getCurrentUserId();

@@ -128,4 +128,42 @@ public class FloorBusinessRatioController {
             return Result.error(e.getMessage());
         }
     }
+
+    /**
+     * 创建楼层业态配比
+     */
+    @PostMapping("/create")
+    @PreAuthorize("hasAuthority('merchant:workbench:view')")
+    public Result<Void> createRatio(@RequestBody FloorBusinessRatio ratio) {
+        try {
+            boolean result = floorBusinessRatioService.createRatio(ratio);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("创建楼层业态配比失败");
+            }
+        } catch (Exception e) {
+            log.error("创建楼层业态配比失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 删除楼层业态配比
+     */
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAuthority('merchant:workbench:view')")
+    public Result<Void> deleteRatio(@PathVariable @NotNull Long id) {
+        try {
+            boolean result = floorBusinessRatioService.deleteRatio(id);
+            if (result) {
+                return Result.success();
+            } else {
+                return Result.error("删除楼层业态配比失败");
+            }
+        } catch (Exception e) {
+            log.error("删除楼层业态配比失败, id: {}", id, e);
+            return Result.error(e.getMessage());
+        }
+    }
 }

@@ -35,7 +35,7 @@ public class RoleController {
      * 获取角色列表
      */
     @GetMapping("/list")
-    @RequirePermission(resource = "role", operation = "view", permissions = {"system:role:list"})
+    @RequirePermission(permissions = {"system:role:list"})
     @PreAuthorize("hasAuthority('system:role:list')")
     public Result<List<SysRole>> list(
             @RequestParam(required = false) Integer page,
@@ -70,7 +70,7 @@ public class RoleController {
      * 获取角色的权限ID列表
      */
     @GetMapping("/{roleId}/permissions")
-    @RequirePermission(resource = "role", operation = "view", permissions = {"system:role:list"})
+    @RequirePermission(permissions = {"system:role:list"})
     @PreAuthorize("hasAuthority('system:role:list')")
     public Result<List<Long>> getRolePermissions(@PathVariable Long roleId) {
         log.info("获取角色权限列表，角色ID：{}", roleId);
@@ -87,7 +87,7 @@ public class RoleController {
      * 分配角色权限
      */
     @PostMapping("/{roleId}/permissions")
-    @RequirePermission(resource = "role", operation = "edit", permissions = {"system:role:edit"})
+    @RequirePermission(permissions = {"system:role:edit"})
     @PreAuthorize("hasAuthority('system:role:edit')")
     @Log(module = "角色管理", function = "分配权限", description = "分配角色权限", businessType = Log.BusinessType.GRANT, operationType = "GRANT")
     public Result<String> assignPermissions(@PathVariable Long roleId,
@@ -146,7 +146,7 @@ public class RoleController {
      * 创建角色
      */
     @PostMapping("/create")
-    @RequirePermission(resource = "role", operation = "add", permissions = {"system:role:add"}, system = true)
+    @RequirePermission(permissions = {"system:role:add"}, system = true)
     @PreAuthorize("hasAuthority('system:role:add')")
     @Log(module = "角色管理", function = "创建角色", description = "创建角色", businessType = Log.BusinessType.INSERT, operationType = "ADD")
     public Result<String> createRole(@Valid @RequestBody SysRole role) {
@@ -183,7 +183,7 @@ public class RoleController {
      * 更新角色
      */
     @PutMapping("/update")
-    @RequirePermission(resource = "role", operation = "edit", permissions = {"system:role:edit"}, system = true)
+    @RequirePermission(permissions = {"system:role:edit"}, system = true)
     @PreAuthorize("hasAuthority('system:role:edit')")
     @Log(module = "角色管理", function = "更新角色", description = "更新角色信息", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<String> updateRole(@Valid @RequestBody SysRole role) {
@@ -240,7 +240,7 @@ public class RoleController {
      * 删除角色
      */
     @DeleteMapping("/{roleId}")
-    @RequirePermission(resource = "role", operation = "delete", permissions = {"system:role:remove"}, admin = true)
+    @RequirePermission(permissions = {"system:role:remove"}, admin = true)
     @PreAuthorize("hasAuthority('system:role:remove')")
     @Log(module = "角色管理", function = "删除角色", description = "删除角色", businessType = Log.BusinessType.DELETE, operationType = "DELETE")
     public Result<String> deleteRole(@PathVariable Long roleId) {

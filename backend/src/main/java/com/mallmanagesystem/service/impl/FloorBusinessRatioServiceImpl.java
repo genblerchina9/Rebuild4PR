@@ -325,4 +325,65 @@ public class FloorBusinessRatioServiceImpl extends ServiceImpl<FloorBusinessRati
             throw BusinessException.systemError("获取楼层统计信息失败");
         }
     }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean createRatio(FloorBusinessRatio ratio) {
+        try {
+            if (ratio == null) {
+                throw BusinessException.badRequest("配比信息不能为空");
+            }
+            if (ratio.getFloorId() == null) {
+                throw BusinessException.badRequest("楼层ID不能为空");
+            }
+            if (ratio.getBusinessTypeId() == null) {
+                throw BusinessException.badRequest("业态类型ID不能为空");
+            }
+
+            // 检查是否已存在相同记录
+            List<FloorBusinessRatio> existing = baseMapper.selectByFloorId(ratio.getFloorId(), ratio.getYear());
+            boolean alreadyExists = existing.stream()
+                    .anyMatch(r -> r.getBusinessTypeId().equals(ratio.getBusinessTypeId()));
+            if (alreadyExists) {
+                throw BusinessException.badRequest("该楼层已存在此业态类型的配比记录");
+            }
+
+            // 设置默认值
+            if (ratio.getTargetRatio() == null) {
+                ratio.setTargetRatio(BigDecimal.ZERO);
+            }
+            if (ratio.getMinRatio() == null) {
+                ratio.setMinRatio(BigDecimal.ZERO);
+            }
+            if (ratio.getMaxRatio() == null) {
+                ratio.setMaxRatio(new BigDecimal("100.00"));
+            }
+            if (ratio.getStatus() == null) {
+                ratio.setStatus(1);
+            }
+
+            return this.save(ratio);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("创建楼层业态配比失败", e);
+            throw BusinessException.systemError("创建楼层业态配比失败");
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteRatio(Long id) {
+        try {
+            if (id == null) {
+                throw BusinessException.badRequest("配比ID不能为空");
+            }
+            return this.removeById(id);
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("删除楼层业态配比失败, id: {}", id, e);
+            throw BusinessException.systemError("删除楼层业态配比失败");
+        }
+    }
 }

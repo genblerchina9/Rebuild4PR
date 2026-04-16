@@ -13,190 +13,202 @@
       ref="formRef"
       :model="formData"
       :rules="formRules"
-      label-width="120px"
+      label-width="100px"
     >
-      <!-- 基本信息 -->
-      <div class="form-section">
-        <div class="section-title">{{ t('systemMgmt.paymentMethod.basicInfo') }}</div>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.methodCode')" prop="methodCode">
-              <el-input
-                v-model="formData.methodCode"
-                :placeholder="t('systemMgmt.paymentMethod.methodCodePlaceholder')"
-                :disabled="mode === 'edit'"
-                maxlength="50"
-              />
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.methodName')" prop="methodName">
-              <el-input
-                v-model="formData.methodName"
-                :placeholder="t('systemMgmt.paymentMethod.methodNamePlaceholder')"
-                maxlength="100"
-              />
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </div>
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.methodName')" prop="methodName">
+            <el-input
+              v-model="formData.methodName"
+              :placeholder="t('systemMgmt.paymentMethod.methodNamePlaceholder')"
+              maxlength="100"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.methodCode')">
+            <el-input :value="mode === 'add' ? '(自动生成)' : formData.methodCode" disabled />
+          </el-form-item>
+        </el-col>
+      </el-row>
 
-      <!-- 付款周期设置 -->
-      <div class="form-section">
-        <div class="section-title">{{ t('systemMgmt.paymentMethod.cycleSettings') }}</div>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.cycleType')" prop="cycleType">
-              <el-select v-model="formData.cycleType" style="width: 100%" :teleported="false" @change="handleCycleTypeChange">
-                <el-option :label="t('systemMgmt.paymentMethod.cycleMonth')" value="MONTH" />
-                <el-option :label="t('systemMgmt.paymentMethod.cycleQuarter')" value="QUARTER" />
-                <el-option :label="t('systemMgmt.paymentMethod.cycleSemiAnnual')" value="SEMI_ANNUAL" />
-                <el-option :label="t('systemMgmt.paymentMethod.cycleYear')" value="YEAR" />
-                <el-option :label="t('systemMgmt.paymentMethod.cycleCustom')" value="CUSTOM" />
-              </el-select>
-            </el-form-item>
-          </el-col>
-          <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.cycleDays')" prop="cycleDays">
-              <el-input-number
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.cycleType')" prop="cycleType">
+            <el-select v-model="formData.cycleType" style="width: 100%" :teleported="false" @change="handleCycleTypeChange">
+              <el-option :label="t('systemMgmt.paymentMethod.cycleMonth')" value="MONTHLY" />
+              <el-option :label="t('systemMgmt.paymentMethod.cycleQuarter')" value="QUARTERLY" />
+              <el-option :label="t('systemMgmt.paymentMethod.cycleSemiAnnual')" value="HALF_YEARLY" />
+              <el-option :label="t('systemMgmt.paymentMethod.cycleYear')" value="YEARLY" />
+              <el-option :label="t('systemMgmt.paymentMethod.cycleCustom')" value="CUSTOM" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.cycleDays')" prop="cycleDays">
+            <div class="input-with-unit">
+              <el-input
                 v-model="formData.cycleDays"
+                type="number"
+                :min="1"
+                :max="formData.cycleUnit === 'MONTHS' ? 12 : 365"
+                style="width: 100%"
+              />
+              <el-select v-model="formData.cycleUnit" style="width: 70px" :teleported="false">
+                <el-option :label="t('systemMgmt.paymentMethod.unitMonths')" value="MONTHS" />
+                <el-option :label="t('systemMgmt.paymentMethod.unitDays')" value="DAYS" />
+              </el-select>
+            </div>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.dueDateType')">
+            <el-select v-model="formData.dueDateType" style="width: 100%" :teleported="false">
+              <el-option :label="t('systemMgmt.paymentMethod.dueDateTypeDays')" value="DAYS_AFTER" />
+              <el-option :label="t('systemMgmt.paymentMethod.dueDateTypeSpecific')" value="SPECIFIC_DAY" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.dueValue')">
+            <div class="input-with-unit">
+              <el-input
+                v-if="formData.dueDateType === 'DAYS_AFTER'"
+                v-model="formData.defaultDueDays"
+                type="number"
                 :min="1"
                 :max="365"
-                :disabled="formData.cycleType !== 'CUSTOM'"
-                controls-position="right"
                 style="width: 100%"
               />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <el-row :gutter="20">
-          <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.defaultDueDay')" prop="defaultDueDay">
-              <el-input-number
-                v-model="formData.defaultDueDay"
+              <el-input
+                v-else
+                v-model="formData.dueDate"
+                type="number"
                 :min="1"
-                :max="28"
-                controls-position="right"
+                :max="31"
                 style="width: 100%"
               />
-              <div class="form-hint">{{ t('systemMgmt.paymentMethod.defaultDueDayHint') }}</div>
-            </el-form-item>
-          </el-col>
-        </el-row>
-      </div>
+              <span class="unit-text">{{ formData.dueDateType === 'DAYS_AFTER' ? t('systemMgmt.paymentMethod.unitDays') : t('systemMgmt.paymentMethod.unitDay') }}</span>
+            </div>
+          </el-form-item>
+        </el-col>
+      </el-row>
 
-      <!-- 出单设置 -->
-      <div class="form-section">
-        <div class="section-title">{{ t('systemMgmt.paymentMethod.billSettings') }}</div>
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.billTiming')" prop="defaultBillType">
+            <el-select v-model="formData.defaultBillType" style="width: 100%" :teleported="false">
+              <el-option :label="t('systemMgmt.paymentMethod.billCurrent')" value="CURRENT" />
+              <el-option :label="t('systemMgmt.paymentMethod.billAdvance')" value="ADVANCE" />
+              <el-option :label="t('systemMgmt.paymentMethod.billNext')" value="NEXT" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.billDay')" prop="defaultBillDay">
+            <el-select
+              v-model="formData.defaultBillDay"
+              style="width: 100%"
+              :teleported="false"
+              :placeholder="t('systemMgmt.paymentMethod.selectBillDay')"
+            >
+              <el-option
+                v-for="day in 31"
+                :key="day"
+                :label="day + t('systemMgmt.paymentMethod.unitDay')"
+                :value="day"
+              />
+              <el-option
+                :label="t('systemMgmt.paymentMethod.endOfMonth')"
+                :value="-1"
+              />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeEnabled')">
+            <el-switch v-model="formData.lateFeeEnabled" />
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <template v-if="formData.lateFeeEnabled">
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.billTiming')" prop="billTiming">
-              <el-select v-model="formData.billTiming" style="width: 100%" :teleported="false">
-                <el-option :label="t('systemMgmt.paymentMethod.billCurrent')" value="CURRENT" />
-                <el-option :label="t('systemMgmt.paymentMethod.billAdvance')" value="ADVANCE" />
-                <el-option :label="t('systemMgmt.paymentMethod.billNext')" value="NEXT" />
+            <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeType')" prop="lateFeeType">
+              <el-select v-model="formData.lateFeeType" style="width: 100%" :teleported="false">
+                <el-option :label="t('systemMgmt.paymentMethod.lateFeeFixed')" value="FIXED" />
+                <el-option :label="t('systemMgmt.paymentMethod.lateFeePercentDaily')" value="PERCENT_DAILY" />
+                <el-option :label="t('systemMgmt.paymentMethod.lateFeePercentOnce')" value="PERCENT_ONCE" />
               </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.billAdvanceDays')" prop="billAdvanceDays">
-              <el-input-number
-                v-model="formData.billAdvanceDays"
-                :min="0"
-                :max="90"
-                :disabled="formData.billTiming !== 'ADVANCE'"
-                controls-position="right"
-                style="width: 100%"
-              />
+            <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeValue')" prop="lateFeeValue">
+              <div class="input-with-unit">
+                <el-input
+                  v-model="formData.lateFeeValue"
+                  type="number"
+                  :min="0"
+                  style="width: 100%"
+                />
+                <span class="unit-text">{{ formData.lateFeeType === 'FIXED' ? t('systemMgmt.paymentMethod.yuan') : '%' }}</span>
+              </div>
             </el-form-item>
           </el-col>
         </el-row>
-      </div>
-
-      <!-- 滞纳金设置 -->
-      <div class="form-section">
-        <div class="section-title">{{ t('systemMgmt.paymentMethod.lateFeeSettings') }}</div>
         <el-row :gutter="20">
           <el-col :span="12">
-            <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeEnabled')">
-              <el-switch v-model="formData.lateFeeEnabled" />
-            </el-form-item>
-          </el-col>
-        </el-row>
-        <template v-if="formData.lateFeeEnabled">
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeType')" prop="lateFeeType">
-                <el-select v-model="formData.lateFeeType" style="width: 100%" :teleported="false">
-                  <el-option :label="t('systemMgmt.paymentMethod.lateFeeFixed')" value="FIXED" />
-                  <el-option :label="t('systemMgmt.paymentMethod.lateFeePercentDaily')" value="PERCENT_DAILY" />
-                  <el-option :label="t('systemMgmt.paymentMethod.lateFeePercentOnce')" value="PERCENT_ONCE" />
-                </el-select>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeValue')" prop="lateFeeValue">
-                <el-input-number
-                  v-model="formData.lateFeeValue"
-                  :min="0"
-                  :precision="formData.lateFeeType === 'FIXED' ? 2 : 4"
-                  controls-position="right"
-                  style="width: 100%"
-                >
-                  <template #append>
-                    {{ formData.lateFeeType === 'FIXED' ? t('systemMgmt.paymentMethod.yuan') : '%' }}
-                  </template>
-                </el-input-number>
-              </el-form-item>
-            </el-col>
-          </el-row>
-          <el-row :gutter="20">
-            <el-col :span="12">
-              <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeCap')" prop="lateFeeCap">
-                <el-input-number
+            <el-form-item :label="t('systemMgmt.paymentMethod.lateFeeCap')" prop="lateFeeCap">
+              <div class="input-with-unit">
+                <el-input
                   v-model="formData.lateFeeCap"
+                  type="number"
                   :min="0"
-                  :precision="2"
-                  controls-position="right"
                   style="width: 100%"
                 />
-                <div class="form-hint">{{ t('systemMgmt.paymentMethod.lateFeeCapHint') }}</div>
-              </el-form-item>
-            </el-col>
-            <el-col :span="12">
-              <el-form-item :label="t('systemMgmt.paymentMethod.graceDays')" prop="graceDays">
-                <el-input-number
+                <span class="unit-text">{{ t('systemMgmt.paymentMethod.yuan') }}</span>
+              </div>
+              <div class="form-hint">{{ t('systemMgmt.paymentMethod.lateFeeCapHint') }}</div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.paymentMethod.graceDays')" prop="graceDays">
+              <div class="input-with-unit">
+                <el-input
                   v-model="formData.graceDays"
+                  type="number"
                   :min="0"
-                  :max="365"
-                  controls-position="right"
                   style="width: 100%"
                 />
-                <div class="form-hint">{{ t('systemMgmt.paymentMethod.graceDaysHint') }}</div>
-              </el-form-item>
-            </el-col>
-          </el-row>
-        </template>
-      </div>
-
-      <!-- 其他设置 -->
-      <div class="form-section">
-        <div class="section-title">{{ t('systemMgmt.paymentMethod.otherSettings') }}</div>
-        <el-row :gutter="20">
-          <el-col :span="24">
-            <el-form-item :label="t('common.remark')">
-              <el-input
-                v-model="formData.remark"
-                type="textarea"
-                :rows="3"
-                :placeholder="t('common.remarkPlaceholder')"
-                maxlength="500"
-                show-word-limit
-              />
+                <span class="unit-text">{{ t('systemMgmt.paymentMethod.unitDays') }}</span>
+              </div>
+              <div class="form-hint">{{ t('systemMgmt.paymentMethod.graceDaysHint') }}</div>
             </el-form-item>
           </el-col>
         </el-row>
-      </div>
+      </template>
+
+      <el-row :gutter="20">
+        <el-col :span="24">
+          <el-form-item :label="t('common.remark')">
+            <el-input
+              v-model="formData.remark"
+              type="textarea"
+              :rows="2"
+              :placeholder="t('common.remarkPlaceholder')"
+              maxlength="500"
+              show-word-limit
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </el-form>
 
     <template #footer>
@@ -257,7 +269,7 @@ const formRules = {
   cycleDays: [
     { required: true, message: t('systemMgmt.paymentMethod.cycleDaysRequired'), trigger: 'blur' }
   ],
-  billTiming: [
+  defaultBillType: [
     { required: true, message: t('systemMgmt.paymentMethod.billTimingRequired'), trigger: 'change' }
   ]
 }
@@ -268,11 +280,14 @@ function getDefaultFormData() {
     id: null,
     methodCode: '',
     methodName: '',
-    cycleDays: 30,
-    cycleType: 'MONTH',
-    defaultDueDay: 5,
-    billTiming: 'CURRENT',
-    billAdvanceDays: 0,
+    cycleDays: 1,
+    cycleType: 'MONTHLY',
+    cycleUnit: 'MONTHS', // MONTHS-按月计算，DAYS-按固定天数
+    defaultDueDays: null,
+    dueDateType: 'DAYS_AFTER', // DAYS_AFTER-指定天数，SPECIFIC_DAY-指定日期
+    dueDate: 25,
+    defaultBillType: 'CURRENT',
+    defaultBillDay: 25, // -1表示月末
     lateFeeEnabled: false,
     lateFeeType: 'PERCENT_DAILY',
     lateFeeValue: 0,
@@ -286,13 +301,18 @@ function getDefaultFormData() {
 // 周期类型变更
 const handleCycleTypeChange = (type) => {
   const cycleDaysMap = {
-    MONTH: 30,
-    QUARTER: 90,
-    SEMI_ANNUAL: 180,
-    YEAR: 365,
-    CUSTOM: 30
+    MONTHLY: 1,
+    QUARTERLY: 3,
+    HALF_YEARLY: 6,
+    YEARLY: 12,
+    CUSTOM: 1,
+    ONE_TIME: 0
   }
-  formData.value.cycleDays = cycleDaysMap[type] || 30
+  formData.value.cycleDays = cycleDaysMap[type] || 1
+  // 预设类型自动切换到按月计算，自定义类型保持当前单位
+  if (type !== 'CUSTOM') {
+    formData.value.cycleUnit = 'MONTHS'
+  }
 }
 
 // 监听 paymentMethod 变化
@@ -325,7 +345,12 @@ const handleSubmit = async () => {
       ? paymentMethodApi.update
       : paymentMethodApi.create
 
-    const response = await api(formData.value)
+    // 转换布尔值为整数（后端 lateFeeEnabled 是 Integer 类型）
+    const submitData = {
+      ...formData.value,
+      lateFeeEnabled: formData.value.lateFeeEnabled ? 1 : 0
+    }
+    const response = await api(submitData)
 
     if (response.code === 200) {
       ElMessage.success(props.mode === 'edit' ? t('common.editSuccess') : t('common.addSuccess'))
@@ -346,28 +371,37 @@ const handleSubmit = async () => {
 </script>
 
 <style lang="scss" scoped>
-.form-section {
-  margin-bottom: 20px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
-}
-
-.section-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-primary);
-  padding: 8px 0;
-  margin-bottom: 12px;
-  border-bottom: 1px solid var(--border-light);
-}
-
 .form-hint {
   font-size: 12px;
   color: var(--text-secondary);
   margin-top: 4px;
   line-height: 1.4;
+}
+
+.input-with-unit {
+  display: flex;
+  gap: 8px;
+
+  .el-input {
+    flex: 1;
+  }
+
+  .el-select {
+    width: 70px;
+    flex-shrink: 0;
+  }
+}
+
+.unit-text {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  background: var(--bg-page);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-base);
+  flex-shrink: 0;
 }
 </style>
 

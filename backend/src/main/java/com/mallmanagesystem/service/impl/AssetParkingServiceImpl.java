@@ -1,6 +1,7 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -13,6 +14,7 @@ import com.mallmanagesystem.mapper.AssetParkingMapper;
 import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
 import com.mallmanagesystem.service.IAssetParkingService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -41,6 +43,7 @@ public class AssetParkingServiceImpl extends ServiceImpl<AssetParkingMapper, Ass
     private final AssetParkingMapper assetParkingMapper;
     private final AssetBuildingMapper assetBuildingMapper;
     private final AssetFloorMapper assetFloorMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<AssetParking> getPage(Integer page, Integer size, String keyword, String status) {
@@ -117,9 +120,6 @@ public class AssetParkingServiceImpl extends ServiceImpl<AssetParkingMapper, Ass
                 throw BusinessException.badRequest("车位信息不能为空");
             }
 
-            if (!StringUtils.hasText(parking.getParkingCode())) {
-                throw BusinessException.badRequest("车位编码不能为空");
-            }
             if (parking.getBuildingId() == null) {
                 throw BusinessException.badRequest("建筑物ID不能为空");
             }
@@ -136,6 +136,17 @@ public class AssetParkingServiceImpl extends ServiceImpl<AssetParkingMapper, Ass
                 }
                 if (!Objects.equals(floor.getBuildingId(), parking.getBuildingId())) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+                // 自动生成编码（如果未提供）
+                if (!StringUtils.hasText(parking.getParkingCode())) {
+                    String floorCode = floor.getFloorCode();
+                    if (floorCode != null && !floorCode.isEmpty()) {
+                        String generatedCode = codeRuleService.generateNextCode("PARKING", floorCode);
+                        parking.setParkingCode(generatedCode);
+                        log.info("自动生成车位编码: {}", generatedCode);
+                    } else {
+                        throw BusinessException.badRequest("楼层编码为空，无法自动生成车位编码");
+                    }
                 }
             }
 
@@ -410,6 +421,15 @@ public class AssetParkingServiceImpl extends ServiceImpl<AssetParkingMapper, Ass
             log.error("更新车位坐标失败, id: {}", id, e);
             throw BusinessException.systemError("更新车位坐标失败");
         }
+    }
+
+    @Override
+    public int updateNullDeptId(Long deptId) {
+        LambdaUpdateWrapper<AssetParking> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.set(AssetParking::getDeptId, deptId)
+               .isNull(AssetParking::getDeptId)
+               .eq(AssetParking::getDeleted, 0);
+        return assetParkingMapper.update(null, wrapper);
     }
 
     private boolean isValidStatus(String status) {

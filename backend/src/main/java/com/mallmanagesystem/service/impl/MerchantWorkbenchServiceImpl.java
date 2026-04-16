@@ -8,6 +8,8 @@ import com.mallmanagesystem.entity.MerchantIntention;
 import com.mallmanagesystem.enums.LifecycleStageEnum;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.mapper.MerchantWorkbenchMapper;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
+import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.service.IAssetShopService;
 import com.mallmanagesystem.service.IAssetParkingService;
 import com.mallmanagesystem.service.IAssetSharedSpaceService;
@@ -71,6 +73,12 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
 
     @Autowired
     private com.mallmanagesystem.service.IMerchantPlacementService merchantPlacementService;
+
+    @Autowired
+    private MerchantInfoMapper merchantInfoMapper;
+
+    @Autowired
+    private MerchantBrandMapper merchantBrandMapper;
 
     /**
      * 获取楼层数据（核心方法）
@@ -272,7 +280,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
         // 2. 计算当前所处阶段
         String currentStage = calculateCurrentStage(detail);
 
-        // 3. 构建7个阶段的状态列表
+        // 3. 构建6个阶段的状态列表
         List<LifecycleStageVO> stages = buildLifecycleStages(detail, currentStage);
 
         // 4. 返回生命周期VO
@@ -284,72 +292,76 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
 
     /**
      * 计算当前生命周期阶段（核心算法）
-     * 从高到低优先匹配：合同 → 正式落位 → 意向 → 洽谈 → 政策 → 未开始
+     * 业务流程顺序：业态规划 → 招商政策 → 招商洽谈 → 招商意向 → 正式落位 → 正式签约
+     * 算法：按顺序逐级判断，跳过已完成阶段，第一个未完成阶段即为当前阶段
      */
     private String calculateCurrentStage(AssetMerchantDetailVO detail) {
-        // 优先级1: 有合同 → CONTRACT_SIGNED
-        if (detail.getContractId() != null) {
-            log.debug("当前阶段: 正式签约（有合同, contractStatus={}）", detail.getContractStatus());
-            return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
+        // 阶段1: 业态规划/品牌落位
+        // 未开始条件：无 businessTypeId
+        if (detail.getBusinessTypeId() == null) {
+            return LifecycleStageEnum.BUSINESS_PLAN.getCode();
         }
 
-        // 优先级2: 有正式落位（isFormal=1 且未取消）
-        try {
-            List<com.mallmanagesystem.entity.MerchantPlacement> placements =
-                    merchantPlacementService.getActivePlacementsByShopId(detail.getId());
-            if (placements != null) {
-                // 检查是否有已生效的正式落位 → 推进到 CONTRACT_SIGNED
-                boolean hasEffectiveFormalPlacement = placements.stream()
-                        .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && "EFFECTIVE".equals(p.getStatus()));
-                if (hasEffectiveFormalPlacement) {
-                    log.debug("当前阶段: 正式签约（正式落位已生效）");
-                    return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
-                }
-                // 检查是否有进行中的正式落位 → FORMAL_PLACEMENT
-                boolean hasFormalPlacement = placements.stream()
-                        .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
-                if (hasFormalPlacement) {
-                    log.debug("当前阶段: 正式落位");
-                    return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
-                }
-            }
-        } catch (Exception e) {
-            log.warn("查询正式落位记录失败, assetId: {}", detail.getId(), e);
-        }
-
-        // 优先级3: 有意向（ACTIVE 或 CONVERTED） → INTENTION
-        if ("ACTIVE".equals(detail.getIntentionStatus()) ||
-            "CONVERTED".equals(detail.getIntentionStatus())) {
-            log.debug("当前阶段: 招商意向（intentionStatus={}）", detail.getIntentionStatus());
-            return LifecycleStageEnum.INTENTION.getCode();
-        }
-
-        // 优先级4: 有洽谈记录 → NEGOTIATION
-        if (detail.getNegotiationCount() != null && detail.getNegotiationCount() > 0) {
-            log.debug("当前阶段: 招商洽谈（negotiationCount={}）", detail.getNegotiationCount());
-            return LifecycleStageEnum.NEGOTIATION.getCode();
-        }
-
-        // 优先级5: 有招商政策 → POLICY_SETTING
-        if (detail.getPolicyId() != null) {
-            log.debug("当前阶段: 招商政策制定");
+        // 阶段2: 招商政策制定
+        // 未完成条件：无 policyId
+        if (detail.getPolicyId() == null) {
             return LifecycleStageEnum.POLICY_SETTING.getCode();
         }
 
-        // 以上都不满足 → NOT_STARTED
-        log.debug("当前阶段: 未开始");
-        return LifecycleStageEnum.NOT_STARTED.getCode();
+        // 阶段3: 招商洽谈
+        // 未完成条件：无洽谈记录
+        if (detail.getNegotiationCount() == null || detail.getNegotiationCount() == 0) {
+            return LifecycleStageEnum.NEGOTIATION.getCode();
+        }
+
+        // 阶段4: 招商意向
+        // 未完成条件：无有效意向
+        if (detail.getIntentionStatus() == null ||
+            (!"ACTIVE".equals(detail.getIntentionStatus()) && !"CONVERTED".equals(detail.getIntentionStatus()))) {
+            return LifecycleStageEnum.INTENTION.getCode();
+        }
+
+        // 阶段5: 正式落位
+        // 未完成条件：无进行中的正式落位
+        List<com.mallmanagesystem.entity.MerchantPlacement> placements = null;
+        try {
+            placements = merchantPlacementService.getActivePlacementsByShopId(detail.getId());
+        } catch (Exception e) {
+            log.warn("查询正式落位记录失败, assetId: {}", detail.getId(), e);
+        }
+        boolean hasActiveFormal = placements != null && placements.stream()
+                .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
+        if (!hasActiveFormal) {
+            return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+        }
+        // 有进行中正式落位（可能 PLACED 或 EFFECTIVE）→ 仍为 FORMAL_PLACEMENT 或 CONTRACT_SIGNED
+        boolean hasEffective = placements.stream()
+                .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && "EFFECTIVE".equals(p.getStatus()));
+        if (hasEffective) {
+            return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
+        }
+        // 正式落位进行中（PLACED 等状态，尚未生效）
+        return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+
+        // 阶段6: 正式签约
+        // 有合同 → CONTRACT_SIGNED
+        // if (detail.getContractId() != null) {
+        //     return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
+        // }
+        //
+        // return LifecycleStageEnum.NOT_STARTED.getCode();
     }
 
     /**
-     * 构建生命周期阶段列表（5阶段）
+     * 构建生命周期阶段列表（6阶段）
      */
     private List<LifecycleStageVO> buildLifecycleStages(
             AssetMerchantDetailVO detail,
             String currentStage
     ) {
-        // 5个阶段顺序列表
+        // 6个阶段顺序列表
         List<LifecycleStageEnum> stageOrder = Arrays.asList(
+                LifecycleStageEnum.BUSINESS_PLAN,
                 LifecycleStageEnum.POLICY_SETTING,
                 LifecycleStageEnum.NEGOTIATION,
                 LifecycleStageEnum.INTENTION,
@@ -464,7 +476,30 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
             dto.getIntentionDepositStatus() != null ? dto.getIntentionDepositStatus() : "UNPAID");
         intention.setDepositPaidAmount(dto.getDepositPaidAmount());
 
-        // 3. 插入数据库
+        // 3. 补充字段：商户名称、品牌名称、资产名称、组织ID
+        if (intention.getMerchantId() != null) {
+            com.mallmanagesystem.entity.MerchantInfo merchant = merchantInfoMapper.selectById(intention.getMerchantId());
+            if (merchant != null) {
+                intention.setMerchantName(merchant.getMerchantName());
+            }
+        }
+        if (intention.getBrandId() != null) {
+            com.mallmanagesystem.entity.MerchantBrand brand = merchantBrandMapper.selectById(intention.getBrandId());
+            if (brand != null) {
+                intention.setBrandName(brand.getBrandName());
+            }
+        }
+        if (intention.getAssetId() != null && "SHOP".equals(intention.getAssetType())) {
+            com.mallmanagesystem.entity.AssetShop shop = assetShopService.getShopById(intention.getAssetId());
+            if (shop != null) {
+                intention.setAssetName(shop.getShopName());
+                if (intention.getOrgId() == null && shop.getOrgId() != null) {
+                    intention.setOrgId(shop.getOrgId());
+                }
+            }
+        }
+
+        // 4. 插入数据库
         int result = intentionMapper.insert(intention);
 
         if (result <= 0) {

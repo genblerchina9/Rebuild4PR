@@ -183,4 +183,10 @@ public class AssetShop implements Serializable {
      */
     @TableField(exist = false)
     private AssetFloor floor;
+
+    @TableField(exist = false)
+    private String buildingName;
+
+    @TableField(exist = false)
+    private String floorName;
 }

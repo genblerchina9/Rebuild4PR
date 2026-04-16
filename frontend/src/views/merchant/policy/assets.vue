@@ -126,7 +126,56 @@
     </el-table>
 
     <!-- 添加资源弹窗 -->
-    <el-dialog :title="t('merchant.policy.addResourceDialog')" v-model="addDialogVisible" width="800px" append-to-body>
+    <el-dialog :title="t('merchant.policy.addResourceDialog')" v-model="addDialogVisible" width="900px" append-to-body>
+      <!-- 筛选条件 -->
+      <el-form :inline="true" size="default" class="dialog-filter">
+        <el-form-item :label="t('merchant.policy.building')">
+          <el-select
+            v-model="filterBuildingId"
+            :placeholder="t('merchant.policy.buildingPlaceholder')"
+            clearable
+            filterable
+            :teleported="false"
+            style="width: 180px"
+            @change="handleFilterBuildingChange"
+          >
+            <el-option v-for="item in buildingList" :key="item.id" :label="item.buildingName" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('merchant.policy.floor')">
+          <el-select
+            v-model="filterFloorId"
+            :placeholder="t('merchant.policy.floorPlaceholder')"
+            clearable
+            filterable
+            :teleported="false"
+            style="width: 180px"
+            :disabled="!filterBuildingId"
+            @change="loadFilteredAssets"
+          >
+            <el-option v-for="item in floorList" :key="item.id" :label="item.floorName" :value="item.id" />
+          </el-select>
+        </el-form-item>
+        <el-form-item :label="t('merchant.policy.shopType')">
+          <el-select
+            v-model="filterShopType"
+            :placeholder="t('merchant.policy.shopTypePlaceholder')"
+            clearable
+            :teleported="false"
+            style="width: 130px"
+            @change="loadFilteredAssets"
+          >
+            <el-option :label="t('merchant.policy.shopTypeRetail')" value="RETAIL" />
+            <el-option :label="t('merchant.policy.shopTypeFood')" value="FOOD" />
+            <el-option :label="t('merchant.policy.shopTypeEntertainment')" value="ENTERTAINMENT" />
+            <el-option :label="t('merchant.policy.shopTypeService')" value="SERVICE" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button @click="resetFilter">{{ t('common.reset') }}</el-button>
+        </el-form-item>
+      </el-form>
+
       <el-table
         v-loading="availableLoading"
         :data="availableAssets"
@@ -134,7 +183,7 @@
         stripe
         @selection-change="handleAssetSelectionChange"
         ref="assetTableRef"
-        max-height="400"
+        max-height="350"
       >
         <el-table-column type="selection" width="55" align="center" />
         <el-table-column :label="t('merchant.policy.assetCode')" align="center" prop="assetCode" width="120" />
@@ -195,6 +244,8 @@ import {
 import AssetPolicyForm from './components/AssetPolicyForm.vue'
 import PolicyDetail from './components/PolicyDetail.vue'
 import { hasAnyPermission } from '@/utils/auth'
+import { getBuildingList } from '@/api/asset/building'
+import { getFloorsByBuildingId } from '@/api/asset/floor'
 
 const { t } = useI18n()
 
@@ -224,6 +275,13 @@ const availableAssets = ref([])
 const selectedAssetIds = ref([])
 const addSubmitting = ref(false)
 const assetTableRef = ref(null)
+
+// 弹窗筛选条件
+const filterBuildingId = ref(null)
+const filterFloorId = ref(null)
+const filterShopType = ref(null)
+const buildingList = ref([])
+const floorList = ref([])
 
 // 编辑/详情相关
 const editDialogVisible = ref(false)
@@ -263,9 +321,56 @@ async function loadAssetPolicies() {
 async function showAddDialog() {
   addDialogVisible.value = true
   selectedAssetIds.value = []
+  filterBuildingId.value = null
+  filterFloorId.value = null
+  filterShopType.value = null
+  floorList.value = []
+  // 加载楼栋列表（基于大政策的orgId）
+  await loadBuildingList()
+  await loadFilteredAssets()
+}
+
+async function loadBuildingList() {
+  try {
+    const params = {}
+    if (parentPolicy.value.orgId) params.orgId = parentPolicy.value.orgId
+    const res = await getBuildingList(params)
+    buildingList.value = res.data || res.rows || []
+  } catch (e) {
+    console.error('加载楼栋列表失败', e)
+  }
+}
+
+async function handleFilterBuildingChange(buildingId) {
+  filterFloorId.value = null
+  floorList.value = []
+  if (buildingId) {
+    try {
+      const res = await getFloorsByBuildingId(buildingId)
+      floorList.value = res.data || []
+    } catch (e) {
+      console.error('加载楼层列表失败', e)
+    }
+  }
+  loadFilteredAssets()
+}
+
+function resetFilter() {
+  filterBuildingId.value = null
+  filterFloorId.value = null
+  filterShopType.value = null
+  floorList.value = []
+  loadFilteredAssets()
+}
+
+async function loadFilteredAssets() {
   availableLoading.value = true
   try {
-    const res = await getAvailableAssets(parentId.value)
+    const params = {}
+    if (filterBuildingId.value) params.buildingId = filterBuildingId.value
+    if (filterFloorId.value) params.floorId = filterFloorId.value
+    if (filterShopType.value) params.shopType = filterShopType.value
+    const res = await getAvailableAssets(parentId.value, params)
     availableAssets.value = res.data || []
   } catch (e) {
     ElMessage.error(t('merchant.policy.loadAvailableFailed'))
@@ -400,5 +505,13 @@ onMounted(() => {
 }
 .op-more {
   padding: 2px 4px !important;
+}
+.dialog-filter {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-light);
+}
+.dialog-filter .el-form-item {
+  margin-bottom: 0;
 }
 </style>

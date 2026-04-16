@@ -11,17 +11,20 @@ import com.mallmanagesystem.entity.AssetFloor;
 import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
 import com.mallmanagesystem.service.IAssetFloorService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 楼层Service实现类
@@ -37,6 +40,7 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
 
     private final AssetFloorMapper assetFloorMapper;
     private final AssetBuildingMapper assetBuildingMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<AssetFloor> getFloorPage(Integer page, Integer size, Long buildingId, String keyword, Integer status, Long effectiveOrgId) {
@@ -168,9 +172,6 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
             if (!StringUtils.hasText(floor.getFloorName())) {
                 throw BusinessException.badRequest("楼层名称不能为空");
             }
-            if (!StringUtils.hasText(floor.getFloorCode())) {
-                throw BusinessException.badRequest("楼层编码不能为空");
-            }
             if (floor.getFloorNumber() == null) {
                 throw BusinessException.badRequest("楼层号不能为空");
             }
@@ -181,9 +182,29 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
                 throw BusinessException.notFound("建筑物不存在");
             }
 
-            // 检查楼层编码是否已存在
-            if (checkFloorCodeExists(floor.getFloorCode(), null)) {
-                throw BusinessException.badRequest("楼层编码已存在");
+            // 校验楼层面积不超过建筑物剩余可分配面积
+            BigDecimal existingFloorArea = BigDecimal.ZERO;
+            List<AssetFloor> existingFloors = assetFloorMapper.selectFloorsByBuildingId(floor.getBuildingId());
+            for (AssetFloor existing : existingFloors) {
+                if (existing.getTotalArea() != null) {
+                    existingFloorArea = existingFloorArea.add(existing.getTotalArea());
+                }
+            }
+            BigDecimal buildingTotalArea = building.getTotalArea() != null ? building.getTotalArea() : BigDecimal.ZERO;
+            BigDecimal remainingArea = buildingTotalArea.subtract(existingFloorArea);
+            if (floor.getTotalArea() != null && floor.getTotalArea().compareTo(remainingArea) > 0) {
+                throw BusinessException.badRequest("楼层总面积不能超过建筑物剩余可分配面积，建筑物剩余面积：" + remainingArea + " 平方米");
+            }
+
+            // 编码自动生成：{BUILDING_CODE}-F{YYMM}{SEQ}
+            // buildingCode 作为 seqKeyPrefix，确保同建筑物下楼层编码唯一
+            if (!StringUtils.hasText(floor.getFloorCode())) {
+                String generatedCode = codeRuleService.generateNextCode("FLOOR", building.getBuildingCode());
+                floor.setFloorCode(generatedCode);
+            } else {
+                if (checkFloorCodeExists(floor.getFloorCode(), null)) {
+                    throw BusinessException.badRequest("楼层编码已存在");
+                }
             }
 
             // 检查楼层号在建筑物内是否重复
@@ -265,6 +286,23 @@ public class AssetFloorServiceImpl extends ServiceImpl<AssetFloorMapper, AssetFl
             if (!Objects.equals(existingFloor.getFloorNumber(), floor.getFloorNumber()) &&
                 checkFloorNumberExists(buildingId, floor.getFloorNumber(), floor.getId())) {
                 throw BusinessException.badRequest("该楼层号在此建筑物中已存在");
+            }
+
+            // 校验楼层面积不超过建筑物剩余可分配面积（编辑时排除自身）
+            AssetBuilding building = assetBuildingMapper.selectById(buildingId);
+            if (building != null && floor.getTotalArea() != null) {
+                BigDecimal buildingTotalArea = building.getTotalArea() != null ? building.getTotalArea() : BigDecimal.ZERO;
+                List<AssetFloor> otherFloors = assetFloorMapper.selectFloorsByBuildingId(buildingId).stream()
+                    .filter(f -> !f.getId().equals(floor.getId()))
+                    .collect(Collectors.toList());
+                BigDecimal otherFloorArea = otherFloors.stream()
+                    .filter(f -> f.getTotalArea() != null)
+                    .map(AssetFloor::getTotalArea)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal remainingArea = buildingTotalArea.subtract(otherFloorArea);
+                if (floor.getTotalArea().compareTo(remainingArea) > 0) {
+                    throw BusinessException.badRequest("楼层总面积不能超过建筑物剩余可分配面积，建筑物剩余面积：" + remainingArea + " 平方米");
+                }
             }
 
             // 保持不能修改的字段

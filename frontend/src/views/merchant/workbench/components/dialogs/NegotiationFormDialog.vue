@@ -63,10 +63,13 @@
           <el-form-item :label="t('merchant.dialogs.brandLabel')">
             <div style="display: flex; gap: 8px; width: 100%">
               <el-select
-                v-model="formData.brandId"
+                v-model="formData.brandIds"
                 :placeholder="t('merchant.dialogs.brandPlaceholder')"
                 filterable
                 clearable
+                multiple
+                collapse-tags
+                collapse-tags-tooltip
                 :teleported="false"
                 style="flex: 1"
                 :loading="loadingBrands"
@@ -169,6 +172,18 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.viewingPerson')">
+              <el-input v-model="formData.viewingPerson" :placeholder="t('merchant.negotiation.viewingPersonPlaceholder')" clearable />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('merchant.negotiation.viewingCount')">
+              <el-input-number v-model="formData.viewingCount" :min="1" :max="99" controls-position="right" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-form-item :label="t('merchant.negotiation.viewingRemark')">
           <el-input v-model="formData.viewingRemark" type="textarea" :rows="2" :placeholder="t('merchant.negotiation.viewingRemarkPlaceholder')" />
         </el-form-item>
@@ -183,21 +198,12 @@
               <el-option :label="t('merchant.dialogs.resultInterested')" value="INTERESTED" />
               <el-option :label="t('merchant.dialogs.resultNotInterested')" value="NOT_INTERESTED" />
               <el-option :label="t('merchant.dialogs.resultReached')" value="REACHED" />
+              <el-option :label="t('merchant.dialogs.resultNone')" value="NONE" />
+              <el-option :label="t('merchant.dialogs.resultPreliminary')" value="PRELIMINARY" />
+              <el-option :label="t('merchant.dialogs.resultFull')" value="FULL" />
             </el-select>
           </el-form-item>
         </el-col>
-        <el-col :span="12">
-          <el-form-item :label="t('merchant.negotiation.agreementStatus')">
-            <el-select v-model="formData.agreementStatus" :placeholder="t('merchant.negotiation.agreementStatusPlaceholder')" clearable style="width: 100%" :teleported="false">
-              <el-option :label="t('merchant.negotiation.agreementNone')" value="NONE" />
-              <el-option :label="t('merchant.negotiation.agreementPreliminary')" value="PRELIMINARY" />
-              <el-option :label="t('merchant.negotiation.agreementFull')" value="FULL" />
-            </el-select>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('merchant.dialogs.nextFollowDate')">
             <el-date-picker
@@ -248,7 +254,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus } from '@element-plus/icons-vue'
 import { createNegotiation } from '@/api/merchant/negotiation'
-import { getMerchantList } from '@/api/merchant/info'
+import { getMerchantList, getMerchantBrands } from '@/api/merchant/info'
 import { getShopsWithPolicy } from '@/api/asset/shop'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
@@ -301,7 +307,7 @@ const handleMerchantCreated = (merchant) => {
 const handleBrandCreated = (brand) => {
   if (brand) {
     brandOptions.value.unshift(brand)
-    formData.value.brandId = brand.id
+    formData.value.brandIds.push(brand.id)
   }
 }
 
@@ -313,17 +319,18 @@ const handleTypeChange = (val) => {
 
 const formData = ref({
   merchantId: null,
-  brandId: null,
+  brandIds: [],
   negotiationType: 'FACE_TO_FACE',
   negotiationDate: null,
   negotiationRound: null,
   locationType: null,
   viewingAssetIds: [],
   viewingResult: null,
+  viewingPerson: null,
+  viewingCount: 1,
   viewingRemark: null,
   negotiationContent: '',
   negotiationResult: 'PENDING',
-  agreementStatus: null,
   nextFollowDate: null,
   remark: ''
 })
@@ -360,6 +367,45 @@ const loadBrands = async () => {
     loadingBrands.value = false
   }
 }
+
+// 根据商户ID加载关联品牌
+const loadBrandsByMerchant = async (merchantId) => {
+  if (!merchantId) {
+    formData.value.brandIds = []
+    brandOptions.value = []
+    return
+  }
+  loadingBrands.value = true
+  try {
+    const res = await getMerchantBrands(merchantId)
+    const brandIds = res.data || []
+
+    if (brandIds.length === 1) {
+      // 只有一个品牌时自动带出
+      formData.value.brandIds = [brandIds[0]]
+      // 同时加载品牌列表供其他场景使用
+      await loadBrands()
+    } else if (brandIds.length > 1) {
+      // 多个品牌时加载全部品牌列表供用户手动选择
+      await loadBrands()
+    } else {
+      // 没有关联品牌，加载全部品牌列表
+      await loadBrands()
+    }
+  } catch (e) {
+    console.error('加载商户关联品牌失败:', e)
+    await loadBrands()
+  } finally {
+    loadingBrands.value = false
+  }
+}
+
+// 监听商户变化，自动带出品牌
+watch(() => formData.value.merchantId, (newMerchantId) => {
+  if (newMerchantId) {
+    loadBrandsByMerchant(newMerchantId)
+  }
+})
 
 const loadShops = async () => {
   loadingShops.value = true
@@ -412,17 +458,18 @@ const handleSubmit = async () => {
 const resetForm = () => {
   formData.value = {
     merchantId: null,
-    brandId: null,
+    brandIds: [],
     negotiationType: 'FACE_TO_FACE',
     negotiationDate: null,
     negotiationRound: null,
     locationType: null,
     viewingAssetIds: [],
     viewingResult: null,
+    viewingPerson: null,
+    viewingCount: 1,
     viewingRemark: null,
     negotiationContent: '',
     negotiationResult: 'PENDING',
-    agreementStatus: null,
     nextFollowDate: null,
     remark: ''
   }
@@ -436,6 +483,10 @@ watch(visible, (val) => {
     loadMerchants()
     loadBrands()
     loadShops()
+    // 如果当前有铺位信息，默认带看当前铺位
+    if (assetId.value) {
+      formData.value.viewingAssetIds = [assetId.value]
+    }
   }
 })
 </script>

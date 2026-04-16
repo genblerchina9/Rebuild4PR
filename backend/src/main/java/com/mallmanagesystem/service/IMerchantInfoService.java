@@ -140,4 +140,12 @@ public interface IMerchantInfoService extends IService<MerchantInfo> {
      * @return 更新数量
      */
     int batchUpdateStatus(Long[] merchantIds, Integer status);
+
+    /**
+     * 获取商户关联的品牌ID列表
+     *
+     * @param merchantId 商户ID
+     * @return 品牌ID列表
+     */
+    java.util.List<Long> getBrandIdsByMerchantId(Long merchantId);
 }

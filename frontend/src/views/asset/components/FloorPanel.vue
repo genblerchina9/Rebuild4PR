@@ -25,7 +25,7 @@
           @click="handleSelect(floor)"
         >
           <div class="floor-number">
-            {{ floor.floorNumber }}F
+            {{ floor.floorName }}
           </div>
           <div class="floor-info">
             <div class="floor-name">{{ floor.floorName }}</div>
@@ -34,7 +34,7 @@
               <el-divider direction="vertical" />
               <span>{{ floor.totalArea || 0 }}{{ t('common.squareMeter') }}</span>
               <el-divider direction="vertical" />
-              <span>{{ floor.rentableArea || 0 }}{{ t('common.squareMeter') }}{{ t('asset.floor.rentableSuffix') }}</span>
+              <span>{{ floor.rentableArea || 0 }}{{ t('common.squareMeter') }}</span>
             </div>
           </div>
           <div class="floor-actions" @click.stop>

@@ -6,9 +6,10 @@ import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.entity.SysUserLoginOrg;
 import com.mallmanagesystem.mapper.SysUserLoginOrgMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
-import com.mallmanagesystem.service.ICodeRuleService;
+import com.mallmanagesystem.notification.RoleUserCache;
 import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IUserService;
+import com.mallmanagesystem.exception.BusinessException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -35,6 +36,9 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
     @Autowired
     private ICodeRuleService codeRuleService;
 
+    @Autowired
+    private RoleUserCache roleUserCache;
+
     @Override
     public SysUser getByUsername(String username) {
         return lambdaQuery().eq(SysUser::getUsername, username).one();
@@ -43,12 +47,13 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
     @Override
     @Transactional
     public boolean createUser(SysUser user, Long[] roleIds) {
-        // 自动生成用户编码
+        // 处理用户编码
         if (user.getUserCode() == null || user.getUserCode().isEmpty()) {
+            // 尝试自动生成（仅AUTO模式会成功）
             try {
                 user.setUserCode(codeRuleService.generateNextCode("USER"));
             } catch (Exception e) {
-                log.warn("自动生成用户编码失败，将跳过: {}", e.getMessage());
+                throw new BusinessException("用户编码不能为空，请手动输入用户编码");
             }
         }
         boolean saved = save(user);
@@ -66,6 +71,8 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
                 userLoginOrgMapper.insert(loginOrg);
                 log.info("自动创建用户组织登录权限: userId={}, orgId={}", user.getId(), user.getOrgId());
             }
+            // 用户与角色关系变动，清空通知角色缓存
+            roleUserCache.invalidateAll();
         }
         return saved;
     }
@@ -81,6 +88,8 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
                 if (roleIds.length > 0) {
                     assignUserRoles(user.getId(), roleIds);
                 }
+                // 角色分配变动，清空通知角色缓存
+                roleUserCache.invalidateAll();
             }
             // 同步组织登录权限：确保用户所属组织在登录权限表中
             if (user.getOrgId() != null) {
@@ -103,12 +112,20 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
 
     @Override
     public boolean deleteUser(Long userId) {
-        return removeById(userId);
+        boolean removed = removeById(userId);
+        if (removed) {
+            roleUserCache.invalidateAll();
+        }
+        return removed;
     }
 
     @Override
     public boolean deleteUsers(List<Long> userIds) {
-        return removeByIds(userIds);
+        boolean removed = removeByIds(userIds);
+        if (removed) {
+            roleUserCache.invalidateAll();
+        }
+        return removed;
     }
 
     @Override
@@ -116,7 +133,12 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
         SysUser user = new SysUser();
         user.setId(userId);
         user.setStatus(status);
-        return updateById(user);
+        boolean updated = updateById(user);
+        if (updated) {
+            // 状态变化会影响 selectUsersByRoleId 的结果（通常只返回启用用户）
+            roleUserCache.invalidateAll();
+        }
+        return updated;
     }
 
     @Override
@@ -150,7 +172,11 @@ public class UserServiceImpl extends ServiceImpl<SysUserMapper, SysUser> impleme
             return false;
         }
         List<Long> roleIdList = Arrays.stream(roleIds).collect(Collectors.toList());
-        return baseMapper.batchInsertUserRoles(userId, roleIdList) > 0;
+        boolean ok = baseMapper.batchInsertUserRoles(userId, roleIdList) > 0;
+        if (ok) {
+            roleUserCache.invalidateAll();
+        }
+        return ok;
     }
 
     @Override

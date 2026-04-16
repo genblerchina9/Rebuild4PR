@@ -198,6 +198,18 @@ public class MerchantInfoController {
         }
     }
 
+    @GetMapping("/brands/{merchantId}")
+    @PreAuthorize("hasAuthority('merchant:info:list')")
+    public Result<List<Long>> getBrandsByMerchant(@PathVariable @NotNull Long merchantId) {
+        try {
+            List<Long> brandIds = merchantInfoService.getBrandIdsByMerchantId(merchantId);
+            return Result.success(brandIds);
+        } catch (Exception e) {
+            log.error("获取商户品牌列表失败, merchantId: {}", merchantId, e);
+            return Result.error("获取商户品牌列表失败");
+        }
+    }
+
     @GetMapping("/brand/{brandId}")
     @PreAuthorize("hasAuthority('merchant:info:list')")
     public Result<List<MerchantInfo>> getMerchantsByBrand(@PathVariable @NotNull Long brandId) {

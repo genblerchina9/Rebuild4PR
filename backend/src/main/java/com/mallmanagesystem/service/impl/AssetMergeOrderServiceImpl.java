@@ -9,9 +9,17 @@ import com.mallmanagesystem.common.exception.BusinessException;
 import com.mallmanagesystem.dto.AssetMergeOrderDTO;
 import com.mallmanagesystem.entity.AssetMergeOrder;
 import com.mallmanagesystem.entity.AssetMergeOrderItem;
+import com.mallmanagesystem.entity.AssetShop;
+import com.mallmanagesystem.entity.AssetSharedSpace;
+import com.mallmanagesystem.entity.AssetWarehouse;
+import com.mallmanagesystem.entity.AssetOfficeSpace;
 import com.mallmanagesystem.mapper.AssetMergeOrderItemMapper;
 import com.mallmanagesystem.mapper.AssetMergeOrderMapper;
+import com.mallmanagesystem.mapper.AssetShopMapper;
+import com.mallmanagesystem.mapper.AssetSharedSpaceMapper;
 import com.mallmanagesystem.mapper.AssetSplitOrderMapper;
+import com.mallmanagesystem.mapper.AssetWarehouseMapper;
+import com.mallmanagesystem.mapper.AssetOfficeSpaceMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IAssetMergeOrderService;
 import lombok.RequiredArgsConstructor;
@@ -35,10 +43,14 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
     private final AssetMergeOrderMapper mergeOrderMapper;
     private final AssetMergeOrderItemMapper mergeOrderItemMapper;
     private final AssetSplitOrderMapper splitOrderMapper;
+    private final AssetShopMapper assetShopMapper;
+    private final AssetSharedSpaceMapper assetSharedSpaceMapper;
+    private final AssetWarehouseMapper assetWarehouseMapper;
+    private final AssetOfficeSpaceMapper assetOfficeSpaceMapper;
     private final NotificationHelper notificationHelper;
     private final AssetChangeExecutor assetChangeExecutor;
 
-    private static final Set<String> MERGEABLE_TYPES = new HashSet<String>(Arrays.asList("SHOP", "SHARED_SPACE", "WAREHOUSE"));
+    private static final Set<String> MERGEABLE_TYPES = new HashSet<String>(Arrays.asList("SHOP", "SHARED_SPACE", "WAREHOUSE", "OFFICE_SPACE"));
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     @Override
@@ -49,6 +61,10 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
         }
 
         for (Long assetId : dto.getSourceAssetIds()) {
+            // 校验每个源资产的实际类型与单据类型一致
+            if (!checkAssetType(assetId, dto.getSourceAssetType())) {
+                throw new BusinessException("资产ID=" + assetId + " 的类型与合并单资产类型不一致，只能合并相同类型的资产");
+            }
             int pendingMerge = mergeOrderItemMapper.countPendingByAssetId(assetId);
             if (pendingMerge > 0) {
                 throw new BusinessException("资产ID=" + assetId + " 已在未完成的合并单中");
@@ -75,6 +91,7 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
         order.setReason(dto.getReason());
         order.setBuildingId(dto.getBuildingId());
         order.setFloorId(dto.getFloorId());
+        order.setSourceSnapshot(dto.getSourceSnapshot());
         this.save(order);
 
         int sortOrder = 0;
@@ -108,6 +125,9 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
         order.setIsAdjacent(dto.getIsAdjacent());
         order.setReason(dto.getReason());
         order.setSourceCount(dto.getSourceAssetIds().size());
+        if (dto.getSourceSnapshot() != null) {
+            order.setSourceSnapshot(dto.getSourceSnapshot());
+        }
         this.updateById(order);
 
         LambdaQueryWrapper<AssetMergeOrderItem> deleteWrapper = new LambdaQueryWrapper<AssetMergeOrderItem>();
@@ -148,8 +168,8 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
         if (order == null) {
             throw new BusinessException("合并单不存在");
         }
-        if (!"PENDING".equals(order.getStatus())) {
-            throw new BusinessException("只有待审核状态可以审核");
+        if (!"DRAFT".equals(order.getStatus()) && !"PENDING".equals(order.getStatus())) {
+            throw new BusinessException("只有草稿或待审核状态可以审核");
         }
         order.setStatus("APPROVED");
         order.setApprovedBy(getCurrentUsername());
@@ -170,8 +190,8 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
         if (order == null) {
             throw new BusinessException("合并单不存在");
         }
-        if (!"PENDING".equals(order.getStatus())) {
-            throw new BusinessException("只有待审核状态可以驳回");
+        if (!"DRAFT".equals(order.getStatus()) && !"PENDING".equals(order.getStatus())) {
+            throw new BusinessException("只有草稿或待审核状态可以驳回");
         }
         order.setStatus("DRAFT");
         this.updateById(order);
@@ -249,6 +269,33 @@ public class AssetMergeOrderServiceImpl extends ServiceImpl<AssetMergeOrderMappe
             return auth != null ? auth.getName() : "system";
         } catch (Exception e) {
             return "system";
+        }
+    }
+
+    /**
+     * 校验资产ID对应的实际类型是否与期望类型一致
+     */
+    private boolean checkAssetType(Long assetId, String expectedType) {
+        if (assetId == null || expectedType == null) return false;
+        try {
+            switch (expectedType) {
+                case "SHOP":
+                    AssetShop shop = assetShopMapper.selectById(assetId);
+                    return shop != null && shop.getDeleted() == 0;
+                case "SHARED_SPACE":
+                    AssetSharedSpace space = assetSharedSpaceMapper.selectById(assetId);
+                    return space != null && space.getDeleted() == 0;
+                case "WAREHOUSE":
+                    AssetWarehouse wh = assetWarehouseMapper.selectById(assetId);
+                    return wh != null && wh.getDeleted() == 0;
+                case "OFFICE_SPACE":
+                    AssetOfficeSpace of = assetOfficeSpaceMapper.selectById(assetId);
+                    return of != null && of.getDeleted() == 0;
+                default:
+                    return false;
+            }
+        } catch (Exception e) {
+            return false;
         }
     }
 }

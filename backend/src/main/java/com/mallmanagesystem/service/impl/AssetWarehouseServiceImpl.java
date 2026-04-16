@@ -1,6 +1,7 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -13,6 +14,7 @@ import com.mallmanagesystem.mapper.AssetWarehouseMapper;
 import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
 import com.mallmanagesystem.service.IAssetWarehouseService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 仓库Service实现类
@@ -41,6 +44,7 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
     private final AssetWarehouseMapper assetWarehouseMapper;
     private final AssetBuildingMapper assetBuildingMapper;
     private final AssetFloorMapper assetFloorMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<AssetWarehouse> getPage(Integer page, Integer size, String keyword, String status) {
@@ -65,6 +69,17 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
 
             IPage<AssetWarehouse> pageInfo = new Page<>(page, size);
             pageInfo = this.page(pageInfo, queryWrapper);
+
+            for (AssetWarehouse wh : pageInfo.getRecords()) {
+                if (wh.getBuildingId() != null) {
+                    AssetBuilding building = assetBuildingMapper.selectById(wh.getBuildingId());
+                    if (building != null) wh.setBuildingName(building.getBuildingName());
+                }
+                if (wh.getFloorId() != null) {
+                    AssetFloor floor = assetFloorMapper.selectById(wh.getFloorId());
+                    if (floor != null) wh.setFloorName(floor.getFloorName());
+                }
+            }
 
             return PageResult.of(pageInfo.getRecords(), pageInfo.getTotal(), page, size);
         } catch (Exception e) {
@@ -120,9 +135,6 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
             if (!StringUtils.hasText(warehouse.getWarehouseName())) {
                 throw BusinessException.badRequest("仓库名称不能为空");
             }
-            if (!StringUtils.hasText(warehouse.getWarehouseCode())) {
-                throw BusinessException.badRequest("仓库编码不能为空");
-            }
             if (warehouse.getBuildingId() == null) {
                 throw BusinessException.badRequest("建筑物ID不能为空");
             }
@@ -139,6 +151,33 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
                 }
                 if (!Objects.equals(floor.getBuildingId(), warehouse.getBuildingId())) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+                // 自动生成编码（如果未提供）
+                if (!StringUtils.hasText(warehouse.getWarehouseCode())) {
+                    String floorCode = floor.getFloorCode();
+                    if (floorCode != null && !floorCode.isEmpty()) {
+                        String generatedCode = codeRuleService.generateNextCode("WAREHOUSE", floorCode);
+                        warehouse.setWarehouseCode(generatedCode);
+                        log.info("自动生成仓库编码: {}", generatedCode);
+                    } else {
+                        throw BusinessException.badRequest("楼层编码为空，无法自动生成仓库编码");
+                    }
+                }
+                // 校验资产面积不超过楼层剩余可租面积
+                BigDecimal existingAssetArea = BigDecimal.ZERO;
+                LambdaQueryWrapper<AssetWarehouse> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.eq(AssetWarehouse::getFloorId, warehouse.getFloorId())
+                            .eq(AssetWarehouse::getDeleted, 0);
+                List<AssetWarehouse> existingList = assetWarehouseMapper.selectList(queryWrapper);
+                for (AssetWarehouse existing : existingList) {
+                    if (existing.getTotalArea() != null) {
+                        existingAssetArea = existingAssetArea.add(existing.getTotalArea());
+                    }
+                }
+                BigDecimal floorRentableArea = floor.getRentableArea() != null ? floor.getRentableArea() : BigDecimal.ZERO;
+                BigDecimal remainingRentableArea = floorRentableArea.subtract(existingAssetArea);
+                if (warehouse.getTotalArea() != null && warehouse.getTotalArea().compareTo(remainingRentableArea) > 0) {
+                    throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
                 }
             }
 
@@ -212,6 +251,30 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
                 Long buildingId = warehouse.getBuildingId() != null ? warehouse.getBuildingId() : existing.getBuildingId();
                 if (!Objects.equals(floor.getBuildingId(), buildingId)) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+            }
+
+            // 校验资产面积不超过楼层剩余可租面积（编辑时排除自身）
+            if (warehouse.getTotalArea() != null) {
+                Long checkFloorId = warehouse.getFloorId() != null ? warehouse.getFloorId() : existing.getFloorId();
+                if (checkFloorId != null) {
+                    AssetFloor floorForCheck = assetFloorMapper.selectById(checkFloorId);
+                    if (floorForCheck != null) {
+                        LambdaQueryWrapper<AssetWarehouse> areaQueryWrapper = new LambdaQueryWrapper<>();
+                        areaQueryWrapper.eq(AssetWarehouse::getFloorId, checkFloorId)
+                                    .eq(AssetWarehouse::getDeleted, 0)
+                                    .ne(AssetWarehouse::getId, warehouse.getId());
+                        List<AssetWarehouse> otherList = assetWarehouseMapper.selectList(areaQueryWrapper);
+                        BigDecimal otherArea = otherList.stream()
+                            .filter(w -> w.getTotalArea() != null)
+                            .map(AssetWarehouse::getTotalArea)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        BigDecimal floorRentableArea = floorForCheck.getRentableArea() != null ? floorForCheck.getRentableArea() : BigDecimal.ZERO;
+                        BigDecimal remainingRentableArea = floorRentableArea.subtract(otherArea);
+                        if (warehouse.getTotalArea().compareTo(remainingRentableArea) > 0) {
+                            throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
+                        }
+                    }
                 }
             }
 
@@ -438,6 +501,15 @@ public class AssetWarehouseServiceImpl extends ServiceImpl<AssetWarehouseMapper,
             log.error("更新仓库坐标失败, id: {}", id, e);
             throw BusinessException.systemError("更新仓库坐标失败");
         }
+    }
+
+    @Override
+    public int updateNullDeptId(Long deptId) {
+        LambdaUpdateWrapper<AssetWarehouse> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.set(AssetWarehouse::getDeptId, deptId)
+               .isNull(AssetWarehouse::getDeptId)
+               .eq(AssetWarehouse::getDeleted, 0);
+        return assetWarehouseMapper.update(null, wrapper);
     }
 
     private boolean isValidStatus(String status) {

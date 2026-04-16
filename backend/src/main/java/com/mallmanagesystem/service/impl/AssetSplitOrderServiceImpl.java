@@ -22,10 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 
 @Slf4j
 @Service
@@ -39,7 +36,7 @@ public class AssetSplitOrderServiceImpl extends ServiceImpl<AssetSplitOrderMappe
     private final NotificationHelper notificationHelper;
     private final AssetChangeExecutor assetChangeExecutor;
 
-    private static final Set<String> SPLITTABLE_TYPES = new HashSet<String>(Arrays.asList("SHOP", "SHARED_SPACE", "WAREHOUSE"));
+    private static final Set<String> SPLITTABLE_TYPES = new HashSet<String>(Arrays.asList("SHOP", "SHARED_SPACE", "WAREHOUSE", "OFFICE_SPACE"));
     private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
 
     @Override
@@ -72,6 +69,7 @@ public class AssetSplitOrderServiceImpl extends ServiceImpl<AssetSplitOrderMappe
         order.setReason(dto.getReason());
         order.setBuildingId(dto.getBuildingId());
         order.setFloorId(dto.getFloorId());
+        order.setSourceSnapshot(dto.getSourceSnapshot());
         this.save(order);
 
         saveItems(order.getId(), dto.getItems());
@@ -93,6 +91,9 @@ public class AssetSplitOrderServiceImpl extends ServiceImpl<AssetSplitOrderMappe
         order.setSplitMethod(dto.getSplitMethod());
         order.setEffectiveDate(dto.getEffectiveDate());
         order.setReason(dto.getReason());
+        if (dto.getSourceSnapshot() != null) {
+            order.setSourceSnapshot(dto.getSourceSnapshot());
+        }
         this.updateById(order);
 
         LambdaQueryWrapper<AssetSplitOrderItem> deleteWrapper = new LambdaQueryWrapper<AssetSplitOrderItem>();
@@ -126,8 +127,8 @@ public class AssetSplitOrderServiceImpl extends ServiceImpl<AssetSplitOrderMappe
         if (order == null) {
             throw new BusinessException("拆分单不存在");
         }
-        if (!"PENDING".equals(order.getStatus())) {
-            throw new BusinessException("只有待审核状态可以审核");
+        if (!"DRAFT".equals(order.getStatus()) && !"PENDING".equals(order.getStatus())) {
+            throw new BusinessException("只有草稿或待审核状态可以审核");
         }
         order.setStatus("APPROVED");
         order.setApprovedBy(getCurrentUsername());
@@ -149,8 +150,8 @@ public class AssetSplitOrderServiceImpl extends ServiceImpl<AssetSplitOrderMappe
         if (order == null) {
             throw new BusinessException("拆分单不存在");
         }
-        if (!"PENDING".equals(order.getStatus())) {
-            throw new BusinessException("只有待审核状态可以驳回");
+        if (!"DRAFT".equals(order.getStatus()) && !"PENDING".equals(order.getStatus())) {
+            throw new BusinessException("只有草稿或待审核状态可以驳回");
         }
         order.setStatus("DRAFT");
         this.updateById(order);
@@ -235,6 +236,35 @@ public class AssetSplitOrderServiceImpl extends ServiceImpl<AssetSplitOrderMappe
             entity.setSortOrder(sortOrder++);
             splitOrderItemMapper.insert(entity);
         }
+    }
+
+    @Override
+    public Map<String, Object> checkAssetEligible(String assetType, Long assetId) {
+        Map<String, Object> result = new HashMap<String, Object>();
+        List<Map<String, Object>> conflicts = new ArrayList<Map<String, Object>>();
+
+        List<AssetSplitOrder> pendingSplits = splitOrderMapper.selectPendingByAsset(assetType, assetId);
+        for (AssetSplitOrder order : pendingSplits) {
+            Map<String, Object> item = new HashMap<String, Object>();
+            item.put("orderNo", order.getOrderNo());
+            item.put("status", order.getStatus());
+            item.put("type", "split");
+            conflicts.add(item);
+        }
+
+        List<Map<String, Object>> pendingMerges = mergeOrderItemMapper.selectPendingOrderNosByAssetId(assetId);
+        for (Map<String, Object> order : pendingMerges) {
+            Map<String, Object> item = new HashMap<String, Object>();
+            item.put("orderNo", order.get("orderNo"));
+            item.put("status", order.get("status"));
+            item.put("type", "merge");
+            conflicts.add(item);
+        }
+
+        result.put("assetId", assetId);
+        result.put("eligible", conflicts.isEmpty());
+        result.put("conflicts", conflicts);
+        return result;
     }
 
     private String getCurrentUsername() {

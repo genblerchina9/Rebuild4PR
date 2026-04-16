@@ -62,7 +62,7 @@
           </el-col>
           <el-col :span="8">
             <el-form-item :label="t('systemMgmt.codeRule.seqLength')" prop="seqLength">
-              <el-input-number v-model="formData.seqLength" :min="1" :max="10" controls-position="right" style="width: 100%" />
+              <el-input v-model="formData.seqLength" maxlength="20" placeholder="1-10" />
             </el-form-item>
           </el-col>
         </el-row>

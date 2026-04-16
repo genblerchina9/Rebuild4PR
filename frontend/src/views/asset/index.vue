@@ -8,7 +8,12 @@
         <OrgSelector v-model="selectedOrgId" @change="handleOrgChange" class="org-selector" />
       </div>
       <div class="header-right">
-        <el-dropdown trigger="click" @command="handleAddAsset" v-if="selectedBuildingId">
+        <el-dropdown
+          trigger="click"
+          @command="handleAddAsset"
+          v-if="selectedBuildingId"
+          :disabled="!selectedFloorId"
+        >
           <el-button type="success" icon="Plus">
             {{ t('asset.manage.addAsset') }} <el-icon class="el-icon--right"><ArrowDown /></el-icon>
           </el-button>
@@ -18,6 +23,8 @@
                 v-for="type in assetTypeOptions"
                 :key="type.value"
                 :command="type.value"
+                :disabled="!selectedFloorId"
+                :title="!selectedFloorId ? t('asset.manage.selectFloorFirst') : ''"
               >
                 <span class="type-dot" :style="{ background: type.color }"></span>
                 {{ type.label }}
@@ -43,6 +50,7 @@
         @floor-add="handleFloorAdd"
         @floor-edit="handleFloorEdit"
         @floor-delete="handleFloorDelete"
+        @floor-change="handleFloorChange"
       />
     </div>
 
@@ -91,6 +99,7 @@ const selectedOrgId = ref(
   String(userStore.orgLevel) === '2' ? userStore.orgId : null
 )
 const selectedBuildingId = ref(null)
+const selectedFloorId = ref(null)
 const buildings = ref([])
 
 // 资产类型选项
@@ -129,6 +138,11 @@ function handleOrgChange() {
 // 建筑物切换（从AssetManagePanel发出）
 function handleBuildingChange(buildingId) {
   selectedBuildingId.value = buildingId
+}
+
+// 楼层切换（从AssetManagePanel发出）
+function handleFloorChange(floorId) {
+  selectedFloorId.value = floorId
 }
 
 // 新增建筑物

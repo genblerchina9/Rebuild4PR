@@ -23,6 +23,12 @@ public class UserCreateRequest {
     private String username;
 
     /**
+     * 用户编码（留空则自动生成）
+     */
+    @Size(max = 20, message = "用户编码长度不能超过20个字符")
+    private String userCode;
+
+    /**
      * 密码
      */
     @NotBlank(message = "密码不能为空")
@@ -89,6 +95,11 @@ public class UserCreateRequest {
     @Min(value = 0, message = "状态值不正确")
     @Max(value = 1, message = "状态值不正确")
     private Integer status;
+
+    /**
+     * 账号有效期，NULL表示长期有效
+     */
+    private java.time.LocalDateTime expireTime;
 
     /**
      * 备注

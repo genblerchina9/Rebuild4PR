@@ -614,12 +614,13 @@ public class MerchantPolicyServiceImpl extends ServiceImpl<MerchantPolicyMapper,
     }
 
     @Override
-    public List<Map<String, Object>> getAvailableAssets(Long parentPolicyId, Long assetTypeId) {
+    public List<Map<String, Object>> getAvailableAssets(Long parentPolicyId, Long assetTypeId,
+                                                         Long buildingId, Long floorId, String shopType) {
         try {
             if (parentPolicyId == null) {
                 throw BusinessException.badRequest("大政策ID不能为空");
             }
-            return merchantPolicyMapper.selectAvailableAssets(parentPolicyId);
+            return merchantPolicyMapper.selectAvailableAssets(parentPolicyId, buildingId, floorId, shopType);
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {

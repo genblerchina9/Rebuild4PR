@@ -15,5 +15,7 @@ public interface AssetSplitOrderMapper extends BaseMapper<AssetSplitOrder> {
 
     int countPendingByAsset(@Param("assetType") String assetType, @Param("assetId") Long assetId);
 
+    List<AssetSplitOrder> selectPendingByAsset(@Param("assetType") String assetType, @Param("assetId") Long assetId);
+
     Integer selectMaxSeqByDate(@Param("prefix") String prefix);
 }

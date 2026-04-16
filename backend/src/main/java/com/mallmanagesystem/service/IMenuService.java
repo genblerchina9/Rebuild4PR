@@ -1,6 +1,7 @@
 package com.mallmanagesystem.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.mallmanagesystem.dto.MenuOrderRequest;
 import com.mallmanagesystem.entity.SysMenu;
 
 import java.util.List;
@@ -21,6 +22,13 @@ public interface IMenuService extends IService<SysMenu> {
      * @return 菜单列表
      */
     List<SysMenu> getMenusByUserId(Long userId);
+
+    /**
+     * 获取所有正常状态的菜单（不走MP自动SQL，使用XML映射保证parentId正确）
+     *
+     * @return 菜单列表
+     */
+    List<SysMenu> listNormalMenus();
 
     /**
      * 根据角色ID查询菜单列表
@@ -127,4 +135,11 @@ public interface IMenuService extends IService<SysMenu> {
      * @return 子菜单数量
      */
     int countChildrenByParentId(Long parentId);
+
+    /**
+     * 批量更新菜单排序
+     *
+     * @param orders 菜单排序更新列表
+     */
+    void updateMenuOrders(List<MenuOrderRequest> orders);
 }

@@ -65,6 +65,12 @@ public class AssetParking implements Serializable {
     private String parkingType;
 
     /**
+     * 计租面积
+     */
+    @TableField("rentable_area")
+    private BigDecimal rentableArea;
+
+    /**
      * 楼层号
      */
     @TableField("floor_number")
@@ -135,6 +141,12 @@ public class AssetParking implements Serializable {
      */
     @TableField("remark")
     private String remark;
+
+    /**
+     * 管理部门ID
+     */
+    @TableField("dept_id")
+    private Long deptId;
 
     /**
      * 关联的建筑物信息

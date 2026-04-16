@@ -24,4 +24,6 @@ public interface IAssetSplitOrderService extends IService<AssetSplitOrder> {
     PageResult<AssetSplitOrder> pageOrders(Long floorId, String status, int pageNum, int pageSize);
 
     AssetSplitOrder getDetail(Long id);
+
+    java.util.Map<String, Object> checkAssetEligible(String assetType, Long assetId);
 }

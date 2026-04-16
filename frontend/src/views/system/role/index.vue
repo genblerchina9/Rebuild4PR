@@ -26,7 +26,7 @@
         </div>
       </div>
 
-      <el-table :data="roleList" v-loading="loading" stripe>
+      <el-table :data="roleList" v-loading="loading" stripe border>
         <el-table-column prop="roleKey" :label="t('systemMgmt.role.roleKey')" width="120" sortable show-overflow-tooltip />
         <el-table-column prop="roleName" :label="t('systemMgmt.role.roleName')" width="150" sortable show-overflow-tooltip />
         <el-table-column prop="description" :label="t('systemMgmt.role.roleDesc')" show-overflow-tooltip />

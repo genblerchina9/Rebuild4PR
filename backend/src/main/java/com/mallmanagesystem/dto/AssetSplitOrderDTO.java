@@ -33,6 +33,8 @@ public class AssetSplitOrderDTO {
     @NotNull(message = "楼层ID不能为空")
     private Long floorId;
 
+    private String sourceSnapshot;
+
     @NotNull(message = "拆分明细不能为空")
     @Size(min = 2, message = "至少拆分为2个资产")
     private List<SplitItem> items;

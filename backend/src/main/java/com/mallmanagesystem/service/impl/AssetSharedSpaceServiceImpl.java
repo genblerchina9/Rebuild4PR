@@ -1,6 +1,7 @@
 package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -13,6 +14,7 @@ import com.mallmanagesystem.mapper.AssetSharedSpaceMapper;
 import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
 import com.mallmanagesystem.service.IAssetSharedSpaceService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 共享空间Service实现类
@@ -41,6 +44,7 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
     private final AssetSharedSpaceMapper assetSharedSpaceMapper;
     private final AssetBuildingMapper assetBuildingMapper;
     private final AssetFloorMapper assetFloorMapper;
+    private final ICodeRuleService codeRuleService;
 
     @Override
     public PageResult<AssetSharedSpace> getPage(Integer page, Integer size, String keyword, String status) {
@@ -65,6 +69,17 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
 
             IPage<AssetSharedSpace> pageInfo = new Page<>(page, size);
             pageInfo = this.page(pageInfo, queryWrapper);
+
+            for (AssetSharedSpace space : pageInfo.getRecords()) {
+                if (space.getBuildingId() != null) {
+                    AssetBuilding building = assetBuildingMapper.selectById(space.getBuildingId());
+                    if (building != null) space.setBuildingName(building.getBuildingName());
+                }
+                if (space.getFloorId() != null) {
+                    AssetFloor floor = assetFloorMapper.selectById(space.getFloorId());
+                    if (floor != null) space.setFloorName(floor.getFloorName());
+                }
+            }
 
             return PageResult.of(pageInfo.getRecords(), pageInfo.getTotal(), page, size);
         } catch (Exception e) {
@@ -120,9 +135,6 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
             if (!StringUtils.hasText(sharedSpace.getSpaceName())) {
                 throw BusinessException.badRequest("空间名称不能为空");
             }
-            if (!StringUtils.hasText(sharedSpace.getSpaceCode())) {
-                throw BusinessException.badRequest("空间编码不能为空");
-            }
             if (sharedSpace.getBuildingId() == null) {
                 throw BusinessException.badRequest("建筑物ID不能为空");
             }
@@ -139,6 +151,33 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
                 }
                 if (!Objects.equals(floor.getBuildingId(), sharedSpace.getBuildingId())) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+                // 自动生成编码（如果未提供）
+                if (!StringUtils.hasText(sharedSpace.getSpaceCode())) {
+                    String floorCode = floor.getFloorCode();
+                    if (floorCode != null && !floorCode.isEmpty()) {
+                        String generatedCode = codeRuleService.generateNextCode("SHARED_SPACE", floorCode);
+                        sharedSpace.setSpaceCode(generatedCode);
+                        log.info("自动生成共享空间编码: {}", generatedCode);
+                    } else {
+                        throw BusinessException.badRequest("楼层编码为空，无法自动生成空间编码");
+                    }
+                }
+                // 校验资产面积不超过楼层剩余可租面积
+                BigDecimal existingAssetArea = BigDecimal.ZERO;
+                LambdaQueryWrapper<AssetSharedSpace> queryWrapper = new LambdaQueryWrapper<>();
+                queryWrapper.eq(AssetSharedSpace::getFloorId, sharedSpace.getFloorId())
+                            .eq(AssetSharedSpace::getDeleted, 0);
+                List<AssetSharedSpace> existingList = assetSharedSpaceMapper.selectList(queryWrapper);
+                for (AssetSharedSpace existing : existingList) {
+                    if (existing.getArea() != null) {
+                        existingAssetArea = existingAssetArea.add(existing.getArea());
+                    }
+                }
+                BigDecimal floorRentableArea = floor.getRentableArea() != null ? floor.getRentableArea() : BigDecimal.ZERO;
+                BigDecimal remainingRentableArea = floorRentableArea.subtract(existingAssetArea);
+                if (sharedSpace.getArea() != null && sharedSpace.getArea().compareTo(remainingRentableArea) > 0) {
+                    throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
                 }
             }
 
@@ -213,6 +252,30 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
                 Long buildingId = sharedSpace.getBuildingId() != null ? sharedSpace.getBuildingId() : existing.getBuildingId();
                 if (!Objects.equals(floor.getBuildingId(), buildingId)) {
                     throw BusinessException.badRequest("楼层不属于该建筑物");
+                }
+            }
+
+            // 校验资产面积不超过楼层剩余可租面积（编辑时排除自身）
+            if (sharedSpace.getArea() != null) {
+                Long checkFloorId = sharedSpace.getFloorId() != null ? sharedSpace.getFloorId() : existing.getFloorId();
+                if (checkFloorId != null) {
+                    AssetFloor floorForCheck = assetFloorMapper.selectById(checkFloorId);
+                    if (floorForCheck != null) {
+                        LambdaQueryWrapper<AssetSharedSpace> areaQueryWrapper = new LambdaQueryWrapper<>();
+                        areaQueryWrapper.eq(AssetSharedSpace::getFloorId, checkFloorId)
+                                    .eq(AssetSharedSpace::getDeleted, 0)
+                                    .ne(AssetSharedSpace::getId, sharedSpace.getId());
+                        List<AssetSharedSpace> otherList = assetSharedSpaceMapper.selectList(areaQueryWrapper);
+                        BigDecimal otherArea = otherList.stream()
+                            .filter(s -> s.getArea() != null)
+                            .map(AssetSharedSpace::getArea)
+                            .reduce(BigDecimal.ZERO, BigDecimal::add);
+                        BigDecimal floorRentableArea = floorForCheck.getRentableArea() != null ? floorForCheck.getRentableArea() : BigDecimal.ZERO;
+                        BigDecimal remainingRentableArea = floorRentableArea.subtract(otherArea);
+                        if (sharedSpace.getArea().compareTo(remainingRentableArea) > 0) {
+                            throw BusinessException.badRequest("资产面积不能超过楼层剩余可租面积，楼层剩余可租面积：" + remainingRentableArea + " 平方米");
+                        }
+                    }
                 }
             }
 
@@ -439,6 +502,15 @@ public class AssetSharedSpaceServiceImpl extends ServiceImpl<AssetSharedSpaceMap
             log.error("更新共享空间坐标失败, id: {}", id, e);
             throw BusinessException.systemError("更新共享空间坐标失败");
         }
+    }
+
+    @Override
+    public int updateNullDeptId(Long deptId) {
+        LambdaUpdateWrapper<AssetSharedSpace> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.set(AssetSharedSpace::getDeptId, deptId)
+               .isNull(AssetSharedSpace::getDeptId)
+               .eq(AssetSharedSpace::getDeleted, 0);
+        return assetSharedSpaceMapper.update(null, wrapper);
     }
 
     private boolean isValidStatus(String status) {

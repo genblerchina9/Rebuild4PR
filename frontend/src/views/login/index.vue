@@ -261,15 +261,21 @@ const getCaptcha = () => {
   // TODO: 实现验证码获取逻辑
 }
 
-const initOrganizations = () => {
-  organizations.value = [
-    { id: 1, orgName: '购物中心总部', orgLevelName: '总部' },
-    { id: 1001, orgName: '北京朝阳店', orgLevelName: '门店/项目' },
-    { id: 1002, orgName: '上海浦东店', orgLevelName: '门店/项目' },
-    { id: 1003, orgName: '深圳南山店', orgLevelName: '门店/项目' },
-    { id: 1004, orgName: '广州天河店', orgLevelName: '门店/项目' },
-    { id: 1005, orgName: '成都春熙路店', orgLevelName: '门店/项目' }
-  ]
+const initOrganizations = async () => {
+  try {
+    const res = await fetch('/api/auth/organizations')
+    const data = await res.json()
+    if (data.code === 200 && data.data) {
+      const levelNames = { 1: '总部', 2: '门店/项目', 3: '门店/项目' }
+      organizations.value = data.data.map(org => ({
+        id: org.id,
+        orgName: org.orgName,
+        orgLevelName: levelNames[org.orgLevel] || '门店/项目'
+      }))
+    }
+  } catch (e) {
+    console.error('获取组织列表失败:', e)
+  }
 }
 
 const initRememberedUsername = () => {

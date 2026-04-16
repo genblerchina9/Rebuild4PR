@@ -13,6 +13,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import javax.annotation.PostConstruct;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -30,6 +31,100 @@ public class CodeRuleServiceImpl extends ServiceImpl<SysCodeRuleMapper, SysCodeR
 
     private final SysCodeRuleMapper ruleMapper;
     private final SysCodeSequenceMapper sequenceMapper;
+
+    /**
+     * 应用启动时自动注册/修正编码规则
+     * 全层级无分隔符格式: {组织}BLD{2位}{F}{2位}{资产前缀}{4位}
+     * 示例: BJ001BLD01F01SP0001
+     */
+    @PostConstruct
+    public void initAssetCodeRules() {
+        // 修正建筑规则：PURE_SEQ + 无分隔符 + 2位流水号
+        fixBuildingFloorRule("BUILDING", "BLD", 2,
+                "组织编码+BLD+2位流水号", "BJ001BLD01");
+        // 修正楼层规则：PURE_SEQ + 无分隔符 + 2位流水号
+        fixBuildingFloorRule("FLOOR", "F", 2,
+                "建筑编码+F+2位流水号", "BJ001BLD01F01");
+
+        // 注册6种资产编码规则（无分隔符，4位流水号）
+        String[][] rules = {
+            {"SHOP",          "铺位编码",    "SP"},
+            {"ADVERTISING",   "广告位编码",  "AD"},
+            {"SHARED_SPACE",  "共享空间编码", "SS"},
+            {"WAREHOUSE",     "仓库编码",    "WH"},
+            {"PARKING",       "车位编码",    "PK"},
+            {"OFFICE_SPACE",  "写字间编码",  "OF"}
+        };
+
+        for (String[] r : rules) {
+            String ruleCode = r[0];
+            LambdaQueryWrapper<SysCodeRule> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(SysCodeRule::getRuleCode, ruleCode);
+            SysCodeRule existing = ruleMapper.selectOne(wrapper);
+            if (existing == null) {
+                SysCodeRule rule = new SysCodeRule();
+                rule.setRuleCode(ruleCode);
+                rule.setRuleName(r[1]);
+                rule.setBizType("ASSET");
+                rule.setGenMode("AUTO");
+                rule.setCodePattern("PURE_SEQ");
+                rule.setPrefix(r[2]);
+                rule.setSeparator("");
+                rule.setSeqLength(4);
+                rule.setResetCycle("NEVER");
+                rule.setPatternDesc("楼层编码+" + r[2] + "+4位流水号");
+                rule.setExample("BJ001BLD01F01" + r[2] + "0001");
+                rule.setStatus(1);
+                rule.setIsSystem(0);
+                ruleMapper.insert(rule);
+                log.info("已自动注册资产编码规则: {} ({})", ruleCode, r[1]);
+            } else {
+                // 确保已有规则的配置正确（无分隔符、4位流水号）
+                boolean changed = false;
+                if (!"".equals(existing.getSeparator())) {
+                    existing.setSeparator("");
+                    changed = true;
+                }
+                if (existing.getSeqLength() == null || existing.getSeqLength() != 4) {
+                    existing.setSeqLength(4);
+                    changed = true;
+                }
+                if (changed) {
+                    ruleMapper.updateById(existing);
+                    log.info("已修正资产编码规则: {} -> separator='', seqLength=4", ruleCode);
+                }
+            }
+        }
+    }
+
+    /**
+     * 修正建筑/楼层规则：切换到PURE_SEQ、无分隔符
+     */
+    private void fixBuildingFloorRule(String ruleCode, String prefix, int seqLength,
+                                       String patternDesc, String example) {
+        LambdaQueryWrapper<SysCodeRule> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SysCodeRule::getRuleCode, ruleCode);
+        SysCodeRule rule = ruleMapper.selectOne(wrapper);
+        if (rule != null) {
+            boolean changed = false;
+            if (!"PURE_SEQ".equals(rule.getCodePattern())) {
+                rule.setCodePattern("PURE_SEQ");
+                changed = true;
+            }
+            if (!"".equals(rule.getSeparator())) {
+                rule.setSeparator("");
+                changed = true;
+            }
+            if (rule.getSeqLength() == null || rule.getSeqLength() != seqLength) {
+                rule.setSeqLength(seqLength);
+                changed = true;
+            }
+            if (changed) {
+                ruleMapper.updateById(rule);
+                log.info("已修正编码规则: {} -> PURE_SEQ, separator='', seqLength={}", ruleCode, seqLength);
+            }
+        }
+    }
 
     @Override
     public SysCodeRule getRule(String ruleCode) {
@@ -57,9 +152,9 @@ public class CodeRuleServiceImpl extends ServiceImpl<SysCodeRuleMapper, SysCodeR
         }
 
         if ("PURE_SEQ".equals(pattern)) {
-            return generatePureSeqCode(rule);
+            return generatePureSeqCode(rule, null);
         } else if ("DATE_SEQ".equals(pattern)) {
-            return generateDateSeqCode(rule);
+            return generateDateSeqCode(rule, null);
         }
 
         throw new BusinessException("不支持的编码模式: " + pattern);
@@ -68,20 +163,32 @@ public class CodeRuleServiceImpl extends ServiceImpl<SysCodeRuleMapper, SysCodeR
     @Override
     public String generateNextCode(String ruleCode, String parentCode) {
         SysCodeRule rule = getRule(ruleCode);
-        if (!"HIERARCHICAL".equals(rule.getCodePattern())) {
-            return generateNextCode(ruleCode);
+        String pattern = rule.getCodePattern();
+
+        if ("HIERARCHICAL".equals(pattern)) {
+            // 层级编码由前端拼接，后端仅做校验
+            if (parentCode == null) {
+                parentCode = "";
+            }
+            int[] levelLengths = parseLevelLengths(rule.getLevelLengths());
+            int level = parentCode.isEmpty() ? 1 : calculateLevel(parentCode, levelLengths) + 1;
+            int maxLevel = rule.getMaxLevel() != null ? rule.getMaxLevel() : levelLengths.length;
+            if (level > maxLevel) {
+                throw new BusinessException("超过最大层级限制(" + maxLevel + "级)");
+            }
+            return null;
         }
-        // 层级编码由前端拼接，后端仅做校验
-        if (parentCode == null) {
-            parentCode = "";
+        if ("MANUAL".equals(rule.getGenMode())) {
+            throw new BusinessException("该规则为手动生成模式，");
         }
-        int[] levelLengths = parseLevelLengths(rule.getLevelLengths());
-        int level = parentCode.isEmpty() ? 1 : calculateLevel(parentCode, levelLengths) + 1;
-        int maxLevel = rule.getMaxLevel() != null ? rule.getMaxLevel() : levelLengths.length;
-        if (level > maxLevel) {
-            throw new BusinessException("超过最大层级限制(" + maxLevel + "级)");
+
+        if ("PURE_SEQ".equals(pattern)) {
+            return generatePureSeqCode(rule, parentCode);
+        } else if ("DATE_SEQ".equals(pattern)) {
+            return generateDateSeqCode(rule, parentCode);
         }
-        return null;
+
+        throw new BusinessException("不支持的编码模式: " + pattern);
     }
 
     @Override
@@ -154,26 +261,57 @@ public class CodeRuleServiceImpl extends ServiceImpl<SysCodeRuleMapper, SysCodeR
     /**
      * 生成纯序列编码
      */
-    private String generatePureSeqCode(SysCodeRule rule) {
-        String seqKey = rule.getPrefix() != null ? rule.getPrefix() : "";
-        int nextSeq = incrementSequence(rule.getId(), seqKey);
+    private String generatePureSeqCode(SysCodeRule rule, String parentCode) {
+        String prefix = rule.getPrefix();
         String sep = rule.getSeparator() != null ? rule.getSeparator() : "";
+
+        String actualPrefix = prefix;
+        if (parentCode != null && !parentCode.isEmpty()) {
+            actualPrefix = parentCode + sep + prefix;
+        }
+
+        String seqKey = actualPrefix;
+        int nextSeq = incrementSequence(rule.getId(), seqKey);
         String seqPart = formatSeq(nextSeq, rule.getSeqLength());
-        return rule.getPrefix() + sep + seqPart;
+
+        if (parentCode != null && !parentCode.isEmpty()) {
+            // 层级编码：父编码 + 分隔符 + 前缀 + 序号（如 BJ001-BLD01-F10-SP001）
+            return parentCode + sep + prefix + seqPart;
+        } else {
+            // 独立编码：前缀 + 分隔符 + 序号（如 SP-001）
+            return prefix + sep + seqPart;
+        }
     }
 
     /**
      * 生成日期序列编码
      */
-    private String generateDateSeqCode(SysCodeRule rule) {
-        String dateFormat = rule.getDateFormat() != null ? rule.getDateFormat() : "yyyyMMdd";
-        String datePart = LocalDate.now().format(DateTimeFormatter.ofPattern(dateFormat));
-        String prefix = rule.getPrefix() != null ? rule.getPrefix() : "";
+    private String generateDateSeqCode(SysCodeRule rule, String parentCode) {
+        String dateFormat = rule.getDateFormat();
+        String datePart = "";
+        if (dateFormat != null && !dateFormat.isEmpty()) {
+            datePart = LocalDate.now().format(DateTimeFormatter.ofPattern(dateFormat));
+        }
+        String prefix = rule.getPrefix();
         String sep = rule.getSeparator() != null ? rule.getSeparator() : "";
-        String seqKey = prefix + datePart;
+
+        // 构建实际前缀：如果传入了parentCode，则组合成更长的前缀
+        String actualPrefix = prefix;
+        if (parentCode != null && !parentCode.isEmpty()) {
+            actualPrefix = parentCode + sep + prefix;
+        }
+
+        // 序列键 = 实际前缀 + 日期（用于年度重置）
+        String seqKey = actualPrefix + datePart;
         int nextSeq = incrementSequence(rule.getId(), seqKey);
         String seqPart = formatSeq(nextSeq, rule.getSeqLength());
-        return prefix + sep + datePart + sep + seqPart;
+
+        // 返回格式：{parentCode}{sep}{prefix}{datePart}{seq}
+        if (parentCode != null && !parentCode.isEmpty()) {
+            return parentCode + sep + prefix + datePart + seqPart;
+        } else {
+            return prefix + sep + datePart + seqPart;
+        }
     }
 
     /**

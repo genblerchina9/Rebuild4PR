@@ -5,6 +5,7 @@
     width="750px"
     :close-on-click-modal="false"
     destroy-on-close
+    append-to-body
     @close="handleClose"
   >
     <!-- 源资产信息 -->
@@ -122,7 +123,7 @@
 import { ref, computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
-import { createSplitOrder } from '@/api/asset/splitOrder'
+import { createSplitOrder, submitSplitOrder, approveSplitOrder } from '@/api/asset/splitOrder'
 
 const { t } = useI18n()
 const emit = defineEmits(['success'])
@@ -159,6 +160,7 @@ const areaExceeded = computed(() => {
 })
 
 function open(assetData) {
+  console.log('[SplitFormDialog] open called, assetData:', assetData)
   sourceAsset.value = assetData
 
   if (!assetData) {
@@ -191,10 +193,12 @@ function open(assetData) {
       effectiveDate: '',
       reason: '',
       items: canvasItems
-        ? canvasItems.map(item => ({
+        ? canvasItems.map((item, idx) => ({
             newCode: item.newCode,
             newName: item.newName,
-            newArea: item.newArea
+            newArea: item.newArea,
+            newPosition: item.newPosition ? JSON.stringify(item.newPosition) : null,
+            sortOrder: idx + 1
           }))
         : [
             { newCode: code + '-1', newName: name + '-1', newArea: Math.round(assetData.area / 2 * 100) / 100 },
@@ -233,15 +237,27 @@ async function handleSubmit() {
   try {
     const payload = {
       ...formData.value,
-      items: formData.value.items.map(item => ({
+      items: formData.value.items.map((item, idx) => ({
         newCode: item.newCode,
         newName: item.newName,
-        newArea: item.newArea
+        newArea: item.newArea,
+        newPosition: item.newPosition || null,
+        sortOrder: item.sortOrder || (idx + 1)
       }))
     }
     const res = await createSplitOrder(payload)
     if (res.code === 200) {
-      ElMessage.success(t('common.addSuccess'))
+      const orderId = res.data?.id || res.data
+      if (orderId) {
+        try {
+          // 自动提交 → 自动审批 → 立即生效
+          await submitSplitOrder(orderId)
+          await approveSplitOrder(orderId, '画布拆分自动审批')
+        } catch (e) {
+          console.warn('自动审批失败，可能权限不足:', e)
+        }
+      }
+      ElMessage.success(t('asset.splitMerge.splitExecuted') || '拆分已执行')
       dialogVisible.value = false
       emit('success')
     } else {

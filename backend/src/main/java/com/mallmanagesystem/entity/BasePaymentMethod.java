@@ -74,6 +74,24 @@ public class BasePaymentMethod implements Serializable {
     private Integer defaultDueDays;
 
     /**
+     * 付款周期单位：MONTHS-按月计算，DAYS-按固定天数
+     */
+    @TableField("cycle_unit")
+    private String cycleUnit;
+
+    /**
+     * 付款截止类型：SPECIFIC_DAY-指定日期，DAYS_AFTER-指定天数
+     */
+    @TableField("due_date_type")
+    private String dueDateType;
+
+    /**
+     * 付款截止日期（1-31），当due_date_type=SPECIFIC_DAY时有效
+     */
+    @TableField("due_date")
+    private Integer dueDate;
+
+    /**
      * 是否启用滞纳金（0否 1是）
      */
     @TableField("late_fee_enabled")

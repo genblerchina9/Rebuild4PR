@@ -43,4 +43,6 @@ public class AssetMergeOrderDTO {
 
     @NotNull(message = "楼层ID不能为空")
     private Long floorId;
+
+    private String sourceSnapshot;
 }

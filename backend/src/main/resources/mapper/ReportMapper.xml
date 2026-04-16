@@ -32,7 +32,7 @@
             c.contract_end AS contractEnd,
             (SELECT SUM(mf.actual_amount) FROM contract_monthly_fee mf
              WHERE mf.contract_id = c.id AND mf.deleted = 0
-             AND mf.year_month = DATE_FORMAT(CURDATE(), '%Y-%m')
+             AND mf.`year_month` = DATE_FORMAT(CURDATE(), '%Y-%m')
             ) AS monthlyRent
         FROM asset_shop a
         JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
@@ -119,7 +119,17 @@
         FROM asset_shop a
         JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
         JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
         WHERE a.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND f.id = #{params.floorId}
+        </if>
+        <if test="params.businessType != null and params.businessType != ''">
+            AND bt.type_code = #{params.businessType}
+        </if>
         GROUP BY b.id, f.id
         ORDER BY b.sort_order, f.sort_order
     </select>
@@ -137,8 +147,40 @@
         FROM asset_shop a
         LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
         WHERE a.deleted = 0
+        <if test="params.businessType != null and params.businessType != ''">
+            AND bt.type_code = #{params.businessType}
+        </if>
         GROUP BY a.business_type_id
         ORDER BY totalArea DESC
+    </select>
+
+    <!-- ==================== 空置铺位明细 ==================== -->
+
+    <select id="selectVacantShops" resultType="java.util.HashMap">
+        SELECT
+            a.id,
+            a.shop_code AS shopCode,
+            a.shop_name AS shopName,
+            CONCAT(b.building_name, ' - ', f.floor_name) AS floorName,
+            COALESCE(bt.type_name, '未分类') AS businessTypeName,
+            a.area,
+            a.rentable_area AS rentableArea
+        FROM asset_shop a
+        JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
+        WHERE a.deleted = 0
+          AND a.status = 'AVAILABLE'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND f.id = #{params.floorId}
+        </if>
+        <if test="params.businessType != null and params.businessType != ''">
+            AND bt.type_code = #{params.businessType}
+        </if>
+        ORDER BY a.rentable_area DESC
     </select>
 
     <!-- ==================== 合同到期预警 ==================== -->
@@ -195,6 +237,47 @@
 
     <!-- ==================== 招商进度 ==================== -->
 
+    <!-- 剩余可租面积 -->
+    <select id="selectRemainingRentableArea" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(a.rentable_area), 0)
+        FROM asset_shop a
+        <if test="params.buildingId != null">
+            JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE a.deleted = 0
+          AND a.status IN ('AVAILABLE')
+          AND a.rentable_area > 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- 空置铺位数量 -->
+    <select id="selectVacantShopCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM asset_shop a
+        <if test="params.buildingId != null">
+            JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE a.deleted = 0
+          AND a.status = 'AVAILABLE'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- 平均签约周期（从意向创建到合同签约的天数） -->
+    <select id="selectAvgSigningCycle" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(DATEDIFF(c.create_time, i.create_time)), 0)
+        FROM merchant_contract c
+        JOIN merchant_intention i ON c.intention_id = i.id AND i.deleted = 0
+        WHERE c.deleted = 0
+          AND c.contract_status = 'ACTIVE'
+          AND i.intention_status = 'CONVERTED'
+    </select>
+
     <select id="selectGlobalProgressDistribution" resultType="com.mallmanagesystem.vo.report.LeasingProgressVO$StatusCount">
         SELECT status, COUNT(*) AS count FROM (
             SELECT
@@ -209,7 +292,14 @@
                     ELSE 'VACANT'
                 END AS status
             FROM asset_shop a
+            <if test="params.buildingId != null">
+                JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+                JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+            </if>
             WHERE a.deleted = 0
+            <if test="params.buildingId != null">
+                AND b.id = #{params.buildingId}
+            </if>
         ) sub
         GROUP BY status
         ORDER BY FIELD(status, 'ENTERED', 'RENOVATING', 'SIGNED', 'ACTIVE', 'NEGOTIATING', 'RESERVED', 'MAINTENANCE', 'VACANT')
@@ -231,6 +321,12 @@
         JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
         JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
         WHERE a.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND f.id = #{params.floorId}
+        </if>
         GROUP BY b.id, f.id
         ORDER BY b.sort_order, f.sort_order
     </select>
@@ -248,6 +344,9 @@
         FROM asset_shop a
         LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
         WHERE a.deleted = 0
+        <if test="params.businessType != null and params.businessType != ''">
+            AND bt.type_code = #{params.businessType}
+        </if>
         GROUP BY a.business_type_id
         ORDER BY total DESC
     </select>
@@ -256,14 +355,23 @@
 
     <select id="selectMonthlyRevenueTrend" resultType="com.mallmanagesystem.vo.report.RevenueMonthlyVO$MonthlyTrend">
         SELECT
-            f.year_month AS yearMonth,
+            f.`year_month` AS yearMonth,
             COALESCE(SUM(f.actual_amount), 0) AS receivable,
             COALESCE(SUM(f.paid_amount), 0) AS received
         FROM contract_monthly_fee f
+        <if test="buildingId != null">
+            JOIN merchant_contract c ON f.contract_id = c.id AND c.deleted = 0
+            JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor fl ON s.floor_id = fl.id AND fl.deleted = 0
+            JOIN asset_building b ON fl.building_id = b.id AND b.deleted = 0
+        </if>
         WHERE f.deleted = 0
-          AND f.year_month BETWEEN #{startMonth} AND #{endMonth}
-        GROUP BY f.year_month
-        ORDER BY f.year_month
+          AND f.`year_month` BETWEEN #{startMonth} AND #{endMonth}
+        <if test="buildingId != null">
+            AND b.id = #{buildingId}
+        </if>
+        GROUP BY f.`year_month`
+        ORDER BY f.`year_month`
     </select>
 
     <select id="selectFeeItemBreakdown" resultType="com.mallmanagesystem.vo.report.RevenueMonthlyVO$FeeItemBreakdown">
@@ -271,8 +379,17 @@
             COALESCE(f.fee_item_name, '其他') AS feeItemName,
             COALESCE(SUM(f.actual_amount), 0) AS amount
         FROM contract_monthly_fee f
+        <if test="buildingId != null">
+            JOIN merchant_contract c ON f.contract_id = c.id AND c.deleted = 0
+            JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor fl ON s.floor_id = fl.id AND fl.deleted = 0
+            JOIN asset_building b ON fl.building_id = b.id AND b.deleted = 0
+        </if>
         WHERE f.deleted = 0
-          AND f.year_month = #{yearMonth}
+          AND f.`year_month` = #{yearMonth}
+        <if test="buildingId != null">
+            AND b.id = #{buildingId}
+        </if>
         GROUP BY f.fee_item_name
         ORDER BY amount DESC
     </select>
@@ -288,7 +405,10 @@
         JOIN asset_floor fl ON a.floor_id = fl.id
         JOIN asset_building b ON fl.building_id = b.id
         WHERE f.deleted = 0
-          AND f.year_month = #{yearMonth}
+          AND f.`year_month` = #{yearMonth}
+        <if test="buildingId != null">
+            AND b.id = #{buildingId}
+        </if>
         GROUP BY b.id, fl.id
         ORDER BY b.sort_order, fl.sort_order
     </select>
@@ -303,8 +423,17 @@
             SUM(CASE WHEN p.status = 'OVERDUE' THEN 1 ELSE 0 END) AS overdueCount,
             ROUND(AVG(CASE WHEN p.status = 'OVERDUE' THEN p.overdue_days END), 0) AS avgOverdueDays
         FROM contract_payment_plan p
+        <if test="params.buildingId != null">
+            LEFT JOIN merchant_contract c ON p.contract_id = c.id AND c.deleted = 0
+            LEFT JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            LEFT JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
         WHERE p.deleted = 0
           AND p.status != 'CANCELLED'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
     </select>
 
     <select id="selectOverdueBuckets" resultType="com.mallmanagesystem.vo.report.CollectionAlertVO$OverdueBucket">
@@ -318,9 +447,18 @@
             COUNT(*) AS count,
             COALESCE(SUM(p.plan_amount - p.paid_amount), 0) AS amount
         FROM contract_payment_plan p
+        <if test="params.buildingId != null">
+            LEFT JOIN merchant_contract c ON p.contract_id = c.id AND c.deleted = 0
+            LEFT JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            LEFT JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
         WHERE p.deleted = 0
           AND p.status = 'OVERDUE'
           AND p.overdue_days > 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
         GROUP BY
             CASE
                 WHEN p.overdue_days &lt;= 30 THEN '1-30天'
@@ -329,6 +467,185 @@
                 ELSE '90天以上'
             END
         ORDER BY MIN(p.overdue_days)
+    </select>
+
+    <!-- ==================== 销售坪效分析 ==================== -->
+
+    <select id="selectSalesByBusinessType" resultType="com.mallmanagesystem.vo.report.SalesEfficiencyVO$BusinessTypeSales">
+        SELECT
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
+            COUNT(DISTINCT sr.shop_id) AS shopCount
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
+        WHERE sr.deleted = 0
+          AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY s.business_type_id
+        ORDER BY salesAmount DESC
+    </select>
+
+    <select id="selectShopEfficiencyRank" resultType="com.mallmanagesystem.vo.report.SalesEfficiencyVO$ShopEfficiency">
+        SELECT
+            s.shop_name AS shopName,
+            CONCAT(b.building_name, ' - ', f.floor_name) AS floorName,
+            COALESCE(m.merchant_name, '') AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
+            COALESCE(s.rentable_area, s.area, 0) AS area,
+            CASE WHEN COALESCE(s.rentable_area, s.area, 0) > 0
+                THEN ROUND(SUM(sr.sales_amount) / s.rentable_area, 2)
+                ELSE 0
+            END AS efficiency
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
+        LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        WHERE sr.deleted = 0
+          AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY sr.shop_id
+        ORDER BY
+        <choose>
+            <when test="orderBy == 'ASC'">efficiency ASC</when>
+            <otherwise>efficiency DESC</otherwise>
+        </choose>
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectMonthlySalesTrend" resultType="com.mallmanagesystem.vo.report.SalesEfficiencyVO$MonthlySalesTrend">
+        SELECT
+            sr_month.rpt_month AS yearMonth,
+            sr_month.total_sales AS totalSales,
+            CASE WHEN COALESCE(SUM(s.rentable_area), 0) > 0
+                THEN ROUND(sr_month.total_sales / SUM(s.rentable_area), 2)
+                ELSE 0
+            END AS avgEfficiency
+        FROM (
+            SELECT
+                sr.report_month AS rpt_month,
+                SUM(sr.sales_amount) AS total_sales
+            FROM merchant_sales_report sr
+            WHERE sr.deleted = 0
+              AND sr.status = 'APPROVED'
+              AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+            GROUP BY sr.report_month
+        ) sr_month
+        LEFT JOIN asset_shop s ON s.deleted = 0 AND s.status = 'RENTED'
+        GROUP BY sr_month.rpt_month, sr_month.total_sales
+        ORDER BY sr_month.rpt_month
+    </select>
+
+    <select id="selectSalesSummary" resultType="java.util.HashMap">
+        SELECT
+            COALESCE(SUM(sr.sales_amount), 0) AS totalSales,
+            COALESCE(SUM(s.rentable_area), 0) AS totalRentedArea
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        WHERE sr.deleted = 0
+          AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+    </select>
+
+    <!-- ==================== 租户异动监控 ==================== -->
+
+    <select id="selectDecliningMerchants" resultType="com.mallmanagesystem.vo.report.MerchantAnomalyVO$AnomalyMerchant">
+        SELECT
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            s.shop_name AS shopName,
+            CONCAT(b.building_name, ' - ', f.floor_name) AS floorName,
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            cur.sales_amount AS currentSales,
+            prev.sales_amount AS previousSales,
+            ROUND((cur.sales_amount - prev.sales_amount) / prev.sales_amount * 100, 1) AS changeRate,
+            CASE WHEN COALESCE(s.rentable_area, s.area, 0) > 0
+                THEN ROUND(cur.sales_amount / s.rentable_area, 2)
+                ELSE 0
+            END AS efficiency,
+            'SALES_DECLINE' AS anomalyType
+        FROM (
+            SELECT contract_id, shop_id, sales_amount
+            FROM merchant_sales_report
+            WHERE deleted = 0 AND status = 'APPROVED' AND report_month = #{currentMonth}
+        ) cur
+        JOIN (
+            SELECT contract_id, sales_amount
+            FROM merchant_sales_report
+            WHERE deleted = 0 AND status = 'APPROVED' AND report_month = #{previousMonth}
+        ) prev ON cur.contract_id = prev.contract_id
+        JOIN asset_shop s ON cur.shop_id = s.id AND s.deleted = 0
+        JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
+        LEFT JOIN merchant_contract c ON cur.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        WHERE prev.sales_amount > 0
+          AND (cur.sales_amount - prev.sales_amount) / prev.sales_amount * 100 &lt; -#{threshold}
+        ORDER BY changeRate ASC
+    </select>
+
+    <select id="selectLowEfficiencyMerchants" resultType="com.mallmanagesystem.vo.report.MerchantAnomalyVO$AnomalyMerchant">
+        SELECT
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            s.shop_name AS shopName,
+            CONCAT(b.building_name, ' - ', f.floor_name) AS floorName,
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            sr.sales_amount AS currentSales,
+            NULL AS previousSales,
+            CASE WHEN COALESCE(s.rentable_area, s.area, 0) > 0
+                THEN ROUND(sr.sales_amount / s.rentable_area, 2)
+                ELSE 0
+            END AS efficiency,
+            'LOW_EFFICIENCY' AS anomalyType
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
+        LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        WHERE sr.deleted = 0
+          AND sr.status = 'APPROVED'
+          AND sr.report_month = #{currentMonth}
+          AND COALESCE(s.rentable_area, s.area, 0) > 0
+          AND sr.sales_amount / s.rentable_area &lt; #{threshold}
+        ORDER BY efficiency ASC
+    </select>
+
+    <select id="selectHealthDistribution" resultType="com.mallmanagesystem.vo.report.MerchantAnomalyVO$HealthDistribution">
+        SELECT
+            CASE
+                WHEN prev.sales_amount IS NULL THEN 'NEW'
+                WHEN cur.sales_amount IS NULL THEN 'INACTIVE'
+                WHEN (cur.sales_amount - prev.sales_amount) / prev.sales_amount * 100 &lt; -30 THEN 'CRITICAL'
+                WHEN (cur.sales_amount - prev.sales_amount) / prev.sales_amount * 100 &lt; -10 THEN 'WARNING'
+                ELSE 'HEALTHY'
+            END AS status,
+            COUNT(*) AS count
+        FROM (
+            SELECT contract_id, shop_id, sales_amount
+            FROM merchant_sales_report
+            WHERE deleted = 0 AND status = 'APPROVED' AND report_month = #{currentMonth}
+        ) cur
+        LEFT JOIN (
+            SELECT contract_id, sales_amount
+            FROM merchant_sales_report
+            WHERE deleted = 0 AND status = 'APPROVED' AND report_month = (
+                SELECT DATE_FORMAT(DATE_SUB(STR_TO_DATE(CONCAT(#{currentMonth}, '-01'), '%Y-%m-%d'), INTERVAL 1 MONTH), '%Y-%m')
+            )
+        ) prev ON cur.contract_id = prev.contract_id
+        GROUP BY status
+        ORDER BY FIELD(status, 'HEALTHY', 'WARNING', 'CRITICAL', 'NEW', 'INACTIVE')
     </select>
 
 </mapper>

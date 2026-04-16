@@ -5,6 +5,7 @@
     width="750px"
     :close-on-click-modal="false"
     destroy-on-close
+    append-to-body
     @close="handleClose"
   >
     <!-- 源资产列表 -->

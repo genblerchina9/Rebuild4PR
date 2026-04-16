@@ -1,8 +1,9 @@
 <template>
   <el-dialog
-    v-model="dialogVisible"
     :title="isEdit ? t('asset.warehouse.editTitle') : t('asset.warehouse.addTitle')"
-    width="650px"
+    v-model="dialogVisible"
+    width="700px"
+    :close-on-click-modal="false"
     destroy-on-close
     @close="handleClose"
   >
@@ -10,10 +11,10 @@
       ref="formRef"
       :model="formData"
       :rules="rules"
-      label-width="120px"
+      label-width="100px"
       @submit.prevent
     >
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.code')" prop="warehouseCode">
             <el-input v-model="formData.warehouseCode" :placeholder="t('asset.warehouse.codePlaceholder')" />
@@ -26,7 +27,7 @@
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.storageType')" prop="storageType">
             <el-select v-model="formData.storageType" :placeholder="t('asset.warehouse.typePlaceholder')" style="width: 100%" :teleported="false">
@@ -40,46 +41,52 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="t('common.status')" prop="status">
-            <el-select v-model="formData.status" :placeholder="t('asset.form.statusPlaceholder')" style="width: 100%" :teleported="false">
-              <el-option :label="t('asset.warehouse.statusAvailable')" value="AVAILABLE" />
-              <el-option :label="t('asset.warehouse.statusRented')" value="RENTED" />
-              <el-option :label="t('asset.warehouse.statusMaintenance')" value="MAINTENANCE" />
-            </el-select>
+          <el-form-item :label="t('asset.warehouse.managementDept')" prop="deptId">
+            <el-tree-select
+              v-model="formData.deptId"
+              :data="deptTreeOptions"
+              :props="{ value: 'id', label: 'deptName', children: 'children' }"
+              :placeholder="t('asset.warehouse.managementDeptPlaceholder')"
+              check-strictly
+              clearable
+              filterable
+              style="width: 100%"
+              :teleported="false"
+            />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.totalArea')" prop="totalArea">
-            <el-input-number v-model="formData.totalArea" :min="0" :precision="2" style="width: 100%" />
+            <el-input v-model="formData.totalArea" :placeholder="t('asset.warehouse.totalAreaPlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.rentableArea')" prop="rentableArea">
-            <el-input-number v-model="formData.rentableArea" :min="0" :precision="2" style="width: 100%" />
+            <el-input v-model="formData.rentableArea" :placeholder="t('asset.warehouse.rentableAreaPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.heightMeter')" prop="height">
-            <el-input-number v-model="formData.height" :min="0" :precision="2" style="width: 100%" />
+            <el-input v-model="formData.height" :placeholder="t('asset.warehouse.heightPlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.loadCapacity')" prop="loadCapacity">
-            <el-input-number v-model="formData.loadCapacity" :min="0" :precision="2" style="width: 100%" />
+            <el-input v-model="formData.loadCapacity" :placeholder="t('asset.warehouse.loadCapacityPlaceholder')" />
           </el-form-item>
         </el-col>
       </el-row>
 
-      <el-row :gutter="16">
+      <el-row :gutter="20">
         <el-col :span="12">
           <el-form-item :label="t('asset.warehouse.monthlyFeePerSqm')" prop="monthlyFeePerSqm">
-            <el-input-number v-model="formData.monthlyFeePerSqm" :min="0" :precision="2" style="width: 100%" />
+            <el-input v-model="formData.monthlyFeePerSqm" :placeholder="t('asset.warehouse.monthlyFeePlaceholder')" />
           </el-form-item>
         </el-col>
         <el-col :span="12">
@@ -90,14 +97,18 @@
         </el-col>
       </el-row>
 
-      <el-form-item :label="t('common.remark')" prop="remark">
-        <el-input
-          v-model="formData.remark"
-          type="textarea"
-          :rows="3"
-          :placeholder="t('asset.form.remarkPlaceholder')"
-        />
-      </el-form-item>
+      <el-row>
+        <el-col :span="24">
+          <el-form-item :label="t('common.remark')" prop="remark">
+            <el-input
+              v-model="formData.remark"
+              type="textarea"
+              :rows="2"
+              :placeholder="t('asset.form.remarkPlaceholder')"
+            />
+          </el-form-item>
+        </el-col>
+      </el-row>
     </el-form>
 
     <template #footer>
@@ -120,6 +131,8 @@ import {
   checkWarehouseCodeExists
 } from '@/api/asset/warehouse'
 import { STORAGE_TYPES } from '@/config/assetTypes'
+import { getDeptTree } from '@/api/dept'
+import { getBuildingById } from '@/api/asset/building'
 
 const { t } = useI18n()
 const emit = defineEmits(['success'])
@@ -128,6 +141,7 @@ const dialogVisible = ref(false)
 const isEdit = ref(false)
 const submitting = ref(false)
 const formRef = ref(null)
+const deptTreeOptions = ref([])
 
 let currentBuildingId = null
 let currentFloorId = null
@@ -141,14 +155,15 @@ const defaultFormData = {
   warehouseName: '',
   buildingId: null,
   floorId: null,
+  deptId: null,
   storageType: 'NORMAL',
-  totalArea: 0,
-  rentableArea: 0,
-  height: 0,
-  loadCapacity: 0,
+  totalArea: null,
+  rentableArea: null,
+  height: null,
+  loadCapacity: null,
   hasVentilation: 0,
   hasFireProtection: 1,
-  monthlyFeePerSqm: 0,
+  monthlyFeePerSqm: null,
   status: 'AVAILABLE',
   position: '',
   remark: ''
@@ -199,9 +214,36 @@ const rules = {
   storageType: [
     { required: true, message: t('asset.warehouse.typeRequired'), trigger: 'change' }
   ],
+  totalArea: [
+    { required: true, message: t('asset.warehouse.totalAreaRequired'), trigger: 'blur' }
+  ],
+  rentableArea: [
+    { required: true, message: t('asset.warehouse.rentableAreaRequired'), trigger: 'blur' }
+  ],
   status: [
     { required: true, message: t('asset.form.statusRequired'), trigger: 'change' }
+  ],
+  deptId: [
+    { required: true, message: t('asset.warehouse.managementDeptRequired'), trigger: 'change' }
   ]
+}
+
+async function loadDeptOptionsByBuilding(buildingId) {
+  try {
+    let orgId = null
+    if (buildingId) {
+      try {
+        const bRes = await getBuildingById(buildingId)
+        orgId = bRes.data?.primaryDeptId || bRes.data?.orgId || null
+      } catch (e) {
+        console.error('Failed to load building for dept filter:', e)
+      }
+    }
+    const res = await getDeptTree(orgId)
+    deptTreeOptions.value = res.data || []
+  } catch (e) {
+    console.error('Failed to load departments:', e)
+  }
 }
 
 async function open(id, buildingId, floorId, position) {
@@ -210,6 +252,7 @@ async function open(id, buildingId, floorId, position) {
   initialPosition = position
 
   resetForm()
+  await loadDeptOptionsByBuilding(buildingId)
 
   if (id) {
     isEdit.value = true

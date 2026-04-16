@@ -80,4 +80,12 @@ public interface IAssetParkingService extends IService<AssetParking> {
      * 更新车位坐标信息
      */
     boolean updatePosition(Long id, String positionJson);
+
+    /**
+     * 更新dept_id为空的记录，设置deptId
+     *
+     * @param deptId 部门ID
+     * @return 更新数量
+     */
+    int updateNullDeptId(Long deptId);
 }

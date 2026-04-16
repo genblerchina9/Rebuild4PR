@@ -28,6 +28,9 @@ public class AssetMergeOrder implements Serializable {
     @TableField("source_count")
     private Integer sourceCount;
 
+    @TableField("source_snapshot")
+    private String sourceSnapshot;
+
     @TableField("is_adjacent")
     private Integer isAdjacent;
 

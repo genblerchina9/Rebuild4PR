@@ -64,6 +64,7 @@
       >
         <el-table-column type="selection" width="50" />
         <el-table-column prop="username" :label="t('systemMgmt.user.username')" min-width="120" sortable show-overflow-tooltip />
+        <el-table-column prop="userCode" :label="t('systemMgmt.user.userCode')" min-width="110" sortable show-overflow-tooltip />
         <el-table-column prop="realname" :label="t('systemMgmt.user.realname')" min-width="100" sortable show-overflow-tooltip />
         <el-table-column prop="orgId" :label="t('systemMgmt.user.org')" min-width="150">
           <template #default="{ row }">
@@ -90,6 +91,19 @@
             </el-tag>
           </template>
         </el-table-column>
+        <el-table-column label="有效期" width="120" align="center">
+          <template #default="{ row }">
+            <template v-if="!row.expireTime">
+              <el-tag type="info" size="small">长期</el-tag>
+            </template>
+            <template v-else-if="new Date(row.expireTime) < new Date()">
+              <el-tag type="danger" size="small">已过期</el-tag>
+            </template>
+            <template v-else>
+              <el-tag type="warning" size="small">{{ row.expireTime.substring(0, 10) }}</el-tag>
+            </template>
+          </template>
+        </el-table-column>
         <el-table-column prop="createTime" :label="t('common.createTime')" min-width="180" sortable />
         <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
           <template #default="{ row }">
@@ -105,12 +119,20 @@
                       <Icon name="Key" :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.user.resetPassword') }}
                     </el-dropdown-item>
-                    <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
+                    <el-dropdown-item v-if="row.username !== 'admin'" :command="row.status === 1 ? 'disable' : 'enable'">
                       <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 6px;" />
                       {{ row.status === 1 ? t('systemMgmt.common.disable') : t('systemMgmt.common.enable') }}
                     </el-dropdown-item>
-                    <el-dropdown-item command="delete">
+                    <el-dropdown-item v-if="row.username === 'admin'" disabled>
+                      <Icon :name="row.status === 1 ? 'Ban' : 'Check'" :size="14" style="margin-right: 6px;" />
+                      {{ row.status === 1 ? t('systemMgmt.common.disable') : t('systemMgmt.common.enable') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="row.username !== 'admin'" command="delete">
                       <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      {{ t('common.delete') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="row.username === 'admin'" disabled>
+                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--disabled);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
@@ -165,6 +187,21 @@
             </el-form-item>
           </el-col>
         </el-row>
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <el-form-item :label="t('systemMgmt.user.userCode')" prop="userCode">
+              <el-input v-model="form.userCode" :placeholder="isEdit ? '' : (userCodeAuto ? '自动生成，无需填写' : userCodeConfig ? `请输入用户编码（${userCodeConfig.seqLength || 6}位数字）` : '请输入用户编码')" :disabled="isEdit || userCodeAuto" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item :label="t('common.status')" prop="status">
+              <el-radio-group v-model="form.status">
+                <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
+                <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
+          </el-col>
+        </el-row>
         <el-row :gutter="20" v-if="!isEdit">
           <el-col :span="12">
             <el-form-item :label="t('systemMgmt.user.password')" prop="password">
@@ -199,11 +236,18 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
-            <el-form-item :label="t('common.status')" prop="status">
-              <el-radio-group v-model="form.status">
-                <el-radio :value="1">{{ t('systemMgmt.common.statusNormal') }}</el-radio>
-                <el-radio :value="0">{{ t('systemMgmt.common.statusDisabled') }}</el-radio>
-              </el-radio-group>
+            <el-form-item label="账号有效期" prop="expireTime">
+              <el-date-picker
+                v-model="form.expireTime"
+                type="date"
+                placeholder="留空表示长期有效"
+                format="YYYY-MM-DD"
+                value-format="YYYY-MM-DD"
+                :disabled-date="(date) => date < new Date(new Date().setHours(0,0,0,0))"
+                clearable
+                style="width: 100%"
+                :teleported="false"
+              />
             </el-form-item>
           </el-col>
         </el-row>
@@ -233,8 +277,10 @@
               v-for="role in roleList"
               :key="role.id"
               :value="role.id"
+              :disabled="role.roleKey === 'admin' && form.username !== 'admin'"
             >
               {{ role.roleName }}
+              <span v-if="role.roleKey === 'admin' && form.username !== 'admin'" style="color: #909399; font-size: 12px;">（仅限admin）</span>
             </el-checkbox>
           </el-checkbox-group>
         </el-form-item>
@@ -282,8 +328,13 @@ import { getUserList, createUser, updateUser, deleteUser, changeUserStatus, rese
 import { getRoleList } from '@/api/role'
 import { getDeptList } from '@/api/dept'
 import { getOrgsForSelect } from '@/api/organization'
+import { getCodeConfig } from '@/api/system/codeRule'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
+
+const isCurrentUserAdmin = () => userStore.isAdmin
 
 // 列表数据
 const loading = ref(false)
@@ -303,6 +354,8 @@ const searchForm = reactive({
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const submitting = ref(false)
+const userCodeAuto = ref(false) // 用户编码是否为自动生成模式
+const userCodeConfig = ref(null) // 用户编码规则配置
 const formRef = ref()
 
 // 选项数据
@@ -313,6 +366,7 @@ const orgList = ref([])
 const initForm = () => ({
   id: null,
   username: '',
+  userCode: '',
   password: '',
   confirmPassword: '',
   realname: '',
@@ -323,17 +377,63 @@ const initForm = () => ({
   orgId: null,
   roleIds: [],
   status: 1,
+  expireTime: null,
   remark: ''
 })
 const form = reactive(initForm())
 
 // 密码确认校验
+const validatePwdStrength = (rule, value, callback) => {
+  if (!value) { callback(); return }
+  if (value.length < 8 || value.length > 32) {
+    callback(new Error(t('systemMgmt.user.passwordLength')))
+  } else if (!/[A-Z]/.test(value)) {
+    callback(new Error('密码必须包含至少1个大写字母'))
+  } else if (!/[a-z]/.test(value)) {
+    callback(new Error('密码必须包含至少1个小写字母'))
+  } else if (!/[0-9]/.test(value)) {
+    callback(new Error('密码必须包含至少1个数字'))
+  } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)) {
+    callback(new Error('密码必须包含至少1个特殊字符'))
+  } else {
+    callback()
+  }
+}
+
 const validateConfirmPassword = (rule, value, callback) => {
   if (value !== form.password) {
     callback(new Error(t('systemMgmt.user.passwordMismatch')))
   } else {
     callback()
   }
+}
+
+// 用户编码校验
+const validateUserCode = (rule, value, callback) => {
+  if (!value || !value.trim()) {
+    callback(new Error('请输入用户编码'))
+    return
+  }
+  if (userCodeConfig.value) {
+    const cfg = userCodeConfig.value
+    if (cfg.codePattern === 'PURE_SEQ') {
+      const seqLen = cfg.seqLength || 6
+      const prefix = cfg.prefix || ''
+      const sep = cfg.separator || ''
+      // 期望格式: prefix + sep + N位数字
+      const expectedLen = prefix.length + sep.length + seqLen
+      if (value.length !== expectedLen) {
+        callback(new Error(`编码长度应为${expectedLen}位（示例：${prefix}${sep}${String(1).padStart(seqLen, '0')}）`))
+        return
+      }
+      const seqPart = value.substring(prefix.length + sep.length)
+      if (!/^\d+$/.test(seqPart)) {
+        callback(new Error(`编码序列部分必须为${seqLen}位数字`))
+        return
+      }
+    }
+  }
+  callback()
 }
 
 // 表单校验规则
@@ -343,9 +443,13 @@ const formRules = computed(() => ({
     { min: 3, max: 20, message: t('systemMgmt.user.usernameLength'), trigger: 'blur' },
     { pattern: /^[a-zA-Z0-9_]+$/, message: t('systemMgmt.user.usernamePattern'), trigger: 'blur' }
   ],
+  userCode: [
+    { required: !userCodeAuto.value, message: '请输入用户编码', trigger: 'blur' },
+    { validator: validateUserCode, trigger: 'blur' }
+  ],
   password: [
     { required: true, message: t('systemMgmt.user.passwordRequired'), trigger: 'blur' },
-    { min: 8, max: 32, message: t('systemMgmt.user.passwordLength'), trigger: 'blur' }
+    { validator: validatePwdStrength, trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: t('systemMgmt.user.confirmPasswordRequired'), trigger: 'blur' },
@@ -472,10 +576,27 @@ const validateResetConfirm = (rule, value, callback) => {
   }
 }
 
+const validateResetPwdStrength = (rule, value, callback) => {
+  if (!value) { callback(); return }
+  if (value.length < 8 || value.length > 32) {
+    callback(new Error(t('systemMgmt.user.passwordLength')))
+  } else if (!/[A-Z]/.test(value)) {
+    callback(new Error('密码必须包含至少1个大写字母'))
+  } else if (!/[a-z]/.test(value)) {
+    callback(new Error('密码必须包含至少1个小写字母'))
+  } else if (!/[0-9]/.test(value)) {
+    callback(new Error('密码必须包含至少1个数字'))
+  } else if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(value)) {
+    callback(new Error('密码必须包含至少1个特殊字符'))
+  } else {
+    callback()
+  }
+}
+
 const resetPwdRules = computed(() => ({
   newPassword: [
     { required: true, message: t('systemMgmt.user.newPasswordRequired'), trigger: 'blur' },
-    { min: 8, max: 32, message: t('systemMgmt.user.passwordLength'), trigger: 'blur' }
+    { validator: validateResetPwdStrength, trigger: 'blur' }
   ],
   confirmPassword: [
     { required: true, message: t('systemMgmt.user.confirmPasswordRequired'), trigger: 'blur' },
@@ -549,6 +670,18 @@ const loadAllDepts = async () => {
 const handleAdd = async () => {
   isEdit.value = false
 
+  // 获取用户编码规则
+  try {
+    const res = await getCodeConfig('USER')
+    if (res.code === 200 && res.data) {
+      userCodeConfig.value = res.data
+      userCodeAuto.value = res.data.genMode === 'AUTO'
+    }
+  } catch (e) {
+    userCodeConfig.value = null
+    userCodeAuto.value = false
+  }
+
   // 确保数据已加载
   if (!allDeptList.value.length) {
     await loadAllDepts()
@@ -563,6 +696,7 @@ const handleAdd = async () => {
   // 重置表单
   const newForm = initForm()
   form.id = newForm.id
+  form.userCode = newForm.userCode
   form.username = newForm.username
   form.password = newForm.password
   form.confirmPassword = newForm.confirmPassword
@@ -574,6 +708,7 @@ const handleAdd = async () => {
   form.orgId = newForm.orgId
   form.roleIds.length = 0
   form.status = newForm.status
+  form.expireTime = newForm.expireTime
   form.remark = newForm.remark
 
   dialogVisible.value = true
@@ -599,13 +734,15 @@ const handleEdit = async (row) => {
 
   form.id = row.id
   form.username = row.username
+  form.userCode = row.userCode || ''
   form.realname = row.realname
   form.phone = row.phone || ''
   form.email = row.email || ''
-  form.gender = row.gender
+  form.gender = row.sex != null ? parseInt(row.sex) : 1
   form.orgId = row.orgId || null
   form.deptId = row.deptId
   form.status = row.status
+  form.expireTime = row.expireTime ? row.expireTime.substring(0, 10) : null
   form.remark = row.remark || ''
   form.password = ''
   form.confirmPassword = ''
@@ -636,6 +773,7 @@ const submitForm = async () => {
       response = await updateUser({
         id: form.id,
         username: form.username,
+        userCode: form.userCode,
         realname: form.realname,
         phone: form.phone || null,
         email: form.email || null,
@@ -644,11 +782,13 @@ const submitForm = async () => {
         orgId: form.orgId || null,
         roleIds: form.roleIds,
         status: form.status,
+        expireTime: form.expireTime ? form.expireTime + 'T23:59:59' : null,
         remark: form.remark || null
       })
     } else {
       response = await createUser({
         username: form.username,
+        userCode: form.userCode,
         password: form.password,
         confirmPassword: form.confirmPassword,
         realname: form.realname,
@@ -659,6 +799,7 @@ const submitForm = async () => {
         orgId: form.orgId || null,
         roleIds: form.roleIds,
         status: form.status,
+        expireTime: form.expireTime ? form.expireTime + 'T23:59:59' : null,
         remark: form.remark || null
       })
     }

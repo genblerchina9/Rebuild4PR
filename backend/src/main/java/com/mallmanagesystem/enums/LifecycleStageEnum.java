@@ -1,7 +1,7 @@
 package com.mallmanagesystem.enums;
 
 /**
- * 招商生命周期阶段枚举（5阶段）
+ * 招商生命周期阶段枚举（6阶段）
  *
  * @author system
  * @version 2.0.0
@@ -10,29 +10,34 @@ package com.mallmanagesystem.enums;
 public enum LifecycleStageEnum {
 
     /**
-     * 阶段1: 招商政策制定
+     * 阶段1: 业态规划/品牌落位
      */
-    POLICY_SETTING("POLICY_SETTING", "招商政策制定", "制定铺位招商政策", 1),
+    BUSINESS_PLAN("BUSINESS_PLAN", "模拟落位", "品牌模拟落位", 1),
 
     /**
-     * 阶段2: 招商洽谈
+     * 阶段2: 招商政策制定
      */
-    NEGOTIATION("NEGOTIATION", "招商洽谈", "商户洽谈沟通", 2),
+    POLICY_SETTING("POLICY_SETTING", "招商政策制定", "制定铺位招商政策", 2),
 
     /**
-     * 阶段3: 招商意向
+     * 阶段3: 招商洽谈
      */
-    INTENTION("INTENTION", "招商意向", "确认招商意向", 3),
+    NEGOTIATION("NEGOTIATION", "招商洽谈", "商户洽谈沟通", 3),
 
     /**
-     * 阶段4: 正式落位
+     * 阶段4: 招商意向
      */
-    FORMAL_PLACEMENT("FORMAL_PLACEMENT", "正式落位", "意向确认后正式落位", 4),
+    INTENTION("INTENTION", "招商意向", "确认招商意向", 4),
 
     /**
-     * 阶段5: 正式签约
+     * 阶段5: 正式落位
      */
-    CONTRACT_SIGNED("CONTRACT_SIGNED", "正式签约", "正式签约完成", 5),
+    FORMAL_PLACEMENT("FORMAL_PLACEMENT", "正式落位", "意向确认后正式落位", 5),
+
+    /**
+     * 阶段6: 正式签约
+     */
+    CONTRACT_SIGNED("CONTRACT_SIGNED", "正式签约", "正式签约完成", 6),
 
     /**
      * 未开始状态

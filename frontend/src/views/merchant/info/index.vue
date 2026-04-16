@@ -390,14 +390,17 @@
           <el-tab-pane :label="t('merchant.info.tabBusiness')" name="business">
             <el-row>
               <el-col :span="12">
-                <el-form-item :label="t('merchant.info.relatedBrand')" prop="brandId">
+                <el-form-item :label="t('merchant.info.relatedBrand')">
                   <el-select
-                    v-model="form.brandId"
+                    v-model="form.brandIds"
                     :placeholder="t('merchant.common.pleaseSelect') + t('merchant.info.relatedBrand')"
                     style="width: 100%"
                     :teleported="false"
                     filterable
                     clearable
+                    multiple
+                    collapse-tags
+                    collapse-tags-tooltip
                   >
                     <el-option
                       v-for="item in brandOptions"
@@ -532,7 +535,14 @@
 
         <el-tab-pane :label="t('merchant.info.tabBusiness')" name="business">
           <el-descriptions :column="2" border>
-            <el-descriptions-item :label="t('merchant.info.relatedBrand')">{{ getBrandName(detailData.brandId) }}</el-descriptions-item>
+            <el-descriptions-item :label="t('merchant.info.relatedBrand')">
+              <template v-if="detailData.brandIds && detailData.brandIds.length > 0">
+                <el-tag v-for="brandId in detailData.brandIds" :key="brandId" size="small" style="margin-right: 4px;">
+                  {{ getBrandName(brandId) }}
+                </el-tag>
+              </template>
+              <span v-else>-</span>
+            </el-descriptions-item>
             <el-descriptions-item :label="t('merchant.info.merchantStatus')">
               <el-tag v-if="detailData.merchantStatus" :type="getMerchantStatusTag(detailData.merchantStatus)" size="small">
                 {{ getMerchantStatusLabel(detailData.merchantStatus) }}
@@ -560,8 +570,9 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import InvoiceInfoTab from './components/InvoiceInfoTab.vue'
-import { getMerchantPage, getMerchantById, createMerchant, updateMerchant, deleteMerchant, updateMerchantStatus } from "@/api/merchant/info"
+import { getMerchantPage, getMerchantById, createMerchant, updateMerchant, deleteMerchant, updateMerchantStatus, getMerchantBrands } from "@/api/merchant/info"
 import { getBrandsByScene } from "@/api/merchant/brand"
+import { getActiveBusinessTypes } from "@/api/system/businessType"
 import { hasAnyPermission } from '@/utils/auth'
 
 const { t } = useI18n()
@@ -584,6 +595,8 @@ const activeTab = ref('basic')
 const detailTab = ref('basic')
 const detailData = ref({})
 const brandOptions = ref([])
+const industryOptions = ref([])
+const industryNameMap = ref({})
 
 // 商户等级选项
 const merchantLevelOptions = computed(() => [
@@ -606,15 +619,20 @@ const merchantStatusOptions = computed(() => [
   { label: t('merchant.info.statusSigned'), value: "SIGNED", type: "success" }
 ])
 
-// 行业选项
-const industryOptions = computed(() => [
-  { id: 1, name: t('merchant.industry.food') },
-  { id: 2, name: t('merchant.industry.retail') },
-  { id: 3, name: t('merchant.industry.entertainment') },
-  { id: 4, name: t('merchant.industry.service') },
-  { id: 5, name: t('merchant.industry.children') },
-  { id: 6, name: t('merchant.industry.other') }
-])
+// 行业选项（动态加载）
+function loadIndustryOptions() {
+  getActiveBusinessTypes().then(response => {
+    if (response.code === 200) {
+      const list = response.data || []
+      // 转换为 { id, name } 格式供下拉框使用
+      industryOptions.value = list.map(item => ({ id: item.id, name: item.typeName }))
+      // 建立 id -> name 的映射，供详情页使用
+      const map = {}
+      list.forEach(item => { map[item.id] = item.typeName })
+      industryNameMap.value = map
+    }
+  }).catch(() => {})
+}
 
 // 初始表单数据
 const initFormData = () => ({
@@ -626,7 +644,7 @@ const initFormData = () => ({
   legalPerson: null,
   businessLicense: null,
   industryId: null,
-  brandId: null,
+  brandIds: [],
   registeredCapital: null,
   establishedDate: null,
   businessScope: null,
@@ -734,8 +752,8 @@ function getMerchantStatusTag(value) {
 
 // 获取行业名称
 function getIndustryName(industryId) {
-  const option = industryOptions.value.find(item => item.id == industryId)
-  return option ? option.name : '-'
+  if (!industryId) return '-'
+  return industryNameMap.value[industryId] || '-'
 }
 
 // 获取品牌名称
@@ -816,6 +834,14 @@ function handleView(row) {
   const _id = row.id
   getMerchantById(_id).then(response => {
     detailData.value = response.data || {}
+    // 加载关联的品牌列表
+    return getMerchantBrands(_id)
+  }).then(res => {
+    detailData.value.brandIds = res.data || []
+    detailTab.value = 'basic'
+    detailOpen.value = true
+  }).catch(() => {
+    detailData.value.brandIds = []
     detailTab.value = 'basic'
     detailOpen.value = true
   })
@@ -827,6 +853,14 @@ function handleUpdate(row) {
   const _id = row.id
   getMerchantById(_id).then(response => {
     form.value = response.data
+    // 加载关联的品牌列表
+    return getMerchantBrands(_id)
+  }).then(res => {
+    form.value.brandIds = res.data || []
+    open.value = true
+    title.value = t('merchant.info.editMerchant')
+  }).catch(() => {
+    form.value.brandIds = []
     open.value = true
     title.value = t('merchant.info.editMerchant')
   })
@@ -922,6 +956,7 @@ function handleCommand(command, row) {
 onMounted(() => {
   getList()
   loadBrandOptions()
+  loadIndustryOptions()
 })
 </script>
 

@@ -119,10 +119,27 @@
           >
             <vxe-column field="businessTypeName" :title="t('merchant.businessPlan.colBusinessType')" min-width="140">
               <template #default="{ row }">
-                <div class="type-cell">
-                  <span class="type-color" :style="{ background: row.businessTypeColor || '#909399' }"></span>
-                  <span>{{ row.businessTypeName || '-' }}</span>
-                </div>
+                <el-select
+                  v-model="row.businessTypeId"
+                  :placeholder="t('merchant.businessPlan.selectBusinessType')"
+                  filterable
+                  size="small"
+                  class="type-select"
+                  popper-class="table-inner-popper"
+                  @change="(val) => handleOrgTypeChange(row, val)"
+                >
+                  <el-option
+                    v-for="item in getAvailableOrgTypes(row)"
+                    :key="item.id"
+                    :label="item.typeName"
+                    :value="item.id"
+                  >
+                    <span class="type-option">
+                      <span class="type-color" :style="{ background: item.color || '#909399' }"></span>
+                      {{ item.typeName }}
+                    </span>
+                  </el-option>
+                </el-select>
               </template>
             </vxe-column>
 
@@ -193,6 +210,13 @@
                 </span>
               </template>
             </vxe-column>
+            <vxe-column :title="t('common.operation')" width="60" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="danger" size="small" @click="handleOrgDelete(row)" v-hasPermi="['merchant:businessPlan:edit']">
+                  <Trash2 :size="14" />
+                </el-button>
+              </template>
+            </vxe-column>
           </vxe-table>
 
           <!-- 无面积警告 -->
@@ -234,6 +258,9 @@
         <!-- 操作按钮 -->
         <div class="action-bar" v-if="orgId">
           <div class="action-left">
+            <el-button @click="handleOrgAdd" v-hasPermi="['merchant:businessPlan:edit']">
+              <Plus class="el-icon--left" />{{ t('merchant.businessPlan.addRow') }}
+            </el-button>
             <el-button @click="handleOrgInit" :loading="orgIniting" v-hasPermi="['merchant:businessPlan:edit']">
               <RotateCcw class="el-icon--left" />{{ t('merchant.businessPlan.initialize') }}
             </el-button>
@@ -374,10 +401,27 @@
           >
             <vxe-column field="businessTypeName" :title="t('merchant.businessPlan.colBusinessType')" min-width="140">
               <template #default="{ row }">
-                <div class="type-cell">
-                  <span class="type-color" :style="{ background: row.businessTypeColor || '#909399' }"></span>
-                  <span>{{ row.businessTypeName || '-' }}</span>
-                </div>
+                <el-select
+                  v-model="row.businessTypeId"
+                  :placeholder="t('merchant.businessPlan.selectBusinessType')"
+                  filterable
+                  size="small"
+                  class="type-select"
+                  popper-class="table-inner-popper"
+                  @change="(val) => handleFloorTypeChange(row, val)"
+                >
+                  <el-option
+                    v-for="item in getAvailableFloorTypes(row)"
+                    :key="item.id"
+                    :label="item.typeName"
+                    :value="item.id"
+                  >
+                    <span class="type-option">
+                      <span class="type-color" :style="{ background: item.color || '#909399' }"></span>
+                      {{ item.typeName }}
+                    </span>
+                  </el-option>
+                </el-select>
               </template>
             </vxe-column>
 
@@ -448,6 +492,13 @@
                 </span>
               </template>
             </vxe-column>
+            <vxe-column :title="t('common.operation')" width="60" fixed="right">
+              <template #default="{ row }">
+                <el-button link type="danger" size="small" @click="handleFloorDelete(row)" v-hasPermi="['merchant:businessPlan:edit']">
+                  <Trash2 :size="14" />
+                </el-button>
+              </template>
+            </vxe-column>
           </vxe-table>
 
           <!-- 空状态 -->
@@ -479,6 +530,9 @@
         <!-- 操作按钮 -->
         <div class="action-bar" v-if="floorId">
           <div class="action-left">
+            <el-button @click="handleFloorAdd" v-hasPermi="['merchant:businessPlan:edit']">
+              <Plus class="el-icon--left" />{{ t('merchant.businessPlan.addRow') }}
+            </el-button>
             <el-button @click="handleFloorCopyFromOrg" :loading="floorIniting" v-hasPermi="['merchant:businessPlan:edit']">
               <Copy class="el-icon--left" />{{ t('merchant.businessPlan.copyFromProject') }}
             </el-button>
@@ -497,6 +551,7 @@
         </div>
       </el-tab-pane>
     </el-tabs>
+
   </div>
 </template>
 
@@ -504,21 +559,23 @@
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { AlertTriangle, Maximize, Minimize } from 'lucide-vue-next'
+import { AlertTriangle, Maximize, Minimize, Plus, Trash2 } from 'lucide-vue-next'
 
 const { t } = useI18n()
 
 // API
-import { getOrgRatioList, batchSaveOrgRatio, initOrgRatio, refreshOrgRatio, getShopSummary } from '@/api/merchant/orgRatio'
+import { getOrgRatioList, batchSaveOrgRatio, initOrgRatio, refreshOrgRatio, getShopSummary, deleteOrgRatio } from '@/api/merchant/orgRatio'
 import {
   getFloorRatioList,
   batchSaveFloorRatio,
   initFloorRatio,
   refreshFloorRatio,
   resetFloorRatioToAverage,
-  getFloorStats
+  getFloorStats,
+  deleteFloorRatio
 } from '@/api/merchant/floorRatio'
 import { getOrganizationTree, getOrganizationById } from '@/api/organization'
+import { getActiveBusinessTypes } from '@/api/system/businessType'
 import { getBuildingList } from '@/api/asset/building'
 import { getFloorsByBuildingId } from '@/api/asset/floor'
 
@@ -555,6 +612,51 @@ const floorIniting = ref(false)
 const floorRefreshing = ref(false)
 const floorResetting = ref(false)
 const floorStatsData = ref({ shopCount: 0, totalArea: 0 })
+
+// ===================== 业态类型数据 =====================
+const allBusinessTypes = ref([])
+
+async function ensureBusinessTypes() {
+  if (allBusinessTypes.value.length > 0) return
+  try {
+    const res = await getActiveBusinessTypes()
+    if (res.code === 200) {
+      allBusinessTypes.value = (res.data || []).filter(bt => bt.level === 1)
+    }
+  } catch (error) {
+    console.error('加载业态类型失败:', error)
+  }
+}
+
+function getAvailableOrgTypes(currentRow) {
+  const addedIds = orgRatioList.value
+    .filter(item => item !== currentRow && item.businessTypeId)
+    .map(item => item.businessTypeId)
+  return allBusinessTypes.value.filter(bt => !addedIds.includes(bt.id))
+}
+
+function getAvailableFloorTypes(currentRow) {
+  const addedIds = floorRatioList.value
+    .filter(item => item !== currentRow && item.businessTypeId)
+    .map(item => item.businessTypeId)
+  return allBusinessTypes.value.filter(bt => !addedIds.includes(bt.id))
+}
+
+function handleOrgTypeChange(row, val) {
+  const bt = allBusinessTypes.value.find(t => t.id === val)
+  if (bt) {
+    row.businessTypeName = bt.typeName
+    row.businessTypeColor = bt.color || '#909399'
+  }
+}
+
+function handleFloorTypeChange(row, val) {
+  const bt = allBusinessTypes.value.find(t => t.id === val)
+  if (bt) {
+    row.businessTypeName = bt.typeName
+    row.businessTypeColor = bt.color || '#909399'
+  }
+}
 
 // ===================== 计算属性 - 项目级 =====================
 const orgTotalTarget = computed(() => {
@@ -874,6 +976,51 @@ async function handleOrgSave() {
   }
 }
 
+async function handleOrgAdd() {
+  await ensureBusinessTypes()
+  orgRatioList.value.push({
+    id: null,
+    orgId: orgId.value,
+    businessTypeId: null,
+    businessTypeName: null,
+    businessTypeColor: '#909399',
+    year: Number(year.value),
+    targetRatio: 0,
+    minRatio: 0,
+    maxRatio: 100,
+    currentRatio: 0,
+    totalArea: 0,
+    totalCount: 0,
+    status: 1
+  })
+}
+
+async function handleOrgDelete(row) {
+  // 未保存的行直接从列表移除
+  if (!row.id) {
+    const index = orgRatioList.value.indexOf(row)
+    if (index > -1) orgRatioList.value.splice(index, 1)
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.businessPlan.deleteConfirm', { name: row.businessTypeName || t('merchant.businessPlan.selectBusinessType') }),
+      t('common.deleteConfirm'),
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await deleteOrgRatio(row.id)
+    ElMessage.success(t('common.deleteSuccess'))
+    await loadOrgRatioList()
+  } catch (error) {
+    console.error('删除业态配比失败:', error)
+    ElMessage.error(error?.message || t('merchant.businessPlan.deleteFailed'))
+  }
+}
+
 // ===================== 事件处理 - 楼层级 =====================
 function handleBuildingChange() {
   floorId.value = null
@@ -987,6 +1134,51 @@ async function handleFloorSave() {
   }
 }
 
+async function handleFloorAdd() {
+  await ensureBusinessTypes()
+  floorRatioList.value.push({
+    id: null,
+    floorId: floorId.value,
+    businessTypeId: null,
+    businessTypeName: null,
+    businessTypeColor: '#909399',
+    year: Number(year.value),
+    targetRatio: 0,
+    minRatio: 0,
+    maxRatio: 100,
+    currentRatio: 0,
+    currentArea: 0,
+    currentCount: 0,
+    status: 1
+  })
+}
+
+async function handleFloorDelete(row) {
+  // 未保存的行直接从列表移除
+  if (!row.id) {
+    const index = floorRatioList.value.indexOf(row)
+    if (index > -1) floorRatioList.value.splice(index, 1)
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      t('merchant.businessPlan.deleteConfirm', { name: row.businessTypeName || t('merchant.businessPlan.selectBusinessType') }),
+      t('common.deleteConfirm'),
+      { type: 'warning' }
+    )
+  } catch {
+    return
+  }
+  try {
+    await deleteFloorRatio(row.id)
+    ElMessage.success(t('common.deleteSuccess'))
+    await loadFloorRatioList()
+  } catch (error) {
+    console.error('删除楼层业态配比失败:', error)
+    ElMessage.error(error?.message || t('merchant.businessPlan.deleteFailed'))
+  }
+}
+
 // ===================== 全屏切换 =====================
 const isFullscreen = ref(false)
 
@@ -1017,8 +1209,10 @@ document.addEventListener('fullscreenchange', () => {
 })
 
 // ===================== 初始化 =====================
-onMounted(() => {
+onMounted(async () => {
   loadOrgTree()
+  // 预加载业态类型，确保下拉框能显示名称而非ID
+  await ensureBusinessTypes()
   // 绑定工具栏到表格
   nextTick(() => {
     orgTableRef.value?.connect(orgToolbarRef.value)
@@ -1161,6 +1355,13 @@ onMounted(() => {
   flex-shrink: 0;
 }
 
+/* 业态类型选项 */
+.type-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 /* 可编辑输入 */
 .ratio-input {
   width: 100%;
@@ -1172,6 +1373,15 @@ onMounted(() => {
 }
 
 .ratio-input :deep(.el-input) {
+  width: 100%;
+}
+
+/* 业态类型下拉选择 */
+.type-select {
+  width: 100%;
+}
+
+.type-select :deep(.el-input) {
   width: 100%;
 }
 

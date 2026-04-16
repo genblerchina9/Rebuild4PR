@@ -128,6 +128,18 @@ public class MerchantNegotiation implements Serializable {
     private String viewingRemark;
 
     /**
+     * 带看人
+     */
+    @TableField("viewing_person")
+    private String viewingPerson;
+
+    /**
+     * 带看次数
+     */
+    @TableField("viewing_count")
+    private Integer viewingCount;
+
+    /**
      * 参与人员（JSON格式）
      */
     @TableField("participants")

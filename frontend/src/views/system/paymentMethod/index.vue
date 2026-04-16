@@ -58,6 +58,7 @@
         v-loading="loading"
         border
         class="data-table"
+        table-layout="fixed"
       >
         <el-table-column prop="methodCode" :label="t('systemMgmt.paymentMethod.methodCode')" width="120" show-overflow-tooltip />
         <el-table-column prop="methodName" :label="t('systemMgmt.paymentMethod.methodName')" min-width="140" show-overflow-tooltip />
@@ -66,24 +67,34 @@
             <el-tag size="small" effect="plain">{{ getCycleTypeLabel(row.cycleType) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="cycleDays" :label="t('systemMgmt.paymentMethod.cycleDays')" width="90" align="center">
+        <el-table-column :label="t('systemMgmt.paymentMethod.cycleDays')" width="90" align="center">
           <template #default="{ row }">
-            {{ row.cycleDays }}{{ t('systemMgmt.paymentMethod.days') }}
+            {{ row.cycleDays }} {{ row.cycleUnit === 'MONTHS' ? t('systemMgmt.paymentMethod.unitMonths') : t('systemMgmt.paymentMethod.unitDays') }}
           </template>
         </el-table-column>
-        <el-table-column prop="defaultDueDay" :label="t('systemMgmt.paymentMethod.defaultDueDay')" width="100" align="center">
+        <el-table-column :label="t('systemMgmt.paymentMethod.defaultDueDays')" width="100" align="center">
           <template #default="{ row }">
-            {{ row.defaultDueDay ? t('systemMgmt.paymentMethod.monthDay', { day: row.defaultDueDay }) : '-' }}
+            <template v-if="row.dueDateType === 'SPECIFIC_DAY'">
+              {{ row.dueDate }}{{ t('systemMgmt.paymentMethod.unitDay') }}
+            </template>
+            <template v-else>
+              {{ row.defaultDueDays }}{{ t('systemMgmt.paymentMethod.unitDays') }}
+            </template>
           </template>
         </el-table-column>
-        <el-table-column prop="billTiming" :label="t('systemMgmt.paymentMethod.billTiming')" width="100" align="center">
+        <el-table-column prop="defaultBillType" :label="t('systemMgmt.paymentMethod.billTiming')" width="100" align="center">
           <template #default="{ row }">
-            {{ getBillTimingLabel(row.billTiming) }}
+            {{ getBillTimingLabel(row.defaultBillType) }}
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('systemMgmt.paymentMethod.billDay')" width="80" align="center">
+          <template #default="{ row }">
+            {{ row.defaultBillDay === -1 ? t('systemMgmt.paymentMethod.endOfMonth') : row.defaultBillDay + t('systemMgmt.paymentMethod.unitDay') }}
           </template>
         </el-table-column>
         <el-table-column prop="lateFeeEnabled" :label="t('systemMgmt.paymentMethod.lateFee')" width="80" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row.lateFeeEnabled" type="warning" size="small">{{ t('common.enabled') }}</el-tag>
+            <el-tag v-if="row.lateFeeEnabled === 1" type="warning" size="small">{{ t('common.enabled') }}</el-tag>
             <el-tag v-else type="info" size="small">{{ t('common.disabled') }}</el-tag>
           </template>
         </el-table-column>
@@ -93,7 +104,7 @@
               v-model="row.status"
               :active-value="1"
               :inactive-value="0"
-              :disabled="row.isSystem || !hasPermission('base:paymentMethod:edit')"
+              :disabled="!!row.isSystem || !hasPermission('base:paymentMethod:edit')"
               @change="handleToggleStatus(row)"
               size="small"
             />
@@ -105,7 +116,7 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" width="100" fixed="right" align="center">
+        <el-table-column :label="t('common.operation')" min-width="100" fixed="right" align="center">
           <template #default="{ row }">
             <div class="op-cell">
               <el-button link type="primary" size="small" @click="handleEdit(row)" v-hasPermi="['base:paymentMethod:edit']">{{ t('common.edit') }}</el-button>
@@ -115,7 +126,7 @@
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="delete" :disabled="row.isSystem" v-if="hasAnyPermission(['base:paymentMethod:delete'])">
+                    <el-dropdown-item command="delete" :disabled="!!row.isSystem" v-if="hasAnyPermission(['base:paymentMethod:delete'])">
                       <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
@@ -191,14 +202,16 @@ const hasPermission = (permission) => {
 
 // 周期类型映射
 const cycleTypeMap = {
-  MONTH: 'systemMgmt.paymentMethod.cycleMonth',
-  QUARTER: 'systemMgmt.paymentMethod.cycleQuarter',
-  SEMI_ANNUAL: 'systemMgmt.paymentMethod.cycleSemiAnnual',
-  YEAR: 'systemMgmt.paymentMethod.cycleYear',
-  CUSTOM: 'systemMgmt.paymentMethod.cycleCustom'
+  MONTHLY: 'systemMgmt.paymentMethod.cycleMonth',
+  QUARTERLY: 'systemMgmt.paymentMethod.cycleQuarter',
+  HALF_YEARLY: 'systemMgmt.paymentMethod.cycleSemiAnnual',
+  YEARLY: 'systemMgmt.paymentMethod.cycleYear',
+  CUSTOM: 'systemMgmt.paymentMethod.cycleCustom',
+  ONE_TIME: 'systemMgmt.paymentMethod.cycleCustom'
 }
 
 const getCycleTypeLabel = (type) => {
+  if (!type || typeof type !== 'string') return '-'
   return t(cycleTypeMap[type] || type)
 }
 
@@ -210,6 +223,7 @@ const billTimingMap = {
 }
 
 const getBillTimingLabel = (timing) => {
+  if (!timing) return '-'
   return t(billTimingMap[timing] || timing)
 }
 
@@ -329,10 +343,10 @@ const getDefaultFormData = () => ({
   methodCode: '',
   methodName: '',
   cycleDays: 30,
-  cycleType: 'MONTH',
-  defaultDueDay: 5,
-  billTiming: 'CURRENT',
-  billAdvanceDays: 0,
+  cycleType: 'MONTHLY',
+  defaultDueDays: 5,
+  defaultBillType: 'CURRENT',
+  defaultBillDay: 25,
   lateFeeEnabled: false,
   lateFeeType: 'PERCENT_DAILY',
   lateFeeValue: 0,

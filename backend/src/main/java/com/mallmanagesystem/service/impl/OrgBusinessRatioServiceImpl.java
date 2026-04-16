@@ -177,27 +177,39 @@ public class OrgBusinessRatioServiceImpl extends ServiceImpl<OrgBusinessRatioMap
                 return false;
             }
 
-            // 检查是否已有配比
+            // 获取已有配比的业态ID集合
             LambdaQueryWrapper<OrgBusinessRatio> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(OrgBusinessRatio::getOrgId, orgId)
                     .eq(OrgBusinessRatio::getYear, year)
                     .eq(OrgBusinessRatio::getDeleted, 0);
-            if (this.count(queryWrapper) > 0) {
-                log.info("项目{}年度{}已有业态配比，跳过初始化", orgId, year);
+            List<OrgBusinessRatio> existingList = this.list(queryWrapper);
+            List<Long> existingTypeIds = new java.util.ArrayList<>();
+            for (OrgBusinessRatio r : existingList) {
+                if (r.getBusinessTypeId() != null) {
+                    existingTypeIds.add(r.getBusinessTypeId());
+                }
+            }
+
+            // 筛选出尚未配比的业态，增量补充
+            List<BaseBusinessType> missingTypes = new java.util.ArrayList<>();
+            for (BaseBusinessType type : level1Types) {
+                if (!existingTypeIds.contains(type.getId())) {
+                    missingTypes.add(type);
+                }
+            }
+
+            if (missingTypes.isEmpty()) {
+                log.info("项目{}年度{}业态配比已完整，无需补充", orgId, year);
                 return true;
             }
 
-            // 平均分配目标占比
-            BigDecimal targetRatio = BigDecimal.valueOf(100.0 / level1Types.size())
-                    .setScale(2, BigDecimal.ROUND_HALF_UP);
-
-            // 为每个一级业态创建配比
-            for (BaseBusinessType type : level1Types) {
+            // 为缺失业态创建配比（目标占比默认0，由用户手动调整）
+            for (BaseBusinessType type : missingTypes) {
                 OrgBusinessRatio ratio = new OrgBusinessRatio();
                 ratio.setOrgId(orgId);
                 ratio.setBusinessTypeId(type.getId());
                 ratio.setYear(year);
-                ratio.setTargetRatio(targetRatio);
+                ratio.setTargetRatio(BigDecimal.ZERO);
                 ratio.setMinRatio(BigDecimal.ZERO);
                 ratio.setMaxRatio(new BigDecimal("100.00"));
                 ratio.setCurrentRatio(BigDecimal.ZERO);
@@ -208,7 +220,18 @@ public class OrgBusinessRatioServiceImpl extends ServiceImpl<OrgBusinessRatioMap
                 this.save(ratio);
             }
 
-            log.info("成功为项目{}年度{}初始化{}个业态配比", orgId, year, level1Types.size());
+            // 首次初始化（无任何已有配比）时平均分配
+            if (existingList.isEmpty() && !level1Types.isEmpty()) {
+                BigDecimal targetRatio = BigDecimal.valueOf(100.0 / level1Types.size())
+                        .setScale(2, BigDecimal.ROUND_HALF_UP);
+                LambdaUpdateWrapper<OrgBusinessRatio> updateWrapper = new LambdaUpdateWrapper<>();
+                updateWrapper.eq(OrgBusinessRatio::getOrgId, orgId)
+                        .eq(OrgBusinessRatio::getYear, year)
+                        .set(OrgBusinessRatio::getTargetRatio, targetRatio);
+                this.update(updateWrapper);
+            }
+
+            log.info("为项目{}年度{}补充了{}个业态配比", orgId, year, missingTypes.size());
             return true;
         } catch (Exception e) {
             log.error("初始化项目业态配比失败, orgId: {}, year: {}", orgId, year, e);

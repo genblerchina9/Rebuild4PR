@@ -83,6 +83,14 @@ public class AssetSplitOrderController {
         return Result.success(splitOrderService.pageOrders(floorId, status, pageNum, pageSize));
     }
 
+    @GetMapping("/check-eligible")
+    @PreAuthorize("hasAuthority('asset:split:add')")
+    public Result<java.util.Map<String, Object>> checkEligible(
+            @RequestParam String assetType,
+            @RequestParam Long assetId) {
+        return Result.success(splitOrderService.checkAssetEligible(assetType, assetId));
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('asset:split:add')")
     public Result<AssetSplitOrder> detail(@PathVariable Long id) {

@@ -4,6 +4,7 @@
     v-model="dialogVisible"
     width="700px"
     destroy-on-close
+    append-to-body
   >
     <div v-loading="loading">
       <!-- 基本信息 -->

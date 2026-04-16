@@ -64,5 +64,10 @@ public class BatchAssetCreateDTO implements Serializable {
          * 实际面积（㎡），从SVG的data-actual_area属性获取
          */
         private java.math.BigDecimal area;
+
+        /**
+         * 管理部门ID（可选，批量导入时设置）
+         */
+        private Long deptId;
     }
 }

@@ -8,129 +8,91 @@
     <!-- 统计卡片 -->
     <el-row :gutter="16" class="stat-cards">
       <el-col :span="4">
-        <el-card shadow="hover" class="stat-card">
+        <div class="stat-card">
           <div class="stat-icon total-icon">
-            <Icon name="Building2" :size="22" />
+            <Icon name="Building2" :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.totalShops') }}</div>
             <div class="stat-value color-primary">{{ stats.totalShops ?? '-' }}</div>
           </div>
-        </el-card>
+        </div>
       </el-col>
       <el-col :span="4">
-        <el-card shadow="hover" class="stat-card">
+        <div class="stat-card">
           <div class="stat-icon gla-icon">
-            <Icon name="Maximize2" :size="22" />
+            <Icon name="Maximize2" :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.totalGLA') }}</div>
             <div class="stat-value color-info">{{ formatArea(stats.totalGLA) }}</div>
           </div>
-        </el-card>
+        </div>
       </el-col>
       <el-col :span="4">
-        <el-card shadow="hover" class="stat-card">
+        <div class="stat-card">
           <div class="stat-icon rented-icon">
-            <Icon name="CheckCircle" :size="22" />
+            <Icon name="CheckCircle" :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.rentedArea') }}</div>
             <div class="stat-value color-success">{{ formatArea(stats.rentedArea) }}</div>
           </div>
-        </el-card>
+        </div>
       </el-col>
       <el-col :span="4">
-        <el-card shadow="hover" class="stat-card">
+        <div class="stat-card">
           <div class="stat-icon vacant-icon">
-            <Icon name="AlertCircle" :size="22" />
+            <Icon name="AlertCircle" :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.vacantArea') }}</div>
             <div class="stat-value color-danger">{{ formatArea(stats.vacantArea) }}</div>
           </div>
-        </el-card>
+        </div>
       </el-col>
       <el-col :span="4">
-        <el-card shadow="hover" class="stat-card">
+        <div class="stat-card">
           <div class="stat-icon rate-icon">
-            <Icon name="TrendingUp" :size="22" />
+            <Icon name="TrendingUp" :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.leaseRate') }}</div>
             <div class="stat-value color-warning">{{ formatPercent(stats.leaseRate) }}</div>
           </div>
-        </el-card>
+        </div>
       </el-col>
       <el-col :span="4">
-        <el-card shadow="hover" class="stat-card">
+        <div class="stat-card">
           <div class="stat-icon price-icon">
-            <Icon name="DollarSign" :size="22" />
+            <Icon name="DollarSign" :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.avgRentPrice') }}</div>
             <div class="stat-value color-primary">{{ formatMoney(stats.avgRentPrice) }}</div>
           </div>
-        </el-card>
+        </div>
       </el-col>
     </el-row>
 
     <!-- 筛选条件 -->
-    <div class="filter-section">
-      <el-form :inline="true" :model="queryParams" size="default">
-        <el-form-item :label="t('report.shopLedger.building')">
-          <el-select
-            v-model="queryParams.buildingId"
-            :placeholder="t('common.selectPlaceholder')"
-            clearable
-            style="width: 160px"
-            @change="handleBuildingChange"
-          >
-            <el-option
-              v-for="item in buildingList"
-              :key="item.id"
-              :label="item.buildingName"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('report.shopLedger.floor')">
-          <el-select
-            v-model="queryParams.floorId"
-            :placeholder="t('common.selectPlaceholder')"
-            clearable
-            :disabled="!queryParams.buildingId"
-            style="width: 140px"
-          >
-            <el-option
-              v-for="item in floorList"
-              :key="item.id"
-              :label="item.floorName"
-              :value="item.id"
-            />
-          </el-select>
-        </el-form-item>
-        <el-form-item :label="t('report.shopLedger.businessType')">
-          <el-select
-            v-model="queryParams.businessType"
-            :placeholder="t('common.selectPlaceholder')"
-            clearable
-            style="width: 130px"
-          >
-            <el-option
-              v-for="item in businessTypeOptions"
-              :key="item.value"
-              :label="item.label"
-              :value="item.value"
-            />
-          </el-select>
-        </el-form-item>
+    <ReportFilter
+      ref="filterRef"
+      :show-date-range="false"
+      show-building
+      show-floor
+      show-biz-type
+      @search="handleSearch"
+      @export="handleExport"
+    >
+      <template #extra>
         <el-form-item :label="t('report.shopLedger.shopStatus')">
           <el-select
-            v-model="queryParams.shopStatus"
+            v-model="shopStatus"
             :placeholder="t('common.selectPlaceholder')"
             clearable
             style="width: 130px"
+            :teleported="false"
           >
             <el-option
               v-for="item in shopStatusOptions"
@@ -142,29 +104,14 @@
         </el-form-item>
         <el-form-item :label="t('report.shopLedger.keyword')">
           <el-input
-            v-model="queryParams.keyword"
+            v-model="keyword"
             :placeholder="t('report.shopLedger.keywordPlaceholder')"
             clearable
-            style="width: 180px"
-            @keyup.enter="handleSearch"
-          >
-            <template #prefix>
-              <Icon name="Search" :size="14" />
-            </template>
-          </el-input>
+            style="width: 160px"
+          />
         </el-form-item>
-        <el-form-item>
-          <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="14" />
-            {{ t('common.search') }}
-          </el-button>
-          <el-button @click="handleReset">
-            <Icon name="RefreshCcw" :size="14" />
-            {{ t('common.reset') }}
-          </el-button>
-        </el-form-item>
-      </el-form>
-    </div>
+      </template>
+    </ReportFilter>
 
     <!-- 工具栏 -->
     <vxe-toolbar ref="toolbarRef" export print custom>
@@ -196,9 +143,7 @@
         border
         stripe
         show-overflow="tooltip"
-        highlight-hover-row
-        highlight-current-row
-        resizable
+        :row-config="{ isHover: true, isCurrent: true }"
         :height="tableHeight"
       >
         <vxe-column type="seq" :title="t('common.seq')" width="60" align="center" />
@@ -288,10 +233,11 @@
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
+import ReportFilter from '@/components/ReportFilter/index.vue'
+import { exportToExcel } from '@/utils/excelExport'
 import { getShopLedger } from '@/api/report/index'
-import { getBuildingList } from '@/api/asset/building'
-import { getFloorsByBuildingId } from '@/api/asset/floor'
 
 const { t } = useI18n()
 
@@ -300,21 +246,25 @@ const loading = ref(false)
 const isFullscreen = ref(false)
 const tableRef = ref()
 const toolbarRef = ref()
+const filterRef = ref()
 const tableHeight = ref(480)
 
-// 查询参数
+// ReportFilter 自定义筛选字段
+const shopStatus = ref('')
+const keyword = ref('')
+
+// 查询参数（分页 + 由 ReportFilter 合并后的筛选条件）
 const queryParams = reactive({
   page: 1,
-  size: 20,
-  buildingId: '',
-  floorId: '',
-  businessType: '',
-  shopStatus: '',
-  keyword: ''
+  size: 20
 })
 
 const total = ref(0)
-const tableData = ref([])
+const allData = ref([])
+const tableData = computed(() => {
+  const start = (queryParams.page - 1) * queryParams.size
+  return allData.value.slice(start, start + queryParams.size)
+})
 
 // 统计数据
 const stats = ref({
@@ -326,19 +276,7 @@ const stats = ref({
   avgRentPrice: 0
 })
 
-// 楼栋/楼层列表
-const buildingList = ref([])
-const floorList = ref([])
-
 // ==================== 下拉选项 (computed) ====================
-const businessTypeOptions = computed(() => [
-  { label: t('config.businessType.retail'), value: 'retail' },
-  { label: t('config.businessType.food'), value: 'food' },
-  { label: t('config.businessType.entertainment'), value: 'entertainment' },
-  { label: t('config.businessType.service'), value: 'service' },
-  { label: t('config.businessType.mixed'), value: 'mixed' }
-])
-
 const shopStatusOptions = computed(() => [
   { label: t('report.shopLedger.statusRented'), value: 'RENTED' },
   { label: t('report.shopLedger.statusAvailable'), value: 'AVAILABLE' },
@@ -348,7 +286,7 @@ const shopStatusOptions = computed(() => [
 
 // 导出配置
 const exportConfig = {
-  types: ['xlsx', 'csv', 'html'],
+  types: ['csv', 'html'],
   modes: ['current', 'all']
 }
 
@@ -442,23 +380,23 @@ const getLeasingStatusLabel = (status) => {
 }
 
 // ==================== 数据加载 ====================
-const loadData = async () => {
+const loadData = async (filterParams = {}) => {
   loading.value = true
   try {
     const params = {
       page: queryParams.page,
       size: queryParams.size,
-      buildingId: queryParams.buildingId || undefined,
-      floorId: queryParams.floorId || undefined,
-      businessType: queryParams.businessType || undefined,
-      status: queryParams.shopStatus || undefined,
-      keyword: queryParams.keyword || undefined
+      buildingId: filterParams.buildingId || undefined,
+      floorId: filterParams.floorId || undefined,
+      businessType: filterParams.businessType || undefined,
+      status: shopStatus.value || undefined,
+      keyword: keyword.value || undefined
     }
     const res = await getShopLedger(params)
     if (res.code === 200) {
       const d = res.data || {}
-      tableData.value = d.list || []
-      total.value = tableData.value.length
+      allData.value = d.list || []
+      total.value = allData.value.length
       // 更新统计卡片
       const s = d.summary || {}
       stats.value = {
@@ -477,63 +415,44 @@ const loadData = async () => {
   }
 }
 
-// 加载楼栋列表
-const loadBuildingList = async () => {
-  try {
-    const res = await getBuildingList()
-    if (res.code === 200) {
-      buildingList.value = res.data || []
-    }
-  } catch (error) {
-    console.error('Load building list failed:', error)
-  }
+// ==================== 事件处理 ====================
+const handleSearch = (params) => {
+  queryParams.page = 1
+  loadData(params)
 }
 
-// 加载楼层列表
-const loadFloorList = async (buildingId) => {
-  if (!buildingId) {
-    floorList.value = []
+const handleExport = () => {
+  if (!allData.value || allData.value.length === 0) {
+    ElMessage.warning(t('common.noData') || '暂无数据可导出')
     return
   }
-  try {
-    const res = await getFloorsByBuildingId(buildingId)
-    if (res.code === 200) {
-      floorList.value = res.data || []
-    }
-  } catch (error) {
-    console.error('Load floor list failed:', error)
-  }
-}
-
-// ==================== 事件处理 ====================
-const handleBuildingChange = (val) => {
-  queryParams.floorId = ''
-  if (val) {
-    loadFloorList(val)
-  } else {
-    floorList.value = []
-  }
-}
-
-const handleSearch = () => {
-  queryParams.page = 1
-  loadData()
-}
-
-const handleReset = () => {
-  queryParams.page = 1
-  queryParams.size = 20
-  queryParams.buildingId = ''
-  queryParams.floorId = ''
-  queryParams.businessType = ''
-  queryParams.shopStatus = ''
-  queryParams.keyword = ''
-  floorList.value = []
-  loadData()
+  const columns = [
+    { key: 'buildingName', title: t('report.shopLedger.colBuilding') },
+    { key: 'floorName', title: t('report.shopLedger.colFloor') },
+    { key: 'shopCode', title: t('report.shopLedger.colShopCode') },
+    { key: 'shopName', title: t('report.shopLedger.colShopName') },
+    { key: 'area', title: t('report.shopLedger.colArea') },
+    { key: 'rentableArea', title: t('report.shopLedger.colRentableArea') },
+    { key: 'businessTypeName', title: t('report.shopLedger.colBusinessType') },
+    { key: 'status', title: t('report.shopLedger.colShopStatus') },
+    { key: 'merchantName', title: t('report.shopLedger.colMerchant') },
+    { key: 'brandName', title: t('report.shopLedger.colBrand') },
+    { key: 'contractNo', title: t('report.shopLedger.colContractNo') },
+    { key: 'monthlyRent', title: t('report.shopLedger.colMonthlyRent') },
+    { key: 'progressStatus', title: t('report.shopLedger.colLeasingStatus') }
+  ]
+  // Map status/progressStatus labels for export
+  const exportData = allData.value.map(row => ({
+    ...row,
+    status: getShopStatusLabel(row.status),
+    progressStatus: getLeasingStatusLabel(row.progressStatus)
+  }))
+  exportToExcel(exportData, columns, t('report.shopLedger.title'))
 }
 
 const handlePageChange = () => {
-  loadData()
+  const filterParams = filterRef.value?.getParams() || {}
+  loadData(filterParams)
 }
 
 const toggleFullscreen = () => {
@@ -548,7 +467,6 @@ onMounted(() => {
       tableRef.value.connect(toolbarRef.value)
     }
   })
-  loadBuildingList()
   loadData()
 })
 </script>
@@ -565,7 +483,7 @@ onMounted(() => {
     .page-title {
       font-size: 18px;
       font-weight: 600;
-      color: #1e293b;
+      color: var(--text-primary);
       margin: 0;
     }
   }
@@ -575,12 +493,15 @@ onMounted(() => {
     margin-bottom: 16px;
 
     .stat-card {
-      :deep(.el-card__body) {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 16px;
-      }
+      background: var(--bg-card);
+      border-radius: 8px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-height: 88px;
+      box-sizing: border-box;
 
       .stat-icon {
         width: 48px;
@@ -593,32 +514,32 @@ onMounted(() => {
 
         &.total-icon {
           background: var(--bg-info-light);
-          color: #2563eb;
+          color: var(--primary);
         }
 
         &.gla-icon {
           background: var(--bg-info-light);
-          color: #0284c7;
+          color: var(--primary);
         }
 
         &.rented-icon {
           background: var(--bg-success-light);
-          color: #16a34a;
+          color: var(--success);
         }
 
         &.vacant-icon {
           background: var(--bg-danger-light);
-          color: #dc2626;
+          color: var(--danger);
         }
 
         &.rate-icon {
-          background: var(--bg-card)beb;
-          color: #d97706;
+          background: var(--bg-info-light);
+          color: var(--warning);
         }
 
         &.price-icon {
-          background: #faf5ff;
-          color: #7c3aed;
+          background: var(--bg-info-light);
+          color: var(--primary);
         }
       }
 
@@ -627,67 +548,58 @@ onMounted(() => {
         min-width: 0;
 
         .stat-label {
-          font-size: 12px;
+          font-size: 13px;
           color: var(--text-secondary);
-          margin-bottom: 4px;
+          margin-bottom: 6px;
           white-space: nowrap;
           overflow: hidden;
           text-overflow: ellipsis;
         }
 
         .stat-value {
-          font-size: 28px;
-          font-weight: 600;
+          font-size: 22px;
+          font-weight: 700;
           line-height: 1.2;
+          color: var(--text-primary);
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
 
           &.color-primary {
-            color: #2563eb;
+            color: var(--primary);
           }
 
           &.color-info {
-            color: #0284c7;
+            color: var(--primary);
           }
 
           &.color-success {
-            color: #16a34a;
+            color: var(--success);
           }
 
           &.color-danger {
-            color: #dc2626;
+            color: var(--danger);
           }
 
           &.color-warning {
-            color: #d97706;
+            color: var(--warning);
           }
         }
       }
     }
   }
 
-  // 筛选区
-  .filter-section {
-    padding: 16px;
-    background: var(--bg-card);
-    border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    margin-bottom: 16px;
-
-    :deep(.el-form-item) {
-      margin-bottom: 0;
-    }
-  }
-
   // 表格容器
   .table-container {
     background: var(--bg-card);
-    border: 1px solid #e2e8f0;
+    border: 1px solid var(--border-base);
     border-radius: 8px;
     margin-bottom: 16px;
 
     .shop-code {
       font-family: monospace;
       font-size: 12px;
-      color: #2563eb;
+      color: var(--primary);
     }
 
     .contract-no {

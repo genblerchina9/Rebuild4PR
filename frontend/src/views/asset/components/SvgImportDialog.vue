@@ -2,42 +2,90 @@
   <el-dialog
     :title="t('asset.svgImport.title')"
     v-model="dialogVisible"
-    width="1100px"
+    width="90vw"
     :close-on-click-modal="false"
+    top="3vh"
     @close="handleClose"
   >
-    <!-- 顶部统计 -->
-    <div class="svg-import-stats">
-      <div class="stats-summary">
-        {{ t('asset.svgImport.shapesFound', { count: shapes.length }) }}
+    <!-- 顶部统计 + 批量操作 -->
+    <div class="svg-import-toolbar">
+      <div class="toolbar-stats">
+        <span class="stats-summary">
+          {{ t('asset.svgImport.shapesFound', { count: shapes.length }) }}
+        </span>
+        <div class="stats-breakdown">
+          <span
+            v-for="item in typeBreakdown"
+            :key="item.type"
+            class="stats-tag"
+            :style="{ background: item.bgColor, color: item.color, borderColor: item.color }"
+          >
+            {{ item.label }}: {{ item.count }}
+          </span>
+          <span v-if="unmatchedCount > 0" class="stats-tag stats-tag--unmatched">
+            {{ t('asset.svgImport.unmatched') }}: {{ unmatchedCount }}
+          </span>
+          <span v-if="ignoredCount > 0" class="stats-tag stats-tag--ignored">
+            {{ t('asset.svgImport.ignored') }}: {{ ignoredCount }}
+          </span>
+          <span v-if="totalArea > 0" class="stats-tag stats-tag--area">
+            {{ t('asset.svgImport.totalArea') }}: {{ totalArea.toFixed(2) }}㎡
+          </span>
+        </div>
       </div>
-      <div class="stats-breakdown">
-        <span
-          v-for="item in typeBreakdown"
-          :key="item.type"
-          class="stats-tag"
-          :style="{ background: item.bgColor, color: item.color, borderColor: item.color }"
-        >
-          {{ item.label }}: {{ item.count }}
-        </span>
-        <span
-          v-if="unmatchedCount > 0"
-          class="stats-tag stats-tag--unmatched"
-        >
-          {{ t('asset.svgImport.unmatched') }}: {{ unmatchedCount }}
-        </span>
-        <span
-          v-if="ignoredCount > 0"
-          class="stats-tag stats-tag--ignored"
-        >
-          {{ t('asset.svgImport.ignored') }}: {{ ignoredCount }}
-        </span>
-        <span
-          v-if="totalArea > 0"
-          class="stats-tag stats-tag--area"
-        >
-          {{ t('asset.svgImport.totalArea') }}: {{ totalArea.toFixed(2) }}㎡
-        </span>
+      <div class="toolbar-batch">
+        <div class="batch-group">
+          <span class="batch-label">{{ t('asset.svgImport.batchDept') }}</span>
+          <el-tree-select
+            v-model="batchDeptId"
+            :data="deptTree"
+            :props="{ label: 'deptName', value: 'id', children: 'children' }"
+            :placeholder="t('asset.svgImport.selectDept')"
+            size="small"
+            style="width: 160px"
+            :teleported="false"
+            check-strictly
+            filterable
+            clearable
+          />
+          <el-button size="small" type="primary" plain @click="handleBatchDept" :disabled="!batchDeptId">
+            {{ t('asset.svgImport.apply') }}
+          </el-button>
+        </div>
+        <div class="batch-group">
+          <span class="batch-label">{{ t('asset.svgImport.batchArea') }}</span>
+          <el-input-number
+            v-model="batchArea"
+            size="small"
+            :min="0"
+            :precision="2"
+            :placeholder="t('asset.svgImport.areaPlaceholder')"
+            style="width: 110px"
+          />
+          <span class="batch-unit">㎡</span>
+          <el-button size="small" type="primary" plain @click="handleBatchArea" :disabled="!batchArea">
+            {{ t('asset.svgImport.apply') }}
+          </el-button>
+        </div>
+        <div class="batch-group">
+          <span class="batch-label">{{ t('asset.svgImport.setUnmatchedTo') }}</span>
+          <el-select
+            v-model="batchType"
+            :placeholder="t('asset.svgImport.select')"
+            size="small"
+            style="width: 100px"
+            :teleported="false"
+            @change="handleBatchSet"
+          >
+            <el-option
+              v-for="opt in assetTypeOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+            <el-option :label="t('asset.svgImport.ignore')" value="IGNORE" />
+          </el-select>
+        </div>
       </div>
     </div>
 
@@ -51,6 +99,7 @@
         <div
           class="svg-preview-content"
           v-html="enhancedSvgContent"
+          @click="handlePreviewClick"
         ></div>
       </div>
 
@@ -58,42 +107,25 @@
       <div class="shape-list-panel">
         <div class="list-header">
           <span class="list-title">{{ t('asset.svgImport.shapeList') }}（{{ shapes.length }}）</span>
-          <!-- 批量操作 -->
-          <div class="batch-action">
-            <span class="batch-label">{{ t('asset.svgImport.setUnmatchedTo') }}</span>
-            <el-select
-              v-model="batchType"
-              :placeholder="t('asset.svgImport.select')"
-              size="small"
-              style="width: 100px"
-              :teleported="false"
-              @change="handleBatchSet"
-            >
-              <el-option
-                v-for="opt in assetTypeOptions"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
-              />
-              <el-option :label="t('asset.svgImport.ignore')" value="IGNORE" />
-            </el-select>
-          </div>
         </div>
 
-        <el-scrollbar height="420px">
+        <el-scrollbar height="calc(70vh - 80px)">
           <div class="shape-card-list">
             <div
               v-for="(item, idx) in shapes"
               :key="idx"
+              :id="'shape-card-' + idx"
               class="shape-card"
               :class="{
                 'shape-card--matched': item.selectedType && item.selectedType !== 'IGNORE',
                 'shape-card--unmatched': !item.selectedType,
                 'shape-card--ignored': item.selectedType === 'IGNORE',
+                'shape-card--active': selectedIndex === idx,
                 'shape-card--hovered': hoveredIndex === idx
               }"
               @mouseenter="hoveredIndex = idx"
               @mouseleave="hoveredIndex = -1"
+              @click="selectShape(idx)"
             >
               <!-- 序号 -->
               <span class="shape-index">#{{ idx + 1 }}</span>
@@ -102,7 +134,6 @@
               <div class="shape-info">
                 <!-- 第一行：ID + 匹配状态 -->
                 <div class="shape-row-primary">
-                  <!-- SVG元素ID -->
                   <span class="shape-id" v-if="item.id" :title="item.id">
                     {{ item.id }}
                   </span>
@@ -110,7 +141,6 @@
                     {{ t('asset.svgImport.noId') }}
                   </span>
 
-                  <!-- 匹配结果标签 -->
                   <span
                     v-if="item.selectedType && item.selectedType !== 'IGNORE'"
                     class="match-badge"
@@ -126,28 +156,17 @@
                   </span>
                 </div>
 
-                <!-- 第二行：名称、编码、识别依据 -->
+                <!-- 第二行：名称、编码 -->
                 <div class="shape-row-secondary">
-                  <span v-if="item.dataName" class="shape-detail" :title="t('asset.svgImport.nameLabel') + item.dataName">
+                  <span v-if="item.dataName" class="shape-detail" :title="item.dataName">
                     {{ item.dataName }}
                   </span>
-                  <span v-if="item.dataCode" class="shape-detail" :title="t('asset.svgImport.codeLabel') + item.dataCode">
+                  <span v-if="item.dataCode" class="shape-detail" :title="item.dataCode">
                     {{ item.dataCode }}
                   </span>
-                  <el-input-number
-                    v-model="item.actualArea"
-                    :min="0"
-                    :precision="2"
-                    :controls="false"
-                    size="small"
-                    :placeholder="t('asset.svgImport.areaPlaceholder')"
-                    class="area-input"
-                  />
-                  <span class="shape-detail shape-detail--area">㎡</span>
                   <span class="shape-detail shape-detail--source" :title="sourceLabel(item.source)">
                     via {{ sourceLabel(item.source) }}
                   </span>
-                  <!-- 原始色块 -->
                   <span
                     v-if="item.fillColor && item.fillColor !== 'none'"
                     class="color-swatch"
@@ -155,27 +174,53 @@
                     :title="item.fillColor"
                   ></span>
                 </div>
-              </div>
 
-              <!-- 类型选择 -->
-              <el-select
-                v-model="item.selectedType"
-                :placeholder="t('asset.svgImport.selectType')"
-                size="small"
-                class="type-select"
-                :teleported="false"
-              >
-                <el-option
-                  v-for="opt in assetTypeOptions"
-                  :key="opt.value"
-                  :label="opt.label"
-                  :value="opt.value"
-                >
-                  <span class="type-dot" :style="{ background: opt.color }"></span>
-                  {{ opt.label }}
-                </el-option>
-                <el-option :label="t('asset.svgImport.ignore')" value="IGNORE" />
-              </el-select>
+                <!-- 第三行：操作控件 -->
+                <div class="shape-row-controls">
+                  <!-- 类型选择 -->
+                  <el-select
+                    v-model="item.selectedType"
+                    :placeholder="t('asset.svgImport.selectType')"
+                    size="small"
+                    class="control-type"
+                    :teleported="false"
+                  >
+                    <el-option
+                      v-for="opt in assetTypeOptions"
+                      :key="opt.value"
+                      :label="opt.label"
+                      :value="opt.value"
+                    >
+                      <span class="type-dot" :style="{ background: opt.color }"></span>
+                      {{ opt.label }}
+                    </el-option>
+                    <el-option :label="t('asset.svgImport.ignore')" value="IGNORE" />
+                  </el-select>
+
+                  <!-- 面积 -->
+                  <el-input
+                    v-model="item.actualArea"
+                    size="small"
+                    :placeholder="t('asset.svgImport.areaPlaceholder')"
+                    class="control-area"
+                  />
+                  <span class="control-unit">㎡</span>
+
+                  <!-- 部门 -->
+                  <el-tree-select
+                    v-model="item.deptId"
+                    :data="deptTree"
+                    :props="{ label: 'deptName', value: 'id', children: 'children' }"
+                    :placeholder="t('asset.svgImport.selectDept')"
+                    size="small"
+                    class="control-dept"
+                    :teleported="false"
+                    check-strictly
+                    filterable
+                    clearable
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </el-scrollbar>
@@ -200,11 +245,14 @@
 </template>
 
 <script setup name="SvgImportDialog">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
+import request from '@/utils/request'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const userStore = useUserStore()
 import { ASSET_TYPES } from '@/config/assetTypes'
 
 const props = defineProps({
@@ -218,16 +266,41 @@ const props = defineProps({
   }
 })
 
-const emit = defineEmits(['confirm'])
+const emit = defineEmits(['confirm', 'closed'])
 
 // 状态
 const dialogVisible = ref(false)
 const shapes = ref([])
 const svgContent = ref('')
+const cleanSvgContent = ref('') // 去除资产元素后的干净底图
 const setAsBackground = ref(false)
 const batchType = ref(null)
+const batchDeptId = ref(null)
+const batchArea = ref(null)
 const hoveredIndex = ref(-1)
+const selectedIndex = ref(-1) // 点击选中的shape索引
 const importing = ref(false)
+const deptTree = ref([])
+let wasConfirmed = false
+
+// 加载当前组织的部门树
+async function loadDeptTree() {
+  try {
+    const params = {}
+    const orgId = userStore.orgId
+    if (orgId) params.orgId = orgId
+    const res = await request({ url: '/dept/tree', method: 'get', params })
+    if (res.code === 200 && res.data) {
+      deptTree.value = res.data
+    }
+  } catch (e) {
+    console.warn('加载部门树失败:', e)
+  }
+}
+
+onMounted(() => {
+  loadDeptTree()
+})
 
 // 资产类型选项
 const assetTypeOptions = computed(() => {
@@ -258,11 +331,11 @@ const confirmCount = computed(() => {
   return shapes.value.filter(s => s.selectedType && s.selectedType !== 'IGNORE').length
 })
 
-// 总面积（已匹配且有面积数据的形状）
+// 总面积
 const totalArea = computed(() => {
   return shapes.value
     .filter(s => s.selectedType && s.selectedType !== 'IGNORE' && s.actualArea)
-    .reduce((sum, s) => sum + s.actualArea, 0)
+    .reduce((sum, s) => sum + (parseFloat(s.actualArea) || 0), 0)
 })
 
 // 按类型分组统计
@@ -302,26 +375,23 @@ const enhancedSvgContent = computed(() => {
     const svgEl = doc.querySelector('svg')
     if (!svgEl) return sanitizedSvgContent.value
 
-    // 确保 viewBox 存在以便自适应缩放
     if (!svgEl.getAttribute('viewBox')) {
       const w = parseFloat(svgEl.getAttribute('width') || '800')
       const h = parseFloat(svgEl.getAttribute('height') || '600')
       svgEl.setAttribute('viewBox', `0 0 ${w} ${h}`)
     }
-    // 让SVG自适应容器
     svgEl.setAttribute('width', '100%')
     svgEl.setAttribute('height', '100%')
     svgEl.setAttribute('preserveAspectRatio', 'xMidYMid meet')
 
     const ns = 'http://www.w3.org/2000/svg'
 
-    // 为每个识别到的形状添加叠加标注
     shapes.value.forEach((shape, idx) => {
       const isMatched = shape.selectedType && shape.selectedType !== 'IGNORE'
       const isIgnored = shape.selectedType === 'IGNORE'
       const isHovered = hoveredIndex.value === idx
+      const isSelected = selectedIndex.value === idx
 
-      // 颜色方案
       let strokeColor, fillOverlay, labelBg
       if (isMatched) {
         const typeColor = ASSET_TYPES[shape.selectedType]?.color || '#4CAF50'
@@ -338,14 +408,14 @@ const enhancedSvgContent = computed(() => {
         labelBg = '#FF9800'
       }
 
-      // hover时加深
-      if (isHovered) {
+      if (isSelected) {
+        fillOverlay = strokeColor + '50'
+      } else if (isHovered) {
         fillOverlay = strokeColor + '40'
       }
 
-      const strokeWidth = isHovered ? 4 : 2.5
+      const strokeWidth = isSelected ? 4.5 : (isHovered ? 4 : 2.5)
 
-      // 叠加边框矩形
       const overlay = doc.createElementNS(ns, 'rect')
       overlay.setAttribute('x', String(shape.x))
       overlay.setAttribute('y', String(shape.y))
@@ -359,10 +429,11 @@ const enhancedSvgContent = computed(() => {
       }
       overlay.setAttribute('rx', '3')
       overlay.setAttribute('ry', '3')
-      overlay.setAttribute('pointer-events', 'none')
+      overlay.setAttribute('pointer-events', 'all')
+      overlay.setAttribute('data-shape-idx', String(idx))
+      overlay.setAttribute('style', 'cursor:pointer')
       svgEl.appendChild(overlay)
 
-      // 编号标签背景
       const baseW = idx >= 9 ? 28 : 22
       const labelW = shape.actualArea ? baseW + String(shape.actualArea).length * 6 + 16 : baseW
       const labelH = 18
@@ -380,7 +451,6 @@ const enhancedSvgContent = computed(() => {
       labelRect.setAttribute('pointer-events', 'none')
       svgEl.appendChild(labelRect)
 
-      // 编号文字
       const labelText = doc.createElementNS(ns, 'text')
       labelText.setAttribute('x', String(labelX + labelW / 2))
       labelText.setAttribute('y', String(labelY + 13))
@@ -410,19 +480,57 @@ function getTypeColor(type) {
 }
 
 /**
- * 打开对话框
- * @param {Array} parsedShapes 解析后的形状数组
- * @param {string} rawSvgContent 原始SVG内容
+ * 根据最终选择的类型，从原始SVG中移除被选为资产的元素，生成干净底图
  */
-function open(parsedShapes, rawSvgContent) {
+function generateCleanBackground() {
+  if (!svgContent.value) return ''
+  try {
+    const parser = new DOMParser()
+    const doc = parser.parseFromString(svgContent.value, 'image/svg+xml')
+    const svgEl = doc.querySelector('svg')
+    if (!svgEl) return svgContent.value
+
+    const shapeSelectors = 'rect, circle, ellipse, polygon, path'
+    const elements = svgEl.querySelectorAll(shapeSelectors)
+
+    // 收集需要移除的元素index（最终被选为资产且非忽略的）
+    const indexesToRemove = new Set()
+    shapes.value.forEach((shape) => {
+      if (shape.selectedType && shape.selectedType !== 'IGNORE') {
+        if (shape.index != null) {
+          indexesToRemove.add(shape.index)
+        }
+      }
+    })
+
+    // 按index从后往前移除（避免index偏移）
+    const elArray = Array.from(elements)
+    for (let i = elArray.length - 1; i >= 0; i--) {
+      if (indexesToRemove.has(i)) {
+        elArray[i].remove()
+      }
+    }
+
+    return new XMLSerializer().serializeToString(doc)
+  } catch {
+    return svgContent.value
+  }
+}
+
+function open(parsedShapes, rawSvgContent, rawCleanSvgContent) {
   shapes.value = parsedShapes.map(s => ({
     ...s,
-    selectedType: s.inferredType || null
+    selectedType: s.inferredType || null,
+    deptId: null
   }))
   svgContent.value = rawSvgContent
+  cleanSvgContent.value = rawCleanSvgContent || rawSvgContent
   setAsBackground.value = false
   batchType.value = null
+  batchDeptId.value = null
+  batchArea.value = null
   hoveredIndex.value = -1
+  selectedIndex.value = -1
   importing.value = false
   dialogVisible.value = true
 }
@@ -437,7 +545,45 @@ function handleBatchSet(val) {
   })
 }
 
-// 识别来源标签文字
+// 批量设置部门（应用到所有已匹配且非忽略的形状）
+function handleBatchDept() {
+  if (!batchDeptId.value) return
+  shapes.value.forEach(item => {
+    if (item.selectedType && item.selectedType !== 'IGNORE') {
+      item.deptId = batchDeptId.value
+    }
+  })
+}
+
+// 批量设置面积（应用到所有已匹配且非忽略、且面积为空的形状）
+function handleBatchArea() {
+  if (batchArea.value == null) return
+  shapes.value.forEach(item => {
+    if (item.selectedType && item.selectedType !== 'IGNORE' && !item.actualArea) {
+      item.actualArea = String(batchArea.value)
+    }
+  })
+}
+
+// 点击SVG预览中的shape → 选中并滚动到右侧对应行
+function handlePreviewClick(e) {
+  const target = e.target
+  const idx = target.getAttribute?.('data-shape-idx')
+  if (idx != null) {
+    selectShape(Number(idx))
+  }
+}
+
+// 选中某个shape：高亮SVG + 滚动右侧列表到对应行
+function selectShape(idx) {
+  selectedIndex.value = idx
+  hoveredIndex.value = idx
+  const el = document.getElementById('shape-card-' + idx)
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+  }
+}
+
 function sourceLabel(source) {
   const map = {
     'data-type': t('asset.svgImport.sourceDataType'),
@@ -476,18 +622,22 @@ async function handleConfirm() {
       },
       name: s.dataName || s.id || null,
       code: s.dataCode || null,
-      area: s.actualArea != null ? s.actualArea : null
+      area: s.actualArea != null && s.actualArea !== '' ? parseFloat(s.actualArea) : null,
+      deptId: s.deptId || null
     }))
 
   emit('confirm', {
     shapes: result,
     setAsBackground: setAsBackground.value,
-    svgContent: svgContent.value
+    svgContent: generateCleanBackground()
   })
+  wasConfirmed = true
   dialogVisible.value = false
 }
 
 function handleClose() {
+  emit('closed', wasConfirmed)
+  wasConfirmed = false
   dialogVisible.value = false
   shapes.value = []
   svgContent.value = ''
@@ -498,68 +648,100 @@ defineExpose({ open })
 </script>
 
 <style scoped lang="scss">
-.svg-import-stats {
+.svg-import-toolbar {
   padding: 10px 14px;
   margin-bottom: 12px;
   background: var(--bg-info-light);
-  border: 1px solid #d0e8ff;
+  border: 1px solid var(--border-base);
   border-radius: 6px;
   display: flex;
-  align-items: center;
-  gap: 16px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
 
-  .stats-summary {
-    font-size: 13px;
-    color: var(--text-regular);
-    flex-shrink: 0;
-
-    strong {
-      color: var(--primary);
-      font-size: 16px;
-    }
-  }
-
-  .stats-breakdown {
+  .toolbar-stats {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 16px;
     flex-wrap: wrap;
+
+    .stats-summary {
+      font-size: 13px;
+      color: var(--text-regular);
+      flex-shrink: 0;
+
+      strong {
+        color: var(--primary);
+        font-size: 16px;
+      }
+    }
+
+    .stats-breakdown {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
   }
 
-  .stats-tag {
-    display: inline-flex;
+  .toolbar-batch {
+    display: flex;
     align-items: center;
-    padding: 2px 8px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 500;
-    border: 1px solid;
+    gap: 16px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-light);
 
-    &--unmatched {
-      background: var(--bg-warning-light) !important;
-      color: #E65100 !important;
-      border-color: #FF9800 !important;
-    }
+    .batch-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
 
-    &--ignored {
-      background: var(--bg-section) !important;
-      color: var(--text-secondary) !important;
-      border-color: var(--border-base) !important;
-    }
+      .batch-label {
+        font-size: 12px;
+        color: var(--text-secondary);
+        white-space: nowrap;
+      }
 
-    &--area {
-      background: var(--bg-warning-light);
-      color: #e6a23c;
-      border-color: #e6a23c;
+      .batch-unit {
+        font-size: 12px;
+        color: var(--text-secondary);
+      }
     }
+  }
+}
+
+.stats-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid;
+
+  &--unmatched {
+    background: var(--bg-warning-light) !important;
+    color: #E65100 !important;
+    border-color: #FF9800 !important;
+  }
+
+  &--ignored {
+    background: var(--bg-section) !important;
+    color: var(--text-secondary) !important;
+    border-color: var(--border-base) !important;
+  }
+
+  &--area {
+    background: var(--bg-warning-light);
+    color: #e6a23c;
+    border-color: #e6a23c;
   }
 }
 
 .svg-import-body {
   display: flex;
   gap: 16px;
-  min-height: 460px;
+  height: calc(70vh - 20px);
 }
 
 .svg-preview-panel {
@@ -581,6 +763,7 @@ defineExpose({ open })
     display: flex;
     align-items: center;
     gap: 8px;
+    flex-shrink: 0;
 
     .preview-hint {
       font-size: 11px;
@@ -605,7 +788,7 @@ defineExpose({ open })
 }
 
 .shape-list-panel {
-  width: 420px;
+  width: 520px;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -621,24 +804,13 @@ defineExpose({ open })
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    flex-shrink: 0;
 
     .list-title {
       font-size: 13px;
       font-weight: 600;
       color: var(--text-primary);
       flex-shrink: 0;
-    }
-
-    .batch-action {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-
-      .batch-label {
-        font-size: 12px;
-        color: var(--text-secondary);
-        white-space: nowrap;
-      }
     }
   }
 }
@@ -649,7 +821,7 @@ defineExpose({ open })
 
 .shape-card {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 8px 10px;
   margin-bottom: 4px;
@@ -670,7 +842,7 @@ defineExpose({ open })
 
   &--unmatched {
     border-left: 3px solid #FF9800;
-    background: var(--bg-card)df5;
+    background: var(--bg-card);
   }
 
   &--ignored {
@@ -683,6 +855,11 @@ defineExpose({ open })
     background: var(--bg-info-light) !important;
     box-shadow: 0 1px 4px rgba(64, 158, 255, 0.2);
   }
+
+  &--active {
+    background: var(--el-color-primary-light-9) !important;
+    box-shadow: 0 0 0 2px var(--el-color-primary), 0 2px 8px rgba(64, 158, 255, 0.3);
+  }
 }
 
 .shape-index {
@@ -691,6 +868,7 @@ defineExpose({ open })
   color: var(--text-secondary);
   min-width: 24px;
   flex-shrink: 0;
+  line-height: 28px;
 }
 
 .shape-info {
@@ -698,7 +876,7 @@ defineExpose({ open })
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .shape-row-primary {
@@ -762,27 +940,6 @@ defineExpose({ open })
     font-style: italic;
     max-width: none;
   }
-
-  &--area {
-    color: #e6a23c;
-    font-weight: 500;
-  }
-}
-
-.area-input {
-  width: 70px;
-
-  :deep(.el-input__inner) {
-    text-align: right;
-    font-size: 11px;
-    padding: 0 4px;
-    height: 22px;
-    line-height: 22px;
-  }
-
-  :deep(.el-input__wrapper) {
-    padding: 0 4px;
-  }
 }
 
 .color-swatch {
@@ -794,9 +951,49 @@ defineExpose({ open })
   border: 1px solid rgba(0, 0, 0, 0.1);
 }
 
-.type-select {
-  width: 100px;
-  flex-shrink: 0;
+.shape-row-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+
+  .control-type {
+    width: 100px;
+    flex-shrink: 0;
+  }
+
+  .control-area {
+    width: 70px;
+
+    :deep(.el-input__inner) {
+      text-align: right;
+      font-size: 11px;
+      padding: 0 4px;
+      height: 24px;
+      line-height: 24px;
+    }
+
+    :deep(.el-input__wrapper) {
+      padding: 0 4px;
+    }
+  }
+
+  .control-unit {
+    font-size: 11px;
+    color: var(--text-secondary);
+    flex-shrink: 0;
+  }
+
+  .control-dept {
+    width: 140px;
+    flex-shrink: 0;
+
+    :deep(.el-input__inner) {
+      font-size: 11px;
+      height: 24px;
+      line-height: 24px;
+    }
+  }
 }
 
 .type-dot {

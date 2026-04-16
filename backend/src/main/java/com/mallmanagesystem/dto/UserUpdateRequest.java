@@ -30,11 +30,17 @@ public class UserUpdateRequest {
     private String username;
 
     /**
+     * 用户编码
+     */
+    @Size(max = 20, message = "用户编码长度不能超过20个字符")
+    private String userCode;
+
+    /**
      * 真实姓名
      */
     @NotBlank(message = "真实姓名不能为空")
     @Size(min = 2, max = 10, message = "真实姓名长度必须在2-10个字符之间")
-    @Pattern(regexp = "^[\u4e00-\u9fa5a-zA-Z]+$", message = "真实姓名只能包含中文和字母")
+    @Pattern(regexp = "^[\u4e00-\u9fa5a-zA-Z0-9·\\s]+$", message = "真实姓名只能包含中文、字母、数字和空格")
     private String realname;
 
     /**
@@ -82,6 +88,11 @@ public class UserUpdateRequest {
     @Min(value = 0, message = "状态值不正确")
     @Max(value = 1, message = "状态值不正确")
     private Integer status;
+
+    /**
+     * 账号有效期，NULL表示长期有效
+     */
+    private java.time.LocalDateTime expireTime;
 
     /**
      * 备注

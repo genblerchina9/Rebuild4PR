@@ -480,8 +480,7 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
     public List<MerchantBrand> getBrandsByScene(String scene) {
         try {
             LambdaQueryWrapper<MerchantBrand> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(MerchantBrand::getDeleted, 0)
-                        .eq(MerchantBrand::getApprovalStatus, "APPROVED");
+            queryWrapper.eq(MerchantBrand::getDeleted, 0);
 
             List<String> allowedStatuses;
             switch (scene != null ? scene.toUpperCase() : "") {
@@ -490,8 +489,8 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
                     allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
                     break;
                 case "INTENTION":
-                    // 创建招商意向：仅可合作
-                    allowedStatuses = Arrays.asList("AVAILABLE");
+                    // 创建招商意向：可合作 + 意向中 + 合作中
+                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
                     break;
                 case "CONTRACT":
                     // 签订合同：可合作 + 意向中

@@ -11,7 +11,12 @@ import com.mallmanagesystem.entity.AssetBuilding;
 import com.mallmanagesystem.entity.AssetFloor;
 import com.mallmanagesystem.mapper.AssetBuildingMapper;
 import com.mallmanagesystem.mapper.AssetFloorMapper;
+import com.mallmanagesystem.mapper.SysOrganizationMapper;
 import com.mallmanagesystem.service.IAssetBuildingService;
+import com.mallmanagesystem.service.ICodeRuleService;
+
+import javax.annotation.PostConstruct;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -38,6 +43,84 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
 
     private final AssetBuildingMapper assetBuildingMapper;
     private final AssetFloorMapper assetFloorMapper;
+    private final ICodeRuleService codeRuleService;
+    private final SysOrganizationMapper sysOrganizationMapper;
+
+    /**
+     * 启动时迁移旧格式建筑物/楼层编码（去分隔符、缩短流水号）
+     * 旧格式: BJ001-BLD0001 / BJ001-BLD0001-F11
+     * 新格式: BJ001BLD01 / BJ001BLD01F11
+     */
+    @PostConstruct
+    public void migrateLegacyCodes() {
+        // 迁移建筑物编码
+        LambdaQueryWrapper<AssetBuilding> buildingWrapper = new LambdaQueryWrapper<>();
+        buildingWrapper.eq(AssetBuilding::getDeleted, 0);
+        List<AssetBuilding> buildings = assetBuildingMapper.selectList(buildingWrapper);
+
+        for (AssetBuilding building : buildings) {
+            String oldCode = building.getBuildingCode();
+            if (oldCode != null && oldCode.contains("-")) {
+                String newCode = migrateBuildingCode(oldCode);
+                if (newCode != null && !newCode.equals(oldCode)) {
+                    building.setBuildingCode(newCode);
+                    assetBuildingMapper.updateById(building);
+                    log.info("迁移建筑物编码: {} -> {}", oldCode, newCode);
+                }
+            }
+        }
+
+        // 迁移楼层编码
+        LambdaQueryWrapper<AssetFloor> floorWrapper = new LambdaQueryWrapper<>();
+        floorWrapper.eq(AssetFloor::getDeleted, 0);
+        List<AssetFloor> floors = assetFloorMapper.selectList(floorWrapper);
+
+        for (AssetFloor floor : floors) {
+            String oldCode = floor.getFloorCode();
+            if (oldCode != null && oldCode.contains("-")) {
+                String newCode = migrateFloorCode(oldCode);
+                if (newCode != null && !newCode.equals(oldCode)) {
+                    floor.setFloorCode(newCode);
+                    assetFloorMapper.updateById(floor);
+                    log.info("迁移楼层编码: {} -> {}", oldCode, newCode);
+                }
+            }
+        }
+    }
+
+    /**
+     * 迁移建筑物编码: BJ001-BLD0001 -> BJ001BLD01
+     */
+    private String migrateBuildingCode(String oldCode) {
+        // 格式: {orgCode}-BLD{4位序号}
+        if (!oldCode.contains("-BLD")) return null;
+        String[] parts = oldCode.split("-BLD");
+        if (parts.length != 2) return null;
+        String orgCode = parts[0];
+        String seqStr = parts[1];
+        try {
+            int seq = Integer.parseInt(seqStr);
+            return orgCode + "BLD" + String.format("%02d", seq);
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 迁移楼层编码: BJ001-BLD0001-F11 -> BJ001BLD01F11
+     */
+    private String migrateFloorCode(String oldCode) {
+        // 格式: {orgCode}-BLD{seq}-F{floorSeq}
+        // 先迁移建筑部分，再拼接楼层
+        if (!oldCode.contains("-BLD")) return null;
+        int fIdx = oldCode.lastIndexOf("-F");
+        if (fIdx < 0) return null;
+        String buildingPart = oldCode.substring(0, fIdx);
+        String floorSeq = oldCode.substring(fIdx + 2);
+        String migratedBuilding = migrateBuildingCode(buildingPart);
+        if (migratedBuilding == null) return null;
+        return migratedBuilding + "F" + floorSeq;
+    }
 
     @Override
     @DataPermission(orgFieldName = "primary_dept_id", enableDeptFilter = false)
@@ -132,8 +215,21 @@ public class AssetBuildingServiceImpl extends ServiceImpl<AssetBuildingMapper, A
             if (!StringUtils.hasText(building.getBuildingName())) {
                 throw BusinessException.badRequest("建筑物名称不能为空");
             }
+
+            // 自动生成建筑物编码（如果未提供）
             if (!StringUtils.hasText(building.getBuildingCode())) {
-                throw BusinessException.badRequest("建筑物编码不能为空");
+                if (building.getOrgId() == null) {
+                    throw BusinessException.badRequest("组织ID不能为空，请先选择组织");
+                }
+                // 查询组织编码
+                com.mallmanagesystem.entity.SysOrganization org = sysOrganizationMapper.selectById(building.getOrgId());
+                if (org == null || !StringUtils.hasText(org.getOrgCode())) {
+                    throw BusinessException.badRequest("组织信息不存在或组织编码为空");
+                }
+                // 生成编码：{ORG_CODE}-BLD{YYMMDD}{SEQ}
+                String generatedCode = codeRuleService.generateNextCode("BUILDING", org.getOrgCode());
+                building.setBuildingCode(generatedCode);
+                log.info("自动生成建筑物编码: {}, orgId: {}, orgCode: {}", generatedCode, building.getOrgId(), org.getOrgCode());
             }
 
             // 检查建筑物编码是否已存在
