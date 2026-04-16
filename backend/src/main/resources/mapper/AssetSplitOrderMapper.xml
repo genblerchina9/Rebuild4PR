@@ -21,4 +21,12 @@
         WHERE order_no LIKE CONCAT(#{prefix}, '%')
     </select>
 
+    <select id="selectPendingByAsset" resultType="com.mallmanagesystem.entity.AssetSplitOrder">
+        SELECT id, order_no, status FROM asset_split_order
+        WHERE source_asset_type = #{assetType}
+          AND source_asset_id = #{assetId}
+          AND status IN ('DRAFT', 'PENDING', 'APPROVED')
+        ORDER BY create_time DESC
+    </select>
+
 </mapper>

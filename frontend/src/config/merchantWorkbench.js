@@ -159,11 +159,22 @@ export const LAYER_CONFIG = [
 // ==================== 生命周期阶段配置 ====================
 
 /**
- * 生命周期阶段定义（8个阶段）
+ * 生命周期阶段定义（6个阶段）
  */
 export const LIFECYCLE_STAGES = [
   {
     id: 1,
+    key: 'BUSINESS_PLAN',
+    name: 'config.lifecycle.businessPlan',
+    icon: 'PieChart',
+    description: 'config.lifecycle.businessPlanDesc',
+    color: '#909399',
+    actions: [
+      { label: 'config.lifecycleAction.setBusinessType', action: 'SET_BUSINESS_TYPE', type: 'primary', icon: 'PieChart', permission: 'asset:shop:edit' }
+    ]
+  },
+  {
+    id: 2,
     key: 'POLICY_SETTING',
     name: 'config.lifecycle.policySetting',
     icon: 'Tickets',
@@ -174,7 +185,7 @@ export const LIFECYCLE_STAGES = [
     ]
   },
   {
-    id: 2,
+    id: 3,
     key: 'NEGOTIATION',
     name: 'config.lifecycle.negotiation',
     icon: 'ChatDotRound',
@@ -185,7 +196,7 @@ export const LIFECYCLE_STAGES = [
     ]
   },
   {
-    id: 3,
+    id: 4,
     key: 'INTENTION',
     name: 'config.lifecycle.intention',
     icon: 'Promotion',
@@ -196,7 +207,7 @@ export const LIFECYCLE_STAGES = [
     ]
   },
   {
-    id: 4,
+    id: 5,
     key: 'FORMAL_PLACEMENT',
     name: 'config.lifecycle.formalPlacement',
     icon: 'MapPin',
@@ -207,7 +218,7 @@ export const LIFECYCLE_STAGES = [
     ]
   },
   {
-    id: 5,
+    id: 6,
     key: 'CONTRACT_SIGNED',
     name: 'config.lifecycle.contractSigned',
     icon: 'Document',

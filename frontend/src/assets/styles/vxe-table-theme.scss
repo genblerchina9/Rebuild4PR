@@ -237,3 +237,23 @@
     }
   }
 }
+
+// ============================================
+// 按钮样式（导出/打印弹窗等全局生效）
+// ============================================
+
+.vxe-button.type--button.theme--primary {
+  color: #fff !important;
+  background-color: var(--vxe-ui-font-primary-color, #409eff) !important;
+  border-color: var(--vxe-ui-font-primary-color, #409eff) !important;
+}
+
+.vxe-button.type--button.theme--primary:not(.is--disabled):hover {
+  opacity: 0.85;
+}
+
+.vxe-button.type--button.theme--default {
+  color: var(--vxe-ui-font-color, #606266) !important;
+  background-color: var(--vxe-ui-layout-background-color, #fff) !important;
+  border-color: var(--vxe-ui-input-border-color, #dcdfe6) !important;
+}

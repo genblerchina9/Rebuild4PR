@@ -15,7 +15,7 @@ export const useDashboardStore = defineStore('dashboard', {
     todoSummary: null,
     todoCategory: 'all',
     todoPage: 1,
-    todoSize: 20,
+    todoSize: 8,
 
     // 通知未读数
     unreadCount: {

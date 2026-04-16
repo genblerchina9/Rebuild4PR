@@ -11,6 +11,7 @@ export default {
       sharedSpace: '共享空间',
       warehouse: '仓库',
       parking: '车位',
+      officeSpace: '写字间',
     },
     assetStatus: {
       available: '可租',
@@ -47,6 +48,11 @@ export default {
       disabled: '无障碍',
       vip: '贵宾',
       electric: '充电',
+    },
+    officeSpaceType: {
+      standard: '标准间',
+      openPlan: '开放式',
+      suite: '套间',
     },
     shopType: {
       retail: '零售',
@@ -133,6 +139,8 @@ export default {
 
     // ==================== 生命周期阶段 ====================
     lifecycle: {
+      businessPlan: '模拟落位',
+      businessPlanDesc: '品牌模拟落位',
       policySetting: '招商政策制定',
       policySettingDesc: '制定铺位招商政策',
       negotiation: '招商洽谈',
@@ -146,6 +154,7 @@ export default {
     },
     // 生命周期操作按钮
     lifecycleAction: {
+      setBusinessType: '设置业态',
       setPolicy: '设置政策',
       addNegotiation: '新增洽谈',
       createIntention: '创建意向',

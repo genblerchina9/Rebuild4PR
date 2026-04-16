@@ -30,7 +30,7 @@ public class AssetLifecycleVO implements Serializable {
     private String currentStage;
 
     /**
-     * 5个阶段的状态列表
+     * 6个阶段的状态列表
      */
     private List<LifecycleStageVO> stages;
 }

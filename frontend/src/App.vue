@@ -13,7 +13,7 @@ import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import en from 'element-plus/dist/locale/en.mjs'
 import { useSettingsStore } from '@/stores/settings'
 import { useUserStore } from '@/stores/user'
-import { menuWebSocket } from '@/utils/websocket'
+import { sseClient } from '@/utils/sse'
 
 const { locale } = useI18n()
 
@@ -33,10 +33,10 @@ const initTheme = () => {
   }
 }
 
-// 初始化WebSocket连接
-const initWebSocket = () => {
+// 初始化SSE连接
+const initSSE = () => {
   if (userStore.token) {
-    menuWebSocket.connect()
+    sseClient.connect()
   }
 }
 
@@ -45,11 +45,11 @@ watch(
   () => userStore.token,
   (newToken, oldToken) => {
     if (newToken && !oldToken) {
-      // 登录成功，建立WebSocket连接
-      menuWebSocket.connect()
+      // 登录成功，建立SSE连接
+      sseClient.connect()
     } else if (!newToken && oldToken) {
-      // 退出登录，断开WebSocket连接
-      menuWebSocket.disconnect()
+      // 退出登录，断开SSE连接
+      sseClient.disconnect()
     }
   }
 )
@@ -57,12 +57,12 @@ watch(
 // 应用初始化
 onMounted(() => {
   initTheme()
-  initWebSocket()
+  initSSE()
 })
 
-// 应用卸载时断开WebSocket
+// 应用卸载时断开SSE
 onUnmounted(() => {
-  menuWebSocket.disconnect()
+  sseClient.disconnect()
 })
 </script>
 

@@ -144,7 +144,7 @@ public class MenuWebSocketHandler extends TextWebSocketHandler {
     public void broadcastMenuUpdate(Long menuId, String operationType) {
         Map<String, Object> msgMap = new HashMap<>();
         msgMap.put("type", "MENU_UPDATE");
-        msgMap.put("menuId", menuId);
+        msgMap.put("menuId", String.valueOf(menuId));
         msgMap.put("operation", operationType);
         msgMap.put("timestamp", System.currentTimeMillis());
         String message = JSON.toJSONString(msgMap);

@@ -37,6 +37,14 @@ export class RouteBuilder {
       .filter(menu => menu.menuType !== 'F') // 过滤按钮权限
       .map(menu => this.transformMenuItem(menu))
       .filter(route => route !== null)
+      // 防御：确保所有路由 path 以 / 开头，避免 Vue Router 报错
+      .map(route => {
+        if (route.path && !route.path.startsWith('/')) {
+          console.warn('[RouteBuilder] 修复无效路由 path:', route.path, '->', '/' + route.path)
+          return { ...route, path: '/' + route.path }
+        }
+        return route
+      })
 
     return routes
   }
@@ -94,23 +102,27 @@ export class RouteBuilder {
         // 合并提升的子菜单
         processedMenu.children = [...processedChildren, ...promotedChildren]
       } else if (menu.menuType === 'C' && menu.children && menu.children.length > 0) {
-        // 'C' 类型菜单（在顶层）：将 'C' 类型子菜单提升到同级
+        // 'C' 类型菜单：将 'C' 类型的子菜单提升到根级别
         const grandchildren = menu.children.filter(gc => gc.menuType === 'C')
         const otherChildren = menu.children.filter(gc => gc.menuType !== 'C')
 
         // 只保留非 'C' 类型的子菜单
         processedMenu.children = otherChildren.length > 0 ? otherChildren : undefined
 
-        // 提升的子菜单会在父级处理中添加
-        // 这里标记需要提升的子菜单
+        // 提升的子菜单到根级别（路径已拼接好：menu.path/grandchild.path）
         for (const grandchild of grandchildren) {
           result.push({
             ...grandchild,
             path: `${menu.path}/${grandchild.path}`,
             _promotedFrom: menu.id,
-            // 保持原父级 ID
             parentId: menu.parentId
           })
+        }
+
+        // 如果有 C 型子菜单被提升了，本 C 型菜单不作为根级路由加入
+        // （它的子菜单已作为根路由存在，再加会冲突）
+        if (grandchildren.length > 0) {
+          return result
         }
       }
 

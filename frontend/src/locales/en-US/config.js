@@ -11,6 +11,7 @@ export default {
       sharedSpace: 'Shared Space',
       warehouse: 'Warehouse',
       parking: 'Parking',
+      officeSpace: 'Office Space',
     },
     assetStatus: {
       available: 'Available',
@@ -47,6 +48,11 @@ export default {
       disabled: 'Accessible',
       vip: 'VIP',
       electric: 'EV Charging',
+    },
+    officeSpaceType: {
+      standard: 'Standard',
+      openPlan: 'Open Plan',
+      suite: 'Suite',
     },
     shopType: {
       retail: 'Retail',
@@ -129,6 +135,8 @@ export default {
 
     // ==================== Lifecycle stages ====================
     lifecycle: {
+      businessPlan: 'Simulated Placement',
+      businessPlanDesc: 'Simulated brand placement',
       policySetting: 'Policy Setting',
       policySettingDesc: 'Set leasing policy for shop',
       negotiation: 'Negotiation',
@@ -141,6 +149,7 @@ export default {
       contractSignedDesc: 'Formal contract signing completed',
     },
     lifecycleAction: {
+      setBusinessType: 'Set Business Type',
       setPolicy: 'Set Policy',
       addNegotiation: 'Add Negotiation',
       createIntention: 'Create Intent',

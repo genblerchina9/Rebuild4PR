@@ -26,6 +26,14 @@ export function getMerchantById(id) {
   })
 }
 
+// 根据商户ID获取关联的品牌ID列表
+export function getMerchantBrands(merchantId) {
+  return request({
+    url: `/merchant/info/brands/${merchantId}`,
+    method: 'get'
+  })
+}
+
 // 创建商户
 export function createMerchant(data) {
   return request({

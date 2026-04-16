@@ -100,11 +100,9 @@
       <!-- 页面内容 -->
       <div class="app-main">
         <router-view v-slot="{ Component, route }">
-          <transition name="fade-transform" mode="out-in">
-            <keep-alive :include="settingsStore.cachedViews">
-              <component :is="patchComponentName(Component, route)" :key="route.fullPath" />
-            </keep-alive>
-          </transition>
+          <keep-alive :include="settingsStore.cachedViews">
+            <component :is="patchComponentName(Component, route)" :key="route.fullPath" />
+          </keep-alive>
         </router-view>
       </div>
     </div>
@@ -380,11 +378,24 @@ const handleLogout = async () => {
       }
     }
 
+    /* 二级菜单区域 */
     .el-menu {
       background: rgba(0, 0, 0, 0.1);
 
+      /* 二级菜单项 */
       .el-menu-item {
         padding-left: 48px !important;
+        background: transparent;
+      }
+
+      /* 二级目录标题 —— 与同级菜单项对齐 */
+      > .el-sub-menu > .el-sub-menu__title {
+        padding-left: 48px !important;
+      }
+
+      /* 三级菜单项 */
+      > .el-sub-menu > .el-menu .el-menu-item {
+        padding-left: 72px !important;
         background: transparent;
       }
     }

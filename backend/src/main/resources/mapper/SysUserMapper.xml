@@ -28,6 +28,8 @@
         <result column="wx_openid" property="wxOpenid" />
         <result column="user_type" property="userType" />
         <result column="merchant_id" property="merchantId" />
+        <result column="user_code" property="userCode" />
+        <result column="expire_time" property="expireTime" />
     </resultMap>
 
     <!-- 带关联信息的查询映射结果 -->
@@ -61,9 +63,9 @@
 
     <!-- 通用查询结果列 -->
     <sql id="Base_Column_List">
-        id, username, password, realname, email, phone, sex, avatar,
+        id, username, password, realname, user_code, email, phone, sex, avatar,
         dept_id, org_id, org_path, org_level, status, deleted,
-        login_ip, login_date, create_by, create_time, update_by, update_time, remark, wx_openid,
+        expire_time, login_ip, login_date, create_by, create_time, update_by, update_time, remark, wx_openid,
         user_type, merchant_id
     </sql>
 
@@ -73,9 +75,9 @@
     </sql>
 
     <!-- 根据用户名查询用户 -->
-    <select id="selectUserByUsername" parameterType="string" resultMap="SimpleResultMap">
+    <select id="selectUserByUsername" parameterType="string" resultMap="BaseResultMap">
         SELECT
-            <include refid="Simple_Column_List"/>
+            <include refid="Base_Column_List"/>
         FROM sys_user
         WHERE username = #{username}
           AND deleted = 0

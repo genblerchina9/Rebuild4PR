@@ -256,14 +256,14 @@
             AND bt.dict_value = CAST(a.business_type_id AS CHAR) COLLATE utf8mb4_unicode_ci
             AND bt.status = 1
 
-        <!-- 左连接：招商政策表（优先显式关联，其次按资源政策asset_id兜底，最后按业态匹配） -->
+        <!-- 左连接：招商政策表（三路互斥：1.显式policy_id 2.资源政策asset_id兜底 3.业态匹配大政策） -->
         LEFT JOIN merchant_policy p
             ON (
                 (a.policy_id IS NOT NULL AND p.id = a.policy_id)
                 OR
-                (a.policy_id IS NULL AND p.asset_id = a.id AND p.policy_level = 1 AND p.status = 1 AND p.deleted = 0)
+                (a.policy_id IS NULL AND p.asset_id = a.id AND p.policy_level = 1)
                 OR
-                (a.policy_id IS NULL AND a.business_type_id IS NOT NULL AND a.business_type_id = p.business_type_id AND p.policy_level = 0)
+                (a.policy_id IS NULL AND a.business_type_id IS NOT NULL AND p.policy_level = 0 AND a.business_type_id = p.business_type_id)
             )
             AND p.status = 1
             AND p.deleted = 0

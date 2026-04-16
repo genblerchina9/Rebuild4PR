@@ -69,6 +69,19 @@ export const ASSET_TYPES = {
       update: '/asset/parking/update',
       delete: '/asset/parking'
     }
+  },
+  OFFICE_SPACE: {
+    type: 'OFFICE_SPACE',
+    label: 'config.assetType.officeSpace',
+    color: '#00897B',
+    shape: 'rect',
+    icon: 'Building2',
+    api: {
+      list: '/asset/office-space/list',
+      create: '/asset/office-space/create',
+      update: '/asset/office-space/update',
+      delete: '/asset/office-space'
+    }
   }
 }
 
@@ -148,6 +161,13 @@ export const PARKING_TYPES = {
   DISABLED: { value: 'DISABLED', label: 'config.parkingType.disabled' },
   VIP: { value: 'VIP', label: 'config.parkingType.vip' },
   ELECTRIC: { value: 'ELECTRIC', label: 'config.parkingType.electric' }
+}
+
+// 写字间类型
+export const OFFICE_SPACE_TYPES = {
+  STANDARD: { value: 'STANDARD', label: 'config.officeSpaceType.standard' },
+  OPEN_PLAN: { value: 'OPEN_PLAN', label: 'config.officeSpaceType.openPlan' },
+  SUITE: { value: 'SUITE', label: 'config.officeSpaceType.suite' }
 }
 
 // 铺位类型
@@ -242,6 +262,7 @@ export default {
   SHARED_SPACE_TYPES,
   STORAGE_TYPES,
   PARKING_TYPES,
+  OFFICE_SPACE_TYPES,
   SHOP_TYPES,
   getAssetTypeConfig,
   getStatusConfig,

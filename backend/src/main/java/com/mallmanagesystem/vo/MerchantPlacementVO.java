@@ -67,6 +67,11 @@ public class MerchantPlacementVO implements Serializable {
     private BigDecimal shopArea;
 
     /**
+     * 铺位类型（RETAIL零售 FOOD餐饮 ENTERTAINMENT娱乐 SERVICE服务）
+     */
+    private String shopType;
+
+    /**
      * 建筑物ID
      */
     private Long buildingId;

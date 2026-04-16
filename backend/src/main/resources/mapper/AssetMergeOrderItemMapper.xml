@@ -9,4 +9,13 @@
           AND mo.status IN ('DRAFT', 'PENDING', 'APPROVED')
     </select>
 
+    <select id="selectPendingOrderNosByAssetId" resultType="map">
+        SELECT mo.id as id, mo.order_no as orderNo, mo.status as status
+        FROM asset_merge_order_item mi
+        INNER JOIN asset_merge_order mo ON mi.order_id = mo.id
+        WHERE mi.source_asset_id = #{assetId}
+          AND mo.status IN ('DRAFT', 'PENDING', 'APPROVED')
+        ORDER BY mo.create_time DESC
+    </select>
+
 </mapper>

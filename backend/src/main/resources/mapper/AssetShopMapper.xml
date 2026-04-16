@@ -9,6 +9,7 @@
         <result column="shop_name" property="shopName"/>
         <result column="building_id" property="buildingId"/>
         <result column="floor_id" property="floorId"/>
+        <result column="dept_id" property="deptId"/>
         <result column="shop_type" property="shopType"/>
         <result column="area" property="area"/>
         <result column="rentable_area" property="rentableArea"/>
@@ -18,6 +19,7 @@
         <result column="min_rent" property="minRent"/>
         <result column="standard_rent" property="standardRent"/>
         <result column="management_fee" property="managementFee"/>
+        <result column="primary_dept_id" property="orgId"/>
         <result column="status" property="status"/>
         <result column="sort_order" property="sortOrder"/>
         <result column="deleted" property="deleted"/>
@@ -46,16 +48,16 @@
 
     <!-- 通用查询结果列 -->
     <sql id="Base_Column_List">
-        id, shop_code, shop_name, building_id, floor_id, shop_type, area, rentable_area,
+        id, shop_code, shop_name, building_id, floor_id, dept_id, shop_type, area, rentable_area,
         position, business_type_id, planned_business, min_rent, standard_rent, management_fee,
-        status, sort_order, deleted, create_by, create_time, update_by, update_time, remark
+        primary_dept_id, status, sort_order, deleted, create_by, create_time, update_by, update_time, remark
     </sql>
 
     <!-- 包含楼层和建筑物信息的查询列 -->
     <sql id="Shop_With_Floor_And_Building_Column_List">
-        s.id, s.shop_code, s.shop_name, s.building_id, s.floor_id, s.shop_type, s.area, s.rentable_area,
+        s.id, s.shop_code, s.shop_name, s.building_id, s.floor_id, s.dept_id, s.shop_type, s.area, s.rentable_area,
         s.position, s.business_type_id, s.planned_business, s.min_rent, s.standard_rent, s.management_fee,
-        s.status, s.sort_order, s.deleted, s.create_by, s.create_time, s.update_by, s.update_time, s.remark,
+        s.primary_dept_id, s.status, s.sort_order, s.deleted, s.create_by, s.create_time, s.update_by, s.update_time, s.remark,
         b.building_name, b.building_code, b.building_type,
         f.floor_name, f.floor_code, f.floor_number
     </sql>

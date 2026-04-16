@@ -6,6 +6,8 @@ const i18n = createI18n({
   legacy: false, // Composition API mode
   locale: localStorage.getItem('locale') || 'zh-CN',
   fallbackLocale: 'zh-CN',
+  missingWarn: false, // 关闭缺失 key 的警告（动态菜单名不在 i18n 文件中）
+  fallbackWarn: false, // 关闭回退警告
   messages: {
     'zh-CN': zhCN,
     'en-US': enUS,

@@ -81,3 +81,28 @@ export function getFloorStats(floorId) {
     method: 'get'
   })
 }
+
+/**
+ * 创建楼层业态配比
+ * @param {Object} ratio 配比对象
+ * @returns {Promise}
+ */
+export function createFloorRatio(ratio) {
+  return request({
+    url: '/merchant/floor-ratio/create',
+    method: 'post',
+    data: ratio
+  })
+}
+
+/**
+ * 删除楼层业态配比
+ * @param {number|string} id 配比ID
+ * @returns {Promise}
+ */
+export function deleteFloorRatio(id) {
+  return request({
+    url: `/merchant/floor-ratio/${id}`,
+    method: 'delete'
+  })
+}

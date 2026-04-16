@@ -146,7 +146,7 @@ public class SecurityUtils {
      * @return 是否是超级管理员
      */
     public static boolean isSuperAdmin() {
-        return hasAuthority("ROLE_ADMIN") || hasAuthority("admin");
+        return hasAuthority("ROLE_ADMIN") || hasAuthority("ROLE_admin") || hasAuthority("admin");
     }
 
     /**

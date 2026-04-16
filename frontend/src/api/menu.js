@@ -100,3 +100,12 @@ export function getMenusByRoleId(roleId) {
     method: 'get'
   })
 }
+
+// 批量更新菜单排序
+export function updateMenuOrders(data) {
+  return request({
+    url: '/menu/order',
+    method: 'put',
+    data
+  })
+}

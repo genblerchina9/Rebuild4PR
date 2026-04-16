@@ -78,6 +78,15 @@ export function checkFloorCodeExists(params) {
   })
 }
 
+// 检查楼层号是否存在（同一建筑物下楼层号唯一）
+export function checkFloorNumberExists(buildingId, floorNumber, excludeId) {
+  return request({
+    url: '/asset/floor/check-number',
+    method: 'get',
+    params: { buildingId, floorNumber, excludeId }
+  })
+}
+
 // 根据建筑物ID获取楼层列表
 export function getFloorsByBuildingId(buildingId) {
   return request({

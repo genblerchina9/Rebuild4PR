@@ -73,3 +73,28 @@ export function getShopSummary(orgId) {
     method: 'get'
   })
 }
+
+/**
+ * 创建项目级业态配比
+ * @param {Object} ratio 配比对象
+ * @returns {Promise}
+ */
+export function createOrgRatio(ratio) {
+  return request({
+    url: '/merchant/business-ratio/create',
+    method: 'post',
+    data: ratio
+  })
+}
+
+/**
+ * 删除项目级业态配比
+ * @param {number|string} id 配比ID
+ * @returns {Promise}
+ */
+export function deleteOrgRatio(id) {
+  return request({
+    url: `/merchant/business-ratio/${id}`,
+    method: 'delete'
+  })
+}
