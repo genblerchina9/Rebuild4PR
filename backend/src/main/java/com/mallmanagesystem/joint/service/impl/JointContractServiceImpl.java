@@ -128,7 +128,16 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         log.info("获取联营合同详情 {}: advanceSettlementDays={}, advanceSettlementDayList={}",
                 id, contract.getAdvanceSettlementDays(), vo.getAdvanceSettlementDayList());
         // 查询关联数据
-        vo.setShopIds(getContractShopIds(id));
+        List<JointContractShop> shopList = contractShopMapper.selectList(
+                new LambdaQueryWrapper<JointContractShop>()
+                        .eq(JointContractShop::getContractId, id)
+                        .orderByAsc(JointContractShop::getCreateTime));
+        vo.setShopIds(shopList.stream().map(JointContractShop::getShopId).collect(Collectors.toList()));
+        vo.setShopNames(shopList.stream().map(JointContractShop::getShopName).collect(Collectors.toList()));
+        if (!shopList.isEmpty()) {
+            vo.setTotalArea(shopList.stream().map(JointContractShop::getArea)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+        }
         vo.setGuaranteePeriods(getGuaranteePeriodsDTOs(id));
         vo.setCommissionRates(getCommissionRatesDTOs(id));
         vo.setPaymentFees(getPaymentFeeDTOs(id));

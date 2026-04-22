@@ -77,6 +77,7 @@
         <el-tabs v-model="activeTab">
           <el-tab-pane :label="t('joint.contract.tabBasic')" name="basic">
             <BasicInfoTab
+              ref="basicInfoRef"
               :form-data="formData"
               :is-editing="isEditing"
               :merchant-options="merchantOptions"
@@ -310,6 +311,7 @@ const formTitle = computed(() => {
 // ==================== 表单操作 ====================
 const settlementRef = ref(null)
 const feeRef = ref(null)
+const basicInfoRef = ref(null)
 
 const handleAdd = async () => {
   formData.value = defaultFormData()
@@ -386,6 +388,11 @@ const handleCancelEdit = () => {
 const handleSave = async () => {
   saving.value = true
   try {
+    // Validate basic info tab
+    if (basicInfoRef.value) {
+      await basicInfoRef.value.validate()
+    }
+
     // Collect tab data into formData before saving
     const submitData = { ...formData.value }
 

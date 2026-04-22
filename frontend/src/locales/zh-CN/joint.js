@@ -100,6 +100,14 @@ export default {
       businessTypeService: '服务',
       merchantRequired: '请选择商户',
       merchantPlaceholder: '请选择商户',
+      signingDeptRequired: '请选择签约部门',
+      recruiterRequired: '请选择招商人员',
+      businessTypeRequired: '请选择经营业态',
+      categoryRequired: '请选择经营分类',
+      salesDeptRequired: '请选择销售部门',
+      brandRequired: '请选择经营品牌',
+      signCompanyRequired: '请选择签约公司',
+      signDateRequired: '请选择签订日期',
 
       // 基本信息 - 品牌
       brandLabel: '经营品牌',

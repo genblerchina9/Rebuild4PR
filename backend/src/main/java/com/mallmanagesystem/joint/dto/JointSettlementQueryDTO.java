@@ -17,9 +17,11 @@ public class JointSettlementQueryDTO implements Serializable {
     /** 页码 */
     private Integer pageNum = 1;
     /** 每页条数 */
-    private Integer pageSize = 10;
+    private Integer pageSize = 20;
     /** 结算月份（YYYY-MM） */
     private String settlementMonth;
+    /** 合同编号 */
+    private String contractNo;
     /** 商户ID */
     private Long merchantId;
     /** 商户名称 */

@@ -99,6 +99,14 @@ export default {
       businessTypeService: 'Service',
       merchantRequired: 'Please select merchant',
       merchantPlaceholder: 'Select merchant',
+      signingDeptRequired: 'Please select signing department',
+      recruiterRequired: 'Please select recruiter',
+      businessTypeRequired: 'Please select business type',
+      categoryRequired: 'Please select business category',
+      salesDeptRequired: 'Please select sales department',
+      brandRequired: 'Please select at least one brand',
+      signCompanyRequired: 'Please select signing company',
+      signDateRequired: 'Please select signing date',
 
       // Basic Info - Brand
       brandLabel: 'Brands',

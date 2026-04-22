@@ -4,12 +4,18 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.PageResult;
+import com.mallmanagesystem.entity.MerchantSalesPayment;
+import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SysPayInstrument;
 import com.mallmanagesystem.joint.calculator.JointCommissionCalculator;
 import com.mallmanagesystem.joint.calculator.JointCommissionCalculator.CommissionResult;
 import com.mallmanagesystem.joint.dto.*;
 import com.mallmanagesystem.joint.entity.*;
 import com.mallmanagesystem.joint.mapper.*;
 import com.mallmanagesystem.joint.service.IJointSettlementService;
+import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
+import com.mallmanagesystem.mapper.MerchantSalesReportMapper;
+import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -42,6 +48,9 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     private final JointCommissionRateMapper commissionRateMapper;
     private final JointPaymentFeeMapper paymentFeeMapper;
     private final JointCommissionCalculator commissionCalculator;
+    private final MerchantSalesReportMapper salesReportMapper;
+    private final MerchantSalesPaymentMapper salesPaymentMapper;
+    private final SysPayInstrumentMapper payInstrumentMapper;
 
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -62,6 +71,19 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
                .le(query.getEndDateEnd() != null,
                 JointSettlement::getSettlementEndDate, query.getEndDateEnd())
                .orderByDesc(JointSettlement::getCreateTime);
+
+        // Filter by contractNo via subquery
+        if (StringUtils.hasText(query.getContractNo())) {
+            LambdaQueryWrapper<JointContract> contractWrapper = new LambdaQueryWrapper<>();
+            contractWrapper.like(JointContract::getContractNo, query.getContractNo())
+                    .select(JointContract::getId);
+            List<JointContract> contracts = contractMapper.selectList(contractWrapper);
+            List<Long> contractIds = contracts.stream().map(JointContract::getId).collect(Collectors.toList());
+            if (contractIds.isEmpty()) {
+                return PageResult.of(new ArrayList<>(), 0L, query.getPageSize(), query.getPageNum());
+            }
+            wrapper.in(JointSettlement::getContractId, contractIds);
+        }
 
         Page<JointSettlement> result = baseMapper.selectPage(page, wrapper);
 
@@ -369,32 +391,37 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void inputSalesData(JointSalesDataInputDTO dto) {
-        // Find the monthly record
+        // 1. 写入统一销售表 merchant_sales_report（V2 对接）
+        createSalesReportFromJoint(dto);
+
+        // 2. 同步月度汇总到 joint_guarantee_monthly（保持结算模块兼容）
         LambdaQueryWrapper<JointGuaranteeMonthly> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(JointGuaranteeMonthly::getContractId, dto.getContractId())
                .eq(JointGuaranteeMonthly::getYearMonth, dto.getYearMonth());
         JointGuaranteeMonthly monthly = guaranteeMonthlyMapper.selectOne(wrapper);
 
+        // 重新从 merchant_sales_report 聚合当月数据
+        BigDecimal totalSales = aggregateMonthlySales(dto.getContractId(), dto.getYearMonth());
+        Map<String, BigDecimal> paymentBreakdown = aggregateMonthlyPayments(dto.getContractId(), dto.getYearMonth());
+
         if (monthly == null) {
-            // Create a new monthly record
             monthly = new JointGuaranteeMonthly();
             monthly.setContractId(dto.getContractId());
             monthly.setYearMonth(dto.getYearMonth());
-            monthly.setActualSales(dto.getTotalSales());
-            monthly.setCashSales(dto.getCashSales() != null ? dto.getCashSales() : BigDecimal.ZERO);
-            monthly.setWechatSales(dto.getWechatSales() != null ? dto.getWechatSales() : BigDecimal.ZERO);
-            monthly.setAlipaySales(dto.getAlipaySales() != null ? dto.getAlipaySales() : BigDecimal.ZERO);
-            monthly.setBankSales(dto.getBankSales() != null ? dto.getBankSales() : BigDecimal.ZERO);
-            monthly.setOtherSales(dto.getOtherSales() != null ? dto.getOtherSales() : BigDecimal.ZERO);
+            monthly.setActualSales(totalSales);
+            monthly.setCashSales(paymentBreakdown.getOrDefault("CASH", BigDecimal.ZERO));
+            monthly.setWechatSales(paymentBreakdown.getOrDefault("WECHAT", BigDecimal.ZERO));
+            monthly.setAlipaySales(paymentBreakdown.getOrDefault("ALIPAY", BigDecimal.ZERO));
+            monthly.setBankSales(paymentBreakdown.getOrDefault("BANK_CARD", BigDecimal.ZERO));
+            monthly.setOtherSales(paymentBreakdown.getOrDefault("OTHER", BigDecimal.ZERO));
             guaranteeMonthlyMapper.insert(monthly);
         } else {
-            // Update existing
-            monthly.setActualSales(dto.getTotalSales());
-            monthly.setCashSales(dto.getCashSales() != null ? dto.getCashSales() : BigDecimal.ZERO);
-            monthly.setWechatSales(dto.getWechatSales() != null ? dto.getWechatSales() : BigDecimal.ZERO);
-            monthly.setAlipaySales(dto.getAlipaySales() != null ? dto.getAlipaySales() : BigDecimal.ZERO);
-            monthly.setBankSales(dto.getBankSales() != null ? dto.getBankSales() : BigDecimal.ZERO);
-            monthly.setOtherSales(dto.getOtherSales() != null ? dto.getOtherSales() : BigDecimal.ZERO);
+            monthly.setActualSales(totalSales);
+            monthly.setCashSales(paymentBreakdown.getOrDefault("CASH", BigDecimal.ZERO));
+            monthly.setWechatSales(paymentBreakdown.getOrDefault("WECHAT", BigDecimal.ZERO));
+            monthly.setAlipaySales(paymentBreakdown.getOrDefault("ALIPAY", BigDecimal.ZERO));
+            monthly.setBankSales(paymentBreakdown.getOrDefault("BANK_CARD", BigDecimal.ZERO));
+            monthly.setOtherSales(paymentBreakdown.getOrDefault("OTHER", BigDecimal.ZERO));
             guaranteeMonthlyMapper.updateById(monthly);
         }
     }
@@ -446,6 +473,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         vo.setSettlementStartDate(settlement.getSettlementStartDate());
         vo.setSettlementEndDate(settlement.getSettlementEndDate());
         vo.setTotalSales(settlement.getTotalSales());
+        vo.setAppliedRate(settlement.getAppliedRate());
         vo.setGuaranteeAmount(settlement.getGuaranteeAmount());
         vo.setGuaranteeMet(settlement.getGuaranteeMet());
         vo.setTotalCommission(settlement.getTotalCommission());
@@ -455,10 +483,11 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         vo.setStatus(settlement.getStatus());
         vo.setCreateTime(settlement.getCreateTime());
 
-        // Get contract no
+        // Get contract no and sales dept
         JointContract contract = contractMapper.selectById(settlement.getContractId());
         if (contract != null) {
             vo.setContractNo(contract.getContractNo());
+            vo.setSalesDeptName(contract.getSalesDeptName());
         }
 
         // Get shop names
@@ -510,5 +539,151 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     private String generateSettlementNo() {
         return "JS" + LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"))
                 + String.format("%03d", new Random().nextInt(1000));
+    }
+
+    /**
+     * 从联营结算录入创建统一销售记录
+     */
+    private void createSalesReportFromJoint(JointSalesDataInputDTO dto) {
+        JointContract contract = contractMapper.selectById(dto.getContractId());
+        if (contract == null) {
+            throw new RuntimeException("联营合同不存在: " + dto.getContractId());
+        }
+
+        // 获取铺位
+        LambdaQueryWrapper<JointContractShop> shopWrapper = new LambdaQueryWrapper<>();
+        shopWrapper.eq(JointContractShop::getContractId, dto.getContractId())
+                   .last("LIMIT 1");
+        JointContractShop shop = contractShopMapper.selectOne(shopWrapper);
+
+        // 生成交易号
+        String transactionNo = generateJointSalesTransactionNo();
+
+        // 创建主记录
+        MerchantSalesReport report = new MerchantSalesReport();
+        report.setTransactionNo(transactionNo);
+        report.setSource("MANUAL");
+        report.setBusinessType("JOINT");
+        report.setContractId(dto.getContractId());
+        report.setMerchantId(contract.getMerchantId());
+        report.setMerchantName(contract.getMerchantName());
+        report.setShopId(shop != null ? shop.getShopId() : null);
+        report.setShopName(shop != null ? shop.getShopName() : null);
+        report.setContractNo(contract.getContractNo());
+        report.setReportMonth(dto.getYearMonth());
+        report.setReportDate(dto.getYearMonth() + "-01");
+        report.setTransactionTime(LocalDateTime.now());
+        report.setPeriodType("MONTHLY");
+        report.setOriginalAmount(dto.getTotalSales());
+        report.setDiscountAmount(BigDecimal.ZERO);
+        report.setTotalAmount(dto.getTotalSales());
+        report.setTotalQuantity(1);
+        report.setSalesAmount(dto.getTotalSales());
+        report.setRemark(dto.getRemark());
+        report.setReportType("OPERATION_PROXY");
+        report.setReportTime(LocalDateTime.now());
+        report.setStatus("APPROVED"); // 联营录入的数据直接设为已通过
+        report.setStatusFlag(1);
+        report.setDeleted(0);
+
+        salesReportMapper.insert(report);
+
+        // 创建支付明细
+        Map<String, BigDecimal> paymentMap = new LinkedHashMap<>();
+        paymentMap.put("CASH", dto.getCashSales());
+        paymentMap.put("WECHAT", dto.getWechatSales());
+        paymentMap.put("ALIPAY", dto.getAlipaySales());
+        paymentMap.put("BANK_CARD", dto.getBankSales());
+        paymentMap.put("OTHER", dto.getOtherSales());
+
+        // 查询支付方式名称映射
+        LambdaQueryWrapper<SysPayInstrument> pmWrapper = new LambdaQueryWrapper<>();
+        pmWrapper.eq(SysPayInstrument::getStatus, 1);
+        List<SysPayInstrument> instruments = payInstrumentMapper.selectList(pmWrapper);
+        Map<String, String> pmNameMap = new HashMap<>();
+        for (SysPayInstrument inst : instruments) {
+            pmNameMap.put(inst.getInstrumentCode(), inst.getInstrumentName());
+        }
+
+        for (Map.Entry<String, BigDecimal> entry : paymentMap.entrySet()) {
+            BigDecimal amount = entry.getValue();
+            if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
+                MerchantSalesPayment payment = new MerchantSalesPayment();
+                payment.setReportId(report.getId());
+                payment.setPaymentMethodCode(entry.getKey());
+                payment.setPaymentMethodName(pmNameMap.getOrDefault(entry.getKey(), entry.getKey()));
+                payment.setAmount(amount);
+                payment.setCreateTime(LocalDateTime.now());
+                salesPaymentMapper.insert(payment);
+            }
+        }
+    }
+
+    /**
+     * 生成联营销售交易号 SAL-yyyyMMdd-NNNN
+     */
+    private String generateJointSalesTransactionNo() {
+        String dateStr = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
+        String prefix = "SAL-" + dateStr + "-";
+
+        // 查询当天已有的交易号数量
+        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
+        wrapper.likeRight(MerchantSalesReport::getTransactionNo, prefix);
+        Long count = salesReportMapper.selectCount(wrapper);
+
+        return prefix + String.format("%04d", count + 1);
+    }
+
+    /**
+     * 聚合合同某月的销售总额（从 merchant_sales_report）
+     */
+    private BigDecimal aggregateMonthlySales(Long contractId, String yearMonth) {
+        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(MerchantSalesReport::getContractId, contractId)
+               .eq(MerchantSalesReport::getReportMonth, yearMonth)
+               .eq(MerchantSalesReport::getBusinessType, "JOINT");
+        List<MerchantSalesReport> reports = salesReportMapper.selectList(wrapper);
+
+        BigDecimal total = BigDecimal.ZERO;
+        for (MerchantSalesReport r : reports) {
+            if (r.getTotalAmount() != null) {
+                total = total.add(r.getTotalAmount());
+            }
+        }
+        return total;
+    }
+
+    /**
+     * 聚合合同某月的支付方式拆分（从 merchant_sales_payment）
+     */
+    private Map<String, BigDecimal> aggregateMonthlyPayments(Long contractId, String yearMonth) {
+        // 先查当月所有 report id
+        LambdaQueryWrapper<MerchantSalesReport> reportWrapper = new LambdaQueryWrapper<>();
+        reportWrapper.eq(MerchantSalesReport::getContractId, contractId)
+                     .eq(MerchantSalesReport::getReportMonth, yearMonth)
+                     .eq(MerchantSalesReport::getBusinessType, "JOINT")
+                     .select(MerchantSalesReport::getId);
+        List<MerchantSalesReport> reports = salesReportMapper.selectList(reportWrapper);
+
+        Map<String, BigDecimal> result = new HashMap<>();
+        if (reports.isEmpty()) {
+            return result;
+        }
+
+        List<Long> reportIds = new ArrayList<>();
+        for (MerchantSalesReport r : reports) {
+            reportIds.add(r.getId());
+        }
+
+        LambdaQueryWrapper<MerchantSalesPayment> paymentWrapper = new LambdaQueryWrapper<>();
+        paymentWrapper.in(MerchantSalesPayment::getReportId, reportIds);
+        List<MerchantSalesPayment> payments = salesPaymentMapper.selectList(paymentWrapper);
+
+        for (MerchantSalesPayment p : payments) {
+            String code = p.getPaymentMethodCode();
+            BigDecimal current = result.getOrDefault(code, BigDecimal.ZERO);
+            result.put(code, current.add(p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO));
+        }
+        return result;
     }
 }

@@ -1,8 +1,8 @@
 <template>
-  <div class="app-container">
-    <!-- 搜索表单 -->
-    <el-card shadow="never">
-      <el-form :model="queryParams" :inline="true">
+  <div class="settlement-page app-container">
+    <!-- 搜索筛选区 -->
+    <div class="filter-section">
+      <el-form :inline="true" :model="queryParams" size="default">
         <el-form-item :label="t('joint.settlement.settlementMonth')">
           <el-date-picker
             v-model="queryParams.settlementMonth"
@@ -15,11 +15,14 @@
             @change="handleQuery"
           />
         </el-form-item>
+        <el-form-item :label="t('joint.settlement.contractNo')">
+          <el-input v-model="queryParams.contractNo" :placeholder="t('joint.settlement.contractNo')" clearable style="width: 180px" @keyup.enter="handleQuery" />
+        </el-form-item>
         <el-form-item :label="t('joint.settlement.merchantName')">
           <el-input v-model="queryParams.merchantName" :placeholder="t('joint.settlement.merchantName')" clearable style="width: 200px" @keyup.enter="handleQuery" />
         </el-form-item>
         <el-form-item :label="t('joint.settlement.status')">
-          <el-select v-model="queryParams.status" :placeholder="t('common.all')" clearable style="width: 150px" :teleported="false" @change="handleQuery">
+          <el-select v-model="queryParams.status" :placeholder="t('common.all')" clearable :teleported="false" style="width: 150px" @change="handleQuery">
             <el-option :label="t('joint.settlement.statusDraft')" value="DRAFT" />
             <el-option :label="t('joint.settlement.statusConfirmed')" value="CONFIRMED" />
             <el-option :label="t('joint.settlement.statusSettled')" value="SETTLED" />
@@ -37,97 +40,122 @@
           </el-button>
         </el-form-item>
       </el-form>
-    </el-card>
+    </div>
 
     <!-- 工具栏 -->
-    <el-row :gutter="10" class="mb8">
-      <el-col :span="1.5">
-        <el-button type="primary" plain @click="handleGenerate" v-hasPermi="['joint:settlement:generate']">
+    <vxe-toolbar ref="toolbarRef" export print custom>
+      <template #buttons>
+        <el-button type="primary" @click="handleGenerate" v-hasPermi="['joint:settlement:generate']">
           <Icon name="Plus" :size="14" />
           {{ t('joint.settlement.generateMonthly') }}
         </el-button>
-      </el-col>
-      <el-col :span="1.5">
-        <el-button type="success" plain @click="handleSalesInput" v-hasPermi="['joint:sales:input']">
-          <Icon name="FileEdit" :size="14" />
-          {{ t('joint.settlement.inputSales') }}
-        </el-button>
-      </el-col>
-    </el-row>
+      </template>
+    </vxe-toolbar>
 
     <!-- 数据表格 -->
-    <el-card shadow="never">
-      <el-table v-loading="loading" :data="tableData" border stripe>
-        <el-table-column :label="t('joint.settlement.settlementNo')" prop="settlementNo" width="160" />
-        <el-table-column :label="t('joint.settlement.merchantName')" prop="merchantName" min-width="150" />
-        <el-table-column :label="t('joint.settlement.shopNames')" prop="shopNames" min-width="120">
+    <div class="table-container" v-loading="loading">
+      <vxe-table
+        ref="tableRef"
+        :data="tableData"
+        border
+        stripe
+        show-overflow="tooltip"
+        :height="tableHeight"
+      >
+        <vxe-column type="seq" :title="t('common.seq')" width="60" align="center" />
+        <vxe-column field="settlementNo" :title="t('joint.settlement.settlementNo')" min-width="160" align="center" />
+        <vxe-column field="contractNo" :title="t('joint.settlement.contractNo')" min-width="160" align="center" />
+        <vxe-column field="merchantName" :title="t('joint.settlement.merchantName')" min-width="150" />
+        <vxe-column field="shopNames" :title="t('joint.settlement.shopNames')" min-width="120">
           <template #default="{ row }">
             {{ row.shopNames || '-' }}
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.settlementMonth')" prop="settlementMonth" width="100" />
-        <el-table-column :label="t('joint.settlement.totalSales')" prop="totalSales" width="120" align="right">
+        </vxe-column>
+        <vxe-column field="salesDeptName" :title="t('joint.contract.salesDept')" min-width="120">
           <template #default="{ row }">
-            {{ formatMoney(row.totalSales) }}
+            {{ row.salesDeptName || '-' }}
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.appliedRate')" prop="appliedRate" width="100" align="right">
+        </vxe-column>
+        <vxe-column field="settlementMonth" :title="t('joint.settlement.settlementMonth')" width="100" align="center" />
+        <vxe-column field="totalSales" :title="t('joint.settlement.totalSales')" width="120" align="right">
+          <template #default="{ row }">
+            <span class="amount">{{ formatMoney(row.totalSales) }}</span>
+          </template>
+        </vxe-column>
+        <vxe-column field="appliedRate" :title="t('joint.settlement.appliedRate')" width="100" align="right">
           <template #default="{ row }">
             {{ row.appliedRate ? `${row.appliedRate}%` : '-' }}
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.guaranteeAmount')" prop="guaranteeAmount" width="120" align="right">
+        </vxe-column>
+        <vxe-column field="guaranteeAmount" :title="t('joint.settlement.guaranteeAmount')" width="120" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.guaranteeAmount) }}
+            <span class="amount">{{ formatMoney(row.guaranteeAmount) }}</span>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.guaranteeMet')" width="90" align="center">
+        </vxe-column>
+        <vxe-column :title="t('joint.settlement.guaranteeMet')" width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="row.guaranteeMet ? 'success' : 'danger'" size="small">
               {{ row.guaranteeMet ? t('joint.settlement.guaranteeMetYes') : t('joint.settlement.guaranteeMetNo') }}
             </el-tag>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.totalCommission')" prop="totalCommission" width="120" align="right">
+        </vxe-column>
+        <vxe-column field="totalCommission" :title="t('joint.settlement.totalCommission')" width="120" align="right">
           <template #default="{ row }">
-            {{ formatMoney(row.totalCommission) }}
+            <span class="amount">{{ formatMoney(row.totalCommission) }}</span>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.payableAmount')" prop="payableAmount" width="120" align="right">
+        </vxe-column>
+        <vxe-column field="payableAmount" :title="t('joint.settlement.payableAmount')" width="120" align="right">
           <template #default="{ row }">
-            <span class="amount-highlight">{{ formatMoney(row.payableAmount) }}</span>
+            <span class="amount text-primary">{{ formatMoney(row.payableAmount) }}</span>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('joint.settlement.status')" prop="status" width="90" align="center">
+        </vxe-column>
+        <vxe-column field="status" :title="t('joint.settlement.status')" width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="getStatusType(row.status).type" size="small">
               {{ getStatusType(row.status).label }}
             </el-tag>
           </template>
-        </el-table-column>
-        <el-table-column :label="t('common.operation')" width="240" fixed="right">
+        </vxe-column>
+        <vxe-column :title="t('common.operation')" width="120" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="handleDetail(row)">{{ t('joint.settlement.detail') }}</el-button>
-            <el-button v-if="row.status === 'DRAFT'" link type="primary" size="small" @click="handleConfirm(row)" v-hasPermi="['joint:settlement:confirm']">{{ t('joint.settlement.confirm') }}</el-button>
-            <el-button v-if="row.status === 'CONFIRMED'" link type="primary" size="small" @click="handleSettle(row)" v-hasPermi="['joint:settlement:settle']">{{ t('joint.settlement.settle') }}</el-button>
-            <el-button v-if="row.status === 'SETTLED'" link type="success" size="small" @click="handlePay(row)" v-hasPermi="['joint:settlement:pay']">{{ t('joint.settlement.pay') }}</el-button>
+            <div class="op-cell">
+              <el-button link type="primary" size="small" @click="handleDetail(row)">{{ t('joint.settlement.detail') }}</el-button>
+              <el-dropdown trigger="click" @command="(cmd) => handleMoreCommand(cmd, row)">
+                <el-button link type="info" size="small" class="op-more">
+                  <Icon name="MoreVertical" :size="14" />
+                </el-button>
+                <template #dropdown>
+                  <el-dropdown-menu>
+                    <el-dropdown-item v-if="row.status === 'DRAFT' && checkPermi(['joint:settlement:confirm'])" command="confirm">
+                      <Icon name="CheckCircle" :size="14" style="margin-right: 6px;" />
+                      {{ t('joint.settlement.confirm') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="row.status === 'CONFIRMED' && checkPermi(['joint:settlement:settle'])" command="settle">
+                      <Icon name="Calculator" :size="14" style="margin-right: 6px;" />
+                      {{ t('joint.settlement.settle') }}
+                    </el-dropdown-item>
+                    <el-dropdown-item v-if="row.status === 'SETTLED' && checkPermi(['joint:settlement:pay'])" command="pay">
+                      <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
+                      {{ t('joint.settlement.pay') }}
+                    </el-dropdown-item>
+                  </el-dropdown-menu>
+                </template>
+              </el-dropdown>
+            </div>
           </template>
-        </el-table-column>
-      </el-table>
+        </vxe-column>
+      </vxe-table>
+    </div>
 
-      <!-- 分页 -->
-      <div class="pagination-container">
-        <el-pagination
-          v-model:current-page="queryParams.pageNum"
-          v-model:page-size="queryParams.pageSize"
-          :page-sizes="[10, 20, 50, 100]"
-          layout="total, sizes, prev, pager, next, jumper"
-          :total="total"
-          @size-change="getList"
-          @current-change="getList"
-        />
-      </div>
-    </el-card>
+    <!-- 分页器 -->
+    <vxe-pager
+      v-model:current-page="queryParams.pageNum"
+      v-model:page-size="queryParams.pageSize"
+      :total="total"
+      :page-sizes="[10, 20, 50, 100]"
+      :layouts="['PrevPage', 'JumpNumber', 'NextPage', 'Sizes', 'Total']"
+      @page-change="getList"
+    />
 
     <!-- 生成结算单对话框 -->
     <el-dialog v-model="generateDialogVisible" :title="t('joint.settlement.generateMonthly')" width="400px">
@@ -168,14 +196,11 @@
 
     <!-- 结算单详情对话框 -->
     <SettlementDetailDialog ref="detailDialogRef" @refresh="getList" />
-
-    <!-- 销售数据录入对话框 -->
-    <SalesInputDialog ref="salesInputDialogRef" @success="getList" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
@@ -186,8 +211,8 @@ import {
   executeSettlement,
   markAsPaid
 } from '@/api/joint/settlement'
+import { checkPermi } from '@/directives/hasPermi'
 import SettlementDetailDialog from './components/SettlementDetailDialog.vue'
-import SalesInputDialog from './components/SalesInputDialog.vue'
 
 const { t } = useI18n()
 
@@ -200,12 +225,15 @@ const payDialogVisible = ref(false)
 const paying = ref(false)
 
 const detailDialogRef = ref(null)
-const salesInputDialogRef = ref(null)
+const tableRef = ref()
+const toolbarRef = ref()
+const tableHeight = ref(500)
 
 const queryParams = reactive({
   pageNum: 1,
-  pageSize: 10,
+  pageSize: 20,
   settlementMonth: '',
+  contractNo: '',
   merchantName: '',
   status: ''
 })
@@ -239,6 +267,7 @@ const handleQuery = () => {
 
 const resetQuery = () => {
   queryParams.settlementMonth = ''
+  queryParams.contractNo = ''
   queryParams.merchantName = ''
   queryParams.status = ''
   handleQuery()
@@ -264,6 +293,14 @@ const submitGenerate = async () => {
     ElMessage.error(error?.message || t('joint.settlement.generateFailed'))
   } finally {
     generating.value = false
+  }
+}
+
+const handleMoreCommand = (command, row) => {
+  switch (command) {
+    case 'confirm': handleConfirm(row); break
+    case 'settle': handleSettle(row); break
+    case 'pay': handlePay(row); break
   }
 }
 
@@ -332,10 +369,6 @@ const submitPay = async () => {
   }
 }
 
-const handleSalesInput = () => {
-  salesInputDialogRef.value?.open()
-}
-
 const formatMoney = (value) => {
   if (value === null || value === undefined) return '-'
   return '\u00A5' + Number(value).toLocaleString('zh-CN', { minimumFractionDigits: 2 })
@@ -352,27 +385,52 @@ const getStatusType = (status) => {
 }
 
 onMounted(() => {
+  nextTick(() => {
+    if (tableRef.value && toolbarRef.value) {
+      tableRef.value.connect(toolbarRef.value)
+    }
+  })
   getList()
 })
 </script>
 
 <style lang="scss" scoped>
-.app-container {
-  padding: 20px;
+.settlement-page {
+  .filter-section {
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
+
+  .table-container {
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    margin-bottom: 16px;
+
+    .amount {
+      font-weight: 500;
+    }
+  }
+
+  .text-primary {
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .op-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .op-more {
+    padding: 2px 4px !important;
+  }
 }
-.mb8 {
-  margin-bottom: 8px;
-  margin-top: 8px;
-}
-.pagination-container {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 20px;
-}
-.amount-highlight {
-  color: var(--el-color-primary);
-  font-weight: bold;
-}
+
 .amount-highlight-lg {
   font-size: 20px;
   color: var(--el-color-primary);

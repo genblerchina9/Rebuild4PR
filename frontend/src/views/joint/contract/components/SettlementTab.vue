@@ -550,6 +550,25 @@ const loadData = async () => {
       }
       return { ...p, tiers: tiers || [] }
     })
+
+    // Fix 1: tiers_json 为 NULL 时, 从 totalGuarantee/totalGrossProfit 反推月保底
+    periodData.value.forEach(p => {
+      const months = getMonthCount(p.startDate, p.endDate)
+      const hasTiersWithData = (p.tiers || []).some(t => (t.sales || 0) > 0 || (t.grossProfit || 0) > 0)
+      if (!hasTiersWithData && months > 0) {
+        const totalG = Number(p.totalGuarantee || 0)
+        const totalGP = Number(p.totalGrossProfit || 0)
+        if (mode.value === 'SALES_GUARANTEE' && totalG > 0) {
+          const monthlySales = Math.round((totalG / months) * 100) / 100
+          p.tiers = [{ sales: monthlySales, grossProfit: 0, rate: Number(p.guaranteeRate || props.formData.defaultCommissionRate || 0) }]
+        } else if (mode.value === 'GROSS_PROFIT_GUARANTEE' && totalGP > 0) {
+          const monthlyGP = Math.round((totalGP / months) * 100) / 100
+          p.tiers = [{ sales: 0, grossProfit: monthlyGP, rate: Number(p.guaranteeRate || props.formData.defaultCommissionRate || 0) }]
+        }
+        calcPeriodTotals(p)
+      }
+    })
+
     monthlyData.value = (monthlyRes.data || []).map(m => {
       let tiers = m.tiers
       if (!tiers && m.tiersJson) {
@@ -557,6 +576,49 @@ const loadData = async () => {
       }
       return { ...m, tiers: tiers || [] }
     })
+
+    // Fix 2: 补全月度分解缺失的月份, 并修复已有行的空 tiers
+    periodData.value.forEach((period, idx) => {
+      if (!period.startDate || !period.endDate) return
+      const totalMonths = getMonthCount(period.startDate, period.endDate)
+      const existingYMs = new Set()
+
+      monthlyData.value.forEach(m => {
+        if (Number(m.periodIndex) === idx + 1) {
+          existingYMs.add(String(m.yearMonth).padStart(6, '0'))
+          // 修复已有行中空 tiers: 从区段数据继承
+          if ((!m.tiers || m.tiers.length === 0 || m.tiers.every(t => !(t.sales || 0) && !(t.grossProfit || 0))) && period.tiers && period.tiers.length > 0) {
+            m.tiers = period.tiers.map(t => ({ ...t }))
+          }
+        }
+      })
+
+      if (existingYMs.size < totalMonths) {
+        let current = new Date(period.startDate)
+        for (let i = 0; i < totalMonths; i++) {
+          const ym = String(current.getFullYear()) + String(current.getMonth() + 1).padStart(2, '0')
+          if (!existingYMs.has(ym)) {
+            const monthlyTiers = (period.tiers || []).map(t => ({ ...t }))
+            monthlyData.value.push({
+              periodIndex: idx + 1,
+              yearMonth: ym,
+              rate: Number(period.guaranteeRate || 0),
+              tiers: monthlyTiers,
+              periodSettled: false,
+              cumulativeSettled: false
+            })
+          }
+          current.setMonth(current.getMonth() + 1)
+        }
+      }
+    })
+
+    // 按 periodIndex + yearMonth 排序
+    monthlyData.value.sort((a, b) => {
+      if (Number(a.periodIndex) !== Number(b.periodIndex)) return Number(a.periodIndex) - Number(b.periodIndex)
+      return String(a.yearMonth).localeCompare(String(b.yearMonth))
+    })
+
     rateData.value = ratesRes.data || []
     // 从区段数据推断 tierCount
     if (periodData.value.length > 0 && periodData.value[0].tiers && periodData.value[0].tiers.length > 0) {

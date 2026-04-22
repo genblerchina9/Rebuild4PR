@@ -36,6 +36,8 @@ public class JointSettlementListVO implements Serializable {
     private String merchantName;
     /** 铺位名称 */
     private String shopNames;
+    /** 销售部门 */
+    private String salesDeptName;
     /** 结算月份 */
     private String settlementMonth;
     /** 结算开始日期 */
@@ -44,6 +46,8 @@ public class JointSettlementListVO implements Serializable {
     private LocalDate settlementEndDate;
     /** 总销售额 */
     private BigDecimal totalSales;
+    /** 应用扣率（%） */
+    private BigDecimal appliedRate;
     /** 保底金额 */
     private BigDecimal guaranteeAmount;
     /** 是否达成保底 */
