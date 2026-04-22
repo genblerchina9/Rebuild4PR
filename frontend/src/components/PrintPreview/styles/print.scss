@@ -21,13 +21,43 @@
   min-height: 297mm;
   padding: 15mm;
   margin: 0 auto 20px;
-  background: #fff;
+  background: #fff !important;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
   box-sizing: border-box;
-  color: #000;
+  color: #000 !important;
   font-family: 'SimSun', 'Songti SC', serif;
   font-size: 12pt;
   line-height: 1.8;
+
+  // 核心修复：通配选择器强制所有子元素文字深色，覆盖暗色主题
+  *, *::before, *::after {
+    color: inherit !important;
+    border-color: #000 !important;
+  }
+
+  // 特定元素恢复允许的不同色调
+  .print-header .company-sub,
+  .print-subtitle,
+  .print-doc-no {
+    color: #333 !important;
+  }
+
+  .print-info-grid .info-label {
+    color: #333 !important;
+  }
+
+  .signature-block .signature-line .sig-placeholder {
+    border-bottom-color: #999 !important;
+  }
+
+  // 表格
+  .print-table {
+    th {
+      background-color: #f0f0f0 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+  }
 
   &.landscape {
     width: 297mm;

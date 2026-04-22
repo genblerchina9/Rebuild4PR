@@ -9,6 +9,65 @@
 // 表格主体
 // ============================================
 
+// ============================================
+// 边框强制细线 — 直接覆盖 vxe-table 的边框渲染
+// vxe-table 用 background-image linear-gradient 画边框，
+// CSS 变量覆盖不生效，必须直接覆盖规则
+// ============================================
+
+.vxe-table--render-default {
+  // 外边框线
+  .vxe-table--border-line {
+    border-width: 1px !important;
+    border-color: var(--border-light) !important;
+  }
+
+  // border--default 模式：单元格底线（background-image 方式）
+  &.border--default .vxe-header--column,
+  &.border--default .vxe-body--column,
+  &.border--default .vxe-footer--column,
+  &.border--inner .vxe-header--column,
+  &.border--inner .vxe-body--column,
+  &.border--inner .vxe-footer--column {
+    background-image: linear-gradient(var(--border-light), var(--border-light)) !important;
+    background-size: 100% 1px !important;
+  }
+
+  // border--full 模式：单元格右边线 + 底线
+  &.border--full .vxe-header--column,
+  &.border--full .vxe-body--column,
+  &.border--full .vxe-footer--column {
+    background-image: linear-gradient(var(--border-light), var(--border-light)),
+                      linear-gradient(var(--border-light), var(--border-light)) !important;
+    background-size: 1px 100%, 100% 1px !important;
+  }
+
+  // footer 顶部分割线
+  &.border--default .vxe-table--footer-wrapper,
+  &.border--full .vxe-table--footer-wrapper,
+  &.border--inner .vxe-table--footer-wrapper {
+    border-top: 1px solid var(--border-light) !important;
+  }
+
+  // 滚动条手柄边框
+  &.border--default .vxe-table--scroll-y-handle-appearance,
+  &.border--full .vxe-table--scroll-y-handle-appearance {
+    border-color: var(--border-light) !important;
+  }
+
+  // 四角滚动区域
+  .vxe-table--scroll-y-top-corner,
+  .vxe-table--scroll-y-bottom-corner,
+  .vxe-table--scroll-x-left-corner,
+  .vxe-table--scroll-x-right-corner {
+    background-image: none !important;
+  }
+}
+
+// ============================================
+// 表格主体
+// ============================================
+
 .vxe-table {
   border-radius: var(--radius-lg);
   font-family: var(--font-family-base);
@@ -41,16 +100,6 @@
   // 斑马纹
   .vxe-body--row.row--stripe {
     background-color: var(--bg-page);
-  }
-
-  // 边框色
-  &.border--default,
-  &.border--full,
-  &.border--outer,
-  &.border--inner {
-    .vxe-table--border-line {
-      border-color: var(--border-light);
-    }
   }
 
   // 固定列阴影

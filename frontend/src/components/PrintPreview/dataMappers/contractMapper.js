@@ -54,9 +54,9 @@ export function mapContractData(contractData, paymentPlans) {
     totalPlanAmount: formatMoney(totalPlanAmount),
     totalPlanAmountCN: chineseMoney(totalPlanAmount),
     // 表格数据
-    paymentPlans: (paymentPlans || []).map(function (p) {
+    paymentPlans: (paymentPlans || []).map(function (p, idx) {
       return {
-        periodNum: safeText(p.periodNum),
+        periodNum: idx + 1,
         periodRange: formatDateRange(p.periodStart, p.periodEnd),
         planAmount: formatMoney(p.planAmount),
         dueDate: formatDate(p.dueDate),

@@ -23,7 +23,7 @@
         </where>
     </sql>
 
-    <!-- 分页查询商品主数据列表（含绑定统计 + SKU统计） -->
+    <!-- 分页查询商品主数据列表（含绑定统计 + SKU统计，兼容租赁合同和联营合同） -->
     <select id="selectProductPage" resultType="com.mallmanagesystem.entity.MerchantProduct">
         SELECT p.id, p.product_code, p.product_name, p.full_name, p.pinyin_code,
                p.brand_id, p.category_id,
@@ -45,15 +45,24 @@
                pc0.purchase_price AS purchasePrice,
                pc0.settlement_method AS settlementMethod,
                COALESCE(pc0.is_default, 0) AS isDefault,
-               mc.contract_no AS contractNo,
-               mi.merchant_name AS merchantName
+               COALESCE(mc.contract_no, jc.contract_no) AS contractNo,
+               COALESCE(mi.merchant_name, jc.merchant_name) AS merchantName,
+               COALESCE(mc.status, CASE WHEN jc.status = 'EFFECTIVE' THEN 'ACTIVE' WHEN jc.status IN ('EXPIRED','TERMINATED') THEN 'EXPIRED' ELSE jc.status END) AS contractStatus,
+               GROUP_CONCAT(DISTINCT s.shop_name SEPARATOR ',') AS assetName
         FROM merchant_product p
         LEFT JOIN base_business_type bt ON bt.id = p.category_id
         LEFT JOIN merchant_brand bb ON bb.id = p.brand_id
         LEFT JOIN merchant_product_contract pc0 ON pc0.product_id = p.id AND pc0.is_default = 1
         LEFT JOIN merchant_contract mc ON mc.id = pc0.contract_id
+        LEFT JOIN joint_contract jc ON jc.id = pc0.contract_id
         LEFT JOIN merchant_info mi ON mi.id = pc0.merchant_id
+        LEFT JOIN (
+            SELECT jcs.contract_id, si.shop_name
+            FROM joint_contract_shop jcs
+            LEFT JOIN asset_shop si ON si.id = jcs.shop_id
+        ) s ON s.contract_id = jc.id
         <include refid="queryCondition" />
+        GROUP BY p.id
         ORDER BY p.create_time DESC
         LIMIT #{offset}, #{size}
     </select>

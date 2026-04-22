@@ -51,6 +51,9 @@
 
 <script setup>
 import { ref, onMounted, onBeforeUnmount } from 'vue'
+
+// hiprint 核心样式（纸张尺寸、元素渲染、表格边框等）
+import 'vue-plugin-hiprint/dist/print-lock.css'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'

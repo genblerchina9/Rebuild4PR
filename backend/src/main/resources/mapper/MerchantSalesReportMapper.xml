@@ -30,6 +30,15 @@
         <result column="create_time" property="createTime" />
         <result column="update_by" property="updateBy" />
         <result column="update_time" property="updateTime" />
+        <!-- V2新增字段 -->
+        <result column="transaction_no" property="transactionNo" />
+        <result column="source" property="source" />
+        <result column="business_type" property="businessType" />
+        <result column="transaction_time" property="transactionTime" />
+        <result column="original_amount" property="originalAmount" />
+        <result column="discount_amount" property="discountAmount" />
+        <result column="total_amount" property="totalAmount" />
+        <result column="total_quantity" property="totalQuantity" />
         <!-- 非数据库字段（关联查询） -->
         <result column="merchantName" property="merchantName" />
         <result column="brandName" property="brandName" />
@@ -65,6 +74,14 @@
             r.update_by,
             r.update_time,
             r.product_id,
+            r.transaction_no,
+            r.source,
+            r.business_type,
+            r.transaction_time,
+            r.original_amount,
+            r.discount_amount,
+            r.total_amount,
+            r.total_quantity,
 
             <!-- 关联字段 -->
             mi.merchant_name AS merchantName,
@@ -118,11 +135,15 @@
             <if test="query != null and query.reportType != null and query.reportType != ''">
                 AND r.report_type = #{query.reportType}
             </if>
+            <if test="query != null and query.businessType != null and query.businessType != ''">
+                AND r.business_type = #{query.businessType}
+            </if>
             <if test="keyword != null and keyword != ''">
                 AND (
                     mi.merchant_name LIKE CONCAT('%', #{keyword}, '%')
                     OR s.shop_name LIKE CONCAT('%', #{keyword}, '%')
                     OR mc.contract_no LIKE CONCAT('%', #{keyword}, '%')
+                    OR r.transaction_no LIKE CONCAT('%', #{keyword}, '%')
                 )
             </if>
         </where>
@@ -161,6 +182,15 @@
             r.update_time,
 
             r.product_id,
+
+            r.transaction_no,
+            r.source,
+            r.business_type,
+            r.transaction_time,
+            r.original_amount,
+            r.discount_amount,
+            r.total_amount,
+            r.total_quantity,
 
             mi.merchant_name AS merchantName,
             mb.brand_name AS brandName,

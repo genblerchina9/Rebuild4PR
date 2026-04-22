@@ -126,4 +126,8 @@ public class MerchantProductContract implements Serializable {
     /** 合同到期日 */
     @TableField(exist = false)
     private LocalDate contractEnd;
+
+    /** 销售部门名称（联营合同） */
+    @TableField(exist = false)
+    private String salesDeptName;
 }

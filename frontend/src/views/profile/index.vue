@@ -81,7 +81,12 @@
           </el-tab-pane>
 
           <!-- 修改密码 -->
-          <el-tab-pane :label="t('profile.changePassword')" name="password">
+          <el-tab-pane :label="t('profile.changePassword')" name="password" :disabled="isAdmin">
+            <div v-if="isAdmin" class="admin-password-tip">
+              <Icon name="Info" :size="16" />
+              <span>{{ t('profile.adminCannotChangePassword') }}</span>
+            </div>
+            <template v-else>
             <el-form
               ref="pwdFormRef"
               :model="pwdForm"
@@ -132,6 +137,7 @@
                 </el-button>
               </el-form-item>
             </el-form>
+            </template>
           </el-tab-pane>
         </el-tabs>
       </div>
@@ -158,6 +164,8 @@ const pwdFormRef = ref()
 const fileInputRef = ref()
 const basicLoading = ref(false)
 const pwdLoading = ref(false)
+
+const isAdmin = computed(() => userStore.username === 'admin')
 
 // 基本信息表单
 const basicForm = ref({
@@ -493,5 +501,14 @@ async function handleAvatarChange(e) {
   color: var(--text-placeholder, #c0c4cc);
   margin-top: 6px;
   line-height: 1.4;
+}
+
+.admin-password-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 0;
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 </style>

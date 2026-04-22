@@ -122,6 +122,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
                 vo.setArea(null);
                 vo.setPositionData(p.getPosition());
                 vo.setStatus(p.getStatus());
+                vo.setCode(p.getParkingCode());
                 vo.setAssetType("PARKING");
                 vo.setLayerColor(getStatusColor(p.getStatus()));
                 vo.setTooltip(buildNonShopTooltip(p.getParkingName(), null, p.getStatus(), "车位"));
@@ -142,6 +143,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
                 vo.setArea(s.getArea());
                 vo.setPositionData(s.getPosition());
                 vo.setStatus(s.getStatus());
+                vo.setCode(s.getSpaceCode());
                 vo.setAssetType("SHARED_SPACE");
                 vo.setLayerColor(getStatusColor(s.getStatus()));
                 vo.setTooltip(buildNonShopTooltip(s.getSpaceName(), s.getArea(), s.getStatus(), "共享空间"));
@@ -162,6 +164,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
                 vo.setArea(w.getTotalArea());
                 vo.setPositionData(w.getPosition());
                 vo.setStatus(w.getStatus());
+                vo.setCode(w.getWarehouseCode());
                 vo.setAssetType("WAREHOUSE");
                 vo.setLayerColor(getStatusColor(w.getStatus()));
                 vo.setTooltip(buildNonShopTooltip(w.getWarehouseName(), w.getTotalArea(), w.getStatus(), "仓库"));
@@ -182,6 +185,7 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
                 vo.setArea(a.getArea());
                 vo.setPositionData(a.getPosition());
                 vo.setStatus(a.getStatus());
+                vo.setCode(a.getAdvertisingCode());
                 vo.setAssetType("ADVERTISING");
                 vo.setLayerColor(getStatusColor(a.getStatus()));
                 vo.setTooltip(buildNonShopTooltip(a.getAdvertisingName(), a.getArea(), a.getStatus(), "广告位"));

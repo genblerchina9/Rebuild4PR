@@ -1030,4 +1030,55 @@ public class AssetVisualizationController {
             dto.setTooltip(tip.toString());
         }
     }
+
+    /**
+     * 获取楼层底图
+     *
+     * @param floorId 楼层ID
+     * @return 底图SVG内容
+     */
+    @GetMapping("/floor/{floorId}/background")
+    public Result<String> getFloorBackground(@PathVariable Long floorId) {
+        AssetFloor floor = assetFloorService.getById(floorId);
+        if (floor == null) {
+            throw BusinessException.notFound("楼层不存在");
+        }
+        return Result.success(floor.getBgSvgContent());
+    }
+
+    /**
+     * 保存楼层底图
+     *
+     * @param floorId 楼层ID
+     * @param request 包含SVG内容的请求
+     * @return 保存结果
+     */
+    @PutMapping("/floor/{floorId}/background")
+    public Result<Void> saveFloorBackground(@PathVariable Long floorId, @RequestBody Map<String, String> request) {
+        AssetFloor floor = assetFloorService.getById(floorId);
+        if (floor == null) {
+            throw BusinessException.notFound("楼层不存在");
+        }
+        String svgContent = request.get("svgContent");
+        floor.setBgSvgContent(svgContent);
+        assetFloorService.updateById(floor);
+        return Result.success(null);
+    }
+
+    /**
+     * 删除楼层底图
+     *
+     * @param floorId 楼层ID
+     * @return 删除结果
+     */
+    @DeleteMapping("/floor/{floorId}/background")
+    public Result<Void> deleteFloorBackground(@PathVariable Long floorId) {
+        AssetFloor floor = assetFloorService.getById(floorId);
+        if (floor == null) {
+            throw BusinessException.notFound("楼层不存在");
+        }
+        floor.setBgSvgContent(null);
+        assetFloorService.updateById(floor);
+        return Result.success(null);
+    }
 }

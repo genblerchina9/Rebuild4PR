@@ -1,5 +1,6 @@
 package com.mallmanagesystem.exception;
 
+import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.Result;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -29,10 +30,19 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     /**
-     * 处理业务异常
+     * 处理业务异常 - common包（全项目Service统一使用）
      */
-    @ExceptionHandler(BusinessException.class)
-    public Result<Void> handleBusinessException(BusinessException e, HttpServletRequest request) {
+    @ExceptionHandler(com.mallmanagesystem.common.BusinessException.class)
+    public Result<Void> handleCommonBusinessException(com.mallmanagesystem.common.BusinessException e, HttpServletRequest request) {
+        log.error("业务异常 URL: {}, 错误信息: {}", request.getRequestURI(), e.getMessage());
+        return Result.error(e.getCode(), e.getMessage());
+    }
+
+    /**
+     * 处理业务异常 - exception包（兼容旧代码）
+     */
+    @ExceptionHandler(com.mallmanagesystem.exception.BusinessException.class)
+    public Result<Void> handleExceptionBusinessException(com.mallmanagesystem.exception.BusinessException e, HttpServletRequest request) {
         log.error("业务异常 URL: {}, 错误信息: {}", request.getRequestURI(), e.getMessage());
         return Result.error(e.getCode(), e.getMessage());
     }

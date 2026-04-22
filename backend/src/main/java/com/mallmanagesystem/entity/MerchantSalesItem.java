@@ -1,0 +1,90 @@
+package com.mallmanagesystem.entity;
+
+import com.baomidou.mybatisplus.annotation.IdType;
+import com.baomidou.mybatisplus.annotation.TableField;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.TableName;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * 销售商品明细（对齐 pos_app.order_items）
+ */
+@Data
+@EqualsAndHashCode(callSuper = false)
+@TableName("merchant_sales_item")
+public class MerchantSalesItem implements Serializable {
+
+    private static final long serialVersionUID = 1L;
+
+    @TableId(value = "id", type = IdType.ASSIGN_ID)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long id;
+
+    /** 关联 merchant_sales_report.id */
+    @TableField("report_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long reportId;
+
+    /** 关联 merchant_product.id */
+    @TableField("product_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long productId;
+
+    /** 关联 merchant_product_sku.id */
+    @TableField("sku_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long skuId;
+
+    /** 商品名称（冗余快照） */
+    @TableField("product_name")
+    private String productName;
+
+    /** SKU编码（冗余快照，对齐POS product_code） */
+    @TableField("sku_code")
+    private String skuCode;
+
+    /** 单价 */
+    @TableField("unit_price")
+    private BigDecimal unitPrice;
+
+    /** 数量 */
+    @TableField("quantity")
+    private Integer quantity;
+
+    /** 折扣率（100=原价，85=85折） */
+    @TableField("discount_rate")
+    private BigDecimal discountRate;
+
+    /** 折扣金额 */
+    @TableField("discount_amount")
+    private BigDecimal discountAmount;
+
+    /** 小计 */
+    @TableField("subtotal")
+    private BigDecimal subtotal;
+
+    /** 营业员ID（预留） */
+    @TableField("salesperson_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long salespersonId;
+
+    /** 行号 */
+    @TableField("row_no")
+    private Integer rowNo;
+
+    @TableField("create_by")
+    private String createBy;
+
+    @TableField("create_time")
+    private LocalDateTime createTime;
+
+    @TableField("update_time")
+    private LocalDateTime updateTime;
+}

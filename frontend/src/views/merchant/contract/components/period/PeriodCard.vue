@@ -290,6 +290,11 @@
         <div class="config-block">
           <div class="config-block-title">{{ t('merchant.contract.period.otherFees') }}</div>
           <el-table :data="localPeriod.fees" border size="small">
+            <el-table-column :label="t('merchant.contract.period.feeCode')" width="110">
+              <template #default="{ row }">
+                {{ getFeeItemCode(row.feeItemId) }}
+              </template>
+            </el-table-column>
             <el-table-column :label="t('merchant.contract.period.feeName')" min-width="120">
               <template #default="{ row }">
                 <el-select
@@ -305,7 +310,7 @@
                   <el-option
                     v-for="item in feeItemOptions"
                     :key="item.id"
-                    :label="item.itemName"
+                    :label="item.itemCode ? item.itemCode + ' - ' + item.itemName : item.itemName"
                     :value="item.id"
                   />
                 </el-select>
@@ -366,7 +371,7 @@
               <el-option
                 v-for="item in availableFeeItemOptions"
                 :key="item.id"
-                :label="item.itemName"
+                :label="item.itemCode ? item.itemCode + ' - ' + item.itemName : item.itemName"
                 :value="item.id"
               />
             </el-select>
@@ -626,6 +631,13 @@ const loadFeeItems = async () => {
   } finally {
     loadingFeeItems.value = false
   }
+}
+
+// 获取费用项编码
+const getFeeItemCode = (feeItemId) => {
+  if (!feeItemId) return '-'
+  const item = feeItemOptions.value.find(i => i.id === feeItemId)
+  return item ? (item.itemCode || '-') : '-'
 }
 
 onMounted(() => {

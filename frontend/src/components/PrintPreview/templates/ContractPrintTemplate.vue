@@ -185,8 +185,8 @@
           </tr>
         </thead>
         <tbody>
-          <tr v-for="plan in paymentPlans" :key="plan.periodNum">
-            <td>{{ safeText(plan.periodNum) }}</td>
+          <tr v-for="(plan, idx) in paymentPlans" :key="idx">
+            <td>{{ idx + 1 }}</td>
             <td>{{ formatDateRange(plan.periodStart, plan.periodEnd) }}</td>
             <td class="col-amount">{{ formatMoney(plan.planAmount) }}</td>
             <td>{{ formatDate(plan.dueDate, 'YYYY年MM月DD日') }}</td>

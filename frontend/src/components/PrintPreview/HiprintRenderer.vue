@@ -15,6 +15,9 @@
  */
 import { ref, watch, onMounted, nextTick } from 'vue'
 
+// 导入 hiprint 核心样式（纸张尺寸、overflow 裁剪、分页、表格边框等）
+import 'vue-plugin-hiprint/dist/print-lock.css'
+
 var props = defineProps({
   templateJson: { type: String, required: true },
   printData: { type: Object, default: function () { return {} } },
@@ -84,14 +87,41 @@ onMounted(function () {
   min-height: 200px;
 
   .hiprint-render-content {
-    // Match print page styles
+    // A4 纸张呈现：白底、居中、阴影模拟纸张效果
     :deep(.hiprint-printPaper) {
-      background: #fff;
-      margin: 0 auto;
+      background: #fff !important;
+      color: #000 !important;
+      margin: 0 auto 20px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+
+      // 强制所有子元素深色文字（覆盖暗色主题）
+      *, *::before, *::after {
+        color: #000 !important;
+        border-color: #000 !important;
+      }
+
+      // 表格相关
+      table {
+        border-color: #000 !important;
+        th, td {
+          border-color: #000 !important;
+          color: #000 !important;
+        }
+        th {
+          background-color: #e8e8e8 !important;
+        }
+      }
     }
 
     :deep(.hiprint-printPanel) {
       position: relative;
+      margin-bottom: 20px;
+    }
+
+    // 隐藏设计模式的编辑手柄
+    :deep(.hiprint-printPaper.design) {
+      border: none !important;
     }
   }
 }

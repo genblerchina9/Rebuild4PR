@@ -5,19 +5,8 @@
 
     <!-- 主内容区 -->
     <div class="workbench-main">
-      <!-- 数据分析页签：全屏展示统计图表 -->
-      <div v-if="isAnalyticsPhase" class="analytics-area" v-loading="chartLoading">
-        <StatisticsCharts
-          :statistics="chartStatistics"
-          :loading="chartLoading"
-          @refresh="handleRefreshStatistics"
-        />
-      </div>
-
-      <!-- 招商执行页签 -->
-      <template v-else>
-        <!-- 左侧图例面板（悬浮 overlay，仅画布模式） -->
-        <LegendPanel v-if="isCanvasMode" class="legend-overlay" />
+      <!-- 左侧图例面板（悬浮 overlay，仅画布模式） -->
+      <LegendPanel v-if="isCanvasMode" class="legend-overlay" />
 
         <!-- 内容区 -->
         <div class="canvas-area" v-loading="loading">
@@ -69,7 +58,6 @@
             />
           </div>
         </Transition>
-      </template>
     </div>
 
     <!-- 右键菜单（招商执行阶段） -->
@@ -150,7 +138,6 @@ import { LAYER_TYPES } from '@/config/merchantWorkbench'
 import LayerToolbar from './components/LayerToolbar.vue'
 import LegendPanel from './components/LegendPanel.vue'
 import MerchantPanel from './components/MerchantPanel.vue'
-import StatisticsCharts from './components/StatisticsCharts.vue'
 import AssetVisual from '@/views/asset/components/AssetVisual.vue'
 import AssetListView from './components/AssetListView.vue'
 import ContextMenu from './components/ContextMenu.vue'
@@ -182,8 +169,6 @@ const {
   pendingApprovals,
   loading,
   detailLoading,
-  chartStatistics,
-  chartLoading,
   fullscreen,
   hasSelectedAsset,
   currentFloorId,
@@ -192,8 +177,7 @@ const {
 } = storeToRefs(workbenchStore)
 
 // ==================== 工作阶段判断 ====================
-const isAnalyticsPhase = computed(() => currentLayerType.value === LAYER_TYPES.ANALYTICS)
-const isProgressPhase = computed(() => currentLayerType.value === LAYER_TYPES.PROGRESS)
+const isProgressPhase = computed(() => true)
 const isListMode = computed(() => viewMode.value === 'list')
 const isCanvasMode = computed(() => viewMode.value === 'canvas')
 
@@ -217,8 +201,11 @@ const currentNegotiationId = ref(null)
 
 const handleAssetSelect = (asset) => {
   const assetId = typeof asset === 'object' ? asset.id : asset
+  const assetType = typeof asset === 'object' ? asset.assetType : 'SHOP'
   // 招商执行阶段才选中资产显示详情
   if (isProgressPhase.value) {
+    // 非铺位资产（车位、共享空间、仓库、广告位）不支持招商流程
+    if (assetType !== 'SHOP') return
     // 注意：不要使用 parseInt，雪花 ID 会丢失精度
     workbenchStore.selectAsset(assetId)
   }
@@ -355,10 +342,6 @@ const handleIntentionSuccess = () => {
   workbenchStore.refresh()
 }
 
-const handleRefreshStatistics = () => {
-  workbenchStore.loadStatistics()
-}
-
 // Esc 键关闭右侧面板和右键菜单
 const handleKeydown = (e) => {
   if (e.key === 'Escape') {
@@ -403,13 +386,6 @@ onBeforeUnmount(() => {
     min-height: 0;
 
     // 数据分析全屏展示区
-    .analytics-area {
-      width: 100%;
-      height: 100%;
-      background: var(--bg-card);
-      overflow-y: auto;
-    }
-
     // 左侧图例面板（悬浮 overlay）
     .legend-overlay {
       position: absolute;

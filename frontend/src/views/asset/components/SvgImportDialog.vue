@@ -598,15 +598,20 @@ function sourceLabel(source) {
 // 确认导入
 async function handleConfirm() {
   if (importing.value) return
-  try {
-    await ElMessageBox.confirm(
-      t('asset.svgImport.confirmImportMsg', { count: confirmCount.value }),
-      t('asset.svgImport.confirmImportTitle'),
-      { type: 'warning', confirmButtonText: t('asset.svgImport.confirmImportBtn'), cancelButtonText: t('common.cancel') }
-    )
-  } catch {
-    return
+
+  // 如果勾选了"只导入底图"，跳过确认弹窗直接处理
+  if (!setAsBackground.value) {
+    try {
+      await ElMessageBox.confirm(
+        t('asset.svgImport.confirmImportMsg', { count: confirmCount.value }),
+        t('asset.svgImport.confirmImportTitle'),
+        { type: 'warning', confirmButtonText: t('asset.svgImport.confirmImportBtn'), cancelButtonText: t('common.cancel') }
+      )
+    } catch {
+      return
+    }
   }
+
   importing.value = true
 
   const result = shapes.value
@@ -629,7 +634,7 @@ async function handleConfirm() {
   emit('confirm', {
     shapes: result,
     setAsBackground: setAsBackground.value,
-    svgContent: generateCleanBackground()
+    svgContent: setAsBackground.value ? svgContent.value : generateCleanBackground()
   })
   wasConfirmed = true
   dialogVisible.value = false

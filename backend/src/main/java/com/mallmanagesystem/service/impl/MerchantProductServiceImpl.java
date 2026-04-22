@@ -675,6 +675,7 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         // 获取商品信息用于SKU名称
         MerchantProduct product = getById(productId);
         String productName = product != null ? product.getProductName() : "";
+        String productCode = product != null ? product.getProductCode() : "";
 
         // 删除旧SKU
         LambdaQueryWrapper<MerchantProductSku> deleteWrapper = new LambdaQueryWrapper<MerchantProductSku>();
@@ -695,12 +696,12 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         for (String val1 : dim1Values) {
             if (hasDim2) {
                 for (String val2 : dim2Values) {
-                    MerchantProductSku sku = buildSku(productId, productName,
+                    MerchantProductSku sku = buildSku(productId, productCode, productName,
                             dim1Name, val1, dim2Name, val2, sortOrder++, username);
                     result.add(sku);
                 }
             } else {
-                MerchantProductSku sku = buildSku(productId, productName,
+                MerchantProductSku sku = buildSku(productId, productCode, productName,
                 dim1Name, val1, null, null, sortOrder++, username);
                 result.add(sku);
             }
@@ -719,13 +720,13 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         return result;
     }
 
-    private MerchantProductSku buildSku(Long productId, String productName,
+    private MerchantProductSku buildSku(Long productId, String productCode, String productName,
                                              String dim1Name, String dim1Value,
                                              String dim2Name, String dim2Value,
                                              int sortOrder, String username) {
         MerchantProductSku sku = new MerchantProductSku();
         sku.setProductId(productId);
-        sku.setSkuCode(productId + "-" + String.format("%02d", sortOrder + 1));
+        sku.setSkuCode(productCode + String.format("%03d", sortOrder + 1));
         String name = productName;
         if (dim1Value != null) name += "-" + dim1Value;
         if (dim2Value != null) name += "-" + dim2Value;

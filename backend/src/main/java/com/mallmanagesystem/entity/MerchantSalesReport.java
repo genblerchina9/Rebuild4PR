@@ -9,6 +9,7 @@ import lombok.EqualsAndHashCode;
 import java.io.Serializable;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 销售数据上报实体类
@@ -26,6 +27,42 @@ public class MerchantSalesReport implements Serializable {
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
+
+    /** 交易号 */
+    @TableField("transaction_no")
+    private String transactionNo;
+
+    /** 数据来源：MANUAL/POS_SYNC/IMPORT */
+    @TableField("source")
+    private String source;
+
+    /** 终端号 */
+    @TableField("terminal_no")
+    private String terminalNo;
+
+    /** 业务类型：RENTAL/JOINT/SELF_OPERATED */
+    @TableField("business_type")
+    private String businessType;
+
+    /** 交易时间 */
+    @TableField("transaction_time")
+    private LocalDateTime transactionTime;
+
+    /** 原价总额 */
+    @TableField("original_amount")
+    private BigDecimal originalAmount;
+
+    /** 折扣总额 */
+    @TableField("discount_amount")
+    private BigDecimal discountAmount;
+
+    /** 实收总额 */
+    @TableField("total_amount")
+    private BigDecimal totalAmount;
+
+    /** 总数量 */
+    @TableField("total_quantity")
+    private Integer totalQuantity;
 
     /** 商户ID */
     @TableField("merchant_id")
@@ -144,4 +181,12 @@ public class MerchantSalesReport implements Serializable {
     /** 商品名称 */
     @TableField(exist = false)
     private String productName;
+
+    /** 商品明细列表 */
+    @TableField(exist = false)
+    private List<MerchantSalesItem> items;
+
+    /** 支付明细列表 */
+    @TableField(exist = false)
+    private List<MerchantSalesPayment> payments;
 }

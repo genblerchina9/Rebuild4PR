@@ -6,8 +6,8 @@
       <el-col :span="12">
         <el-form-item :label="t('merchant.contract.rentCalculation')" prop="rentCalculation">
           <el-select
+            v-if="isEditing"
             v-model="formData.rentCalculation"
-            :disabled="!isEditing"
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
           >
@@ -15,6 +15,7 @@
             <el-option :label="t('merchant.contract.rentCommission')" value="COMMISSION" />
             <el-option :label="t('merchant.contract.rentGuaranteedHigher')" value="GUARANTEED_HIGHER" />
           </el-select>
+          <span v-else>{{ rentCalculationLabel }}</span>
         </el-form-item>
       </el-col>
     </el-row>
@@ -180,8 +181,8 @@
       <el-col :span="12">
         <el-form-item :label="t('merchant.contract.paymentMethod')">
           <el-select
+            v-if="isEditing"
             v-model="formData.paymentMethod"
-            :disabled="!isEditing"
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
           >
@@ -190,6 +191,7 @@
             <el-option :label="t('merchant.contract.paymentSemiAnnual')" value="SEMI_ANNUAL" />
             <el-option :label="t('merchant.contract.paymentYearly')" value="YEARLY" />
           </el-select>
+          <span v-else>{{ paymentMethodLabel }}</span>
         </el-form-item>
       </el-col>
     </el-row>
@@ -197,13 +199,34 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
 
-defineProps({
+const props = defineProps({
   formData: { type: Object, required: true },
   isEditing: { type: Boolean, default: false }
+})
+
+// 只读模式下的显示文本
+const rentCalculationLabel = computed(() => {
+  const map = {
+    FIXED: t('merchant.contract.rentFixed'),
+    COMMISSION: t('merchant.contract.rentCommission'),
+    GUARANTEED_HIGHER: t('merchant.contract.rentGuaranteedHigher')
+  }
+  return map[props.formData.rentCalculation] || props.formData.rentCalculation || '-'
+})
+
+const paymentMethodLabel = computed(() => {
+  const map = {
+    MONTHLY: t('merchant.contract.paymentMonthly'),
+    QUARTERLY: t('merchant.contract.paymentQuarterly'),
+    SEMI_ANNUAL: t('merchant.contract.paymentSemiAnnual'),
+    YEARLY: t('merchant.contract.paymentYearly')
+  }
+  return map[props.formData.paymentMethod] || props.formData.paymentMethod || '-'
 })
 </script>
 

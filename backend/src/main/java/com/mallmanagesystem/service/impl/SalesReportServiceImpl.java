@@ -8,15 +8,28 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.dto.SalesImportDTO;
 import com.mallmanagesystem.dto.SalesImportResultDTO;
+import com.mallmanagesystem.dto.SalesItemDTO;
+import com.mallmanagesystem.dto.SalesPaymentDTO;
+import com.mallmanagesystem.dto.SalesReportSubmitDTO;
 import com.mallmanagesystem.entity.AssetShop;
 import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.entity.MerchantInfo;
+import com.mallmanagesystem.entity.MerchantProduct;
+import com.mallmanagesystem.entity.MerchantProductContract;
+import com.mallmanagesystem.entity.MerchantProductSku;
+import com.mallmanagesystem.entity.MerchantSalesItem;
+import com.mallmanagesystem.entity.MerchantSalesPayment;
 import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SysPayInstrument;
+import com.mallmanagesystem.mapper.MerchantSalesItemMapper;
+import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
 import com.mallmanagesystem.mapper.MerchantSalesReportMapper;
+import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
 import com.mallmanagesystem.service.ISalesReportService;
 import com.mallmanagesystem.service.IContractMonthlyFeeService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.IMerchantProductService;
+import com.mallmanagesystem.service.IMerchantProductContractService;
 import com.mallmanagesystem.service.IAssetShopService;
 import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IMerchantInfoService;
@@ -51,8 +64,12 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         implements ISalesReportService {
 
     private final MerchantSalesReportMapper salesReportMapper;
+    private final MerchantSalesItemMapper salesItemMapper;
+    private final MerchantSalesPaymentMapper salesPaymentMapper;
+    private final SysPayInstrumentMapper payInstrumentMapper;
     private final IMerchantContractService merchantContractService;
     private final IMerchantProductService merchantProductService;
+    private final IMerchantProductContractService productContractService;
     private final IAssetShopService assetShopService;
     private final IMerchantInfoService merchantInfoService;
     private final NotificationHelper notificationHelper;
@@ -759,5 +776,457 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             log.error("加载铺位编号映射失败", e);
         }
         return map;
+    }
+
+    // ==================== V2: 统一提交（简化/完整模式） ====================
+
+    @Override
+    public String generateTransactionNo() {
+        String datePrefix = "SAL-" + java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd").format(java.time.LocalDate.now()) + "-";
+        // 查当日最大序号
+        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
+        wrapper.likeRight(MerchantSalesReport::getTransactionNo, datePrefix)
+               .orderByDesc(MerchantSalesReport::getTransactionNo)
+               .last("LIMIT 1");
+        MerchantSalesReport last = this.getOne(wrapper);
+        int nextSeq = 1;
+        if (last != null && last.getTransactionNo() != null) {
+            String seqPart = last.getTransactionNo().substring(datePrefix.length());
+            try {
+                nextSeq = Integer.parseInt(seqPart) + 1;
+            } catch (NumberFormatException e) {
+                nextSeq = 1;
+            }
+        }
+        return datePrefix + String.format("%04d", nextSeq);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void submitReportV2(SalesReportSubmitDTO dto, String username) {
+        try {
+            // 生成交易号
+            String transactionNo = generateTransactionNo();
+
+            // 判断简化模式 or 完整模式
+            boolean simpleMode = (dto.getItems() == null || dto.getItems().isEmpty());
+
+            // 构建主表
+            MerchantSalesReport report = new MerchantSalesReport();
+            report.setTransactionNo(transactionNo);
+            report.setSource(dto.getSource() != null ? dto.getSource() : "MANUAL");
+            report.setTerminalNo(dto.getTerminalNo());
+            report.setBusinessType(dto.getBusinessType());
+            report.setContractId(dto.getContractId());
+            report.setMerchantId(dto.getMerchantId());
+            report.setShopId(dto.getShopId());
+            report.setPeriodType(dto.getPeriodType() != null ? dto.getPeriodType() : "MONTHLY");
+            report.setReportMonth(dto.getReportMonth());
+            report.setReportDate(dto.getReportDate());
+            report.setTransactionTime(dto.getTransactionTime() != null ? dto.getTransactionTime() : LocalDateTime.now());
+            report.setRemark(dto.getRemark());
+            report.setAttachments(dto.getAttachments());
+            report.setReportType("OPERATION_PROXY");
+            report.setReportedBy(username);
+            report.setReportTime(LocalDateTime.now());
+            report.setStatus("PENDING");
+            report.setStatusFlag(1);
+
+            if (simpleMode) {
+                // 简化模式：总额直接传
+                if (dto.getTotalAmount() == null) {
+                    throw BusinessException.badRequest("销售金额不能为空");
+                }
+                report.setSalesAmount(dto.getTotalAmount());
+                report.setTotalAmount(dto.getTotalAmount());
+                report.setOriginalAmount(dto.getTotalAmount());
+                report.setDiscountAmount(BigDecimal.ZERO);
+                report.setTotalQuantity(1);
+            } else {
+                // 完整模式：从 items 聚合
+                BigDecimal originalAmount = BigDecimal.ZERO;
+                BigDecimal discountAmount = BigDecimal.ZERO;
+                BigDecimal totalAmount = BigDecimal.ZERO;
+                int totalQuantity = 0;
+
+                for (SalesItemDTO item : dto.getItems()) {
+                    BigDecimal price = item.getUnitPrice() != null ? item.getUnitPrice() : BigDecimal.ZERO;
+                    int qty = item.getQuantity() != null ? item.getQuantity() : 1;
+                    BigDecimal rate = item.getDiscountRate() != null ? item.getDiscountRate() : BigDecimal.valueOf(100);
+
+                    BigDecimal lineOriginal = price.multiply(BigDecimal.valueOf(qty));
+                    BigDecimal lineDiscount = lineOriginal.multiply(BigDecimal.ONE.subtract(rate.divide(BigDecimal.valueOf(100), 4, BigDecimal.ROUND_HALF_UP)));
+                    BigDecimal lineSubtotal = lineOriginal.subtract(lineDiscount);
+
+                    originalAmount = originalAmount.add(lineOriginal);
+                    discountAmount = discountAmount.add(lineDiscount);
+                    totalAmount = totalAmount.add(lineSubtotal);
+                    totalQuantity += qty;
+                }
+
+                report.setOriginalAmount(originalAmount);
+                report.setDiscountAmount(discountAmount);
+                report.setTotalAmount(totalAmount);
+                report.setSalesAmount(totalAmount); // 向后兼容
+                report.setTotalQuantity(totalQuantity);
+
+                // 校验支付合计
+                if (dto.getPayments() != null && !dto.getPayments().isEmpty()) {
+                    BigDecimal paymentTotal = BigDecimal.ZERO;
+                    for (SalesPaymentDTO p : dto.getPayments()) {
+                        if (p.getAmount() != null) {
+                            paymentTotal = paymentTotal.add(p.getAmount());
+                        }
+                    }
+                    if (paymentTotal.compareTo(totalAmount) != 0) {
+                        throw BusinessException.badRequest("支付合计(" + paymentTotal + ")与实收总额(" + totalAmount + ")不一致");
+                    }
+                }
+            }
+
+            // 处理日期
+            if ("DAILY".equals(report.getPeriodType())) {
+                if (report.getReportDate() != null && report.getReportDate().length() >= 7) {
+                    report.setReportMonth(report.getReportDate().substring(0, 7));
+                }
+            } else {
+                report.setReportDate(null);
+            }
+
+            // 自动填充 merchantId/shopId（如果只选了合同）
+            if (report.getContractId() != null && report.getMerchantId() == null) {
+                MerchantContract contract = merchantContractService.getById(report.getContractId());
+                if (contract != null) {
+                    report.setMerchantId(contract.getMerchantId());
+                    report.setShopId(contract.getAssetId());
+                }
+            }
+
+            // 保存主表
+            boolean saved = this.save(report);
+            if (!saved) {
+                throw BusinessException.systemError("保存销售记录失败");
+            }
+
+            Long reportId = report.getId();
+
+            // 保存商品明细
+            if (simpleMode) {
+                // 简化模式：自动生成1行item（默认商品）
+                MerchantProduct defaultProduct = null;
+                if (report.getContractId() != null) {
+                    try {
+                        defaultProduct = merchantProductService.getDefaultByContractId(report.getContractId());
+                    } catch (Exception e) {
+                        log.warn("查询默认商品失败, contractId={}", report.getContractId(), e);
+                    }
+                }
+                MerchantSalesItem item = new MerchantSalesItem();
+                item.setReportId(reportId);
+                item.setProductId(defaultProduct != null ? defaultProduct.getId() : null);
+                item.setProductName(defaultProduct != null ? defaultProduct.getProductName() : "默认商品");
+                item.setSkuCode(defaultProduct != null ? defaultProduct.getProductCode() : null);
+                item.setUnitPrice(dto.getTotalAmount());
+                item.setQuantity(1);
+                item.setDiscountRate(BigDecimal.valueOf(100));
+                item.setDiscountAmount(BigDecimal.ZERO);
+                item.setSubtotal(dto.getTotalAmount());
+                item.setRowNo(1);
+                item.setCreateBy(username);
+                item.setCreateTime(LocalDateTime.now());
+                salesItemMapper.insert(item);
+
+                // 自动生成1行payment（总额）
+                MerchantSalesPayment payment = new MerchantSalesPayment();
+                payment.setReportId(reportId);
+                payment.setPaymentMethodCode("TOTAL");
+                payment.setPaymentMethodName("合计");
+                payment.setAmount(dto.getTotalAmount());
+                payment.setCreateTime(LocalDateTime.now());
+                salesPaymentMapper.insert(payment);
+            } else {
+                // 完整模式：保存 items + payments
+                int rowNo = 1;
+                for (SalesItemDTO itemDTO : dto.getItems()) {
+                    MerchantSalesItem item = new MerchantSalesItem();
+                    item.setReportId(reportId);
+                    item.setProductId(itemDTO.getProductId());
+                    item.setSkuId(itemDTO.getSkuId());
+                    item.setCreateBy(username);
+                    item.setCreateTime(LocalDateTime.now());
+                    item.setRowNo(rowNo++);
+
+                    // 填充商品快照
+                    if (itemDTO.getProductId() != null) {
+                        try {
+                            MerchantProduct product = merchantProductService.getById(itemDTO.getProductId());
+                            if (product != null) {
+                                item.setProductName(product.getProductName());
+                                item.setSkuCode(product.getProductCode());
+                            }
+                        } catch (Exception e) {
+                            log.warn("查询商品信息失败, productId={}", itemDTO.getProductId(), e);
+                        }
+                    }
+
+                    // 填充SKU编码
+                    if (itemDTO.getSkuId() != null) {
+                        try {
+                            List<MerchantProductSku> skuList = merchantProductService.getSkuList(itemDTO.getProductId());
+                            for (MerchantProductSku sku : skuList) {
+                                if (sku.getId().equals(itemDTO.getSkuId()) && sku.getSkuCode() != null) {
+                                    item.setSkuCode(sku.getSkuCode());
+                                    break;
+                                }
+                            }
+                        } catch (Exception e) {
+                            log.warn("查询SKU信息失败, skuId={}", itemDTO.getSkuId(), e);
+                        }
+                    }
+
+                    BigDecimal price = itemDTO.getUnitPrice() != null ? itemDTO.getUnitPrice() : BigDecimal.ZERO;
+                    int qty = itemDTO.getQuantity() != null ? itemDTO.getQuantity() : 1;
+                    BigDecimal rate = itemDTO.getDiscountRate() != null ? itemDTO.getDiscountRate() : BigDecimal.valueOf(100);
+                    BigDecimal lineOriginal = price.multiply(BigDecimal.valueOf(qty));
+                    BigDecimal lineDiscount = lineOriginal.multiply(BigDecimal.ONE.subtract(rate.divide(BigDecimal.valueOf(100), 4, BigDecimal.ROUND_HALF_UP)));
+                    BigDecimal lineSubtotal = lineOriginal.subtract(lineDiscount);
+
+                    item.setUnitPrice(price);
+                    item.setQuantity(qty);
+                    item.setDiscountRate(rate);
+                    item.setDiscountAmount(lineDiscount);
+                    item.setSubtotal(lineSubtotal);
+
+                    salesItemMapper.insert(item);
+                }
+
+                // 保存 payments
+                if (dto.getPayments() != null) {
+                    // 查询支付方式名称映射
+                    Map<String, String> paymentNameMap = new HashMap<>();
+                    List<SysPayInstrument> methods = getActivePaymentMethods();
+                    for (SysPayInstrument m : methods) {
+                        paymentNameMap.put(m.getInstrumentCode(), m.getInstrumentName());
+                    }
+
+                    for (SalesPaymentDTO pDTO : dto.getPayments()) {
+                        if (pDTO.getAmount() == null || pDTO.getAmount().compareTo(BigDecimal.ZERO) == 0) {
+                            continue; // 跳过0金额
+                        }
+                        MerchantSalesPayment payment = new MerchantSalesPayment();
+                        payment.setReportId(reportId);
+                        payment.setPaymentMethodCode(pDTO.getPaymentMethodCode());
+                        payment.setPaymentMethodName(paymentNameMap.getOrDefault(pDTO.getPaymentMethodCode(), pDTO.getPaymentMethodCode()));
+                        payment.setAmount(pDTO.getAmount());
+                        payment.setCreateTime(LocalDateTime.now());
+                        salesPaymentMapper.insert(payment);
+                    }
+                }
+            }
+
+            // 自动填充 product_id（旧字段兼容）
+            if (report.getProductId() == null && simpleMode) {
+                try {
+                    MerchantProduct defaultProduct = merchantProductService.getDefaultByContractId(report.getContractId());
+                    if (defaultProduct != null) {
+                        report.setProductId(defaultProduct.getId());
+                        this.updateById(report);
+                    }
+                } catch (Exception e) {
+                    log.warn("回填product_id失败", e);
+                }
+            }
+
+            log.info("V2提交销售成功, id={}, transactionNo={}, businessType={}", reportId, transactionNo, dto.getBusinessType());
+        } catch (BusinessException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("V2提交销售失败", e);
+            throw BusinessException.systemError("提交销售数据失败: " + e.getMessage());
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateReportV2(SalesReportSubmitDTO dto) {
+        if (dto.getId() == null) {
+            throw BusinessException.badRequest("记录ID不能为空");
+        }
+        MerchantSalesReport existing = this.getById(dto.getId());
+        if (existing == null) {
+            throw BusinessException.notFound("记录不存在");
+        }
+        if (!"PENDING".equals(existing.getStatus())) {
+            throw BusinessException.badRequest("仅待审核状态可修改");
+        }
+
+        // 删除旧 items + payments
+        salesItemMapper.delete(new LambdaQueryWrapper<MerchantSalesItem>().eq(MerchantSalesItem::getReportId, dto.getId()));
+        salesPaymentMapper.delete(new LambdaQueryWrapper<MerchantSalesPayment>().eq(MerchantSalesPayment::getReportId, dto.getId()));
+
+        // 重新提交（复用提交逻辑但保留原 transactionNo 和 id）
+        dto.setBusinessType(existing.getBusinessType());
+        // 直接调用内部保存逻辑
+        boolean simpleMode = (dto.getItems() == null || dto.getItems().isEmpty());
+
+        // 更新主表字段
+        existing.setRemark(dto.getRemark());
+        existing.setAttachments(dto.getAttachments());
+        existing.setTransactionTime(dto.getTransactionTime());
+        existing.setPeriodType(dto.getPeriodType());
+        existing.setReportMonth(dto.getReportMonth());
+        existing.setReportDate(dto.getReportDate());
+
+        if (simpleMode && dto.getTotalAmount() != null) {
+            existing.setSalesAmount(dto.getTotalAmount());
+            existing.setTotalAmount(dto.getTotalAmount());
+            existing.setOriginalAmount(dto.getTotalAmount());
+            existing.setDiscountAmount(BigDecimal.ZERO);
+            existing.setTotalQuantity(1);
+        } else if (!simpleMode) {
+            // 重新计算
+            BigDecimal originalAmount = BigDecimal.ZERO;
+            BigDecimal discountAmount = BigDecimal.ZERO;
+            BigDecimal totalAmount = BigDecimal.ZERO;
+            int totalQuantity = 0;
+            for (SalesItemDTO item : dto.getItems()) {
+                BigDecimal price = item.getUnitPrice() != null ? item.getUnitPrice() : BigDecimal.ZERO;
+                int qty = item.getQuantity() != null ? item.getQuantity() : 1;
+                BigDecimal rate = item.getDiscountRate() != null ? item.getDiscountRate() : BigDecimal.valueOf(100);
+                BigDecimal lineOriginal = price.multiply(BigDecimal.valueOf(qty));
+                BigDecimal lineDiscount = lineOriginal.multiply(BigDecimal.ONE.subtract(rate.divide(BigDecimal.valueOf(100), 4, BigDecimal.ROUND_HALF_UP)));
+                BigDecimal lineSubtotal = lineOriginal.subtract(lineDiscount);
+                originalAmount = originalAmount.add(lineOriginal);
+                discountAmount = discountAmount.add(lineDiscount);
+                totalAmount = totalAmount.add(lineSubtotal);
+                totalQuantity += qty;
+            }
+            existing.setOriginalAmount(originalAmount);
+            existing.setDiscountAmount(discountAmount);
+            existing.setTotalAmount(totalAmount);
+            existing.setSalesAmount(totalAmount);
+            existing.setTotalQuantity(totalQuantity);
+        }
+
+        this.updateById(existing);
+
+        // 重插 items + payments（复用 submitReportV2 中的逻辑）
+        Long reportId = dto.getId();
+        if (simpleMode && dto.getTotalAmount() != null) {
+            MerchantSalesItem item = new MerchantSalesItem();
+            item.setReportId(reportId);
+            item.setProductName("默认商品");
+            item.setUnitPrice(dto.getTotalAmount());
+            item.setQuantity(1);
+            item.setDiscountRate(BigDecimal.valueOf(100));
+            item.setDiscountAmount(BigDecimal.ZERO);
+            item.setSubtotal(dto.getTotalAmount());
+            item.setRowNo(1);
+            item.setCreateBy(existing.getReportedBy());
+            item.setCreateTime(LocalDateTime.now());
+            salesItemMapper.insert(item);
+
+            MerchantSalesPayment payment = new MerchantSalesPayment();
+            payment.setReportId(reportId);
+            payment.setPaymentMethodCode("TOTAL");
+            payment.setPaymentMethodName("合计");
+            payment.setAmount(dto.getTotalAmount());
+            payment.setCreateTime(LocalDateTime.now());
+            salesPaymentMapper.insert(payment);
+        } else if (!simpleMode) {
+            int rowNo = 1;
+            for (SalesItemDTO itemDTO : dto.getItems()) {
+                MerchantSalesItem item = new MerchantSalesItem();
+                item.setReportId(reportId);
+                item.setProductId(itemDTO.getProductId());
+                item.setSkuId(itemDTO.getSkuId());
+                item.setRowNo(rowNo++);
+                item.setCreateBy(existing.getReportedBy());
+                item.setCreateTime(LocalDateTime.now());
+
+                if (itemDTO.getProductId() != null) {
+                    try {
+                        MerchantProduct product = merchantProductService.getById(itemDTO.getProductId());
+                        if (product != null) {
+                            item.setProductName(product.getProductName());
+                            item.setSkuCode(product.getProductCode());
+                        }
+                    } catch (Exception e) {
+                        log.warn("查询商品信息失败", e);
+                    }
+                }
+
+                BigDecimal price = itemDTO.getUnitPrice() != null ? itemDTO.getUnitPrice() : BigDecimal.ZERO;
+                int qty = itemDTO.getQuantity() != null ? itemDTO.getQuantity() : 1;
+                BigDecimal rate = itemDTO.getDiscountRate() != null ? itemDTO.getDiscountRate() : BigDecimal.valueOf(100);
+                BigDecimal lineOriginal = price.multiply(BigDecimal.valueOf(qty));
+                BigDecimal lineDiscount = lineOriginal.multiply(BigDecimal.ONE.subtract(rate.divide(BigDecimal.valueOf(100), 4, BigDecimal.ROUND_HALF_UP)));
+                item.setUnitPrice(price);
+                item.setQuantity(qty);
+                item.setDiscountRate(rate);
+                item.setDiscountAmount(lineDiscount);
+                item.setSubtotal(lineOriginal.subtract(lineDiscount));
+                salesItemMapper.insert(item);
+            }
+
+            if (dto.getPayments() != null) {
+                Map<String, String> paymentNameMap = new HashMap<>();
+                for (SysPayInstrument m : getActivePaymentMethods()) {
+                    paymentNameMap.put(m.getInstrumentCode(), m.getInstrumentName());
+                }
+                for (SalesPaymentDTO pDTO : dto.getPayments()) {
+                    if (pDTO.getAmount() == null || pDTO.getAmount().compareTo(BigDecimal.ZERO) == 0) continue;
+                    MerchantSalesPayment payment = new MerchantSalesPayment();
+                    payment.setReportId(reportId);
+                    payment.setPaymentMethodCode(pDTO.getPaymentMethodCode());
+                    payment.setPaymentMethodName(paymentNameMap.getOrDefault(pDTO.getPaymentMethodCode(), pDTO.getPaymentMethodCode()));
+                    payment.setAmount(pDTO.getAmount());
+                    payment.setCreateTime(LocalDateTime.now());
+                    salesPaymentMapper.insert(payment);
+                }
+            }
+        }
+
+        log.info("V2更新销售成功, id={}", reportId);
+    }
+
+    @Override
+    public List<MerchantProduct> getProductsByContractId(Long contractId) {
+        if (contractId == null) {
+            return Collections.emptyList();
+        }
+        // 查询合同绑定的所有商品
+        LambdaQueryWrapper<MerchantProductContract> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(MerchantProductContract::getContractId, contractId)
+               .eq(MerchantProductContract::getStatus, 1);
+        List<MerchantProductContract> bindings = productContractService.list(wrapper);
+
+        if (bindings.isEmpty()) {
+            // 无绑定，尝试返回默认商品
+            MerchantProduct defaultProduct = merchantProductService.getDefaultByContractId(contractId);
+            return defaultProduct != null ? Collections.singletonList(defaultProduct) : Collections.emptyList();
+        }
+
+        List<Long> productIds = new ArrayList<>();
+        for (MerchantProductContract b : bindings) {
+            if (b.getProductId() != null) {
+                productIds.add(b.getProductId());
+            }
+        }
+        if (productIds.isEmpty()) {
+            return Collections.emptyList();
+        }
+        return merchantProductService.listByIds(productIds);
+    }
+
+    @Override
+    public List<SysPayInstrument> getActivePaymentMethods() {
+        return payInstrumentMapper.selectList(
+            new LambdaQueryWrapper<SysPayInstrument>()
+                .eq(SysPayInstrument::getStatus, 1)
+                .eq(SysPayInstrument::getIsSales, 1)
+                .eq(SysPayInstrument::getDeleted, 0)
+                .orderByAsc(SysPayInstrument::getSortOrder)
+        );
     }
 }

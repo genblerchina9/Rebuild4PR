@@ -119,6 +119,12 @@ public class AssetFloor implements Serializable {
     private String remark;
 
     /**
+     * 底图SVG内容（可视化底图）
+     */
+    @TableField("bg_svg_content")
+    private String bgSvgContent;
+
+    /**
      * 所属组织ID（映射 primary_dept_id 字段）
      */
     @TableField("primary_dept_id")

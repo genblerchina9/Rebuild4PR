@@ -205,7 +205,7 @@ import SvgImportDialog from './SvgImportDialog.vue'
 import SplitFormDialog from './SplitFormDialog.vue'
 import MergeFormDialog from './MergeFormDialog.vue'
 import AssetLineageTree from './AssetLineageTree.vue'
-import { getFloorAssets, batchCreateAssets, clearFloorAssets } from '@/api/asset/visualization'
+import { getFloorAssets, batchCreateAssets, clearFloorAssets, saveFloorBackground, getFloorBackground, deleteFloorBackground } from '@/api/asset/visualization'
 import { deleteShop } from '@/api/asset/shop'
 import { deleteAdvertising } from '@/api/asset/advertising'
 import { deleteSharedSpace } from '@/api/asset/sharedSpace'
@@ -596,7 +596,7 @@ async function handleSvgParsed({ shapes, svgContent, cleanSvgContent }) {
   const hasPrevBg = assetVisualRef.value?.hasBackground ?? false
   prevBgData.value = {
     existed: hasPrevBg,
-    content: hasPrevBg && selectedFloorId.value ? localStorage.getItem('floor_bg_' + selectedFloorId.value) : null
+    floorId: selectedFloorId.value
   }
   // 加载新底图预览（仅加载到画布，不在此处持久化）
   const bgSvg = cleanSvgContent || svgContent
@@ -612,14 +612,9 @@ async function handleSvgParsed({ shapes, svgContent, cleanSvgContent }) {
 // 对话框关闭（取消/确认后都会触发）→ 确认时由 handleSvgImportConfirm 负责持久化，此处仅处理取消回滚
 function handleSvgImportClosed(wasConfirmed) {
   if (wasConfirmed) return // 已确认，handleSvgImportConfirm 已处理持久化
-  // 用户取消：回滚到之前的底图状态（区分SVG文本和raster图片）
-  if (prevBgData.value.existed && prevBgData.value.content) {
-    const content = prevBgData.value.content
-    if (content.trim().startsWith('<svg')) {
-      assetVisualRef.value?.applyBackgroundSVG(content)
-    } else {
-      assetVisualRef.value?.applyBackgroundImage(content)
-    }
+  // 用户取消：回滚到服务器上的底图状态
+  if (prevBgData.value.existed && prevBgData.value.floorId) {
+    assetVisualRef.value?.restoreBackgroundImage()
   } else {
     assetVisualRef.value?.clearBackground()
   }
@@ -640,6 +635,18 @@ async function handleSvgImportConfirm(data) {
   })
 
   try {
+    // 如果勾选了"只导入底图"，则只保存底图，不导入资产
+    if (data.setAsBackground && data.svgContent) {
+      console.log('[handleSvgImportConfirm] 只导入底图模式，svgContent长度:', data.svgContent?.length)
+      await assetVisualRef.value?.applyBackgroundSVG(data.svgContent)
+      await saveFloorBackground(selectedFloorId.value, data.svgContent)
+      ElMessage.success(t('asset.manage.bgImportSuccess') || '底图导入成功')
+      loadingInstance.close()
+      // 刷新画布，确保资产和底图都正常显示
+      await handleFormSuccess()
+      return
+    }
+
     // 先清除该楼层现有资产
     if (assets.value.length > 0) {
       const clearRes = await clearFloorAssets(selectedFloorId.value)
@@ -665,13 +672,19 @@ async function handleSvgImportConfirm(data) {
       ElMessage.success(t('asset.manage.svgImportSuccess', { success: result.successCount }) +
         (result.failCount > 0 ? t('asset.manage.svgImportFailed', { fail: result.failCount }) : ''))
 
-      // 应用底图（预览时已有，confirm时重新应用确保状态正确）并持久化到localStorage
+      // 应用底图（预览时已有，confirm时重新应用确保状态正确）并持久化到服务器
       if (data.svgContent) {
         // 使用applyBackgroundSVG直接加载SVG文本（比blob URL更可靠）
         await assetVisualRef.value?.applyBackgroundSVG(data.svgContent)
-        // 无论checkbox状态，都保存到localStorage（对话框的checkbox仅控制用户体验，不影响数据）
+        // 保存到服务器数据库
         if (selectedFloorId.value) {
-          localStorage.setItem('floor_bg_' + selectedFloorId.value, data.svgContent)
+          console.log('[handleSvgImportConfirm] 开始保存底图到服务器, floorId:', selectedFloorId.value, 'svgContent长度:', data.svgContent.length)
+          try {
+            const saveRes = await saveFloorBackground(selectedFloorId.value, data.svgContent)
+            console.log('[handleSvgImportConfirm] 保存底图结果:', saveRes)
+          } catch (saveErr) {
+            console.error('[handleSvgImportConfirm] 保存底图失败:', saveErr)
+          }
         }
       }
 

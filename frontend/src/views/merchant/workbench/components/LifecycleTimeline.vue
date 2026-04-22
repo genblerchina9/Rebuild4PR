@@ -31,7 +31,7 @@
                 size="small"
                 :disabled="action.workflow && hasRunningApproval"
                 :title="action.workflow && hasRunningApproval ? t('merchant.workbench.lifecycleApprovalPending') : ''"
-                @click="handleAction(action)"
+                @click.stop="handleAction(action)"
               >
                 {{ t(action.label) }}
                 <el-tag v-if="action.workflow && hasRunningApproval" size="small" type="warning" style="margin-left: 4px; transform: scale(0.8);">{{ t('common.pending') }}</el-tag>

@@ -14,10 +14,10 @@
         </el-form-item>
       </el-col>
       <el-col :span="8">
-        <el-form-item :label="t('merchant.contract.signingDept')">
+        <el-form-item :label="t('merchant.contract.signingDept')" prop="deptId">
           <el-select
+            v-if="isEditing"
             v-model="formData.deptId"
-            :disabled="!isEditing"
             filterable
             clearable
             :placeholder="t('common.selectPlaceholder')"
@@ -29,17 +29,18 @@
             <el-option
               v-for="item in deptOptions"
               :key="item.id"
-              :label="item.deptName"
+              :label="codeLabel(item.deptCode, item.deptName)"
               :value="item.id"
             />
           </el-select>
+          <span v-else>{{ deptNameDisplay }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="8">
-        <el-form-item :label="t('merchant.contract.signingPerson')">
+        <el-form-item :label="t('merchant.contract.signingPerson')" prop="signPersonId">
           <el-select
+            v-if="isEditing"
             v-model="formData.signPersonId"
-            :disabled="!isEditing"
             filterable
             clearable
             :placeholder="t('common.selectPlaceholder')"
@@ -51,10 +52,11 @@
             <el-option
               v-for="item in signPersonOptions"
               :key="item.id"
-              :label="item.realName || item.username"
+              :label="codeLabel(item.userCode, item.realname || item.realName || item.username)"
               :value="item.id"
             />
           </el-select>
+          <span v-else>{{ signPersonDisplay }}</span>
         </el-form-item>
       </el-col>
     </el-row>
@@ -84,7 +86,7 @@
             <el-option
               v-for="item in merchantOptions"
               :key="item.id"
-              :label="item.merchantName || item.name"
+              :label="codeLabel(item.merchantCode, item.merchantName || item.name)"
               :value="item.id"
             />
           </el-select>
@@ -93,8 +95,8 @@
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.businessType')" prop="businessType">
           <el-select
+            v-if="isEditing"
             v-model="formData.businessType"
-            :disabled="!isEditing"
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
             :teleported="false"
@@ -104,17 +106,19 @@
             <el-option
               v-for="item in businessTypeOptions"
               :key="item.id"
-              :label="item.typeName"
+              :label="codeLabel(item.typeCode, item.typeName)"
               :value="item.typeCode"
             />
           </el-select>
+          <span v-else>{{ businessTypeCodeToName || formData.businessTypeName || '-' }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.category')" prop="categoryId">
           <el-tree-select
+            v-if="isEditing"
             v-model="formData.categoryId"
-            :disabled="!isEditing || !formData.businessType"
+            :disabled="!formData.businessType"
             :data="categoryTreeData"
             :placeholder="t('merchant.contract.categoryPlaceholder')"
             style="width: 100%"
@@ -124,13 +128,14 @@
             :render-after-expand="false"
             @change="handleCategoryChange"
           />
+          <span v-else>{{ categoryNameDisplay }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.salesDept')" prop="salesDeptId">
           <el-select
+            v-if="isEditing"
             v-model="formData.salesDeptId"
-            :disabled="!isEditing"
             filterable
             clearable
             :placeholder="t('common.selectPlaceholder')"
@@ -141,14 +146,15 @@
             <el-option
               v-for="item in salesDeptOptions"
               :key="item.id"
-              :label="item.deptName"
+              :label="codeLabel(item.deptCode, item.deptName)"
               :value="item.id"
             />
           </el-select>
+          <span v-else>{{ salesDeptDisplay }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="24">
-        <el-form-item :label="t('merchant.contract.brandName')">
+        <el-form-item :label="t('merchant.contract.brandName')" prop="brandIds">
           <!-- 品牌多选区域 -->
           <div class="multi-select-area" v-if="isEditing && !isAmendment">
             <template v-if="selectedBrands.length > 0">
@@ -160,7 +166,7 @@
                 @click="handleSetMainBrand(brand.id)"
               >
                 <span v-if="String(formData.mainBrandId) === String(brand.id)" class="star-mark">★</span>
-                {{ brand.brandName || brand.name }}
+                {{ codeLabel(brand.brandCode, brand.brandName || brand.name) }}
                 <span class="close" @click.stop="handleRemoveBrand(brand.id)">&times;</span>
               </span>
             </template>
@@ -179,7 +185,7 @@
               <el-option
                 v-for="item in availableBrandOptions"
                 :key="item.id"
-                :label="item.brandName"
+                :label="codeLabel(item.brandCode, item.brandName)"
                 :value="item.id"
               />
             </el-select>
@@ -194,7 +200,7 @@
               :class="{ 'main-brand-tag': String(formData.mainBrandId) === String(brand.id) }"
             >
               <span v-if="String(formData.mainBrandId) === String(brand.id)">★ </span>
-              {{ brand.brandName || brand.name }}
+              {{ codeLabel(brand.brandCode, brand.brandName || brand.name) }}
             </el-tag>
             <span v-if="selectedBrands.length === 0">-</span>
           </div>
@@ -206,7 +212,7 @@
     </el-row>
     <el-row :gutter="20">
       <el-col :span="24">
-        <el-form-item :label="t('merchant.contract.signingCompany')">
+        <el-form-item :label="t('merchant.contract.signingCompany')" prop="signCompanyIds">
           <!-- 签约公司多选区域 -->
           <div class="multi-select-area" v-if="isEditing && !isAmendment">
             <template v-if="selectedSignCompanies.length > 0">
@@ -215,7 +221,7 @@
                 :key="company.id"
                 class="select-tag"
               >
-                {{ company.companyName || company.orgName }}
+                {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
                 <span class="close" @click="handleRemoveSignCompany(company.id)">&times;</span>
               </span>
             </template>
@@ -234,7 +240,7 @@
               <el-option
                 v-for="item in availableSignCompanyOptions"
                 :key="item.id"
-                :label="item.companyName || item.orgName"
+                :label="codeLabel(item.companyCode, item.companyName || item.orgName)"
                 :value="item.id"
               />
             </el-select>
@@ -247,7 +253,7 @@
               size="small"
               style="margin-right: 4px;"
             >
-              {{ company.companyName || company.orgName }}
+              {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
             </el-tag>
             <span v-if="selectedSignCompanies.length === 0">-</span>
           </div>
@@ -404,7 +410,7 @@
         </el-form-item>
       </el-col>
       <el-col :span="8">
-        <el-form-item :label="t('merchant.contract.openingDate')">
+        <el-form-item :label="t('merchant.contract.openingDate')" prop="openingDate">
           <el-date-picker
             v-model="formData.openingDate"
             :disabled="!isEditing"
@@ -430,8 +436,8 @@
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.paymentCollectionType')">
           <el-select
+            v-if="isEditing"
             v-model="formData.paymentCollectionType"
-            :disabled="!isEditing"
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
             :teleported="false"
@@ -445,13 +451,14 @@
               value="SELF"
             />
           </el-select>
+          <span v-else>{{ paymentCollectionTypeLabel }}</span>
         </el-form-item>
       </el-col>
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.salesCollectionMethod')">
           <el-select
+            v-if="isEditing"
             v-model="formData.salesCollectionMethod"
-            :disabled="!isEditing"
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
             :teleported="false"
@@ -462,6 +469,7 @@
             <el-option :label="t('merchant.contract.salesMethodAuto')" value="AUTO_COLLECT" />
             <el-option :label="t('merchant.contract.salesMethodOther')" value="OTHER" />
           </el-select>
+          <span v-else>{{ salesCollectionMethodLabel }}</span>
         </el-form-item>
       </el-col>
     </el-row>
@@ -532,6 +540,65 @@ const props = defineProps({
   loadingSignCompanies: { type: Boolean, default: false }
 })
 
+// ==================== 通用编码+名称拼接 ====================
+const codeLabel = (code, name) => {
+  return code ? code + ' - ' + name : name
+}
+
+// ==================== 只读模式下的显示文本 ====================
+// 签约部门名称
+const deptNameDisplay = computed(() => {
+  if (!props.formData.deptId) return '-'
+  const dept = props.deptOptions.find(d => String(d.id) === String(props.formData.deptId))
+  if (!dept) return props.formData.deptName || '-'
+  return codeLabel(dept.deptCode, dept.deptName)
+})
+
+// 业态名称（优先用 businessTypeName，否则从选项查找）
+const businessTypeCodeToName = computed(() => {
+  if (!props.formData.businessType) return ''
+  const bt = businessTypeOptions.value.find(b => b.typeCode === props.formData.businessType)
+  if (!bt) return props.formData.businessType
+  return codeLabel(bt.typeCode, bt.typeName)
+})
+
+// 收款方式显示
+const paymentCollectionTypeLabel = computed(() => {
+  const map = {
+    UNIFIED: t('merchant.contract.paymentCollectionUnified'),
+    SELF: t('merchant.contract.paymentCollectionSelf')
+  }
+  return map[props.formData.paymentCollectionType] || props.formData.paymentCollectionType || '-'
+})
+
+// 销售采集方式显示
+const salesCollectionMethodLabel = computed(() => {
+  const map = {
+    POS: t('merchant.contract.salesMethodPOS'),
+    MERCHANT_REPORT: t('merchant.contract.salesMethodMerchant'),
+    AUTO_COLLECT: t('merchant.contract.salesMethodAuto'),
+    OTHER: t('merchant.contract.salesMethodOther')
+  }
+  return map[props.formData.salesCollectionMethod] || props.formData.salesCollectionMethod || '-'
+})
+
+// 销售部门显示（含编码）
+const salesDeptDisplay = computed(() => {
+  if (!props.formData.salesDeptId) return '-'
+  const dept = salesDeptOptions.value.find(d => String(d.id) === String(props.formData.salesDeptId))
+  if (!dept) return props.formData.salesDeptName || '-'
+  return codeLabel(dept.deptCode, dept.deptName)
+})
+
+// 招商人员显示（含编码）
+const signPersonDisplay = computed(() => {
+  if (!props.formData.signPersonId) return '-'
+  const user = props.signPersonOptions.find(u => String(u.id) === String(props.formData.signPersonId))
+  if (!user) return props.formData.signPerson || '-'
+  const name = user.realname || user.realName || user.username
+  return user.userCode ? user.userCode + ' - ' + name : name
+})
+
 // 变更模式下，主体信息禁用（商户、品牌、签约公司、铺位、合同开始日期）
 const isMainFieldDisabled = computed(() => !props.isEditing || props.isAmendment)
 // 变更模式下，合同结束日期只能延长
@@ -555,7 +622,11 @@ const salesDeptOptions = computed(() => {
 
 const handleSalesDeptChange = (deptId) => {
   const selected = salesDeptOptions.value.find(d => d.id === deptId)
-  props.formData.salesDeptName = selected ? selected.deptName : ''
+  if (selected) {
+    props.formData.salesDeptName = codeLabel(selected.deptCode, selected.deptName)
+  } else {
+    props.formData.salesDeptName = ''
+  }
 }
 
 // ==================== 业态分类级联 ====================
@@ -571,30 +642,32 @@ const loadBusinessTypes = async () => {
   }
 }
 
-const handleBusinessTypeChange = async (typeCode) => {
-  // 清空分类
-  props.formData.categoryId = null
-  props.formData.categoryName = ''
-  categoryTreeData.value = []
-
+// 仅加载分类树数据（不清空表单，用于回显场景）
+const loadCategoryTree = async (typeCode) => {
   if (!typeCode) return
-
-  // 找到对应的业态ID
   const bt = businessTypeOptions.value.find(b => b.typeCode === typeCode)
   if (!bt) return
-
-  // 加载子分类
   try {
     const res = await getChildrenByParentId(bt.id)
     const children = res.data || []
     categoryTreeData.value = children.map(c => ({
       id: c.id,
-      label: c.typeName,
-      value: c.id
+      label: codeLabel(c.typeCode, c.typeName),
+      value: c.id,
+      typeCode: c.typeCode,
+      typeName: c.typeName
     }))
   } catch (e) {
     console.error('加载分类列表失败:', e)
   }
+}
+
+// 用户手动切换业态（清空分类）
+const handleBusinessTypeChange = async (typeCode) => {
+  props.formData.categoryId = null
+  props.formData.categoryName = ''
+  categoryTreeData.value = []
+  await loadCategoryTree(typeCode)
 }
 
 const handleCategoryChange = (categoryId) => {
@@ -606,17 +679,25 @@ const handleCategoryChange = (categoryId) => {
   props.formData.categoryName = cat ? cat.label : ''
 }
 
+// 经营分类显示（优先从树数据查找含编码的名称）
+const categoryNameDisplay = computed(() => {
+  if (!props.formData.categoryId) return '-'
+  const cat = categoryTreeData.value.find(c => String(c.id) === String(props.formData.categoryId))
+  if (cat) return cat.label
+  return props.formData.categoryName || '-'
+})
+
 // 初始化时加载业态列表
 onMounted(() => {
   loadBusinessTypes()
 })
 
-// 当已有 businessType 时加载分类（编辑/详情模式回显）
+// 当已有 businessType 且 options 加载完成后加载分类树（不清空表单）
 watch(
-  () => props.formData.businessType,
-  (val) => {
-    if (val && categoryTreeData.value.length === 0) {
-      handleBusinessTypeChange(val)
+  [() => props.formData.businessType, () => businessTypeOptions.value.length],
+  ([val, optLen]) => {
+    if (val && optLen > 0 && categoryTreeData.value.length === 0) {
+      loadCategoryTree(val)
     }
   },
   { immediate: true }
@@ -626,14 +707,23 @@ watch(
 // 签约部门变更时同步更新 deptName
 const handleDeptChange = (deptId) => {
   const selectedDept = props.deptOptions.find(item => item.id === deptId)
-  props.formData.deptName = selectedDept ? selectedDept.deptName : ''
+  if (selectedDept) {
+    props.formData.deptName = codeLabel(selectedDept.deptCode, selectedDept.deptName)
+  } else {
+    props.formData.deptName = ''
+  }
   emit('dept-change', deptId, selectedDept)
 }
 
 // 招商人员变更时同步更新 signPerson
 const handleSignPersonChange = (userId) => {
   const selectedUser = props.signPersonOptions.find(item => item.id === userId)
-  props.formData.signPerson = selectedUser ? (selectedUser.realName || selectedUser.username) : ''
+  if (selectedUser) {
+    const name = selectedUser.realname || selectedUser.realName || selectedUser.username
+    props.formData.signPerson = codeLabel(selectedUser.userCode, name)
+  } else {
+    props.formData.signPerson = ''
+  }
   emit('sign-person-change', userId, selectedUser)
 }
 
@@ -705,7 +795,8 @@ const brandSelectValues = ref([])
 const selectedMerchantName = computed(() => {
   if (!props.formData.merchantId) return ''
   const merchant = props.merchantOptions.find(item => String(item.id) === String(props.formData.merchantId))
-  return merchant ? (merchant.merchantName || merchant.name) : props.formData.merchantName || ''
+  if (!merchant) return props.formData.merchantName || ''
+  return codeLabel(merchant.merchantCode, merchant.merchantName || merchant.name)
 })
 
 // 已选择的品牌列表（基于 brandIds 数组从 brandOptions 中查找）
@@ -796,7 +887,10 @@ const handleRemoveSignCompany = (companyId) => {
 
 // 更新 signCompany 字符串字段（逗号分隔的公司名称）
 const updateSignCompanyField = () => {
-  const names = selectedSignCompanies.value.map(c => c.companyName || c.orgName)
+  const names = selectedSignCompanies.value.map(c => {
+    const name = c.companyName || c.orgName
+    return codeLabel(c.companyCode, name)
+  })
   props.formData.signCompany = names.join(',')
 }
 

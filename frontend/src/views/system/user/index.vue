@@ -115,7 +115,7 @@
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
-                    <el-dropdown-item command="resetPassword">
+                    <el-dropdown-item v-if="row.username !== 'admin'" command="resetPassword">
                       <Icon name="Key" :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.user.resetPassword') }}
                     </el-dropdown-item>

@@ -670,6 +670,33 @@ defineExpose({
       ElMessage.warning(t('merchant.contract.period.validateNoPeriods'))
       return false
     }
+    for (let i = 0; i < periods.value.length; i++) {
+      const p = periods.value[i]
+      if (!p.periodName) {
+        ElMessage.warning(t('merchant.contract.period.validatePeriodFailed', { index: i + 1 }) + ': ' + t('merchant.contract.period.validatePeriodName'))
+        return false
+      }
+      if (!p.startDate || !p.endDate) {
+        ElMessage.warning(t('merchant.contract.period.validatePeriodFailed', { index: i + 1 }) + ': ' + t('merchant.contract.period.validatePeriodDates'))
+        return false
+      }
+      if (!p.rentCalcType) {
+        ElMessage.warning(t('merchant.contract.period.validatePeriodFailed', { index: i + 1 }) + ': ' + t('merchant.contract.period.validateRentCalcType'))
+        return false
+      }
+      if (!p.standardRent || p.standardRent <= 0) {
+        ElMessage.warning(t('merchant.contract.period.validatePeriodFailed', { index: i + 1 }) + ': ' + t('merchant.contract.period.validateStandardRent'))
+        return false
+      }
+      if (!p.paymentCycle) {
+        ElMessage.warning(t('merchant.contract.period.validatePeriodFailed', { index: i + 1 }) + ': ' + t('merchant.contract.period.validatePaymentCycle'))
+        return false
+      }
+      if (!p.billTiming) {
+        ElMessage.warning(t('merchant.contract.period.validatePeriodFailed', { index: i + 1 }) + ': ' + t('merchant.contract.period.validateBillTiming'))
+        return false
+      }
+    }
     return true
   }
 })

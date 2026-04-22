@@ -76,3 +76,41 @@ export function clearFloorAssets(floorId) {
     method: 'delete'
   })
 }
+
+/**
+ * 获取楼层底图
+ * @param {number} floorId 楼层ID
+ * @returns {Promise} SVG内容字符串
+ */
+export function getFloorBackground(floorId) {
+  return request({
+    url: `/asset/visualization/floor/${floorId}/background`,
+    method: 'get'
+  })
+}
+
+/**
+ * 保存楼层底图
+ * @param {number} floorId 楼层ID
+ * @param {string} svgContent SVG内容
+ * @returns {Promise} 保存结果
+ */
+export function saveFloorBackground(floorId, svgContent) {
+  return request({
+    url: `/asset/visualization/floor/${floorId}/background`,
+    method: 'put',
+    data: { svgContent }
+  })
+}
+
+/**
+ * 删除楼层底图
+ * @param {number} floorId 楼层ID
+ * @returns {Promise} 删除结果
+ */
+export function deleteFloorBackground(floorId) {
+  return request({
+    url: `/asset/visualization/floor/${floorId}/background`,
+    method: 'delete'
+  })
+}

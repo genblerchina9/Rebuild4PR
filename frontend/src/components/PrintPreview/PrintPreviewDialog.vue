@@ -117,4 +117,47 @@ function handlePrint() {
   flex-direction: column;
   align-items: center;
 }
+
+// ============================================
+// 暗色模式打印内容强制黑字
+// 打印预览区所有内容必须在白色纸张上显示深色文字
+// ============================================
+.print-preview-body {
+  // 覆盖 hiprint 模板渲染内容
+  .hiprint-printPaper {
+    background: #fff !important;
+    color: #000 !important;
+
+    *,
+    *::before,
+    *::after {
+      color: #000 !important;
+      border-color: #000 !important;
+    }
+
+    table {
+      border-color: #000 !important;
+
+      th,
+      td {
+        border-color: #000 !important;
+        color: #000 !important;
+      }
+
+      th {
+        background-color: #f0f0f0 !important;
+      }
+    }
+  }
+
+  // 覆盖默认模板(.print-page)内容
+  .print-page {
+    *,
+    *::before,
+    *::after {
+      color: #000 !important;
+      border-color: #000 !important;
+    }
+  }
+}
 </style>

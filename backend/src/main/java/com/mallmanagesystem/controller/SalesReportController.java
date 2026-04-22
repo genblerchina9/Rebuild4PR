@@ -1,11 +1,19 @@
 package com.mallmanagesystem.controller;
 
 import com.mallmanagesystem.annotation.Log;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.SalesImportResultDTO;
+import com.mallmanagesystem.dto.SalesReportSubmitDTO;
+import com.mallmanagesystem.entity.MerchantSalesItem;
+import com.mallmanagesystem.entity.MerchantSalesPayment;
 import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.MerchantProduct;
+import com.mallmanagesystem.entity.SysPayInstrument;
+import com.mallmanagesystem.mapper.MerchantSalesItemMapper;
+import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
 import com.mallmanagesystem.service.ISalesReportService;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +46,8 @@ import java.util.Map;
 public class SalesReportController {
 
     private final ISalesReportService salesReportService;
+    private final MerchantSalesItemMapper salesItemMapper;
+    private final MerchantSalesPaymentMapper salesPaymentMapper;
 
     /**
      * 分页查询销售上报记录
@@ -52,6 +62,7 @@ public class SalesReportController {
             @RequestParam(required = false) Long shopId,
             @RequestParam(required = false) Long merchantId,
             @RequestParam(required = false) String reportType,
+            @RequestParam(required = false) String businessType,
             @RequestParam(required = false) String keyword) {
         try {
             Page<MerchantSalesReport> page = new Page<>(pageNum, pageSize);
@@ -61,6 +72,7 @@ public class SalesReportController {
             query.setShopId(shopId);
             query.setMerchantId(merchantId);
             query.setReportType(reportType);
+            query.setBusinessType(businessType);
 
             IPage<MerchantSalesReport> result = salesReportService.selectPage(page, query, keyword);
             return Result.success(result);
@@ -71,52 +83,34 @@ public class SalesReportController {
     }
 
     /**
-     * 获取销售上报记录详情
-     */
-    @GetMapping("/{id}")
-    @PreAuthorize("hasAuthority('operation:sales:query')")
-    public Result<MerchantSalesReport> getById(@PathVariable @NotNull Long id) {
-        try {
-            MerchantSalesReport report = salesReportService.getReportDetail(id);
-            if (report == null) {
-                return Result.error("上报记录不存在");
-            }
-            return Result.success(report);
-        } catch (Exception e) {
-            log.error("查询销售上报记录详情失败, id={}", id, e);
-            return Result.error(e.getMessage());
-        }
-    }
-
-    /**
-     * 提交销售上报
+     * 提交销售上报（V2统一接口：简化/完整模式）
      */
     @PostMapping("/submit")
     @PreAuthorize("hasAuthority('operation:sales:add')")
-    @Log(module = "销售上报", function = "提交上报", description = "提交销售上报", businessType = Log.BusinessType.INSERT, operationType = "ADD")
-    public Result<Void> submit(@RequestBody MerchantSalesReport report) {
+    @Log(module = "销售录入", function = "提交销售", description = "提交销售数据", businessType = Log.BusinessType.INSERT, operationType = "ADD")
+    public Result<Void> submit(@RequestBody SalesReportSubmitDTO dto) {
         try {
-            report.setReportedBy(SecurityUtils.getCurrentUsername());
-            salesReportService.submitReport(report);
+            String username = SecurityUtils.getCurrentUsername();
+            salesReportService.submitReportV2(dto, username);
             return Result.success();
         } catch (Exception e) {
-            log.error("提交销售上报失败", e);
+            log.error("提交销售数据失败", e);
             return Result.error(e.getMessage());
         }
     }
 
     /**
-     * 修改销售上报
+     * 修改销售上报（V2统一接口）
      */
     @PutMapping("/update")
     @PreAuthorize("hasAuthority('operation:sales:edit')")
-    @Log(module = "销售上报", function = "修改上报", description = "修改销售上报", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
-    public Result<Void> update(@RequestBody MerchantSalesReport report) {
+    @Log(module = "销售录入", function = "修改销售", description = "修改销售数据", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> update(@RequestBody SalesReportSubmitDTO dto) {
         try {
-            salesReportService.updateReport(report);
+            salesReportService.updateReportV2(dto);
             return Result.success();
         } catch (Exception e) {
-            log.error("修改销售上报失败", e);
+            log.error("修改销售数据失败", e);
             return Result.error(e.getMessage());
         }
     }
@@ -255,7 +249,7 @@ public class SalesReportController {
      */
     @PostMapping("/import/confirm")
     @PreAuthorize("hasAuthority('operation:sales:import')")
-    @Log(module = "销售上报", function = "确认导入", description = "确认导入销售数据", businessType = Log.BusinessType.IMPORT, operationType = "IMPORT")
+    @Log(module = "销售录入", function = "确认导入", description = "确认导入销售数据", businessType = Log.BusinessType.IMPORT, operationType = "IMPORT")
     public Result<SalesImportResultDTO> confirmImport(@RequestBody Map<String, String> body) {
         try {
             String importId = body.get("importId");
@@ -266,6 +260,65 @@ public class SalesReportController {
             return Result.success(result);
         } catch (Exception e) {
             log.error("确认导入失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取合同关联的商品列表
+     */
+    @GetMapping("/contract-products/{contractId}")
+    @PreAuthorize("hasAuthority('operation:sales:list')")
+    public Result<List<MerchantProduct>> getContractProducts(@PathVariable @NotNull Long contractId) {
+        try {
+            List<MerchantProduct> products = salesReportService.getProductsByContractId(contractId);
+            return Result.success(products);
+        } catch (Exception e) {
+            log.error("查询合同关联商品失败, contractId={}", contractId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取启用的支付方式列表
+     */
+    @GetMapping("/payment-methods")
+    @PreAuthorize("hasAuthority('operation:sales:list')")
+    public Result<List<SysPayInstrument>> getPaymentMethods() {
+        try {
+            List<SysPayInstrument> methods = salesReportService.getActivePaymentMethods();
+            return Result.success(methods);
+        } catch (Exception e) {
+            log.error("查询支付方式失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 获取销售上报记录详情（含商品明细+支付明细）
+     * 注意：此方法必须放在所有具体路径之后，避免 /payment-methods 等被 /{id} 匹配
+     */
+    @GetMapping("/{id}")
+    @PreAuthorize("hasAuthority('operation:sales:query')")
+    public Result<MerchantSalesReport> getById(@PathVariable @NotNull Long id) {
+        try {
+            MerchantSalesReport report = salesReportService.getReportDetail(id);
+            if (report == null) {
+                return Result.error("上报记录不存在");
+            }
+            // 补充 items + payments
+            List<MerchantSalesItem> items = salesItemMapper.selectList(
+                new LambdaQueryWrapper<MerchantSalesItem>()
+                    .eq(MerchantSalesItem::getReportId, id)
+                    .orderByAsc(MerchantSalesItem::getRowNo));
+            List<MerchantSalesPayment> payments = salesPaymentMapper.selectList(
+                new LambdaQueryWrapper<MerchantSalesPayment>()
+                    .eq(MerchantSalesPayment::getReportId, id));
+            report.setItems(items);
+            report.setPayments(payments);
+            return Result.success(report);
+        } catch (Exception e) {
+            log.error("查询销售上报记录详情失败, id={}", id, e);
             return Result.error(e.getMessage());
         }
     }

@@ -415,7 +415,35 @@ const formRules = reactive({
     trigger: 'change'
   }],
   contractStart: [{ required: true, message: () => t('merchant.contract.startDateRequired'), trigger: 'change' }],
-  contractEnd: [{ required: true, message: () => t('merchant.contract.endDateRequired'), trigger: 'change' }]
+  contractEnd: [{ required: true, message: () => t('merchant.contract.endDateRequired'), trigger: 'change' }],
+  deptId: [{ required: true, message: () => t('merchant.contract.deptRequired'), trigger: 'change' }],
+  signPersonId: [{ required: true, message: () => t('merchant.contract.signPersonRequired'), trigger: 'change' }],
+  businessType: [{ required: true, message: () => t('merchant.contract.businessTypeRequired'), trigger: 'change' }],
+  categoryId: [{ required: true, message: () => t('merchant.contract.categoryRequired'), trigger: 'change' }],
+  salesDeptId: [{ required: true, message: () => t('merchant.contract.salesDeptRequired'), trigger: 'change' }],
+  brandIds: [{
+    required: true,
+    validator: (rule, value, callback) => {
+      if (!value || value.length === 0) {
+        callback(new Error(t('merchant.contract.brandRequired')))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'change'
+  }],
+  signCompanyIds: [{
+    required: true,
+    validator: (rule, value, callback) => {
+      if (!value || value.length === 0) {
+        callback(new Error(t('merchant.contract.signCompanyRequired')))
+      } else {
+        callback()
+      }
+    },
+    trigger: 'change'
+  }],
+  openingDate: [{ required: true, message: () => t('merchant.contract.openingDateRequired'), trigger: 'change' }]
 })
 
 // ==================== 状态映射 ====================
@@ -716,6 +744,11 @@ const handleBeforeGenerate = async () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate()
+    // 验证租金条款
+    const periodValid = periodConfigRef.value?.validate?.()
+    if (periodValid === false) {
+      return
+    }
     saving.value = true
 
     // 数组 → 逗号分隔字符串（后端存储字段名）

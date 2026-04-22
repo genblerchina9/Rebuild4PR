@@ -506,10 +506,15 @@
                       <template #default="{ row }">{{ row.assetName || '-' }}</template>
                     </el-table-column>
 
+                    <el-table-column :label="t('merchant.product.salesDeptName')" width="100" show-overflow-tooltip>
+                      <template #default="{ row }">{{ row.salesDeptName || '-' }}</template>
+                    </el-table-column>
+
                     <el-table-column :label="t('merchant.product.settlementMethod')" width="100" align="center">
                       <template #default="{ row }">
                         <template v-if="!isEditing || isContractExpired(row)">
                           <span v-if="row.settlementMethod === 'COMMISSION'" class="settlement-tag rate">{{ t('merchant.product.settlementCommission') }}</span>
+                          <span v-else-if="row.settlementMethod === 'JOINT'" class="settlement-tag joint">{{ t('merchant.product.typeJoint') }}</span>
                           <span v-else class="settlement-tag rent">{{ t('merchant.product.settlementRent') }}</span>
                         </template>
                         <el-select v-else v-model="row.settlementMethod" size="small" style="width: 100%"
@@ -517,6 +522,7 @@
                           <el-option :label="t('merchant.product.settlementRent')" value="RENT" />
                           <el-option :label="t('merchant.product.settlementCommission')" value="COMMISSION" />
                           <el-option :label="t('merchant.product.settlementPurchase')" value="PURCHASE" />
+                          <el-option :label="t('merchant.product.typeJoint')" value="JOINT" />
                         </el-select>
                       </template>
                     </el-table-column>
@@ -564,6 +570,9 @@
                       <template #default="{ row }">
                         <span v-if="row.contractStatus === 'ACTIVE'" class="status-dot-label active">● {{ t('merchant.product.contractStatusActive') }}</span>
                         <span v-else-if="row.contractStatus === 'EXPIRED'" class="status-dot-label expired">● {{ t('merchant.product.contractStatusExpired') }}</span>
+                        <span v-else-if="row.contractStatus === 'DRAFT'" class="status-dot-label draft">● {{ t('merchant.product.contractStatusDraft') }}</span>
+                        <span v-else-if="row.contractStatus === 'PENDING'" class="status-dot-label pending">● {{ t('merchant.product.contractStatusPending') }}</span>
+                        <span v-else-if="row.contractStatus === 'TERMINATED'" class="status-dot-label expired">● {{ t('merchant.product.contractStatusTerminated') }}</span>
                         <span v-else>{{ row.contractStatus || '-' }}</span>
                       </template>
                     </el-table-column>
@@ -1040,6 +1049,7 @@ const handleEdit = async (row) => {
       assetId: b.assetId,
       contractEnd: b.contractEnd,
       merchantName: b.merchantName,
+      salesDeptName: b.salesDeptName,
     }))
   } catch (e) {
     console.error('加载商品绑定失败', e)
@@ -1719,6 +1729,7 @@ onMounted(() => { loadData(); loadCategoryTree(); loadBrandOptions(); loadContra
   font-weight: 500;
   &.rate { background: var(--warning-alpha); color: var(--warning); }
   &.rent { background: var(--primary-alpha); color: var(--primary); }
+  &.joint { background: var(--success-alpha); color: var(--success); }
 }
 .status-dot-label {
   display: inline-flex;
@@ -1730,6 +1741,8 @@ onMounted(() => { loadData(); loadCategoryTree(); loadBrandOptions(); loadContra
   font-weight: 500;
   &.active { background: var(--success-alpha); color: var(--success); }
   &.expired { background: var(--warning-alpha); color: var(--warning); }
+  &.draft { background: var(--info-alpha, rgba(144,147,153,0.1)); color: var(--info, #909399); }
+  &.pending { background: var(--warning-alpha); color: var(--warning); }
 }
 .note-box {
   padding: 12px 16px;

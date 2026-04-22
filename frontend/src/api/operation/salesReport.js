@@ -28,6 +28,16 @@ export function getSalesReportStatistics(params) {
   return request({ url: '/operation/sales-report/statistics', method: 'get', params })
 }
 
+// V2: 合同关联商品
+export function getContractProducts(contractId) {
+  return request({ url: `/operation/sales-report/contract-products/${contractId}`, method: 'get' })
+}
+
+// V2: 支付方式列表（复用 sys_pay_instrument）
+export function getPaymentMethods() {
+  return request({ url: '/operation/sales-report/payment-methods', method: 'get' })
+}
+
 // 下载导入模板
 export function downloadSalesTemplate() {
   return request({ url: '/operation/sales-report/template', method: 'get', responseType: 'blob' })
@@ -51,26 +61,5 @@ export function confirmSalesImport(importId) {
     url: '/operation/sales-report/import/confirm',
     method: 'post',
     data: { importId }
-  })
-}
-
-// 上传附件
-export function uploadSalesAttachment(id, file) {
-  const formData = new FormData()
-  formData.append('file', file)
-  return request({
-    url: `/operation/sales-report/${id}/attachment`,
-    method: 'post',
-    data: formData,
-    headers: { 'Content-Type': 'multipart/form-data' }
-  })
-}
-
-// 删除附件
-export function deleteSalesAttachment(id, fileUrl) {
-  return request({
-    url: `/operation/sales-report/${id}/attachment`,
-    method: 'delete',
-    data: { fileUrl }
   })
 }

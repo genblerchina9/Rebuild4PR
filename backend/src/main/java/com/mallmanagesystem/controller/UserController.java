@@ -307,7 +307,12 @@ public class UserController {
         log.info("重置用户密码，用户ID：{}", request.getUserId());
 
         try {
-            if (request.getUserId() == null || request.getUserId() == 1L) { // admin-id
+            if (request.getUserId() == null) {
+                return Result.error("用户ID不能为空");
+            }
+            // 检查是否为系统管理员（按用户名判断，不依赖固定ID）
+            SysUser targetUser = userService.getById(request.getUserId());
+            if (targetUser != null && "admin".equals(targetUser.getUsername())) {
                 return Result.error("不能重置系统管理员密码");
             }
 

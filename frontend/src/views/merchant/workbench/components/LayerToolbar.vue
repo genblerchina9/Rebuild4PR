@@ -33,18 +33,12 @@
         </el-select>
       </div>
 
-      <!-- 工作阶段切换（核心功能区） -->
+      <!-- 招商执行阶段标识 -->
       <div class="toolbar-center">
-        <el-radio-group v-model="currentPhase" size="default" @change="handlePhaseChange">
-          <el-radio-button value="ANALYTICS">
-            <el-icon><PieChart /></el-icon>
-            {{ t('merchant.workbench.phaseAnalytics') }}
-          </el-radio-button>
-          <el-radio-button value="PROGRESS">
-            <el-icon><Promotion /></el-icon>
-            {{ t('merchant.workbench.phaseProgress') }}
-          </el-radio-button>
-        </el-radio-group>
+        <el-tag type="primary" effect="plain" size="large">
+          <el-icon><Promotion /></el-icon>
+          {{ t('merchant.workbench.phaseProgress') }}
+        </el-tag>
       </div>
 
       <div class="toolbar-right">
@@ -181,7 +175,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import { useUserStore } from '@/stores/user'
-import { Filter, Search, PieChart, Promotion, Refresh, FullScreen, Close, List, Monitor } from '@element-plus/icons-vue'
+import { Filter, Search, Promotion, Refresh, FullScreen, Close, List, Monitor } from '@element-plus/icons-vue'
 import { debounce } from 'lodash-es'
 import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
@@ -201,14 +195,8 @@ const currentFloor = computed({
   set: (val) => workbenchStore.switchFloor(val)
 })
 
-// 工作阶段（数据分析/执行）
-const currentPhase = computed({
-  get: () => currentLayerType.value === LAYER_TYPES.ANALYTICS ? 'ANALYTICS' : 'PROGRESS',
-  set: (val) => {
-    const layerType = val === 'ANALYTICS' ? LAYER_TYPES.ANALYTICS : LAYER_TYPES.PROGRESS
-    workbenchStore.switchLayer(layerType)
-  }
-})
+// 工作阶段固定为招商执行
+const currentPhase = ref('PROGRESS')
 
 // 视图模式（列表/画布）
 const viewMode = computed({
@@ -274,13 +262,6 @@ const handleBuildingChange = (buildingId) => {
 
 const handleFloorChange = (floorId) => {
   workbenchStore.switchFloor(floorId)
-}
-
-const handlePhaseChange = (phase) => {
-  const layerType = phase === 'ANALYTICS' ? LAYER_TYPES.ANALYTICS : LAYER_TYPES.PROGRESS
-  workbenchStore.switchLayer(layerType)
-  // 切换阶段时清空选中状态
-  workbenchStore.clearSelection()
 }
 
 const handleRefresh = () => {

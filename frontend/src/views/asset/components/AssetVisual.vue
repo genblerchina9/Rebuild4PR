@@ -254,7 +254,7 @@ import ContextMenu from './ContextMenu.vue'
 const { t } = useI18n()
 import * as fabric from 'fabric'
 import { ASSET_TYPES, ASSET_STATUS, getStatusColor, getAssetTypeColor } from '@/config/assetTypes'
-import { batchUpdatePositions, clearFloorAssets } from '@/api/asset/visualization'
+import { batchUpdatePositions, clearFloorAssets, getFloorBackground, saveFloorBackground, deleteFloorBackground } from '@/api/asset/visualization'
 
 const props = defineProps({
   floorId: {
@@ -2125,9 +2125,9 @@ async function toggleEditMode() {
   // 退出编辑模式时保存未保存的位置更改
   if (wasEditMode && !editMode.value) {
     await savePositionChanges()
-    // 提交待清除的底图
+    // 提交待清除的底图（从服务器删除）
     if (pendingClearBgFloorId.value) {
-      localStorage.removeItem(`floor_bg_${pendingClearBgFloorId.value}`)
+      await deleteFloorBackground(pendingClearBgFloorId.value)
       pendingClearBgFloorId.value = null
     }
     // 清除对齐辅助线
@@ -2381,12 +2381,12 @@ function handleFileChange(e) {
       try {
         const dataUrl = event.target.result
         await applyBackgroundImage(dataUrl)
-        // 持久化到 localStorage（按楼层存储）
+        // 持久化到服务器（按楼层存储）
         if (props.floorId) {
           try {
-            localStorage.setItem(`floor_bg_${props.floorId}`, dataUrl)
-          } catch (storageErr) {
-            console.warn('底图过大，无法存入localStorage，仅在当前会话中保留', storageErr)
+            await saveFloorBackground(props.floorId, dataUrl)
+          } catch (err) {
+            console.error('保存底图到服务器失败', err)
           }
         }
       } catch (error) {
@@ -2717,7 +2717,7 @@ async function applyBackgroundSVG(svgContent) {
   try {
     canvas.backgroundImage = null
 
-    // 从SVG文本本身解析原始尺寸（不依赖fabric的img.width）
+    // 从SVG文本本身解析原始尺寸
     const parser = new DOMParser()
     const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml')
     const svgEl = svgDoc.querySelector('svg')
@@ -2741,18 +2741,18 @@ async function applyBackgroundSVG(svgContent) {
     }
     console.log('[applyBackgroundSVG] SVG原始尺寸:', svgWidth, 'x', svgHeight)
 
-    // 将SVG文本编码为blob URL
-    const svgBlob = new Blob([svgContent], { type: 'image/svg+xml' })
-    const svgUrl = URL.createObjectURL(svgBlob)
+    // 将SVG文本转为base64 data URL（不会像blob URL那样过期）
+    const base64 = btoa(unescape(encodeURIComponent(svgContent)))
+    const svgDataUrl = `data:image/svg+xml;base64,${base64}`
 
-    const img = await fabric.Image.fromURL(svgUrl)
+    const img = await fabric.Image.fromURL(svgDataUrl)
     img.set({
       selectable: false,
       evented: false,
       excludeFromExport: false
     })
 
-    // 记录SVG原始尺寸（用解析出来的值，不用fabric的img.width）
+    // 记录SVG原始尺寸
     bgSvgInfo.value = { width: svgWidth, height: svgHeight }
     bgCanvasSize.value = { width: canvas.width, height: canvas.height }
 
@@ -2771,30 +2771,39 @@ async function applyBackgroundSVG(svgContent) {
     canvas.backgroundImage = img
     hasBackground.value = true
     canvas.renderAll()
-
-    URL.revokeObjectURL(svgUrl)
   } catch (error) {
     console.error('应用SVG背景失败', error)
     ElMessage.error(t('asset.visual.applySvgFailed') || '应用SVG背景失败')
   }
 }
 
-function restoreBackgroundImage() {
+async function restoreBackgroundImage() {
   if (!props.floorId) return
-  const stored = localStorage.getItem(`floor_bg_${props.floorId}`)
-  if (!stored) {
+  try {
+    const res = await getFloorBackground(props.floorId)
+    console.log('[restoreBackgroundImage] API响应, floorId:', props.floorId, 'res:', res)
+    // 兼容不同的响应格式：可能是 {code, data, ...} 或 {code, message, ...}
+    let svgContent = res.data || res.message || res
+    // 如果svgContent是对象，尝试提取data或message字段
+    if (svgContent && typeof svgContent === 'object') {
+      svgContent = svgContent.data || svgContent.message || svgContent.svgContent || null
+    }
+    console.log('[restoreBackgroundImage] svgContent类型:', typeof svgContent, '长度:', svgContent?.length)
+    // 没有底图数据是正常情况，直接返回不做任何处理
+    if (!svgContent || typeof svgContent !== 'string' || svgContent.trim() === '') {
+      console.log('[restoreBackgroundImage] 无底图数据')
+      hasBackground.value = false
+      bgSvgInfo.value = { width: 0, height: 0 }
+      bgCanvasSize.value = { width: 0, height: 0 }
+      return
+    }
+    // SVG内容：使用SVG加载方法
+    applyBackgroundSVG(svgContent)
+  } catch (error) {
+    console.error('加载底图失败', error)
     hasBackground.value = false
     bgSvgInfo.value = { width: 0, height: 0 }
     bgCanvasSize.value = { width: 0, height: 0 }
-    return
-  }
-  // 区分SVG文本和raster图片dataUrl
-  if (stored.trim().startsWith('<svg')) {
-    // SVG内容：使用SVG加载方法
-    applyBackgroundSVG(stored)
-  } else {
-    // raster图片dataUrl
-    applyBackgroundImage(stored)
   }
 }
 
@@ -2826,7 +2835,7 @@ async function handleClearFloor() {
     if (res.code === 200) {
       ElMessage.success(t('asset.visual.clearedCount', { count: res.data.deletedCount }))
     }
-    // 清除底图
+    // 清除底图（从服务器删除）
     if (canvas) {
       canvas.backgroundImage = null
       hasBackground.value = false
@@ -2835,7 +2844,7 @@ async function handleClearFloor() {
       canvas.renderAll()
     }
     if (props.floorId) {
-      localStorage.removeItem(`floor_bg_${props.floorId}`)
+      await deleteFloorBackground(props.floorId)
     }
     pendingClearBgFloorId.value = null
     // 通知父组件刷新

@@ -1,5 +1,6 @@
 package com.mallmanagesystem.service;
 
+import com.baomidou.mybatisplus.extension.service.IService;
 import com.mallmanagesystem.entity.SysDept;
 
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.List;
  * @version 1.0.0
  * @since 2025-10-27
  */
-public interface IDeptService {
+public interface IDeptService extends IService<SysDept> {
 
     /**
      * 查询部门列表
