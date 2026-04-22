@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>销售录入页面 UI 原型 v2</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', sans-serif; background: #f0f2f5; color: #303133; font-size: 14px; }
+.page { max-width: 1400px; margin: 0 auto; padding: 20px; }
+.page-title { font-size: 13px; color: #909399; margin-bottom: 20px; padding: 12px 16px; background: #ecf5ff; border-radius: 4px; border-left: 3px solid #409eff; line-height: 1.6; }
+
+.mode-tabs { display: flex; gap: 0; margin-bottom: 24px; border-bottom: 2px solid #e4e7ed; }
+.mode-tab { padding: 10px 24px; cursor: pointer; font-size: 14px; color: #606266; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all .2s; }
+.mode-tab:hover { color: #409eff; }
+.mode-tab.active { color: #409eff; border-bottom-color: #409eff; font-weight: 600; }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+.card { background: #fff; border-radius: 8px; border: 1px solid #e4e7ed; margin-bottom: 16px; }
+.card-header { padding: 16px 20px; border-bottom: 1px solid #ebeef5; display: flex; align-items: center; justify-content: space-between; }
+.card-header-left { display: flex; align-items: center; gap: 10px; }
+.card-body { padding: 24px 20px; }
+
+.btn { display: inline-flex; align-items: center; gap: 4px; padding: 8px 16px; border-radius: 4px; border: 1px solid #dcdfe6; background: #fff; cursor: pointer; font-size: 13px; color: #606266; }
+.btn:hover { border-color: #409eff; color: #409eff; }
+.btn-primary { background: #409eff; color: #fff; border-color: #409eff; }
+.btn-primary:hover { background: #66b1ff; }
+.btn-text { border: none; background: none; color: #409eff; padding: 4px 8px; cursor: pointer; }
+.btn-sm { padding: 5px 12px; font-size: 12px; }
+.btn-back { background: none; border: 1px solid #dcdfe6; color: #606266; }
+
+.tag { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+.tag-info { background: #f4f4f5; color: #909399; }
+.tag-success { background: #f0f9eb; color: #67c23a; }
+.tag-warning { background: #fdf6ec; color: #e6a23c; }
+.tag-danger { background: #fef0f0; color: #f56c6c; }
+.tag-primary { background: #ecf5ff; color: #409eff; }
+
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px; }
+.stat-card { background: #fff; border-radius: 8px; padding: 20px; border: 1px solid #e4e7ed; display: flex; align-items: center; justify-content: space-between; }
+.stat-label { font-size: 14px; color: #909399; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 700; }
+.stat-icon { font-size: 32px; opacity: 0.3; }
+.stat-card.warn .stat-value { color: #e6a23c; }
+.stat-card.ok .stat-value { color: #67c23a; }
+.stat-card.err .stat-value { color: #f56c6c; }
+.stat-card.info .stat-value { color: #909399; }
+
+.search-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+.search-item { display: flex; align-items: center; gap: 6px; }
+.search-label { color: #606266; font-size: 14px; white-space: nowrap; }
+.search-input { padding: 6px 12px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; width: 160px; }
+.search-select { padding: 6px 12px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; width: 130px; background: #fff; }
+.toolbar { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th { background: #f5f7fa; padding: 10px 12px; text-align: center; color: #909399; font-weight: 600; border-bottom: 1px solid #ebeef5; }
+.table td { padding: 10px 12px; text-align: center; border-bottom: 1px solid #ebeef5; }
+.table tr:hover td { background: #f5f7fa; }
+.table .amount { text-align: right; font-family: 'Courier New', monospace; }
+
+.pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; color: #606266; }
+
+/* ===== 表单布局 ===== */
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 180px;
+  grid-template-rows: auto auto auto;
+  gap: 0 16px;
+}
+.form-grid .form-item { margin-bottom: 18px; }
+.form-grid .grid-image {
+  grid-column: 4;
+  grid-row: 1 / span 3;
+  display: flex;
+  flex-direction: column;
+}
+.form-grid .grid-image-label {
+  font-size: 13px;
+  color: #606266;
+  margin-bottom: 6px;
+  text-align: right;
+  padding-right: 12px;
+}
+.form-grid .grid-image-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 普通三列 */
+.form-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 16px; margin-bottom: 0; }
+.form-row-3 .form-item { margin-bottom: 18px; }
+
+/* 两列 */
+.form-row-2 { display: grid; grid-template-columns: 1fr 2fr; gap: 0 16px; }
+
+.form-item { margin-bottom: 18px; }
+.form-label { display: block; font-size: 13px; color: #606266; margin-bottom: 6px; padding-left: 2px; }
+.form-label .required { color: #f56c6c; margin-right: 2px; }
+.form-control { width: 100%; padding: 7px 12px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; color: #303133; }
+.form-control:focus { border-color: #409eff; outline: none; }
+.form-control-sm { padding: 5px 8px; }
+.form-text { padding: 6px 0; color: #303133; min-height: 32px; display: flex; align-items: center; }
+.form-radio-group { display: flex; border: 1px solid #dcdfe6; border-radius: 4px; overflow: hidden; }
+.form-radio { padding: 6px 16px; cursor: pointer; font-size: 13px; background: #fff; border-right: 1px solid #dcdfe6; color: #606266; }
+.form-radio:last-child { border-right: none; }
+.form-radio.active { background: #409eff; color: #fff; }
+
+.divider { display: flex; align-items: center; margin: 20px 0 16px; color: #303133; font-weight: 600; font-size: 14px; }
+.divider::before { content: ''; flex: none; width: 3px; height: 14px; background: #409eff; border-radius: 2px; margin-right: 8px; }
+.divider::after { content: ''; flex: 1; height: 1px; background: #ebeef5; margin-left: 12px; }
+
+.detail-table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 12px; }
+.detail-table th { background: #f5f7fa; padding: 8px 10px; text-align: center; color: #909399; font-weight: 600; border: 1px solid #ebeef5; }
+.detail-table td { padding: 6px 8px; border: 1px solid #ebeef5; }
+.detail-table .amount { text-align: right; font-weight: 600; font-family: 'Courier New', monospace; }
+
+.item-summary { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; font-size: 13px; }
+.item-summary .amounts { color: #909399; }
+.item-summary .amounts b { color: #303133; }
+
+.payment-summary { text-align: right; margin-bottom: 16px; font-size: 13px; padding-right: 4px; }
+.payment-summary .total { font-weight: 700; color: #67c23a; }
+.payment-summary .mismatch { color: #f56c6c; margin-left: 12px; }
+
+/* 右上角图片上传 */
+.side-upload {
+  width: 100%;
+  height: 100%;
+  min-height: 140px;
+  border: 2px dashed #dcdfe6;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #c0c4cc;
+  cursor: pointer;
+  transition: border-color .2s;
+  background: #fafafa;
+  position: relative;
+  overflow: hidden;
+}
+.side-upload:hover { border-color: #409eff; color: #409eff; }
+.side-upload .upload-icon { font-size: 28px; margin-bottom: 6px; }
+.side-upload .upload-text { font-size: 12px; }
+.side-upload .upload-hint { font-size: 11px; color: #c0c4cc; margin-top: 4px; }
+.side-upload .uploaded-img { width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; }
+.side-upload .img-badge {
+  position: absolute; bottom: 4px; right: 4px;
+  background: rgba(0,0,0,.5); color: #fff; font-size: 10px;
+  padding: 1px 6px; border-radius: 3px;
+}
+
+.textarea { width: 100%; padding: 8px 12px; border: 1px solid #dcdfe6; border-radius: 4px; font-size: 13px; resize: vertical; min-height: 80px; font-family: inherit; }
+.textarea:focus { border-color: #409eff; outline: none; }
+
+.annotation { background: #fffbe6; border: 1px dashed #ffe58f; border-radius: 4px; padding: 10px 14px; margin: 12px 0; font-size: 12px; color: #ad6800; line-height: 1.6; }
+.annotation strong { color: #874d00; }
+
+.view-text { padding: 6px 0; color: #606266; }
+</style>
+</head>
+<body>
+<div class="page">
+
+<div class="page-title">
+  📋 销售录入页面 UI 原型 v2 — 调整点：<br>
+  ① 默认按日上报（非按月）<br>
+  ② 详细模式增加上报日期字段，与交易时间同行<br>
+  ③ 销售小票移至右上角（参考商品管理图片布局，4列grid第4列跨3行）<br>
+  ④ 新增终端号字段（与POS交易结构对齐）
+</div>
+
+<div class="mode-tabs">
+  <div class="mode-tab active" onclick="switchTab(0)">① 列表页</div>
+  <div class="mode-tab" onclick="switchTab(1)">② 简化录入（租赁）</div>
+  <div class="mode-tab" onclick="switchTab(2)">③ 详细录入（联营）</div>
+  <div class="mode-tab" onclick="switchTab(3)">④ 查看详情</div>
+</div>
+
+<!-- ============================== -->
+<!-- 面板 1：列表页                  -->
+<!-- ============================== -->
+<div class="panel active" id="panel-0">
+  <div class="stat-row">
+    <div class="stat-card warn"><div><div class="stat-label">待审核</div><div class="stat-value">12</div></div><div class="stat-icon">⏳</div></div>
+    <div class="stat-card ok"><div><div class="stat-label">已审核</div><div class="stat-value">156</div></div><div class="stat-icon">✅</div></div>
+    <div class="stat-card err"><div><div class="stat-label">已驳回</div><div class="stat-value">3</div></div><div class="stat-icon">❌</div></div>
+    <div class="stat-card info"><div><div class="stat-label">未上报</div><div class="stat-value">8</div></div><div class="stat-icon">ℹ️</div></div>
+  </div>
+  <div class="search-bar" style="border-bottom: 2px solid #e4e7ed; padding-bottom: 12px; margin-bottom: 16px;">
+    <span style="padding: 6px 16px; border-bottom: 2px solid #409eff; color: #409eff; font-weight: 600; cursor: pointer;">全部</span>
+    <span style="padding: 6px 16px; color: #606266; cursor: pointer;">租赁</span>
+    <span style="padding: 6px 16px; color: #606266; cursor: pointer;">联营</span>
+    <span style="padding: 6px 16px; color: #606266; cursor: pointer;">自营</span>
+  </div>
+  <div class="search-bar">
+    <div class="search-item"><span class="search-label">上报日期：</span><input type="date" class="search-input" value="2026-04-19"></div>
+    <div class="search-item"><span class="search-label">审核状态：</span><select class="search-select"><option>全部</option><option>待审核</option><option>已审核</option><option>已驳回</option></select></div>
+    <div class="search-item"><span class="search-label">关键词：</span><input type="text" class="search-input" placeholder="合同号/交易号/商户"></div>
+    <button class="btn btn-primary btn-sm">🔍 搜索</button>
+    <button class="btn btn-sm">🔄 重置</button>
+  </div>
+  <div class="toolbar">
+    <button class="btn btn-primary btn-sm">＋ 新增</button>
+    <button class="btn btn-sm" style="color: #67c23a; border-color: #b3e19d;">📤 导入</button>
+    <button class="btn btn-sm" style="color: #67c23a; border-color: #b3e19d;">✅ 批量审核</button>
+  </div>
+  <div class="card">
+    <table class="table">
+      <thead>
+        <tr>
+          <th style="width:40px"><input type="checkbox"></th>
+          <th>交易号</th>
+          <th>终端号</th>
+          <th>合同号</th>
+          <th>商户</th>
+          <th>铺位</th>
+          <th>业务类型</th>
+          <th>交易时间</th>
+          <th>实收额</th>
+          <th>状态</th>
+          <th>上报人</th>
+          <th>附件</th>
+          <th style="width:140px">操作</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>SAL-20260419-001</td>
+          <td>POS-001</td>
+          <td>HT-1F-001</td>
+          <td>得利电器有限公司</td>
+          <td>1F-A101</td>
+          <td><span class="tag tag-primary">租赁</span></td>
+          <td>2026-04-19</td>
+          <td class="amount">5,000.00</td>
+          <td><span class="tag tag-warning">待审核</span></td>
+          <td>admin</td>
+          <td><span class="btn-text btn-sm">📎 2</span></td>
+          <td><span class="btn-text btn-sm">编辑</span> <span class="btn-text btn-sm" style="color:#67c23a">审核</span> <span class="btn-text btn-sm">⋯</span></td>
+        </tr>
+        <tr>
+          <td><input type="checkbox"></td>
+          <td>SAL-20260419-002</td>
+          <td>POS-003</td>
+          <td>JT2026030001</td>
+          <td>UNIQLO迅销商贸</td>
+          <td>2F-B201</td>
+          <td><span class="tag tag-success">联营</span></td>
+          <td>2026-04-19 14:30</td>
+          <td class="amount">12,680.00</td>
+          <td><span class="tag tag-warning">待审核</span></td>
+          <td>admin</td>
+          <td>-</td>
+          <td><span class="btn-text btn-sm">编辑</span> <span class="btn-text btn-sm" style="color:#67c23a">审核</span> <span class="btn-text btn-sm">⋯</span></td>
+        </tr>
+        <tr>
+          <td><input type="checkbox" disabled></td>
+          <td>SAL-20260418-003</td>
+          <td>-</td>
+          <td>HT-B1F-002</td>
+          <td>味多美食品公司</td>
+          <td>B1F-C03</td>
+          <td><span class="tag tag-primary">租赁</span></td>
+          <td>2026-04-18</td>
+          <td class="amount">3,200.00</td>
+          <td><span class="tag tag-success">已审核</span></td>
+          <td>admin</td>
+          <td><span class="btn-text btn-sm">📎 1</span></td>
+          <td><span class="btn-text btn-sm">详情</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="pagination">
+    共 45 条 &nbsp; 每页 <select style="border:1px solid #dcdfe6;border-radius:3px;padding:2px 4px;"><option>20</option><option>50</option><option>100</option></select> 条 &nbsp;
+    <button class="btn btn-sm" disabled>‹</button>
+    <button class="btn btn-sm btn-primary">1</button>
+    <button class="btn btn-sm">2</button>
+    <button class="btn btn-sm">3</button>
+    <button class="btn btn-sm">›</button>
+  </div>
+</div>
+
+<!-- ============================== -->
+<!-- 面板 2：简化录入（租赁）        -->
+<!-- ============================== -->
+<div class="panel" id="panel-1">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <button class="btn btn-back btn-sm">← 返回列表</button>
+        <span style="font-weight:600; font-size:15px;">新增销售录入</span>
+        <span class="tag tag-primary">租赁</span>
+      </div>
+      <div>
+        <button class="btn btn-sm">取消</button>
+        <button class="btn btn-primary btn-sm">提交</button>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- ===== 4列Grid：左3列表单 + 右侧小票图片 ===== -->
+      <div class="form-grid">
+        <!-- 行1 -->
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>选择合同</label>
+          <select class="form-control"><option>HT-1F-001 — 得利电器有限公司</option></select>
+        </div>
+        <div class="form-item">
+          <label class="form-label">业务类型</label>
+          <div class="form-text"><span class="tag tag-primary">租赁</span></div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">商户</label>
+          <div class="form-text">得利电器有限公司</div>
+        </div>
+        <!-- 右上角：销售小票（跨3行） -->
+        <div class="grid-image">
+          <div class="grid-image-label">销售小票</div>
+          <div class="grid-image-body">
+            <div class="side-upload">
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">点击上传小票</div>
+              <div class="upload-hint">支持 jpg/png，最多5张</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 行2 -->
+        <div class="form-item">
+          <label class="form-label">铺位</label>
+          <div class="form-text">1F-A101</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>上报日期</label>
+          <input type="date" class="form-control" value="2026-04-19">
+        </div>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>销售金额</label>
+          <input type="text" class="form-control" placeholder="请输入金额" value="5,000.00">
+        </div>
+
+        <!-- 行3 -->
+        <div class="form-item">
+          <label class="form-label">终端号</label>
+          <input type="text" class="form-control" placeholder="POS终端编号（选填）">
+        </div>
+        <div class="form-item">
+          <label class="form-label">录入方式</label>
+          <div class="form-radio-group">
+            <div class="form-radio">按月</div>
+            <div class="form-radio active">按日</div>
+          </div>
+        </div>
+        <div class="form-item">
+          <!-- 占位对齐 -->
+        </div>
+      </div>
+
+      <!-- 支付方式 -->
+      <div class="divider">支付方式</div>
+      <div class="form-row-3">
+        <div class="form-item">
+          <label class="form-label">现金</label>
+          <input type="text" class="form-control" placeholder="0.00">
+        </div>
+        <div class="form-item">
+          <label class="form-label">微信支付</label>
+          <input type="text" class="form-control" placeholder="0.00" value="3,000.00">
+        </div>
+        <div class="form-item">
+          <label class="form-label">支付宝</label>
+          <input type="text" class="form-control" placeholder="0.00" value="2,000.00">
+        </div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-item">
+          <label class="form-label">银行卡</label>
+          <input type="text" class="form-control" placeholder="0.00">
+        </div>
+        <div class="form-item">
+          <label class="form-label">其他</label>
+          <input type="text" class="form-control" placeholder="0.00">
+        </div>
+      </div>
+      <div class="payment-summary">
+        支付合计: <span class="total">5,000.00</span>
+      </div>
+
+      <!-- 备注 -->
+      <div class="divider">备注</div>
+      <div class="form-row-2">
+        <div class="form-item" style="grid-column: 1 / span 2;">
+          <textarea class="textarea" placeholder="请输入备注信息"></textarea>
+        </div>
+      </div>
+
+      <div style="padding-top: 8px;">
+        <button class="btn-text">▼ 切换为详细录入</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== -->
+<!-- 面板 3：详细录入（联营）        -->
+<!-- ============================== -->
+<div class="panel" id="panel-2">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <button class="btn btn-back btn-sm">← 返回列表</button>
+        <span style="font-weight:600; font-size:15px;">新增销售录入</span>
+        <span class="tag tag-success">联营</span>
+      </div>
+      <div>
+        <button class="btn btn-sm">取消</button>
+        <button class="btn btn-primary btn-sm">提交</button>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- ===== 4列Grid：左3列表单 + 右侧小票 ===== -->
+      <div class="form-grid">
+        <!-- 行1 -->
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>选择合同</label>
+          <select class="form-control"><option>JT2026030001 — UNIQLO迅销商贸</option></select>
+        </div>
+        <div class="form-item">
+          <label class="form-label">业务类型</label>
+          <div class="form-text"><span class="tag tag-success">联营</span></div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">商户</label>
+          <div class="form-text">UNIQLO迅销商贸有限公司</div>
+        </div>
+        <!-- 右上角：销售小票 -->
+        <div class="grid-image">
+          <div class="grid-image-label">销售小票</div>
+          <div class="grid-image-body">
+            <div class="side-upload">
+              <!-- 已上传1张的示意 -->
+              <div class="upload-icon">📷</div>
+              <div class="upload-text">点击上传小票</div>
+              <div class="upload-hint">支持 jpg/png，最多5张</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 行2：铺位 + 上报日期 + 交易时间 -->
+        <div class="form-item">
+          <label class="form-label">铺位</label>
+          <div class="form-text">2F-B201</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>上报日期</label>
+          <input type="date" class="form-control" value="2026-04-19">
+        </div>
+        <div class="form-item">
+          <label class="form-label"><span class="required">*</span>交易时间</label>
+          <input type="datetime-local" class="form-control" value="2026-04-19T14:30">
+        </div>
+
+        <!-- 行3：终端号 -->
+        <div class="form-item">
+          <label class="form-label">终端号</label>
+          <input type="text" class="form-control" placeholder="POS-001（选填）">
+        </div>
+        <div class="form-item">
+          <!-- 占位 -->
+        </div>
+        <div class="form-item">
+          <!-- 占位 -->
+        </div>
+      </div>
+
+      <!-- 商品明细 -->
+      <div class="divider">商品明细</div>
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th style="min-width:160px">商品名称</th>
+            <th style="width:120px">SKU编码</th>
+            <th style="width:100px">单价</th>
+            <th style="width:70px">数量</th>
+            <th style="width:90px">折扣率</th>
+            <th style="width:100px">折扣额</th>
+            <th style="width:110px">小计</th>
+            <th style="width:50px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1</td>
+            <td><select class="form-control form-control-sm"><option>UNIQLO全品类</option></select></td>
+            <td style="text-align:center">000001001</td>
+            <td><input type="text" class="form-control form-control-sm" value="298.00" style="text-align:right"></td>
+            <td><input type="number" class="form-control form-control-sm" value="50" style="text-align:center"></td>
+            <td><input type="number" class="form-control form-control-sm" value="100" style="text-align:center">%</td>
+            <td><input type="text" class="form-control form-control-sm" value="0.00" style="text-align:right"></td>
+            <td class="amount">14,900.00</td>
+            <td style="text-align:center; color:#f56c6c; cursor:pointer;">🗑</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td><select class="form-control form-control-sm"><option>夏季T恤系列</option></select></td>
+            <td style="text-align:center">000001002</td>
+            <td><input type="text" class="form-control form-control-sm" value="99.00" style="text-align:right"></td>
+            <td><input type="number" class="form-control form-control-sm" value="30" style="text-align:center"></td>
+            <td><input type="number" class="form-control form-control-sm" value="90" style="text-align:center">%</td>
+            <td><input type="text" class="form-control form-control-sm" value="297.00" style="text-align:right"></td>
+            <td class="amount">2,673.00</td>
+            <td style="text-align:center; color:#f56c6c; cursor:pointer;">🗑</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="item-summary">
+        <button class="btn btn-primary btn-sm">＋ 添加商品行</button>
+        <span class="amounts">原价: 17,790.00 / 折扣: 297.00 / <b>实收: 17,573.00</b></span>
+      </div>
+
+      <!-- 支付方式 -->
+      <div class="divider">支付方式</div>
+      <div class="form-row-3">
+        <div class="form-item"><label class="form-label">现金</label><input type="text" class="form-control" placeholder="0.00"></div>
+        <div class="form-item"><label class="form-label">微信支付</label><input type="text" class="form-control" placeholder="0.00" value="10,000.00"></div>
+        <div class="form-item"><label class="form-label">支付宝</label><input type="text" class="form-control" placeholder="0.00" value="7,573.00"></div>
+      </div>
+      <div class="form-row-3">
+        <div class="form-item"><label class="form-label">银行卡</label><input type="text" class="form-control" placeholder="0.00"></div>
+        <div class="form-item"><label class="form-label">其他</label><input type="text" class="form-control" placeholder="0.00"></div>
+      </div>
+      <div class="payment-summary">
+        支付合计: <span class="total">17,573.00</span> ✅ 与实收一致
+      </div>
+
+      <!-- 备注 -->
+      <div class="divider">备注</div>
+      <div class="form-row-2">
+        <div class="form-item" style="grid-column: 1 / span 2;">
+          <textarea class="textarea" placeholder="请输入备注信息"></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================== -->
+<!-- 面板 4：查看详情                -->
+<!-- ============================== -->
+<div class="panel" id="panel-3">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-header-left">
+        <button class="btn btn-back btn-sm">← 返回列表</button>
+        <span style="font-weight:600; font-size:15px;">SAL-20260418-003</span>
+        <span class="tag tag-primary">租赁</span>
+        <span class="tag tag-success">已审核</span>
+      </div>
+      <div></div>
+    </div>
+    <div class="card-body">
+
+      <!-- 4列Grid查看：左3列字段 + 右侧小票图片 -->
+      <div class="form-grid">
+        <div class="form-item">
+          <label class="form-label">合同号</label>
+          <div class="form-text">HT-B1F-002</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">业务类型</label>
+          <div class="form-text"><span class="tag tag-primary">租赁</span></div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">商户</label>
+          <div class="form-text">味多美食品公司</div>
+        </div>
+        <!-- 右侧小票图片 -->
+        <div class="grid-image">
+          <div class="grid-image-label">销售小票</div>
+          <div class="grid-image-body">
+            <div class="side-upload" style="cursor: default; border-style: solid;">
+              <div style="font-size:12px; color:#909399; text-align:center; padding: 8px;">
+                <div style="font-size:32px; margin-bottom:4px;">🧾</div>
+                receipt_01.jpg
+              </div>
+              <div class="img-badge">1/5</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-item">
+          <label class="form-label">铺位</label>
+          <div class="form-text">B1F-C03</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">上报日期</label>
+          <div class="form-text">2026-04-18</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">终端号</label>
+          <div class="form-text">-</div>
+        </div>
+
+        <div class="form-item">
+          <label class="form-label">上报人</label>
+          <div class="form-text">admin</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">上报时间</label>
+          <div class="form-text">2026-04-18 09:45:23</div>
+        </div>
+        <div class="form-item">
+          <label class="form-label">销售金额</label>
+          <div class="form-text" style="font-weight:700; font-size:16px; color:#409eff;">3,200.00</div>
+        </div>
+      </div>
+
+      <!-- 商品明细 -->
+      <div class="divider">商品明细</div>
+      <table class="detail-table">
+        <thead><tr><th style="width:40px">#</th><th>商品名称</th><th>SKU编码</th><th>单价</th><th>数量</th><th>折扣率</th><th>折扣额</th><th>小计</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>味多美全品类</td><td style="text-align:center">000016001</td><td class="amount">3,200.00</td><td style="text-align:center">1</td><td style="text-align:center">100%</td><td class="amount">0.00</td><td class="amount" style="font-weight:700">3,200.00</td></tr>
+        </tbody>
+      </table>
+
+      <!-- 支付明细 -->
+      <div class="divider">支付明细</div>
+      <table class="detail-table">
+        <thead><tr><th>支付方式</th><th>金额</th></tr></thead>
+        <tbody>
+          <tr><td>微信支付</td><td class="amount">2,000.00</td></tr>
+          <tr><td>支付宝</td><td class="amount">1,200.00</td></tr>
+          <tr><td style="font-weight:600">合计</td><td class="amount" style="font-weight:700">3,200.00</td></tr>
+        </tbody>
+      </table>
+
+      <!-- 备注 -->
+      <div class="divider">备注</div>
+      <div class="view-text">4月上半月销售数据</div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+function switchTab(idx) {
+  document.querySelectorAll('.mode-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+}
+</script>
+</body>
+</html>

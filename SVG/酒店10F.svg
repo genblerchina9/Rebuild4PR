@@ -1,0 +1,94 @@
+<svg width="900" height="700" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景与标题 -->
+  <rect width="900" height="700" fill="#F5F7FA"/>
+  <text x="450" y="30" font-family="Microsoft YaHei" font-size="22" text-anchor="middle" font-weight="bold" fill="#333">酒店标准客房层平面图（10F）</text>
+
+  <!-- 楼层外轮廓 -->
+  <rect x="50" y="60" width="800" height="600" fill="#FFFFFF" stroke="#999" stroke-width="2"/>
+
+  <!-- 中央公共走廊 -->
+  <rect x="200" y="160" width="500" height="400" fill="#EAEAEA" stroke="#BBB" stroke-width="1"/>
+  <text x="450" y="180" font-size="12" text-anchor="middle" fill="#666">客房走廊</text>
+
+  <!-- ========== 核心筒区域（居中） ========== -->
+  <rect x="400" y="300" width="100" height="120" fill="#D0D0D0" stroke="#666" stroke-width="1"/>
+  <text x="450" y="360" font-size="12" text-anchor="middle" fill="#333" font-weight="bold">核心筒</text>
+
+  <!-- 电梯厅 -->
+  <rect x="410" y="310" width="80" height="40" fill="#999" stroke="#333" stroke-width="1"/>
+  <text x="450" y="335" font-size="10" text-anchor="middle" fill="#FFF">客梯×3</text>
+
+  <!-- 消防楼梯间 -->
+  <rect x="410" y="360" width="35" height="45" fill="#FF4444" stroke="#333" stroke-width="1"/>
+  <text x="428" y="385" font-size="8" text-anchor="middle" fill="#FFF">消防梯</text>
+
+  <!-- 服务/布草间 -->
+  <rect x="455" y="360" width="35" height="45" fill="#FFE5D9" stroke="#333" stroke-width="1"/>
+  <text x="473" y="385" font-size="8" text-anchor="middle">布草间</text>
+
+  <!-- ========== 北侧客房（上排） ========== -->
+  <g>
+    <rect x="210" y="170" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准双床房" data-code="OF-01"/>
+    <text x="250" y="200" font-size="9" text-anchor="middle">标准双床房</text>
+    <rect x="300" y="170" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准大床房" data-code="OF-02"/>
+    <text x="340" y="200" font-size="9" text-anchor="middle">标准大床房</text>
+    <rect x="520" y="170" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准大床房" data-code="OF-03"/>
+    <text x="560" y="200" font-size="9" text-anchor="middle">标准大床房</text>
+    <rect x="610" y="170" width="80" fill="#E6F3FF" stroke="#333" stroke-width="1" height="60" data-type="OFFICE_SPACE" data-name="标准双床房" data-code="OF-04"/>
+    <text x="650" y="200" font-size="9" text-anchor="middle">标准双床房</text>
+  </g>
+
+  <!-- ========== 南侧客房（下排） ========== -->
+  <g>
+    <rect x="210" y="490" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准双床房" data-code="OF-05"/>
+    <text x="250" y="520" font-size="9" text-anchor="middle">标准双床房</text>
+    <rect x="300" y="490" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准大床房" data-code="OF-06"/>
+    <text x="340" y="520" font-size="9" text-anchor="middle">标准大床房</text>
+    <!-- 无障碍客房 -->
+    <rect x="400" y="490" width="80" height="60" fill="#DDF2D9" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="无障碍房" data-code="OF-07"/>
+    <text x="440" y="520" font-size="9" text-anchor="middle">无障碍房</text>
+    <rect x="490" y="490" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准大床房" data-code="OF-08"/>
+    <text x="530" y="520" font-size="9" text-anchor="middle">标准大床房</text>
+    <rect x="580" y="490" width="80" height="60" fill="#E6F3FF" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="标准双床房" data-code="OF-09"/>
+    <text x="620" y="520" font-size="9" text-anchor="middle">标准双床房</text>
+  </g>
+
+  <!-- ========== 东西侧豪华套房 ========== -->
+  <!-- 西侧豪华套房 -->
+  <rect x="210" y="250" width="120" height="100" fill="#F3E5F5" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="豪华套房" data-code="OF-10"/>
+  <text x="270" y="300" font-size="10" text-anchor="middle">豪华套房</text>
+  <text x="270" y="318" font-size="8" text-anchor="middle">客厅+卧室</text>
+
+  <!-- 东侧豪华套房 -->
+  <rect x="570" y="250" width="120" height="100" fill="#F3E5F5" stroke="#333" stroke-width="1" data-type="OFFICE_SPACE" data-name="行政套房" data-code="OF-11"/>
+  <text x="630" y="300" font-size="10" text-anchor="middle">行政套房</text>
+  <text x="630" y="318" font-size="8" text-anchor="middle">行政会客区</text>
+
+  <!-- 楼层服务台 -->
+  <rect x="400" y="230" width="100" height="50" fill="#FFF2CC" stroke="#333" stroke-width="1"/>
+  <text x="450" y="255" font-size="10" text-anchor="middle">楼层服务台</text>
+
+  <!-- 安全出口 -->
+  <circle cx="50" cy="160" r="8" fill="#FF4444"/>
+  <text x="30" y="163" font-size="9" fill="#FF4444">安全出口</text>
+  <circle cx="850" cy="160" r="8" fill="#FF4444"/>
+  <text x="870" y="163" font-size="9" fill="#FF4444">安全出口</text>
+  <circle cx="50" cy="560" r="8" fill="#FF4444"/>
+  <text x="30" y="563" font-size="9" fill="#FF4444">安全出口</text>
+  <circle cx="850" cy="560" r="8" fill="#FF4444"/>
+  <text x="870" y="563" font-size="9" fill="#FF4444">安全出口</text>
+
+  <!-- 图例 -->
+  <g font-size="10">
+    <rect x="60" y="670" width="15" height="10" fill="#E6F3FF"/>
+    <text x="85" y="678">标准客房</text>
+    <rect x="130" y="670" width="15" height="10" fill="#F3E5F5"/>
+    <text x="155" y="678">套房</text>
+    <rect x="200" y="670" width="15" height="10" fill="#DDF2D9"/>
+    <text x="225" y="678">无障碍房</text>
+    <rect x="270" y="670" width="15" height="10" fill="#FFE5D9"/>
+    <text x="295" y="678">布草间</text>
+    <rect x="340" y="670" width="15" height="10" fill="#FF4444"/>
+    <text x="365" y="678">消防梯</text>
+  </g>
+</svg>

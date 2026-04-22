@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>侧边栏菜单重构方案 - UI原型 v2</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #e8ecf1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ============================================
+   页面标题
+   ============================================ */
+.page-header {
+  background: #fff;
+  padding: 28px 48px;
+  border-bottom: 1px solid #e0e4ea;
+}
+.page-header h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1a202c;
+}
+.page-header p {
+  font-size: 13px;
+  color: #8c95a6;
+  margin-top: 4px;
+}
+
+/* ============================================
+   对比展示
+   ============================================ */
+.compare-wrap {
+  display: flex;
+  justify-content: center;
+  gap: 48px;
+  padding: 36px 48px;
+  flex-wrap: wrap;
+}
+.block { display: flex; flex-direction: column; align-items: center; }
+.block-label {
+  font-size: 13px; font-weight: 600; padding: 5px 18px;
+  border-radius: 16px; margin-bottom: 14px;
+}
+.block-label.old { background: #fff3e0; color: #d4840a; }
+.block-label.new { background: #e8f5e9; color: #2d8a56; }
+
+/* ============================================
+   当前设计
+   ============================================ */
+.cur {
+  width: 220px; height: 680px;
+  background: #0F2440;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 4px 20px rgba(0,0,0,.12);
+}
+.cur .logo {
+  height: 56px; padding: 0 16px;
+  display: flex; align-items: center; gap: 12px;
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.cur .logo-ic {
+  width: 36px; height: 36px;
+  background: rgba(196,154,108,.15);
+  border: 1px solid rgba(196,154,108,.3);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+}
+.cur .logo-ic svg { width: 20px; height: 20px; stroke: #C49A6C; fill: none; stroke-width: 2; }
+.cur .logo-t { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: 2px; }
+.cur .list { flex: 1; overflow-y: auto; }
+.cur .list::-webkit-scrollbar { width: 0; }
+.cur .mi {
+  height: 44px; display: flex; align-items: center;
+  padding: 0 16px; gap: 10px;
+  color: rgba(255,255,255,.55); font-size: 13px;
+  cursor: pointer; transition: .15s;
+}
+.cur .mi:hover { color: rgba(255,255,255,.85); background: rgba(255,255,255,.05); }
+.cur .mi.act { color: #C49A6C; background: rgba(196,154,108,.1); }
+.cur .mi .ic { width: 18px; height: 18px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.cur .mi .ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.cur .mi .arr { margin-left: auto; opacity: .4; font-size: 10px; }
+.cur .sub .mi { padding-left: 44px; height: 40px; font-size: 12px; background: rgba(0,0,0,.08); }
+
+/* ============================================
+   新方案
+   ============================================ */
+.nw {
+  width: 232px; height: 680px;
+  background: #0F2440;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0,0,0,.18);
+}
+
+/* Logo */
+.nw .logo {
+  height: 64px; padding: 0 18px;
+  display: flex; align-items: center; gap: 12px;
+  position: relative;
+}
+.nw .logo::after {
+  content: '';
+  position: absolute; bottom: 0; left: 18px; right: 18px; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(196,154,108,.25), transparent);
+}
+.nw .logo-ic {
+  width: 38px; height: 38px;
+  background: linear-gradient(135deg, #C49A6C, #a87d4f);
+  border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 2px 8px rgba(196,154,108,.25);
+}
+.nw .logo-ic svg { width: 20px; height: 20px; stroke: #fff; fill: none; stroke-width: 2; }
+.nw .logo-txt { display: flex; flex-direction: column; }
+.nw .logo-t { color: #fff; font-size: 15px; font-weight: 600; letter-spacing: 1px; }
+.nw .logo-sub { font-size: 10px; color: rgba(255,255,255,.3); letter-spacing: .5px; margin-top: 1px; }
+
+/* 菜单区 */
+.nw .menu-scroll {
+  flex: 1; overflow-y: auto; padding: 8px 0;
+}
+.nw .menu-scroll::-webkit-scrollbar { width: 3px; }
+.nw .menu-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 2px; }
+
+/* 分组标签 */
+.nw .grp-label {
+  padding: 16px 20px 6px;
+  font-size: 10px;
+  font-weight: 600;
+  color: rgba(255,255,255,.2);
+  letter-spacing: 3px;
+}
+
+/* 一级菜单项 */
+.nw .mi1 {
+  height: 42px;
+  display: flex; align-items: center;
+  margin: 1px 8px; padding: 0 12px;
+  gap: 10px;
+  color: rgba(255,255,255,.5);
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all .2s;
+  position: relative;
+}
+.nw .mi1:hover { color: rgba(255,255,255,.85); background: rgba(255,255,255,.04); }
+.nw .mi1.act {
+  color: #fff;
+  background: linear-gradient(90deg, rgba(196,154,108,.16), rgba(196,154,108,.04));
+}
+.nw .mi1 .ic {
+  width: 20px; height: 20px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.nw .mi1 .ic svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.nw .mi1.act .ic svg { stroke: #C49A6C; }
+.nw .mi1.act::before {
+  content: '';
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 3px; height: 18px;
+  background: #C49A6C; border-radius: 0 3px 3px 0;
+}
+.nw .mi1 .arr {
+  margin-left: auto;
+  width: 16px; height: 16px;
+  display: flex; align-items: center; justify-content: center;
+  transition: transform .2s;
+}
+.nw .mi1 .arr svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; opacity: .4; }
+.nw .mi1.open .arr { transform: rotate(90deg); }
+
+/* ============================================
+   树形连线（核心）
+   ============================================ */
+.nw .sub-tree {
+  overflow: hidden;
+  transition: max-height .25s ease;
+}
+
+/* 连线容器 - 每个 sub-item 都有左侧连线 */
+.nw .tree-item {
+  position: relative;
+  padding-left: 44px; /* 给连线留空间 */
+}
+
+/* 竖线: 从父菜单到最后一项 */
+.nw .tree-item::before {
+  content: '';
+  position: absolute;
+  left: 28px;           /* 对齐父菜单图标中心 */
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(196,154,108,.18);
+}
+
+/* 最后一项的竖线只到中间 */
+.nw .tree-item.last::before {
+  bottom: 50%;
+}
+
+/* 横线: 连接竖线到子菜单项 */
+.nw .tree-item::after {
+  content: '';
+  position: absolute;
+  left: 28px;
+  top: 50%;
+  width: 12px;
+  height: 1px;
+  background: rgba(196,154,108,.18);
+}
+
+/* 子菜单项 */
+.nw .mi2 {
+  height: 36px;
+  display: flex; align-items: center;
+  padding: 0 10px;
+  gap: 8px;
+  color: rgba(255,255,255,.45);
+  font-size: 12.5px;
+  border-radius: 6px;
+  margin: 1px 8px 1px 0;
+  cursor: pointer;
+  transition: all .2s;
+}
+.nw .mi2:hover {
+  color: rgba(255,255,255,.8);
+  background: rgba(255,255,255,.04);
+}
+.nw .mi2.act {
+  color: #C49A6C;
+  background: rgba(196,154,108,.08);
+}
+
+/* 子菜单圆点 */
+.nw .dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.18);
+  flex-shrink: 0;
+  transition: all .2s;
+}
+.nw .mi2:hover .dot { background: rgba(255,255,255,.45); }
+.nw .mi2.act .dot {
+  background: #C49A6C;
+  width: 6px; height: 6px;
+  box-shadow: 0 0 6px rgba(196,154,108,.4);
+}
+
+/* ============================================
+   三级子菜单连线
+   ============================================ */
+.nw .tree-item-l3 {
+  position: relative;
+  padding-left: 22px;
+}
+.nw .tree-item-l3::before {
+  content: '';
+  position: absolute;
+  left: 8px;
+  top: 0; bottom: 0;
+  width: 1px;
+  background: rgba(196,154,108,.12);
+}
+.nw .tree-item-l3.last::before { bottom: 50%; }
+.nw .tree-item-l3::after {
+  content: '';
+  position: absolute;
+  left: 8px; top: 50%;
+  width: 8px; height: 1px;
+  background: rgba(196,154,108,.12);
+}
+.nw .mi3 {
+  height: 32px;
+  display: flex; align-items: center;
+  padding: 0 8px;
+  gap: 6px;
+  color: rgba(255,255,255,.38);
+  font-size: 12px;
+  border-radius: 5px;
+  margin: 1px 8px 1px 0;
+  cursor: pointer;
+  transition: all .2s;
+}
+.nw .mi3:hover { color: rgba(255,255,255,.7); background: rgba(255,255,255,.03); }
+.nw .mi3.act { color: #C49A6C; background: rgba(196,154,108,.06); }
+.nw .dot-sm {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.12);
+  flex-shrink: 0;
+}
+.nw .mi3.act .dot-sm { background: #C49A6C; }
+
+/* ============================================
+   底部用户区
+   ============================================ */
+.nw .side-footer {
+  padding: 12px 16px;
+  border-top: 1px solid rgba(255,255,255,.04);
+  display: flex; align-items: center; gap: 10px;
+}
+.nw .u-av {
+  width: 32px; height: 32px;
+  background: linear-gradient(135deg, rgba(196,154,108,.25), rgba(196,154,108,.1));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.nw .u-av svg { width: 16px; height: 16px; stroke: #C49A6C; fill: none; stroke-width: 2; }
+.nw .u-info { flex: 1; min-width: 0; }
+.nw .u-name { font-size: 12px; color: rgba(255,255,255,.65); font-weight: 500; }
+.nw .u-role { font-size: 10px; color: rgba(255,255,255,.25); margin-top: 1px; }
+.nw .u-more { opacity: .3; cursor: pointer; }
+.nw .u-more:hover { opacity: .6; }
+.nw .u-more svg { width: 14px; height: 14px; stroke: rgba(255,255,255,.5); fill: none; stroke-width: 2; }
+
+/* ============================================
+   展开动画
+   ============================================ */
+.nw .expand-anim { max-height: 0; overflow: hidden; transition: max-height .3s ease; }
+.nw .expand-anim.show { max-height: 500px; }
+
+/* ============================================
+   说明区域
+   ============================================ */
+.notes { padding: 0 48px 40px; }
+.notes h2 { font-size: 15px; font-weight: 600; color: #1a202c; margin-bottom: 16px; }
+.note-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.note-card {
+  background: #fff; border-radius: 8px; padding: 18px 20px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.05);
+}
+.note-card h3 { font-size: 13px; font-weight: 600; color: #1a202c; margin-bottom: 8px; }
+.note-card ul { list-style: none; }
+.note-card li {
+  font-size: 12px; color: #4a5568; padding: 3px 0;
+  display: flex; align-items: flex-start; gap: 6px; line-height: 1.6;
+}
+.note-card li::before {
+  content: ''; width: 4px; height: 4px;
+  border-radius: 50%; background: #C49A6C;
+  margin-top: 7px; flex-shrink: 0;
+}
+.note-card li.g::before { background: #2d8a56; }
+.note-card li.w::before { background: #d4840a; }
+.badge { font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500; margin-left: 6px; }
+.badge-r { background: #e8f5e9; color: #2d8a56; }
+.badge-w { background: #fff3e0; color: #d4840a; }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>侧边栏菜单重构 - UI 原型 v2</h1>
+  <p>严格参考设计截图 | 核心变更: 树形连线 + 分组标签 + 视觉优化 | 宽度 220 → 232px</p>
+</div>
+
+<!-- ============================================
+     对比展示
+     ============================================ -->
+<div class="compare-wrap">
+
+  <!-- 当前设计 -->
+  <div class="block">
+    <div class="block-label old">当前设计</div>
+    <div class="cur">
+      <div class="logo">
+        <div class="logo-ic">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <span class="logo-t">小函系统</span>
+      </div>
+      <div class="list">
+        <div class="mi act">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+          首页工作台
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>
+          资产管理 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+          招商管理 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          合同管理 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m8.66-14.5l-5.2 3m-6.92 4l-5.2 3M1.34 4.5l5.2 3m6.92 4l5.2 3"/></svg></span>
+          营运管理 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+          缴费管理 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          能源计量 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+          报表中心 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+          工作流 <span class="arr">▶</span>
+        </div>
+        <div class="mi">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          系统管理 <span class="arr">▶</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 新方案 -->
+  <div class="block">
+    <div class="block-label new">新方案（含树形连线）</div>
+    <div class="nw">
+      <!-- Logo -->
+      <div class="logo">
+        <div class="logo-ic">
+          <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        </div>
+        <div class="logo-txt">
+          <div class="logo-t">小函系统</div>
+          <div class="logo-sub">MALL MANAGEMENT</div>
+        </div>
+      </div>
+
+      <div class="menu-scroll">
+
+        <!-- ====== 主导航 ====== -->
+        <div class="grp-label">主导航</div>
+        <div class="mi1 act">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+          首页工作台
+        </div>
+
+        <!-- ====== 业务管理 ====== -->
+        <div class="grp-label">业务管理</div>
+
+        <!-- 资产管理 (展开态, 带连线) -->
+        <div class="mi1 open">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg></span>
+          资产管理
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="sub-tree show">
+          <div class="tree-item">
+            <div class="mi2"><span class="dot"></span> 资产档案</div>
+          </div>
+          <div class="tree-item">
+            <div class="mi2 act"><span class="dot"></span> 铺位管理</div>
+          </div>
+          <div class="tree-item">
+            <div class="mi2"><span class="dot"></span> 广告位管理</div>
+          </div>
+          <div class="tree-item last">
+            <div class="mi2"><span class="dot"></span> 楼层平面</div>
+          </div>
+        </div>
+
+        <!-- 招商管理 -->
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+          招商管理
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+        <!-- 合同管理 (展开态, 带三级连线) -->
+        <div class="mi1 open">
+          <span class="ic"><svg viewBox="0 0 24 24"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg></span>
+          合同管理
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+        <div class="sub-tree show">
+          <div class="tree-item">
+            <div class="mi2"><span class="dot"></span> 租赁合同</div>
+          </div>
+          <div class="tree-item">
+            <div class="mi2"><span class="dot"></span> 广告合同</div>
+          </div>
+          <div class="tree-item last">
+            <div class="mi2"><span class="dot"></span> 联营合同</div>
+          </div>
+        </div>
+
+        <!-- 营运管理 -->
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m8.66-14.5l-5.2 3m-6.92 4l-5.2 3M1.34 4.5l5.2 3m6.92 4l5.2 3"/></svg></span>
+          营运管理
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+        <!-- 缴费管理 -->
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg></span>
+          缴费管理
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+        <!-- 能源计量 -->
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          能源计量
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+        <!-- ====== 分析&流程 ====== -->
+        <div class="grp-label">分析 & 流程</div>
+
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
+          报表中心
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+          工作流
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+        <!-- ====== 系统设置 ====== -->
+        <div class="grp-label">系统设置</div>
+
+        <div class="mi1">
+          <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+          系统管理
+          <span class="arr"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </div>
+
+      </div>
+
+      <!-- 底部用户 -->
+      <div class="side-footer">
+        <div class="u-av">
+          <svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </div>
+        <div class="u-info">
+          <div class="u-name">管理员</div>
+          <div class="u-role">超级管理员</div>
+        </div>
+        <div class="u-more">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ============================================
+     设计说明
+     ============================================ -->
+<div class="notes">
+  <h2>设计变更说明</h2>
+  <div class="note-grid">
+    <div class="note-card">
+      <h3>核心变更: 树形连线 <span class="badge badge-r">新增</span></h3>
+      <ul>
+        <li class="g">子菜单项左侧绘制竖线（铜金色半透明），从父菜单垂直延伸</li>
+        <li class="g">每个子项有横线分支连接竖线到圆点指示器</li>
+        <li class="g">最后一项的竖线只到中间，形成完整树形结构</li>
+        <li>连线颜色 rgba(196,154,108,.18)，低调但可辨识</li>
+        <li>连线对齐父菜单图标中心 (left: 28px)</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h3>菜单分组 <span class="badge badge-r">新增</span></h3>
+      <ul>
+        <li><strong>主导航</strong>: 首页工作台</li>
+        <li><strong>业务管理</strong>: 资产 / 招商 / 合同 / 营运 / 缴费 / 能源</li>
+        <li><strong>分析&流程</strong>: 报表中心 / 工作流</li>
+        <li><strong>系统设置</strong>: 系统管理</li>
+        <li>分组标签极低对比度，不干扰主要内容</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h3>视觉优化</h3>
+      <ul>
+        <li class="g">Logo区: 铜金色渐变图标 + 副标题 + 渐变分割线</li>
+        <li class="g">菜单项: 增加左右 margin + 8px 圆角包裹</li>
+        <li class="g">激活态: 渐变高亮背景 + 铜金色左侧指示条</li>
+        <li class="g">子菜单: 圆点指示器 + 铜金色激活发光</li>
+        <li class="g">底部用户区: 头像 + 名称 + 角色信息</li>
+        <li>宽度 220px → 232px</li>
+      </ul>
+    </div>
+  </div>
+  <div class="note-grid" style="margin-top:14px;">
+    <div class="note-card">
+      <h3>实现方案</h3>
+      <ul>
+        <li>分组逻辑纯前端实现，根据 menu.path 前缀归类</li>
+        <li>树形连线用 CSS ::before / ::after 伪元素绘制</li>
+        <li>无需改后端，菜单数据结构不变</li>
+        <li>改动: layouts/index.vue + DynamicMenu + theme.scss</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h3>当前问题</h3>
+      <ul>
+        <li class="w">9个一级菜单扁平排列，无视觉区分</li>
+        <li class="w">子菜单仅靠缩进区分，无层级引导线</li>
+        <li class="w">Logo区单调，无品牌层次</li>
+        <li class="w">菜单项左右无间距，贴边拥挤</li>
+        <li class="w">折叠态图标无分组暗示</li>
+      </ul>
+    </div>
+    <div class="note-card">
+      <h3>折叠态优化</h3>
+      <ul>
+        <li>品牌Logo采用渐变填充，辨识度更高</li>
+        <li>图标间距增加，触感更好</li>
+        <li>分组之间添加分隔线</li>
+        <li>激活态: 左侧铜金色指示条 + 图标高亮</li>
+        <li>宽度 64px → 68px</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

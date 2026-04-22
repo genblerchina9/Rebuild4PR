@@ -17,13 +17,15 @@
 │   └─ /api/*     → 反代到后端 (localhost:9092)     │
 │                                                     │
 │  Java 后端 (端口 9092)                              │
-│   └─ 连接云数据库 MySQL (3306)                     │
+│   └─ 连接云数据库 MySQL (124.222.222.13:6603)      │
 └─────────────────────────────────────────────────────┘
 ```
 
 ---
 
 ## 一、服务器环境准备
+
+> ⚠️ 以下步骤在**服务器**上执行
 
 ### 1.1 SSH 登录服务器
 
@@ -40,90 +42,46 @@ sudo apt update && sudo apt upgrade -y
 # 安装 Java 8 (项目要求 JDK8)
 sudo apt install openjdk-8-jdk -y
 
-# 安装 Maven
-sudo apt install maven -y
-
 # 安装 Nginx
 sudo apt install nginx -y
 
 # 验证安装
 java -version
-mvn -version
 nginx -v
 ```
 
-### 1.3 创建项目目录
+### 1.3 创建必要目录
 
 ```bash
-mkdir -p /opt/mall-demo
+mkdir -p /opt/mall-demo/backend/target
+mkdir -p /var/log/mall-demo
+mkdir -p /opt/mall-demo/uploads
+mkdir -p /opt/mall-demo/dist
 ```
 
 ---
 
 ## 二、数据库准备
 
-> 数据库已在云服务器上，直接连接即可。
+> 数据库已在云服务器上（124.222.222.13:6603），**无需在服务器上操作**，直接使用现有配置即可。
 
-### 2.1 创建演示数据库（使用已有数据库，跳过此步）
-
-```sql
--- 在云数据库执行，创建演示专用库
-CREATE DATABASE mall_demo DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-
--- 创建演示用户
-CREATE USER 'demo_user'@'%' IDENTIFIED BY '你的密码';
-GRANT ALL PRIVILEGES ON mall_demo.* TO 'demo_user'@'%';
-FLUSH PRIVILEGES;
-```
-
-### 2.2 确认数据库连接信息
-
-准备好以下信息，后续配置后端需要用到：
-
-| 配置项 | 示例值 |
-|--------|--------|
-| 数据库地址 | `localhost` 或 `127.0.0.1` |
-| 数据库端口 | `3306` |
-| 数据库名称 | `mall_demo` |
-| 数据库用户名 | `demo_user` |
-| 数据库密码 | `xxxxxx` |
+当前使用 `mall_manage_system_test` 数据库，如需独立演示库请联系管理员创建。
 
 ---
 
-## 三、后端配置
+## 三、后端 systemd 服务配置
 
-### 3.1 创建后端配置文件
+> ⚠️ 以下步骤在**服务器**上执行
 
-```bash
-# 在服务器上创建
-nano /opt/mall-demo/backend/src/main/resources/application-demo.yml
-```
-
-内容如下（按实际情况修改数据库连接信息）：
-
-```yaml
-server:
-  port: 9092
-
-spring:
-  datasource:
-    url: jdbc:mysql://localhost:3306/你的数据库名?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: 你的数据库用户名
-    password: 你的数据库密码
-    driver-class-name: com.mysql.cj.jdbc.Driver
-  profiles:
-    active: demo
-```
-
-### 3.2 编写 systemd 服务文件
+### 3.1 编写服务文件
 
 ```bash
 sudo nano /etc/systemd/system/mall-demo.service
 ```
 
-内容如下：
+内容如下（不含 `[ini]` 标记）：
 
-```ini
+```
 [Unit]
 Description=Mall Demo Backend
 After=network.target
@@ -132,7 +90,7 @@ After=network.target
 Type=simple
 User=root
 WorkingDirectory=/opt/mall-demo/backend
-ExecStart=/usr/lib/jvm/java-8-openjdk-amd64/bin/java -Xms512m -Xmx1024m -jar /opt/mall-demo/backend/target/*.jar --spring.profiles.active=demo
+ExecStart=/usr/lib/jvm/java-8-openjdk-amd64/bin/java -Xms512m -Xmx1024m -jar /opt/mall-demo/backend/target/mall-manage-system.jar
 Restart=always
 RestartSec=10
 
@@ -140,28 +98,26 @@ RestartSec=10
 WantedBy=multi-user.target
 ```
 
+按 `Ctrl+X` 退出，按 `Y` 保存，按回车确认。
+
+### 3.2 启用并启动后端服务
+
 ```bash
-# 重载 systemd 并启动后端
+# 重载 systemd 配置
 sudo systemctl daemon-reload
+
+# 启动后端（此时 JAR 还未上传，会启动失败，属于正常现象）
 sudo systemctl start mall-demo
+
+# 设置开机自启
 sudo systemctl enable mall-demo
-```
-
-### 3.3 验证后端启动
-
-```bash
-# 查看状态
-sudo systemctl status mall-demo
-
-# 测试接口（应返回 401，表示后端正常响应）
-curl http://localhost:9092/api/auth/captcha
 ```
 
 ---
 
-## 四、前端构建与上传
+## 四、本地构建与上传
 
-> 在**本地电脑**执行（非服务器）
+> ⚠️ 以下步骤在**本地电脑**执行（在 `D:\Rebuild4PR` 项目根目录下）
 
 ### 4.1 本地构建前端
 
@@ -171,40 +127,53 @@ npm install
 npx vite build --mode production
 ```
 
-构建产物在 `frontend/dist/` 目录。
-
 ### 4.2 上传前端到服务器
 
 ```bash
-# 在本机执行（非服务器）
-scp -r frontend/dist user@服务器公网IP:/opt/mall-demo/
+scp -r D:\Rebuild4PR\frontend/* root@124.222.222.13:/opt/mall-demo/dist/
 ```
 
 ### 4.3 本地构建后端
 
 ```bash
 cd backend
-
-# 修改数据库连接配置（指向服务器）
-# 编辑 src/main/resources/application-demo.yml
-
-# 打包（跳过测试加快速度）
 mvn clean package -DskipTests -q
 ```
 
 ### 4.4 上传后端 JAR 到服务器
 
 ```bash
-scp backend/target/*.jar user@服务器公网IP:/opt/mall-demo/backend/target/
+scp backend/target/mall-manage-system.jar root@你的服务器公网IP:/opt/mall-demo/backend/target/
 ```
 
-> ⚠️ 上传后端 JAR 前，确认 `application-demo.yml` 中的数据库连接信息已修改为服务器实际值。
+> ⚠️ 如果上传后 JAR 名不是 `mall-manage-system.jar`，需同步修改服务器上 systemd 服务文件中的文件名。
 
 ---
 
-## 五、Nginx 配置
+## 五、服务器启动后端
 
-### 5.1 编写 Nginx 配置
+> ⚠️ 以下步骤在**服务器**上执行
+
+### 5.1 启动并验证后端
+
+```bash
+# 重启后端服务
+sudo systemctl restart mall-demo
+
+# 查看状态（按 q 退出）
+sudo systemctl status mall-demo
+
+# 测试接口（应返回 401，表示后端正常响应）
+curl http://localhost:9092/api/auth/captcha
+```
+
+---
+
+## 六、Nginx 配置
+
+> ⚠️ 以下步骤在**服务器**上执行
+
+### 6.1 编写 Nginx 配置
 
 ```bash
 sudo nano /etc/nginx/sites-available/mall-demo
@@ -212,7 +181,7 @@ sudo nano /etc/nginx/sites-available/mall-demo
 
 内容如下：
 
-```nginx
+```
 server {
     listen 80;
     server_name _;
@@ -243,7 +212,9 @@ server {
 }
 ```
 
-### 5.2 启用配置
+按 `Ctrl+X` 退出，按 `Y` 保存，按回车确认。
+
+### 6.2 启用配置
 
 ```bash
 # 清理默认站点（避免冲突）
@@ -259,7 +230,7 @@ sudo systemctl reload nginx
 
 ---
 
-## 六、服务器端口开放
+## 七、服务器端口开放
 
 在云服务器控制台的安全组中，添加以下规则：
 
@@ -267,11 +238,13 @@ sudo systemctl reload nginx
 |-------|------|------|
 | 80 | TCP | HTTP 访问前端 |
 
-> 如果云数据库和 Web 服务器在同一台服务器上，数据库端口（3306）只需对内开放，无需对外。
+> 数据库端口（6603）只需对内开放，无需对外。
 
 ---
 
-## 七、验证部署
+## 八、验证部署
+
+> ⚠️ 以下步骤在**服务器**上执行
 
 在浏览器访问：
 
@@ -289,35 +262,39 @@ http://你的服务器公网IP
 
 ---
 
-## 八、迭代更新流程
+## 九、迭代更新流程
 
-> 后续代码更新后，按以下步骤部署
+> ⚠️ 前端更新在**本地电脑**执行，后端更新也在**本地电脑**执行；服务重启在**服务器**执行
 
-### 8.1 前端更新
+### 9.1 前端更新
+
+**本地电脑执行：**
 
 ```bash
-# 本地重新构建
 cd frontend
 npx vite build --mode production
+scp -r frontend/dist/* root@你的服务器公网IP:/opt/mall-demo/dist/
+```
 
-# 上传到服务器
-scp -r frontend/dist user@服务器公网IP:/opt/mall-demo/dist
+**服务器执行：**
 
-# 重载 Nginx（加载新静态文件）
+```bash
 sudo systemctl reload nginx
 ```
 
-### 8.2 后端更新
+### 9.2 后端更新
+
+**本地电脑执行：**
 
 ```bash
-# 本地重新构建
 cd backend
 mvn clean package -DskipTests -q
+scp backend/target/mall-manage-system.jar root@你的服务器公网IP:/opt/mall-demo/backend/target/
+```
 
-# 上传到服务器（覆盖旧 JAR）
-scp backend/target/*.jar user@服务器公网IP:/opt/mall-demo/backend/target/
+**服务器执行：**
 
-# 重启后端服务
+```bash
 sudo systemctl restart mall-demo
 ```
 
@@ -325,10 +302,30 @@ sudo systemctl restart mall-demo
 
 ---
 
-## 九、常用运维命令
+
+ # 停止后端服务
+  sudo systemctl stop mall-demo
+
+  # 移动后端 JAR
+  sudo mv /home/ubuntu/mall-demo/mall-manage-system-1.0.0.jar /opt/mall-demo/backend/target/
+
+  # 移动前端（先清旧文件再移入）
+  sudo rm -rf /opt/mall-demo/dist/*
+  sudo cp -r /home/ubuntu/mall-demo/dist/* /opt/mall-demo/dist/
+
+  # 启动后端服务
+  sudo systemctl start mall-demo
+
+  # 检查状态
+  sudo systemctl status mall-demo
+  
+  
+## 十、常用运维命令
+
+> ⚠️ 以下步骤在**服务器**上执行
 
 ```bash
-# 查看后端状态
+# 查看后端状态（按 q 退出）
 sudo systemctl status mall-demo
 
 # 重启后端
@@ -346,27 +343,31 @@ sudo tail -f /var/log/nginx/error.log
 
 ---
 
-## 十、目录结构（服务器上）
+## 十一、目录结构（服务器上）
 
 ```
 /opt/mall-demo/
-├── dist/                    # 前端静态文件（由本地上传）
+├── dist/                      # 前端静态文件
 │   ├── index.html
 │   └── assets/
 │
-└── backend/
-    └── target/
-        └── *.jar           # 后端 JAR 包（由本地上传）
+├── backend/
+│   └── target/
+│       └── mall-manage-system.jar   # 后端 JAR 包
+│
+├── uploads/                   # 上传文件目录（运行时自动创建）
+│
+└── /var/log/mall-demo/       # 日志目录
 ```
 
 ---
 
-## 十一、注意事项
+## 十二、注意事项
 
 1. **不要上传源码到服务器**，服务器上只保留运行时产物
-2. **修改数据库密码**时，同步更新 `application-demo.yml` 和数据库
-3. **演示数据**如需初始化，在本地连接服务器数据库执行 SQL 脚本
-4. 服务器磁盘空间紧张时，可定期清理 `git pull` 产生的临时文件
+2. JAR 内置配置指向云数据库（124.222.222.13:6603），无需修改
+3. 如需调整配置（如数据库名），需在本地修改后重新打包上传
+4. 服务器磁盘空间紧张时，可定期清理日志 `sudo truncate -s 0 /var/log/mall-demo/*.log`
 
 ---
 
@@ -374,9 +375,8 @@ sudo tail -f /var/log/nginx/error.log
 
 部署完成后，逐项确认：
 
-- [ ] `sudo systemctl status mall-demo` 显示 `active (running)`
+- [ ] `sudo systemctl status mall-demo` 显示 `active (running)`（按 q 退出）
 - [ ] `curl http://localhost:9092/api/auth/captcha` 返回 401
 - [ ] `curl http://localhost` 返回 HTML 页面
 - [ ] 浏览器访问 `http://公网IP` 正常显示
 - [ ] 开放了 80 端口的安全组规则
-- [ ] 数据库连接配置中的密码与创建用户时一致
