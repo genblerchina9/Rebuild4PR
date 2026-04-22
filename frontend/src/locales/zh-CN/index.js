@@ -16,6 +16,7 @@ import payment from './payment'
 import deposit from './deposit'
 import joint from './joint'
 import finance from './finance'
+import plan from './plan'
 
 export default {
   ...common,
@@ -33,4 +34,5 @@ export default {
   ...deposit,
   ...joint,
   ...finance,
+  ...plan,
 }

@@ -136,6 +136,14 @@ export default {
     tip: 'Tip',
     menuLoading: 'Loading menu...',
     brandName: 'MallAdmin',
+    menuSearch: {
+      shortcut: 'Ctrl+K',
+      placeholder: 'Search menus...',
+      noResult: 'No matching menus found',
+      navigate: 'Navigate',
+      confirm: 'Confirm',
+      close: 'Close',
+    },
   },
 
   login: {
@@ -213,6 +221,7 @@ export default {
     strengthMedium: 'Medium',
     strengthStrong: 'Strong',
     passwordRule: '8-32 chars, must include uppercase, lowercase, digits and special chars',
+    adminCannotChangePassword: 'Admin password cannot be changed here, please contact super admin',
   },
 
   system: {

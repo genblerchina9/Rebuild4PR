@@ -115,7 +115,8 @@ public class SecurityConfig {
                     new AntPathRequestMatcher("/ws/**"),                // WebSocket端点（Token通过Query参数验证）
                     new AntPathRequestMatcher("/sse/subscribe"),        // SSE订阅端点（用一次性ticket换取连接，/sse/ticket 仍需JWT认证）
                     new AntPathRequestMatcher("/uploads/**"),           // 上传文件静态资源
-                    new AntPathRequestMatcher("/base/fee-item/list")    // 费用项列表（下拉选择用）
+                    new AntPathRequestMatcher("/base/fee-item/list"),    // 费用项列表（下拉选择用）
+                    new AntPathRequestMatcher("/system/config/group/**") // 系统配置-分组查询（水印等，登录页也需要）
                 ).permitAll()
                 // 其他所有请求都需要身份验证和授权
                 .anyRequest().authenticated()

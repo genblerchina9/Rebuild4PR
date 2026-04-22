@@ -141,6 +141,14 @@ export default {
     tip: '提示',
     menuLoading: '加载菜单中...',
     brandName: '融商智管',
+    menuSearch: {
+      shortcut: 'Ctrl+K',
+      placeholder: '搜索菜单...',
+      noResult: '未找到匹配的菜单',
+      navigate: '导航',
+      confirm: '确认',
+      close: '关闭',
+    },
   },
 
   login: {
@@ -218,6 +226,7 @@ export default {
     strengthMedium: '中',
     strengthStrong: '强',
     passwordRule: '密码需8-32位，包含大小写字母、数字和特殊字符',
+    adminCannotChangePassword: '系统管理员密码不支持在此修改，请联系超级管理员',
   },
 
   system: {

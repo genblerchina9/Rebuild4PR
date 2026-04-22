@@ -1094,5 +1094,15 @@ export default {
       logDetail: '日志详情',
       noData: '暂无数据',
     },
+
+    // ======== 系统配置 sysConfig ========
+    sysConfig: {
+      title: '系统配置',
+      subtitle: '管理系统参数配置',
+      noData: '暂无配置项',
+      groupWatermark: '水印设置',
+      groupSecurity: '安全策略',
+      groupNotification: '通知设置',
+    },
   },
 }

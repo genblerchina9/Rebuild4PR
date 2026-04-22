@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysConfigMapper">
+
+    <resultMap id="BaseResultMap" type="com.mallmanagesystem.entity.SysConfig">
+        <id column="id" property="id" />
+        <result column="config_key" property="configKey" />
+        <result column="config_value" property="configValue" />
+        <result column="value_type" property="valueType" />
+        <result column="config_group" property="configGroup" />
+        <result column="config_label" property="configLabel" />
+        <result column="config_desc" property="configDesc" />
+        <result column="input_type" property="inputType" />
+        <result column="options" property="options" />
+        <result column="sort_order" property="sortOrder" />
+        <result column="is_readonly" property="isReadonly" />
+        <result column="status" property="status" />
+        <result column="create_by" property="createBy" />
+        <result column="create_time" property="createTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="update_time" property="updateTime" />
+        <result column="remark" property="remark" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, config_key, config_value, value_type, config_group, config_label, config_desc,
+        input_type, options, sort_order, is_readonly, status,
+        create_by, create_time, update_by, update_time, remark
+    </sql>
+
+    <!-- 按分组查询启用的配置 -->
+    <select id="selectByGroup" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM sys_config
+        WHERE config_group = #{group}
+          AND status = 1
+        ORDER BY sort_order
+    </select>
+
+    <!-- 获取所有启用的分组名 -->
+    <select id="selectGroups" resultType="string">
+        SELECT DISTINCT config_group
+        FROM sys_config
+        WHERE status = 1
+        ORDER BY config_group
+    </select>
+
+    <!-- 按配置键更新值 -->
+    <update id="updateValueByKey">
+        UPDATE sys_config
+        SET config_value = #{configValue},
+            update_by = #{updateBy},
+            update_time = NOW()
+        WHERE config_key = #{configKey}
+    </update>
+
+</mapper>

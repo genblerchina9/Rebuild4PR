@@ -1,5 +1,8 @@
 <template>
   <div class="login-container">
+    <!-- 水印 -->
+    <Watermark mode="login" />
+
     <!-- 语言切换 -->
     <div class="lang-switch-wrapper">
       <LangSwitch />
@@ -163,6 +166,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import LangSwitch from '@/components/LangSwitch/index.vue'
+import Watermark from '@/components/Watermark/index.vue'
 import { login } from '@/api/auth'
 import { useUserStore } from '@/stores/user'
 import { useDashboardStore } from '@/stores/dashboard'

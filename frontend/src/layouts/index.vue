@@ -55,6 +55,9 @@
             <span class="org-name">{{ orgDisplayName }}</span>
           </div>
 
+          <!-- 菜单搜索 -->
+          <MenuSearch />
+
           <!-- 主题切换 -->
           <ThemeSwitch />
 
@@ -106,6 +109,9 @@
         </router-view>
       </div>
     </div>
+
+    <!-- 水印覆盖层 -->
+    <Watermark />
   </div>
 </template>
 
@@ -123,6 +129,8 @@ import TagsView from '@/components/TagsView/index.vue'
 import LangSwitch from '@/components/LangSwitch/index.vue'
 import ThemeSwitch from '@/components/ThemeSwitch/index.vue'
 import NotificationBell from '@/components/NotificationBell/index.vue'
+import MenuSearch from '@/components/MenuSearch/index.vue'
+import Watermark from '@/components/Watermark/index.vue'
 
 // i18n
 const { t } = useI18n()
@@ -187,7 +195,7 @@ const handleCommand = async (command) => {
       router.push('/profile')
       break
     case 'settings':
-      router.push('/settings')
+      router.push('/profile')
       break
     case 'logout':
       await handleLogout()

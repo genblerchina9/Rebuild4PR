@@ -68,10 +68,10 @@ import '@/assets/styles/theme-dark.scss'  // 4. 我方暗色覆盖（html.dark�
 import '@/assets/styles/element-plus-override.scss'  // 5. Element Plus 组件样式覆盖
 import '@/assets/styles/index.scss'  // 6. 全局样式（含工具类）
 import '@/styles/element-plus-fixes.css'  // 7. 兼容性修复
-import '@/assets/styles/vxe-table-theme.scss'  // 8. VxeTable 主题适配
 
-// VxeTable 高级表格
+// VxeTable 高级表格（先加载默认CSS，再用自定义主题覆盖）
 import { setupVxeTable } from '@/plugins/vxe-table'
+import '@/assets/styles/vxe-table-theme.scss'  // 8. VxeTable 主题适配（必须在 vxe-table CSS 之后）
 
 // vue-print-next 打印
 import { vPrint } from 'vue-print-next'
@@ -126,12 +126,16 @@ const commonLucideIcons = [
   'Sun', 'Moon',
   // 水电煤仪表图标
   'Gauge', 'Banknote', 'CheckCheck',
+  // 计划管理菜单图标
+  'CalendarRange', 'ListChecks', 'Sliders',
   // 商户账号管理
   'UserCog',
   // 联营结算
   'Calculator',
   // 编码规则
-  'Hash'
+  'Hash',
+  // 计划详情操作
+  'Send'
 ]
 
 for (const iconName of commonLucideIcons) {

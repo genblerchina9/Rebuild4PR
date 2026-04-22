@@ -1062,5 +1062,15 @@ export default {
       logDetail: 'Log Detail',
       noData: 'No data',
     },
+
+    // ======== System Config sysConfig ========
+    sysConfig: {
+      title: 'System Config',
+      subtitle: 'Manage system parameters',
+      noData: 'No configuration items',
+      groupWatermark: 'Watermark',
+      groupSecurity: 'Security',
+      groupNotification: 'Notification',
+    },
   },
 }
