@@ -111,3 +111,108 @@ export function getMerchantAnomaly(params) {
     params
   })
 }
+
+// ==================== P1报表 ====================
+
+/**
+ * 意向转化漏斗
+ */
+export function getConversionFunnel(params) {
+  return request({
+    url: '/report/leasing/conversion-funnel',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 品牌与业态结构
+ */
+export function getBrandStructure(params) {
+  return request({
+    url: '/report/leasing/brand-structure',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 销售额统计
+ */
+export function getSalesStatistics(params) {
+  return request({
+    url: '/report/operation/sales-statistics',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 开业筹备进度
+ */
+export function getOpeningProgress(params) {
+  return request({
+    url: '/report/operation/opening-progress',
+    method: 'get',
+    params
+  })
+}
+
+// ==================== 物业工单报表 ====================
+
+/**
+ * 物业工单统计
+ */
+export function getWorkOrderStatistics(params) {
+  return request({
+    url: '/report/property/work-order-statistics',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 物业工单分布分析
+ */
+export function getWorkOrderDistribution(params) {
+  return request({
+    url: '/report/property/work-order-distribution',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 物业工单效率分析
+ */
+export function getWorkOrderEfficiency(params) {
+  return request({
+    url: '/report/property/work-order-efficiency',
+    method: 'get',
+    params
+  })
+}
+
+// ==================== 广告位经营报表 ====================
+
+/**
+ * 广告位经营概览
+ */
+export function getAdvertisingOverview(params) {
+  return request({
+    url: '/report/property/advertising-overview',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 广告位经营分析
+ */
+export function getAdvertisingAnalysis(params) {
+  return request({
+    url: '/report/property/advertising-analysis',
+    method: 'get',
+    params
+  })
+}

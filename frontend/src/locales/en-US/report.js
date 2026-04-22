@@ -170,5 +170,221 @@ export default {
       statusReserved: 'Reserved',
       statusMaintenance: 'Maintenance',
     },
+
+    // ==================== Conversion Funnel ====================
+    conversionFunnel: {
+      title: 'Intention Conversion Funnel',
+      // Funnel metrics
+      negotiationCount: 'Negotiation Records',
+      intentionTotal: 'Total Intentions',
+      activeIntentionCount: 'Active Intentions',
+      convertedCount: 'Converted to Contract',
+      activeContractCount: 'Active Contracts',
+      overallConversionRate: 'Overall Conversion Rate',
+      intentionLossRate: 'Intention Loss Rate',
+      depositRate: 'Deposit Collection Rate',
+      // Funnel stages
+      stageNegotiation: 'Negotiations',
+      stageIntentionTotal: 'Total Intentions',
+      stageActiveIntention: 'Active Intentions',
+      stageConverted: 'Converted',
+      stageActiveContract: 'Active Contracts',
+      // Conversion rate
+      conversionRate: 'Conversion Rate',
+      funnelChart: 'Conversion Funnel',
+      conversionChart: 'Stage Conversion Rates',
+      // Description
+      desc1: 'Overall conversion rate = Signed contracts / Total intentions × 100%',
+      desc2: 'Intention loss rate = (Cancelled + Expired) / Total intentions × 100%',
+    },
+
+    // ==================== Brand Structure ====================
+    brandStructure: {
+      title: 'Brand & Business Structure',
+      // KPI
+      totalContracts: 'Total Contracts',
+      totalArea: 'Total Area',
+      totalShops: 'Total Shops',
+      // Charts
+      bizAreaDistribution: 'Area by Business Type',
+      brandGradeDistribution: 'Brand Grade Distribution',
+      brandTypeDistribution: 'Brand Type Distribution',
+      // Grades
+      gradeInternational: 'International',
+      gradeNational: 'National',
+      gradeRegular: 'Regular',
+      // Types
+      typeAnchor: 'Anchor Store',
+      typeSubAnchor: 'Sub-Anchor',
+      typeStandard: 'Standard',
+      // Table columns
+      colBusinessType: 'Business Type',
+      colContractCount: 'Contracts',
+      colArea: 'Area (sqm)',
+      colAreaRatio: 'Area Ratio',
+      colBrandCount: 'Brand Count',
+    },
+
+    // ==================== Sales Statistics ====================
+    salesStatistics: {
+      title: 'Sales Statistics',
+      // KPI
+      monthlySales: 'Monthly Sales',
+      yearlySales: 'YTD Sales',
+      momGrowth: 'MoM Growth',
+      yoyGrowth: 'YoY Change',
+      reportedShopCount: 'Reporting Shops',
+      // Charts
+      monthlyTrend: 'Monthly Sales Trend (Last 12 Months)',
+      bizSalesDistribution: 'Sales by Business Type',
+      topShopsTitle: 'Top 10 Shops by Sales',
+      topBrandsTitle: 'Top 10 Brands by Sales',
+      // Table columns
+      colRank: 'Rank',
+      colShopName: 'Shop',
+      colMerchant: 'Merchant',
+      colBrand: 'Brand',
+      colFloor: 'Floor',
+      colSalesAmount: 'Sales Amount',
+      colGrowth: 'MoM',
+    },
+
+    // ==================== Opening Progress ====================
+    openingProgress: {
+      title: 'Opening Progress',
+      // KPI
+      totalCount: 'Total Projects',
+      renovatingCount: 'Renovating',
+      pendingAcceptanceCount: 'Pending Acceptance',
+      pendingOpeningCount: 'Pending Opening',
+      openedCount: 'Opened',
+      openingRate: 'Opening Rate',
+      // Charts
+      statusDistribution: 'Status Distribution',
+      // Table columns
+      colShopName: 'Shop',
+      colMerchant: 'Merchant',
+      colBrand: 'Brand',
+      colRenovationType: 'Renovation Type',
+      colPlannedStart: 'Planned Start',
+      colPlannedEnd: 'Planned End',
+      colActualStart: 'Actual Start',
+      colActualEnd: 'Actual End',
+      colOpeningDate: 'Opening Date',
+      colDeviation: 'Deviation (days)',
+      colStatus: 'Status',
+      // Status
+      statusRenovating: 'Renovating',
+      statusPendingAcceptance: 'Pending Acceptance',
+      statusPendingOpening: 'Pending Opening',
+      statusOpened: 'Opened',
+      statusCompleted: 'Completed',
+    },
+
+    // ==================== Work Order Reports ====================
+    workOrder: {
+      title: 'Work Order Statistics',
+      // KPI
+      totalCount: 'Total Orders',
+      pendingCount: 'Pending',
+      inProgressCount: 'In Progress',
+      completedCount: 'Completed',
+      avgHandlingHours: 'Avg Handling (hrs)',
+      onTimeRate: 'On-Time Rate',
+      responseRate: 'Response Rate',
+      // Distribution
+      distributionTitle: 'Work Order Distribution',
+      byPriority: 'By Priority',
+      byOrderType: 'By Type',
+      bySource: 'By Source',
+      byBuilding: 'By Building',
+      byStatus: 'By Status',
+      // Efficiency
+      efficiencyTitle: 'Work Order Efficiency',
+      avgResponseMinutes: 'Avg Response (min)',
+      avgHandlingHoursShort: 'Avg Handling',
+      responseRateShort: 'Response Rate',
+      completionRate: 'Completion Rate',
+      overdueCount: 'Overdue Orders',
+      overdueRate: 'Overdue Rate',
+      dailyTrend: 'Daily Order Trend',
+      colCreated: 'Created',
+      colCompleted: 'Completed',
+      // Detail
+      orderNo: 'Order No',
+      orderType: 'Order Type',
+      priority: 'Priority',
+      colStatus: 'Status',
+      colBuilding: 'Building',
+      source: 'Source',
+      shopName: 'Shop',
+      creatorName: 'Creator',
+      assignedName: 'Handler',
+      createTime: 'Created',
+      completedTime: 'Completed',
+      handlingHours: 'Handling (hrs)',
+      // Status
+      statusPending: 'Pending',
+      statusAssigned: 'Assigned',
+      statusInProgress: 'In Progress',
+      statusCompleted: 'Completed',
+      statusClosed: 'Closed',
+      statusCancelled: 'Cancelled',
+      // Priority
+      priorityUrgent: 'Urgent',
+      priorityHigh: 'High',
+      priorityNormal: 'Normal',
+      priorityLow: 'Low',
+      // Source
+      sourceInternal: 'Internal',
+      sourceMerchant: 'Merchant',
+      sourcePublic: 'Public',
+    },
+
+    // ==================== Advertising Reports ====================
+    advertising: {
+      title: 'Advertising Overview',
+      // KPI
+      totalCount: 'Total Spaces',
+      availableCount: 'Available',
+      rentedCount: 'Rented',
+      maintenanceCount: 'Maintenance',
+      reservedCount: 'Reserved',
+      totalArea: 'Total Area (m²)',
+      totalMonthlyRent: 'Total Monthly Rent',
+      avgMonthlyRentPerArea: 'Avg Rent (¥/m²)',
+      availableRate: 'Available Rate',
+      rentedRate: 'Rented Rate',
+      // Analysis
+      analysisTitle: 'Advertising Analysis',
+      byType: 'By Type',
+      byDisplayType: 'By Display',
+      byBuilding: 'By Building',
+      byFloor: 'By Floor',
+      topByRent: 'Top by Monthly Rent',
+      // Status
+      statusAvailable: 'Available',
+      statusRented: 'Rented',
+      statusMaintenance: 'Maintenance',
+      statusReserved: 'Reserved',
+      statusDistribution: 'Status Distribution',
+      // Type
+      typeIndoor: 'Indoor',
+      typeOutdoor: 'Outdoor',
+      typeElevator: 'Elevator',
+      typeCommonArea: 'Common Area',
+      // Display
+      displayStatic: 'Static',
+      displayDigital: 'Digital',
+      displayLed: 'LED',
+      // Columns
+      colName: 'Name',
+      colArea: 'Area (m²)',
+      colMonthlyRent: 'Monthly Rent',
+      colRatio: 'Ratio',
+      colBuilding: 'Building',
+      colFloor: 'Floor',
+      colRank: 'Rank',
+    },
   },
 }

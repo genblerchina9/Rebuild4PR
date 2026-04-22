@@ -648,4 +648,832 @@
         ORDER BY FIELD(status, 'HEALTHY', 'WARNING', 'CRITICAL', 'NEW', 'INACTIVE')
     </select>
 
+    <!-- ==================== 意向转化漏斗 ==================== -->
+
+    <!-- 洽谈记录数 -->
+    <select id="selectNegotiationCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT mn.id)
+        FROM merchant_negotiation mn
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON mn.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE mn.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- 意向各状态数量 -->
+    <select id="selectIntentionStatusCounts" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS total,
+            SUM(CASE WHEN mi.intention_status = 'ACTIVE' THEN 1 ELSE 0 END) AS active,
+            SUM(CASE WHEN mi.intention_status = 'CONVERTED' THEN 1 ELSE 0 END) AS converted,
+            SUM(CASE WHEN mi.intention_status IN ('CANCELLED', 'EXPIRED') THEN 1 ELSE 0 END) AS lost
+        FROM merchant_intention mi
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON mi.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE mi.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- 已转化签约数 -->
+    <select id="selectConvertedIntentionCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT i.id)
+        FROM merchant_intention i
+        JOIN merchant_contract c ON c.intention_id = i.id AND c.deleted = 0 AND c.contract_status IN ('ACTIVE', 'PENDING')
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON i.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE i.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- 有效合同数 -->
+    <select id="selectActiveContractCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM merchant_contract mc
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON mc.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE mc.deleted = 0 AND mc.contract_status = 'ACTIVE'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- ==================== 品牌与业态结构 ==================== -->
+
+    <!-- 业态面积分布 -->
+    <select id="selectBusinessTypeAreaDistribution" resultType="com.mallmanagesystem.vo.report.BrandStructureVO$BusinessTypeArea">
+        SELECT
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            COALESCE(bt.type_code, 'UNKNOWN') AS businessTypeCode,
+            COUNT(DISTINCT c.id) AS contractCount,
+            COALESCE(SUM(c.lease_area), 0) AS area
+        FROM merchant_contract c
+        LEFT JOIN base_business_type bt ON c.business_type = bt.type_code
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE c.deleted = 0 AND c.contract_status = 'ACTIVE'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY c.business_type
+        ORDER BY area DESC
+    </select>
+
+    <!-- 品牌等级分布 -->
+    <select id="selectBrandGradeDistribution" resultType="com.mallmanagesystem.vo.report.BrandStructureVO$BrandGrade">
+        SELECT
+            CASE mb.brand_level
+                WHEN 'INTERNATIONAL' THEN '国际品牌'
+                WHEN 'NATIONAL' THEN '全国品牌'
+                WHEN 'ORDINARY' THEN '普通品牌'
+                ELSE '普通品牌'
+            END AS grade,
+            COUNT(DISTINCT c.brand_id) AS brandCount,
+            COALESCE(SUM(c.lease_area), 0) AS area
+        FROM merchant_contract c
+        LEFT JOIN merchant_brand mb ON c.brand_id = mb.id AND mb.deleted = 0
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE c.deleted = 0 AND c.contract_status = 'ACTIVE' AND c.brand_id IS NOT NULL
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY mb.brand_level
+        ORDER BY area DESC
+    </select>
+
+    <!-- 品牌类型分布（主力店/次主力/标准铺） -->
+    <select id="selectBrandTypeDistribution" resultType="com.mallmanagesystem.vo.report.BrandStructureVO$BrandType">
+        SELECT
+            CASE
+                WHEN mb.is_preferred = 1 THEN '主力店'
+                WHEN mb.is_alternative = 1 THEN '次主力'
+                ELSE '标准铺'
+            END AS typeName,
+            CASE
+                WHEN mb.is_preferred = 1 THEN 'ANCHOR'
+                WHEN mb.is_alternative = 1 THEN 'SUB_ANCHOR'
+                ELSE 'STANDARD'
+            END AS typeCode,
+            COUNT(DISTINCT c.id) AS contractCount,
+            COALESCE(SUM(c.lease_area), 0) AS area
+        FROM merchant_contract c
+        LEFT JOIN merchant_brand mb ON c.brand_id = mb.id AND mb.deleted = 0
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE c.deleted = 0 AND c.contract_status = 'ACTIVE'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY
+            CASE
+                WHEN mb.is_preferred = 1 THEN 'ANCHOR'
+                WHEN mb.is_alternative = 1 THEN 'SUB_ANCHOR'
+                ELSE 'STANDARD'
+            END
+        ORDER BY area DESC
+    </select>
+
+    <!-- ==================== 销售额统计 ==================== -->
+
+    <!-- 月度销售趋势 -->
+    <select id="selectMonthlySalesStatisticsTrend" resultType="com.mallmanagesystem.vo.report.SalesStatisticsVO$MonthlyTrend">
+        SELECT
+            sr.report_month AS yearMonth,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
+            0 AS growthRate
+        FROM merchant_sales_report sr
+        WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY sr.report_month
+        ORDER BY sr.report_month
+    </select>
+
+    <!-- 业态销售额分布 -->
+    <select id="selectSalesStatisticsByBusinessType" resultType="com.mallmanagesystem.vo.report.SalesStatisticsVO$BusinessTypeSales">
+        SELECT
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            COALESCE(bt.type_name, '未分类') AS businessTypeName,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
+        WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY s.business_type_id
+        ORDER BY salesAmount DESC
+    </select>
+
+    <!-- 铺位销售额TOP -->
+    <select id="selectShopSalesTop" resultType="com.mallmanagesystem.vo.report.SalesStatisticsVO$ShopSales">
+        SELECT
+            s.shop_name AS shopName,
+            s.shop_code AS shopCode,
+            CONCAT(b.building_name, ' - ', f.floor_name) AS floorName,
+            COALESCE(m.merchant_name, '') AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY sr.shop_id
+        ORDER BY
+        <choose>
+            <when test="orderBy == 'ASC'">salesAmount ASC</when>
+            <otherwise>salesAmount DESC</otherwise>
+        </choose>
+        LIMIT #{limit}
+    </select>
+
+    <!-- 品牌销售额TOP -->
+    <select id="selectBrandSalesTop" resultType="com.mallmanagesystem.vo.report.SalesStatisticsVO$BrandSales">
+        SELECT
+            COALESCE(br.brand_name, '未知品牌') AS brandName,
+            COALESCE(bt.type_name, '未分类') AS businessType,
+            COUNT(DISTINCT sr.shop_id) AS shopCount,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount
+        FROM merchant_sales_report sr
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
+        LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+        GROUP BY c.brand_id
+        ORDER BY salesAmount DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 销售额汇总 -->
+    <select id="selectSalesStatisticsSummary" resultType="java.util.HashMap">
+        SELECT
+            COALESCE(SUM(sr.sales_amount), 0) AS totalSales,
+            COUNT(DISTINCT sr.shop_id) AS reportedShopCount
+        FROM merchant_sales_report sr
+        WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
+          AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
+    </select>
+
+    <!-- ==================== 开业筹备进度 ==================== -->
+
+    <!-- 筹备进度各状态数量 -->
+    <select id="selectOpeningStatusDistribution" resultType="com.mallmanagesystem.vo.report.OpeningProgressVO$StatusCount">
+        SELECT
+            COALESCE(r.status, 'UNKNOWN') AS status,
+            COUNT(*) AS count
+        FROM merchant_renovation r
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON r.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE r.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY r.status
+    </select>
+
+    <!-- 筹备明细列表 -->
+    <select id="selectOpeningProgressDetails" resultType="com.mallmanagesystem.vo.report.OpeningProgressVO$RenovationDetail">
+        SELECT
+            r.id,
+            s.shop_name AS shopName,
+            COALESCE(m.merchant_name, '') AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            r.renovation_type AS renovationType,
+            DATE_FORMAT(r.planned_start_date, '%Y-%m-%d') AS plannedStartDate,
+            DATE_FORMAT(r.planned_end_date, '%Y-%m-%d') AS plannedEndDate,
+            DATE_FORMAT(r.actual_start_date, '%Y-%m-%d') AS actualStartDate,
+            DATE_FORMAT(r.actual_end_date, '%Y-%m-%d') AS actualEndDate,
+            DATE_FORMAT(r.opening_date, '%Y-%m-%d') AS openingDate,
+            DATEDIFF(r.actual_end_date, r.planned_end_date) AS scheduleDeviation,
+            COALESCE(r.status, '') AS status,
+            CASE r.status
+                WHEN 'RENOVATING' THEN '装修中'
+                WHEN 'PENDING_ACCEPTANCE' THEN '待验收'
+                WHEN 'PENDING_OPENING' THEN '待开业'
+                WHEN 'OPENED' THEN '已开业'
+                WHEN 'COMPLETED' THEN '已完成'
+                ELSE COALESCE(r.status, '未知')
+            END AS statusName
+        FROM merchant_renovation r
+        LEFT JOIN asset_shop s ON r.shop_id = s.id AND s.deleted = 0
+        <if test="params.buildingId != null">
+            LEFT JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        LEFT JOIN merchant_info m ON r.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON r.brand_id = br.id
+        WHERE r.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        ORDER BY r.create_time DESC
+    </select>
+
+    <!-- ==================== 物业工单统计 ========== -->
+
+    <!-- 工单统计KPI -->
+    <select id="selectWorkOrderStatisticsKPI" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalCount,
+            SUM(CASE WHEN w.status = 'PENDING' THEN 1 ELSE 0 END) AS pendingCount,
+            SUM(CASE WHEN w.status = 'ASSIGNED' THEN 1 ELSE 0 END) AS assignedCount,
+            SUM(CASE WHEN w.status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS inProgressCount,
+            SUM(CASE WHEN w.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedCount,
+            SUM(CASE WHEN w.status = 'CLOSED' THEN 1 ELSE 0 END) AS closedCount,
+            SUM(CASE WHEN w.status = 'CANCELLED' THEN 1 ELSE 0 END) AS cancelledCount,
+            ROUND(AVG(CASE WHEN w.completed_at IS NOT NULL AND w.accepted_at IS NOT NULL
+                THEN TIMESTAMPDIFF(HOUR, w.accepted_at, w.completed_at) ELSE NULL END), 1) AS avgHandlingHours,
+            ROUND(SUM(CASE WHEN w.completed_at IS NOT NULL AND w.deadline IS NOT NULL AND w.completed_at &lt;= w.deadline THEN 1 ELSE 0 END)
+                * 100.0 / NULLIF(SUM(CASE WHEN w.completed_at IS NOT NULL AND w.deadline IS NOT NULL THEN 1 ELSE 0 END), 0), 1) AS onTimeRate,
+            ROUND(SUM(CASE WHEN w.accepted_at IS NOT NULL THEN 1 ELSE 0 END)
+                * 100.0 / NULLIF(SUM(CASE WHEN w.status IN ('ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED') THEN 1 ELSE 0 END), 0), 1) AS responseRate
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+    </select>
+
+    <!-- 工单状态分布 -->
+    <select id="selectWorkOrderStatusDistribution" resultType="com.mallmanagesystem.vo.report.WorkOrderStatisticsVO$StatusCount">
+        SELECT
+            w.status AS status,
+            CASE w.status
+                WHEN 'PENDING' THEN '待派单'
+                WHEN 'ASSIGNED' THEN '已派单'
+                WHEN 'IN_PROGRESS' THEN '处理中'
+                WHEN 'COMPLETED' THEN '已完成'
+                WHEN 'CLOSED' THEN '已关闭'
+                WHEN 'CANCELLED' THEN '已取消'
+                ELSE w.status
+            END AS statusName,
+            COUNT(*) AS count
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        GROUP BY w.status
+    </select>
+
+    <!-- 工单明细列表 -->
+    <select id="selectWorkOrderDetails" resultType="com.mallmanagesystem.vo.report.WorkOrderStatisticsVO$WorkOrderDetail">
+        SELECT
+            w.id,
+            w.order_no AS orderNo,
+            CASE w.order_type
+                WHEN 'REPAIR' THEN '报修'
+                WHEN 'INSPECTION' THEN '巡检'
+                WHEN 'MAINTENANCE' THEN '保养'
+                WHEN 'OTHER' THEN '其他'
+                ELSE w.order_type
+            END AS orderTypeName,
+            COALESCE(w.subtype, '') AS subtype,
+            CASE w.priority
+                WHEN 'URGENT' THEN '紧急'
+                WHEN 'HIGH' THEN '高'
+                WHEN 'NORMAL' THEN '普通'
+                WHEN 'LOW' THEN '低'
+                ELSE w.priority
+            END AS priorityName,
+            CASE w.status
+                WHEN 'PENDING' THEN '待派单'
+                WHEN 'ASSIGNED' THEN '已派单'
+                WHEN 'IN_PROGRESS' THEN '处理中'
+                WHEN 'COMPLETED' THEN '已完成'
+                WHEN 'CLOSED' THEN '已关闭'
+                WHEN 'CANCELLED' THEN '已取消'
+                ELSE w.status
+            END AS statusName,
+            CASE w.source
+                WHEN 'INTERNAL' THEN '内部'
+                WHEN 'MERCHANT' THEN '商户'
+                WHEN 'PUBLIC' THEN '公共'
+                ELSE w.source
+            END AS sourceName,
+            COALESCE(b.building_name, '') AS buildingName,
+            COALESCE(f.floor_name, '') AS floorName,
+            CASE WHEN s.shop_name IS NULL OR s.shop_name = '' THEN '公共区域' ELSE s.shop_name END AS shopName,
+            COALESCE(w.creator_name, '') AS creatorName,
+            COALESCE(w.assigned_name, '') AS assignedName,
+            DATE_FORMAT(w.create_time, '%Y-%m-%d %H:%i') AS createTime,
+            DATE_FORMAT(w.completed_at, '%Y-%m-%d %H:%i') AS completedTime,
+            ROUND(CASE WHEN w.completed_at IS NOT NULL AND w.accepted_at IS NOT NULL
+                THEN TIMESTAMPDIFF(HOUR, w.accepted_at, w.completed_at) / 24.0 ELSE NULL END, 1) AS handlingHours
+        FROM wo_work_order w
+        LEFT JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN asset_floor f ON w.floor_id = f.id AND f.deleted = 0
+        LEFT JOIN asset_building b ON w.building_id = b.id AND b.deleted = 0
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        ORDER BY w.create_time DESC
+        LIMIT 100
+    </select>
+
+    <!-- ==================== 物业工单分布 ========== -->
+
+    <!-- 按优先级分布 -->
+    <select id="selectWorkOrderByPriority" resultType="com.mallmanagesystem.vo.report.WorkOrderDistributionVO$DimensionCount">
+        SELECT
+            CASE w.priority
+                WHEN 'URGENT' THEN '紧急'
+                WHEN 'HIGH' THEN '高'
+                WHEN 'NORMAL' THEN '普通'
+                WHEN 'LOW' THEN '低'
+                ELSE '未知'
+            END AS name,
+            COUNT(*) AS count
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        GROUP BY w.priority
+    </select>
+
+    <!-- 按工单类型分布 -->
+    <select id="selectWorkOrderByOrderType" resultType="com.mallmanagesystem.vo.report.WorkOrderDistributionVO$DimensionCount">
+        SELECT
+            CASE w.order_type
+                WHEN 'REPAIR' THEN '报修'
+                WHEN 'INSPECTION' THEN '巡检'
+                WHEN 'MAINTENANCE' THEN '保养'
+                WHEN 'OTHER' THEN '其他'
+                ELSE w.order_type
+            END AS name,
+            COUNT(*) AS count
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        GROUP BY w.order_type
+    </select>
+
+    <!-- 按来源分布 -->
+    <select id="selectWorkOrderBySource" resultType="com.mallmanagesystem.vo.report.WorkOrderDistributionVO$DimensionCount">
+        SELECT
+            CASE w.source
+                WHEN 'INTERNAL' THEN '内部'
+                WHEN 'MERCHANT' THEN '商户'
+                WHEN 'PUBLIC' THEN '公共'
+                ELSE w.source
+            END AS name,
+            COUNT(*) AS count
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        GROUP BY w.source
+    </select>
+
+    <!-- 按楼栋分布 -->
+    <select id="selectWorkOrderByBuilding" resultType="com.mallmanagesystem.vo.report.WorkOrderDistributionVO$DimensionCount">
+        SELECT
+            COALESCE(b.building_name, '未知楼栋') AS name,
+            COUNT(w.id) AS count
+        FROM wo_work_order w
+        LEFT JOIN asset_building b ON w.building_id = b.id AND b.deleted = 0
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        GROUP BY b.building_name
+        ORDER BY count DESC
+    </select>
+
+    <!-- 工单状态分布（用于工单分布页） -->
+    <select id="selectWorkOrderByStatus" resultType="com.mallmanagesystem.vo.report.WorkOrderDistributionVO$DimensionCount">
+        SELECT
+            CASE w.status
+                WHEN 'PENDING' THEN '待派单'
+                WHEN 'ASSIGNED' THEN '已派单'
+                WHEN 'IN_PROGRESS' THEN '处理中'
+                WHEN 'COMPLETED' THEN '已完成'
+                WHEN 'CLOSED' THEN '已关闭'
+                WHEN 'CANCELLED' THEN '已取消'
+                ELSE w.status
+            END AS name,
+            COUNT(*) AS count
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        GROUP BY w.status
+        ORDER BY count DESC
+    </select>
+
+    <!-- ==================== 物业工单效率 ========== -->
+
+    <!-- 工单效率指标（按完成日期过滤，更符合效率指标语义） -->
+    <select id="selectWorkOrderEfficiencyMetrics" resultType="java.util.HashMap">
+        SELECT
+            ROUND(AVG(CASE WHEN w.accepted_at IS NOT NULL AND w.completed_at IS NOT NULL
+                THEN TIMESTAMPDIFF(MINUTE, w.create_time, w.accepted_at) ELSE NULL END), 1) AS avgResponseMinutes,
+            ROUND(AVG(CASE WHEN w.completed_at IS NOT NULL AND w.accepted_at IS NOT NULL
+                THEN TIMESTAMPDIFF(HOUR, w.accepted_at, w.completed_at) ELSE NULL END), 1) AS avgHandlingHours,
+            ROUND(SUM(CASE WHEN w.accepted_at IS NOT NULL THEN 1 ELSE 0 END)
+                * 100.0 / NULLIF(SUM(CASE WHEN w.status IN ('ASSIGNED', 'IN_PROGRESS', 'COMPLETED', 'CLOSED') THEN 1 ELSE 0 END), 0), 1) AS responseRate,
+            ROUND(SUM(CASE WHEN w.status IN ('COMPLETED', 'CLOSED') THEN 1 ELSE 0 END)
+                * 100.0 / NULLIF(COUNT(*), 0), 1) AS completionRate,
+            SUM(CASE WHEN w.deadline IS NOT NULL AND w.completed_at IS NOT NULL AND w.completed_at &gt; w.deadline THEN 1 ELSE 0 END) AS overdueCount,
+            ROUND(SUM(CASE WHEN w.deadline IS NOT NULL AND w.completed_at IS NOT NULL AND w.completed_at &gt; w.deadline THEN 1 ELSE 0 END)
+                * 100.0 / NULLIF(SUM(CASE WHEN w.completed_at IS NOT NULL AND w.deadline IS NOT NULL THEN 1 ELSE 0 END), 0), 1) AS overdueRate
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.completed_at &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.completed_at &lt;= #{params.endDate}
+        </if>
+    </select>
+
+    <!-- 工单每日趋势（完成数按完成日期，创建数按创建日期） -->
+    <select id="selectWorkOrderDailyTrend" resultType="com.mallmanagesystem.vo.report.WorkOrderEfficiencyVO$DailyTrend">
+        SELECT
+            DATE(w.completed_at) AS date,
+            SUM(CASE WHEN w.status IN ('COMPLETED', 'CLOSED') THEN 1 ELSE 0 END) AS completedCount
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.completed_at &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.completed_at &lt;= #{params.endDate}
+        </if>
+        <if test="params.startDate == null and params.endDate == null">
+            AND w.completed_at &gt;= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        </if>
+        GROUP BY DATE(w.completed_at)
+        ORDER BY DATE(w.completed_at)
+    </select>
+
+    <!-- 工单每日创建趋势（用于效率趋势图的"创建数"系列） -->
+    <select id="selectWorkOrderDailyCreatedTrend" resultType="com.mallmanagesystem.vo.report.WorkOrderEfficiencyVO$DailyTrend">
+        SELECT
+            DATE(w.create_time) AS date,
+            COUNT(*) AS createdCount
+        FROM wo_work_order w
+        <if test="params.buildingId != null">
+            JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        <if test="params.startDate == null and params.endDate == null">
+            AND w.create_time &gt;= DATE_SUB(CURDATE(), INTERVAL 30 DAY)
+        </if>
+        GROUP BY DATE(w.create_time)
+        ORDER BY DATE(w.create_time)
+    </select>
+
+    <!-- ==================== 广告位经营概览 ========== -->
+
+    <!-- 广告位KPI -->
+    <select id="selectAdvertisingKPI" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalCount,
+            SUM(CASE WHEN aa.status = 'AVAILABLE' THEN 1 ELSE 0 END) AS availableCount,
+            SUM(CASE WHEN aa.status = 'RENTED' THEN 1 ELSE 0 END) AS rentedCount,
+            SUM(CASE WHEN aa.status = 'MAINTENANCE' THEN 1 ELSE 0 END) AS maintenanceCount,
+            SUM(CASE WHEN aa.status = 'RESERVED' THEN 1 ELSE 0 END) AS reservedCount,
+            COALESCE(SUM(aa.area), 0) AS totalArea,
+            COALESCE(SUM(CASE WHEN aa.status = 'AVAILABLE' THEN aa.area ELSE 0 END), 0) AS availableArea,
+            COALESCE(SUM(aa.monthly_fee), 0) AS totalMonthlyRent,
+            ROUND(COALESCE(SUM(aa.monthly_fee), 0) / NULLIF(SUM(aa.area), 0), 2) AS avgMonthlyRentPerArea
+        FROM asset_advertising aa
+        <if test="params.buildingId != null">
+            JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+    </select>
+
+    <!-- 广告位状态分布 -->
+    <select id="selectAdvertisingStatusDistribution" resultType="com.mallmanagesystem.vo.report.AdvertisingOverviewVO$StatusCount">
+        SELECT
+            aa.status AS status,
+            CASE aa.status
+                WHEN 'AVAILABLE' THEN '可租'
+                WHEN 'RENTED' THEN '已租'
+                WHEN 'MAINTENANCE' THEN '维护中'
+                WHEN 'RESERVED' THEN '预留'
+                ELSE aa.status
+            END AS statusName,
+            COUNT(*) AS count,
+            COALESCE(SUM(aa.area), 0) AS area
+        FROM asset_advertising aa
+        <if test="params.buildingId != null">
+            JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY aa.status
+    </select>
+
+    <!-- ==================== 广告位经营分析 ========== -->
+
+    <!-- 按广告位类型分布 -->
+    <select id="selectAdvertisingByType" resultType="com.mallmanagesystem.vo.report.AdvertisingAnalysisVO$DimensionCount">
+        SELECT
+            CASE aa.advertising_type
+                WHEN 'INDOOR' THEN '室内'
+                WHEN 'OUTDOOR' THEN '室外'
+                WHEN 'ELEVATOR' THEN '电梯'
+                WHEN 'COMMON_AREA' THEN '公共区域'
+                ELSE aa.advertising_type
+            END AS name,
+            COUNT(*) AS count,
+            COALESCE(SUM(aa.area), 0) AS area,
+            COALESCE(SUM(aa.monthly_fee), 0) AS monthlyRent
+        FROM asset_advertising aa
+        <if test="params.buildingId != null">
+            JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY aa.advertising_type
+    </select>
+
+    <!-- 按展示形式分布 -->
+    <select id="selectAdvertisingByDisplayType" resultType="com.mallmanagesystem.vo.report.AdvertisingAnalysisVO$DimensionCount">
+        SELECT
+            CASE aa.display_type
+                WHEN 'STATIC' THEN '静态'
+                WHEN 'DIGITAL' THEN '数字'
+                WHEN 'LED' THEN 'LED屏'
+                ELSE aa.display_type
+            END AS name,
+            COUNT(*) AS count,
+            COALESCE(SUM(aa.area), 0) AS area,
+            COALESCE(SUM(aa.monthly_fee), 0) AS monthlyRent
+        FROM asset_advertising aa
+        <if test="params.buildingId != null">
+            JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY aa.display_type
+    </select>
+
+    <!-- 按楼栋分布 -->
+    <select id="selectAdvertisingByBuilding" resultType="com.mallmanagesystem.vo.report.AdvertisingAnalysisVO$DimensionCount">
+        SELECT
+            COALESCE(b.building_name, '未知楼栋') AS name,
+            COUNT(aa.id) AS count,
+            COALESCE(SUM(aa.area), 0) AS area,
+            COALESCE(SUM(aa.monthly_fee), 0) AS monthlyRent
+        FROM asset_advertising aa
+        LEFT JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY b.building_name
+        ORDER BY count DESC
+    </select>
+
+    <!-- 按月租TOP -->
+    <select id="selectAdvertisingTopByRent" resultType="com.mallmanagesystem.vo.report.AdvertisingAnalysisVO$AdSpaceTop">
+        SELECT
+            aa.id,
+            aa.advertising_name AS advertisingName,
+            aa.advertising_code AS advertisingCode,
+            COALESCE(b.building_name, '') AS buildingName,
+            COALESCE(f.floor_name, '') AS floorName,
+            CASE aa.advertising_type
+                WHEN 'INDOOR' THEN '室内'
+                WHEN 'OUTDOOR' THEN '室外'
+                WHEN 'ELEVATOR' THEN '电梯'
+                WHEN 'COMMON_AREA' THEN '公共区域'
+                ELSE aa.advertising_type
+            END AS advertisingTypeName,
+            CASE aa.display_type
+                WHEN 'STATIC' THEN '静态'
+                WHEN 'DIGITAL' THEN '数字'
+                WHEN 'LED' THEN 'LED屏'
+                ELSE aa.display_type
+            END AS displayTypeName,
+            COALESCE(aa.area, 0) AS area,
+            COALESCE(aa.monthly_fee, 0) AS monthlyFee
+        FROM asset_advertising aa
+        LEFT JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        LEFT JOIN asset_floor f ON aa.floor_id = f.id AND f.deleted = 0
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        ORDER BY aa.monthly_fee DESC
+        LIMIT #{limit}
+    </select>
+
+    <!-- 按楼层分布 -->
+    <select id="selectAdvertisingByFloor" resultType="com.mallmanagesystem.vo.report.AdvertisingAnalysisVO$DimensionCount">
+        SELECT
+            COALESCE(f.floor_name, '未知楼层') AS name,
+            COUNT(aa.id) AS count,
+            COALESCE(SUM(aa.area), 0) AS area,
+            COALESCE(SUM(aa.monthly_fee), 0) AS monthlyRent
+        FROM asset_advertising aa
+        LEFT JOIN asset_floor f ON aa.floor_id = f.id AND f.deleted = 0
+        LEFT JOIN asset_building b ON aa.building_id = b.id AND b.deleted = 0
+        WHERE aa.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        GROUP BY f.floor_name
+        ORDER BY count DESC
+    </select>
+
 </mapper>

@@ -193,7 +193,7 @@ async function handleBuildingChange(val) {
 }
 
 function handleChange() {
-  // 筛选条件变化时不自动搜索，用户点"查询"才触发
+  emit('search', getParams())
 }
 
 function handleSearch() {

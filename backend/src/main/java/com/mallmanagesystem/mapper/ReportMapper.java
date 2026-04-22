@@ -173,4 +173,197 @@ public interface ReportMapper {
      * 逾期天数分布
      */
     List<CollectionAlertVO.OverdueBucket> selectOverdueBuckets(@Param("params") Map<String, Object> params);
+
+    // ========== 意向转化漏斗 ==========
+
+    /**
+     * 洽谈记录数
+     */
+    Integer selectNegotiationCount(@Param("params") Map<String, Object> params);
+
+    /**
+     * 意向各状态数量
+     */
+    Map<String, Object> selectIntentionStatusCounts(@Param("params") Map<String, Object> params);
+
+    /**
+     * 已转化签约数（意向已转合同）
+     */
+    Integer selectConvertedIntentionCount(@Param("params") Map<String, Object> params);
+
+    /**
+     * 有效合同数
+     */
+    Integer selectActiveContractCount(@Param("params") Map<String, Object> params);
+
+    // ========== 品牌与业态结构 ==========
+
+    /**
+     * 业态面积分布
+     */
+    List<BrandStructureVO.BusinessTypeArea> selectBusinessTypeAreaDistribution(@Param("params") Map<String, Object> params);
+
+    /**
+     * 品牌等级分布
+     */
+    List<BrandStructureVO.BrandGrade> selectBrandGradeDistribution(@Param("params") Map<String, Object> params);
+
+    /**
+     * 品牌类型分布（主力店/次主力/标准铺）
+     */
+    List<BrandStructureVO.BrandType> selectBrandTypeDistribution(@Param("params") Map<String, Object> params);
+
+    // ========== 销售额统计 ==========
+
+    /**
+     * 月度销售趋势
+     */
+    List<SalesStatisticsVO.MonthlyTrend> selectMonthlySalesStatisticsTrend(
+            @Param("startMonth") String startMonth,
+            @Param("endMonth") String endMonth);
+
+    /**
+     * 业态销售额分布
+     */
+    List<SalesStatisticsVO.BusinessTypeSales> selectSalesStatisticsByBusinessType(
+            @Param("startMonth") String startMonth,
+            @Param("endMonth") String endMonth);
+
+    /**
+     * 铺位销售额TOP
+     */
+    List<SalesStatisticsVO.ShopSales> selectShopSalesTop(
+            @Param("startMonth") String startMonth,
+            @Param("endMonth") String endMonth,
+            @Param("orderBy") String orderBy,
+            @Param("limit") Integer limit);
+
+    /**
+     * 品牌销售额TOP
+     */
+    List<SalesStatisticsVO.BrandSales> selectBrandSalesTop(
+            @Param("startMonth") String startMonth,
+            @Param("endMonth") String endMonth,
+            @Param("limit") Integer limit);
+
+    /**
+     * 销售额汇总
+     */
+    Map<String, Object> selectSalesStatisticsSummary(
+            @Param("startMonth") String startMonth,
+            @Param("endMonth") String endMonth);
+
+    // ========== 开业筹备进度 ==========
+
+    /**
+     * 筹备进度各状态数量
+     */
+    List<OpeningProgressVO.StatusCount> selectOpeningStatusDistribution(@Param("params") Map<String, Object> params);
+
+    /**
+     * 筹备明细列表
+     */
+    List<OpeningProgressVO.RenovationDetail> selectOpeningProgressDetails(@Param("params") Map<String, Object> params);
+
+    // ========== 物业工单统计 ==========
+
+    /**
+     * 工单统计KPI
+     */
+    Map<String, Object> selectWorkOrderStatisticsKPI(@Param("params") Map<String, Object> params);
+
+    /**
+     * 工单状态分布
+     */
+    List<WorkOrderStatisticsVO.StatusCount> selectWorkOrderStatusDistribution(@Param("params") Map<String, Object> params);
+
+    /**
+     * 工单明细列表
+     */
+    List<WorkOrderStatisticsVO.WorkOrderDetail> selectWorkOrderDetails(@Param("params") Map<String, Object> params);
+
+    // ========== 物业工单分布 ==========
+
+    /**
+     * 按优先级分布
+     */
+    List<WorkOrderDistributionVO.DimensionCount> selectWorkOrderByPriority(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按工单类型分布
+     */
+    List<WorkOrderDistributionVO.DimensionCount> selectWorkOrderByOrderType(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按来源分布
+     */
+    List<WorkOrderDistributionVO.DimensionCount> selectWorkOrderBySource(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按楼栋分布
+     */
+    List<WorkOrderDistributionVO.DimensionCount> selectWorkOrderByBuilding(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按状态分布
+     */
+    List<WorkOrderDistributionVO.DimensionCount> selectWorkOrderByStatus(@Param("params") Map<String, Object> params);
+
+    // ========== 物业工单效率 ==========
+
+    /**
+     * 工单效率指标
+     */
+    Map<String, Object> selectWorkOrderEfficiencyMetrics(@Param("params") Map<String, Object> params);
+
+    /**
+     * 工单每日趋势(近30天)
+     */
+    List<WorkOrderEfficiencyVO.DailyTrend> selectWorkOrderDailyTrend(@Param("params") Map<String, Object> params);
+
+    /**
+     * 工单每日创建趋势(近30天)
+     */
+    List<WorkOrderEfficiencyVO.DailyTrend> selectWorkOrderDailyCreatedTrend(@Param("params") Map<String, Object> params);
+
+    // ========== 广告位经营概览 ==========
+
+    /**
+     * 广告位KPI
+     */
+    Map<String, Object> selectAdvertisingKPI(@Param("params") Map<String, Object> params);
+
+    /**
+     * 广告位状态分布
+     */
+    List<AdvertisingOverviewVO.StatusCount> selectAdvertisingStatusDistribution(@Param("params") Map<String, Object> params);
+
+    // ========== 广告位经营分析 ==========
+
+    /**
+     * 按广告位类型分布
+     */
+    List<AdvertisingAnalysisVO.DimensionCount> selectAdvertisingByType(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按展示形式分布
+     */
+    List<AdvertisingAnalysisVO.DimensionCount> selectAdvertisingByDisplayType(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按楼栋分布
+     */
+    List<AdvertisingAnalysisVO.DimensionCount> selectAdvertisingByBuilding(@Param("params") Map<String, Object> params);
+
+    /**
+     * 按月租TOP10
+     */
+    List<AdvertisingAnalysisVO.AdSpaceTop> selectAdvertisingTopByRent(
+            @Param("params") Map<String, Object> params,
+            @Param("limit") Integer limit);
+
+    /**
+     * 按楼层分布
+     */
+    List<AdvertisingAnalysisVO.DimensionCount> selectAdvertisingByFloor(@Param("params") Map<String, Object> params);
 }

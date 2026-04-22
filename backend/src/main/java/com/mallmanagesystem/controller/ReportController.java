@@ -216,4 +216,180 @@ public class ReportController {
             return Result.error(e.getMessage());
         }
     }
+
+    /**
+     * 意向转化漏斗
+     */
+    @GetMapping("/leasing/conversion-funnel")
+    @PreAuthorize("hasAuthority('report:leasing:funnel')")
+    public Result<ConversionFunnelVO> getConversionFunnel(
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getConversionFunnel(params));
+        } catch (Exception e) {
+            log.error("查询意向转化漏斗失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 品牌与业态结构
+     */
+    @GetMapping("/leasing/brand-structure")
+    @PreAuthorize("hasAuthority('report:leasing:brand')")
+    public Result<BrandStructureVO> getBrandStructure(
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getBrandStructure(params));
+        } catch (Exception e) {
+            log.error("查询品牌与业态结构失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 销售额统计
+     */
+    @GetMapping("/operation/sales-statistics")
+    @PreAuthorize("hasAuthority('report:operation:sales')")
+    public Result<SalesStatisticsVO> getSalesStatistics(
+            @RequestParam(required = false) String startMonth,
+            @RequestParam(required = false) String endMonth) {
+        try {
+            return Result.success(reportService.getSalesStatistics(startMonth, endMonth));
+        } catch (Exception e) {
+            log.error("查询销售额统计失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 开业筹备进度
+     */
+    @GetMapping("/operation/opening-progress")
+    @PreAuthorize("hasAuthority('report:operation:opening')")
+    public Result<OpeningProgressVO> getOpeningProgress(
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getOpeningProgress(params));
+        } catch (Exception e) {
+            log.error("查询开业筹备进度失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ==================== 物业工单报表 ==========
+
+    /**
+     * 物业工单统计
+     */
+    @GetMapping("/property/work-order-statistics")
+    @PreAuthorize("hasAuthority('report:property:workOrder')")
+    public Result<WorkOrderStatisticsVO> getWorkOrderStatistics(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (floorId != null) params.put("floorId", floorId);
+            if (startDate != null && !startDate.isEmpty()) params.put("startDate", startDate);
+            if (endDate != null && !endDate.isEmpty()) params.put("endDate", endDate);
+            return Result.success(reportService.getWorkOrderStatistics(params));
+        } catch (Exception e) {
+            log.error("查询物业工单统计失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 物业工单分布分析
+     */
+    @GetMapping("/property/work-order-distribution")
+    @PreAuthorize("hasAuthority('report:property:workOrder')")
+    public Result<WorkOrderDistributionVO> getWorkOrderDistribution(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (floorId != null) params.put("floorId", floorId);
+            if (startDate != null && !startDate.isEmpty()) params.put("startDate", startDate);
+            if (endDate != null && !endDate.isEmpty()) params.put("endDate", endDate);
+            return Result.success(reportService.getWorkOrderDistribution(params));
+        } catch (Exception e) {
+            log.error("查询物业工单分布失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 物业工单效率分析
+     */
+    @GetMapping("/property/work-order-efficiency")
+    @PreAuthorize("hasAuthority('report:property:workOrder')")
+    public Result<WorkOrderEfficiencyVO> getWorkOrderEfficiency(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (floorId != null) params.put("floorId", floorId);
+            if (startDate != null && !startDate.isEmpty()) params.put("startDate", startDate);
+            if (endDate != null && !endDate.isEmpty()) params.put("endDate", endDate);
+            return Result.success(reportService.getWorkOrderEfficiency(params));
+        } catch (Exception e) {
+            log.error("查询物业工单效率失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 广告位经营概览
+     */
+    @GetMapping("/property/advertising-overview")
+    @PreAuthorize("hasAuthority('report:property:advertising')")
+    public Result<AdvertisingOverviewVO> getAdvertisingOverview(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (floorId != null) params.put("floorId", floorId);
+            return Result.success(reportService.getAdvertisingOverview(params));
+        } catch (Exception e) {
+            log.error("查询广告位经营概览失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 广告位经营分析
+     */
+    @GetMapping("/property/advertising-analysis")
+    @PreAuthorize("hasAuthority('report:property:advertising')")
+    public Result<AdvertisingAnalysisVO> getAdvertisingAnalysis(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (floorId != null) params.put("floorId", floorId);
+            return Result.success(reportService.getAdvertisingAnalysis(params));
+        } catch (Exception e) {
+            log.error("查询广告位经营分析失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
 }

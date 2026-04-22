@@ -317,4 +317,329 @@ public class ReportServiceImpl implements IReportService {
 
         return result;
     }
+
+    @Override
+    public ConversionFunnelVO getConversionFunnel(Map<String, Object> params) {
+        ConversionFunnelVO vo = new ConversionFunnelVO();
+
+        // 洽谈记录数
+        Integer negCount = reportMapper.selectNegotiationCount(params);
+        vo.setNegotiationCount(negCount != null ? negCount : 0);
+
+        // 意向各状态数量
+        Map<String, Object> intentionCounts = reportMapper.selectIntentionStatusCounts(params);
+        int total = toInteger(intentionCounts.get("total"));
+        int active = toInteger(intentionCounts.get("active"));
+        int converted = toInteger(intentionCounts.get("converted"));
+        int lost = toInteger(intentionCounts.get("lost"));
+        vo.setIntentionTotal(total);
+        vo.setActiveIntentionCount(active);
+        vo.setConvertedCount(converted);
+
+        // 有效合同数
+        Integer activeContractCount = reportMapper.selectActiveContractCount(params);
+        vo.setActiveContractCount(activeContractCount != null ? activeContractCount : 0);
+
+        // 整体转化率 = 已签约合同数 / 意向总数
+        vo.setOverallConversionRate(total > 0
+                ? BigDecimal.valueOf(converted).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+
+        // 意向流失率 = (CANCELLED + EXPIRED) / 意向总数
+        vo.setIntentionLossRate(total > 0
+                ? BigDecimal.valueOf(lost).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+
+        // 漏斗阶段
+        List<ConversionFunnelVO.FunnelStage> stages = new ArrayList<>();
+        stages.add(buildStage("洽谈记录", vo.getNegotiationCount(), vo.getNegotiationCount() > 0 ? vo.getNegotiationCount() : 1));
+        stages.add(buildStage("意向总数", vo.getIntentionTotal(), vo.getNegotiationCount() > 0 ? vo.getNegotiationCount() : 1));
+        stages.add(buildStage("有效意向", vo.getActiveIntentionCount(), vo.getIntentionTotal() > 0 ? vo.getIntentionTotal() : 1));
+        stages.add(buildStage("已转化签约", vo.getConvertedCount(), vo.getActiveIntentionCount() > 0 ? vo.getActiveIntentionCount() : 1));
+        stages.add(buildStage("合同生效", vo.getActiveContractCount(), vo.getConvertedCount() > 0 ? vo.getConvertedCount() : 1));
+        vo.setStages(stages);
+
+        // 各阶段转化率
+        List<ConversionFunnelVO.ConversionRate> rates = new ArrayList<>();
+        rates.add(buildRate("洽谈记录", "意向总数", div(vo.getIntentionTotal(), vo.getNegotiationCount())));
+        rates.add(buildRate("意向总数", "有效意向", div(vo.getActiveIntentionCount(), vo.getIntentionTotal())));
+        rates.add(buildRate("有效意向", "已转化签约", div(vo.getConvertedCount(), vo.getActiveIntentionCount())));
+        rates.add(buildRate("已转化签约", "合同生效", div(vo.getActiveContractCount(), vo.getConvertedCount())));
+        vo.setConversionRates(rates);
+
+        return vo;
+    }
+
+    private ConversionFunnelVO.FunnelStage buildStage(String name, Integer count, Integer base) {
+        ConversionFunnelVO.FunnelStage stage = new ConversionFunnelVO.FunnelStage();
+        stage.setStageName(name);
+        stage.setStageKey(name);
+        stage.setCount(count != null ? count : 0);
+        stage.setRatio(base > 0 ? BigDecimal.valueOf(count != null ? count : 0).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(base), 1, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+        return stage;
+    }
+
+    private ConversionFunnelVO.ConversionRate buildRate(String from, String to, BigDecimal rate) {
+        ConversionFunnelVO.ConversionRate r = new ConversionFunnelVO.ConversionRate();
+        r.setFromStage(from);
+        r.setToStage(to);
+        r.setRate(rate);
+        return r;
+    }
+
+    private BigDecimal div(int numerator, int denominator) {
+        return denominator > 0 ? BigDecimal.valueOf(numerator).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(denominator), 1, RoundingMode.HALF_UP) : BigDecimal.ZERO;
+    }
+
+    @Override
+    public BrandStructureVO getBrandStructure(Map<String, Object> params) {
+        BrandStructureVO vo = new BrandStructureVO();
+
+        // 业态面积分布
+        List<BrandStructureVO.BusinessTypeArea> bizAreas = reportMapper.selectBusinessTypeAreaDistribution(params);
+        BigDecimal totalArea = BigDecimal.ZERO;
+        for (BrandStructureVO.BusinessTypeArea item : bizAreas) {
+            totalArea = totalArea.add(item.getArea() != null ? item.getArea() : BigDecimal.ZERO);
+        }
+        for (BrandStructureVO.BusinessTypeArea item : bizAreas) {
+            item.setAreaRatio(totalArea.compareTo(BigDecimal.ZERO) > 0
+                    ? item.getArea().multiply(BigDecimal.valueOf(100)).divide(totalArea, 1, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO);
+        }
+        vo.setBusinessTypeAreas(bizAreas);
+
+        // 品牌等级分布
+        vo.setBrandGrades(reportMapper.selectBrandGradeDistribution(params));
+
+        // 品牌类型分布
+        List<BrandStructureVO.BrandType> brandTypes = reportMapper.selectBrandTypeDistribution(params);
+        for (BrandStructureVO.BrandType item : brandTypes) {
+            item.setAreaRatio(totalArea.compareTo(BigDecimal.ZERO) > 0
+                    ? item.getArea().multiply(BigDecimal.valueOf(100)).divide(totalArea, 1, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO);
+        }
+        vo.setBrandTypes(brandTypes);
+
+        // 汇总
+        int totalContracts = 0;
+        for (BrandStructureVO.BusinessTypeArea item : bizAreas) {
+            totalContracts += item.getContractCount() != null ? item.getContractCount() : 0;
+        }
+        vo.setTotalContracts(totalContracts);
+        vo.setTotalArea(totalArea);
+        vo.setTotalShops(totalContracts);
+
+        return vo;
+    }
+
+    @Override
+    public SalesStatisticsVO getSalesStatistics(String startMonth, String endMonth) {
+        // 默认最近12个月
+        if (startMonth == null || endMonth == null) {
+            LocalDate now = LocalDate.now();
+            endMonth = now.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            startMonth = now.minusMonths(11).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+        }
+
+        SalesStatisticsVO vo = new SalesStatisticsVO();
+
+        // 汇总
+        Map<String, Object> summary = reportMapper.selectSalesStatisticsSummary(startMonth, endMonth);
+        vo.setMonthlySales(toBigDecimal(summary.get("totalSales")));
+        vo.setReportedShopCount(toInteger(summary.get("reportedShopCount")));
+
+        // 月度趋势
+        List<SalesStatisticsVO.MonthlyTrend> trends = reportMapper.selectMonthlySalesStatisticsTrend(startMonth, endMonth);
+
+        // 计算环比
+        if (trends != null && trends.size() >= 2) {
+            SalesStatisticsVO.MonthlyTrend latest = trends.get(trends.size() - 1);
+            SalesStatisticsVO.MonthlyTrend prev = trends.get(trends.size() - 2);
+            if (prev.getSalesAmount().compareTo(BigDecimal.ZERO) > 0) {
+                vo.setMomGrowth(latest.getSalesAmount().subtract(prev.getSalesAmount())
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(prev.getSalesAmount(), 1, RoundingMode.HALF_UP));
+            }
+        }
+        vo.setMonthlyTrends(trends);
+
+        // 业态销售额分布
+        List<SalesStatisticsVO.BusinessTypeSales> bizSales = reportMapper.selectSalesStatisticsByBusinessType(startMonth, endMonth);
+        BigDecimal totalSales = vo.getMonthlySales();
+        for (SalesStatisticsVO.BusinessTypeSales item : bizSales) {
+            item.setSalesRatio(totalSales.compareTo(BigDecimal.ZERO) > 0
+                    ? item.getSalesAmount().multiply(BigDecimal.valueOf(100)).divide(totalSales, 1, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO);
+        }
+        vo.setSalesByBusinessType(bizSales);
+
+        // TOP铺位和品牌
+        vo.setTopShops(reportMapper.selectShopSalesTop(startMonth, endMonth, "DESC", 10));
+        vo.setTopBrands(reportMapper.selectBrandSalesTop(startMonth, endMonth, 10));
+
+        // 年度累计
+        LocalDate now = LocalDate.now();
+        String yearStart = now.format(DateTimeFormatter.ofPattern("yyyy")) + "-01";
+        Map<String, Object> yearSummary = reportMapper.selectSalesStatisticsSummary(yearStart, endMonth);
+        vo.setYearlySales(toBigDecimal(yearSummary.get("totalSales")));
+
+        return vo;
+    }
+
+    @Override
+    public OpeningProgressVO getOpeningProgress(Map<String, Object> params) {
+        OpeningProgressVO vo = new OpeningProgressVO();
+
+        // 状态分布
+        List<OpeningProgressVO.StatusCount> distribution = reportMapper.selectOpeningStatusDistribution(params);
+        vo.setStatusDistribution(distribution);
+
+        // 计算各状态数量
+        int total = 0;
+        int renovating = 0;
+        int pendingAcceptance = 0;
+        int pendingOpening = 0;
+        int opened = 0;
+        for (OpeningProgressVO.StatusCount item : distribution) {
+            total += item.getCount() != null ? item.getCount() : 0;
+            String status = item.getStatus();
+            if ("RENOVATING".equals(status)) renovating = item.getCount() != null ? item.getCount() : 0;
+            if ("PENDING_ACCEPTANCE".equals(status)) pendingAcceptance = item.getCount() != null ? item.getCount() : 0;
+            if ("PENDING_OPENING".equals(status)) pendingOpening = item.getCount() != null ? item.getCount() : 0;
+            if ("OPENED".equals(status)) opened = item.getCount() != null ? item.getCount() : 0;
+        }
+        vo.setTotalCount(total);
+        vo.setRenovatingCount(renovating);
+        vo.setPendingAcceptanceCount(pendingAcceptance);
+        vo.setPendingOpeningCount(pendingOpening);
+        vo.setOpenedCount(opened);
+        vo.setOpeningRate(total > 0
+                ? BigDecimal.valueOf(opened).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+
+        // 明细
+        vo.setDetails(reportMapper.selectOpeningProgressDetails(params));
+
+        return vo;
+    }
+
+    @Override
+    public WorkOrderStatisticsVO getWorkOrderStatistics(Map<String, Object> params) {
+        WorkOrderStatisticsVO vo = new WorkOrderStatisticsVO();
+
+        // KPI
+        Map<String, Object> kpi = reportMapper.selectWorkOrderStatisticsKPI(params);
+        if (kpi != null) {
+            vo.setTotalCount(toInteger(kpi.get("totalCount")));
+            vo.setPendingCount(toInteger(kpi.get("pendingCount")));
+            vo.setAssignedCount(toInteger(kpi.get("assignedCount")));
+            vo.setInProgressCount(toInteger(kpi.get("inProgressCount")));
+            vo.setCompletedCount(toInteger(kpi.get("completedCount")));
+            vo.setClosedCount(toInteger(kpi.get("closedCount")));
+            vo.setCancelledCount(toInteger(kpi.get("cancelledCount")));
+            vo.setAvgHandlingHours(toBigDecimal(kpi.get("avgHandlingHours")));
+            vo.setOnTimeRate(toBigDecimal(kpi.get("onTimeRate")));
+            vo.setResponseRate(toBigDecimal(kpi.get("responseRate")));
+        }
+
+        // 状态分布
+        vo.setStatusDistribution(reportMapper.selectWorkOrderStatusDistribution(params));
+
+        // 明细
+        vo.setDetails(reportMapper.selectWorkOrderDetails(params));
+
+        return vo;
+    }
+
+    @Override
+    public WorkOrderDistributionVO getWorkOrderDistribution(Map<String, Object> params) {
+        WorkOrderDistributionVO vo = new WorkOrderDistributionVO();
+        vo.setByStatus(reportMapper.selectWorkOrderByStatus(params));
+        vo.setByPriority(reportMapper.selectWorkOrderByPriority(params));
+        vo.setByOrderType(reportMapper.selectWorkOrderByOrderType(params));
+        vo.setBySource(reportMapper.selectWorkOrderBySource(params));
+        vo.setByBuilding(reportMapper.selectWorkOrderByBuilding(params));
+        return vo;
+    }
+
+    @Override
+    public WorkOrderEfficiencyVO getWorkOrderEfficiency(Map<String, Object> params) {
+        WorkOrderEfficiencyVO vo = new WorkOrderEfficiencyVO();
+
+        Map<String, Object> metrics = reportMapper.selectWorkOrderEfficiencyMetrics(params);
+        if (metrics != null) {
+            vo.setAvgResponseMinutes(toBigDecimal(metrics.get("avgResponseMinutes")));
+            vo.setAvgHandlingHours(toBigDecimal(metrics.get("avgHandlingHours")));
+            vo.setResponseRate(toBigDecimal(metrics.get("responseRate")));
+            vo.setCompletionRate(toBigDecimal(metrics.get("completionRate")));
+            vo.setOverdueCount(toInteger(metrics.get("overdueCount")));
+            vo.setOverdueRate(toBigDecimal(metrics.get("overdueRate")));
+        }
+
+        // 合并完成趋势（按completed_at）和创建趋势（按create_time）
+        List<WorkOrderEfficiencyVO.DailyTrend> completedTrend = reportMapper.selectWorkOrderDailyTrend(params);
+        List<WorkOrderEfficiencyVO.DailyTrend> createdTrend = reportMapper.selectWorkOrderDailyCreatedTrend(params);
+        Map<String, WorkOrderEfficiencyVO.DailyTrend> trendMap = new HashMap<>();
+        for (WorkOrderEfficiencyVO.DailyTrend t : completedTrend) {
+            trendMap.put(t.getDate(), t);
+        }
+        for (WorkOrderEfficiencyVO.DailyTrend t : createdTrend) {
+            WorkOrderEfficiencyVO.DailyTrend existing = trendMap.get(t.getDate());
+            if (existing != null) {
+                existing.setCreatedCount(t.getCreatedCount());
+            } else {
+                t.setCreatedCount(t.getCreatedCount());
+                t.setCompletedCount(0);
+                trendMap.put(t.getDate(), t);
+            }
+        }
+        List<WorkOrderEfficiencyVO.DailyTrend> merged = new ArrayList<>(trendMap.values());
+        Collections.sort(merged, (a, b) -> a.getDate().compareTo(b.getDate()));
+        vo.setDailyTrends(merged);
+
+        return vo;
+    }
+
+    @Override
+    public AdvertisingOverviewVO getAdvertisingOverview(Map<String, Object> params) {
+        AdvertisingOverviewVO vo = new AdvertisingOverviewVO();
+
+        Map<String, Object> kpi = reportMapper.selectAdvertisingKPI(params);
+        if (kpi != null) {
+            vo.setTotalCount(toInteger(kpi.get("totalCount")));
+            vo.setAvailableCount(toInteger(kpi.get("availableCount")));
+            vo.setRentedCount(toInteger(kpi.get("rentedCount")));
+            vo.setMaintenanceCount(toInteger(kpi.get("maintenanceCount")));
+            vo.setReservedCount(toInteger(kpi.get("reservedCount")));
+            vo.setTotalArea(toBigDecimal(kpi.get("totalArea")));
+            vo.setAvailableArea(toBigDecimal(kpi.get("availableArea")));
+            vo.setTotalMonthlyRent(toBigDecimal(kpi.get("totalMonthlyRent")));
+            vo.setAvgMonthlyRentPerArea(toBigDecimal(kpi.get("avgMonthlyRentPerArea")));
+        }
+
+        int total = vo.getTotalCount() != null ? vo.getTotalCount() : 0;
+        int available = vo.getAvailableCount() != null ? vo.getAvailableCount() : 0;
+        int rented = vo.getRentedCount() != null ? vo.getRentedCount() : 0;
+        vo.setAvailableRate(total > 0
+                ? BigDecimal.valueOf(available).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+        vo.setRentedRate(total > 0
+                ? BigDecimal.valueOf(rented).multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(total), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+
+        vo.setStatusDistribution(reportMapper.selectAdvertisingStatusDistribution(params));
+
+        return vo;
+    }
+
+    @Override
+    public AdvertisingAnalysisVO getAdvertisingAnalysis(Map<String, Object> params) {
+        AdvertisingAnalysisVO vo = new AdvertisingAnalysisVO();
+        vo.setByAdvertisingType(reportMapper.selectAdvertisingByType(params));
+        vo.setByDisplayType(reportMapper.selectAdvertisingByDisplayType(params));
+        vo.setByBuilding(reportMapper.selectAdvertisingByBuilding(params));
+        vo.setTopByRent(reportMapper.selectAdvertisingTopByRent(params, 10));
+        vo.setByFloor(reportMapper.selectAdvertisingByFloor(params));
+        return vo;
+    }
 }

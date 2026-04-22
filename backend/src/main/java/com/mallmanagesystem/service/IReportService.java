@@ -59,4 +59,49 @@ public interface IReportService {
      * 总经理驾驶舱KPI
      */
     Map<String, Object> getDashboardKPI(Map<String, Object> params);
+
+    /**
+     * 意向转化漏斗
+     */
+    ConversionFunnelVO getConversionFunnel(Map<String, Object> params);
+
+    /**
+     * 品牌与业态结构
+     */
+    BrandStructureVO getBrandStructure(Map<String, Object> params);
+
+    /**
+     * 销售额统计
+     */
+    SalesStatisticsVO getSalesStatistics(String startMonth, String endMonth);
+
+    /**
+     * 开业筹备进度
+     */
+    OpeningProgressVO getOpeningProgress(Map<String, Object> params);
+
+    /**
+     * 物业工单统计
+     */
+    WorkOrderStatisticsVO getWorkOrderStatistics(Map<String, Object> params);
+
+    /**
+     * 物业工单分布分析
+     */
+    WorkOrderDistributionVO getWorkOrderDistribution(Map<String, Object> params);
+
+    /**
+     * 物业工单效率分析
+     */
+    WorkOrderEfficiencyVO getWorkOrderEfficiency(Map<String, Object> params);
+
+    /**
+     * 广告位经营概览
+     */
+    AdvertisingOverviewVO getAdvertisingOverview(Map<String, Object> params);
+
+    /**
+     * 广告位经营分析
+     */
+    AdvertisingAnalysisVO getAdvertisingAnalysis(Map<String, Object> params);
 }

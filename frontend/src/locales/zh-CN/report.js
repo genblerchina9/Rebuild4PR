@@ -170,5 +170,221 @@ export default {
       statusReserved: '预留',
       statusMaintenance: '维修',
     },
+
+    // ==================== 意向转化漏斗 ====================
+    conversionFunnel: {
+      title: '意向转化漏斗',
+      // 漏斗指标
+      negotiationCount: '洽谈记录数',
+      intentionTotal: '意向总数',
+      activeIntentionCount: '有效意向',
+      convertedCount: '已转化签约',
+      activeContractCount: '合同生效',
+      overallConversionRate: '整体转化率',
+      intentionLossRate: '意向流失率',
+      depositRate: '意向金收取率',
+      // 漏斗阶段
+      stageNegotiation: '洽谈记录',
+      stageIntentionTotal: '意向总数',
+      stageActiveIntention: '有效意向',
+      stageConverted: '已转化签约',
+      stageActiveContract: '合同生效',
+      // 转化率
+      conversionRate: '转化率',
+      funnelChart: '意向转化漏斗图',
+      conversionChart: '各阶段转化率',
+      // 说明
+      desc1: '整体转化率 = 已签约合同数 / 意向总数 × 100%',
+      desc2: '意向流失率 = (已取消 + 已过期) / 意向总数 × 100%',
+    },
+
+    // ==================== 品牌与业态结构 ====================
+    brandStructure: {
+      title: '品牌与业态结构',
+      // KPI
+      totalContracts: '合同总数',
+      totalArea: '总面积',
+      totalShops: '铺位总数',
+      // 图表
+      bizAreaDistribution: '业态面积分布',
+      brandGradeDistribution: '品牌等级分布',
+      brandTypeDistribution: '品牌类型分布',
+      // 等级
+      gradeInternational: '国际品牌',
+      gradeNational: '全国品牌',
+      gradeRegular: '普通品牌',
+      // 类型
+      typeAnchor: '主力店',
+      typeSubAnchor: '次主力',
+      typeStandard: '标准铺',
+      // 表格列
+      colBusinessType: '业态',
+      colContractCount: '合同数',
+      colArea: '面积(㎡)',
+      colAreaRatio: '面积占比',
+      colBrandCount: '品牌数',
+    },
+
+    // ==================== 销售额统计 ====================
+    salesStatistics: {
+      title: '销售额统计',
+      // KPI
+      monthlySales: '当月销售额',
+      yearlySales: '当年累计',
+      momGrowth: '环比增长',
+      yoyGrowth: '同比变化',
+      reportedShopCount: '上报铺位数',
+      // 图表
+      monthlyTrend: '月度销售趋势（近12个月）',
+      bizSalesDistribution: '各业态销售额占比',
+      topShopsTitle: '销售额TOP10铺位',
+      topBrandsTitle: '销售额TOP10品牌',
+      // 表格列
+      colRank: '排名',
+      colShopName: '铺位',
+      colMerchant: '商户',
+      colBrand: '品牌',
+      colFloor: '楼层',
+      colSalesAmount: '销售额(元)',
+      colGrowth: '环比',
+    },
+
+    // ==================== 开业筹备进度 ====================
+    openingProgress: {
+      title: '开业筹备进度',
+      // KPI
+      totalCount: '总筹备数',
+      renovatingCount: '装修中',
+      pendingAcceptanceCount: '待验收',
+      pendingOpeningCount: '待开业',
+      openedCount: '已开业',
+      openingRate: '开业率',
+      // 图表
+      statusDistribution: '筹备状态分布',
+      // 表格列
+      colShopName: '铺位',
+      colMerchant: '商户',
+      colBrand: '品牌',
+      colRenovationType: '装修类型',
+      colPlannedStart: '计划开工',
+      colPlannedEnd: '计划竣工',
+      colActualStart: '实际开工',
+      colActualEnd: '实际竣工',
+      colOpeningDate: '计划开业',
+      colDeviation: '工期偏差(天)',
+      colStatus: '状态',
+      // 状态
+      statusRenovating: '装修中',
+      statusPendingAcceptance: '待验收',
+      statusPendingOpening: '待开业',
+      statusOpened: '已开业',
+      statusCompleted: '已完成',
+    },
+
+    // ==================== 物业工单报表 ====================
+    workOrder: {
+      title: '物业工单统计',
+      // KPI
+      totalCount: '工单总量',
+      pendingCount: '待处理',
+      inProgressCount: '处理中',
+      completedCount: '已完成',
+      avgHandlingHours: '平均处理时长(小时)',
+      onTimeRate: '按时完成率',
+      responseRate: '响应率',
+      // 分布
+      distributionTitle: '工单分布分析',
+      byPriority: '按优先级',
+      byOrderType: '按工单类型',
+      bySource: '按来源',
+      byBuilding: '按楼栋',
+      byStatus: '按状态',
+      // 效率
+      efficiencyTitle: '工单效率分析',
+      avgResponseMinutes: '平均响应时长(分钟)',
+      avgHandlingHoursShort: '平均处理时长',
+      responseRateShort: '响应率',
+      completionRate: '完成率',
+      overdueCount: '超时工单数',
+      overdueRate: '超时率',
+      dailyTrend: '每日工单趋势',
+      colCreated: '创建工单',
+      colCompleted: '完成工单',
+      // 工单明细
+      orderNo: '工单编号',
+      orderType: '工单类型',
+      priority: '优先级',
+      colStatus: '状态',
+      colBuilding: '楼栋',
+      source: '来源',
+      shopName: '铺位',
+      creatorName: '创建人',
+      assignedName: '处理人',
+      createTime: '创建时间',
+      completedTime: '完成时间',
+      handlingHours: '处理时长(小时)',
+      // 状态
+      statusPending: '待派单',
+      statusAssigned: '已派单',
+      statusInProgress: '处理中',
+      statusCompleted: '已完成',
+      statusClosed: '已关闭',
+      statusCancelled: '已取消',
+      // 优先级
+      priorityUrgent: '紧急',
+      priorityHigh: '高',
+      priorityNormal: '普通',
+      priorityLow: '低',
+      // 来源
+      sourceInternal: '内部',
+      sourceMerchant: '商户',
+      sourcePublic: '公共',
+    },
+
+    // ==================== 广告位经营报表 ====================
+    advertising: {
+      title: '广告位经营概览',
+      // KPI
+      totalCount: '广告位总数',
+      availableCount: '可用数',
+      rentedCount: '已租数',
+      maintenanceCount: '维护中',
+      reservedCount: '预留数',
+      totalArea: '总面积(m²)',
+      totalMonthlyRent: '总月租(元)',
+      avgMonthlyRentPerArea: '平均月租(元/m²)',
+      availableRate: '可用率',
+      rentedRate: '已租率',
+      // 分析
+      analysisTitle: '广告位经营分析',
+      byType: '按类型',
+      byDisplayType: '按展示形式',
+      byBuilding: '按楼栋',
+      byFloor: '按楼层',
+      topByRent: '月租TOP榜',
+      // 状态
+      statusAvailable: '可租',
+      statusRented: '已租',
+      statusMaintenance: '维护中',
+      statusReserved: '预留',
+      statusDistribution: '状态分布',
+      // 类型
+      typeIndoor: '室内',
+      typeOutdoor: '室外',
+      typeElevator: '电梯',
+      typeCommonArea: '公共区域',
+      // 展示形式
+      displayStatic: '静态',
+      displayDigital: '数字',
+      displayLed: 'LED屏',
+      // 表格列
+      colName: '名称',
+      colArea: '面积(m²)',
+      colMonthlyRent: '月租(元)',
+      colRatio: '占比',
+      colBuilding: '楼栋',
+      colFloor: '楼层',
+      colRank: '排名',
+    },
   },
 }
