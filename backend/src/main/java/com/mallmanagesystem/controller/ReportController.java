@@ -436,8 +436,8 @@ public class ReportController {
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (userId == null) {
                 Object principal = auth.getPrincipal();
-                if (principal instanceof SysUser) {
-                    userId = ((SysUser) principal).getId();
+                if (principal instanceof com.mallmanagesystem.security.LoginUser) {
+                    userId = ((com.mallmanagesystem.security.LoginUser) principal).getUserId();
                 }
             }
             return Result.success(reportService.getKpiPersonal(roleKey, userId, periodType, year, month));
