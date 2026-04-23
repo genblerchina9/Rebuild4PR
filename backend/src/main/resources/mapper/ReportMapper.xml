@@ -1476,4 +1476,429 @@
         ORDER BY count DESC
     </select>
 
+    <!-- ========== 业态规划及落位分析 ========== -->
+
+    <!-- 规划vs实际对比明细 -->
+    <select id="selectPlanningVsActual" resultType="com.mallmanagesystem.vo.report.PlanningAnalysisVO$FloorBizDetail">
+        SELECT
+            f.id AS floorId,
+            f.floor_name AS floorName,
+            bt.id AS businessTypeId,
+            bt.type_name AS businessTypeName,
+            COALESCE(bt.color, '#5470C6') AS businessTypeColor,
+            CASE WHEN COALESCE(fbr.target_count, 0) > 0
+                THEN fbr.target_count
+                ELSE ROUND(COALESCE(floor_shop_cnt.total, 0) * COALESCE(fbr.target_ratio, 0) / 100)
+            END AS targetCount,
+            CASE WHEN COALESCE(fbr.target_area, 0) > 0
+                THEN fbr.target_area
+                ELSE ROUND(COALESCE(floor_total.total_area, 0) * COALESCE(fbr.target_ratio, 0) / 100, 2)
+            END AS targetArea,
+            CASE WHEN COALESCE(fbr.current_count, 0) > 0
+                THEN fbr.current_count
+                ELSE COALESCE(actual.cnt, 0)
+            END AS actualCount,
+            CASE WHEN COALESCE(fbr.current_area, 0) > 0
+                THEN fbr.current_area
+                ELSE COALESCE(actual.total_area, 0)
+            END AS actualArea,
+            0 AS completionRate,
+            0 AS areaAchieveRate,
+            CASE WHEN COALESCE(fbr.current_ratio, 0) > 0
+                THEN fbr.current_ratio - COALESCE(fbr.target_ratio, 0)
+                ELSE COALESCE(fbr.current_ratio, 0) - COALESCE(fbr.target_ratio, 0)
+            END AS deviation,
+            COALESCE(fbr.target_ratio, 0) AS targetRatio,
+            COALESCE(fbr.current_ratio, 0) AS currentRatio,
+            CASE
+                WHEN ABS(COALESCE(fbr.current_ratio, 0) - COALESCE(fbr.target_ratio, 0)) &lt;= 5 THEN 'ON_TRACK'
+                WHEN ABS(COALESCE(fbr.current_ratio, 0) - COALESCE(fbr.target_ratio, 0)) &lt;= 15 THEN 'OFF_TRACK'
+                ELSE 'CRITICAL'
+            END AS status
+        FROM floor_business_ratio fbr
+        JOIN asset_floor f ON fbr.floor_id = f.id AND f.deleted = 0
+        JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        JOIN base_business_type bt ON fbr.business_type_id = bt.id
+        LEFT JOIN (
+            SELECT floor_id, COALESCE(SUM(rentable_area), 0) AS total_area
+            FROM asset_shop WHERE deleted = 0
+            GROUP BY floor_id
+        ) floor_total ON fbr.floor_id = floor_total.floor_id
+        LEFT JOIN (
+            SELECT floor_id, COUNT(*) AS total
+            FROM asset_shop WHERE deleted = 0
+            GROUP BY floor_id
+        ) floor_shop_cnt ON fbr.floor_id = floor_shop_cnt.floor_id
+        LEFT JOIN (
+            SELECT
+                s.floor_id,
+                COALESCE(s.business_type_id, bt2.id) AS biz_type_id,
+                COUNT(DISTINCT s.id) AS cnt,
+                COALESCE(SUM(s.rentable_area), 0) AS total_area
+            FROM asset_shop s
+            LEFT JOIN base_business_type bt2 ON s.business_type_id = bt2.id
+            WHERE s.deleted = 0
+              AND (s.status IN ('RENTED', 'OPERATING')
+                   OR EXISTS (SELECT 1 FROM merchant_contract mc
+                              WHERE mc.asset_id = s.id AND mc.deleted = 0
+                              AND mc.contract_status IN ('ACTIVE', 'PENDING')))
+            GROUP BY s.floor_id, COALESCE(s.business_type_id, bt2.id)
+        ) actual ON fbr.floor_id = actual.floor_id AND fbr.business_type_id = actual.biz_type_id
+        WHERE fbr.deleted = 0 AND fbr.status = 1
+          AND (fbr.year = #{params.year} OR #{params.year} IS NULL)
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND f.id = #{params.floorId}
+        </if>
+        ORDER BY b.sort_order, f.sort_order, bt.type_name
+    </select>
+
+    <!-- 品牌落位状态分布 -->
+    <select id="selectPlacementStatusDistribution" resultType="com.mallmanagesystem.vo.report.PlanningAnalysisVO$PlacementStatusCount">
+        SELECT
+            mp.status,
+            CASE mp.status
+                WHEN 'PLACED' THEN CASE WHEN mp.is_formal = 1 THEN '已正式落位' ELSE '非正式落位' END
+                WHEN 'CONVERTED' THEN '已转意向'
+                WHEN 'CANCELLED' THEN '已取消'
+                ELSE mp.status
+            END AS statusName,
+            COUNT(*) AS count
+        FROM merchant_placement mp
+        JOIN asset_shop s ON mp.shop_id = s.id AND s.deleted = 0
+        <if test="params.buildingId != null">
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE mp.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND s.floor_id = #{params.floorId}
+        </if>
+        GROUP BY mp.status, mp.is_formal
+    </select>
+
+    <!-- 落位品牌等级分布 -->
+    <select id="selectPlacementBrandLevelDistribution" resultType="com.mallmanagesystem.vo.report.PlanningAnalysisVO$BrandLevelCount">
+        SELECT
+            mb.brand_level AS level,
+            CASE mb.brand_level
+                WHEN 'INTERNATIONAL' THEN '国际品牌'
+                WHEN 'NATIONAL' THEN '全国品牌'
+                WHEN 'ORDINARY' THEN '普通品牌'
+                ELSE '普通品牌'
+            END AS levelName,
+            COUNT(DISTINCT mp.brand_id) AS count
+        FROM merchant_placement mp
+        JOIN merchant_brand mb ON mp.brand_id = mb.id AND mb.deleted = 0
+        JOIN asset_shop s ON mp.shop_id = s.id AND s.deleted = 0
+        <if test="params.buildingId != null">
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE mp.deleted = 0 AND mp.status != 'CANCELLED'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND s.floor_id = #{params.floorId}
+        </if>
+        GROUP BY mb.brand_level
+    </select>
+
+    <!-- 有效落位数量（可按placement_type筛选） -->
+    <select id="selectPlacementCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM merchant_placement mp
+        JOIN asset_shop s ON mp.shop_id = s.id AND s.deleted = 0
+        <if test="params.buildingId != null">
+            JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+            JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        </if>
+        WHERE mp.deleted = 0 AND mp.status != 'CANCELLED'
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.floorId != null">
+            AND s.floor_id = #{params.floorId}
+        </if>
+        <if test="params.placementType != null">
+            AND mp.placement_type = #{params.placementType}
+        </if>
+    </select>
+
+    <!-- ========== KPI考核报表 ========== -->
+
+    <!-- 招商经理：新增意向数 -->
+    <select id="selectIntentionCountByUser" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention
+        WHERE deleted = 0
+        AND create_by IN
+        <foreach collection="usernames" item="un" open="(" separator="," close=")">
+            #{un}
+        </foreach>
+        AND intention_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理：洽谈带看次数 -->
+    <select id="selectNegotiationCountByUser" resultType="int">
+        SELECT COUNT(*) FROM merchant_negotiation
+        WHERE deleted = 0
+        AND negotiator IN
+        <foreach collection="usernames" item="un" open="(" separator="," close=")">
+            #{un}
+        </foreach>
+        AND negotiation_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理：签约数量 -->
+    <select id="selectContractCountByUser" resultType="int">
+        SELECT COUNT(*) FROM merchant_contract
+        WHERE deleted = 0 AND approval_status = 'APPROVED'
+        AND sign_person_id = #{userId}
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理：签约面积 -->
+    <select id="selectContractAreaByUser" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(a.rentable_area), 0)
+        FROM merchant_contract c
+        JOIN asset_shop a ON c.asset_id = a.id AND a.deleted = 0
+        WHERE c.deleted = 0 AND c.approval_status = 'APPROVED'
+        AND c.sign_person_id = #{userId}
+        AND c.create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理：签约租金总额 -->
+    <select id="selectContractRentByUser" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(standard_rent), 0) FROM merchant_contract
+        WHERE deleted = 0 AND approval_status = 'APPROVED'
+        AND sign_person_id = #{userId}
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理：品牌引进数 -->
+    <select id="selectBrandCountByUser" resultType="int">
+        SELECT COUNT(DISTINCT brand_id) FROM merchant_contract
+        WHERE deleted = 0 AND approval_status = 'APPROVED'
+        AND sign_person_id = #{userId}
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+        AND brand_id IS NOT NULL AND brand_id != ''
+    </select>
+
+    <!-- 招商经理：已签约意向数 -->
+    <select id="selectConvertedIntentionByUser" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention i
+        INNER JOIN merchant_contract c ON c.intention_id = i.id AND c.deleted = 0 AND c.approval_status = 'APPROVED'
+        WHERE i.deleted = 0
+        AND i.create_by IN
+        <foreach collection="usernames" item="un" open="(" separator="," close=")">
+            #{un}
+        </foreach>
+        AND i.intention_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理：总跟进意向数 -->
+    <select id="selectTotalFollowedIntentionByUser" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention
+        WHERE deleted = 0
+        AND create_by IN
+        <foreach collection="usernames" item="un" open="(" separator="," close=")">
+            #{un}
+        </foreach>
+        AND intention_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 运营经理：销售达标率统计 -->
+    <select id="selectSalesComplianceStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalMerchants,
+            SUM(CASE WHEN ms.total_amount >= COALESCE(a.rentable_area, 0) * 50 THEN 1 ELSE 0 END) AS compliantMerchants
+        FROM merchant_sales_report ms
+        JOIN asset_shop a ON ms.asset_id = a.id AND a.deleted = 0
+        WHERE ms.deleted = 0 AND ms.status = 'APPROVED'
+        AND ms.report_month BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 运营经理：坪效均值 -->
+    <select id="selectAvgEfficiency" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(
+            CASE WHEN a.rentable_area > 0 THEN ms.total_amount / a.rentable_area ELSE 0 END
+        ), 0)
+        FROM merchant_sales_report ms
+        JOIN asset_shop a ON ms.asset_id = a.id AND a.deleted = 0
+        WHERE ms.deleted = 0 AND ms.status = 'APPROVED'
+        AND ms.report_month BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 运营经理：销售环比增长率 -->
+    <select id="selectSalesGrowthRate" resultType="java.math.BigDecimal">
+        SELECT
+            CASE
+                WHEN prev_total = 0 OR prev_total IS NULL THEN NULL
+                ELSE ROUND((curr_total - prev_total) / prev_total * 100, 2)
+            END
+        FROM (
+            SELECT
+                (SELECT COALESCE(SUM(total_amount), 0) FROM merchant_sales_report
+                 WHERE deleted = 0 AND status = 'APPROVED'
+                 AND report_month BETWEEN #{currentStart} AND #{currentEnd}) AS curr_total,
+                (SELECT COALESCE(SUM(total_amount), 0) FROM merchant_sales_report
+                 WHERE deleted = 0 AND status = 'APPROVED'
+                 AND report_month BETWEEN #{prevStart} AND #{prevEnd}) AS prev_total
+        ) t
+    </select>
+
+    <!-- 运营经理：异动处理率 -->
+    <select id="selectAnomalyHandlingStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalAnomalies,
+            SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) AS handledAnomalies
+        FROM merchant_anomaly
+        WHERE deleted = 0
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 运营经理：开业完成率 -->
+    <select id="selectOpeningCompletionStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalRenovations,
+            SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedRenovations
+        FROM merchant_renovation
+        WHERE deleted = 0
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 财务经理：收缴率 -->
+    <select id="selectCollectionStats" resultType="java.util.Map">
+        SELECT
+            COALESCE(SUM(plan_amount), 0) AS totalPlan,
+            COALESCE(SUM(paid_amount), 0) AS totalPaid
+        FROM contract_payment_plan
+        WHERE deleted = 0
+        AND due_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 财务经理：欠租处理率 -->
+    <select id="selectOverdueHandlingStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalOverdue,
+            SUM(CASE WHEN status = 'PAID' THEN 1 ELSE 0 END) AS handledOverdue
+        FROM contract_payment_plan
+        WHERE deleted = 0 AND overdue_days > 0
+        AND due_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 财务经理：费用生成及时率 -->
+    <select id="selectFeeGenerationStats" resultType="java.util.Map">
+        SELECT
+            (SELECT COUNT(*) FROM merchant_contract
+             WHERE deleted = 0 AND approval_status = 'APPROVED'
+             AND contract_start &lt;= CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01')
+             AND contract_end >= CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01')) AS expectedContracts,
+            (SELECT COUNT(DISTINCT contract_id) FROM contract_monthly_fee
+             WHERE deleted = 0 AND fee_month = CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'))) AS generatedContracts
+    </select>
+
+    <!-- 财务经理：租金收入达成率 -->
+    <select id="selectRevenueAchievementStats" resultType="java.util.Map">
+        SELECT
+            COALESCE(SUM(paid_amount), 0) AS actualRevenue,
+            COALESCE(SUM(plan_amount), 0) AS targetRevenue
+        FROM contract_payment_plan
+        WHERE deleted = 0
+        AND due_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 财务经理：保证金收缴率 -->
+    <select id="selectDepositCollectionStats" resultType="java.util.Map">
+        SELECT
+            COALESCE(SUM(total_deposit_amount), 0) AS totalRequired,
+            COALESCE(SUM(deposit_paid_amount), 0) AS totalReceived
+        FROM merchant_intention
+        WHERE deleted = 0
+        AND intention_date BETWEEN #{startDate} AND #{endDate}
+        AND total_deposit_amount > 0
+    </select>
+
+    <!-- 物业：工单完成数 -->
+    <select id="selectWorkOrderCompletedByUser" resultType="int">
+        SELECT COUNT(*) FROM wo_work_order
+        WHERE deleted = 0 AND status = 'COMPLETED'
+        AND assigned_to = #{userId}
+        AND completed_at BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业：工单完成率 -->
+    <select id="selectWorkOrderCompletionStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalAssigned,
+            SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedCount
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND assigned_to = #{userId}
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业：平均响应时长(分钟) -->
+    <select id="selectAvgResponseTime" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(TIMESTAMPDIFF(MINUTE, create_time, accepted_at)), 0)
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND assigned_to = #{userId}
+        AND accepted_at IS NOT NULL
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业：平均处理时长(小时) -->
+    <select id="selectAvgHandleTime" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(TIMESTAMPDIFF(HOUR, accepted_at, completed_at)), 0)
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND assigned_to = #{userId}
+        AND accepted_at IS NOT NULL AND completed_at IS NOT NULL
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业：急单处理率 -->
+    <select id="selectUrgentCompletionStats" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalUrgent,
+            SUM(CASE WHEN status = 'COMPLETED' AND completed_at &lt;= deadline THEN 1 ELSE 0 END) AS completedOnTime
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND assigned_to = #{userId}
+        AND priority = 'URGENT'
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 排名：招商经理用户汇总 -->
+    <select id="selectRecruitmentUserSummary" resultType="java.util.Map">
+        SELECT u.id AS userId, u.realname AS userName,
+            COALESCE(i_cnt.cnt, 0) AS intentionCount,
+            COALESCE(n_cnt.cnt, 0) AS negotiationCount
+        FROM sys_user u
+        JOIN sys_user_role ur ON u.id = ur.user_id
+        JOIN sys_role r ON ur.role_id = r.id AND r.role_key = 'recruitment_manager' AND r.deleted = 0
+        LEFT JOIN (SELECT create_by, COUNT(*) AS cnt FROM merchant_intention WHERE deleted = 0 AND intention_date BETWEEN #{startDate} AND #{endDate} GROUP BY create_by) i_cnt ON u.username = i_cnt.create_by
+        LEFT JOIN (SELECT negotiator, COUNT(*) AS cnt FROM merchant_negotiation WHERE deleted = 0 AND negotiation_date BETWEEN #{startDate} AND #{endDate} GROUP BY negotiator) n_cnt ON u.username = n_cnt.negotiator
+        WHERE u.deleted = 0
+    </select>
+
+    <!-- 排名：物业用户汇总 -->
+    <select id="selectPropertyUserSummary" resultType="java.util.Map">
+        SELECT wo.assigned_to AS userId, u.realname AS userName,
+            COUNT(*) AS totalAssigned,
+            SUM(CASE WHEN wo.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedCount
+        FROM wo_work_order wo
+        JOIN sys_user u ON wo.assigned_to = u.id AND u.deleted = 0
+        WHERE wo.deleted = 0
+        AND wo.create_time BETWEEN #{startDate} AND #{endDate}
+        GROUP BY wo.assigned_to, u.realname
+    </select>
+
 </mapper>
