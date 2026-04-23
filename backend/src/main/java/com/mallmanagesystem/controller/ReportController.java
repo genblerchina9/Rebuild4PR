@@ -6,12 +6,17 @@ import com.mallmanagesystem.vo.report.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
+
+import com.mallmanagesystem.entity.SysUser;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import java.time.LocalDate;
 import javax.servlet.http.HttpServletResponse;
 
 /**
@@ -252,6 +257,27 @@ public class ReportController {
     }
 
     /**
+     * 业态规划及落位分析
+     */
+    @GetMapping("/leasing/planning-analysis")
+    @PreAuthorize("hasAuthority('report:leasing:planning')")
+    public Result<PlanningAnalysisVO> getPlanningAnalysis(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) Long floorId,
+            @RequestParam(required = false) Integer year) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (floorId != null) params.put("floorId", floorId);
+            params.put("year", year != null ? year : LocalDate.now().getYear());
+            return Result.success(reportService.getPlanningAnalysis(params));
+        } catch (Exception e) {
+            log.error("查询业态规划与落位分析失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
      * 销售额统计
      */
     @GetMapping("/operation/sales-statistics")
@@ -389,6 +415,69 @@ public class ReportController {
             return Result.success(reportService.getAdvertisingAnalysis(params));
         } catch (Exception e) {
             log.error("查询广告位经营分析失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ==================== KPI考核报表 ====================
+
+    /**
+     * 个人KPI
+     */
+    @GetMapping("/kpi/personal")
+    @PreAuthorize("hasAuthority('report:kpi:list')")
+    public Result<KpiPersonalVO> getKpiPersonal(
+            @RequestParam String roleKey,
+            @RequestParam(required = false) Long userId,
+            @RequestParam String periodType,
+            @RequestParam Integer year,
+            @RequestParam Integer month) {
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (userId == null) {
+                Object principal = auth.getPrincipal();
+                if (principal instanceof SysUser) {
+                    userId = ((SysUser) principal).getId();
+                }
+            }
+            return Result.success(reportService.getKpiPersonal(roleKey, userId, periodType, year, month));
+        } catch (Exception e) {
+            log.error("查询个人KPI失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 团队排名
+     */
+    @GetMapping("/kpi/ranking")
+    @PreAuthorize("hasAuthority('report:kpi:list')")
+    public Result<List<KpiRankingVO>> getKpiRanking(
+            @RequestParam String roleKey,
+            @RequestParam String periodType,
+            @RequestParam Integer year,
+            @RequestParam Integer month) {
+        try {
+            return Result.success(reportService.getKpiRanking(roleKey, periodType, year, month));
+        } catch (Exception e) {
+            log.error("查询KPI团队排名失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 管理层总览
+     */
+    @GetMapping("/kpi/overview")
+    @PreAuthorize("hasAuthority('report:kpi:list')")
+    public Result<KpiOverviewVO> getKpiOverview(
+            @RequestParam String periodType,
+            @RequestParam Integer year,
+            @RequestParam Integer month) {
+        try {
+            return Result.success(reportService.getKpiOverview(periodType, year, month));
+        } catch (Exception e) {
+            log.error("查询KPI管理层总览失败", e);
             return Result.error(e.getMessage());
         }
     }
