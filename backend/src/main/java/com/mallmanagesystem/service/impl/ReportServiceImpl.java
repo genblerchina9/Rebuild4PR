@@ -1,6 +1,12 @@
 package com.mallmanagesystem.service.impl;
 
+import com.mallmanagesystem.entity.SysRole;
+import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.kpi.KpiCalculator;
+import com.mallmanagesystem.kpi.KpiCalculatorFactory;
 import com.mallmanagesystem.mapper.ReportMapper;
+import com.mallmanagesystem.mapper.SysRoleMapper;
+import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.IReportService;
 import com.mallmanagesystem.vo.report.*;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +28,9 @@ import java.util.*;
 public class ReportServiceImpl implements IReportService {
 
     private final ReportMapper reportMapper;
+    private final KpiCalculatorFactory kpiCalculatorFactory;
+    private final SysRoleMapper sysRoleMapper;
+    private final SysUserMapper sysUserMapper;
 
     @Override
     public Map<String, Object> getShopLedger(Map<String, Object> params) {
@@ -641,5 +650,318 @@ public class ReportServiceImpl implements IReportService {
         vo.setTopByRent(reportMapper.selectAdvertisingTopByRent(params, 10));
         vo.setByFloor(reportMapper.selectAdvertisingByFloor(params));
         return vo;
+    }
+
+    @Override
+    public PlanningAnalysisVO getPlanningAnalysis(Map<String, Object> params) {
+        PlanningAnalysisVO vo = new PlanningAnalysisVO();
+
+        // 1. 规划vs实际明细（表格 + 对比图数据源）
+        List<PlanningAnalysisVO.FloorBizDetail> details = reportMapper.selectPlanningVsActual(params);
+        vo.setTableData(details);
+
+        // 2. 计算 KPI
+        PlanningAnalysisVO.Kpi kpi = new PlanningAnalysisVO.Kpi();
+        int totalTargetCount = 0;
+        int totalActualCount = 0;
+        int coveredTypes = 0;
+        BigDecimal totalDeviation = BigDecimal.ZERO;
+        for (PlanningAnalysisVO.FloorBizDetail d : details) {
+            int tc = d.getTargetCount() != null ? d.getTargetCount() : 0;
+            int ac = d.getActualCount() != null ? d.getActualCount() : 0;
+            totalTargetCount += tc;
+            totalActualCount += ac;
+            if (ac > 0) coveredTypes++;
+            if (d.getDeviation() != null) {
+                totalDeviation = totalDeviation.add(d.getDeviation().abs());
+            }
+            // 计算每行的完成率
+            if (tc > 0) {
+                d.setCompletionRate(BigDecimal.valueOf(ac * 100L)
+                        .divide(BigDecimal.valueOf(tc), 1, RoundingMode.HALF_UP));
+            } else {
+                d.setCompletionRate(BigDecimal.ZERO);
+            }
+            // 计算每行的面积达成率
+            BigDecimal ta = d.getTargetArea();
+            BigDecimal aa = d.getActualArea();
+            if (ta != null && ta.compareTo(BigDecimal.ZERO) > 0 && aa != null) {
+                d.setAreaAchieveRate(aa.multiply(BigDecimal.valueOf(100))
+                        .divide(ta, 1, RoundingMode.HALF_UP));
+            } else {
+                d.setAreaAchieveRate(BigDecimal.ZERO);
+            }
+        }
+        kpi.setTotalShops(totalTargetCount);
+        kpi.setCompletionRate(totalTargetCount > 0
+                ? BigDecimal.valueOf(totalActualCount * 100L)
+                    .divide(BigDecimal.valueOf(totalTargetCount), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+        kpi.setCoverageRate(details.size() > 0
+                ? BigDecimal.valueOf(coveredTypes * 100L)
+                    .divide(BigDecimal.valueOf(details.size()), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+        kpi.setAvgDeviation(details.size() > 0
+                ? totalDeviation.divide(BigDecimal.valueOf(details.size()), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+
+        // 首选品牌占比
+        Map<String, Object> primaryParams = new HashMap<>(params);
+        primaryParams.put("placementType", "PRIMARY");
+        Integer primaryCount = reportMapper.selectPlacementCount(primaryParams);
+        Integer totalPlacedCount = reportMapper.selectPlacementCount(params);
+        kpi.setPrimaryPlacementRate(totalPlacedCount != null && totalPlacedCount > 0
+                ? BigDecimal.valueOf(primaryCount != null ? primaryCount : 0 * 100L)
+                    .divide(BigDecimal.valueOf(totalPlacedCount), 1, RoundingMode.HALF_UP)
+                : BigDecimal.ZERO);
+        kpi.setPlacedCount(totalPlacedCount != null ? totalPlacedCount : 0);
+        vo.setKpi(kpi);
+
+        // 3. 落位状态分布
+        vo.setPlacementStatusDistribution(reportMapper.selectPlacementStatusDistribution(params));
+
+        // 4. 品牌等级分布
+        vo.setBrandLevelDistribution(reportMapper.selectPlacementBrandLevelDistribution(params));
+
+        // 5. 构建楼层业态对比图数据（分组柱状图）
+        Map<String, List<PlanningAnalysisVO.FloorBizDetail>> floorGrouped = new LinkedHashMap<>();
+        for (PlanningAnalysisVO.FloorBizDetail d : details) {
+            String key = d.getFloorName();
+            if (!floorGrouped.containsKey(key)) {
+                floorGrouped.put(key, new ArrayList<>());
+            }
+            floorGrouped.get(key).add(d);
+        }
+        List<PlanningAnalysisVO.FloorBizComparison> comparisonList = new ArrayList<>();
+        for (Map.Entry<String, List<PlanningAnalysisVO.FloorBizDetail>> entry : floorGrouped.entrySet()) {
+            PlanningAnalysisVO.FloorBizComparison comp = new PlanningAnalysisVO.FloorBizComparison();
+            comp.setFloorName(entry.getKey());
+            List<PlanningAnalysisVO.FloorBizItem> items = new ArrayList<>();
+            for (PlanningAnalysisVO.FloorBizDetail d : entry.getValue()) {
+                PlanningAnalysisVO.FloorBizItem item = new PlanningAnalysisVO.FloorBizItem();
+                item.setBusinessTypeName(d.getBusinessTypeName());
+                item.setBusinessTypeColor(d.getBusinessTypeColor());
+                // 直接使用SQL返回的规划占比和实际占比
+                item.setTargetRatio(d.getTargetRatio() != null ? d.getTargetRatio() : BigDecimal.ZERO);
+                item.setActualRatio(d.getCurrentRatio() != null ? d.getCurrentRatio() : BigDecimal.ZERO);
+                items.add(item);
+            }
+            comp.setItems(items);
+            comparisonList.add(comp);
+        }
+        vo.setFloorBizComparison(comparisonList);
+
+        // 6. 构建楼层业态面积堆叠图数据
+        PlanningAnalysisVO.FloorBizStacked stacked = new PlanningAnalysisVO.FloorBizStacked();
+        List<String> floors = new ArrayList<>(floorGrouped.keySet());
+        stacked.setFloors(floors);
+
+        // 收集所有业态
+        Set<String> allBizTypes = new LinkedHashSet<>();
+        for (PlanningAnalysisVO.FloorBizDetail d : details) {
+            allBizTypes.add(d.getBusinessTypeName());
+        }
+
+        List<PlanningAnalysisVO.BizSeries> plannedSeries = new ArrayList<>();
+        List<PlanningAnalysisVO.BizSeries> actualSeries = new ArrayList<>();
+        for (String bizType : allBizTypes) {
+            PlanningAnalysisVO.BizSeries planned = new PlanningAnalysisVO.BizSeries();
+            planned.setBusinessType(bizType);
+            List<BigDecimal> plannedData = new ArrayList<>();
+
+            PlanningAnalysisVO.BizSeries actual = new PlanningAnalysisVO.BizSeries();
+            actual.setBusinessType(bizType);
+            List<BigDecimal> actualData = new ArrayList<>();
+
+            for (String floor : floors) {
+                PlanningAnalysisVO.FloorBizDetail match = null;
+                for (PlanningAnalysisVO.FloorBizDetail d : floorGrouped.get(floor)) {
+                    if (bizType.equals(d.getBusinessTypeName())) {
+                        match = d;
+                        break;
+                    }
+                }
+                plannedData.add(match != null && match.getTargetArea() != null ? match.getTargetArea() : BigDecimal.ZERO);
+                actualData.add(match != null && match.getActualArea() != null ? match.getActualArea() : BigDecimal.ZERO);
+            }
+            planned.setData(plannedData);
+            actual.setData(actualData);
+            plannedSeries.add(planned);
+            actualSeries.add(actual);
+        }
+        stacked.setPlanned(plannedSeries);
+        stacked.setActual(actualSeries);
+        vo.setFloorBizStacked(stacked);
+
+        return vo;
+    }
+
+    @Override
+    public KpiPersonalVO getKpiPersonal(String roleKey, Long userId, String periodType, Integer year, Integer month) {
+        KpiCalculator calculator = kpiCalculatorFactory.getCalculator(roleKey);
+        if (calculator == null) {
+            throw new RuntimeException("不支持的角色类型: " + roleKey);
+        }
+        SysUser user = sysUserMapper.selectById(userId);
+        if (user == null) {
+            throw new RuntimeException("用户不存在: " + userId);
+        }
+        SysRole role = sysRoleMapper.selectRoleByKey(roleKey);
+
+        List<KpiIndicatorVO> indicators = calculator.calculate(userId, user.getUsername(), periodType, year, month);
+
+        double overallRate = calculateOverallRate(indicators);
+
+        String period;
+        if ("QUARTER".equals(periodType)) {
+            int q = ((month - 1) / 3) + 1;
+            period = year + "-Q" + q;
+        } else {
+            period = String.format("%d-%02d", year, month);
+        }
+
+        KpiPersonalVO vo = new KpiPersonalVO();
+        vo.setUserId(userId);
+        vo.setUserName(user.getRealname());
+        vo.setRoleName(role != null ? role.getRoleName() : roleKey);
+        vo.setPeriod(period);
+        vo.setPeriodType(periodType);
+        vo.setOverallRate(overallRate);
+        vo.setIndicators(indicators);
+        return vo;
+    }
+
+    @Override
+    public List<KpiRankingVO> getKpiRanking(String roleKey, String periodType, Integer year, Integer month) {
+        SysRole role = sysRoleMapper.selectRoleByKey(roleKey);
+        if (role == null) {
+            throw new RuntimeException("角色不存在: " + roleKey);
+        }
+        List<SysUser> users = sysUserMapper.selectUsersByRoleId(role.getId());
+        if (users == null || users.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<KpiRankingVO> rankingList = new ArrayList<>();
+        for (SysUser user : users) {
+            try {
+                KpiCalculator calculator = kpiCalculatorFactory.getCalculator(roleKey);
+                List<KpiIndicatorVO> indicators = calculator.calculate(user.getId(), user.getUsername(), periodType, year, month);
+                double overallRate = calculateOverallRate(indicators);
+
+                KpiRankingVO rankVO = new KpiRankingVO();
+                rankVO.setUserId(user.getId());
+                rankVO.setUserName(user.getRealname());
+                rankVO.setOverallRate(overallRate);
+
+                for (KpiIndicatorVO ind : indicators) {
+                    if (!"%".equals(ind.getUnit())) {
+                        rankVO.setCoreIndicatorName(ind.getIndicatorName());
+                        rankVO.setCoreIndicatorValue(ind.getActualValue());
+                        break;
+                    }
+                }
+                rankingList.add(rankVO);
+            } catch (Exception e) {
+                log.warn("计算用户 {} KPI排名失败: {}", user.getRealname(), e.getMessage());
+            }
+        }
+
+        rankingList.sort(new Comparator<KpiRankingVO>() {
+            @Override
+            public int compare(KpiRankingVO a, KpiRankingVO b) {
+                return Double.compare(
+                        b.getOverallRate() != null ? b.getOverallRate() : 0,
+                        a.getOverallRate() != null ? a.getOverallRate() : 0);
+            }
+        });
+        for (int i = 0; i < rankingList.size(); i++) {
+            rankingList.get(i).setRank(i + 1);
+        }
+        return rankingList;
+    }
+
+    @Override
+    public KpiOverviewVO getKpiOverview(String periodType, Integer year, Integer month) {
+        KpiOverviewVO vo = new KpiOverviewVO();
+        String period;
+        if ("QUARTER".equals(periodType)) {
+            int q = ((month - 1) / 3) + 1;
+            period = year + "-Q" + q;
+        } else {
+            period = String.format("%d-%02d", year, month);
+        }
+        vo.setPeriod(period);
+        vo.setPeriodType(periodType);
+
+        String[] roleKeys = {"recruitment_manager", "operation_manager", "finance_manager", "property_supervisor"};
+        List<KpiOverviewVO.RoleSummary> summaries = new ArrayList<>();
+
+        for (String roleKey : roleKeys) {
+            if (!kpiCalculatorFactory.hasCalculator(roleKey)) continue;
+            SysRole role = sysRoleMapper.selectRoleByKey(roleKey);
+            List<SysUser> users = role != null
+                    ? sysUserMapper.selectUsersByRoleId(role.getId())
+                    : new ArrayList<SysUser>();
+
+            KpiOverviewVO.RoleSummary summary = new KpiOverviewVO.RoleSummary();
+            summary.setRoleKey(roleKey);
+            summary.setRoleName(role != null ? role.getRoleName() : roleKey);
+            summary.setTeamSize(users != null ? users.size() : 0);
+
+            if (users != null && !users.isEmpty()) {
+                double totalRate = 0;
+                int passed = 0;
+                String bestName = "";
+                double bestRateVal = -1;
+                List<KpiOverviewVO.CoreIndicator> coreIndicators = new ArrayList<>();
+
+                for (SysUser user : users) {
+                    try {
+                        KpiCalculator calc = kpiCalculatorFactory.getCalculator(roleKey);
+                        List<KpiIndicatorVO> indicators = calc.calculate(user.getId(), user.getUsername(), periodType, year, month);
+                        double rate = calculateOverallRate(indicators);
+                        totalRate += rate;
+                        if (rate >= 80) passed++;
+                        if (rate > bestRateVal) {
+                            bestRateVal = rate;
+                            bestName = user.getRealname();
+                        }
+                        if (coreIndicators.isEmpty()) {
+                            for (KpiIndicatorVO ind : indicators) {
+                                KpiOverviewVO.CoreIndicator ci = new KpiOverviewVO.CoreIndicator();
+                                ci.setName(ind.getIndicatorName());
+                                ci.setValue(ind.getActualValue());
+                                ci.setUnit(ind.getUnit());
+                                coreIndicators.add(ci);
+                            }
+                        }
+                    } catch (Exception e) {
+                        log.warn("计算角色 {} 用户 {} 总览KPI失败: {}", roleKey, user.getRealname(), e.getMessage());
+                    }
+                }
+                summary.setOverallRate(users.isEmpty() ? 0 : Math.round(totalRate / users.size() * 10.0) / 10.0);
+                summary.setTeamPassed(passed);
+                summary.setBestPerformer(bestName);
+                summary.setBestRate(bestRateVal > 0 ? Math.round(bestRateVal * 10.0) / 10.0 : 0);
+                summary.setCoreIndicators(coreIndicators);
+            }
+            summaries.add(summary);
+        }
+        vo.setRoleSummaries(summaries);
+        return vo;
+    }
+
+    private double calculateOverallRate(List<KpiIndicatorVO> indicators) {
+        double totalRate = 0;
+        int count = 0;
+        for (KpiIndicatorVO ind : indicators) {
+            if ("overall_achievement".equals(ind.getIndicatorKey())) continue;
+            if (ind.getAchievementRate() != null) {
+                totalRate += ind.getAchievementRate();
+                count++;
+            }
+        }
+        return count > 0 ? Math.round(totalRate / count * 10.0) / 10.0 : 0;
     }
 }

@@ -104,4 +104,24 @@ public interface IReportService {
      * 广告位经营分析
      */
     AdvertisingAnalysisVO getAdvertisingAnalysis(Map<String, Object> params);
+
+    /**
+     * 业态规划及落位分析
+     */
+    PlanningAnalysisVO getPlanningAnalysis(Map<String, Object> params);
+
+    /**
+     * 个人KPI
+     */
+    KpiPersonalVO getKpiPersonal(String roleKey, Long userId, String periodType, Integer year, Integer month);
+
+    /**
+     * 团队排名
+     */
+    java.util.List<KpiRankingVO> getKpiRanking(String roleKey, String periodType, Integer year, Integer month);
+
+    /**
+     * 管理层总览
+     */
+    KpiOverviewVO getKpiOverview(String periodType, Integer year, Integer month);
 }
