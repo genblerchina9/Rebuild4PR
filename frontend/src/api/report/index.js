@@ -137,6 +137,17 @@ export function getBrandStructure(params) {
 }
 
 /**
+ * 业态规划及落位分析
+ */
+export function getPlanningAnalysis(params) {
+  return request({
+    url: '/report/leasing/planning-analysis',
+    method: 'get',
+    params
+  })
+}
+
+/**
  * 销售额统计
  */
 export function getSalesStatistics(params) {
@@ -212,6 +223,41 @@ export function getAdvertisingOverview(params) {
 export function getAdvertisingAnalysis(params) {
   return request({
     url: '/report/property/advertising-analysis',
+    method: 'get',
+    params
+  })
+}
+
+// ==================== KPI考核报表 ====================
+
+/**
+ * 个人KPI
+ */
+export function getKpiPersonal(params) {
+  return request({
+    url: '/report/kpi/personal',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 团队排名
+ */
+export function getKpiRanking(params) {
+  return request({
+    url: '/report/kpi/ranking',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 管理层总览
+ */
+export function getKpiOverview(params) {
+  return request({
+    url: '/report/kpi/overview',
     method: 'get',
     params
   })

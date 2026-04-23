@@ -225,6 +225,52 @@ export default {
       colBrandCount: '品牌数',
     },
 
+    // ==================== 业态规划及落位分析 ====================
+    planningAnalysis: {
+      title: '业态规划及落位分析',
+      // KPI
+      totalShops: '总铺位数',
+      completionRate: '规划完成率',
+      coverageRate: '业态覆盖率',
+      primaryPlacementRate: '首选品牌占比',
+      avgDeviation: '平均规划偏差',
+      placedCount: '已落位品牌数',
+      // 筛选
+      year: '规划年度',
+      allYears: '全部年度',
+      // 图表
+      comparisonChart: '业态规划vs实际对比',
+      stackedChart: '楼层业态面积分布',
+      placementPie: '品牌落位状态分布',
+      brandLevelChart: '品牌等级分布',
+      planned: '规划',
+      actual: '实际',
+      // 表格列
+      colFloor: '楼层',
+      colBusinessType: '业态类型',
+      colTargetCount: '规划铺位数',
+      colActualCount: '实际铺位数',
+      colCompletionRate: '完成率',
+      colTargetArea: '规划面积(㎡)',
+      colActualArea: '实际面积(㎡)',
+      colAreaAchieveRate: '面积达成率',
+      colDeviation: '偏差值(%)',
+      colStatus: '状态',
+      // 状态标签
+      statusOnTrack: '达标',
+      statusOffTrack: '偏差',
+      statusCritical: '异常',
+      // 落位状态
+      placedFormal: '已正式落位',
+      placedInformal: '非正式落位',
+      converted: '已转意向',
+      cancelled: '已取消',
+      // 品牌等级
+      levelInternational: '国际品牌',
+      levelNational: '全国品牌',
+      levelOrdinary: '普通品牌',
+    },
+
     // ==================== 销售额统计 ====================
     salesStatistics: {
       title: '销售额统计',
@@ -385,6 +431,48 @@ export default {
       colBuilding: '楼栋',
       colFloor: '楼层',
       colRank: '排名',
+    },
+
+    // ==================== KPI考核报表 ====================
+    kpi: {
+      title: 'KPI考核报表',
+      personalTitle: '个人KPI',
+      rankingTitle: '团队排名',
+      overviewTitle: '管理层总览',
+      periodType: '考核周期',
+      monthly: '月度',
+      quarterly: '季度',
+      year: '年份',
+      month: '月份',
+      quarter: '季度',
+      selectUser: '选择人员',
+      allUsers: '全部',
+      targetValue: '目标值',
+      actualValue: '实际值',
+      achievementRate: '达成率',
+      status: '状态',
+      overallAchievement: '综合达成率',
+      rank: '排名',
+      userName: '姓名',
+      coreIndicator: '核心指标',
+      export: '导出报表',
+      noData: '暂无数据',
+      roleTabs: {
+        overview: '总览',
+        recruitment: '招商经理',
+        operation: '运营经理',
+        finance: '财务经理',
+        property: '物业主管'
+      },
+      statusGreen: '达标',
+      statusWarning: '预警',
+      statusRed: '未达标',
+      overviewCard: {
+        teamSize: '团队人数',
+        passed: '达标人数',
+        bestPerformer: '最佳员工',
+        bestRate: '最高达成率'
+      }
     },
   },
 }

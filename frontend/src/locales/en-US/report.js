@@ -225,6 +225,52 @@ export default {
       colBrandCount: 'Brand Count',
     },
 
+    // ==================== Business Planning & Brand Placement ====================
+    planningAnalysis: {
+      title: 'Planning & Placement Analysis',
+      // KPI
+      totalShops: 'Total Shops',
+      completionRate: 'Completion Rate',
+      coverageRate: 'Biz Type Coverage',
+      primaryPlacementRate: 'Primary Brand %',
+      avgDeviation: 'Avg Deviation',
+      placedCount: 'Placed Brands',
+      // Filters
+      year: 'Plan Year',
+      allYears: 'All Years',
+      // Charts
+      comparisonChart: 'Planned vs Actual by Floor',
+      stackedChart: 'Floor Biz Distribution',
+      placementPie: 'Placement Status',
+      brandLevelChart: 'Brand Level Distribution',
+      planned: 'Planned',
+      actual: 'Actual',
+      // Table columns
+      colFloor: 'Floor',
+      colBusinessType: 'Business Type',
+      colTargetCount: 'Planned Shops',
+      colActualCount: 'Actual Shops',
+      colCompletionRate: 'Completion Rate',
+      colTargetArea: 'Planned Area (sqm)',
+      colActualArea: 'Actual Area (sqm)',
+      colAreaAchieveRate: 'Area Achievement',
+      colDeviation: 'Deviation (%)',
+      colStatus: 'Status',
+      // Status labels
+      statusOnTrack: 'On Track',
+      statusOffTrack: 'Off Track',
+      statusCritical: 'Critical',
+      // Placement status
+      placedFormal: 'Formal Placement',
+      placedInformal: 'Informal Placement',
+      converted: 'Converted',
+      cancelled: 'Cancelled',
+      // Brand levels
+      levelInternational: 'International',
+      levelNational: 'National',
+      levelOrdinary: 'Regular',
+    },
+
     // ==================== Sales Statistics ====================
     salesStatistics: {
       title: 'Sales Statistics',
@@ -385,6 +431,48 @@ export default {
       colBuilding: 'Building',
       colFloor: 'Floor',
       colRank: 'Rank',
+    },
+
+    // ==================== KPI Assessment ====================
+    kpi: {
+      title: 'KPI Assessment',
+      personalTitle: 'Personal KPI',
+      rankingTitle: 'Team Ranking',
+      overviewTitle: 'Management Overview',
+      periodType: 'Period',
+      monthly: 'Monthly',
+      quarterly: 'Quarterly',
+      year: 'Year',
+      month: 'Month',
+      quarter: 'Quarter',
+      selectUser: 'Select User',
+      allUsers: 'All',
+      targetValue: 'Target',
+      actualValue: 'Actual',
+      achievementRate: 'Achievement',
+      status: 'Status',
+      overallAchievement: 'Overall Achievement',
+      rank: 'Rank',
+      userName: 'Name',
+      coreIndicator: 'Core Indicator',
+      export: 'Export',
+      noData: 'No Data',
+      roleTabs: {
+        overview: 'Overview',
+        recruitment: 'Recruitment',
+        operation: 'Operations',
+        finance: 'Finance',
+        property: 'Property'
+      },
+      statusGreen: 'On Track',
+      statusWarning: 'Warning',
+      statusRed: 'At Risk',
+      overviewCard: {
+        teamSize: 'Team Size',
+        passed: 'Passed',
+        bestPerformer: 'Best Performer',
+        bestRate: 'Best Rate'
+      }
     },
   },
 }
