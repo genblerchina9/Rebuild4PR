@@ -366,4 +366,131 @@ public interface ReportMapper {
      * 按楼层分布
      */
     List<AdvertisingAnalysisVO.DimensionCount> selectAdvertisingByFloor(@Param("params") Map<String, Object> params);
+
+    // ========== 业态规划及落位分析 ==========
+
+    /**
+     * 规划vs实际对比明细（表格 + KPI + 对比图数据源）
+     */
+    List<PlanningAnalysisVO.FloorBizDetail> selectPlanningVsActual(@Param("params") Map<String, Object> params);
+
+    /**
+     * 品牌落位状态分布
+     */
+    List<PlanningAnalysisVO.PlacementStatusCount> selectPlacementStatusDistribution(@Param("params") Map<String, Object> params);
+
+    /**
+     * 落位品牌等级分布
+     */
+    List<PlanningAnalysisVO.BrandLevelCount> selectPlacementBrandLevelDistribution(@Param("params") Map<String, Object> params);
+
+    /**
+     * 有效落位总数（含placement_type筛选）
+     */
+    Integer selectPlacementCount(@Param("params") Map<String, Object> params);
+
+    // ========== KPI考核报表 ==========
+
+    // --- 招商经理 KPI ---
+
+    Integer selectIntentionCountByUser(@Param("usernames") List<String> usernames,
+                                       @Param("startDate") String startDate,
+                                       @Param("endDate") String endDate);
+
+    Integer selectNegotiationCountByUser(@Param("usernames") List<String> usernames,
+                                          @Param("startDate") String startDate,
+                                          @Param("endDate") String endDate);
+
+    Integer selectContractCountByUser(@Param("userId") Long userId,
+                                       @Param("startDate") String startDate,
+                                       @Param("endDate") String endDate);
+
+    BigDecimal selectContractAreaByUser(@Param("userId") Long userId,
+                                         @Param("startDate") String startDate,
+                                         @Param("endDate") String endDate);
+
+    BigDecimal selectContractRentByUser(@Param("userId") Long userId,
+                                         @Param("startDate") String startDate,
+                                         @Param("endDate") String endDate);
+
+    Integer selectBrandCountByUser(@Param("userId") Long userId,
+                                    @Param("startDate") String startDate,
+                                    @Param("endDate") String endDate);
+
+    Integer selectConvertedIntentionByUser(@Param("usernames") List<String> usernames,
+                                            @Param("startDate") String startDate,
+                                            @Param("endDate") String endDate);
+
+    Integer selectTotalFollowedIntentionByUser(@Param("usernames") List<String> usernames,
+                                                @Param("startDate") String startDate,
+                                                @Param("endDate") String endDate);
+
+    // --- 运营经理 KPI ---
+
+    Map<String, Object> selectSalesComplianceStats(@Param("startDate") String startDate,
+                                                     @Param("endDate") String endDate);
+
+    BigDecimal selectAvgEfficiency(@Param("startDate") String startDate,
+                                    @Param("endDate") String endDate);
+
+    BigDecimal selectSalesGrowthRate(@Param("currentStart") String currentStart,
+                                      @Param("currentEnd") String currentEnd,
+                                      @Param("prevStart") String prevStart,
+                                      @Param("prevEnd") String prevEnd);
+
+    Map<String, Object> selectAnomalyHandlingStats(@Param("startDate") String startDate,
+                                                     @Param("endDate") String endDate);
+
+    Map<String, Object> selectOpeningCompletionStats(@Param("startDate") String startDate,
+                                                       @Param("endDate") String endDate);
+
+    // --- 财务经理 KPI ---
+
+    Map<String, Object> selectCollectionStats(@Param("startDate") String startDate,
+                                                @Param("endDate") String endDate);
+
+    Map<String, Object> selectOverdueHandlingStats(@Param("startDate") String startDate,
+                                                     @Param("endDate") String endDate);
+
+    Map<String, Object> selectFeeGenerationStats(@Param("year") Integer year,
+                                                   @Param("month") Integer month);
+
+    Map<String, Object> selectRevenueAchievementStats(@Param("startDate") String startDate,
+                                                        @Param("endDate") String endDate);
+
+    Map<String, Object> selectDepositCollectionStats(@Param("startDate") String startDate,
+                                                       @Param("endDate") String endDate);
+
+    // --- 物业 KPI ---
+
+    Integer selectWorkOrderCompletedByUser(@Param("userId") Long userId,
+                                            @Param("startDate") String startDate,
+                                            @Param("endDate") String endDate);
+
+    Map<String, Object> selectWorkOrderCompletionStats(@Param("userId") Long userId,
+                                                         @Param("startDate") String startDate,
+                                                         @Param("endDate") String endDate);
+
+    BigDecimal selectAvgResponseTime(@Param("userId") Long userId,
+                                      @Param("startDate") String startDate,
+                                      @Param("endDate") String endDate);
+
+    BigDecimal selectAvgHandleTime(@Param("userId") Long userId,
+                                    @Param("startDate") String startDate,
+                                    @Param("endDate") String endDate);
+
+    Map<String, Object> selectUrgentCompletionStats(@Param("userId") Long userId,
+                                                      @Param("startDate") String startDate,
+                                                      @Param("endDate") String endDate);
+
+    // --- 排名汇总 ---
+
+    List<Map<String, Object>> selectRecruitmentUserSummary(
+            @Param("usernames") List<String> usernames,
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate);
+
+    List<Map<String, Object>> selectPropertyUserSummary(
+            @Param("startDate") String startDate,
+            @Param("endDate") String endDate);
 }
