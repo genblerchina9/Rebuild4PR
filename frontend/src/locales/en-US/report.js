@@ -450,6 +450,7 @@ export default {
       targetValue: 'Target',
       actualValue: 'Actual',
       achievementRate: 'Achievement',
+      unit: 'Unit',
       status: 'Status',
       overallAchievement: 'Overall Achievement',
       rank: 'Rank',

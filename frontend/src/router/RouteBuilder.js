@@ -176,7 +176,16 @@ export class RouteBuilder {
     const isNested = !!parentPath
     const routePath = isNested ? menu.path : this.normalizePath(menu.path, true)
     // 计算完整路径，用于菜单导航
-    const fullPath = isNested ? `${parentPath}/${menu.path}` : routePath
+    let fullPath
+    if (!isNested) {
+      fullPath = routePath
+    } else if (menu.path && menu.path.startsWith('/')) {
+      // 嵌套目录的path已经是绝对路径，直接使用
+      fullPath = menu.path
+    } else {
+      // 相对路径，拼接父路径
+      fullPath = `${parentPath}/${menu.path}`
+    }
 
     const route = {
       path: routePath,

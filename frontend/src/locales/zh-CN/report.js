@@ -450,6 +450,7 @@ export default {
       targetValue: '目标值',
       actualValue: '实际值',
       achievementRate: '达成率',
+      unit: '单位',
       status: '状态',
       overallAchievement: '综合达成率',
       rank: '排名',
@@ -459,10 +460,10 @@ export default {
       noData: '暂无数据',
       roleTabs: {
         overview: '总览',
-        recruitment: '招商经理',
-        operation: '运营经理',
-        finance: '财务经理',
-        property: '物业主管'
+        recruitment: '招商',
+        operation: '营运',
+        finance: '财务',
+        property: '物业'
       },
       statusGreen: '达标',
       statusWarning: '预警',

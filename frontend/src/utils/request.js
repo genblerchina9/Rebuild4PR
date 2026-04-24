@@ -72,7 +72,8 @@ function showMessage(options) {
   ElMessage({
     ...options,
     grouping: true,  // Element Plus 内置去重
-    duration: options.duration || 3000
+    duration: options.duration || 3000,
+    zIndex: 10000    // 确保在所有弹窗遮罩之上（overlay=9000）
   })
 }
 

@@ -135,7 +135,9 @@ const commonLucideIcons = [
   // 编码规则
   'Hash',
   // 计划详情操作
-  'Send'
+  'Send',
+  // 商户旅程
+  'Route'
 ]
 
 for (const iconName of commonLucideIcons) {

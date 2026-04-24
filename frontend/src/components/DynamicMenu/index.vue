@@ -177,7 +177,8 @@ const getIconComponent = (iconName) => {
   }
 
   // 再尝试直接使用图标名称（数据库中已存储 Lucide 图标名）
-  if (iconName && iconName !== '') {
+  // 过滤掉 '#' 等无效占位符（旧数据中按钮/菜单用 '#' 兜底）
+  if (iconName && iconName !== '' && iconName !== '#') {
     return iconName
   }
 

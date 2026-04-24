@@ -112,6 +112,9 @@
 
     <!-- 水印覆盖层 -->
     <Watermark />
+
+    <!-- AI智能助手侧边栏 -->
+    <AiSidebar />
   </div>
 </template>
 
@@ -131,6 +134,7 @@ import ThemeSwitch from '@/components/ThemeSwitch/index.vue'
 import NotificationBell from '@/components/NotificationBell/index.vue'
 import MenuSearch from '@/components/MenuSearch/index.vue'
 import Watermark from '@/components/Watermark/index.vue'
+import AiSidebar from '@/components/AiSidebar/index.vue'
 
 // i18n
 const { t } = useI18n()

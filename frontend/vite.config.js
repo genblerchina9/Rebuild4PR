@@ -61,7 +61,18 @@ export default defineConfig(({ command, mode }) => {
         '/api': {
           target: 'http://localhost:9092',
           changeOrigin: true,
-          ws: true
+          ws: true,
+          configure: (proxy) => {
+            proxy.on('proxyRes', (proxyRes, req) => {
+              // SSE 响应禁用缓冲和压缩，确保事件即时转发
+              const ct = proxyRes.headers['content-type'] || ''
+              if (ct.includes('text/event-stream')) {
+                proxyRes.headers['cache-control'] = 'no-cache, no-transform'
+                proxyRes.headers['x-accel-buffering'] = 'no'
+                delete proxyRes.headers['content-encoding']
+              }
+            })
+          }
         },
         '/uploads': {
           target: 'http://localhost:9092',
