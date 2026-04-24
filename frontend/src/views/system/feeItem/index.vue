@@ -104,9 +104,8 @@
             <span v-if="row.defaultValue !== null && row.defaultValue !== undefined">
               {{ row.defaultValue }}
               <span v-if="row.calcType === 'PERCENT'">%</span>
-              <span v-else-if="row.calcType === 'SQM_MONTHLY'">元/㎡/月</span>
-              <span v-else-if="row.calcType === 'FIXED_MONTHLY'">元/月</span>
-              <span v-else-if="row.calcType === 'FIXED_ONCE'">元</span>
+              <span v-else-if="row.calcType === 'PER_AREA'">元/㎡</span>
+              <span v-else>元</span>
             </span>
             <span v-else>-</span>
           </template>
@@ -275,10 +274,9 @@ const getCategoryLabel = (category) => {
 // 计费方式标签
 const getCalcTypeLabel = (calcType) => {
   const labelMap = {
-    SQM_MONTHLY: t('systemMgmt.feeItem.calcTypeSqMonthly'),
-    FIXED_MONTHLY: t('systemMgmt.feeItem.calcTypeFixedMonthly'),
-    FIXED_ONCE: t('systemMgmt.feeItem.calcTypeFixedOnce'),
-    PERCENT: t('systemMgmt.feeItem.calcTypePercent')
+    FIXED: '固定金额',
+    PER_AREA: '按面积',
+    PERCENT: '按比例'
   }
   return labelMap[calcType] || calcType
 }

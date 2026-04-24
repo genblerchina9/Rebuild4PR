@@ -8,9 +8,13 @@ import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
+import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.SysUserMapper;
+import com.mallmanagesystem.security.LoginUser;
 import com.mallmanagesystem.service.IBillApprovalService;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
 import com.mallmanagesystem.service.IMerchantPrepaymentService;
+import com.mallmanagesystem.util.SecurityUtils;
 import com.mallmanagesystem.workflow.dto.ProcessProgressDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +22,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
+import javax.servlet.http.HttpServletRequest;
 import javax.validation.Valid;
 import javax.validation.constraints.NotNull;
 import java.math.BigDecimal;
@@ -41,6 +46,8 @@ public class ContractPaymentPlanController {
     private final IContractPaymentPlanService paymentPlanService;
     private final IBillApprovalService billApprovalService;
     private final IMerchantPrepaymentService prepaymentService;
+    private final SysUserMapper sysUserMapper;
+    private final HttpServletRequest httpRequest;
 
     /**
      * 根据合同ID获取计划列表
@@ -267,9 +274,34 @@ public class ContractPaymentPlanController {
             @RequestParam(required = false) String invoiceStatusFilter,
             @RequestParam(required = false) Boolean billable) {
         try {
+            // 商户数据隔离：检查是否商户身份（优先用请求头身份，兼容双身份用户）
+            Long effectiveMerchantId = merchantId;
+            Long currentUserId = SecurityUtils.getCurrentUserId();
+            if (currentUserId != null) {
+                SysUser currentUser = sysUserMapper.selectUserById(currentUserId);
+
+                // 优先从 X-Active-Identity 请求头判断当前身份
+                String activeIdentity = httpRequest.getHeader("X-Active-Identity");
+                boolean isMerchantMode = "merchant".equalsIgnoreCase(activeIdentity)
+                        || "MERCHANT".equalsIgnoreCase(activeIdentity);
+                // 兜底：请求头无身份标识时，从数据库 userType 判断
+                if (!isMerchantMode && currentUser != null) {
+                    isMerchantMode = "MERCHANT".equals(currentUser.getUserType());
+                }
+
+                log.info("账单查询 - userId: {}, userType: {}, activeIdentity: {}, isMerchantMode: {}, merchantId: {}, dbMerchantId: {}",
+                        currentUserId, currentUser != null ? currentUser.getUserType() : null,
+                        activeIdentity, isMerchantMode, merchantId,
+                        currentUser != null ? currentUser.getMerchantId() : null);
+
+                if (isMerchantMode && currentUser != null && currentUser.getMerchantId() != null) {
+                    effectiveMerchantId = currentUser.getMerchantId();
+                }
+            }
+
             Page<ContractPaymentPlan> pageParam = new Page<>(page, size);
             Page<ContractPaymentPlan> result = paymentPlanService.getGlobalPlanPage(
-                    pageParam, status, contractNo, merchantName, merchantId, dueDateStart, dueDateEnd, invoiceStatusFilter, billable);
+                    pageParam, status, contractNo, merchantName, effectiveMerchantId, dueDateStart, dueDateEnd, invoiceStatusFilter, billable);
             return Result.success(result);
         } catch (Exception e) {
             log.error("全局账单分页查询失败", e);

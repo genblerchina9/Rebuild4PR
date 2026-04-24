@@ -13,6 +13,7 @@ import com.mallmanagesystem.dto.PaymentRegisterDTO;
 import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.*;
 import com.mallmanagesystem.util.SecurityUtils;
@@ -54,6 +55,9 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
     @Autowired
     private MerchantBrandMapper merchantBrandMapper;
+
+    @Autowired
+    private MerchantInfoMapper merchantInfoMapper;
 
     @Override
     public List<ContractPaymentPlan> getByContractId(Long contractId) {
@@ -496,7 +500,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                     .set(ContractPaymentPlan::getBillNo, billNo)
                     .set(ContractPaymentPlan::getFeeSource, "CONTRACT")
                     .set(ContractPaymentPlan::getContractNo, contract.getContractNo())
-                    .set(ContractPaymentPlan::getMerchantName, contract.getMerchantName())
+                    .set(ContractPaymentPlan::getMerchantName, getMerchantNameById(contract.getMerchantId()))
                     .set(ContractPaymentPlan::getAssetName, contract.getAssetName())
                     .set(ContractPaymentPlan::getPlanDate, LocalDate.now())
                     .set(ContractPaymentPlan::getPlanAmount, planAmount);
@@ -510,7 +514,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             plan.setFeeSource("CONTRACT");
             plan.setContractId(contractId);
             plan.setContractNo(contract.getContractNo());
-            plan.setMerchantName(contract.getMerchantName());
+            plan.setMerchantName(getMerchantNameById(contract.getMerchantId()));
             plan.setBrandName(getBrandNameById(contract.getBrandId()));
             plan.setAssetName(contract.getAssetName());
             plan.setPeriodNum(1);
@@ -610,7 +614,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         plan.setFeeSource("MANUAL");
         plan.setContractId(dto.getContractId());
         plan.setContractNo(contract.getContractNo());
-        plan.setMerchantName(contract.getMerchantName());
+        plan.setMerchantName(getMerchantNameById(contract.getMerchantId()));
         plan.setBrandName(getBrandNameById(contract.getBrandId()));
         plan.setAssetName(contract.getAssetName());
         plan.setPeriodNum(firstFee.getPeriodNum());
@@ -767,7 +771,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         updateWrapper.eq(ContractPaymentPlan::getId, planId)
                 .set(ContractPaymentPlan::getBillNo, billNo)
                 .set(ContractPaymentPlan::getContractNo, contractDetail.getContractNo())
-                .set(ContractPaymentPlan::getMerchantName, contractDetail.getMerchantName())
+                .set(ContractPaymentPlan::getMerchantName, getMerchantNameById(contractDetail.getMerchantId()))
                 .set(ContractPaymentPlan::getAssetName, contractDetail.getAssetName())
                 .set(ContractPaymentPlan::getFeeSource, "PLAN")
                 .set(ContractPaymentPlan::getPlanDate, LocalDate.now());
@@ -1219,6 +1223,19 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return brand != null ? brand.getBrandName() : null;
         } catch (Exception e) {
             log.warn("Failed to get brand name for brandId={}: {}", brandId, e.getMessage());
+            return null;
+        }
+    }
+
+    private String getMerchantNameById(Long merchantId) {
+        if (merchantId == null) {
+            return null;
+        }
+        try {
+            MerchantInfo info = merchantInfoMapper.selectById(merchantId);
+            return info != null ? info.getMerchantName() : null;
+        } catch (Exception e) {
+            log.warn("Failed to get merchant name for merchantId={}: {}", merchantId, e.getMessage());
             return null;
         }
     }

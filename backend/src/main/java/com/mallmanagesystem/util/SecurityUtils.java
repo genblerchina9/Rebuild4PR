@@ -184,6 +184,9 @@ public class SecurityUtils {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             if (authentication != null && authentication.isAuthenticated()) {
                 Object principal = authentication.getPrincipal();
+                if (principal instanceof LoginUser) {
+                    return ((LoginUser) principal).getDeptId();
+                }
                 if (principal instanceof Map) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> claims = (Map<String, Object>) principal;

@@ -1,5 +1,7 @@
 <template>
-  <div class="billing-page app-container">
+  <div class="billing-page page-container">
+    <!-- 列表模式 -->
+    <div v-if="!showDetail">
     <!-- 页面标题 -->
     <div class="page-header">
       <h3 class="page-title">{{ t('merchant.billing.title') }}</h3>
@@ -269,6 +271,252 @@
       :layouts="['PrevPage', 'JumpNumber', 'NextPage', 'Sizes', 'Total']"
       @page-change="handlePageChange"
     />
+    </div>
+
+    <!-- 详情模式 -->
+    <div v-else class="detail-page">
+      <!-- 页面头部 -->
+      <div class="detail-header">
+        <div class="header-left">
+          <el-button @click="handleBackToList">
+            <Icon name="ArrowLeft" :size="14" />
+            {{ t('common.back') }}
+          </el-button>
+          <span class="bill-no">{{ detailBill?.billNo || '加载中...' }}</span>
+          <el-tag v-if="detailBill?.status" :type="getStatusType(detailBill.status)" size="small">
+            {{ getStatusLabel(detailBill.status) }}
+          </el-tag>
+        </div>
+        <div class="header-actions">
+          <el-button @click="handleDetailPrint">
+            <Icon name="Printer" :size="14" />
+            {{ t('merchant.billing.printSingle') }}
+          </el-button>
+          <el-button v-if="detailShowApprovalBtn" type="primary" @click="detailApprovalDialogVisible = true">
+            <Icon name="CheckCircle" :size="14" />
+            审批
+          </el-button>
+          <el-button v-if="detailShowResubmitBtn" type="primary" @click="handleDetailResubmitApproval">
+            <Icon name="RefreshCw" :size="14" />
+            提交审批
+          </el-button>
+        </div>
+      </div>
+
+      <!-- 基本信息卡片 -->
+      <div class="info-card card">
+        <div class="card-header">
+          <span class="card-title">
+            <Icon name="FileText" :size="16" />
+            基本信息
+          </span>
+          <!-- 审批状态 -->
+          <div v-if="detailBill?.approvalStatus" class="approval-status-wrapper" v-click-outside="() => detailApprovalPopoverVisible = false">
+            <button class="approval-status-btn" :class="{ expanded: detailApprovalPopoverVisible }" @click="detailApprovalPopoverVisible = !detailApprovalPopoverVisible">
+              <span class="dot" :class="{ pending: detailBill?.approvalStatus === 'APPROVING' }"></span>
+              <span>{{ detailApprovalStatusText }}</span>
+              <Icon name="ChevronDown" :size="14" class="arrow" />
+            </button>
+            <div v-show="detailApprovalPopoverVisible" class="approval-detail-popover">
+              <div class="popover-header">审批进度</div>
+              <div class="popover-body">
+                <div class="progress-steps">
+                  <div
+                    v-for="(step, index) in detailApprovalSteps"
+                    :key="index"
+                    class="progress-step"
+                    :class="{ completed: step.completed, rejected: step.status === 'REJECTED' }"
+                  >
+                    <div class="step-icon" :class="step.status">
+                      <Icon v-if="step.completed" name="Check" :size="12" />
+                      <Icon v-else-if="step.status === 'REJECTED'" name="X" :size="12" />
+                      <span v-else>{{ index + 1 }}</span>
+                    </div>
+                    <div class="step-content">
+                      <div class="step-title">{{ step.nodeName }}</div>
+                      <div v-if="step.completed && step.approverName" class="step-info">
+                        {{ step.approverName }} · {{ step.approveTime }}
+                      </div>
+                      <div v-if="step.status === 'current'" class="step-info">等待审批...</div>
+                      <div v-if="step.comment" class="step-comment">{{ step.comment }}</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="info-grid">
+            <div class="info-col">
+              <div class="info-item">
+                <span class="info-label">账单编号</span>
+                <span class="info-value highlight">{{ detailBill?.billNo || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">合同编号</span>
+                <span class="info-value">{{ detailBill?.contractNo || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">商户名称</span>
+                <span class="info-value">{{ detailBill?.merchantName || '-' }}</span>
+              </div>
+            </div>
+            <div class="info-col">
+              <div class="info-item">
+                <span class="info-label">品牌名称</span>
+                <span class="info-value">{{ detailBill?.brandName || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">铺位位置</span>
+                <span class="info-value">{{ detailBill?.assetName || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">期数</span>
+                <span class="info-value">{{ detailBill?.periodNum ? `第 ${detailBill.periodNum} 期` : '-' }}</span>
+              </div>
+            </div>
+            <div class="info-col">
+              <div class="info-item">
+                <span class="info-label">账单日期</span>
+                <span class="info-value">{{ detailBill?.billDate || '-' }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">到期日期</span>
+                <span class="info-value" :class="{ warning: detailIsExpiring || detailIsOverdue }">
+                  {{ detailBill?.dueDate || '-' }}
+                  <span v-if="detailIsOverdue" class="tag-danger">逾期{{ detailBill.overdueDays }}天</span>
+                  <span v-else-if="detailIsExpiring" class="tag-warning">即将到期</span>
+                </span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">账单周期</span>
+                <span class="info-value">{{ detailBill?.periodStart }} ~ {{ detailBill?.periodEnd }}</span>
+              </div>
+            </div>
+            <div class="info-col">
+              <div class="info-item">
+                <span class="info-label">费用来源</span>
+                <span class="info-value">{{ getFeeSourceLabel(detailBill?.feeSource) }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">账单状态</span>
+                <span class="info-value">
+                  <el-tag :type="getStatusType(detailBill?.status)" size="small">
+                    {{ getStatusLabel(detailBill?.status) }}
+                  </el-tag>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 费用明细 -->
+      <div class="fee-section card">
+        <div class="card-header">
+          <span class="card-title">
+            <Icon name="List" :size="16" />
+            费用明细
+          </span>
+          <span class="fee-count">共 {{ detailFeeList.length }} 项 · 滚动查看 ↓</span>
+        </div>
+        <div class="card-body">
+          <div class="fee-table-wrapper">
+            <table class="fee-table">
+              <thead>
+                <tr class="summary-header">
+                  <th colspan="4">
+                    <div class="summary-row">
+                      <div class="summary-main">
+                        <span class="summary-label">应收金额</span>
+                        <span class="summary-amount">¥ {{ formatMoney(detailBill?.planAmount || 0) }}</span>
+                      </div>
+                      <div class="summary-sub">
+                        <span>已收 <strong class="success">¥ {{ formatMoney(detailBill?.paidAmount || 0) }}</strong></span>
+                        <span>滞纳金 <strong>¥ {{ formatMoney(detailBill?.lateFeeAmount || 0) }}</strong></span>
+                        <span>欠款 <strong class="danger">¥ {{ formatMoney(detailOutstandingAmount) }}</strong></span>
+                      </div>
+                    </div>
+                  </th>
+                </tr>
+                <tr>
+                  <th>费用项目</th>
+                  <th class="text-center">月份</th>
+                  <th class="text-center">铺位</th>
+                  <th class="text-right">金额</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="group in detailFeeGroups" :key="group.name">
+                  <tr class="fee-group-header">
+                    <td colspan="4">
+                      <div class="group-name">
+                        <Icon :name="getGroupIcon(group.name)" :size="14" />
+                        {{ group.name }}
+                        <span class="group-badge">{{ group.items.length }} 项</span>
+                      </div>
+                    </td>
+                  </tr>
+                  <tr v-for="fee in group.items" :key="fee.id">
+                    <td>{{ fee.feeItemName }}</td>
+                    <td class="text-center">{{ fee.yearMonth }}</td>
+                    <td class="text-center">{{ fee.assetName || '-' }}</td>
+                    <td class="text-right amount-cell">¥ {{ formatMoney(fee.actualAmount) }}</td>
+                  </tr>
+                  <tr class="total-row">
+                    <td colspan="3"><strong>{{ group.name }}小计</strong></td>
+                    <td class="text-right amount-cell"><strong>¥ {{ formatMoney(group.total) }}</strong></td>
+                  </tr>
+                </template>
+                <el-empty v-if="detailFeeList.length === 0" description="暂无费用数据" :image-size="60" />
+              </tbody>
+            </table>
+          </div>
+
+          <div class="remark-section">
+            <div class="remark-label">备注信息</div>
+            <div class="remark-content" :class="{ empty: !detailBill?.remark }">
+              {{ detailBill?.remark || '暂无备注信息' }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 底部信息栏 -->
+      <div class="detail-footer">
+        <div class="footer-info">
+          <span><Icon name="Clock" :size="14" /> 创建于 {{ detailBill?.createTime || '-' }}</span>
+          <span><Icon name="User" :size="14" /> 创建人：{{ detailBill?.createBy || '-' }}</span>
+          <span><Icon name="Edit3" :size="14" /> 最后更新：{{ detailBill?.updateTime || '-' }}</span>
+        </div>
+      </div>
+
+      <!-- 详情-审批弹窗 -->
+      <ApprovalForm
+        v-model="detailApprovalDialogVisible"
+        :task-id="detailTaskId"
+        task-name="账单审批"
+        @success="handleDetailApprovalSuccess"
+      />
+
+      <!-- 详情-打印预览 -->
+      <PrintPreviewDialog
+        v-model:visible="detailPrintDialogVisible"
+        title="缴费通知单"
+      >
+        <HiprintRenderer
+          v-if="detailPrintDialogVisible && detailBillPrint.hasCustomTemplate.value"
+          :template-json="detailBillPrint.customTemplate.value"
+          :print-data="detailBillPrintData"
+        />
+        <BillPrintTemplate
+          v-else-if="detailPrintDialogVisible && detailBill"
+          :bill="detailBill"
+          :fees="detailFeeList"
+        />
+      </PrintPreviewDialog>
+    </div>
 
     <!-- 收款弹窗 -->
     <PaymentDialog
@@ -349,26 +597,35 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, onMounted, nextTick, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { paymentPlanApi } from '@/api/merchant/paymentPlan'
+import { getFeesByBillId } from '@/api/merchant/contractMonthlyFee'
+import { getProcessProgress, getApprovalRecordsByBusiness } from '@/api/workflow/instance'
+import { getMyTodoByBusiness } from '@/api/workflow/task'
+import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
 import PaymentDialog from '../contract/components/dialogs/PaymentDialog.vue'
 import ManualBillGenerateDialog from './components/ManualBillGenerateDialog.vue'
 import PrintPreviewDialog from '@/components/PrintPreview/PrintPreviewDialog.vue'
+import BillPrintTemplate from '@/components/PrintPreview/templates/BillPrintTemplate.vue'
 import CollectionNoticePrintTemplate from '@/components/PrintPreview/templates/CollectionNoticePrintTemplate.vue'
 import HiprintRenderer from '@/components/PrintPreview/HiprintRenderer.vue'
 import { usePrintTemplate } from '@/components/PrintPreview/composables/usePrintTemplate'
+import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
+const route = useRoute()
 const router = useRouter()
+const userStore = useUserStore()
 
 // 状态
 const loading = ref(false)
 const refreshingOverdue = ref(false)
 const isFullscreen = ref(false)
+const showDetail = ref(false)
 const tableRef = ref()
 const toolbarRef = ref()
 const tableHeight = ref(500)
@@ -577,11 +834,6 @@ const toggleFullscreen = () => {
   tableHeight.value = isFullscreen.value ? window.innerHeight - 300 : 500
 }
 
-// 查看详情 - 跳转到详情页
-const handleViewDetail = (row) => {
-  router.push(`/bill/detail/${row.id}`)
-}
-
 // 收款 - 跳转到收款登记页面
 const handlePay = (row) => {
   router.push({
@@ -658,8 +910,8 @@ const handleMoreCommand = (command, row) => {
       handleCollectionNotice(row)
       break
     case 'print':
-      // 跳转到详情页进行打印
-      router.push(`/bill/detail/${row.id}`)
+      handleViewDetail(row)
+      nextTick(() => handleDetailPrint())
       break
   }
 }
@@ -729,10 +981,9 @@ const submittingApprovalId = ref(null)
 const approvalProgressVisible = ref(false)
 const approvalProgressData = ref(null)
 
-// 提交账单审批 - 跳转到详情页操作
+// 提交账单审批 - 打开详情后操作
 const handleSubmitApproval = (row) => {
-  // 先跳转到账单详情页，让用户看到详细内容后再操作提交审批
-  router.push(`/bill/detail/${row.id}`)
+  handleViewDetail(row)
 }
 
 // 查看审批进度
@@ -787,15 +1038,242 @@ const handleCollectionNotice = async (row) => {
   collectionPrintVisible.value = true
 }
 
+// ==================== 详情模式 ====================
+const detailBill = ref(null)
+const detailFeeList = ref([])
+const detailTaskId = ref(null)
+const detailApprovalSteps = ref([])
+const detailApprovalPopoverVisible = ref(false)
+const detailApprovalDialogVisible = ref(false)
+const detailPrintDialogVisible = ref(false)
+const detailBillPrint = usePrintTemplate('BILL')
+const detailBillPrintData = ref({})
+
+const detailOutstandingAmount = computed(() => {
+  return (detailBill.value?.planAmount || 0) - (detailBill.value?.paidAmount || 0)
+})
+
+const detailIsExpiring = computed(() => {
+  if (!detailBill.value?.dueDate) return false
+  const dueDate = new Date(detailBill.value.dueDate)
+  const now = new Date()
+  const diffDays = Math.ceil((dueDate - now) / (1000 * 60 * 60 * 24))
+  return diffDays > 0 && diffDays <= 3 && detailBill.value?.status !== 'PAID'
+})
+
+const detailIsOverdue = computed(() => detailBill.value?.overdueDays > 0)
+
+const detailShowApprovalBtn = computed(() => {
+  return detailTaskId.value && detailBill.value?.approvalStatus === 'APPROVING'
+})
+
+const detailShowResubmitBtn = computed(() => {
+  const isBillStatusValid = detailBill.value?.status === 'PENDING' || detailBill.value?.status === 'OVERDUE'
+  const approvalStatus = detailBill.value?.approvalStatus
+  const canSubmit = !approvalStatus || approvalStatus === 'REJECTED' || approvalStatus === 'PENDING'
+  const isCreator = detailBill.value?.createBy === userStore.username
+  const isAdmin = userStore.roles.includes('admin')
+  return isBillStatusValid && canSubmit && (isCreator || isAdmin)
+})
+
+const detailApprovalStatusText = computed(() => {
+  if (!detailBill.value?.approvalStatus) return ''
+  const completedCount = detailApprovalSteps.value.filter(s => s.completed).length
+  const totalCount = detailApprovalSteps.value.length
+  if (detailBill.value.approvalStatus === 'APPROVED') return '审批已通过'
+  if (detailBill.value.approvalStatus === 'REJECTED') return '审批已驳回'
+  return `${completedCount}/${totalCount} 步骤完成`
+})
+
+const detailFeeGroups = computed(() => {
+  const groups = {}
+  detailFeeList.value.forEach(fee => {
+    const groupName = fee.feeTypeName || '其他费用'
+    if (!groups[groupName]) {
+      groups[groupName] = { name: groupName, items: [], total: 0 }
+    }
+    groups[groupName].items.push(fee)
+    groups[groupName].total += Number(fee.actualAmount || 0)
+  })
+  return Object.values(groups)
+})
+
+const getFeeSourceLabel = (source) => {
+  const labels = { CONTRACT: '合同生成', MANUAL: '手工录入', PLAN: '计划生成' }
+  return labels[source] || source || '-'
+}
+
+const getGroupIcon = (name) => {
+  const icons = { '租金': 'Home', '物业管理费': 'Building', '推广费': 'Star', '其他费用': 'MoreHorizontal' }
+  return icons[name] || 'FileText'
+}
+
+const handleBackToList = () => {
+  showDetail.value = false
+  detailBill.value = null
+  detailFeeList.value = []
+  detailTaskId.value = null
+  detailApprovalSteps.value = []
+  loadData()
+  loadSummary()
+}
+
+const handleViewDetail = async (row) => {
+  showDetail.value = true
+  detailBill.value = null
+  detailFeeList.value = []
+  detailTaskId.value = null
+  detailApprovalSteps.value = []
+
+  try {
+    const res = await paymentPlanApi.getById(row.id)
+    if (res.code === 200 && res.data) {
+      detailBill.value = res.data
+      await loadDetailFees(row.id)
+      await checkDetailTodoTask(row.id)
+      if (res.data.approvalStatus === 'APPROVING' || res.data.approvalStatus === 'APPROVED' || res.data.approvalStatus === 'REJECTED') {
+        await loadDetailApprovalProgress()
+      }
+    } else {
+      ElMessage.error('加载账单详情失败')
+    }
+  } catch (error) {
+    console.error('Load bill detail failed:', error)
+    ElMessage.error('加载账单详情失败')
+  }
+}
+
+const loadDetailFees = async (billId) => {
+  try {
+    const res = await getFeesByBillId(billId)
+    if (res.code === 200) {
+      detailFeeList.value = res.data || []
+    }
+  } catch (error) {
+    console.error('Load fees failed:', error)
+  }
+}
+
+const checkDetailTodoTask = async (billId) => {
+  try {
+    const res = await getMyTodoByBusiness({ businessType: 'BILL', businessId: billId })
+    if (res.data) {
+      detailTaskId.value = res.data
+    }
+  } catch (error) {
+    console.error('checkTodoTask error:', error)
+  }
+}
+
+const loadDetailApprovalProgress = async () => {
+  try {
+    let steps = []
+    if (detailBill.value?.approvalInstanceId) {
+      const res = await getProcessProgress(detailBill.value.approvalInstanceId)
+      if (res.code === 200 && res.data) {
+        const nodeList = res.data.nodeList || []
+        if (nodeList.length > 0) {
+          steps = nodeList.map(node => ({
+            nodeId: node.nodeId,
+            nodeName: node.nodeName,
+            approverName: node.assigneeName || '',
+            approveTime: node.completeTime || '',
+            comment: node.comment || '',
+            status: node.status,
+            completed: node.status === 'COMPLETED'
+          }))
+        }
+      }
+    } else if (detailBill.value?.id) {
+      const res = await getApprovalRecordsByBusiness({ businessType: 'BILL', businessId: detailBill.value.id })
+      if (res.code === 200 && res.data && res.data.length > 0) {
+        steps = res.data
+          .filter(r => r.action && r.action !== 'START')
+          .map(record => ({
+            nodeId: record.nodeId,
+            nodeName: record.nodeName,
+            approverName: record.operatorName || '',
+            approveTime: record.operateTime || '',
+            comment: record.comment || '',
+            status: record.action === 'APPROVE' ? 'COMPLETED' : (record.action === 'REJECT' ? 'REJECTED' : 'PENDING'),
+            completed: record.action === 'APPROVE'
+          }))
+      }
+    }
+    if (steps.length > 0) {
+      detailApprovalSteps.value = steps
+    }
+  } catch (error) {
+    console.error('Load approval progress failed:', error)
+  }
+}
+
+const handleDetailApprovalSuccess = () => {
+  if (detailBill.value?.id) {
+    handleViewDetail({ id: detailBill.value.id })
+  }
+}
+
+const handleDetailResubmitApproval = async () => {
+  try {
+    await ElMessageBox.confirm('确定要提交审批吗？', '提交审批', { type: 'info' })
+  } catch { return }
+
+  try {
+    const res = await paymentPlanApi.submitBillApproval(detailBill.value.id)
+    if (res.code === 200) {
+      ElMessage.success('提交审批成功')
+      if (detailBill.value?.id) {
+        handleViewDetail({ id: detailBill.value.id })
+      }
+    } else {
+      ElMessage.error(res.message || '提交审批失败')
+    }
+  } catch (error) {
+    console.error('Submit approval failed:', error)
+    ElMessage.error('提交审批失败')
+  }
+}
+
+const handleDetailPrint = async () => {
+  await detailBillPrint.loadCustomTemplate()
+  if (detailBillPrint.hasCustomTemplate.value) {
+    detailBillPrintData.value = detailBillPrint.mapData(detailBill.value, detailFeeList.value)
+  }
+  detailPrintDialogVisible.value = true
+}
+
+// v-click-outside directive
+const vClickOutside = {
+  mounted(el, binding) {
+    el._clickOutside = (event) => {
+      if (!(el === event.target || el.contains(event.target))) {
+        binding.value()
+      }
+    }
+    document.addEventListener('click', el._clickOutside)
+  },
+  unmounted(el) {
+    document.removeEventListener('click', el._clickOutside)
+  }
+}
+
 // 绑定工具栏
-onMounted(() => {
+onMounted(async () => {
   nextTick(() => {
     if (tableRef.value && toolbarRef.value) {
       tableRef.value.connect(toolbarRef.value)
     }
   })
-  loadData()
-  loadSummary()
+
+  // 支持通过 query.id 直接打开详情
+  const billId = route.query.id
+  if (billId) {
+    await handleViewDetail({ id: billId })
+  } else {
+    loadData()
+    loadSummary()
+  }
 })
 </script>
 
@@ -1002,6 +1480,267 @@ onMounted(() => {
         border-radius: 4px;
       }
     }
+  }
+}
+</style>
+
+<!-- 详情视图样式（非 scoped，与 detail.vue 保持一致） -->
+<style lang="scss">
+.detail-page {
+  padding: 0;
+
+  .detail-header {
+    background: var(--bg-card);
+    border: 1px solid var(--border-base);
+    border-radius: 8px;
+    padding: 16px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+
+      .bill-no {
+        font-size: 18px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 10px;
+    }
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-base);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 16px;
+  }
+
+  .info-card {
+    overflow: visible;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: var(--bg-section);
+    border-bottom: 1px solid var(--border-base);
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .info-col {
+    padding: 16px 20px;
+    border-right: 1px solid var(--border-light);
+    &:last-child { border-right: none; }
+  }
+
+  .info-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 6px 0;
+
+    .info-label {
+      width: 64px;
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .info-value {
+      flex: 1;
+      font-size: 13px;
+      color: var(--text-primary);
+      &.highlight { font-weight: 600; color: var(--primary); }
+      &.warning { color: var(--warning); }
+    }
+  }
+
+  .tag-danger {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    background: rgba(197, 48, 48, 0.1);
+    color: var(--danger);
+    border-radius: 3px;
+  }
+
+  .tag-warning {
+    display: inline-block;
+    margin-left: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    background: rgba(212, 132, 10, 0.1);
+    color: var(--warning);
+    border-radius: 3px;
+  }
+
+  .fee-count {
+    font-size: 12px;
+    color: var(--text-secondary);
+  }
+
+  .fee-table-wrapper {
+    max-height: calc(100vh - 380px);
+    overflow-y: auto;
+  }
+
+  .fee-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid var(--border-light);
+    }
+
+    th {
+      background: var(--bg-section);
+      font-weight: 500;
+      color: var(--text-secondary);
+      font-size: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .amount-cell { font-weight: 500; font-family: var(--font-family-number); }
+  }
+
+  .summary-header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+    th { background: transparent; color: white; font-weight: 600; border-bottom: none; padding: 14px 16px; }
+  }
+
+  .summary-row { display: flex; align-items: center; justify-content: space-between; }
+  .summary-main { display: flex; align-items: baseline; gap: 8px; }
+  .summary-label { font-size: 13px; opacity: 0.85; }
+  .summary-amount { font-size: 22px; font-weight: 700; }
+  .summary-sub {
+    display: flex; align-items: center; gap: 20px; font-size: 12px; font-weight: 400;
+    strong { opacity: 1; &.success { color: #7DD3B5; } &.danger { color: #FFB4AB; } }
+  }
+
+  .fee-group-header {
+    background: var(--bg-section);
+    td { font-weight: 600; color: var(--text-primary); font-size: 12px; padding: 8px 16px; }
+  }
+
+  .group-name { display: flex; align-items: center; gap: 8px; }
+  .group-badge { display: inline-flex; align-items: center; padding: 2px 8px; background: var(--accent); color: white; border-radius: 10px; font-size: 11px; }
+
+  .total-row {
+    background: rgba(196, 154, 108, 0.08);
+    td { font-weight: 600; color: var(--primary); border-bottom: none; }
+  }
+
+  .remark-section { padding: 16px 20px; border-top: 1px solid var(--border-base); }
+  .remark-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+  .remark-content {
+    font-size: 13px; color: var(--text-primary); line-height: 1.6;
+    padding: 12px 14px; background: var(--bg-section); border-radius: 6px; min-height: 50px;
+    &.empty { color: var(--text-placeholder); font-style: italic; }
+  }
+
+  .detail-footer {
+    background: var(--bg-card);
+    border: 1px solid var(--border-base);
+    border-radius: 8px;
+    padding: 12px 24px;
+
+    .footer-info {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      span { display: flex; align-items: center; gap: 6px; }
+    }
+  }
+
+  /* 审批状态 */
+  .approval-status-wrapper { position: relative; }
+  .approval-status-btn {
+    display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px;
+    background: rgba(45, 138, 86, 0.08); border: 1px solid rgba(45, 138, 86, 0.2);
+    border-radius: 6px; color: var(--success); cursor: pointer; font-size: 13px; transition: all 0.2s;
+    &:hover { background: rgba(45, 138, 86, 0.12); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
+    .dot.pending { background: var(--warning); animation: blink 1.5s infinite; }
+    .arrow { transition: transform 0.3s; }
+    &.expanded .arrow { transform: rotate(180deg); }
+  }
+
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .approval-detail-popover {
+    position: absolute; top: 100%; right: 0; margin-top: 8px;
+    width: 360px; max-height: 400px; overflow-y: auto;
+    background: var(--bg-card); border: 1px solid var(--border-base); border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15); z-index: 1000;
+  }
+
+  .popover-header { padding: 12px 16px; border-bottom: 1px solid var(--border-light); font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .popover-body { padding: 16px; }
+
+  .progress-steps { display: flex; flex-direction: column; }
+  .progress-step {
+    display: flex; gap: 12px; position: relative;
+    &:not(:last-child)::after { content: ''; position: absolute; left: 14px; top: 32px; bottom: 0; width: 2px; background: var(--border-light); }
+    &.completed:not(:last-child)::after { background: var(--success); }
+    &.rejected:not(:last-child)::after { background: var(--danger); }
+  }
+
+  .step-icon {
+    width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; font-size: 12px; font-weight: 600;
+    &.completed { background: var(--success); color: white; }
+    &.current { background: var(--primary); color: white; }
+    &.pending { background: var(--border-light); color: var(--text-secondary); }
+    &.REJECTED { background: var(--danger); color: white; }
+  }
+
+  .step-content { flex: 1; padding-bottom: 16px; }
+  .step-title { font-size: 13px; font-weight: 500; color: var(--text-primary); margin-bottom: 2px; }
+  .step-info { font-size: 12px; color: var(--text-secondary); }
+  .step-comment {
+    margin-top: 6px; padding: 8px 10px; background: var(--bg-section); border-radius: 4px;
+    font-size: 12px; color: var(--text-primary); border-left: 3px solid var(--success);
+  }
+  .progress-step.rejected .step-comment { border-left-color: var(--danger); }
+
+  @media (max-width: 1200px) {
+    .info-grid { grid-template-columns: repeat(2, 1fr); }
+    .info-col:nth-child(2) { border-right: none; }
+    .info-col:nth-child(1), .info-col:nth-child(2) { border-bottom: 1px solid var(--border-light); }
   }
 }
 </style>

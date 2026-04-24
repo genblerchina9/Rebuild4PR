@@ -120,6 +120,7 @@ public class LogAspect {
             if (attributes != null) {
                 HttpServletRequest request = attributes.getRequest();
                 operationLog.setOperationIp(getClientIp(request));
+                operationLog.setOperationLocation(com.mallmanagesystem.util.IpRegionUtils.getRegion(operationLog.getOperationIp()));
                 operationLog.setOperationUrl(request.getRequestURI());
                 operationLog.setRequestMethod(request.getMethod());
 

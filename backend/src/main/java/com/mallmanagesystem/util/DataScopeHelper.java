@@ -244,8 +244,8 @@ public class DataScopeHelper {
                     }
                     log.debug("应用部门过滤: {} scope={}, deptIds={}", annotation.deptFieldName(), scope, deptIds);
                 } else {
-                    // 无可见部门 → 返回空结果
-                    wrapper.apply("1 = 0");
+                    // 无可见部门 → 返回空结果（用不存在的ID避免Druid SQL防火墙拦截）
+                    wrapper.apply(annotation.deptFieldName() + " = -1");
                     log.debug("无可见部门，应用空结果过滤");
                 }
                 break;

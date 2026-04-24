@@ -145,6 +145,11 @@ public class JwtUtil {
         claims.put("orgLevel", loginOrg.getOrgLevel());
         claims.put("orgPath", loginOrg.getOrgPath());
 
+        // 部门信息
+        if (user.getDeptId() != null) {
+            claims.put("deptId", user.getDeptId());
+        }
+
         // 数据范围提示
         if (dataScope != null) {
             claims.put("dataScope", dataScope);

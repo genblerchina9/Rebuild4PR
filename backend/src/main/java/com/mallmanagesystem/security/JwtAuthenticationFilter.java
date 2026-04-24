@@ -167,6 +167,10 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     if (orgIdObj != null) {
                         loginUser.setOrgId(Long.valueOf(orgIdObj.toString()));
                     }
+                    Object deptIdObj = claims.get("deptId");
+                    if (deptIdObj != null) {
+                        loginUser.setDeptId(Long.valueOf(deptIdObj.toString()));
+                    }
                     Object orgLevelObj = claims.get("orgLevel");
                     if (orgLevelObj != null) {
                         loginUser.setOrgLevel(Integer.valueOf(orgLevelObj.toString()));
@@ -246,6 +250,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      */
     private String getJwtFromRequest(HttpServletRequest request) {
         String bearerToken = request.getHeader("Authorization");
+        if (bearerToken == null) {
+            return null;
+        }
         if (StringUtils.hasText(bearerToken) && bearerToken.startsWith("Bearer ")) {
             return bearerToken.substring(7);
         }

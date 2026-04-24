@@ -87,6 +87,9 @@
         </el-table-column>
         <el-table-column prop="description" :label="t('systemMgmt.logs.operDesc')" min-width="150" show-overflow-tooltip />
         <el-table-column prop="operationIp" :label="t('systemMgmt.logs.ipAddress')" width="130" />
+        <el-table-column prop="operationLocation" label="归属地" width="120" show-overflow-tooltip />
+        <el-table-column prop="browser" label="浏览器" width="110" show-overflow-tooltip />
+        <el-table-column prop="os" label="操作系统" width="120" show-overflow-tooltip />
         <el-table-column prop="status" :label="t('common.status')" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="row.status === 0 ? 'success' : 'danger'" size="small">
@@ -99,7 +102,11 @@
             {{ row.responseTime || '-' }}
           </template>
         </el-table-column>
-        <el-table-column prop="requestTime" :label="t('systemMgmt.logs.operTime')" width="160" />
+        <el-table-column prop="requestTime" :label="t('systemMgmt.logs.operTime')" width="180">
+          <template #default="{ row }">
+            {{ formatTime(row.requestTime) }}
+          </template>
+        </el-table-column>
         <el-table-column :label="t('common.actions')" width="80" fixed="right">
           <template #default="{ row }">
             <el-button link type="primary" @click="handleViewDetail(row)">
@@ -112,7 +119,7 @@
       <el-pagination
         v-model:current-page="pagination.pageNum"
         v-model:page-size="pagination.pageSize"
-        :page-sizes="[10, 20, 50, 100]"
+        :page-sizes="[20, 50, 100, 200]"
         :total="pagination.total"
         layout="total, sizes, prev, pager, next, jumper"
       />
@@ -156,6 +163,18 @@
           <span class="detail-value">{{ currentLog.operationIp }}</span>
         </div>
         <div class="detail-row">
+          <span class="detail-label">归属地</span>
+          <span class="detail-value">{{ currentLog.operationLocation || '-' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">浏览器</span>
+          <span class="detail-value">{{ currentLog.browser || '-' }}</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">操作系统</span>
+          <span class="detail-value">{{ currentLog.os || '-' }}</span>
+        </div>
+        <div class="detail-row">
           <span class="detail-label">{{ t('systemMgmt.logs.responseTime') }}</span>
           <span class="detail-value">{{ currentLog.responseTime || '-' }} ms</span>
         </div>
@@ -173,7 +192,7 @@
         </div>
         <div class="detail-row">
           <span class="detail-label">{{ t('systemMgmt.logs.operTime') }}</span>
-          <span class="detail-value">{{ currentLog.requestTime }}</span>
+          <span class="detail-value">{{ formatTime(currentLog.requestTime) }}</span>
         </div>
         <div class="detail-row">
           <span class="detail-label">{{ t('systemMgmt.logs.operDesc') }}</span>
@@ -228,7 +247,7 @@ const searchParams = reactive({
 
 const pagination = reactive({
   pageNum: 1,
-  pageSize: 10,
+  pageSize: 20,
   total: 0
 })
 
@@ -256,6 +275,13 @@ const getOperationTypeText = (type) => {
     'LOGOUT': t('systemMgmt.logs.typeLogout')
   }
   return map[type] || type
+}
+
+const formatTime = (time) => {
+  if (!time) return '-'
+  const d = new Date(time)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
 const formatJson = (data) => {

@@ -87,19 +87,10 @@ export const constantRoutes = [
       }
     ]
   },
-  // 账单详情页面
+  // 账单详情页面（重定向到账单管理列表+详情模式）
   {
     path: '/bill/detail/:id',
-    component: Layout,
-    meta: { hidden: true },
-    children: [
-      {
-        path: '',
-        name: 'BillDetail',
-        component: () => import('@/views/payment/bill/detail.vue'),
-        meta: { title: '账单详情', hidden: true }
-      }
-    ]
+    redirect: to => ({ path: '/payment/billing', query: { id: to.params.id } })
   },
   // 收款登记页面（列表+新增）
   {
