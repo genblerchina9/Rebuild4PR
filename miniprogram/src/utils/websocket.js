@@ -27,6 +27,7 @@ class MiniProgramWebSocket {
   constructor() {
     this.socketTask = null
     this.isConnected = false
+    this.isConnecting = false
     this.manualClose = false
     this.reconnectCount = 0
     this.heartbeatTimer = null
@@ -39,9 +40,10 @@ class MiniProgramWebSocket {
       console.warn('[WS] 无 Token，跳过连接')
       return
     }
-    // 已连接则不重复连接
-    if (this.isConnected) return
+    // 已连接或正在连接中则不重复连接
+    if (this.isConnected || this.isConnecting) return
 
+    this.isConnecting = true
     this.manualClose = false
     const url = WS_HOST + WS_ENDPOINT + '?token=' + encodeURIComponent(token)
 
@@ -50,6 +52,7 @@ class MiniProgramWebSocket {
     this.socketTask.onOpen(() => {
       console.log('[WS] 连接成功')
       this.isConnected = true
+      this.isConnecting = false
       this.reconnectCount = 0
       this._startHeartbeat()
     })
@@ -66,6 +69,7 @@ class MiniProgramWebSocket {
     this.socketTask.onClose(() => {
       console.log('[WS] 连接关闭')
       this.isConnected = false
+      this.isConnecting = false
       this._stopHeartbeat()
       if (!this.manualClose && this.reconnectCount < MAX_RECONNECT) {
         this._scheduleReconnect()
@@ -75,6 +79,7 @@ class MiniProgramWebSocket {
     this.socketTask.onError((err) => {
       console.error('[WS] 连接错误', err)
       this.isConnected = false
+      this.isConnecting = false
     })
   }
 
@@ -91,6 +96,7 @@ class MiniProgramWebSocket {
     }
     this.socketTask = null
     this.isConnected = false
+    this.isConnecting = false
     this.reconnectCount = 0
   }
 

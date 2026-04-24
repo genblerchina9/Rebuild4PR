@@ -464,7 +464,7 @@ function showContractInfo(item) {
 // 弹窗
 .modal-mask {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0, 0, 0, 0.5); display: flex;
+  background: #000; display: flex;
   align-items: flex-end; justify-content: center; z-index: 100;
 }
 

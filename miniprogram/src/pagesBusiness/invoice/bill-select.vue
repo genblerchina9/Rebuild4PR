@@ -91,6 +91,7 @@
 
 <script>
 import { getPaymentPlanPage } from '../api/paymentPlan'
+import { useUserStore } from '@/stores/user'
 
 export default {
   data() {
@@ -174,6 +175,20 @@ export default {
 
     async loadData() {
       this.loading = true
+
+      // 商户身份时按商户ID过滤
+      var userStore = useUserStore()
+      if (userStore.isMerchant) {
+        var mid = userStore.currentMerchant ? userStore.currentMerchant.merchantId : userStore.merchantId
+        if (mid) {
+          this.queryParams.merchantId = mid
+        } else {
+          delete this.queryParams.merchantId
+        }
+      } else {
+        delete this.queryParams.merchantId
+      }
+
       try {
         const res = await getPaymentPlanPage(this.queryParams)
         const data = res.data

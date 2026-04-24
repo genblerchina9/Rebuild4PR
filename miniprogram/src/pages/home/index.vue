@@ -248,6 +248,7 @@ const todoList = ref([])
 const todoTab = ref('all')
 const statusBarPx = ref(0)
 const scrollHeight = ref(0)
+const isFirstLoad = ref(true)
 
 // ---- roles config (权限控制) ----
 const allRoles = [
@@ -482,9 +483,10 @@ onMounted(async () => {
     try {
       // 传递用户类型以获取不同的 KPI 数据
       const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
+      const merchantId = userStore.isMerchant ? userStore.merchantId : null
       const [overviewRes, todosRes] = await Promise.all([
-        getOverview({ userType: userType }),
-        getTodos()
+        getOverview(merchantId ? { userType, merchantId } : { userType }),
+        getTodos(merchantId ? { userType, merchantId } : { userType })
       ])
       if (overviewRes && overviewRes.data) {
         overview.value = overviewRes.data
@@ -518,7 +520,12 @@ onMounted(async () => {
 // 每次页面显示时刷新数据（解决切换身份后数据不更新的问题）
 let _unreadTimer = null
 onShow(async () => {
-  await refreshData()
+  // 首次加载时 onMounted 已在请求数据，跳过避免重复
+  if (isFirstLoad.value) {
+    isFirstLoad.value = false
+  } else {
+    await refreshData()
+  }
   // 定期轮询未读消息数（30秒一次），在此页面存活时保持更新
   if (!_unreadTimer) {
     _unreadTimer = setInterval(function() {
@@ -565,9 +572,10 @@ async function refreshData() {
     try {
       // 传递用户类型以获取不同的 KPI 数据
       const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
+      const merchantId = userStore.isMerchant ? userStore.merchantId : null
       const [overviewRes, todosRes] = await Promise.all([
-        getOverview({ userType: userType }),
-        getTodos()
+        getOverview(merchantId ? { userType, merchantId } : { userType }),
+        getTodos(merchantId ? { userType, merchantId } : { userType })
       ])
       if (overviewRes && overviewRes.data) {
         overview.value = overviewRes.data
@@ -768,9 +776,11 @@ function onScrollToLower() {
 // pull down refresh support
 onPullDownRefresh(async () => {
   try {
+    const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
+    const merchantId = userStore.isMerchant ? userStore.merchantId : null
     const [overviewRes, todosRes] = await Promise.all([
-      getOverview(),
-      getTodos()
+      getOverview(merchantId ? { userType, merchantId } : { userType }),
+      getTodos(merchantId ? { userType, merchantId } : { userType })
     ])
     if (overviewRes && overviewRes.data) overview.value = overviewRes.data
     if (todosRes && todosRes.data) {
