@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantNegotiationMapper">
+
+    <resultMap id="negotiationWithNames" type="com.mallmanagesystem.entity.MerchantNegotiation">
+        <id column="id" property="id"/>
+        <result column="merchant_id" property="merchantId"/>
+        <result column="merchant_name" property="merchantName"/>
+        <result column="brand_id" property="brandId"/>
+        <result column="brand_name" property="brandName"/>
+        <result column="asset_id" property="assetId"/>
+        <result column="asset_name" property="assetName"/>
+        <result column="intention_id" property="intentionId"/>
+        <result column="negotiation_date" property="negotiationDate"/>
+        <result column="negotiation_type" property="negotiationType"/>
+        <result column="negotiation_round" property="negotiationRound"/>
+        <result column="result" property="result"/>
+        <result column="agreement_status" property="agreementStatus"/>
+        <result column="probability" property="probability"/>
+        <result column="negotiator" property="negotiator"/>
+        <result column="follow_up_date" property="followUpDate"/>
+        <result column="next_steps" property="nextSteps"/>
+    </resultMap>
+
+    <select id="selectRecentNegotiations" resultMap="negotiationWithNames">
+        SELECT n.*, m.merchant_name, s.shop_name AS asset_name
+        FROM merchant_negotiation n
+        LEFT JOIN merchant_info m ON n.merchant_id = m.id
+        LEFT JOIN asset_shop s ON n.asset_id = s.id
+        WHERE n.deleted = 0
+        ORDER BY n.negotiation_date DESC
+        LIMIT #{limit}
+    </select>
+
+    <select id="selectPendingFollowUps" resultMap="negotiationWithNames">
+        SELECT n.*, m.merchant_name, s.shop_name AS asset_name
+        FROM merchant_negotiation n
+        LEFT JOIN merchant_info m ON n.merchant_id = m.id
+        LEFT JOIN asset_shop s ON n.asset_id = s.id
+        WHERE n.deleted = 0
+          AND n.follow_up_date IS NOT NULL
+          AND n.follow_up_date &lt;= CURDATE()
+          AND (n.result IS NULL OR n.result = '' OR n.result = 'PENDING')
+        ORDER BY n.follow_up_date ASC
+        LIMIT 50
+    </select>
+
+</mapper>

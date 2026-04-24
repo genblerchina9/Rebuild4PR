@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.MerchantJourneyMapper">
+
+    <!-- 获取商户首次接触日期 -->
+    <select id="selectFirstContactDate" resultType="java.util.Map">
+        SELECT MIN(create_time) AS first_contact_date
+        FROM merchant_negotiation
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+    </select>
+
+    <!-- 获取商户意向阶段数据 -->
+    <select id="selectIntentionStages" resultType="java.util.Map">
+        SELECT id, asset_id, intention_status, create_time, confirmation_date AS confirm_time
+        FROM merchant_intention
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+        ORDER BY create_time
+    </select>
+
+    <!-- 获取商户合同阶段数据（含铺位和品牌信息） -->
+    <select id="selectContractStages" resultType="java.util.Map">
+        SELECT c.id, c.contract_no, c.asset_id, c.contract_start, c.contract_end,
+               c.contract_status, c.standard_rent, c.brand_id,
+               s.shop_code, s.shop_name,
+               b.brand_name
+        FROM merchant_contract c
+        LEFT JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+        LEFT JOIN merchant_brand b ON c.brand_id = b.id AND b.deleted = 0
+        WHERE c.merchant_id = #{merchantId}
+          AND c.deleted = 0
+        ORDER BY c.contract_start
+    </select>
+
+    <!-- 根据合同ID列表获取装修阶段数据 -->
+    <select id="selectRenovationStages" resultType="java.util.Map">
+        SELECT r.contract_id, r.renovation_type, r.planned_start_date AS startDate, r.planned_end_date AS endDate, r.status
+        FROM merchant_renovation r
+        WHERE r.contract_id IN
+        <foreach collection="contractIds" item="cid" open="(" separator="," close=")">
+            #{cid}
+        </foreach>
+          AND r.deleted = 0
+    </select>
+
+    <!-- 获取商户月度销售趋势（最近12个月） -->
+    <select id="selectSalesMonthlyTrend" resultType="java.util.Map">
+        SELECT DATE_FORMAT(report_month, '%Y-%m') AS month,
+               SUM(sales_amount) AS amount
+        FROM merchant_sales_report
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+        GROUP BY DATE_FORMAT(report_month, '%Y-%m')
+        ORDER BY month DESC
+        LIMIT 12
+    </select>
+
+    <!-- 获取付款记录数量 -->
+    <select id="selectPaymentRecordCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM payment_record
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+    </select>
+
+    <!-- 获取退场/终止阶段数据 -->
+    <select id="selectTerminationStages" resultType="java.util.Map">
+        SELECT t.contract_id, t.exit_reason AS terminationReason, t.exit_date AS terminationDate, c.contract_no
+        FROM contract_termination t
+        LEFT JOIN merchant_contract c ON t.contract_id = c.id AND c.deleted = 0
+        WHERE t.merchant_id = #{merchantId}
+          AND t.deleted = 0
+    </select>
+
+    <!-- 获取关联铺位编号列表 -->
+    <select id="selectRelatedShopCodes" resultType="java.lang.String">
+        SELECT DISTINCT s.shop_code
+        FROM merchant_contract c
+        INNER JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
+        WHERE c.merchant_id = #{merchantId}
+          AND c.deleted = 0
+    </select>
+
+    <!-- 获取合同数量 -->
+    <select id="selectContractCount" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM merchant_contract
+        WHERE merchant_id = #{merchantId}
+          AND deleted = 0
+    </select>
+
+    <!-- 按关键词搜索商户 -->
+    <select id="searchMerchants" resultType="java.util.Map">
+        SELECT m.id AS merchantId, m.merchant_name AS merchantName, b.brand_name AS brandName
+        FROM merchant_info m
+        LEFT JOIN merchant_brand b ON m.brand_id = b.id AND b.deleted = 0
+        WHERE m.deleted = 0
+          AND (m.merchant_name LIKE CONCAT('%', #{keyword}, '%')
+               OR b.brand_name LIKE CONCAT('%', #{keyword}, '%'))
+        ORDER BY m.merchant_name
+        LIMIT 20
+    </select>
+
+</mapper>
