@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 统计卡片 -->
     <el-row :gutter="16" class="stat-cards">
       <el-col :span="6">
@@ -672,8 +672,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 
 .stat-cards {

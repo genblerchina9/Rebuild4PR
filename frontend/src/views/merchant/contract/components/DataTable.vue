@@ -129,6 +129,10 @@
                     <Icon name="Clock" :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.contract.history') }}
                   </el-dropdown-item>
+                  <el-dropdown-item command="terminate" v-if="canTerminate(row) && hasAnyPermission(['merchant:contract:terminate'])">
+                    <Icon name="CircleSlash" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    {{ t('merchant.termination.initTermination') }}
+                  </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="canDelete(row)" divided>
                     <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
@@ -170,7 +174,7 @@ const props = defineProps({
   total: { type: Number, default: 0 }
 })
 
-const emit = defineEmits(['add', 'view', 'edit', 'delete', 'page-change', 'create-from-intention', 'renew', 'amend', 'history'])
+const emit = defineEmits(['add', 'view', 'edit', 'delete', 'page-change', 'create-from-intention', 'renew', 'amend', 'terminate', 'history'])
 
 const currentPage = ref(1)
 const pageSize = ref(20)
@@ -209,12 +213,17 @@ const canEdit = (row) => {
 
 // 是否可以续签：生效中或已到期
 const canRenew = (row) => {
-  return ['ACTIVE', 'EXPIRED'].includes(row.contractStatus) && hasAnyPermission(['merchant:contract:add'])
+  return ['ACTIVE', 'EXPIRED'].includes(row.contractStatus) && hasAnyPermission(['merchant:contract:renew'])
 }
 
 // 是否可以变更：仅生效中
 const canAmend = (row) => {
-  return row.contractStatus === 'ACTIVE' && hasAnyPermission(['merchant:contract:edit'])
+  return row.contractStatus === 'ACTIVE' && hasAnyPermission(['merchant:contract:change'])
+}
+
+// 是否可以终止：仅生效中
+const canTerminate = (row) => {
+  return row.contractStatus === 'ACTIVE' && hasAnyPermission(['merchant:contract:terminate'])
 }
 
 // 是否可以查看历史：有版本号大于1 或 续签合同 或 已归档
@@ -248,6 +257,8 @@ const handleCommand = (cmd, row) => {
     emit('amend', row)
   } else if (cmd === 'history') {
     emit('history', row)
+  } else if (cmd === 'terminate') {
+    emit('terminate', row)
   }
 }
 

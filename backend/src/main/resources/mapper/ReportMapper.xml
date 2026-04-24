@@ -1713,13 +1713,66 @@
         AND intention_date BETWEEN #{startDate} AND #{endDate}
     </select>
 
+    <!-- 招商经理全量KPI：意向数 -->
+    <select id="selectIntentionCountAll" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention
+        WHERE deleted = 0
+        AND intention_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理全量KPI：洽谈次数 -->
+    <select id="selectNegotiationCountAll" resultType="int">
+        SELECT COUNT(*) FROM merchant_negotiation
+        WHERE deleted = 0
+        AND negotiation_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理全量KPI：签约数 -->
+    <select id="selectContractCountAll" resultType="int">
+        SELECT COUNT(*) FROM merchant_contract
+        WHERE deleted = 0 AND approval_status = 'APPROVED'
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理全量KPI：签约面积 -->
+    <select id="selectContractAreaAll" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(a.rentable_area), 0)
+        FROM merchant_contract c
+        JOIN asset_shop a ON c.asset_id = a.id AND a.deleted = 0
+        WHERE c.deleted = 0 AND c.approval_status = 'APPROVED'
+        AND c.create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理全量KPI：签约租金 -->
+    <select id="selectContractRentAll" resultType="java.math.BigDecimal">
+        SELECT COALESCE(SUM(standard_rent), 0) FROM merchant_contract
+        WHERE deleted = 0 AND approval_status = 'APPROVED'
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 招商经理全量KPI：品牌引进数 -->
+    <select id="selectBrandCountAll" resultType="int">
+        SELECT COUNT(DISTINCT brand_id) FROM merchant_contract
+        WHERE deleted = 0 AND approval_status = 'APPROVED'
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+        AND brand_id IS NOT NULL AND brand_id != ''
+    </select>
+
+    <!-- 招商经理全量KPI：已签约意向数 -->
+    <select id="selectConvertedIntentionAll" resultType="int">
+        SELECT COUNT(*) FROM merchant_intention i
+        INNER JOIN merchant_contract c ON c.intention_id = i.id AND c.deleted = 0 AND c.approval_status = 'APPROVED'
+        WHERE i.deleted = 0
+        AND i.intention_date BETWEEN #{startDate} AND #{endDate}
+    </select>
+
     <!-- 运营经理：销售达标率统计 -->
     <select id="selectSalesComplianceStats" resultType="java.util.Map">
         SELECT
             COUNT(*) AS totalMerchants,
             SUM(CASE WHEN ms.total_amount >= COALESCE(a.rentable_area, 0) * 50 THEN 1 ELSE 0 END) AS compliantMerchants
         FROM merchant_sales_report ms
-        JOIN asset_shop a ON ms.asset_id = a.id AND a.deleted = 0
+        JOIN asset_shop a ON ms.shop_id = a.id AND a.deleted = 0
         WHERE ms.deleted = 0 AND ms.status = 'APPROVED'
         AND ms.report_month BETWEEN #{startDate} AND #{endDate}
     </select>
@@ -1730,7 +1783,7 @@
             CASE WHEN a.rentable_area > 0 THEN ms.total_amount / a.rentable_area ELSE 0 END
         ), 0)
         FROM merchant_sales_report ms
-        JOIN asset_shop a ON ms.asset_id = a.id AND a.deleted = 0
+        JOIN asset_shop a ON ms.shop_id = a.id AND a.deleted = 0
         WHERE ms.deleted = 0 AND ms.status = 'APPROVED'
         AND ms.report_month BETWEEN #{startDate} AND #{endDate}
     </select>
@@ -1755,12 +1808,8 @@
 
     <!-- 运营经理：异动处理率 -->
     <select id="selectAnomalyHandlingStats" resultType="java.util.Map">
-        SELECT
-            COUNT(*) AS totalAnomalies,
-            SUM(CASE WHEN status = 'RESOLVED' THEN 1 ELSE 0 END) AS handledAnomalies
-        FROM merchant_anomaly
-        WHERE deleted = 0
-        AND create_time BETWEEN #{startDate} AND #{endDate}
+        SELECT 0 AS totalAnomalies, 0 AS handledAnomalies
+        FROM DUAL
     </select>
 
     <!-- 运营经理：开业完成率 -->
@@ -1801,7 +1850,7 @@
              AND contract_start &lt;= CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01')
              AND contract_end >= CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01')) AS expectedContracts,
             (SELECT COUNT(DISTINCT contract_id) FROM contract_monthly_fee
-             WHERE deleted = 0 AND fee_month = CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'))) AS generatedContracts
+             WHERE deleted = 0 AND `year_month` = CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'))) AS generatedContracts
     </select>
 
     <!-- 财务经理：租金收入达成率 -->
@@ -1830,7 +1879,7 @@
         SELECT COUNT(*) FROM wo_work_order
         WHERE deleted = 0 AND status = 'COMPLETED'
         AND assigned_to = #{userId}
-        AND completed_at BETWEEN #{startDate} AND #{endDate}
+        AND update_time BETWEEN #{startDate} AND #{endDate}
     </select>
 
     <!-- 物业：工单完成率 -->
@@ -1846,21 +1895,23 @@
 
     <!-- 物业：平均响应时长(分钟) -->
     <select id="selectAvgResponseTime" resultType="java.math.BigDecimal">
-        SELECT COALESCE(AVG(TIMESTAMPDIFF(MINUTE, create_time, accepted_at)), 0)
+        SELECT COALESCE(AVG(TIMESTAMPDIFF(MINUTE, create_time, update_time)), 0)
         FROM wo_work_order
         WHERE deleted = 0
         AND assigned_to = #{userId}
-        AND accepted_at IS NOT NULL
+        AND status IN ('IN_PROGRESS', 'COMPLETED')
+        AND update_time IS NOT NULL
         AND create_time BETWEEN #{startDate} AND #{endDate}
     </select>
 
     <!-- 物业：平均处理时长(小时) -->
     <select id="selectAvgHandleTime" resultType="java.math.BigDecimal">
-        SELECT COALESCE(AVG(TIMESTAMPDIFF(HOUR, accepted_at, completed_at)), 0)
+        SELECT COALESCE(AVG(TIMESTAMPDIFF(HOUR, create_time, update_time)), 0)
         FROM wo_work_order
         WHERE deleted = 0
         AND assigned_to = #{userId}
-        AND accepted_at IS NOT NULL AND completed_at IS NOT NULL
+        AND status = 'COMPLETED'
+        AND update_time IS NOT NULL
         AND create_time BETWEEN #{startDate} AND #{endDate}
     </select>
 
@@ -1868,10 +1919,58 @@
     <select id="selectUrgentCompletionStats" resultType="java.util.Map">
         SELECT
             COUNT(*) AS totalUrgent,
-            SUM(CASE WHEN status = 'COMPLETED' AND completed_at &lt;= deadline THEN 1 ELSE 0 END) AS completedOnTime
+            SUM(CASE WHEN status = 'COMPLETED' AND update_time &lt;= deadline THEN 1 ELSE 0 END) AS completedOnTime
         FROM wo_work_order
         WHERE deleted = 0
         AND assigned_to = #{userId}
+        AND priority = 'URGENT'
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业全量KPI：工单完成数 -->
+    <select id="selectWorkOrderCompletedAll" resultType="int">
+        SELECT COUNT(*) FROM wo_work_order
+        WHERE deleted = 0 AND status = 'COMPLETED'
+        AND update_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业全量KPI：工单完成率 -->
+    <select id="selectWorkOrderCompletionAll" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalCount,
+            SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedCount
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业全量KPI：平均响应时长(分钟) -->
+    <select id="selectAvgResponseTimeAll" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(TIMESTAMPDIFF(MINUTE, create_time, update_time)), 0)
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND status IN ('IN_PROGRESS', 'COMPLETED')
+        AND update_time IS NOT NULL
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业全量KPI：平均处理时长(小时) -->
+    <select id="selectAvgHandleTimeAll" resultType="java.math.BigDecimal">
+        SELECT COALESCE(AVG(TIMESTAMPDIFF(HOUR, create_time, update_time)), 0)
+        FROM wo_work_order
+        WHERE deleted = 0
+        AND status = 'COMPLETED'
+        AND update_time IS NOT NULL
+        AND create_time BETWEEN #{startDate} AND #{endDate}
+    </select>
+
+    <!-- 物业全量KPI：急单处理率 -->
+    <select id="selectUrgentCompletionAll" resultType="java.util.Map">
+        SELECT
+            COUNT(*) AS totalUrgent,
+            SUM(CASE WHEN status = 'COMPLETED' AND update_time &lt;= deadline THEN 1 ELSE 0 END) AS completedOnTime
+        FROM wo_work_order
+        WHERE deleted = 0
         AND priority = 'URGENT'
         AND create_time BETWEEN #{startDate} AND #{endDate}
     </select>

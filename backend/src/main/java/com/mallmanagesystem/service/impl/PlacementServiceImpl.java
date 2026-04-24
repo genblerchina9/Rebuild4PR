@@ -301,7 +301,7 @@ public class PlacementServiceImpl implements IPlacementService {
         intention.setAssetId(shopId);
         intention.setAssetType("SHOP");
         intention.setMerchantId(merchantId);
-        intention.setBrandId(brandId);
+        intention.setBrandId(brandId != null ? brandId.toString() : null);
         intention.setBusinessTypeId(businessTypeId);
 
         // 租金和面积

@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 搜索条件 -->
     <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
       <el-form-item :label="t('merchant.info.keyword')" prop="keyword">
@@ -173,8 +173,22 @@
                 </el-form-item>
               </el-col>
               <el-col :span="12">
-                <el-form-item :label="t('merchant.info.merchantCode')" prop="merchantCode">
-                  <el-input v-model="form.merchantCode" :placeholder="t('merchant.common.pleaseInput') + t('merchant.info.merchantCode')" />
+                <el-form-item :label="t('merchant.info.merchantCode')" :prop="merchantCodeConfig?.genMode === 'MANUAL' ? 'merchantCode' : undefined">
+                  <el-input
+                    v-if="form.id"
+                    :model-value="form.merchantCode"
+                    disabled
+                  />
+                  <el-input
+                    v-else-if="merchantCodeConfig?.genMode === 'MANUAL'"
+                    v-model="form.merchantCode"
+                    :placeholder="t('merchant.common.pleaseInput') + t('merchant.info.merchantCode')"
+                  />
+                  <el-input
+                    v-else
+                    :placeholder="t('merchant.info.autoGenerateCode')"
+                    disabled
+                  />
                 </el-form-item>
               </el-col>
             </el-row>
@@ -450,8 +464,8 @@
             </el-row>
           </el-tab-pane>
 
-          <!-- 开票信息 Tab（仅在编辑时显示） -->
-          <el-tab-pane v-if="form.id" label="开票信息" name="invoice">
+          <!-- 开票信息 Tab -->
+          <el-tab-pane label="开票信息" name="invoice">
             <InvoiceInfoTab :merchant-id="form.id" />
           </el-tab-pane>
         </el-tabs>
@@ -573,6 +587,7 @@ import InvoiceInfoTab from './components/InvoiceInfoTab.vue'
 import { getMerchantPage, getMerchantById, createMerchant, updateMerchant, deleteMerchant, updateMerchantStatus, getMerchantBrands } from "@/api/merchant/info"
 import { getBrandsByScene } from "@/api/merchant/brand"
 import { getActiveBusinessTypes } from "@/api/system/businessType"
+import { getCodeConfig } from '@/api/system/codeRule'
 import { hasAnyPermission } from '@/utils/auth'
 
 const { t } = useI18n()
@@ -591,6 +606,7 @@ const single = ref(true)
 const multiple = ref(true)
 const total = ref(0)
 const title = ref("")
+const merchantCodeConfig = ref(null) // 编码规则配置
 const activeTab = ref('basic')
 const detailTab = ref('basic')
 const detailData = ref({})
@@ -682,7 +698,7 @@ const data = reactive({
   },
   rules: {
     merchantName: [
-      { required: true, message: t('merchant.info.merchantNameRequired'), trigger: "blur" }
+      { required: true, whitespace: true, message: t('merchant.info.merchantNameRequired'), trigger: "blur" }
     ],
     merchantCode: [
       { required: true, message: t('merchant.info.merchantCodeRequired'), trigger: "blur" }
@@ -823,8 +839,14 @@ function handleSelectionChange(selection) {
 }
 
 /** 新增按钮操作 */
-function handleAdd() {
+async function handleAdd() {
   reset()
+  try {
+    const res = await getCodeConfig('MERCHANT')
+    merchantCodeConfig.value = res.data || null
+  } catch (e) {
+    merchantCodeConfig.value = null
+  }
   open.value = true
   title.value = t('merchant.info.addMerchant')
 }
@@ -961,14 +983,14 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 .mb8 {
   margin-bottom: 8px;
 }
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 12px;
   display: flex;
   justify-content: flex-end;
 }

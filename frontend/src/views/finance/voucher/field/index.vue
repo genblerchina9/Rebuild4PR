@@ -1,5 +1,5 @@
 <template>
-  <div class="voucher-field-page app-container">
+  <div class="voucher-field-page page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="page-header-left">

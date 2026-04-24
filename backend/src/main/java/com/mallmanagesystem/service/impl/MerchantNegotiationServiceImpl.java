@@ -48,7 +48,7 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
     private final AssetShopMapper assetShopMapper;
 
     @Override
-    public PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, Long brandId, Long assetId, String negotiationType, String result) {
+    public PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, String brandId, Long assetId, String negotiationType, String result) {
         try {
             LambdaQueryWrapper<MerchantNegotiation> queryWrapper = new LambdaQueryWrapper<>();
             queryWrapper.eq(MerchantNegotiation::getDeleted, 0);
@@ -67,9 +67,9 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                 queryWrapper.eq(MerchantNegotiation::getMerchantId, merchantId);
             }
 
-            // 品牌ID过滤
-            if (brandId != null) {
-                queryWrapper.eq(MerchantNegotiation::getBrandId, brandId);
+            // 品牌ID过滤（逗号分隔字段，使用FIND_IN_SET）
+            if (StringUtils.hasText(brandId)) {
+                queryWrapper.apply("FIND_IN_SET({0}, brand_id) > 0", brandId);
             }
 
             // 铺位ID过滤
@@ -208,11 +208,18 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                 throw BusinessException.badRequest("商户ID不能为空");
             }
 
-            // 查询并设置品牌名称
-            if (negotiation.getBrandId() != null && !StringUtils.hasText(negotiation.getBrandName())) {
-                MerchantBrand brand = merchantBrandMapper.selectById(negotiation.getBrandId());
-                if (brand != null) {
-                    negotiation.setBrandName(brand.getBrandName());
+            // 查询并设置品牌名称（支持逗号分隔的多品牌）
+            if (StringUtils.hasText(negotiation.getBrandId()) && !StringUtils.hasText(negotiation.getBrandName())) {
+                java.util.List<Long> ids = new java.util.ArrayList<>();
+                for (String s : negotiation.getBrandId().split(",")) {
+                    try { ids.add(Long.parseLong(s.trim())); } catch (NumberFormatException e) { /* skip */ }
+                }
+                if (!ids.isEmpty()) {
+                    java.util.List<String> names = merchantBrandMapper.selectBatchIds(ids).stream()
+                        .map(MerchantBrand::getBrandName).filter(Objects::nonNull).collect(Collectors.toList());
+                    if (!names.isEmpty()) {
+                        negotiation.setBrandName(String.join(",", names));
+                    }
                 }
             }
 
@@ -414,6 +421,18 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                             .collect(Collectors.toMap(MerchantInfo::getId, MerchantInfo::getMerchantName, (a, b) -> a));
                     records.forEach(r -> r.setMerchantName(nameMap.get(r.getMerchantId())));
                 }
+
+                // 补充资产名称
+                Set<Long> assetIds = records.stream()
+                        .map(MerchantNegotiation::getAssetId)
+                        .filter(Objects::nonNull)
+                        .collect(Collectors.toSet());
+                if (!assetIds.isEmpty()) {
+                    Map<Long, String> assetNameMap = assetShopMapper.selectBatchIds(assetIds)
+                            .stream()
+                            .collect(Collectors.toMap(AssetShop::getId, AssetShop::getShopName, (a, b) -> a));
+                    records.forEach(r -> r.setAssetName(assetNameMap.get(r.getAssetId())));
+                }
             }
 
             return records;
@@ -540,24 +559,35 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
         if (records == null || records.isEmpty()) return;
 
         // 第1步：有 brandId 但缺 brandName 的记录，从品牌表补充
-        Set<Long> brandIds = records.stream()
-                .filter(r -> !StringUtils.hasText(r.getBrandName()) && r.getBrandId() != null)
-                .map(MerchantNegotiation::getBrandId)
-                .collect(Collectors.toSet());
-        Map<Long, String> brandNameMap = new HashMap<>();
-        if (!brandIds.isEmpty()) {
-            brandNameMap = merchantBrandMapper.selectBatchIds(brandIds)
+        Set<Long> allBrandIds = new java.util.HashSet<>();
+        records.stream()
+                .filter(r -> !StringUtils.hasText(r.getBrandName()) && StringUtils.hasText(r.getBrandId()))
+                .forEach(r -> {
+                    for (String s : r.getBrandId().split(",")) {
+                        try { allBrandIds.add(Long.parseLong(s.trim())); } catch (NumberFormatException e) { /* skip */ }
+                    }
+                });
+        if (!allBrandIds.isEmpty()) {
+            Map<Long, String> brandNameMap = merchantBrandMapper.selectBatchIds(allBrandIds)
                     .stream()
                     .collect(Collectors.toMap(MerchantBrand::getId, MerchantBrand::getBrandName, (a, b) -> a));
-            Map<Long, String> finalMap = brandNameMap;
             records.stream()
-                    .filter(r -> !StringUtils.hasText(r.getBrandName()) && r.getBrandId() != null)
-                    .forEach(r -> r.setBrandName(finalMap.get(r.getBrandId())));
+                    .filter(r -> !StringUtils.hasText(r.getBrandName()) && StringUtils.hasText(r.getBrandId()))
+                    .forEach(r -> {
+                        java.util.List<String> names = new java.util.ArrayList<>();
+                        for (String s : r.getBrandId().split(",")) {
+                            try {
+                                String name = brandNameMap.get(Long.parseLong(s.trim()));
+                                if (name != null) names.add(name);
+                            } catch (NumberFormatException e) { /* skip */ }
+                        }
+                        if (!names.isEmpty()) r.setBrandName(String.join(",", names));
+                    });
         }
 
         // 第2步：brandId 为空的记录，尝试从意向表反查
         List<MerchantNegotiation> noBrand = records.stream()
-                .filter(r -> r.getBrandId() == null)
+                .filter(r -> !StringUtils.hasText(r.getBrandId()))
                 .collect(Collectors.toList());
         if (noBrand.isEmpty()) return;
 
@@ -566,15 +596,14 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                 .filter(r -> r.getIntentionId() != null)
                 .map(MerchantNegotiation::getIntentionId)
                 .collect(Collectors.toSet());
-        Map<Long, MerchantIntention> intentionMap = new HashMap<>();
         if (!intentionIds.isEmpty()) {
-            intentionMap = merchantIntentionMapper.selectBatchIds(intentionIds)
+            Map<Long, MerchantIntention> intentionMap = merchantIntentionMapper.selectBatchIds(intentionIds)
                     .stream()
                     .collect(Collectors.toMap(MerchantIntention::getId, i -> i, (a, b) -> a));
             for (MerchantNegotiation r : noBrand) {
                 if (r.getIntentionId() != null) {
                     MerchantIntention intention = intentionMap.get(r.getIntentionId());
-                    if (intention != null && intention.getBrandId() != null) {
+                    if (intention != null && StringUtils.hasText(intention.getBrandId())) {
                         r.setBrandId(intention.getBrandId());
                         r.setBrandName(intention.getBrandName());
                     }
@@ -584,7 +613,7 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
 
         // 2b: 仍然没有品牌的，通过 merchantId + assetId 从意向表查最新一条
         List<MerchantNegotiation> stillNoBrand = noBrand.stream()
-                .filter(r -> r.getBrandId() == null && r.getMerchantId() != null && r.getAssetId() != null)
+                .filter(r -> !StringUtils.hasText(r.getBrandId()) && r.getMerchantId() != null && r.getAssetId() != null)
                 .collect(Collectors.toList());
         for (MerchantNegotiation r : stillNoBrand) {
             try {
@@ -593,18 +622,24 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
                                 .eq(MerchantIntention::getMerchantId, r.getMerchantId())
                                 .eq(MerchantIntention::getAssetId, r.getAssetId())
                                 .isNotNull(MerchantIntention::getBrandId)
+                                .ne(MerchantIntention::getBrandId, "")
                                 .eq(MerchantIntention::getDeleted, 0)
                                 .orderByDesc(MerchantIntention::getCreateTime)
                                 .last("LIMIT 1")
                 );
-                if (intention != null && intention.getBrandId() != null) {
+                if (intention != null && StringUtils.hasText(intention.getBrandId())) {
                     r.setBrandId(intention.getBrandId());
                     r.setBrandName(intention.getBrandName());
                     // 同时补充品牌名称（意向表中可能也没有）
                     if (!StringUtils.hasText(r.getBrandName())) {
-                        MerchantBrand brand = merchantBrandMapper.selectById(intention.getBrandId());
-                        if (brand != null) {
-                            r.setBrandName(brand.getBrandName());
+                        Set<Long> ids = new java.util.HashSet<>();
+                        for (String s : intention.getBrandId().split(",")) {
+                            try { ids.add(Long.parseLong(s.trim())); } catch (NumberFormatException e) { /* skip */ }
+                        }
+                        if (!ids.isEmpty()) {
+                            java.util.List<String> names = merchantBrandMapper.selectBatchIds(ids).stream()
+                                .map(MerchantBrand::getBrandName).filter(Objects::nonNull).collect(Collectors.toList());
+                            if (!names.isEmpty()) r.setBrandName(String.join(",", names));
                         }
                     }
                 }

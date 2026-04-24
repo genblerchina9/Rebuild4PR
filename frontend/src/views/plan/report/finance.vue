@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <el-page-header @back="goBack" :content="$t('plan.report.finance')" style="margin-bottom: 16px" />
     <el-row :gutter="16" style="margin-bottom: 16px">
       <el-col :span="6" v-for="card in kpiCards" :key="card.code">

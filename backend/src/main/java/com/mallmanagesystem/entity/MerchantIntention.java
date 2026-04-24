@@ -102,7 +102,7 @@ public class MerchantIntention implements Serializable {
      * 品牌ID
      */
     @TableField("brand_id")
-    private Long brandId;
+    private String brandId;
 
     /**
      * 品牌名称（冗余字段）

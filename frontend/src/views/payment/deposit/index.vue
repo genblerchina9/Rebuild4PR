@@ -1,5 +1,5 @@
 <template>
-  <div class="deposit-page app-container">
+  <div class="deposit-page page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <h3 class="page-title">{{ $t('deposit.title') }}</h3>

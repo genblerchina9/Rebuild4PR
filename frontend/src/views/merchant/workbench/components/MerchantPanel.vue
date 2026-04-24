@@ -3,7 +3,12 @@
     <!-- 面板头部 -->
     <div class="panel-header">
       <h3>{{ assetDetail?.name || t('merchant.workbench.assetDetail') }}</h3>
-      <el-button :icon="Close" text @click="handleClose" />
+      <div class="header-actions">
+        <el-tooltip v-if="assetDetail?.id" :content="t('merchant.workbench.archive.openArchive')" placement="bottom">
+          <el-button :icon="Clock" text @click="openArchive" />
+        </el-tooltip>
+        <el-button :icon="Close" text @click="handleClose" />
+      </div>
     </div>
 
     <el-scrollbar class="panel-content">
@@ -147,30 +152,30 @@
                   {{ assetDetail?.managementFee ? `${assetDetail.managementFee} ${t('merchant.policy.unitYuanPerSqmMonth')}` : '-' }}
                 </el-descriptions-item>
               </el-descriptions>
-            </template>
-            <template v-else-if="userStore.hasPermission('merchant:policy:add')">
-              <el-select
-                v-model="selectedPolicyId"
-                :placeholder="t('merchant.workbench.selectPolicy')"
-                filterable
-                clearable
-                style="width: 100%"
-                :loading="loadingPolicies"
-                @focus="loadPolicies"
-                @change="handlePolicySelect"
-              >
-                <el-option
-                  v-for="policy in policyOptions"
-                  :key="policy.id"
-                  :label="policy.policyName"
-                  :value="policy.id"
+              <div v-if="!assetDetail?.contractId && userStore.hasPermission('merchant:policy:add')" style="margin-top: 12px">
+                <el-select
+                  v-model="selectedPolicyId"
+                  :placeholder="t('merchant.workbench.changePolicy')"
+                  filterable
+                  clearable
+                  style="width: 100%"
+                  :loading="loadingPolicies"
+                  @focus="loadPolicies"
+                  @change="handlePolicySelect"
                 >
-                  <span>{{ policy.policyName }}</span>
-                  <span style="float: right; color: var(--text-secondary); font-size: 12px">
-                    {{ policy.standardRent ? `${policy.standardRent}${t('merchant.policy.unitYuanPerSqmMonth')}` : '' }}
-                  </span>
-                </el-option>
-              </el-select>
+                  <el-option
+                    v-for="policy in otherPolicyOptions"
+                    :key="policy.id"
+                    :label="policy.policyName"
+                    :value="policy.id"
+                  >
+                    <span>{{ policy.policyName }}</span>
+                    <span style="float: right; color: var(--text-secondary); font-size: 12px">
+                      {{ policy.standardRent ? `${policy.standardRent}${t('merchant.policy.unitYuanPerSqmMonth')}` : '' }}
+                    </span>
+                  </el-option>
+                </el-select>
+              </div>
             </template>
             <el-empty v-else :description="t('merchant.workbench.noPolicy')" :image-size="60" />
           </div>
@@ -460,6 +465,9 @@
         </el-collapse-transition>
       </el-card>
     </el-scrollbar>
+
+    <!-- 铺位档案 Drawer -->
+    <AssetArchiveDrawer ref="archiveDrawerRef" />
   </div>
 </template>
 
@@ -467,11 +475,13 @@
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Document, Tickets, UserFilled, Timer, ChatDotRound, ArrowUp, Close, Location } from '@element-plus/icons-vue'
+import { Clock } from 'lucide-vue-next'
 import { ElMessage } from 'element-plus'
 import { useUserStore } from '@/stores/user'
 import { getPolicyList } from '@/api/merchant/policy'
 import { setAssetPolicy } from '@/api/merchant/workbench'
 import LifecycleTimeline from './LifecycleTimeline.vue'
+import AssetArchiveDrawer from './AssetArchiveDrawer.vue'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -579,6 +589,13 @@ const handleStageClick = (stageKey) => {
 const policyOptions = ref([])
 const loadingPolicies = ref(false)
 const selectedPolicyId = ref(null)
+
+// 排除当前已设置的政策
+const otherPolicyOptions = computed(() => {
+  const currentId = props.assetDetail?.policyId
+  if (!currentId) return policyOptions.value
+  return policyOptions.value.filter(p => String(p.id) !== String(currentId))
+})
 
 const loadPolicies = async () => {
   if (policyOptions.value.length > 0) return // 已加载过
@@ -792,6 +809,15 @@ const handleClose = () => {
   emit('close')
 }
 
+// ==================== 铺位档案 ====================
+const archiveDrawerRef = ref(null)
+
+const openArchive = () => {
+  if (archiveDrawerRef.value && props.assetDetail?.id) {
+    archiveDrawerRef.value.open(props.assetDetail.id, props.assetDetail?.name)
+  }
+}
+
 const emitAction = (action, data) => {
   emit('action', { action, data })
 }
@@ -835,6 +861,12 @@ watch(() => props.assetDetail?.id, () => {
       font-size: 16px;
       font-weight: 600;
       color: var(--text-primary);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
   }
 

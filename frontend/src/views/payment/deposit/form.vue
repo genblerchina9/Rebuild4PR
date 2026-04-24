@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <el-card shadow="never">
       <!-- 头部 -->
       <template #header>

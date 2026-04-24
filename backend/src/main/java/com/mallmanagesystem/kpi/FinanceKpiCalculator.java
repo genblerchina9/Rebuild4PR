@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -48,16 +49,16 @@ public class FinanceKpiCalculator implements KpiCalculator {
 
         // 2. 欠租处理率
         Map<String, Object> overdueStats = reportMapper.selectOverdueHandlingStats(startDate, endDate);
-        int handledOverdue = toInt(overdueStats.get("handledCount"));
-        int totalOverdue = toInt(overdueStats.get("totalCount"));
+        int handledOverdue = toInt(overdueStats.get("handledOverdue"));
+        int totalOverdue = toInt(overdueStats.get("totalOverdue"));
         BigDecimal overdueRate = percentage(handledOverdue, totalOverdue);
         indicators.add(buildIndicator("overdue_handling_rate", "欠租处理率",
                 overdueRate, "%", "merchant_bill"));
 
         // 3. 费用生成及时率
         Map<String, Object> feeStats = reportMapper.selectFeeGenerationStats(year, month);
-        int generatedContracts = toInt(feeStats.get("generatedCount"));
-        int expectedContracts = toInt(feeStats.get("expectedCount"));
+        int generatedContracts = toInt(feeStats.get("generatedContracts"));
+        int expectedContracts = toInt(feeStats.get("expectedContracts"));
         BigDecimal feeRate = percentage(generatedContracts, expectedContracts);
         indicators.add(buildIndicator("fee_generation_rate", "费用生成及时率",
                 feeRate, "%", "merchant_monthly_fee"));
@@ -98,14 +99,16 @@ public class FinanceKpiCalculator implements KpiCalculator {
         if ("QUARTER".equals(periodType)) {
             int qStart = ((month - 1) / 3) * 3 + 1;
             int qEnd = qStart + 2;
+            String lastDay = String.valueOf(LocalDate.of(year, qEnd, 1).lengthOfMonth());
             return new String[]{
                     year + "-" + pad(qStart) + "-01",
-                    year + "-" + pad(qEnd) + "-31"
+                    year + "-" + pad(qEnd) + "-" + lastDay + " 23:59:59"
             };
         }
+        int lastDay = LocalDate.of(year, month, 1).lengthOfMonth();
         return new String[]{
                 year + "-" + pad(month) + "-01",
-                year + "-" + pad(month) + "-31"
+                year + "-" + pad(month) + "-" + pad(lastDay) + " 23:59:59"
         };
     }
 

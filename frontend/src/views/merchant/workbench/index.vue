@@ -84,6 +84,13 @@
       @success="handleOperationSuccess"
     />
 
+    <!-- 政策选择弹窗（从已有政策中选择关联） -->
+    <PolicySelectDialog
+      v-model="policySelectVisible"
+      :asset-id="selectedAssetId"
+      @success="handleOperationSuccess"
+    />
+
     <!-- 普通业务弹窗 -->
     <NegotiationFormDialog
       v-model="negotiationDialogVisible"
@@ -151,6 +158,7 @@ import ContractFormDialog from './components/dialogs/ContractFormDialog.vue'
 import MerchantEntryDialog from './components/dialogs/MerchantEntryDialog.vue'
 import MerchantExitDialog from './components/dialogs/MerchantExitDialog.vue'
 import NegotiationDetailDialog from './components/dialogs/NegotiationDetailDialog.vue'
+import PolicySelectDialog from './components/dialogs/PolicySelectDialog.vue'
 
 const { t } = useI18n()
 const router = useRouter()
@@ -188,6 +196,7 @@ const contextMenuPosition = ref({ x: 0, y: 0 })
 // ==================== 弹窗可见性 ====================
 const policyDetailVisible = ref(false)
 const policyFormVisible = ref(false)
+const policySelectVisible = ref(false)
 const negotiationDialogVisible = ref(false)
 const intentionDialogVisible = ref(false)
 const currentNegotiationData = ref(null)
@@ -242,6 +251,9 @@ const handleAction = (actionObj) => {
       break
     case 'EDIT_POLICY':
       policyFormVisible.value = true
+      break
+    case 'SET_POLICY':
+      policySelectVisible.value = true
       break
     case 'ADD_NEGOTIATION':
       negotiationDialogVisible.value = true

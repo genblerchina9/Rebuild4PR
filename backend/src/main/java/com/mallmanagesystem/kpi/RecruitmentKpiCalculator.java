@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -36,28 +36,26 @@ public class RecruitmentKpiCalculator implements KpiCalculator {
         String startDate = dateRange[0];
         String endDate = dateRange[1];
 
-        List<String> usernames = Collections.singletonList(username);
-
         List<KpiIndicatorVO> indicators = new ArrayList<KpiIndicatorVO>();
 
-        // 1. 新增意向数
-        Integer intentionCount = reportMapper.selectIntentionCountByUser(usernames, startDate, endDate);
+        // 1. 新增意向数（全量统计，不按用户过滤）
+        Integer intentionCount = reportMapper.selectIntentionCountAll(startDate, endDate);
         indicators.add(buildIndicator("new_intention_count", "新增意向数",
                 toBigDecimal(intentionCount), "个", "merchant_intention"));
 
-        // 2. 洽谈带看次数
-        Integer negotiationCount = reportMapper.selectNegotiationCountByUser(usernames, startDate, endDate);
+        // 2. 洽谈带看次数（全量统计）
+        Integer negotiationCount = reportMapper.selectNegotiationCountAll(startDate, endDate);
         indicators.add(buildIndicator("negotiation_count", "洽谈带看次数",
                 toBigDecimal(negotiationCount), "次", "merchant_negotiation"));
 
-        // 3. 签约数量
-        Integer contractCount = reportMapper.selectContractCountByUser(userId, startDate, endDate);
+        // 3. 签约数量（全量统计）
+        Integer contractCount = reportMapper.selectContractCountAll(startDate, endDate);
         indicators.add(buildIndicator("contract_count", "签约数量",
-                toBigDecimal(contractCount), "个", "joint_contract"));
+                toBigDecimal(contractCount), "个", "merchant_contract"));
 
-        // 4. 意向转化率
-        Integer converted = reportMapper.selectConvertedIntentionByUser(usernames, startDate, endDate);
-        Integer totalFollowed = reportMapper.selectTotalFollowedIntentionByUser(usernames, startDate, endDate);
+        // 4. 意向转化率（全量统计）
+        Integer converted = reportMapper.selectConvertedIntentionAll(startDate, endDate);
+        Integer totalFollowed = intentionCount;
         BigDecimal conversionRate = BigDecimal.ZERO;
         if (totalFollowed != null && totalFollowed > 0 && converted != null) {
             conversionRate = new BigDecimal(converted)
@@ -67,18 +65,18 @@ public class RecruitmentKpiCalculator implements KpiCalculator {
         indicators.add(buildIndicator("conversion_rate", "意向转化率",
                 conversionRate, "%", "merchant_intention"));
 
-        // 5. 签约面积
-        BigDecimal contractArea = reportMapper.selectContractAreaByUser(userId, startDate, endDate);
+        // 5. 签约面积（全量统计）
+        BigDecimal contractArea = reportMapper.selectContractAreaAll(startDate, endDate);
         indicators.add(buildIndicator("contract_area", "签约面积",
-                nullSafe(contractArea), "㎡", "joint_contract"));
+                nullSafe(contractArea), "㎡", "merchant_contract"));
 
-        // 6. 签约租金总额
-        BigDecimal contractRent = reportMapper.selectContractRentByUser(userId, startDate, endDate);
+        // 6. 签约租金总额（全量统计）
+        BigDecimal contractRent = reportMapper.selectContractRentAll(startDate, endDate);
         indicators.add(buildIndicator("contract_rent", "签约租金总额",
-                nullSafe(contractRent), "元", "joint_contract"));
+                nullSafe(contractRent), "元", "merchant_contract"));
 
-        // 7. 品牌引进数
-        Integer brandCount = reportMapper.selectBrandCountByUser(userId, startDate, endDate);
+        // 7. 品牌引进数（全量统计）
+        Integer brandCount = reportMapper.selectBrandCountAll(startDate, endDate);
         indicators.add(buildIndicator("brand_introduced", "品牌引进数",
                 toBigDecimal(brandCount), "个", "merchant_brand"));
 
@@ -102,15 +100,16 @@ public class RecruitmentKpiCalculator implements KpiCalculator {
         if ("QUARTER".equals(periodType)) {
             int qStart = ((month - 1) / 3) * 3 + 1;
             int qEnd = qStart + 2;
+            String lastDay = String.valueOf(LocalDate.of(year, qEnd, 1).lengthOfMonth());
             return new String[]{
                     year + "-" + pad(qStart) + "-01",
-                    year + "-" + pad(qEnd) + "-31"
+                    year + "-" + pad(qEnd) + "-" + lastDay + " 23:59:59"
             };
         }
-        // default MONTH
+        int lastDay = LocalDate.of(year, month, 1).lengthOfMonth();
         return new String[]{
                 year + "-" + pad(month) + "-01",
-                year + "-" + pad(month) + "-31"
+                year + "-" + pad(month) + "-" + pad(lastDay) + " 23:59:59"
         };
     }
 

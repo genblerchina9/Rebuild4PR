@@ -1,5 +1,5 @@
 <template>
-  <div class="invoice-request-page app-container">
+  <div class="invoice-request-page page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <div class="page-title-wrapper">

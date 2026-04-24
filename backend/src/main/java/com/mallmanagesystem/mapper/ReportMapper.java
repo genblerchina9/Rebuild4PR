@@ -425,6 +425,29 @@ public interface ReportMapper {
                                                 @Param("startDate") String startDate,
                                                 @Param("endDate") String endDate);
 
+    // --- 招商经理 KPI（全量，不按用户过滤） ---
+
+    Integer selectIntentionCountAll(@Param("startDate") String startDate,
+                                    @Param("endDate") String endDate);
+
+    Integer selectNegotiationCountAll(@Param("startDate") String startDate,
+                                      @Param("endDate") String endDate);
+
+    Integer selectContractCountAll(@Param("startDate") String startDate,
+                                   @Param("endDate") String endDate);
+
+    BigDecimal selectContractAreaAll(@Param("startDate") String startDate,
+                                     @Param("endDate") String endDate);
+
+    BigDecimal selectContractRentAll(@Param("startDate") String startDate,
+                                     @Param("endDate") String endDate);
+
+    Integer selectBrandCountAll(@Param("startDate") String startDate,
+                                @Param("endDate") String endDate);
+
+    Integer selectConvertedIntentionAll(@Param("startDate") String startDate,
+                                        @Param("endDate") String endDate);
+
     // --- 运营经理 KPI ---
 
     Map<String, Object> selectSalesComplianceStats(@Param("startDate") String startDate,
@@ -482,6 +505,23 @@ public interface ReportMapper {
     Map<String, Object> selectUrgentCompletionStats(@Param("userId") Long userId,
                                                       @Param("startDate") String startDate,
                                                       @Param("endDate") String endDate);
+
+    // --- 物业 KPI（全量，不按用户过滤） ---
+
+    Integer selectWorkOrderCompletedAll(@Param("startDate") String startDate,
+                                        @Param("endDate") String endDate);
+
+    Map<String, Object> selectWorkOrderCompletionAll(@Param("startDate") String startDate,
+                                                      @Param("endDate") String endDate);
+
+    BigDecimal selectAvgResponseTimeAll(@Param("startDate") String startDate,
+                                         @Param("endDate") String endDate);
+
+    BigDecimal selectAvgHandleTimeAll(@Param("startDate") String startDate,
+                                       @Param("endDate") String endDate);
+
+    Map<String, Object> selectUrgentCompletionAll(@Param("startDate") String startDate,
+                                                    @Param("endDate") String endDate);
 
     // --- 排名汇总 ---
 

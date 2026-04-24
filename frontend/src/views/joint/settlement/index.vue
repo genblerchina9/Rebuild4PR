@@ -1,5 +1,5 @@
 <template>
-  <div class="settlement-page app-container">
+  <div class="settlement-page page-container">
     <!-- 搜索筛选区 -->
     <div class="filter-section">
       <el-form :inline="true" :model="queryParams" size="default">

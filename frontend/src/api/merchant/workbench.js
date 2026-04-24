@@ -133,3 +133,15 @@ export function merchantExit(data) {
     data
   })
 }
+
+/**
+ * 获取铺位档案（前生今世）
+ * @param {number|string} assetId 资产ID
+ * @returns {Promise} 铺位档案数据
+ */
+export function getAssetArchive(assetId) {
+  return request({
+    url: `/merchant/workbench/asset/${assetId}/archive`,
+    method: 'get'
+  })
+}

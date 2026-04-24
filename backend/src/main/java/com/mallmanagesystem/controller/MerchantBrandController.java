@@ -76,11 +76,11 @@ public class MerchantBrandController {
 
     @PostMapping("/create")
     @PreAuthorize("hasAuthority('merchant:brand:create')")
-    public Result<Void> createBrand(@Valid @RequestBody MerchantBrand brand) {
+    public Result<MerchantBrand> createBrand(@Valid @RequestBody MerchantBrand brand) {
         try {
             boolean result = merchantBrandService.createBrand(brand);
             if (result) {
-                return Result.success();
+                return Result.success(brand);
             } else {
                 return Result.error("创建品牌失败");
             }

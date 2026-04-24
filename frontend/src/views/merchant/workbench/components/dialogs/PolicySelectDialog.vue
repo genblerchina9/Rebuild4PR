@@ -17,6 +17,7 @@
           v-model="formData.policyId"
           :placeholder="t('merchant.dialogs.policySelectPlaceholder')"
           filterable
+          :teleported="false"
           style="width: 100%"
           :loading="loadingPolicies"
         >
@@ -47,7 +48,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { getActivePolicies } from '@/api/merchant/policy'
+import { getPolicyList } from '@/api/merchant/policy'
 import { setAssetPolicy } from '@/api/merchant/workbench'
 import { ElMessage } from 'element-plus'
 
@@ -81,8 +82,8 @@ const rules = {
 const loadPolicies = async () => {
   loadingPolicies.value = true
   try {
-    const res = await getActivePolicies()
-    policyOptions.value = res.data || []
+    const res = await getPolicyList({ status: 1 })
+    policyOptions.value = (res.data || []).filter(p => p.policyLevel === 0)
   } catch (e) {
     console.error('加载政策列表失败:', e)
   } finally {

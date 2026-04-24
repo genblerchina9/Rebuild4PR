@@ -236,13 +236,13 @@
     </template>
   </el-dialog>
 
-  <!-- 快速新建商户二级弹窗 -->
+  <!-- 快速新建商户弹窗 -->
   <QuickMerchantDialog
     v-model="quickMerchantVisible"
     @success="handleMerchantCreated"
   />
 
-  <!-- 快速新建品牌二级弹窗 -->
+  <!-- 快速新建品牌弹窗 -->
   <QuickBrandDialog
     v-model="quickBrandVisible"
     @success="handleBrandCreated"
@@ -297,16 +297,16 @@ const viewingEnabled = ref(false)
 const isVisitType = computed(() => formData.value.negotiationType === 'FACE_TO_FACE')
 const showViewingSection = computed(() => isVisitType.value || viewingEnabled.value)
 
-const handleMerchantCreated = (merchant) => {
-  if (merchant) {
-    merchantOptions.value.unshift(merchant)
+const handleMerchantCreated = async (merchant) => {
+  await loadMerchants()
+  if (merchant && merchant.id) {
     formData.value.merchantId = merchant.id
   }
 }
 
-const handleBrandCreated = (brand) => {
-  if (brand) {
-    brandOptions.value.unshift(brand)
+const handleBrandCreated = async (brand) => {
+  await loadBrands()
+  if (brand && brand.id) {
     formData.value.brandIds.push(brand.id)
   }
 }
@@ -434,11 +434,23 @@ const handleSubmit = async () => {
       assetId: assetId.value,
       ...formData.value
     }
+    // 后端 brandId 存储逗号分隔的多品牌ID
+    if (submitData.brandIds && submitData.brandIds.length > 0) {
+      submitData.brandId = submitData.brandIds.join(',')
+    }
+    delete submitData.brandIds
     // viewingAssetIds 数组转 JSON
     if (Array.isArray(submitData.viewingAssetIds)) {
       submitData.viewingAssetIds = submitData.viewingAssetIds.length > 0
         ? JSON.stringify(submitData.viewingAssetIds)
         : null
+    }
+    // 确保字段名与后端一致
+    submitData.result = submitData.negotiationResult || 'PENDING'
+    delete submitData.negotiationResult
+    submitData.status = 1
+    if (!submitData.agreementStatus) {
+      submitData.agreementStatus = 'NONE'
     }
 
     await createNegotiation(submitData)
@@ -498,7 +510,7 @@ watch(visible, (val) => {
   gap: 4px;
   padding: 10px 16px;
   background: var(--bg-info-light);
-  border: 1px solid #b3d8ff;
+  border: 1px solid var(--primary-light);
   border-radius: 4px;
   margin-bottom: 16px;
   font-size: 13px;

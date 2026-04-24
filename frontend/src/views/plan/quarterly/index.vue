@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <el-card shadow="never">
       <template #header>
         <span>{{ $t('plan.quarterly.title') }}</span>

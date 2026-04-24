@@ -132,13 +132,22 @@ public class MerchantInfoServiceImpl extends ServiceImpl<MerchantInfoMapper, Mer
                 throw BusinessException.badRequest("所属行业不能为空");
             }
 
-            // 商户编码为空时自动生成
+            // 商户编码为空时自动生成（最多重试3次避免序列不同步导致冲突）
             if (!StringUtils.hasText(merchant.getMerchantCode())) {
-                try {
-                    String autoCode = codeRuleService.generateNextCode("MERCHANT");
-                    merchant.setMerchantCode(autoCode);
-                } catch (Exception e) {
-                    log.warn("自动生成商户编码失败，将使用空编码: {}", e.getMessage());
+                int retry = 0;
+                while (retry < 3) {
+                    try {
+                        String autoCode = codeRuleService.generateNextCode("MERCHANT");
+                        if (!checkMerchantCodeExists(autoCode, null)) {
+                            merchant.setMerchantCode(autoCode);
+                            break;
+                        }
+                        log.warn("自动生成的商户编码{}已存在，重试({}/3)", autoCode, retry + 1);
+                    } catch (Exception e) {
+                        log.warn("自动生成商户编码失败: {}", e.getMessage());
+                        break;
+                    }
+                    retry++;
                 }
             }
 

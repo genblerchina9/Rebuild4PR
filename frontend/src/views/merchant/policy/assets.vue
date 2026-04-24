@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 顶部信息栏 -->
     <div class="policy-header">
       <el-page-header @back="goBack">
@@ -463,8 +463,8 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 .policy-header {
   margin-bottom: 20px;

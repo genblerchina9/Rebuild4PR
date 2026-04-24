@@ -11,7 +11,7 @@
         {{ row.actualValue != null ? formatValue(row.actualValue) : '--' }}
       </template>
     </el-table-column>
-    <el-table-column prop="unit" label="Unit" align="center" width="80">
+    <el-table-column prop="unit" :label="t('report.kpi.unit')" align="center" width="80">
       <template #default="{ row }">
         {{ row.unit || '--' }}
       </template>

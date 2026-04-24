@@ -1,5 +1,8 @@
 <template>
   <div class="invoice-info-container">
+    <!-- 无商户ID时提示 -->
+    <el-empty v-if="!merchantId" description="请先保存商户基本信息后再录入开票信息" :image-size="60" />
+    <template v-else>
     <!-- 操作栏 -->
     <el-row :gutter="10" class="mb8">
       <el-col :span="1.5">
@@ -118,6 +121,7 @@
         <el-button @click="dialogVisible = false">取消</el-button>
       </template>
     </el-dialog>
+    </template>
   </div>
 </template>
 

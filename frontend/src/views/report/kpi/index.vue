@@ -61,7 +61,7 @@
           clearable
           style="width: 160px"
         >
-          <el-option :label="t('report.kpi.allUsers')" :value="null" />
+          <el-option :label="t('report.kpi.allUsers')" value="" />
           <el-option
             v-for="u in teamUsers"
             :key="u.userId"
@@ -82,8 +82,8 @@
     <div v-loading="loading">
       <!-- 总览模式 -->
       <template v-if="activeRole === 'overview'">
-        <KpiOverviewGrid :overview-data="overviewData" />
-        <KpiOverviewTable :overview-data="overviewData" />
+        <KpiOverviewGrid :overview-data="overviewData.roleSummaries || []" />
+        <KpiOverviewTable :overview-data="overviewData.roleSummaries || []" />
       </template>
 
       <!-- 个人KPI模式 -->
@@ -131,11 +131,11 @@ const periodType = ref('MONTH')
 const selectedYear = ref(new Date().getFullYear().toString())
 const selectedMonth = ref(new Date().getMonth() + 1)
 const selectedQuarter = ref(Math.floor(new Date().getMonth() / 3) * 3 + 1)
-const selectedUserId = ref(null)
+const selectedUserId = ref('')
 
 const personalData = ref([])
 const rankingList = ref([])
-const overviewData = ref([])
+const overviewData = ref({})
 const teamUsers = ref([])
 
 // ---------- Computed ----------
@@ -182,7 +182,7 @@ async function loadData() {
 async function loadPersonalData() {
   try {
     const params = {
-      role: activeRole.value,
+      roleKey: activeRole.value,
       periodType: periodType.value,
       year: year.value,
       month: month.value
@@ -192,7 +192,7 @@ async function loadPersonalData() {
     }
     const res = await getKpiPersonal(params)
     if (res.code === 200 || res.code === 0) {
-      personalData.value = res.data || []
+      personalData.value = res.data?.indicators || []
     }
   } catch (e) {
     console.error('Failed to load personal KPI data', e)
@@ -202,7 +202,7 @@ async function loadPersonalData() {
 async function loadRankingData() {
   try {
     const params = {
-      role: activeRole.value,
+      roleKey: activeRole.value,
       periodType: periodType.value,
       year: year.value,
       month: month.value
@@ -235,7 +235,7 @@ async function loadOverviewData() {
     }
     const res = await getKpiOverview(params)
     if (res.code === 200 || res.code === 0) {
-      overviewData.value = res.data || []
+      overviewData.value = res.data || {}
     }
   } catch (e) {
     console.error('Failed to load overview data', e)
@@ -244,17 +244,17 @@ async function loadOverviewData() {
 
 // ---------- Handlers ----------
 function handleRoleChange() {
-  selectedUserId.value = null
+  selectedUserId.value = ''
   loadData()
 }
 
 function handlePeriodTypeChange() {
-  selectedUserId.value = null
+  selectedUserId.value = ''
   loadData()
 }
 
 function handleDateChange() {
-  selectedUserId.value = null
+  selectedUserId.value = ''
   loadData()
 }
 

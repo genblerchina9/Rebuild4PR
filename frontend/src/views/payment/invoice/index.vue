@@ -1,5 +1,5 @@
 <template>
-  <div class="invoice-page app-container">
+  <div class="invoice-page page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <h3 class="page-title">{{ t('merchant.invoice.management') }}</h3>

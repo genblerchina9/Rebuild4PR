@@ -43,8 +43,7 @@ public class MerchantNegotiation implements Serializable {
      * 品牌ID
      */
     @TableField("brand_id")
-    @JsonSerialize(using = ToStringSerializer.class)
-    private Long brandId;
+    private String brandId;
 
     /**
      * 品牌名称

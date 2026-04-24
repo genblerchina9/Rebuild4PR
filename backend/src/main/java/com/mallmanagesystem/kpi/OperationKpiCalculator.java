@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -60,16 +61,16 @@ public class OperationKpiCalculator implements KpiCalculator {
 
         // 4. 异动处理率
         Map<String, Object> anomalyStats = reportMapper.selectAnomalyHandlingStats(startDate, endDate);
-        int handledAnomaly = toInt(anomalyStats.get("handledCount"));
-        int totalAnomaly = toInt(anomalyStats.get("totalCount"));
+        int handledAnomaly = toInt(anomalyStats.get("handledAnomalies"));
+        int totalAnomaly = toInt(anomalyStats.get("totalAnomalies"));
         BigDecimal anomalyRate = percentage(handledAnomaly, totalAnomaly);
         indicators.add(buildIndicator("anomaly_handling_rate", "异动处理率",
                 anomalyRate, "%", "merchant_anomaly"));
 
         // 5. 开业完成率
         Map<String, Object> openingStats = reportMapper.selectOpeningCompletionStats(startDate, endDate);
-        int openedCount = toInt(openingStats.get("openedCount"));
-        int totalOpening = toInt(openingStats.get("totalCount"));
+        int openedCount = toInt(openingStats.get("completedRenovations"));
+        int totalOpening = toInt(openingStats.get("totalRenovations"));
         BigDecimal openingRate = percentage(openedCount, totalOpening);
         indicators.add(buildIndicator("opening_completion_rate", "开业完成率",
                 openingRate, "%", "merchant_opening"));
@@ -94,14 +95,16 @@ public class OperationKpiCalculator implements KpiCalculator {
         if ("QUARTER".equals(periodType)) {
             int qStart = ((month - 1) / 3) * 3 + 1;
             int qEnd = qStart + 2;
+            String lastDay = String.valueOf(LocalDate.of(year, qEnd, 1).lengthOfMonth());
             return new String[]{
                     year + "-" + pad(qStart) + "-01",
-                    year + "-" + pad(qEnd) + "-31"
+                    year + "-" + pad(qEnd) + "-" + lastDay + " 23:59:59"
             };
         }
+        int lastDay = LocalDate.of(year, month, 1).lengthOfMonth();
         return new String[]{
                 year + "-" + pad(month) + "-01",
-                year + "-" + pad(month) + "-31"
+                year + "-" + pad(month) + "-" + pad(lastDay) + " 23:59:59"
         };
     }
 

@@ -27,7 +27,7 @@ public interface IMerchantNegotiationService extends IService<MerchantNegotiatio
      * @param result        洽谈结果
      * @return 分页结果
      */
-    PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, Long brandId, Long assetId, String negotiationType, String result);
+    PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, String brandId, Long assetId, String negotiationType, String result);
 
     /**
      * 获取所有洽谈记录列表

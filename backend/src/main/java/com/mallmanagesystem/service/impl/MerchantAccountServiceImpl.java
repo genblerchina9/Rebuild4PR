@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * 商户账号服务实现
@@ -42,6 +43,7 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
 
     private static final String MERCHANT_ROLE_KEY = "merchant";
     private static final String PASSWORD_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
+    private static final AtomicInteger MCH_CODE_SEQ = new AtomicInteger(0);
 
     @Override
     @Transactional
@@ -98,6 +100,7 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
         newUser.setUserType("MERCHANT");
         newUser.setMerchantId(contract.getMerchantId());
         newUser.setStatus(1);
+        newUser.setUserCode(generateMerchantUserCode());
 
         // 4. 查找merchant角色ID
         SysRole merchantRole = sysRoleMapper.selectRoleByKey(MERCHANT_ROLE_KEY);
@@ -308,6 +311,7 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
         newUser.setMerchantId(dto.getMerchantId());
         newUser.setStatus(1);
         newUser.setRemark(dto.getRemark());
+        newUser.setUserCode(generateMerchantUserCode());
 
         boolean created = userService.createUser(newUser, new Long[]{merchantRoleId});
         if (!created) {
@@ -430,5 +434,10 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
         if (count > 0) {
             throw new RuntimeException("该商户下已存在手机号为 " + phone + " 的账号，不允许重复绑定");
         }
+    }
+
+    private String generateMerchantUserCode() {
+        int seq = MCH_CODE_SEQ.incrementAndGet() % 1000000;
+        return "MCH" + String.format("%06d", seq);
     }
 }

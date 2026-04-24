@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 统计卡片 -->
     <el-row :gutter="16" class="stat-cards" v-if="statistics">
       <el-col :span="4">

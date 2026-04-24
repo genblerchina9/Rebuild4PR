@@ -4,6 +4,7 @@ import com.mallmanagesystem.dto.BatchIntentionDTO;
 import com.mallmanagesystem.dto.MerchantEntryDTO;
 import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
+import com.mallmanagesystem.vo.AssetArchiveVO;
 import com.mallmanagesystem.vo.AssetLifecycleVO;
 import com.mallmanagesystem.vo.AssetMerchantDetailVO;
 import com.mallmanagesystem.vo.MerchantStatisticsVO;
@@ -94,4 +95,12 @@ public interface IMerchantWorkbenchService {
      * @param dto 退场DTO
      */
     void merchantExit(MerchantExitDTO dto);
+
+    /**
+     * 获取铺位档案（完整历史时间线）
+     *
+     * @param assetId 资产ID
+     * @return 铺位档案VO
+     */
+    AssetArchiveVO getAssetArchive(Long assetId);
 }

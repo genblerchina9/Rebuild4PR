@@ -190,11 +190,18 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
                 }
             }
 
-            // 查询并设置品牌名称
-            if (intention.getBrandId() != null) {
-                MerchantBrand brand = merchantBrandMapper.selectById(intention.getBrandId());
-                if (brand != null) {
-                    intention.setBrandName(brand.getBrandName());
+            // 查询并设置品牌名称（支持逗号分隔的多品牌）
+            if (StringUtils.hasText(intention.getBrandId()) && !StringUtils.hasText(intention.getBrandName())) {
+                java.util.List<Long> ids = new java.util.ArrayList<>();
+                for (String s : intention.getBrandId().split(",")) {
+                    try { ids.add(Long.parseLong(s.trim())); } catch (NumberFormatException e) { /* skip */ }
+                }
+                if (!ids.isEmpty()) {
+                    java.util.List<String> names = merchantBrandMapper.selectBatchIds(ids).stream()
+                        .map(MerchantBrand::getBrandName).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList());
+                    if (!names.isEmpty()) {
+                        intention.setBrandName(String.join(",", names));
+                    }
                 }
             }
 
@@ -251,9 +258,7 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
                     if (intention.getMerchantId() != null) {
                         updateWrapper.eq(MerchantNegotiation::getMerchantId, intention.getMerchantId());
                     }
-                    if (intention.getBrandId() != null) {
-                        updateWrapper.eq(MerchantNegotiation::getBrandId, intention.getBrandId());
-                    }
+                    // 品牌改为逗号分隔后不再精确匹配，只按商户+铺位关联
                     merchantNegotiationMapper.update(null, updateWrapper);
                     log.info("自动关联洽谈记录到意向, intentionId: {}, assetId: {}, merchantId: {}, brandId: {}",
                         intention.getId(), intention.getAssetId(), intention.getMerchantId(), intention.getBrandId());
@@ -841,12 +846,19 @@ public class MerchantIntentionServiceImpl extends ServiceImpl<MerchantIntentionM
                 }
             }
 
-            // 填充品牌名称
-            if (!StringUtils.hasText(intention.getBrandName()) && intention.getBrandId() != null) {
+            // 填充品牌名称（支持逗号分隔的多品牌）
+            if (!StringUtils.hasText(intention.getBrandName()) && StringUtils.hasText(intention.getBrandId())) {
                 try {
-                    MerchantBrand brand = merchantBrandMapper.selectById(intention.getBrandId());
-                    if (brand != null) {
-                        intention.setBrandName(brand.getBrandName());
+                    java.util.List<Long> ids = new java.util.ArrayList<>();
+                    for (String s : intention.getBrandId().split(",")) {
+                        try { ids.add(Long.parseLong(s.trim())); } catch (NumberFormatException e) { /* skip */ }
+                    }
+                    if (!ids.isEmpty()) {
+                        java.util.List<String> names = merchantBrandMapper.selectBatchIds(ids).stream()
+                            .map(MerchantBrand::getBrandName).filter(java.util.Objects::nonNull).collect(java.util.stream.Collectors.toList());
+                        if (!names.isEmpty()) {
+                            intention.setBrandName(String.join(",", names));
+                        }
                     }
                 } catch (Exception e) {
                     log.warn("填充品牌名称失败, brandId: {}", intention.getBrandId());

@@ -6,9 +6,13 @@ import com.mallmanagesystem.exception.BusinessException;
 import com.mallmanagesystem.dto.LoginResponse;
 import com.mallmanagesystem.dto.WxBindRequest;
 import com.mallmanagesystem.dto.WxLoginResponse;
+import com.mallmanagesystem.entity.SysOrganization;
+import com.mallmanagesystem.entity.SysRole;
 import com.mallmanagesystem.entity.SysUser;
+import com.mallmanagesystem.mapper.SysRoleMapper;
 import com.mallmanagesystem.mapper.SysUserMapper;
 import com.mallmanagesystem.service.ILoginService;
+import com.mallmanagesystem.service.IUserLoginOrgService;
 import com.mallmanagesystem.service.IWxAuthService;
 import com.mallmanagesystem.util.JwtUtil;
 import io.jsonwebtoken.Claims;
@@ -36,9 +40,11 @@ public class WxAuthServiceImpl implements IWxAuthService {
 
     private final WxMaService wxMaService;
     private final SysUserMapper sysUserMapper;
+    private final SysRoleMapper sysRoleMapper;
     private final JwtUtil jwtUtil;
     private final PasswordEncoder passwordEncoder;
     private final ILoginService loginService;
+    private final IUserLoginOrgService userLoginOrgService;
 
     /**
      * 移动端访问权限标识
@@ -193,10 +199,35 @@ public class WxAuthServiceImpl implements IWxAuthService {
     }
 
     /**
+     * 解析用户所有角色中最宽松的dataScope
+     */
+    private String resolveDataScope(Long userId) {
+        String minScope = "5";
+        try {
+            List<SysRole> roles = sysRoleMapper.selectRolesByUserId(userId);
+            if (roles != null) {
+                for (SysRole role : roles) {
+                    if (role.getDataScope() != null && role.getDataScope().compareTo(minScope) < 0) {
+                        minScope = role.getDataScope();
+                    }
+                }
+            }
+        } catch (Exception e) {
+            log.error("解析用户{}的dataScope失败", userId, e);
+        }
+        return minScope;
+    }
+
+    /**
      * 检查用户是否有移动端访问权限
-     * admin 角色自动拥有所有权限，其他角色需要分配 mobile:access
+     * admin 角色、MERCHANT 类型用户自动拥有移动端权限
+     * 其他角色需要分配 mobile:access 权限
      */
     private void checkMobileAccessPermission(SysUser user) {
+        // MERCHANT 类型用户默认拥有移动端权限
+        if ("MERCHANT".equals(user.getUserType())) {
+            return;
+        }
         List<String> roles = sysUserMapper.selectRolesByUserId(user.getId());
         // admin 角色拥有所有权限
         if (roles != null && roles.contains("admin")) {
@@ -215,7 +246,17 @@ public class WxAuthServiceImpl implements IWxAuthService {
     private void buildLoginResponse(WxLoginResponse response, SysUser user) {
         LoginResponse userInfo = loginService.getUserInfo(user.getUsername());
 
-        String accessToken = jwtUtil.generateAccessToken(user.getUsername(), user.getId());
+        // 获取用户默认登录组织，生成包含组织信息的JWT
+        SysOrganization loginOrg = userLoginOrgService.getUserDefaultOrg(user.getId());
+        String accessToken;
+        if (loginOrg != null) {
+            // 解析dataScope
+            String dataScope = resolveDataScope(user.getId());
+            accessToken = jwtUtil.generateTokenWithOrgAndScope(user, loginOrg, dataScope);
+        } else {
+            log.warn("微信登录用户{}无默认组织，使用基础Token", user.getUsername());
+            accessToken = jwtUtil.generateAccessToken(user.getUsername(), user.getId());
+        }
         String refreshToken = jwtUtil.generateRefreshToken(user.getUsername(), user.getId());
 
         response.setNeedBind(false);

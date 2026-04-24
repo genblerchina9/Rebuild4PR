@@ -43,10 +43,10 @@ public class DashboardServiceImpl implements IDashboardService {
         } else {
             DashboardOverviewVO.KpiData kpi = buildKpiData(role);
             vo.setKpi(kpi);
-        }
 
-        Map<String, Object> chartData = buildChartData(userId, role);
-        vo.setChartData(chartData);
+            Map<String, Object> chartData = buildChartData(userId, role);
+            vo.setChartData(chartData);
+        }
 
         return vo;
     }

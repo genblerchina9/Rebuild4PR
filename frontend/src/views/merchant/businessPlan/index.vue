@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <h3 class="page-title">{{ t('merchant.businessPlan.title') }}</h3>
@@ -1222,8 +1222,8 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 
 .page-header {

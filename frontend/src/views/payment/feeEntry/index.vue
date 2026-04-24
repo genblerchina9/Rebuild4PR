@@ -1,5 +1,5 @@
 <template>
-  <div class="fee-entry-page app-container">
+  <div class="fee-entry-page page-container">
     <!-- 页面标题 -->
     <div class="page-header">
       <h3 class="page-title">{{ t('merchant.feeEntry.title') }}</h3>

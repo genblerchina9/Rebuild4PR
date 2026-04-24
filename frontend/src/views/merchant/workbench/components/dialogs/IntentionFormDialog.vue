@@ -82,7 +82,7 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.brandLabel')">
+          <el-form-item :label="t('merchant.dialogs.brandLabel')" prop="brandIds">
             <el-select
               v-model="formData.brandIds"
               :placeholder="t('merchant.dialogs.brandPlaceholder')"
@@ -246,15 +246,18 @@
           {{ t('merchant.dialogs.addFeeItem') }}
         </el-button>
       </div>
-      <div class="fee-table-wrapper">
-        <el-table :data="formData.feeItems" border size="small" v-if="formData.feeItems.length > 0">
-          <el-table-column :label="t('merchant.dialogs.feeItemName')" min-width="180">
-            <template #default="{ row, $index }">
+      <div class="fee-list-wrapper">
+        <div v-if="formData.feeItems.length === 0" class="fee-empty-tip">{{ t('merchant.dialogs.feeItemEmpty') }}</div>
+        <div v-for="(row, $index) in formData.feeItems" :key="$index" class="fee-row">
+          <el-row :gutter="8" align="middle">
+            <el-col :span="8">
               <el-select
                 v-model="row.feeItemId"
                 :placeholder="t('merchant.dialogs.feeItemSelectPlaceholder')"
-                popper-class="table-inner-popper"
+                :teleported="false"
+                filterable
                 style="width: 100%"
+                size="small"
                 @change="(val) => handleFeeItemChange(val, $index)"
               >
                 <el-option
@@ -265,41 +268,33 @@
                   :disabled="isFeeItemSelected(item.id, $index)"
                 />
               </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('merchant.dialogs.feeItemAmount')" width="140">
-            <template #default="{ row }">
+            </el-col>
+            <el-col :span="5">
               <el-input-number
                 v-model="row.amount"
                 :min="0"
                 :precision="2"
                 controls-position="right"
+                :placeholder="t('merchant.dialogs.feeItemAmount')"
                 style="width: 100%"
                 size="small"
               />
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('merchant.dialogs.feeItemRefundable')" width="60" align="center">
-            <template #default="{ row }">
+            </el-col>
+            <el-col :span="3" style="text-align: center; line-height: 24px;">
               <el-tag :type="row.isRefundable ? 'success' : 'info'" size="small">
                 {{ row.isRefundable ? t('common.yes') : t('common.no') }}
               </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('merchant.dialogs.feeItemRemark')" min-width="120">
-            <template #default="{ row }">
+            </el-col>
+            <el-col :span="6">
               <el-input v-model="row.remark" :placeholder="t('common.remarkPlaceholder')" size="small" />
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('common.operation')" width="60" align="center">
-            <template #default="{ $index }">
+            </el-col>
+            <el-col :span="2" style="text-align: center;">
               <el-button type="danger" link size="small" @click="handleRemoveFeeItem($index)">
                 <Trash2 :size="14" />
               </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <div v-else class="fee-empty-tip">{{ t('merchant.dialogs.feeItemEmpty') }}</div>
+            </el-col>
+          </el-row>
+        </div>
         <div class="fee-total" v-if="formData.feeItems.length > 0">
           {{ t('merchant.dialogs.feeItemTotal') }}：<span class="fee-total-amount">¥ {{ feeTotalAmount }}</span>
         </div>
@@ -435,6 +430,7 @@ const formData = ref({
 const rules = {
   assetIds: [{ required: true, type: 'array', min: 1, message: () => t('merchant.dialogs.shopRequired'), trigger: 'change' }],
   merchantId: [{ required: true, message: () => t('merchant.dialogs.merchantRequired'), trigger: 'change' }],
+  brandIds: [{ required: true, type: 'array', min: 1, message: () => t('merchant.dialogs.brandRequired'), trigger: 'change' }],
   proposedRent: [{ required: true, message: () => t('merchant.dialogs.proposedRentRequired'), trigger: 'blur' }]
 }
 
@@ -618,7 +614,7 @@ watch(visible, async (val) => {
       if (neg.merchantId) {
         formData.value.merchantId = neg.merchantId
       }
-      // 确保品牌ID是数字类型
+      // 从洽谈记录带入品牌（数据库存储为单值 brandId）
       if (neg.brandId) {
         formData.value.brandIds = [Number(neg.brandId)]
       }
@@ -717,8 +713,18 @@ watch(visible, async (val) => {
   }
 }
 
-.fee-table-wrapper {
+.fee-list-wrapper {
   margin-bottom: 16px;
+
+  .fee-row {
+    margin-bottom: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border-lighter);
+
+    &:last-of-type {
+      border-bottom: none;
+    }
+  }
 
   .fee-empty-tip {
     padding: 20px;

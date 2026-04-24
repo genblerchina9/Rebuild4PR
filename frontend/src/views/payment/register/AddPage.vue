@@ -1,5 +1,5 @@
 <template>
-  <div class="payment-register-page app-container">
+  <div class="payment-register-page page-container">
     <!-- Page Header -->
     <div class="page-header">
       <div class="page-header-left">

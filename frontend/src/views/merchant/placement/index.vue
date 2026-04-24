@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container" :class="{ 'canvas-mode': viewMode === 'canvas' }">
+  <div class="page-container" :class="{ 'canvas-mode': viewMode === 'canvas' }">
     <!-- 概览卡片 -->
     <el-row :gutter="16" class="overview-row">
       <el-col :span="6">
@@ -1144,15 +1144,15 @@ function handleBackToWorkbench() {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
   display: flex;
   flex-direction: column;
   min-height: calc(100vh - 84px);
 }
 
 /* 画布模式：固定高度以支持 flex: 1 子元素填满剩余空间 */
-.app-container.canvas-mode {
+.page-container.canvas-mode {
   height: calc(100vh - 84px);
   overflow: hidden;
 }
@@ -1277,7 +1277,7 @@ function handleBackToWorkbench() {
 }
 
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 12px;
   display: flex;
   justify-content: flex-end;
 }

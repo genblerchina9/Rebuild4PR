@@ -1,5 +1,5 @@
 <template>
-  <div class="workbench-container">
+  <div class="page-container">
     <!-- 顶部欢迎栏 -->
     <div class="workbench-header">
       <div class="header-left">
@@ -261,10 +261,12 @@ window.addEventListener('resize', () => {
 </script>
 
 <style lang="scss" scoped>
-.workbench-container {
-  padding: 20px 24px;
+.page-container {
+  padding: 16px;
   background: var(--bg-section);
   min-height: calc(100vh - 60px);
+  overflow: hidden;
+  max-width: 100%;
 }
 
 /* ====== 顶部 ====== */
@@ -272,7 +274,7 @@ window.addEventListener('resize', () => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 
   .greeting {
     font-size: 20px;
@@ -293,7 +295,8 @@ window.addEventListener('resize', () => {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 12px;
+  overflow: hidden;
 }
 
 .kpi-card {
@@ -308,6 +311,8 @@ window.addEventListener('resize', () => {
   animation: fadeInUp 0.4s ease forwards;
   animation-delay: var(--delay);
   opacity: 0;
+  overflow: hidden;
+  min-width: 0;
 
   &:hover {
     transform: translateY(-2px);
@@ -333,6 +338,9 @@ window.addEventListener('resize', () => {
       font-weight: 700;
       color: var(--text-primary);
       line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .kpi-label {
@@ -347,14 +355,14 @@ window.addEventListener('resize', () => {
 .main-content {
   display: grid;
   grid-template-columns: 1fr 320px;
-  gap: 20px;
+  gap: 12px;
 }
 
 /* ====== 待办区域 ====== */
 .todo-section {
   background: var(--bg-card);
   border-radius: 8px;
-  padding: 20px;
+  padding: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 
   .section-header {
@@ -656,8 +664,8 @@ window.addEventListener('resize', () => {
 }
 
 @media (max-width: 768px) {
-  .workbench-container {
-    padding: 12px;
+  .page-container {
+    padding: 0;
   }
 
   .kpi-section {

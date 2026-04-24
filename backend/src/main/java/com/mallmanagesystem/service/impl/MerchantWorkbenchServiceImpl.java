@@ -297,63 +297,59 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
     /**
      * 计算当前生命周期阶段（核心算法）
      * 业务流程顺序：业态规划 → 招商政策 → 招商洽谈 → 招商意向 → 正式落位 → 正式签约
-     * 算法：按顺序逐级判断，跳过已完成阶段，第一个未完成阶段即为当前阶段
+     * 算法：从最高阶段向下检查，找到有实际业务进展的最高阶段。
+     *       支持跳级场景（如跳过洽谈直接生成意向/合同）。
+     *       若无业务阶段数据，则从低到高找第一个未完成的设置阶段。
      */
     private String calculateCurrentStage(AssetMerchantDetailVO detail) {
-        // 阶段1: 业态规划/品牌落位
-        // 未开始条件：无 businessTypeId
-        if (detail.getBusinessTypeId() == null) {
-            return LifecycleStageEnum.BUSINESS_PLAN.getCode();
+        // ========== 1. 从最高业务阶段向下检查 ==========
+
+        // 阶段6: 正式签约（有生效合同即到达签约阶段，支持跳过落位直接签约）
+        if (detail.getContractId() != null &&
+            ("ACTIVE".equals(detail.getContractStatus()) || "PENDING".equals(detail.getContractStatus()))) {
+            return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
         }
 
-        // 阶段2: 招商政策制定
-        // 未完成条件：无 policyId
-        if (detail.getPolicyId() == null) {
-            return LifecycleStageEnum.POLICY_SETTING.getCode();
-        }
-
-        // 阶段3: 招商洽谈
-        // 未完成条件：无洽谈记录
-        if (detail.getNegotiationCount() == null || detail.getNegotiationCount() == 0) {
-            return LifecycleStageEnum.NEGOTIATION.getCode();
-        }
-
-        // 阶段4: 招商意向
-        // 未完成条件：无有效意向
-        if (detail.getIntentionStatus() == null ||
-            (!"ACTIVE".equals(detail.getIntentionStatus()) && !"CONVERTED".equals(detail.getIntentionStatus()))) {
-            return LifecycleStageEnum.INTENTION.getCode();
-        }
-
-        // 阶段5: 正式落位
-        // 未完成条件：无进行中的正式落位
+        // 阶段5: 正式落位（检查是否有正式落位记录）
         List<com.mallmanagesystem.entity.MerchantPlacement> placements = null;
         try {
             placements = merchantPlacementService.getActivePlacementsByShopId(detail.getId());
         } catch (Exception e) {
             log.warn("查询正式落位记录失败, assetId: {}", detail.getId(), e);
         }
-        boolean hasActiveFormal = placements != null && placements.stream()
-                .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
-        if (!hasActiveFormal) {
-            return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+        if (placements != null) {
+            boolean hasActiveFormal = placements.stream()
+                    .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && !"CANCELLED".equals(p.getStatus()));
+            if (hasActiveFormal) {
+                return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
+            }
         }
-        // 有进行中正式落位（可能 PLACED 或 EFFECTIVE）→ 仍为 FORMAL_PLACEMENT 或 CONTRACT_SIGNED
-        boolean hasEffective = placements.stream()
-                .anyMatch(p -> Integer.valueOf(1).equals(p.getIsFormal()) && "EFFECTIVE".equals(p.getStatus()));
-        if (hasEffective) {
-            return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
-        }
-        // 正式落位进行中（PLACED 等状态，尚未生效）
-        return LifecycleStageEnum.FORMAL_PLACEMENT.getCode();
 
-        // 阶段6: 正式签约
-        // 有合同 → CONTRACT_SIGNED
-        // if (detail.getContractId() != null) {
-        //     return LifecycleStageEnum.CONTRACT_SIGNED.getCode();
-        // }
-        //
-        // return LifecycleStageEnum.NOT_STARTED.getCode();
+        // 阶段4: 招商意向（有有效意向即表示已到达此阶段）
+        if (detail.getIntentionStatus() != null &&
+            ("ACTIVE".equals(detail.getIntentionStatus()) || "CONVERTED".equals(detail.getIntentionStatus()))) {
+            return LifecycleStageEnum.INTENTION.getCode();
+        }
+
+        // 阶段3: 招商洽谈（有洽谈记录即表示已到达此阶段）
+        if (detail.getNegotiationCount() != null && detail.getNegotiationCount() > 0) {
+            return LifecycleStageEnum.NEGOTIATION.getCode();
+        }
+
+        // ========== 2. 无业务阶段数据时，从低到高找第一个未完成的设置阶段 ==========
+
+        // 阶段1: 业态规划
+        if (detail.getBusinessTypeId() == null) {
+            return LifecycleStageEnum.BUSINESS_PLAN.getCode();
+        }
+
+        // 阶段2: 招商政策
+        if (detail.getPolicyId() == null) {
+            return LifecycleStageEnum.POLICY_SETTING.getCode();
+        }
+
+        // 设置都已完成但没有业务活动 → 处于洽谈阶段（等待开始招商洽谈）
+        return LifecycleStageEnum.NEGOTIATION.getCode();
     }
 
     /**
@@ -487,10 +483,17 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
                 intention.setMerchantName(merchant.getMerchantName());
             }
         }
-        if (intention.getBrandId() != null) {
-            com.mallmanagesystem.entity.MerchantBrand brand = merchantBrandMapper.selectById(intention.getBrandId());
-            if (brand != null) {
-                intention.setBrandName(brand.getBrandName());
+        if (intention.getBrandId() != null && !intention.getBrandId().isEmpty()) {
+            java.util.List<Long> ids = new java.util.ArrayList<>();
+            for (String s : intention.getBrandId().split(",")) {
+                try { ids.add(Long.parseLong(s.trim())); } catch (NumberFormatException e) { /* skip */ }
+            }
+            if (!ids.isEmpty()) {
+                java.util.List<String> names = merchantBrandMapper.selectBatchIds(ids).stream()
+                    .map(b -> b.getBrandName()).filter(n -> n != null).collect(java.util.stream.Collectors.toList());
+                if (!names.isEmpty()) {
+                    intention.setBrandName(String.join(",", names));
+                }
             }
         }
         if (intention.getAssetId() != null && "SHOP".equals(intention.getAssetType())) {
@@ -775,5 +778,110 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
             }
         }
         log.info("商户退场成功, assetId: {}", dto.getAssetId());
+    }
+
+    /**
+     * 获取铺位档案（完整历史时间线）
+     */
+    @Override
+    public AssetArchiveVO getAssetArchive(Long assetId) {
+        log.info("查询铺位档案, assetId: {}", assetId);
+
+        // 1. 查询铺位基本信息
+        com.mallmanagesystem.entity.AssetShop shop = assetShopService.getShopById(assetId);
+        if (shop == null) {
+            throw new RuntimeException("铺位不存在");
+        }
+
+        // 2. 查询时间线事件
+        List<AssetTimelineEventVO> timelineEvents = workbenchMapper.selectAssetTimelineEvents(assetId);
+
+        // 3. 查询统计数据
+        Map<String, Object> stats = workbenchMapper.selectAssetArchiveStats(assetId);
+
+        // 4. 确定当前状态和当前商户信息
+        String currentStatus = resolveCurrentStatus(shop.getStatus());
+        String currentMerchantName = null;
+        String currentBrandName = null;
+        Integer remainingDays = null;
+
+        // 从活跃合同中获取当前商户和剩余天数
+        for (AssetTimelineEventVO event : timelineEvents) {
+            if ("CONTRACT".equals(event.getEventType()) && "ACTIVE".equals(event.getStatus())) {
+                currentMerchantName = event.getMerchantName();
+                currentBrandName = event.getBrandName();
+                if (event.getEndDate() != null) {
+                    long days = java.time.temporal.ChronoUnit.DAYS.between(LocalDate.now(), event.getEndDate());
+                    remainingDays = days > 0 ? (int) days : 0;
+                }
+                // 有活跃合同时覆盖状态
+                currentStatus = "OPERATING";
+                break;
+            }
+        }
+
+        // 如果没有活跃合同但有有效意向，标记为 UPCOMING
+        if (remainingDays == null) {
+            boolean hasActiveIntention = false;
+            for (AssetTimelineEventVO event : timelineEvents) {
+                if ("INTENTION".equals(event.getEventType()) && "UPCOMING".equals(event.getStatus())) {
+                    hasActiveIntention = true;
+                    break;
+                }
+            }
+            if (hasActiveIntention && "VACANT".equals(currentStatus)) {
+                // 保持 VACANT，但前端可通过意向事件判断
+            }
+        }
+
+        // 5. 构建返回结果
+        return AssetArchiveVO.builder()
+                .assetId(shop.getId())
+                .shopCode(shop.getShopCode())
+                .shopName(shop.getShopName())
+                .area(shop.getArea())
+                .currentStatus(currentStatus)
+                .currentMerchantName(currentMerchantName)
+                .currentBrandName(currentBrandName)
+                .totalMerchants(getIntValue(stats, "totalMerchants"))
+                .totalVacantDays(getIntValue(stats, "totalVacantDays"))
+                .avgLeaseYears(getBigDecimal(stats, "avgLeaseYears"))
+                .remainingDays(remainingDays)
+                .timelineEvents(timelineEvents != null ? timelineEvents : new ArrayList<AssetTimelineEventVO>())
+                .build();
+    }
+
+    /**
+     * 解析铺位状态为档案展示状态
+     */
+    private String resolveCurrentStatus(String shopStatus) {
+        if (shopStatus == null) {
+            return "VACANT";
+        }
+        switch (shopStatus) {
+            case "RENTED":
+            case "OPERATING":
+                return "OPERATING";
+            case "RESERVED":
+                return "RESERVED";
+            case "MAINTENANCE":
+                return "RENOVATING";
+            default:
+                return "VACANT";
+        }
+    }
+
+    /**
+     * 从Map中获取Integer值
+     */
+    private Integer getIntValue(Map<String, Object> map, String key) {
+        if (map == null || !map.containsKey(key)) {
+            return 0;
+        }
+        Object value = map.get(key);
+        if (value instanceof Number) {
+            return ((Number) value).intValue();
+        }
+        return 0;
     }
 }

@@ -33,14 +33,6 @@
         </el-select>
       </div>
 
-      <!-- 招商执行阶段标识 -->
-      <div class="toolbar-center">
-        <el-tag type="primary" effect="plain" size="large">
-          <el-icon><Promotion /></el-icon>
-          {{ t('merchant.workbench.phaseProgress') }}
-        </el-tag>
-      </div>
-
       <div class="toolbar-right">
         <!-- 视图切换（招商执行阶段显示） -->
         <el-radio-group
@@ -175,7 +167,7 @@ import { useI18n } from 'vue-i18n'
 import { storeToRefs } from 'pinia'
 import { useMerchantWorkbenchStore } from '@/stores/merchantWorkbench'
 import { useUserStore } from '@/stores/user'
-import { Filter, Search, Promotion, Refresh, FullScreen, Close, List, Monitor } from '@element-plus/icons-vue'
+import { Filter, Search, Refresh, FullScreen, Close, List, Monitor } from '@element-plus/icons-vue'
 import { debounce } from 'lodash-es'
 import { LAYER_TYPES } from '@/config/merchantWorkbench'
 
@@ -339,18 +331,6 @@ onMounted(() => {
     .toolbar-center {
       display: flex;
       align-items: center;
-
-      :deep(.el-radio-group) {
-        .el-radio-button__inner {
-          padding: 10px 24px;
-          font-weight: 500;
-
-          .el-icon {
-            margin-right: 6px;
-            vertical-align: middle;
-          }
-        }
-      }
     }
   }
 

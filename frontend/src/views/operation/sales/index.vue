@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
 
     <!-- ==================== 列表视图 ==================== -->
     <div v-if="!showForm">
@@ -150,16 +150,18 @@
             <span v-else>-</span>
           </template>
         </el-table-column>
-        <el-table-column :label="t('common.operation')" align="center" width="160" fixed="right">
+        <el-table-column :label="t('common.operation')" align="center" width="120" fixed="right">
           <template #default="scope">
             <div class="op-cell">
               <template v-if="scope.row.status === 'PENDING'">
                 <el-button link type="primary" size="small" @click="handleEdit(scope.row)" v-hasPermi="['operation:sales:edit']">{{ t('common.edit') }}</el-button>
-                <el-button link type="success" size="small" @click="handleApprove(scope.row)" v-hasPermi="['operation:sales:audit']">{{ t('operation.sales.approve') }}</el-button>
                 <el-dropdown trigger="click" @command="(cmd) => handleSalesCommand(cmd, scope.row)">
                   <el-button link type="info" size="small" class="op-more"><Icon name="MoreVertical" :size="14" /></el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
+                      <el-dropdown-item v-if="hasBtnPermission('operation:sales:audit')" command="approve">
+                        <Icon name="CheckCircle" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />{{ t('operation.sales.approve') }}
+                      </el-dropdown-item>
                       <el-dropdown-item v-if="hasBtnPermission('operation:sales:audit')" command="reject">
                         <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />{{ t('operation.sales.reject') }}
                       </el-dropdown-item>
@@ -1044,7 +1046,8 @@ function handleApprove(row) {
 }
 
 function handleSalesCommand(cmd, row) {
-  if (cmd === 'reject') handleReject(row)
+  if (cmd === 'approve') handleApprove(row)
+  else if (cmd === 'reject') handleReject(row)
   else if (cmd === 'withdraw') handleWithdraw(row)
 }
 
@@ -1101,21 +1104,21 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 .mb8 {
   margin-bottom: 8px;
 }
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 12px;
   display: flex;
   justify-content: flex-end;
 }
 
 /* 统计卡片 */
 .stat-cards {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
 }
 .stat-card {
   border-radius: 8px;
@@ -1166,7 +1169,7 @@ onMounted(() => {
   margin-bottom: 4px;
 }
 .biz-tabs :deep(.el-tabs__header) {
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 /* 录入页 */

@@ -723,6 +723,9 @@ function handleContextMenu(evt, options) {
 
   const items = []
 
+  // 只读模式下不显示资产操作右键菜单（拆分/合并/溯源）
+  if (props.readOnly) return
+
   if (selectedAssets.length === 1) {
     // 单选：可拆分 + 可溯源
     items.push({

@@ -266,7 +266,7 @@ loadBuildings()
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 16px 20px;
+    padding: 12px;
     background: var(--bg-card);
     border-bottom: 1px solid var(--border-base);
 
@@ -296,7 +296,7 @@ loadBuildings()
   .asset-content {
     flex: 1;
     overflow: hidden;
-    padding: 16px;
+    padding: 12px 0 0;
 
     :deep(> *) {
       height: 100%;

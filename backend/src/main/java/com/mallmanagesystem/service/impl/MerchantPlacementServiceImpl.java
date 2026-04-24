@@ -861,7 +861,8 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
                     p.setIntentionId(intention.getId());
                     p.setShopId(intention.getAssetId());
                     p.setMerchantId(intention.getMerchantId());
-                    p.setBrandId(intention.getBrandId());
+                    p.setBrandId(intention.getBrandId() != null && !intention.getBrandId().isEmpty()
+                        ? Long.parseLong(intention.getBrandId().split(",")[0].trim()) : null);
                     p.setProposedRent(intention.getProposedRent());
                     p.setStatus("CANDIDATE");
                     // 直接携带意向对象，Controller 从中取名称字段
@@ -941,7 +942,8 @@ public class MerchantPlacementServiceImpl extends ServiceImpl<MerchantPlacementM
             MerchantPlacement placement = new MerchantPlacement();
             placement.setPlacementNo(generateFormalPlacementNo());
             placement.setShopId(shopId);
-            placement.setBrandId(intention.getBrandId());
+            placement.setBrandId(intention.getBrandId() != null && !intention.getBrandId().isEmpty()
+                ? Long.parseLong(intention.getBrandId().split(",")[0].trim()) : null);
             placement.setMerchantId(intention.getMerchantId());
             // businessTypeId 优先从意向获取，若为空则从铺位获取
             Long bizTypeId = intention.getBusinessTypeId();

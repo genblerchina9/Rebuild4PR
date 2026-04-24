@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 列表模式 -->
     <div v-if="!showForm">
       <!-- 搜索表单 -->
@@ -582,8 +582,8 @@ onMounted(async () => {
 </script>
 
 <style lang="scss" scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 
 .form-page {

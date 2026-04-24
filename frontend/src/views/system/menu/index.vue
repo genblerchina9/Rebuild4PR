@@ -120,14 +120,14 @@
               </div>
             </template>
             <el-descriptions :column="3" border size="default" class="detail-desc">
-              <el-descriptions-item :label="t('systemMgmt.menu.routePath')">
-                <el-text type="info" size="small">{{ selectedMenu.path || '-' }}</el-text>
+              <el-descriptions-item :label="t('systemMgmt.menu.routePath')" class-name="desc-content-wrap">
+                {{ selectedMenu.path || '-' }}
               </el-descriptions-item>
-              <el-descriptions-item :label="t('systemMgmt.menu.component')">
-                <el-text type="info" size="small">{{ selectedMenu.component || '-' }}</el-text>
+              <el-descriptions-item :label="t('systemMgmt.menu.component')" class-name="desc-content-wrap">
+                {{ selectedMenu.component || '-' }}
               </el-descriptions-item>
-              <el-descriptions-item :label="t('systemMgmt.menu.perms')">
-                <el-text type="info" size="small">{{ selectedMenu.perms || '-' }}</el-text>
+              <el-descriptions-item :label="t('systemMgmt.menu.perms')" class-name="desc-content-wrap">
+                {{ selectedMenu.perms || '-' }}
               </el-descriptions-item>
               <el-descriptions-item :label="t('systemMgmt.menu.displayOrder')">
                 {{ selectedMenu.orderNum ?? '-' }}
@@ -516,6 +516,9 @@ watch(() => menuForm.menuName, (newName) => {
     menuForm.path = fullPath
     pathManuallyEdited.value = false
 
+    // 检查路径是否重复
+    warnPathDuplicate(fullPath)
+
     // 自动生成component（仅对菜单类型有效）
     if (menuForm.menuType === 'C' && fullPath) {
       menuForm.component = `${fullPath}/index`
@@ -537,6 +540,7 @@ watch(() => menuForm.parentId, (newParentId) => {
   if (!pathManuallyEdited.value) {
     const parentPath = getParentPath(newParentId)
     menuForm.path = generateFullPath(menuForm.menuName, parentPath)
+    warnPathDuplicate(menuForm.path)
     if (menuForm.menuType === 'C') {
       menuForm.component = menuForm.path ? `${menuForm.path}/index` : ''
     }
@@ -634,13 +638,17 @@ const getParentPath = (parentId) => {
   return findPath(menuTreeOptions.value)
 }
 
-// 从菜单名称生成路径slug（中文转拼音首字母简写，或保留英文单词）
+// 从菜单名称生成路径slug（中文转拼音，用连字符分隔词段）
 const generatePathSlug = (name) => {
   if (!name) return ''
   // 如果是纯英文（已有路径），直接返回
   if (/^[a-zA-Z][a-zA-Z0-9/-]*$/.test(name)) return name.toLowerCase()
-  // 中文转拼音首字母的简化映射
+  // 中文转拼音映射（按词组长短排列，先匹配长词组）
   const chineseToPinyin = {
+    // 多字词组优先匹配
+    '发票管理': 'invoice', '业态规划': 'business-plan',
+    '资源库': 'resource', '驾驶舱': 'dashboard',
+    // 常用双字词
     '系统': 'system', '用户': 'user', '角色': 'role', '菜单': 'menu',
     '部门': 'dept', '日志': 'log', '权限': 'perm', '组织': 'org',
     '资产': 'asset', '招商': 'merchant', '合同': 'contract', '营运': 'operation',
@@ -651,7 +659,7 @@ const generatePathSlug = (name) => {
     '商品': 'product', '品牌': 'brand', '商户': 'merchant', '广场': 'plaza',
     '楼层': 'floor', '工单': 'workorder', '设备': 'device', '抄表': 'meter',
     '单价': 'price', '账单': 'bill', '收款': 'receive', '保证金': 'deposit',
-    '发票': 'invoice', '发票管理': 'invoice', '开票': 'invoice',
+    '发票': 'invoice', '开票': 'invoice',
     '意向': 'intention', '落位': 'placement', '洽谈': 'negotiation',
     '正式': 'formal', '规划': 'planning', '进度': 'progress', '经营': 'business',
     '租户': 'tenant', '租赁': 'rental', '共享': 'shared', '空间': 'space',
@@ -661,7 +669,7 @@ const generatePathSlug = (name) => {
     '账号': 'account', '编辑': 'edit', '查询': 'query', '新增': 'add',
     '删除': 'delete', '导出': 'export', '导入': 'import', '重置': 'reset',
     '分配': 'assign', '查看': 'view', '授权': 'grant', '撤销': 'revoke',
-    '管理': 'manage', '设置': 'setting', '首页': 'index', '驾驶舱': 'dashboard',
+    '管理': 'manage', '设置': 'setting', '首页': 'index',
     '销售': 'sales', '数据': 'data', '现场': 'site', '筹备': 'preparation',
     '进场': 'entry', '验收': 'acceptance', '开业': 'opening', '完工': 'complete',
     '审图': 'blueprint', '审批': 'approve', '提交': 'submit', '审核': 'audit',
@@ -670,21 +678,54 @@ const generatePathSlug = (name) => {
     '转换': 'convert', '退款': 'refund', '抵扣': 'deduct', '接收': 'receive',
     '扣款': 'deduct', '执行': 'execute', '发起': 'initiate', '激活': 'activate',
     '挂起': 'suspend', '终止': 'terminate', '撤回': 'withdraw', '转办': 'transfer',
-    '委托': 'delegate', '签收': 'claim', '完成': 'complete', '作废': 'cancel'
+    '委托': 'delegate', '签收': 'claim', '完成': 'complete', '作废': 'cancel',
+    '旅程': 'journey', '生命周期': 'lifecycle', '档案': 'archive',
+    '资源': 'resource', '规划': 'planning', '执行': 'execute',
+    '盘点': 'inventory', '仓库': 'warehouse', '记录': 'record',
+    '分析': 'analysis', '统计': 'statistics', '监控': 'monitor',
+    '审批': 'approve', '预警': 'alert', '提醒': 'remind'
   }
+
+  // 按中文长度降序排列，确保长词组优先匹配
+  const sortedEntries = Object.entries(chineseToPinyin)
+    .sort((a, b) => b[0].length - a[0].length)
 
   let result = name.trim()
 
-  // 先替换已知的中文词组
-  for (const [cn, py] of Object.entries(chineseToPinyin)) {
-    result = result.replace(new RegExp(cn, 'g'), py)
+  // 用空格包裹替换结果，以便后续用连字符分隔
+  for (const [cn, py] of sortedEntries) {
+    result = result.replace(new RegExp(cn, 'g'), ` ${py} `)
   }
 
-  // 移除非字母数字和非斜杠的字符
-  result = result.replace(/[^\w/]/g, '')
+  // 未匹配的中文字符用首字母拼音映射
+  const pinyinInitials = {
+    '资': 'z', '源': 'y', '库': 'k', '执': 'z', '行': 'x',
+    '规': 'g', '划': 'h', '招': 'z', '商': 's', '管': 'g', '理': 'l',
+    '合': 'h', '同': 't', '营': 'y', '运': 'y', '物': 'w', '业': 'y',
+    '设': 's', '备': 'b', '用': 'y', '户': 'h', '角': 'j', '色': 's',
+    '菜': 'c', '单': 'd', '部': 'b', '门': 'm', '日': 'r', '志': 'z',
+    '权': 'q', '限': 'x', '组': 'z', '织': 'z', '资': 'z', '产': 'c',
+    '报': 'b', '表': 'b', '工': 'g', '作': 'z', '流': 'l', '程': 'c',
+    '任': 'r', '务': 'w', '费': 'f', '通': 't', '知': 'z', '打': 'd',
+    '印': 'y', '商': 's', '场': 'c', '品': 'p', '牌': 'p', '楼': 'l',
+    '层': 'c', '订': 'd', '单': 'd', '能': 'n', '源': 'y', '缴': 'j',
+    '付': 'f', '营': 'y', '销': 'x', '数': 's', '据': 'j', '考': 'k',
+    '核': 'h', '监': 'j', '控': 'k', '预': 'y', '警': 'j', '提': 't',
+    '醒': 'x', '盘': 'p', '点': 'd', '仓': 'c', '储': 'c', '记': 'j',
+    '录': 'l', '分': 'f', '析': 'x', '统': 't', '计': 'j'
+  }
+  result = result.replace(/[一-龥]/g, (ch) => {
+    return pinyinInitials[ch] ? ` ${pinyinInitials[ch]} ` : ''
+  })
 
-  // 转换为小写，多个斜杠合并
-  result = result.toLowerCase().replace(/\/+/g, '/').replace(/^\/|\/$/g, '')
+  // 清理：合并空格 → 用连字符连接 → 转小写
+  result = result
+    .replace(/[^\w\s]/g, '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .join('-')
+    .toLowerCase()
 
   return result || ''
 }
@@ -695,6 +736,31 @@ const generateFullPath = (menuName, parentPath) => {
   if (!slug) return ''
   if (!parentPath) return slug
   return `${parentPath}/${slug}`
+}
+
+// 检查路径是否与现有菜单重复（排除当前编辑项）
+const isPathDuplicate = (path) => {
+  if (!path) return false
+  const currentId = menuForm.id ? String(menuForm.id) : ''
+  const checkNodes = (nodes) => {
+    for (const node of nodes) {
+      if (node.path === path && String(node.id) !== currentId) return true
+      if (node.children && node.children.length > 0 && checkNodes(node.children)) return true
+    }
+    return false
+  }
+  return checkNodes(menuTreeOptions.value)
+}
+
+// 路径重复警告（防抖）
+let pathDuplicateWarningTimer = null
+const warnPathDuplicate = (path) => {
+  clearTimeout(pathDuplicateWarningTimer)
+  pathDuplicateWarningTimer = setTimeout(() => {
+    if (isPathDuplicate(path)) {
+      ElMessage.warning(`路径 "${path}" 已存在，请修改以避免重复`)
+    }
+  }, 500)
 }
 
 // 拖拽结束（未成功放置）
@@ -926,6 +992,13 @@ const handleSubmit = async () => {
   try {
     await menuFormRef.value.validate()
     submitLoading.value = true
+
+    // 检查路径是否与现有菜单重复
+    if (isPathDuplicate(menuForm.path)) {
+      ElMessage.warning(`路径 "${menuForm.path}" 已存在，请修改后再提交`)
+      submitLoading.value = false
+      return
+    }
 
     const formData = { ...menuForm }
     delete formData.id
@@ -1173,8 +1246,27 @@ onMounted(() => {
 }
 
 .detail-desc {
+  table-layout: fixed;
+
   :deep(.el-descriptions__body) {
     padding: var(--space-md);
+  }
+
+  :deep(.el-descriptions__table) {
+    table-layout: fixed;
+    width: 100%;
+  }
+
+  :deep(.el-descriptions__label) {
+    width: 80px !important;
+    min-width: 80px !important;
+    white-space: nowrap;
+  }
+
+  :deep(.desc-content-wrap) {
+    word-break: break-all;
+    white-space: normal;
+    line-height: 1.5;
   }
 }
 

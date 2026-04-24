@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 列表模式 -->
     <div v-if="!showForm">
       <SearchForm :merchant-options="merchantOptions" @search="handleSearch" @reset="handleReset" />
@@ -15,6 +15,7 @@
         @create-from-intention="handleCreateFromIntention"
         @renew="handleRenew"
         @amend="handleAmend"
+        @terminate="handleInitTermination"
         @history="handleHistory"
       />
       <IntentionSelectDialog ref="intentionDialogRef" @success="handleIntentionSuccess" />
@@ -69,18 +70,18 @@
                   type="warning"
                   @click="handleRenew(formData)"
                   v-if="['ACTIVE', 'EXPIRED'].includes(formData.contractStatus)"
-                  v-hasPermi="['merchant:contract:add']"
+                  v-hasPermi="['merchant:contract:renew']"
                 >{{ t('merchant.contract.renew') }}</el-button>
                 <el-button
                   @click="handleAmend(formData)"
                   v-if="formData.contractStatus === 'ACTIVE'"
-                  v-hasPermi="['merchant:contract:edit']"
+                  v-hasPermi="['merchant:contract:change']"
                 >{{ t('merchant.contract.amend') }}</el-button>
                 <el-button
                   type="danger"
                   @click="handleInitTermination"
                   v-if="formData.contractStatus === 'ACTIVE'"
-                  v-hasPermi="['merchant:termination:add']"
+                  v-hasPermi="['merchant:contract:terminate']"
                 >{{ t('merchant.termination.initTermination') }}</el-button>
               </template>
               <!-- 编辑模式 -->

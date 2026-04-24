@@ -154,38 +154,40 @@
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.intention.intentionDate')" align="center" prop="intentionDate" width="120" sortable show-overflow-tooltip />
-      <el-table-column :label="t('common.operation')" align="left" width="180" fixed="right">
+      <el-table-column :label="t('common.operation')" align="center" width="120" fixed="right">
         <template #default="{ row }">
           <div class="op-cell">
-            <el-button link type="primary" size="small" @click="handleView(row)" v-hasPermi="['merchant:intention:query']">
+            <el-button link type="primary" size="small" @click="handleView(row)">
               {{ t('common.detail') }}
             </el-button>
-            <el-dropdown v-if="row.intentionStatus === 'ACTIVE'" trigger="click" @command="(cmd) => handleRowCommand(cmd, row)">
+            <el-dropdown trigger="click" @command="(cmd) => handleRowCommand(cmd, row)">
               <el-button link type="primary" size="small">
                 <MoreVertical :size="16" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="submitConfirm" v-if="!row.confirmationStatus || row.confirmationStatus === 'DRAFT' || row.confirmationStatus === 'REJECTED'">
+                  <el-dropdown-item command="edit" v-if="row.intentionStatus === 'ACTIVE'">
+                    <Pencil :size="14" style="margin-right: 6px;" />
+                    {{ t('common.edit') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item command="submitConfirm" v-if="row.intentionStatus === 'ACTIVE' && (!row.confirmationStatus || row.confirmationStatus === 'DRAFT' || row.confirmationStatus === 'REJECTED')">
                     <Send :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('merchant.intention.submitConfirm') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="approveConfirm" v-if="row.confirmationStatus === 'PENDING'">
+                  <el-dropdown-item command="approveConfirm" v-if="row.intentionStatus === 'ACTIVE' && row.confirmationStatus === 'PENDING'">
                     <ThumbsUp :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                     {{ t('merchant.intention.approveConfirm') }}
                   </el-dropdown-item>
-                  <el-dropdown-item command="rejectConfirm" v-if="row.confirmationStatus === 'PENDING'">
+                  <el-dropdown-item command="rejectConfirm" v-if="row.intentionStatus === 'ACTIVE' && row.confirmationStatus === 'PENDING'">
                     <ThumbsDown :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('merchant.intention.rejectConfirm') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="createPlacement" v-if="row.confirmationStatus === 'CONFIRMED'">
                     {{ t('merchant.intention.createFormalPlacement') }}
                   </el-dropdown-item>
-                  <div v-hasPermi="['merchant:intention:edit']">
-                    <el-dropdown-item command="cancel" divided>
-                      {{ t('merchant.intention.cancelIntention') }}
-                    </el-dropdown-item>
-                  </div>
+                  <el-dropdown-item command="cancel" divided v-if="row.intentionStatus === 'ACTIVE'">
+                    {{ t('merchant.intention.cancelIntention') }}
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -463,6 +465,7 @@
     <!-- 添加/编辑意向对话框（统一组件） -->
     <IntentionFormDialog
       v-model="intentionDialogVisible"
+      :intention-id="editingIntentionId"
       :shop-list="shopOptions"
       @success="handleIntentionSuccess"
     />
@@ -489,7 +492,7 @@ import { ref, reactive, computed, toRefs, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Clock, HelpCircle, DollarSign, CheckCircle, Search, RefreshCw, Plus, MoreVertical, Send, ThumbsUp, ThumbsDown, Printer } from 'lucide-vue-next'
+import { Clock, HelpCircle, DollarSign, CheckCircle, Search, RefreshCw, Plus, MoreVertical, Send, ThumbsUp, ThumbsDown, Printer, Pencil } from 'lucide-vue-next'
 import {
   getIntentionPage,
   getIntentionById,
@@ -518,6 +521,7 @@ const queryFormRef = ref(null)
 // Data
 const intentionList = ref([])
 const intentionDialogVisible = ref(false)
+const editingIntentionId = ref(null)
 const detailDrawerVisible = ref(false)
 const printPreviewVisible = ref(false)
 const printFeeItems = ref([])
@@ -792,6 +796,12 @@ function resetQuery() {
 }
 
 function handleAdd() {
+  editingIntentionId.value = null
+  intentionDialogVisible.value = true
+}
+
+function handleEdit(row) {
+  editingIntentionId.value = row.id
   intentionDialogVisible.value = true
 }
 
@@ -878,7 +888,11 @@ function submitNegotiationForm() {
 }
 
 function handleRowCommand(command, row) {
-  if (command === 'cancel') {
+  if (command === 'view') {
+    handleView(row)
+  } else if (command === 'edit') {
+    handleEdit(row)
+  } else if (command === 'cancel') {
     handleCancelIntention(row)
   } else if (command === 'createPlacement') {
     router.push({ path: '/merchant/formalPlacement', query: { intentionId: row.id } })

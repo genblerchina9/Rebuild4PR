@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <el-card shadow="never">
       <el-form :model="queryParams" inline style="margin-bottom: 12px">
         <el-form-item :label="$t('plan.adjustment.adjustmentStatus')">

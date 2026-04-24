@@ -83,7 +83,7 @@ public class BatchIntentionDTO implements Serializable {
     /**
      * 品牌ID
      */
-    private Long brandId;
+    private String brandId;
 
     /**
      * 签约公司

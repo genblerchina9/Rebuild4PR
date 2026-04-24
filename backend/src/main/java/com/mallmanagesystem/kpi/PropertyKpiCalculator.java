@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -38,33 +39,33 @@ public class PropertyKpiCalculator implements KpiCalculator {
 
         List<KpiIndicatorVO> indicators = new ArrayList<KpiIndicatorVO>();
 
-        // 1. 工单完成数
-        Integer completedCount = reportMapper.selectWorkOrderCompletedByUser(userId, startDate, endDate);
+        // 1. 工单完成数（全量）
+        Integer completedCount = reportMapper.selectWorkOrderCompletedAll(startDate, endDate);
         indicators.add(buildIndicator("workorder_completed", "工单完成数",
                 toBigDecimal(completedCount), "个", "property_work_order"));
 
-        // 2. 工单完成率
-        Map<String, Object> completionStats = reportMapper.selectWorkOrderCompletionStats(userId, startDate, endDate);
+        // 2. 工单完成率（全量）
+        Map<String, Object> completionStats = reportMapper.selectWorkOrderCompletionAll(startDate, endDate);
         int completed = toInt(completionStats.get("completedCount"));
         int totalOrders = toInt(completionStats.get("totalCount"));
         BigDecimal completionRate = percentage(completed, totalOrders);
         indicators.add(buildIndicator("workorder_completion_rate", "工单完成率",
                 completionRate, "%", "property_work_order"));
 
-        // 3. 平均响应时长（反向指标：越低越好）
-        BigDecimal avgResponse = reportMapper.selectAvgResponseTime(userId, startDate, endDate);
+        // 3. 平均响应时长（全量）
+        BigDecimal avgResponse = reportMapper.selectAvgResponseTimeAll(startDate, endDate);
         indicators.add(buildIndicator("avg_response_time", "平均响应时长",
                 nullSafe(avgResponse), "分钟", "property_work_order"));
 
-        // 4. 平均处理时长（反向指标：越低越好）
-        BigDecimal avgHandle = reportMapper.selectAvgHandleTime(userId, startDate, endDate);
+        // 4. 平均处理时长（全量）
+        BigDecimal avgHandle = reportMapper.selectAvgHandleTimeAll(startDate, endDate);
         indicators.add(buildIndicator("avg_handle_time", "平均处理时长",
                 nullSafe(avgHandle), "小时", "property_work_order"));
 
-        // 5. 急单处理率
-        Map<String, Object> urgentStats = reportMapper.selectUrgentCompletionStats(userId, startDate, endDate);
-        int urgentCompleted = toInt(urgentStats.get("completedCount"));
-        int urgentTotal = toInt(urgentStats.get("totalCount"));
+        // 5. 急单处理率（全量）
+        Map<String, Object> urgentStats = reportMapper.selectUrgentCompletionAll(startDate, endDate);
+        int urgentCompleted = toInt(urgentStats.get("completedOnTime"));
+        int urgentTotal = toInt(urgentStats.get("totalUrgent"));
         BigDecimal urgentRate = percentage(urgentCompleted, urgentTotal);
         indicators.add(buildIndicator("urgent_completion_rate", "急单处理率",
                 urgentRate, "%", "property_work_order"));
@@ -89,14 +90,16 @@ public class PropertyKpiCalculator implements KpiCalculator {
         if ("QUARTER".equals(periodType)) {
             int qStart = ((month - 1) / 3) * 3 + 1;
             int qEnd = qStart + 2;
+            String lastDay = String.valueOf(LocalDate.of(year, qEnd, 1).lengthOfMonth());
             return new String[]{
                     year + "-" + pad(qStart) + "-01",
-                    year + "-" + pad(qEnd) + "-31"
+                    year + "-" + pad(qEnd) + "-" + lastDay + " 23:59:59"
             };
         }
+        int lastDay = LocalDate.of(year, month, 1).lengthOfMonth();
         return new String[]{
                 year + "-" + pad(month) + "-01",
-                year + "-" + pad(month) + "-31"
+                year + "-" + pad(month) + "-" + pad(lastDay) + " 23:59:59"
         };
     }
 

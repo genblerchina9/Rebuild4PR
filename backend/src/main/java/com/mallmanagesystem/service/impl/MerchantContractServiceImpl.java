@@ -267,7 +267,8 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
             contract.setContractNo(generateContractNo());
             contract.setMerchantId(intention.getMerchantId());
             contract.setAssetId(intention.getAssetId());
-            contract.setBrandId(intention.getBrandId());
+            contract.setBrandId(intention.getBrandId() != null && !intention.getBrandId().isEmpty()
+                ? Long.parseLong(intention.getBrandId().split(",")[0].trim()) : null);
             contract.setSignCompany(intention.getSignCompany());
 
             // 租金条款
@@ -403,7 +404,7 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
                         }
                         sql.append(")");
                     } else {
-                        sql.append(" AND 1 = 0");
+                        sql.append(" AND ").append(deptField).append(" = -1");
                     }
                     break;
                 case SELF:

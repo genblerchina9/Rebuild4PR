@@ -419,4 +419,114 @@
         ORDER BY f.floor_name
     </select>
 
+    <!-- =============================================== -->
+    <!-- 铺位档案：时间线事件查询                         -->
+    <!-- =============================================== -->
+
+    <select id="selectAssetTimelineEvents" resultType="com.mallmanagesystem.vo.AssetTimelineEventVO">
+        <!-- 1. 合同事件（含退场信息） -->
+        SELECT
+            'CONTRACT' as eventType,
+            mc.contract_start AS startDate,
+            mc.contract_end AS endDate,
+            mi.merchant_name AS merchantName,
+            mb.brand_name AS brandName,
+            mc.id AS contractId,
+            mc.contract_no AS contractNo,
+            sales.avg_amount AS monthlySalesAvg,
+            ct.exit_reason AS exitReason,
+            mc.guaranteed_amount AS rentAmount,
+            CASE
+                WHEN mc.contract_end &lt; CURDATE() AND mc.contract_status IN ('COMPLETED', 'TERMINATED', 'EXPIRED') THEN 'COMPLETED'
+                WHEN mc.contract_status IN ('ACTIVE', 'PENDING') THEN 'ACTIVE'
+                ELSE 'COMPLETED'
+            END AS status
+        FROM merchant_contract mc
+        LEFT JOIN merchant_info mi ON mc.merchant_id = mi.id AND mi.deleted = 0
+        LEFT JOIN merchant_brand mb ON mc.brand_id = mb.id AND mb.deleted = 0
+        LEFT JOIN contract_termination ct ON ct.contract_id = mc.id AND ct.deleted = 0 AND ct.status = 'COMPLETED'
+        LEFT JOIN (
+            SELECT
+                sr.contract_id,
+                AVG(sr.sales_amount) AS avg_amount
+            FROM merchant_sales_report sr
+            WHERE sr.deleted = 0
+              AND sr.status = 'APPROVED'
+            GROUP BY sr.contract_id
+        ) sales ON sales.contract_id = mc.id
+        WHERE mc.asset_id = #{assetId}
+          AND mc.deleted = 0
+
+        UNION ALL
+
+        <!-- 2. 有效意向（作为 UPCOMING 事件） -->
+        SELECT
+            'INTENTION' as eventType,
+            mi2.intention_date AS startDate,
+            mi2.proposed_end_date AS endDate,
+            m2.merchant_name AS merchantName,
+            mb2.brand_name AS brandName,
+            NULL AS contractId,
+            mi2.intention_no AS contractNo,
+            NULL AS monthlySalesAvg,
+            NULL AS exitReason,
+            mi2.proposed_rent AS rentAmount,
+            'UPCOMING' AS status
+        FROM merchant_intention mi2
+        LEFT JOIN merchant_info m2 ON mi2.merchant_id = m2.id AND m2.deleted = 0
+        LEFT JOIN merchant_brand mb2 ON mi2.brand_id = mb2.id AND mb2.deleted = 0
+        WHERE mi2.asset_id = #{assetId}
+          AND mi2.deleted = 0
+          AND mi2.intention_status = 'ACTIVE'
+
+        ORDER BY startDate ASC
+    </select>
+
+    <!-- =============================================== -->
+    <!-- 铺位档案：统计数据查询                           -->
+    <!-- =============================================== -->
+
+    <select id="selectAssetArchiveStats" resultType="java.util.Map">
+        SELECT
+            <!-- 累计商户数：去重统计所有合同的商户 -->
+            COUNT(DISTINCT mc.merchant_id) AS totalMerchants,
+
+            <!-- 累计空置天数：计算相邻合同之间的空档期 -->
+            COALESCE(
+                (SELECT SUM(
+                    DATEDIFF(
+                        prev_end.next_start,
+                        prev_end.contract_end
+                    )
+                )
+                FROM (
+                    SELECT
+                        mc1.contract_end,
+                        (SELECT MIN(mc2.contract_start)
+                         FROM merchant_contract mc2
+                         WHERE mc2.asset_id = #{assetId}
+                           AND mc2.deleted = 0
+                           AND mc2.contract_start > mc1.contract_end
+                        ) AS next_start
+                    FROM merchant_contract mc1
+                    WHERE mc1.asset_id = #{assetId}
+                      AND mc1.deleted = 0
+                ) prev_end
+                WHERE prev_end.next_start IS NOT NULL
+                  AND DATEDIFF(prev_end.next_start, prev_end.contract_end) > 0
+                ),
+                0
+            ) AS totalVacantDays,
+
+            <!-- 平均租期（年）：所有合同的平均持续时长 -->
+            CASE
+                WHEN COUNT(mc.id) = 0 THEN 0
+                ELSE ROUND(AVG(DATEDIFF(mc.contract_end, mc.contract_start)) / 365.0, 1)
+            END AS avgLeaseYears
+
+        FROM merchant_contract mc
+        WHERE mc.asset_id = #{assetId}
+          AND mc.deleted = 0
+    </select>
+
 </mapper>

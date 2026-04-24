@@ -38,7 +38,7 @@ public class MerchantNegotiationController {
             @RequestParam(defaultValue = "20") Integer size,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long merchantId,
-            @RequestParam(required = false) Long brandId,
+            @RequestParam(required = false) String brandId,
             @RequestParam(required = false) Long assetId,
             @RequestParam(required = false) String negotiationType,
             @RequestParam(required = false) String result) {

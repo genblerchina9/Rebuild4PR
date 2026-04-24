@@ -2,6 +2,7 @@ package com.mallmanagesystem.mapper;
 
 import com.mallmanagesystem.vo.AssetLayerVO;
 import com.mallmanagesystem.vo.AssetMerchantDetailVO;
+import com.mallmanagesystem.vo.AssetTimelineEventVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -68,4 +69,20 @@ public interface MerchantWorkbenchMapper {
      * @return 各楼层出租率数据
      */
     List<Map<String, Object>> selectFloorLeaseRates();
+
+    /**
+     * 查询铺位档案时间线事件
+     *
+     * @param assetId 资产ID
+     * @return 时间线事件列表
+     */
+    List<AssetTimelineEventVO> selectAssetTimelineEvents(@Param("assetId") Long assetId);
+
+    /**
+     * 查询铺位档案统计数据
+     *
+     * @param assetId 资产ID
+     * @return 统计数据（totalMerchants, totalVacantDays, avgLeaseYears）
+     */
+    Map<String, Object> selectAssetArchiveStats(@Param("assetId") Long assetId);
 }

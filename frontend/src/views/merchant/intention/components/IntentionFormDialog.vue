@@ -1,7 +1,7 @@
 <template>
   <el-dialog
     v-model="visible"
-    :title="t('merchant.dialogs.intentionFormTitle')"
+    :title="dialogTitle"
     width="700px"
     top="5vh"
     append-to-body
@@ -26,6 +26,7 @@
             collapse-tags-tooltip
             :placeholder="t('merchant.dialogs.shopPlaceholder')"
             :teleported="false"
+            :disabled="isEdit"
             style="width: 100%"
           >
             <el-option
@@ -82,7 +83,7 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="t('merchant.dialogs.brandLabel')">
+          <el-form-item :label="t('merchant.dialogs.brandLabel')" prop="brandIds">
             <el-select
               v-model="formData.brandIds"
               :placeholder="t('merchant.dialogs.brandPlaceholder')"
@@ -273,15 +274,18 @@
           {{ t('merchant.dialogs.addFeeItem') }}
         </el-button>
       </div>
-      <div class="fee-table-wrapper">
-        <el-table :data="formData.feeItems" border size="small" v-if="formData.feeItems.length > 0">
-          <el-table-column :label="t('merchant.dialogs.feeItemName')" min-width="180">
-            <template #default="{ row, $index }">
+      <div class="fee-list-wrapper">
+        <div v-if="formData.feeItems.length === 0" class="fee-empty-tip">{{ t('merchant.dialogs.feeItemEmpty') }}</div>
+        <div v-for="(row, $index) in formData.feeItems" :key="$index" class="fee-row">
+          <el-row :gutter="8" align="middle">
+            <el-col :span="8">
               <el-select
                 v-model="row.feeItemId"
                 :placeholder="t('merchant.dialogs.feeItemSelectPlaceholder')"
-                popper-class="table-inner-popper"
+                :teleported="false"
+                filterable
                 style="width: 100%"
+                size="small"
                 @change="(val) => handleFeeItemChange(val, $index)"
               >
                 <el-option
@@ -292,41 +296,33 @@
                   :disabled="isFeeItemSelected(item.id, $index)"
                 />
               </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('merchant.dialogs.feeItemAmount')" width="140">
-            <template #default="{ row }">
+            </el-col>
+            <el-col :span="5">
               <el-input-number
                 v-model="row.amount"
                 :min="0"
                 :precision="2"
                 controls-position="right"
+                :placeholder="t('merchant.dialogs.feeItemAmount')"
                 style="width: 100%"
                 size="small"
               />
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('merchant.dialogs.feeItemRefundable')" width="60" align="center">
-            <template #default="{ row }">
+            </el-col>
+            <el-col :span="3" style="text-align: center; line-height: 24px;">
               <el-tag :type="row.isRefundable ? 'success' : 'info'" size="small">
                 {{ row.isRefundable ? t('common.yes') : t('common.no') }}
               </el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('merchant.dialogs.feeItemRemark')" min-width="120">
-            <template #default="{ row }">
+            </el-col>
+            <el-col :span="6">
               <el-input v-model="row.remark" :placeholder="t('common.remarkPlaceholder')" size="small" />
-            </template>
-          </el-table-column>
-          <el-table-column :label="t('common.operation')" width="60" align="center">
-            <template #default="{ $index }">
+            </el-col>
+            <el-col :span="2" style="text-align: center;">
               <el-button type="danger" link size="small" @click="handleRemoveFeeItem($index)">
                 <Trash2 :size="14" />
               </el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-        <div v-else class="fee-empty-tip">{{ t('merchant.dialogs.feeItemEmpty') }}</div>
+            </el-col>
+          </el-row>
+        </div>
         <div class="fee-total" v-if="formData.feeItems.length > 0">
           {{ t('merchant.dialogs.feeItemTotal') }}：<span class="fee-total-amount">¥ {{ feeTotalAmount }}</span>
         </div>
@@ -380,7 +376,7 @@ import { ref, computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Plus, Trash2 } from 'lucide-vue-next'
 import { quickCreateIntention, batchCreateIntention } from '@/api/merchant/workbench'
-import { createIntention, getIntentionById } from '@/api/merchant/intention'
+import { createIntention, getIntentionById, updateIntention } from '@/api/merchant/intention'
 import { getMerchantList } from '@/api/merchant/info'
 import { getActiveFeeItems } from '@/api/system/feeItem'
 import { saveFees, getConfiguredFees } from '@/api/merchant/intentionDeposit'
@@ -426,6 +422,14 @@ const visible = computed({
 
 /** 是否独立模式（从意向管理页调用，而非工作台） */
 const isStandaloneMode = computed(() => props.shopList !== null)
+
+/** 是否编辑模式 */
+const isEdit = computed(() => !!props.intentionId)
+
+/** 弹窗标题 */
+const dialogTitle = computed(() => {
+  return isEdit.value ? t('merchant.dialogs.intentionEditTitle') : t('merchant.dialogs.intentionFormTitle')
+})
 
 const formRef = ref()
 const submitting = ref(false)
@@ -488,6 +492,7 @@ const handleMerchantCreated = (merchant) => {
 const feeItemOptions = ref([])
 
 const initFormData = () => ({
+  intentionNo: '',
   assetIds: [],
   merchantId: null,
   brandIds: [],
@@ -515,6 +520,7 @@ const formData = ref(initFormData())
 const rules = {
   assetIds: [{ required: true, type: 'array', min: 1, message: () => t('merchant.dialogs.shopRequired'), trigger: 'change' }],
   merchantId: [{ required: true, message: () => t('merchant.dialogs.merchantRequired'), trigger: 'change' }],
+  brandIds: [{ required: true, type: 'array', min: 1, message: () => t('merchant.dialogs.brandRequired'), trigger: 'change' }],
   proposedRent: [{ required: true, message: () => t('merchant.dialogs.proposedRentRequired'), trigger: 'blur' }]
 }
 
@@ -552,6 +558,7 @@ const loadFeeItems = async () => {
   try {
     var res = await getActiveFeeItems()
     feeItemOptions.value = res.data || []
+    console.log('[IntentionFormDialog] feeItemOptions loaded:', feeItemOptions.value.length, feeItemOptions.value.map(i => i.itemName))
   } catch (e) {
     console.error('加载费用项列表失败:', e)
     feeItemOptions.value = []
@@ -609,13 +616,48 @@ const handleSubmit = async () => {
 
     const { assetIds, ...restData } = formData.value
 
+    // 编辑模式
+    if (isEdit.value) {
+      const { assetIds, brandIds, feeItems, ...editRest } = restData
+      const brandId = brandIds && brandIds.length > 0 ? brandIds.join(',') : null
+      const assetId = assetIds && assetIds.length > 0 ? assetIds[0] : null
+      await updateIntention({
+        id: props.intentionId,
+        assetId,
+        assetType: 'SHOP',
+        brandId,
+        ...editRest
+      })
+      // 保存费用明细
+      if (formData.value.feeItems && formData.value.feeItems.length > 0) {
+        try {
+          const fees = formData.value.feeItems.map((item, idx) => ({
+            feeItemId: item.feeItemId,
+            amount: item.amount,
+            remark: item.remark || '',
+            sortOrder: idx
+          }))
+          await saveFees(props.intentionId, fees)
+        } catch (feeErr) {
+          console.error('保存费用明细失败:', feeErr)
+        }
+      }
+      ElMessage.success(t('merchant.dialogs.intentionEditSuccess'))
+      emit('success')
+      handleClose()
+      return
+    }
+
     if (isStandaloneMode.value) {
       // 独立模式：逐个铺位调用标准创建接口
+      // 后端 brandId 存储逗号分隔的多品牌ID
+      const { brandIds, ...standaloneRest } = restData
+      const brandId = brandIds && brandIds.length > 0 ? brandIds.join(',') : null
       let successCount = 0
       let errorCount = 0
       for (const assetId of assetIds) {
         try {
-          await createIntention({ assetId, assetType: 'SHOP', ...restData })
+          await createIntention({ assetId, assetType: 'SHOP', brandId, ...standaloneRest })
           successCount++
         } catch (e) {
           errorCount++
@@ -636,9 +678,9 @@ const handleSubmit = async () => {
       }
     } else {
       // 工作台模式：走工作台专用接口
-      // 后端只支持单个品牌，取第一个
+      // 后端 brandId 存储逗号分隔的多品牌ID
       const { brandIds, ...rest } = restData
-      const brandId = brandIds && brandIds.length > 0 ? brandIds[0] : null
+      const brandId = brandIds && brandIds.length > 0 ? brandIds.join(',') : null
       if (assetIds.length === 1) {
         await quickCreateIntention({ assetId: assetIds[0], brandId, ...rest })
       } else {
@@ -679,9 +721,10 @@ watch(visible, async (val) => {
         const data = res.data
         if (data) {
           formData.value = {
+            intentionNo: data.intentionNo || '',
             assetIds: data.assetId ? [data.assetId] : [],
             merchantId: data.merchantId,
-            brandIds: data.brandId ? [data.brandId] : [],
+            brandIds: data.brandId ? String(data.brandId).split(',').filter(id => id) : [],
             signCompany: data.signCompany || '',
             intentionDate: data.intentionDate || null,
             expiryDate: data.expiryDate || null,
@@ -737,7 +780,7 @@ watch(visible, async (val) => {
         formData.value.merchantId = neg.merchantId
       }
       if (neg.brandId) {
-        formData.value.brandIds = [Number(neg.brandId)]
+        formData.value.brandIds = String(neg.brandId).split(',').filter(id => id)
       }
       // 同时从 assetDetail 填充政策信息（租金、面积、物业费）
       const detail = props.assetDetail
@@ -834,8 +877,18 @@ watch(visible, async (val) => {
   }
 }
 
-.fee-table-wrapper {
+.fee-list-wrapper {
   margin-bottom: 16px;
+
+  .fee-row {
+    margin-bottom: 8px;
+    padding: 6px 4px;
+    border-bottom: 1px solid var(--border-lighter);
+
+    &:last-of-type {
+      border-bottom: none;
+    }
+  }
 
   .fee-empty-tip {
     padding: 20px;
@@ -866,8 +919,10 @@ watch(visible, async (val) => {
   max-height: calc(90vh - 120px);
   overflow-y: auto;
 }
+</style>
 
-.table-inner-popper {
-  z-index: 9999 !important;
+<style lang="scss">
+.fee-item-popper {
+  z-index: 10000 !important;
 }
 </style>

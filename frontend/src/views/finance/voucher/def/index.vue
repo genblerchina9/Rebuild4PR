@@ -1,5 +1,5 @@
 <template>
-  <div class="voucher-def-page app-container">
+  <div class="voucher-def-page page-container">
 
     <!-- ==================== 列表视图 ==================== -->
     <template v-if="!editMode">

@@ -6,6 +6,7 @@ import com.mallmanagesystem.dto.MerchantEntryDTO;
 import com.mallmanagesystem.dto.MerchantExitDTO;
 import com.mallmanagesystem.dto.QuickIntentionDTO;
 import com.mallmanagesystem.service.IMerchantWorkbenchService;
+import com.mallmanagesystem.vo.AssetArchiveVO;
 import com.mallmanagesystem.vo.AssetLifecycleVO;
 import com.mallmanagesystem.vo.AssetMerchantDetailVO;
 import com.mallmanagesystem.vo.MerchantStatisticsVO;
@@ -231,6 +232,25 @@ public class MerchantWorkbenchController {
         } catch (Exception e) {
             log.error("商户退场失败, assetId: {}", dto.getAssetId(), e);
             return Result.error("商户退场失败: " + e.getMessage());
+        }
+    }
+
+    /**
+     * 获取铺位档案（完整历史时间线）
+     *
+     * @param assetId 资产ID
+     * @return 铺位档案VO
+     */
+    @GetMapping("/asset/{assetId}/archive")
+    @PreAuthorize("hasAuthority('merchant:workbench:view')")
+    public Result<AssetArchiveVO> getAssetArchive(@PathVariable @NotNull Long assetId) {
+        try {
+            log.info("查询铺位档案, assetId: {}", assetId);
+            AssetArchiveVO result = workbenchService.getAssetArchive(assetId);
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("查询铺位档案失败, assetId: {}", assetId, e);
+            return Result.error("查询铺位档案失败: " + e.getMessage());
         }
     }
 }

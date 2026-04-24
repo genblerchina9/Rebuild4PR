@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <el-page-header @back="goBack" :content="$t('plan.report.recruitment')" style="margin-bottom: 16px" />
 
     <!-- KPI卡片行 -->

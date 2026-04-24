@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 三部门概览卡片 -->
     <el-row :gutter="16" style="margin-bottom: 16px">
       <el-col :span="8" v-for="dept in departments" :key="dept.code">

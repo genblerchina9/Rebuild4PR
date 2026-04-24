@@ -37,26 +37,28 @@
         AND s.deleted = 0
     </select>
 
-    <!-- 按业态统计项目下已落位铺位面积和数量（基于 merchant_placement 实际落位数据） -->
+    <!-- 按业态统计项目下已签约合同的面积和铺位数（基于 merchant_contract 实际签约数据） -->
     <select id="selectShopStatsByOrg" resultType="java.util.Map">
         SELECT
-            CASE WHEN bt.parent_id > 0 THEN bt.parent_id ELSE mp.business_type_id END AS businessTypeId,
-            COALESCE(SUM(s.area), 0) AS totalArea,
-            COUNT(DISTINCT mp.shop_id) AS totalCount
-        FROM merchant_placement mp
-        JOIN asset_shop s ON mp.shop_id = s.id AND s.deleted = 0
-        JOIN base_business_type bt ON mp.business_type_id = bt.id
-        WHERE mp.status = 'PLACED'
-            AND mp.deleted = 0
-            AND mp.placement_type = 'PRIMARY'
-            AND s.floor_id IN (
-                SELECT f.id FROM asset_floor f
-                JOIN asset_building b ON f.building_id = b.id
-                WHERE b.primary_dept_id = #{orgId}
-                  AND f.deleted = 0
-                  AND b.deleted = 0
+            bt.id AS businessTypeId,
+            COALESCE(SUM(mc.lease_area), 0) AS totalArea,
+            COUNT(DISTINCT mc.asset_id) AS totalCount
+        FROM merchant_contract mc
+        JOIN base_business_type bt ON mc.business_type = bt.type_code AND bt.level = 1
+        WHERE mc.deleted = 0
+            AND mc.contract_status = 'ACTIVE'
+            AND mc.asset_id IN (
+                SELECT s.id FROM asset_shop s
+                WHERE s.floor_id IN (
+                    SELECT f.id FROM asset_floor f
+                    JOIN asset_building b ON f.building_id = b.id
+                    WHERE b.primary_dept_id = #{orgId}
+                      AND f.deleted = 0
+                      AND b.deleted = 0
+                )
+                AND s.deleted = 0
             )
-        GROUP BY CASE WHEN bt.parent_id > 0 THEN bt.parent_id ELSE mp.business_type_id END
+        GROUP BY bt.id
     </select>
 
 </mapper>

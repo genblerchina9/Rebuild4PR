@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- ==================== 列表模式 ==================== -->
     <div v-if="!showDesigner">
       <!-- 搜索区域 -->

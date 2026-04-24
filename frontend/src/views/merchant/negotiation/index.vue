@@ -1,5 +1,5 @@
 <template>
-  <div class="app-container">
+  <div class="page-container">
     <!-- 搜索条件 -->
     <el-form :model="queryParams" ref="queryFormRef" :inline="true" v-show="showSearch" label-width="80px">
       <el-form-item :label="t('merchant.policy.keyword')" prop="keyword">
@@ -164,7 +164,7 @@
             </el-col>
             <el-col :span="12">
               <el-form-item :label="t('merchant.negotiation.brand')">
-                <el-select v-model="form.brandId" :placeholder="t('common.selectPlaceholder')" filterable clearable style="width: 100%" :loading="loadingBrands" :teleported="false">
+                <el-select v-model="form.brandIds" :placeholder="t('common.selectPlaceholder')" filterable clearable multiple collapse-tags collapse-tags-tooltip style="width: 100%" :loading="loadingBrands" :teleported="false">
                   <el-option v-for="brand in brandOptions" :key="brand.id" :label="brand.brandName" :value="brand.id" />
                 </el-select>
               </el-form-item>
@@ -542,7 +542,11 @@ const detailData = ref({})
 const typeOptions = computed(() => [
   { label: t('merchant.negotiation.methodVisit'), value: 'VISIT' },
   { label: t('merchant.negotiation.methodPhone'), value: 'PHONE' },
-  { label: t('merchant.negotiation.methodOnline'), value: 'ONLINE' }
+  { label: t('merchant.negotiation.methodOnline'), value: 'ONLINE' },
+  { label: t('merchant.negotiation.methodFace'), value: 'FACE_TO_FACE' },
+  { label: t('merchant.negotiation.methodWechat'), value: 'WECHAT' },
+  { label: t('merchant.negotiation.methodEmail'), value: 'EMAIL' },
+  { label: t('merchant.negotiation.methodOther'), value: 'OTHER' }
 ])
 
 // 洽谈结果选项
@@ -550,7 +554,11 @@ const resultOptions = computed(() => [
   { label: t('merchant.negotiation.resultContinue'), value: 'CONTINUE' },
   { label: t('merchant.negotiation.resultNegotiating'), value: 'NEGOTIATE' },
   { label: t('merchant.negotiation.resultSigned'), value: 'SIGN' },
-  { label: t('merchant.negotiation.resultTerminated'), value: 'TERMINATE' }
+  { label: t('merchant.negotiation.resultTerminated'), value: 'TERMINATE' },
+  { label: t('merchant.negotiation.resultVisited'), value: 'VISITED' },
+  { label: t('merchant.negotiation.resultInterested'), value: 'INTERESTED' },
+  { label: t('merchant.negotiation.resultNegotiating'), value: 'NEGOTIATING' },
+  { label: t('merchant.negotiation.resultNoInterest'), value: 'NO_INTEREST' }
 ])
 
 // 洽谈轮次选项
@@ -564,7 +572,8 @@ const roundOptions = computed(() => [
 const locationTypeOptions = computed(() => [
   { label: t('merchant.negotiation.locationTypeOnSite'), value: 'ON_SITE' },
   { label: t('merchant.negotiation.locationTypeMeetingRoom'), value: 'MEETING_ROOM' },
-  { label: t('merchant.negotiation.locationTypeOther'), value: 'OTHER' }
+  { label: t('merchant.negotiation.locationTypeOther'), value: 'OTHER' },
+  { label: t('merchant.negotiation.locationTypeMeetingRoom'), value: 'OFFICE' }
 ])
 
 // 带看结果选项
@@ -578,7 +587,9 @@ const viewingResultOptions = computed(() => [
 const agreementOptions = computed(() => [
   { label: t('merchant.negotiation.agreementNone'), value: 'NONE' },
   { label: t('merchant.negotiation.agreementPreliminary'), value: 'PRELIMINARY' },
-  { label: t('merchant.negotiation.agreementFull'), value: 'FULL' }
+  { label: t('merchant.negotiation.agreementFull'), value: 'FULL' },
+  { label: t('merchant.negotiation.agreementPending'), value: 'PENDING' },
+  { label: t('merchant.negotiation.agreementAgreed'), value: 'AGREED' }
 ])
 
 // 带看区域是否显示
@@ -627,7 +638,7 @@ const roundTagType = (val) => {
 }
 
 const getResultTagType = (val) => {
-  const map = { CONTINUE: 'warning', NEGOTIATE: '', SIGN: 'success', TERMINATE: 'danger' }
+  const map = { CONTINUE: 'warning', NEGOTIATE: '', SIGN: 'success', TERMINATE: 'danger', VISITED: 'primary', INTERESTED: 'success', NEGOTIATING: '', NO_INTEREST: 'danger' }
   return map[val] || 'info'
 }
 
@@ -637,7 +648,7 @@ const viewingResultTagType = (val) => {
 }
 
 const agreementTagType = (val) => {
-  const map = { NONE: 'danger', PRELIMINARY: 'warning', FULL: 'success' }
+  const map = { NONE: 'danger', PRELIMINARY: 'warning', FULL: 'success', PENDING: 'info', AGREED: 'success' }
   return map[val] || 'info'
 }
 
@@ -650,7 +661,7 @@ const handleTypeChange = (val) => {
 const initFormData = () => ({
   id: null,
   merchantId: null,
-  brandId: null,
+  brandIds: [],
   assetIds: [],
   negotiationType: 'VISIT',
   negotiationDate: null,
@@ -760,6 +771,8 @@ function handleUpdate(row) {
     const data = response.data || {}
     // 编辑时把 assetId 转为 assetIds 数组供多选组件使用
     data.assetIds = data.assetId ? [data.assetId] : []
+    // 编辑时把 brandId 逗号分隔字符串转为 brandIds 数组
+    data.brandIds = data.brandId ? String(data.brandId).split(',').filter(id => id) : []
     // 解析 viewingAssetIds JSON 为数组
     if (data.viewingAssetIds) {
       try {
@@ -789,6 +802,11 @@ function submitForm() {
         submitData.viewingAssetIds = submitData.viewingAssetIds.length > 0
           ? JSON.stringify(submitData.viewingAssetIds)
           : null
+      }
+      // brandIds 数组转逗号分隔字符串
+      if (Array.isArray(submitData.brandIds)) {
+        submitData.brandId = submitData.brandIds.length > 0 ? submitData.brandIds.join(',') : null
+        delete submitData.brandIds
       }
       return submitData
     }
@@ -922,14 +940,14 @@ loadShops()
 </script>
 
 <style lang="scss" scoped>
-.app-container {
-  padding: 20px;
+.page-container {
+  padding: 0;
 }
 .mb8 {
   margin-bottom: 8px;
 }
 .pagination-container {
-  margin-top: 20px;
+  margin-top: 12px;
   display: flex;
   justify-content: flex-end;
 }
@@ -946,7 +964,7 @@ loadShops()
   padding: 2px 4px !important;
 }
 .form-section {
-  margin-bottom: 20px;
+  margin-bottom: 12px;
   &:last-child {
     margin-bottom: 0;
   }
