@@ -30,7 +30,7 @@
             c.contract_no AS contractNo,
             c.contract_start AS contractStart,
             c.contract_end AS contractEnd,
-            (SELECT SUM(mf.actual_amount) FROM contract_monthly_fee mf
+            (SELECT SUM(mf.actual_amount) FROM bill mf
              WHERE mf.contract_id = c.id AND mf.deleted = 0
              AND mf.`year_month` = DATE_FORMAT(CURDATE(), '%Y-%m')
             ) AS monthlyRent
@@ -379,7 +379,7 @@
             f.`year_month` AS yearMonth,
             COALESCE(SUM(f.actual_amount), 0) AS receivable,
             COALESCE(SUM(f.paid_amount), 0) AS received
-        FROM contract_monthly_fee f
+        FROM bill f
         <if test="buildingId != null">
             JOIN merchant_contract c ON f.contract_id = c.id AND c.deleted = 0
             JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
@@ -399,7 +399,7 @@
         SELECT
             COALESCE(f.fee_item_name, '其他') AS feeItemName,
             COALESCE(SUM(f.actual_amount), 0) AS amount
-        FROM contract_monthly_fee f
+        FROM bill f
         <if test="buildingId != null">
             JOIN merchant_contract c ON f.contract_id = c.id AND c.deleted = 0
             JOIN asset_shop s ON c.asset_id = s.id AND s.deleted = 0
@@ -420,7 +420,7 @@
             CONCAT(b.building_name, ' - ', fl.floor_name) AS floorName,
             COALESCE(SUM(f.actual_amount), 0) AS receivable,
             COALESCE(SUM(f.paid_amount), 0) AS received
-        FROM contract_monthly_fee f
+        FROM bill f
         JOIN merchant_contract c ON f.contract_id = c.id
         JOIN asset_shop a ON c.asset_id = a.id
         JOIN asset_floor fl ON a.floor_id = fl.id
@@ -1870,7 +1870,7 @@
              WHERE deleted = 0 AND approval_status = 'APPROVED'
              AND contract_start &lt;= CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01')
              AND contract_end >= CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'), '-01')) AS expectedContracts,
-            (SELECT COUNT(DISTINCT contract_id) FROM contract_monthly_fee
+            (SELECT COUNT(DISTINCT contract_id) FROM bill
              WHERE deleted = 0 AND `year_month` = CONCAT(#{year}, '-', LPAD(#{month}, 2, '0'))) AS generatedContracts
     </select>
 
@@ -2055,7 +2055,7 @@
                 ELSE 'PENDING'
             END AS feeStatus,
             DATE_FORMAT(mf.due_date, '%Y-%m-%d') AS dueDate
-        FROM contract_monthly_fee mf
+        FROM bill mf
         JOIN merchant_contract c ON mf.contract_id = c.id AND c.deleted = 0
         LEFT JOIN merchant_info m ON c.merchant_id = m.id
         LEFT JOIN merchant_brand br ON c.brand_id = br.id
@@ -2326,7 +2326,7 @@
                 THEN ROUND(COALESCE(SUM(mf.paid_amount), 0) / SUM(mf.actual_amount) * 100, 1)
                 ELSE 0
             END AS collectionRate
-        FROM contract_monthly_fee mf
+        FROM bill mf
         JOIN merchant_contract c ON mf.contract_id = c.id AND c.deleted = 0
         LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
         WHERE mf.deleted = 0
@@ -2751,7 +2751,7 @@
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
         LEFT JOIN merchant_brand br ON c.brand_id = br.id AND br.deleted = 0
-        LEFT JOIN contract_monthly_fee mf ON mf.contract_id = sr.contract_id
+        LEFT JOIN bill mf ON mf.contract_id = sr.contract_id
             AND mf.year_month = sr.report_month
             AND mf.deleted = 0
             AND mf.fee_item_name LIKE '%租金%'

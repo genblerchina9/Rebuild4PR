@@ -26,7 +26,7 @@ import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
 import com.mallmanagesystem.mapper.MerchantSalesReportMapper;
 import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
 import com.mallmanagesystem.service.ISalesReportService;
-import com.mallmanagesystem.service.IContractMonthlyFeeService;
+import com.mallmanagesystem.service.IBillService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.IMerchantProductService;
 import com.mallmanagesystem.service.IMerchantProductContractService;
@@ -83,7 +83,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
     @Lazy
     @Autowired
-    private IContractMonthlyFeeService monthlyFeeService;
+    private IBillService monthlyFeeService;
 
     // 临时存储校验通过的数据
     private final Map<String, List<SalesImportDTO>> importCache = new ConcurrentHashMap<>();

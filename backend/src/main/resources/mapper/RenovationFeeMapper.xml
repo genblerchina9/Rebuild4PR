@@ -25,7 +25,7 @@
     <select id="selectByRenovationId" resultMap="renovationFeeResultMap">
         SELECT rf.*, cmf.status AS payment_status, cmf.paid_amount, cmf.id AS monthly_fee_id
         FROM renovation_fee rf
-        LEFT JOIN contract_monthly_fee cmf
+        LEFT JOIN bill cmf
           ON cmf.renovation_id = rf.renovation_id
           AND cmf.fee_item_name COLLATE utf8mb4_general_ci = rf.fee_name COLLATE utf8mb4_general_ci
           AND cmf.actual_amount = rf.amount

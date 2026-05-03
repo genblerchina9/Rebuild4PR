@@ -6,7 +6,7 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.dto.ContractTerminationDTO;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
 import com.mallmanagesystem.entity.ContractTermination;
 import com.mallmanagesystem.entity.MerchantContract;
@@ -15,7 +15,7 @@ import com.mallmanagesystem.entity.MerchantRenovation;
 import com.mallmanagesystem.mapper.ContractTerminationMapper;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.service.IAssetShopService;
-import com.mallmanagesystem.service.IContractMonthlyFeeService;
+import com.mallmanagesystem.service.IBillService;
 import com.mallmanagesystem.service.IContractPaymentPlanService;
 import com.mallmanagesystem.service.IContractTerminationService;
 import com.mallmanagesystem.service.IMerchantContractService;
@@ -50,7 +50,7 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
     private final ContractTerminationMapper terminationMapper;
     private final IMerchantContractService merchantContractService;
     private final IContractPaymentPlanService paymentPlanService;
-    private final IContractMonthlyFeeService monthlyFeeService;
+    private final IBillService monthlyFeeService;
     private final IAssetShopService assetShopService;
     private final IMerchantIntentionService intentionService;
     private final MerchantIntentionMapper merchantIntentionMapper;
@@ -228,7 +228,7 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
         result.put("unpaidPlans", unpaidPlans);
 
         // 可退费用明细
-        List<ContractMonthlyFee> refundableFees = getRefundableFees(termination.getContractId());
+        List<Bill> refundableFees = getRefundableFees(termination.getContractId());
         result.put("refundableFees", refundableFees);
 
         return result;
@@ -431,8 +431,8 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
         }
 
         // 2. 可退费用
-        List<ContractMonthlyFee> refundableFees = getRefundableFees(contract.getId());
-        for (ContractMonthlyFee fee : refundableFees) {
+        List<Bill> refundableFees = getRefundableFees(contract.getId());
+        for (Bill fee : refundableFees) {
             if (fee.getActualAmount() != null) {
                 total = total.add(fee.getActualAmount());
             }
@@ -444,12 +444,12 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
     /**
      * 查询可退费用
      */
-    private List<ContractMonthlyFee> getRefundableFees(Long contractId) {
-        LambdaQueryWrapper<ContractMonthlyFee> query = new LambdaQueryWrapper<>();
-        query.eq(ContractMonthlyFee::getContractId, contractId)
-                .eq(ContractMonthlyFee::getIsRefundable, 1)
-                .eq(ContractMonthlyFee::getRefundStatus, "NONE")
-                .eq(ContractMonthlyFee::getDeleted, 0);
+    private List<Bill> getRefundableFees(Long contractId) {
+        LambdaQueryWrapper<Bill> query = new LambdaQueryWrapper<>();
+        query.eq(Bill::getContractId, contractId)
+                .eq(Bill::getIsRefundable, 1)
+                .eq(Bill::getRefundStatus, "NONE")
+                .eq(Bill::getDeleted, 0);
         return monthlyFeeService.list(query);
     }
 
@@ -457,12 +457,12 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
      * 取消退场日之后的月度费用
      */
     private void cancelFutureMonthlyFees(Long contractId, LocalDate exitDate) {
-        LambdaUpdateWrapper<ContractMonthlyFee> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(ContractMonthlyFee::getContractId, contractId)
-                .gt(ContractMonthlyFee::getMonthStartDate, exitDate)
-                .ne(ContractMonthlyFee::getStatus, "PAID")
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .set(ContractMonthlyFee::getStatus, "CANCELLED");
+        LambdaUpdateWrapper<Bill> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Bill::getContractId, contractId)
+                .gt(Bill::getMonthStartDate, exitDate)
+                .ne(Bill::getStatus, "PAID")
+                .eq(Bill::getDeleted, 0)
+                .set(Bill::getStatus, "CANCELLED");
         monthlyFeeService.update(wrapper);
         log.info("已取消退场日({})之后的月度费用, contractId={}", exitDate, contractId);
     }
@@ -485,12 +485,12 @@ public class ContractTerminationServiceImpl extends ServiceImpl<ContractTerminat
      * 标记可退费用为 PENDING_REFUND
      */
     private void markRefundableFees(Long contractId) {
-        LambdaUpdateWrapper<ContractMonthlyFee> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(ContractMonthlyFee::getContractId, contractId)
-                .eq(ContractMonthlyFee::getIsRefundable, 1)
-                .eq(ContractMonthlyFee::getRefundStatus, "NONE")
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .set(ContractMonthlyFee::getRefundStatus, "PENDING_REFUND");
+        LambdaUpdateWrapper<Bill> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(Bill::getContractId, contractId)
+                .eq(Bill::getIsRefundable, 1)
+                .eq(Bill::getRefundStatus, "NONE")
+                .eq(Bill::getDeleted, 0)
+                .set(Bill::getRefundStatus, "PENDING_REFUND");
         monthlyFeeService.update(wrapper);
         log.info("可退费用已标记为PENDING_REFUND, contractId={}", contractId);
     }

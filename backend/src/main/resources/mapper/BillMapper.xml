@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.mallmanagesystem.mapper.ContractMonthlyFeeMapper">
+<mapper namespace="com.mallmanagesystem.mapper.BillMapper">
 
-    <resultMap id="ContractMonthlyFeeResult" type="com.mallmanagesystem.entity.ContractMonthlyFee">
+    <resultMap id="BillResult" type="com.mallmanagesystem.entity.Bill">
         <id column="id" property="id"/>
         <result column="contract_id" property="contractId"/>
         <result column="renovation_id" property="renovationId"/>
@@ -46,7 +46,7 @@
         <result column="created_by" property="createdBy"/>
     </resultMap>
 
-    <sql id="selectContractMonthlyFeeVo">
+    <sql id="selectBillVo">
         select id, contract_id, renovation_id, fee_source, fee_type, period_id, `year_month`, month_start_date, month_end_date,
                period_num, payment_plan_id, bill_date, due_date,
                fee_item_id, fee_item_name, calc_type,
@@ -54,12 +54,12 @@
                original_amount, discount_rate, actual_amount,
                is_free, is_increase_applied, increase_rate, increase_type, days_in_month, actual_days,
                status, paid_amount, paid_time, deleted, create_by, create_time, update_by, update_time, remark, created_by
-        from contract_monthly_fee
+        from bill
     </sql>
 
     <!-- 物理删除：分解表数据可重新生成，无需保留历史 -->
     <delete id="physicalDeleteByContractId">
-        DELETE FROM contract_monthly_fee WHERE contract_id = #{contractId}
+        DELETE FROM bill WHERE contract_id = #{contractId}
     </delete>
 
     <!-- 手动费用分页查询（JOIN 合同表获取合同编号和商户名称） -->
@@ -79,7 +79,7 @@
                COALESCE(c.contract_no, jc.contract_no) AS contractNo,
                COALESCE(m.merchant_name, jc.merchant_name) AS merchantName,
                CASE WHEN jc.id IS NOT NULL THEN 'JOINT' ELSE 'RENTAL' END AS contractType
-        FROM contract_monthly_fee f
+        FROM bill f
         LEFT JOIN merchant_contract c ON f.contract_id = c.id
         LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
         LEFT JOIN joint_contract jc ON f.contract_id = jc.id AND jc.deleted = 0

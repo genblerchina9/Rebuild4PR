@@ -2,7 +2,7 @@ package com.mallmanagesystem.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -16,7 +16,7 @@ import java.util.Map;
  * @since 2026-02-16
  */
 @Mapper
-public interface ContractMonthlyFeeMapper extends BaseMapper<ContractMonthlyFee> {
+public interface BillMapper extends BaseMapper<Bill> {
 
     /**
      * 物理删除合同的所有月度费用（分解表数据可重新生成，无需保留历史）

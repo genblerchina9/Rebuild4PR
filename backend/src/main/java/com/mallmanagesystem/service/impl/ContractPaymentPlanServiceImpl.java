@@ -10,7 +10,7 @@ import com.mallmanagesystem.dto.BatchPaymentRegisterDTO;
 import com.mallmanagesystem.dto.BillAdjustDTO;
 import com.mallmanagesystem.dto.ManualPlanDTO;
 import com.mallmanagesystem.dto.PaymentRegisterDTO;
-import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.mapper.ContractPaymentPlanMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.mapper.MerchantInfoMapper;
@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
 public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentPlanMapper, ContractPaymentPlan> implements IContractPaymentPlanService {
 
     private final IContractPeriodService periodService;
-    private final IContractMonthlyFeeService monthlyFeeService;
+    private final IBillService monthlyFeeService;
     private final IMerchantContractService merchantContractService;
     private final NotificationHelper notificationHelper;
     private final IPaymentVoucherService voucherService;
@@ -53,7 +53,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     private final DataScopeHelper dataScopeHelper;
 
     @Autowired
-    private ContractMonthlyFeeMapper contractMonthlyFeeMapper;
+    private BillMapper billMapper;
 
     @Autowired
     private MerchantBrandMapper merchantBrandMapper;
@@ -110,7 +110,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 获取月度费用数据
-        List<ContractMonthlyFee> monthlyFees = monthlyFeeService.getByContractId(contractId);
+        List<Bill> monthlyFees = monthlyFeeService.getByContractId(contractId);
         if (monthlyFees == null || monthlyFees.isEmpty()) {
             log.warn("合同{}没有月度费用数据，请先生成月度费用分解", contractId);
             return true;
@@ -124,7 +124,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         String brandName = contractDetail != null ? getBrandNameById(contractDetail.getMainBrandId()) : null;
 
         // 按期数+收费主体分组汇总（同一期数下不同收费主体分别出账单）
-        Map<String, List<ContractMonthlyFee>> feesByPeriodAndCompany = monthlyFees.stream()
+        Map<String, List<Bill>> feesByPeriodAndCompany = monthlyFees.stream()
                 .filter(f -> f.getIsFree() == 0 || f.getIsFree() == null)
                 .collect(Collectors.groupingBy(
                         f -> {
@@ -138,8 +138,8 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         List<ContractPaymentPlan> plans = new ArrayList<>();
 
-        for (Map.Entry<String, List<ContractMonthlyFee>> entry : feesByPeriodAndCompany.entrySet()) {
-            List<ContractMonthlyFee> fees = entry.getValue();
+        for (Map.Entry<String, List<Bill>> entry : feesByPeriodAndCompany.entrySet()) {
+            List<Bill> fees = entry.getValue();
 
             if (fees.isEmpty()) {
                 continue;
@@ -259,17 +259,17 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         // 同步关联费用的状态
         if (updated && ("PAID".equals(newStatus) || "PARTIAL".equals(newStatus))) {
-            List<ContractMonthlyFee> linkedFees = contractMonthlyFeeMapper.selectList(
-                    new LambdaQueryWrapper<ContractMonthlyFee>()
-                            .eq(ContractMonthlyFee::getPaymentPlanId, id)
-                            .eq(ContractMonthlyFee::getDeleted, 0));
-            for (ContractMonthlyFee fee : linkedFees) {
+            List<Bill> linkedFees = billMapper.selectList(
+                    new LambdaQueryWrapper<Bill>()
+                            .eq(Bill::getPaymentPlanId, id)
+                            .eq(Bill::getDeleted, 0));
+            for (Bill fee : linkedFees) {
                 fee.setStatus(newStatus);
                 if ("PAID".equals(newStatus)) {
                     fee.setPaidAmount(fee.getActualAmount());
                     fee.setPaidTime(LocalDateTime.now());
                 }
-                contractMonthlyFeeMapper.updateById(fee);
+                billMapper.updateById(fee);
             }
         }
 
@@ -313,14 +313,14 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             if (this.update(updateWrapper)) {
                 count++;
                 // 同步关联费用为 OVERDUE（已付清的除外）
-                List<ContractMonthlyFee> linkedFees = contractMonthlyFeeMapper.selectList(
-                        new LambdaQueryWrapper<ContractMonthlyFee>()
-                                .eq(ContractMonthlyFee::getPaymentPlanId, plan.getId())
-                                .eq(ContractMonthlyFee::getDeleted, 0)
-                                .ne(ContractMonthlyFee::getStatus, "PAID"));
-                for (ContractMonthlyFee fee : linkedFees) {
+                List<Bill> linkedFees = billMapper.selectList(
+                        new LambdaQueryWrapper<Bill>()
+                                .eq(Bill::getPaymentPlanId, plan.getId())
+                                .eq(Bill::getDeleted, 0)
+                                .ne(Bill::getStatus, "PAID"));
+                for (Bill fee : linkedFees) {
                     fee.setStatus("OVERDUE");
-                    contractMonthlyFeeMapper.updateById(fee);
+                    billMapper.updateById(fee);
                 }
             }
         }
@@ -471,7 +471,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 获取月度费用数据
-        List<ContractMonthlyFee> monthlyFees = monthlyFeeService.getByContractId(contractId);
+        List<Bill> monthlyFees = monthlyFeeService.getByContractId(contractId);
         if (monthlyFees == null || monthlyFees.isEmpty()) {
             log.warn("合同无月度费用数据，无法生成首期账单, contractId={}", contractId);
             return false;
@@ -485,7 +485,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 过滤免租费用，只取 periodNum=1 的数据
-        List<ContractMonthlyFee> firstPeriodFees = monthlyFees.stream()
+        List<Bill> firstPeriodFees = monthlyFees.stream()
                 .filter(f -> f.getPeriodNum() != null && f.getPeriodNum() == 1 && (f.getIsFree() == null || f.getIsFree() == 0))
                 .collect(Collectors.toList());
 
@@ -495,7 +495,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 按收费主体分组（同一期数下不同收费主体分别出账单）
-        Map<String, List<ContractMonthlyFee>> feesByCompany = firstPeriodFees.stream()
+        Map<String, List<Bill>> feesByCompany = firstPeriodFees.stream()
                 .collect(Collectors.groupingBy(
                         f -> f.getSignCompanyId() != null ? f.getSignCompanyId().toString() : "0",
                         LinkedHashMap::new,
@@ -512,8 +512,8 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         String merchantName = getMerchantNameById(contractDetail.getMerchantId());
         String brandName = getBrandNameById(contractDetail.getMainBrandId());
 
-        for (Map.Entry<String, List<ContractMonthlyFee>> entry : feesByCompany.entrySet()) {
-            List<ContractMonthlyFee> companyFees = entry.getValue();
+        for (Map.Entry<String, List<Bill>> entry : feesByCompany.entrySet()) {
+            List<Bill> companyFees = entry.getValue();
             if (companyFees.isEmpty()) {
                 continue;
             }
@@ -562,7 +562,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                         contractId, signCompanyId, matchedExisting.getId(), billNo);
             } else {
                 // 新建正式账单
-                ContractMonthlyFee firstFee = companyFees.get(0);
+                Bill firstFee = companyFees.get(0);
                 plan = new ContractPaymentPlan();
                 plan.setBillNo(billNo);
                 plan.setFeeSource("CONTRACT");
@@ -591,7 +591,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             }
 
             // 更新该组月度费用的关联
-            for (ContractMonthlyFee fee : companyFees) {
+            for (Bill fee : companyFees) {
                 fee.setPaymentPlanId(plan.getId());
                 monthlyFeeService.updateById(fee);
             }
@@ -613,12 +613,12 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             throw BusinessException.notFound("合同不存在");
         }
 
-        List<ContractMonthlyFee> feesToBill = new ArrayList<>();
+        List<Bill> feesToBill = new ArrayList<>();
 
         if (dto.getMonthlyFeeIds() != null && !dto.getMonthlyFeeIds().isEmpty()) {
             // 按费用ID列表获取
             for (Long feeId : dto.getMonthlyFeeIds()) {
-                ContractMonthlyFee fee = monthlyFeeService.getById(feeId);
+                Bill fee = monthlyFeeService.getById(feeId);
                 if (fee == null) {
                     throw BusinessException.notFound("费用记录不存在: " + feeId);
                 }
@@ -632,14 +632,14 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             }
         } else if (dto.getPeriodNum() != null) {
             // 按期数获取（排除 DRAFT 状态的手动费用）
-            List<ContractMonthlyFee> allFees = monthlyFeeService.getByContractId(dto.getContractId());
+            List<Bill> allFees = monthlyFeeService.getByContractId(dto.getContractId());
             feesToBill = allFees.stream()
                     .filter(f -> dto.getPeriodNum().equals(f.getPeriodNum()) && f.getPaymentPlanId() == null
                             && !"DRAFT".equals(f.getStatus()))
                     .collect(Collectors.toList());
         } else if (dto.getYearMonth() != null) {
             // 按月份获取（排除 DRAFT 状态的手动费用）
-            List<ContractMonthlyFee> allFees = monthlyFeeService.getByContractIdAndMonth(dto.getContractId(), dto.getYearMonth());
+            List<Bill> allFees = monthlyFeeService.getByContractIdAndMonth(dto.getContractId(), dto.getYearMonth());
             feesToBill = allFees.stream()
                     .filter(f -> f.getPaymentPlanId() == null && !"DRAFT".equals(f.getStatus()))
                     .collect(Collectors.toList());
@@ -661,7 +661,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 取第一个费用的日期信息
-        ContractMonthlyFee firstFee = feesToBill.get(0);
+        Bill firstFee = feesToBill.get(0);
 
         // 生成账单编号
         String billNo = generateBillNo();
@@ -692,7 +692,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         // 更新月度费用的关联并同步状态
         if (saved) {
-            for (ContractMonthlyFee fee : feesToBill) {
+            for (Bill fee : feesToBill) {
                 fee.setPaymentPlanId(plan.getId());
                 fee.setStatus("PENDING");
                 monthlyFeeService.updateById(fee);
@@ -813,7 +813,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
         final String planEndYM1 = plan.getPeriodEnd() != null
                 ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
-        List<ContractMonthlyFee> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+        List<Bill> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
                 .filter(f -> f.getPaymentPlanId() == null
                         && (f.getIsFree() == null || f.getIsFree() == 0)
                         && !"DRAFT".equals(f.getStatus())
@@ -832,7 +832,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         // 安全网：对未结算的扣点费用先触发重算
         // 也包含 rent_calc_type = NULL 的旧数据（由 recalculateCommissionFees 内部通过 period 判断）
         Set<String> recalcedMonths = new HashSet<>();
-        for (ContractMonthlyFee fee : unlinkedFees) {
+        for (Bill fee : unlinkedFees) {
             if (fee.getFeeItemId() != null && fee.getFeeItemId() == -1L) {
                 boolean needsRecalc = false;
                 // 情况1：已标记为扣点类型但未结算
@@ -870,7 +870,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                     .collect(Collectors.toList());
         }
 
-        for (ContractMonthlyFee fee : unlinkedFees) {
+        for (Bill fee : unlinkedFees) {
             fee.setPaymentPlanId(plan.getId());
             fee.setStatus("PENDING");
             monthlyFeeService.updateById(fee);
@@ -1008,7 +1008,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 创建月度费用记录
-        ContractMonthlyFee fee = new ContractMonthlyFee();
+        Bill fee = new Bill();
         fee.setContractId(plan.getContractId());
         fee.setPaymentPlanId(billId);
         fee.setFeeSource("MANUAL");
@@ -1066,11 +1066,11 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 安全网：对已关联到该账单的租金费用，先触发扣点重算（处理旧数据 rent_calc_type=NULL）
-        List<ContractMonthlyFee> existingLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+        List<Bill> existingLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
                 .filter(f -> plan.getId().equals(f.getPaymentPlanId()))
                 .collect(Collectors.toList());
         Set<String> recalcedMonths = new HashSet<>();
-        for (ContractMonthlyFee fee : existingLinkedFees) {
+        for (Bill fee : existingLinkedFees) {
             if (fee.getFeeItemId() != null && fee.getFeeItemId() == -1L) {
                 boolean needsRecalc = false;
                 // 情况1：已标记为扣点类型但未结算
@@ -1092,8 +1092,8 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         }
 
         // 先撤销该账单所有已关联费用的关联，后续重新匹配
-        List<ContractMonthlyFee> allContractFees = monthlyFeeService.getByContractId(plan.getContractId());
-        for (ContractMonthlyFee fee : allContractFees) {
+        List<Bill> allContractFees = monthlyFeeService.getByContractId(plan.getContractId());
+        for (Bill fee : allContractFees) {
             if (plan.getId().equals(fee.getPaymentPlanId())) {
                 fee.setPaymentPlanId(null);
                 if ("CONTRACT".equals(fee.getFeeSource())) {
@@ -1110,7 +1110,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
         final String planEndYM2 = plan.getPeriodEnd() != null
                 ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
-        List<ContractMonthlyFee> matchedFees = allContractFees.stream()
+        List<Bill> matchedFees = allContractFees.stream()
                 .filter(f -> f.getPaymentPlanId() == null
                         && (f.getIsFree() == null || f.getIsFree() == 0)
                         && !"DRAFT".equals(f.getStatus())
@@ -1121,14 +1121,14 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                                 && f.getYearMonth().compareTo(planEndYM2) <= 0)))
                 .collect(Collectors.toList());
 
-        for (ContractMonthlyFee fee : matchedFees) {
+        for (Bill fee : matchedFees) {
             fee.setPaymentPlanId(plan.getId());
             fee.setStatus("PENDING");
             monthlyFeeService.updateById(fee);
         }
 
         // 重算 planAmount = SUM(所有关联费用的 actualAmount, 排除 isFree=1)
-        List<ContractMonthlyFee> allLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+        List<Bill> allLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
                 .filter(f -> plan.getId().equals(f.getPaymentPlanId())
                         && (f.getIsFree() == null || f.getIsFree() == 0))
                 .collect(Collectors.toList());
@@ -1219,7 +1219,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
         final String planEndYM3 = plan.getPeriodEnd() != null
                 ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
-        List<ContractMonthlyFee> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+        List<Bill> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
                 .filter(f -> f.getPaymentPlanId() == null
                         && (f.getIsFree() == null || f.getIsFree() == 0)
                         && !"DRAFT".equals(f.getStatus())
@@ -1230,14 +1230,14 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                                 && f.getYearMonth().compareTo(planEndYM3) <= 0)))
                 .collect(Collectors.toList());
 
-        for (ContractMonthlyFee fee : unlinkedFees) {
+        for (Bill fee : unlinkedFees) {
             fee.setPaymentPlanId(planId);
             fee.setStatus("PENDING");
             monthlyFeeService.updateById(fee);
         }
 
         // 重算 planAmount = SUM(所有关联费用的 actualAmount, 排除 isFree=1)
-        List<ContractMonthlyFee> allLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+        List<Bill> allLinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
                 .filter(f -> planId.equals(f.getPaymentPlanId())
                         && (f.getIsFree() == null || f.getIsFree() == 0))
                 .collect(Collectors.toList());
@@ -1355,14 +1355,14 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         // 通过 contract_period 表查询
         List<Long> lockedPeriodIds = new ArrayList<>();
         for (Integer periodNum : lockedPeriodNums) {
-            // 查询 contract_monthly_fee 表中该期数对应的 period_id
-            LambdaQueryWrapper<ContractMonthlyFee> feeWrapper = new LambdaQueryWrapper<>();
-            feeWrapper.eq(ContractMonthlyFee::getContractId, contractId)
-                      .eq(ContractMonthlyFee::getPeriodNum, periodNum)
-                      .isNotNull(ContractMonthlyFee::getPeriodId)
-                      .select(ContractMonthlyFee::getPeriodId)
+            // 查询 bill 表中该期数对应的 period_id
+            LambdaQueryWrapper<Bill> feeWrapper = new LambdaQueryWrapper<>();
+            feeWrapper.eq(Bill::getContractId, contractId)
+                      .eq(Bill::getPeriodNum, periodNum)
+                      .isNotNull(Bill::getPeriodId)
+                      .select(Bill::getPeriodId)
                       .last("LIMIT 1");
-            ContractMonthlyFee fee = monthlyFeeService.getOne(feeWrapper);
+            Bill fee = monthlyFeeService.getOne(feeWrapper);
             if (fee != null && fee.getPeriodId() != null) {
                 lockedPeriodIds.add(fee.getPeriodId());
             }

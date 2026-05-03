@@ -20,8 +20,8 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@TableName("contract_monthly_fee")
-public class ContractMonthlyFee implements Serializable {
+@TableName("bill")
+public class Bill implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
