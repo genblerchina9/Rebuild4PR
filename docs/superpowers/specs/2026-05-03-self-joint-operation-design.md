@@ -919,6 +919,7 @@ Phase 0(55天) → Phase 1(35天) → Phase 2(50天) → Phase 3(35天) → Phas
 | Q6c 范围分配主体 | 部门/部门+用户/角色+用户 | **部门 + 用户级覆盖** |
 | Q6d 工作流按部门分流 | 做 / 不做 | **不做**（大部分流程不区分部门） |
 | Q6e 读写分开 | 不分 / 分开 | **分开**（READ / WRITE 独立配置） |
+| Q-Bill `bill` 表命名 | A 重命名 / B 仅加字段 / C 视图 | **A**：`contract_monthly_fee` → `bill`；新增字段 direction / bill_source / partner_id / dept_id / 含税四字段（决策时间：2026-05-03） |
 
 ---
 
