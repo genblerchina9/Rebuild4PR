@@ -149,7 +149,7 @@
       @success="handleOrgFormSuccess"
     />
 
-    <!-- 签约公司管理弹窗 -->
+    <!-- 收费主体管理弹窗 -->
     <SignCompanyDialog
       v-model="signCompanyDialogVisible"
       :org-id="signCompanyOrgId"
@@ -187,7 +187,7 @@ const orgDialogVisible = ref(false)
 const currentOrg = ref(null)
 const formMode = ref('add')
 
-// 签约公司弹窗状态
+// 收费主体弹窗状态
 const signCompanyDialogVisible = ref(false)
 const signCompanyOrgId = ref(null)
 const signCompanyOrgName = ref('')
@@ -315,7 +315,7 @@ const handleCommand = (command, row) => {
   }
 }
 
-// 打开签约公司管理弹窗
+// 打开收费主体管理弹窗
 const handleOpenSignCompany = (row) => {
   signCompanyOrgId.value = row.id
   signCompanyOrgName.value = row.orgName

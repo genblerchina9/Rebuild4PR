@@ -33,6 +33,13 @@ public class ContractFeeItem implements Serializable {
     private Long id;
 
     /**
+     * 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充当前登录组织）
+     */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
+    /**
      * 合同ID
      */
     @TableField("contract_id")
@@ -58,6 +65,19 @@ public class ContractFeeItem implements Serializable {
      */
     @TableField("fee_item_name")
     private String feeItemName;
+
+    /**
+     * 收费主体ID
+     */
+    @TableField("sign_company_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signCompanyId;
+
+    /**
+     * 收费主体名称（冗余）
+     */
+    @TableField("sign_company_name")
+    private String signCompanyName;
 
     /**
      * 计费方式（FIXED_MONTHLY/FIXED_YEARLY/DAILY/SQM_DAILY/SQM_MONTHLY/SALES_PERCENT/RENT_PERCENT）

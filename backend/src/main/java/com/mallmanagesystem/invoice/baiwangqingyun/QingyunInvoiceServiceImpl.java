@@ -648,8 +648,8 @@ public class QingyunInvoiceServiceImpl implements InvoicePlatformService {
         request.put("invoiceType", "1"); // 1=蓝票
         request.put("invoiceTypeCode", "02"); // 02=数电普票
 
-        // 含税标识（不含税）
-        request.put("priceTaxMark", "0");
+        // 含税标识：1=含税（goodsPrice传含税单价，避免平台反算精度丢失）
+        request.put("priceTaxMark", "1");
 
         // 开票员、复核人、收款人（仅当有值时才发送，不使用硬编码默认值）
         // 这些字段会显示在发票上，应该由用户在申请时指定或从系统配置读取
@@ -732,19 +732,14 @@ public class QingyunInvoiceServiceImpl implements InvoicePlatformService {
                     detail.put("goodsQuantity", item.getQuantity().toString());
                 }
 
-                // 单价（不含税）和含税总金额
-                // mf.actualAmount = 含税单价，mf.taxRate = 税率
-                // goodsPrice = 不含税单价（mf.actualAmount / (1 + taxRate)）
-                // 不发送 goodsTotalPriceTax，让百望后端从 goodsPrice × (1 + taxRate) 自动计算
+                // 含税金额（直接传入精确值）
+                if (item.getAmount() != null) {
+                    detail.put("goodsTotalPriceTax", item.getAmount().setScale(2, RoundingMode.HALF_UP).toString());
+                }
+
+                // 含税单价（priceTaxMark=1，平台直接用此值，不再反算）
                 if (item.getUnitPrice() != null) {
-                    BigDecimal taxRate = item.getTaxRate();
-                    if (taxRate != null && taxRate.compareTo(BigDecimal.ZERO) > 0) {
-                        BigDecimal exTaxPrice = item.getUnitPrice().divide(
-                            BigDecimal.ONE.add(taxRate), 2, RoundingMode.HALF_UP);
-                        detail.put("goodsPrice", exTaxPrice.setScale(2, RoundingMode.HALF_UP).toString());
-                    } else {
-                        detail.put("goodsPrice", item.getUnitPrice().setScale(2, RoundingMode.HALF_UP).toString());
-                    }
+                    detail.put("goodsPrice", item.getUnitPrice().setScale(2, RoundingMode.HALF_UP).toString());
                 }
 
                 // 税率
@@ -769,8 +764,20 @@ public class QingyunInvoiceServiceImpl implements InvoicePlatformService {
             log.info("发票备注(remarks): {}", command.getRemark());
         }
 
-        // 不发送 invoiceTotalPriceTax，让百望后端自动汇总计算
-        // 官方示例中也没有此字段，后端从商品明细自动计算
+        // 价税合计（百望青云必填，否则报"取默认商品时订单总金额不能为空"）
+        BigDecimal totalPriceTax = command.getTotalAmount();
+        if (totalPriceTax == null || totalPriceTax.compareTo(BigDecimal.ZERO) <= 0) {
+            // 兜底：从商品明细含税金额汇总
+            totalPriceTax = BigDecimal.ZERO;
+            for (InvoiceIssueCommand.InvoiceItem item : command.getItems()) {
+                if (item.getAmount() != null) {
+                    totalPriceTax = totalPriceTax.add(item.getAmount());
+                }
+            }
+        }
+        if (totalPriceTax.compareTo(BigDecimal.ZERO) > 0) {
+            request.put("invoiceTotalPriceTax", totalPriceTax.setScale(2, RoundingMode.HALF_UP).toString());
+        }
 
         return request;
     }

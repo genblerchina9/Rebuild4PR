@@ -19,6 +19,8 @@ import java.util.Map;
 /**
  * 招商政策管理控制器
  *
+ * <p>异常处理统一交由 GlobalExceptionHandler，方法体不再做冗余 try-catch。
+ *
  * @author system
  * @version 2.0.0 - 大政策+资源政策重构
  * @since 2025-01-11
@@ -43,113 +45,53 @@ public class MerchantPolicyController {
             @RequestParam(required = false) Long assetTypeId,
             @RequestParam(required = false) Integer policyLevel,
             @RequestParam(required = false) Integer year) {
-        try {
-            PageResult<MerchantPolicy> result = merchantPolicyService.getPolicyPage(page, size, keyword, policyType, businessTypeId, assetTypeId, policyLevel, year);
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("分页查询招商政策列表失败", e);
-            return Result.error("查询招商政策列表失败");
-        }
+        return Result.success(merchantPolicyService.getPolicyPage(page, size, keyword, policyType, businessTypeId, assetTypeId, policyLevel, year));
     }
 
     @GetMapping("/list")
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<List<MerchantPolicy>> getAllPolicies() {
-        try {
-            List<MerchantPolicy> policies = merchantPolicyService.getAllPolicies();
-            return Result.success(policies);
-        } catch (Exception e) {
-            log.error("获取所有招商政策列表失败", e);
-            return Result.error("获取招商政策列表失败");
-        }
+        return Result.success(merchantPolicyService.getAllPolicies());
     }
 
     @GetMapping("/active")
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<List<MerchantPolicy>> getActivePolicies() {
-        try {
-            List<MerchantPolicy> policies = merchantPolicyService.getActivePolicies();
-            return Result.success(policies);
-        } catch (Exception e) {
-            log.error("获取启用的大政策列表失败", e);
-            return Result.error("获取启用的大政策列表失败");
-        }
+        return Result.success(merchantPolicyService.getActivePolicies());
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('merchant:policy:query')")
     public Result<MerchantPolicy> getPolicyById(@PathVariable @NotNull Long id) {
-        try {
-            MerchantPolicy policy = merchantPolicyService.getPolicyById(id);
-            return Result.success(policy);
-        } catch (Exception e) {
-            log.error("根据ID获取招商政策详情失败, id: {}", id, e);
-            return Result.error(e.getMessage());
-        }
+        return Result.success(merchantPolicyService.getPolicyById(id));
     }
 
     @PostMapping("/create")
     @PreAuthorize("hasAuthority('merchant:policy:add')")
     public Result<Void> createPolicy(@Valid @RequestBody MerchantPolicy policy) {
-        try {
-            boolean result = merchantPolicyService.createPolicy(policy);
-            if (result) {
-                return Result.success();
-            } else {
-                return Result.error("创建招商政策失败");
-            }
-        } catch (Exception e) {
-            log.error("创建招商政策失败", e);
-            return Result.error(e.getMessage());
-        }
+        boolean result = merchantPolicyService.createPolicy(policy);
+        return result ? Result.success() : Result.error("创建招商政策失败");
     }
 
     @PutMapping("/update")
     @PreAuthorize("hasAuthority('merchant:policy:edit')")
     public Result<Void> updatePolicy(@Valid @RequestBody MerchantPolicy policy) {
-        try {
-            boolean result = merchantPolicyService.updatePolicy(policy);
-            if (result) {
-                return Result.success();
-            } else {
-                return Result.error("更新招商政策失败");
-            }
-        } catch (Exception e) {
-            log.error("更新招商政策失败", e);
-            return Result.error(e.getMessage());
-        }
+        boolean result = merchantPolicyService.updatePolicy(policy);
+        return result ? Result.success() : Result.error("更新招商政策失败");
     }
 
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('merchant:policy:remove')")
     public Result<Void> deletePolicy(@PathVariable @NotNull Long id) {
-        try {
-            boolean result = merchantPolicyService.deletePolicy(id);
-            if (result) {
-                return Result.success();
-            } else {
-                return Result.error("删除招商政策失败");
-            }
-        } catch (Exception e) {
-            log.error("删除招商政策失败, id: {}", id, e);
-            return Result.error(e.getMessage());
-        }
+        boolean result = merchantPolicyService.deletePolicy(id);
+        return result ? Result.success() : Result.error("删除招商政策失败");
     }
 
     @DeleteMapping("/batch")
     @PreAuthorize("hasAuthority('merchant:policy:remove')")
     public Result<Void> deletePolicies(@RequestBody List<Long> ids) {
-        try {
-            boolean result = merchantPolicyService.deletePolicies(ids);
-            if (result) {
-                return Result.success();
-            } else {
-                return Result.error("批量删除招商政策失败");
-            }
-        } catch (Exception e) {
-            log.error("批量删除招商政策失败", e);
-            return Result.error(e.getMessage());
-        }
+        boolean result = merchantPolicyService.deletePolicies(ids);
+        return result ? Result.success() : Result.error("批量删除招商政策失败");
     }
 
     @PutMapping("/{id}/status/{status}")
@@ -157,17 +99,8 @@ public class MerchantPolicyController {
     public Result<Void> updatePolicyStatus(
             @PathVariable @NotNull Long id,
             @PathVariable @NotNull Integer status) {
-        try {
-            boolean result = merchantPolicyService.updatePolicyStatus(id, status);
-            if (result) {
-                return Result.success();
-            } else {
-                return Result.error("更新招商政策状态失败");
-            }
-        } catch (Exception e) {
-            log.error("更新招商政策状态失败, id: {}, status: {}", id, status, e);
-            return Result.error(e.getMessage());
-        }
+        boolean result = merchantPolicyService.updatePolicyStatus(id, status);
+        return result ? Result.success() : Result.error("更新招商政策状态失败");
     }
 
     @GetMapping("/check-name")
@@ -175,61 +108,32 @@ public class MerchantPolicyController {
     public Result<Boolean> checkPolicyNameExists(
             @RequestParam @NotBlank String policyName,
             @RequestParam(required = false) Long excludeId) {
-        try {
-            boolean exists = merchantPolicyService.checkPolicyNameExists(policyName, excludeId);
-            return Result.success(!exists);
-        } catch (Exception e) {
-            log.error("检查政策名称是否存在失败, policyName: {}, excludeId: {}", policyName, excludeId, e);
-            return Result.error("检查政策名称失败");
-        }
+        boolean exists = merchantPolicyService.checkPolicyNameExists(policyName, excludeId);
+        return Result.success(!exists);
     }
 
     @GetMapping("/business-type/{businessTypeId}")
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<List<MerchantPolicy>> getPoliciesByBusinessTypeId(@PathVariable @NotNull Long businessTypeId) {
-        try {
-            List<MerchantPolicy> policies = merchantPolicyService.getPoliciesByBusinessTypeId(businessTypeId);
-            return Result.success(policies);
-        } catch (Exception e) {
-            log.error("根据业态ID获取政策列表失败, businessTypeId: {}", businessTypeId, e);
-            return Result.error("获取政策列表失败");
-        }
+        return Result.success(merchantPolicyService.getPoliciesByBusinessTypeId(businessTypeId));
     }
 
     @GetMapping("/effective")
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<List<MerchantPolicy>> getEffectivePolicies() {
-        try {
-            List<MerchantPolicy> policies = merchantPolicyService.getEffectivePolicies();
-            return Result.success(policies);
-        } catch (Exception e) {
-            log.error("获取有效期内的政策列表失败", e);
-            return Result.error("获取有效政策列表失败");
-        }
+        return Result.success(merchantPolicyService.getEffectivePolicies());
     }
 
     @GetMapping("/type/{policyType}")
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<List<MerchantPolicy>> getPoliciesByType(@PathVariable @NotBlank String policyType) {
-        try {
-            List<MerchantPolicy> policies = merchantPolicyService.getPoliciesByType(policyType);
-            return Result.success(policies);
-        } catch (Exception e) {
-            log.error("根据政策类型获取政策列表失败, policyType: {}", policyType, e);
-            return Result.error("获取政策列表失败");
-        }
+        return Result.success(merchantPolicyService.getPoliciesByType(policyType));
     }
 
     @GetMapping("/statistics")
     @PreAuthorize("hasAuthority('merchant:policy:list')")
     public Result<Map<String, Object>> getPolicyStatistics() {
-        try {
-            Map<String, Object> statistics = merchantPolicyService.getPolicyStatistics();
-            return Result.success(statistics);
-        } catch (Exception e) {
-            log.error("获取招商政策统计信息失败", e);
-            return Result.error("获取统计信息失败");
-        }
+        return Result.success(merchantPolicyService.getPolicyStatistics());
     }
 
     // ========== 资源政策相关接口 ==========
@@ -242,13 +146,7 @@ public class MerchantPolicyController {
     public Result<List<MerchantPolicy>> getAssetPolicies(
             @PathVariable @NotNull Long parentId,
             @RequestParam(required = false) String keyword) {
-        try {
-            List<MerchantPolicy> list = merchantPolicyService.getAssetPolicies(parentId, keyword);
-            return Result.success(list);
-        } catch (Exception e) {
-            log.error("查询资源政策列表失败, parentId: {}", parentId, e);
-            return Result.error(e.getMessage());
-        }
+        return Result.success(merchantPolicyService.getAssetPolicies(parentId, keyword));
     }
 
     /**
@@ -259,14 +157,8 @@ public class MerchantPolicyController {
     public Result<MerchantPolicy> createAssetPolicy(
             @PathVariable @NotNull Long parentId,
             @RequestBody Map<String, Long> body) {
-        try {
-            Long assetId = body.get("assetId");
-            MerchantPolicy result = merchantPolicyService.createAssetPolicy(parentId, assetId);
-            return Result.success(result);
-        } catch (Exception e) {
-            log.error("创建资源政策失败, parentId: {}", parentId, e);
-            return Result.error(e.getMessage());
-        }
+        Long assetId = body.get("assetId");
+        return Result.success(merchantPolicyService.createAssetPolicy(parentId, assetId));
     }
 
     /**
@@ -277,16 +169,11 @@ public class MerchantPolicyController {
     public Result<Map<String, Object>> batchCreateAssetPolicies(
             @PathVariable @NotNull Long parentId,
             @RequestBody List<Long> assetIds) {
-        try {
-            int count = merchantPolicyService.batchCreateAssetPolicies(parentId, assetIds);
-            Map<String, Object> data = new java.util.HashMap<>();
-            data.put("created", count);
-            data.put("total", assetIds.size());
-            return Result.success(data);
-        } catch (Exception e) {
-            log.error("批量创建资源政策失败, parentId: {}", parentId, e);
-            return Result.error(e.getMessage());
-        }
+        int count = merchantPolicyService.batchCreateAssetPolicies(parentId, assetIds);
+        Map<String, Object> data = new java.util.HashMap<>();
+        data.put("created", count);
+        data.put("total", assetIds.size());
+        return Result.success(data);
     }
 
     /**
@@ -300,12 +187,6 @@ public class MerchantPolicyController {
             @RequestParam(required = false) Long buildingId,
             @RequestParam(required = false) Long floorId,
             @RequestParam(required = false) String shopType) {
-        try {
-            List<Map<String, Object>> list = merchantPolicyService.getAvailableAssets(parentId, assetTypeId, buildingId, floorId, shopType);
-            return Result.success(list);
-        } catch (Exception e) {
-            log.error("查询可用资源列表失败, parentId: {}", parentId, e);
-            return Result.error(e.getMessage());
-        }
+        return Result.success(merchantPolicyService.getAvailableAssets(parentId, assetTypeId, buildingId, floorId, shopType));
     }
 }

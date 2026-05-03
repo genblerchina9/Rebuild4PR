@@ -31,7 +31,7 @@ public class FileController {
     @Value("${system.upload-path:D:/upload}")
     private String uploadPath;
 
-    @Value("${system.upload-allowed-types:jpg,jpeg,png,pdf,doc,docx,xls,xlsx}")
+    @Value("${system.upload-allowed-types:jpg,jpeg,png,webp,gif,bmp,pdf,doc,docx,xls,xlsx}")
     private String allowedTypes;
 
     @Value("${system.upload-max-size:10}")

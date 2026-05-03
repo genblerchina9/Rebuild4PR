@@ -26,6 +26,13 @@ public class MyBatisMetaObjectHandler implements MetaObjectHandler {
         if (metaObject.hasSetter("updateBy") && getFieldValByName("updateBy", metaObject) == null) {
             setFieldValByName("updateBy", username, metaObject);
         }
+        // orgId 自动填充：仅当业务侧未显式设置且当前用户上下文有 orgId 时
+        if (metaObject.hasSetter("orgId") && getFieldValByName("orgId", metaObject) == null) {
+            Long currentOrgId = getCurrentOrgIdSafe();
+            if (currentOrgId != null) {
+                setFieldValByName("orgId", currentOrgId, metaObject);
+            }
+        }
         this.strictInsertFill(metaObject, "createTime", LocalDateTime.class, LocalDateTime.now());
         this.strictInsertFill(metaObject, "updateTime", LocalDateTime.class, LocalDateTime.now());
         this.strictInsertFill(metaObject, "deleted", Integer.class, 0);
@@ -44,6 +51,17 @@ public class MyBatisMetaObjectHandler implements MetaObjectHandler {
             return username != null ? username : "";
         } catch (Exception e) {
             return "";
+        }
+    }
+
+    /**
+     * 安全获取当前用户的 orgId，无登录上下文（如系统初始化、定时任务）时返回 null。
+     */
+    private Long getCurrentOrgIdSafe() {
+        try {
+            return SecurityUtils.getCurrentOrgId();
+        } catch (Exception e) {
+            return null;
         }
     }
 }

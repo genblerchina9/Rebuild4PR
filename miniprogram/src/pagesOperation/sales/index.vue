@@ -5,12 +5,12 @@
       <view class="today-left">
         <text class="today-icon">{{ todaySubmitted ? '\u2705' : '\uD83D\uDCCA' }}</text>
         <view class="today-text">
-          <text class="today-title">{{ todaySubmitted ? '今日已填报' : '今日未填报' }}</text>
+          <text class="today-title">{{ todaySubmitted ? '今日已填报 ' + todayCount + ' 次' : '今日未填报' }}</text>
           <text class="today-date">{{ todayDate }}</text>
         </view>
       </view>
-      <view v-if="!todaySubmitted" class="today-action" @tap="goSubmit">
-        <text>立即填报</text>
+      <view class="today-action" @tap="goSubmit">
+        <text>{{ todaySubmitted ? '再次填报' : '立即填报' }}</text>
       </view>
     </view>
 
@@ -108,6 +108,7 @@ var list = ref([])
 var scrollHeight = ref(500)
 var todaySubmitted = ref(false)
 var todayDate = ref('')
+var todayCount = ref(0)
 
 var queryParams = reactive({
   page: 1,
@@ -151,6 +152,7 @@ async function checkToday() {
     var res = await checkTodayReport()
     if (res.data) {
       todaySubmitted.value = !!res.data.submitted
+      todayCount.value = res.data.count || 0
       todayDate.value = res.data.date || ''
     }
   } catch (e) {

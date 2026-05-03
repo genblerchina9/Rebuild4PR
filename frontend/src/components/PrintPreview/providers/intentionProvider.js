@@ -16,12 +16,12 @@ export function intentionProvider(hiprint) {
         new hiprint.PrintElementTypeGroup('商户信息', [
           { tid: 'intention.merchantName', type: 'text', title: '商户名称', options: { field: 'merchantName', testData: '示例商户有限公司', height: 16, fontSize: 10.5 } },
           { tid: 'intention.brandName', type: 'text', title: '品牌名称', options: { field: 'brandName', testData: '示例品牌', height: 16, fontSize: 10.5 } },
-          { tid: 'intention.signCompany', type: 'text', title: '签约公司', options: { field: 'signCompany', testData: '示例签约公司', height: 16, fontSize: 10.5 } },
+          { tid: 'intention.signCompany', type: 'text', title: '收费主体', options: { field: 'signCompany', testData: '示例收费主体', height: 16, fontSize: 10.5 } },
           { tid: 'intention.brandContact', type: 'text', title: '联系人', options: { field: 'brandContact', testData: '张三', height: 16, fontSize: 10.5 } },
           { tid: 'intention.brandPhone', type: 'text', title: '联系电话', options: { field: 'brandPhone', testData: '13800138000', height: 16, fontSize: 10.5 } },
         ]),
         new hiprint.PrintElementTypeGroup('铺位信息', [
-          { tid: 'intention.assetName', type: 'text', title: '铺位名称', options: { field: 'assetName', testData: 'A栋1层101室', height: 16, fontSize: 10.5 } },
+          { tid: 'intention.assetName', type: 'text', title: '资产名称', options: { field: 'assetName', testData: 'A栋1层101室', height: 16, fontSize: 10.5 } },
           { tid: 'intention.proposedArea', type: 'text', title: '拟租面积', options: { field: 'proposedArea', testData: '120.00', height: 16, fontSize: 10.5 } },
         ]),
         new hiprint.PrintElementTypeGroup('租赁条件', [

@@ -102,7 +102,7 @@ export default {
     '支付工具': 'Payment Instruments',
     '付款方式': 'Payment Methods',
     '付款周期管理': 'Payment Cycle',
-    '签约公司': 'Sign Company',
+    '收费主体': 'Billing Entity',
     '定时任务日志': 'Scheduled Task Logs',
     '凭证管理': 'Voucher Management',
     '凭证定义': 'Voucher Definition',
@@ -154,6 +154,32 @@ export default {
     '工单效率': 'Work Order Efficiency',
     '广告位概览': 'Advertising Overview',
     '广告位分析': 'Advertising Analysis',
+    // Leasing sub-menus
+    '招商资源库': 'Leasing Resources',
+    '招商规划': 'Leasing Planning',
+    '招商执行': 'Leasing Execution',
+    '商户旅程': 'Merchant Journey',
+    '洽谈明细': 'Negotiation Details',
+    '意向转化': 'Intention Conversion',
+    // Contract sub-menus
+    '合同台账': 'Contract Ledger',
+    '空置资产明细': 'Vacant Assets Detail',
+    '续签预警': 'Renewal Alert',
+    // Finance sub-menus
+    '应收实收明细': 'Receivable & Collected Detail',
+    '账龄分析': 'Aging Analysis',
+    '收款对账': 'Payment Reconciliation',
+    '保证金台账': 'Deposit Ledger',
+    '逾期明细': 'Overdue Detail',
+    // Sales & Operations sub-menus
+    '销售汇总': 'Sales Summary',
+    '租售比分析': 'Rent-to-Sales Analysis',
+    '工单明细': 'Work Order Details',
+    '能耗分摊': 'Energy Cost Allocation',
+    'KPI考核报表': 'KPI Reports',
+    // Plan sub-menus
+    '计划执行': 'Plan Execution',
+    '计划报表': 'Plan Reports',
     // Other
     '租户缴费': 'Tenant Payment',
     '登录': 'Login',

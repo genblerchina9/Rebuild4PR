@@ -481,4 +481,312 @@ public class ReportController {
             return Result.error(e.getMessage());
         }
     }
+
+    // ==================== P0: 新增报表 ====================
+
+    /**
+     * 应收明细台账
+     */
+    @GetMapping("/finance/receivable-detail")
+    @PreAuthorize("hasAuthority('report:finance:receivable')")
+    public Result<List<Map<String, Object>>> getReceivableDetail(
+            @RequestParam(required = false) String startMonth,
+            @RequestParam(required = false) String endMonth,
+            @RequestParam(required = false) Long merchantId,
+            @RequestParam(required = false) String contractStatus,
+            @RequestParam(required = false) String feeStatus) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (startMonth != null && !startMonth.isEmpty()) params.put("startMonth", startMonth);
+            if (endMonth != null && !endMonth.isEmpty()) params.put("endMonth", endMonth);
+            if (merchantId != null) params.put("merchantId", merchantId);
+            if (contractStatus != null && !contractStatus.isEmpty()) params.put("contractStatus", contractStatus);
+            if (feeStatus != null && !feeStatus.isEmpty()) params.put("feeStatus", feeStatus);
+            return Result.success(reportService.getReceivableDetail(params));
+        } catch (Exception e) {
+            log.error("查询应收明细台账失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 合同台账
+     */
+    @GetMapping("/asset/contract-ledger")
+    @PreAuthorize("hasAuthority('report:asset:contractLedger')")
+    public Result<List<Map<String, Object>>> getContractLedger(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String contractStatus,
+            @RequestParam(required = false) String assetType,
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (keyword != null && !keyword.isEmpty()) params.put("keyword", keyword);
+            if (contractStatus != null && !contractStatus.isEmpty()) params.put("contractStatus", contractStatus);
+            if (assetType != null && !assetType.isEmpty()) params.put("assetType", assetType);
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getContractLedger(params));
+        } catch (Exception e) {
+            log.error("查询合同台账失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 空置资产明细表
+     */
+    @GetMapping("/asset/vacant-asset-detail")
+    @PreAuthorize("hasAuthority('report:asset:vacantAsset')")
+    public Result<List<Map<String, Object>>> getVacantAssetDetail(
+            @RequestParam(required = false) String assetType,
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (assetType != null && !assetType.isEmpty()) params.put("assetType", assetType);
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getVacantAssetDetail(params));
+        } catch (Exception e) {
+            log.error("查询空置资产明细失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 账龄分析表
+     */
+    @GetMapping("/finance/aging-analysis")
+    @PreAuthorize("hasAuthority('report:finance:aging')")
+    public Result<List<Map<String, Object>>> getAgingAnalysis(
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getAgingAnalysis(params));
+        } catch (Exception e) {
+            log.error("查询账龄分析表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ==================== P1: 新增报表 ====================
+
+    /**
+     * 收款对账表
+     */
+    @GetMapping("/finance/payment-reconciliation")
+    @PreAuthorize("hasAuthority('report:finance:reconciliation')")
+    public Result<List<Map<String, Object>>> getPaymentReconciliation(
+            @RequestParam(required = false) String startMonth,
+            @RequestParam(required = false) String endMonth,
+            @RequestParam(required = false) Long merchantId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (startMonth != null && !startMonth.isEmpty()) params.put("startMonth", startMonth);
+            if (endMonth != null && !endMonth.isEmpty()) params.put("endMonth", endMonth);
+            if (merchantId != null) params.put("merchantId", merchantId);
+            return Result.success(reportService.getPaymentReconciliation(params));
+        } catch (Exception e) {
+            log.error("查询收款对账表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 续签预警表
+     */
+    @GetMapping("/asset/renewal-warning")
+    @PreAuthorize("hasAuthority('report:asset:renewalWarning')")
+    public Result<List<Map<String, Object>>> getRenewalWarning(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) String warningLevel) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (warningLevel != null && !warningLevel.isEmpty()) params.put("warningLevel", warningLevel);
+            return Result.success(reportService.getRenewalWarning(params));
+        } catch (Exception e) {
+            log.error("查询续签预警表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 洽谈跟进明细表
+     */
+    @GetMapping("/leasing/negotiation-detail")
+    @PreAuthorize("hasAuthority('report:leasing:negotiationDetail')")
+    public Result<List<Map<String, Object>>> getNegotiationDetail(
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String result,
+            @RequestParam(required = false) String keyword) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (startDate != null && !startDate.isEmpty()) params.put("startDate", startDate);
+            if (endDate != null && !endDate.isEmpty()) params.put("endDate", endDate);
+            if (status != null && !status.isEmpty()) params.put("status", status);
+            if (result != null && !result.isEmpty()) params.put("result", result);
+            if (keyword != null && !keyword.isEmpty()) params.put("keyword", keyword);
+            return Result.success(reportService.getNegotiationDetail(params));
+        } catch (Exception e) {
+            log.error("查询洽谈跟进明细失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 销售上报汇总表
+     */
+    @GetMapping("/operation/sales-summary")
+    @PreAuthorize("hasAuthority('report:operation:salesSummary')")
+    public Result<List<Map<String, Object>>> getSalesSummary(
+            @RequestParam(required = false) String startMonth,
+            @RequestParam(required = false) String endMonth,
+            @RequestParam(required = false) Long merchantId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (startMonth != null && !startMonth.isEmpty()) params.put("startMonth", startMonth);
+            if (endMonth != null && !endMonth.isEmpty()) params.put("endMonth", endMonth);
+            if (merchantId != null) params.put("merchantId", merchantId);
+            return Result.success(reportService.getSalesSummary(params));
+        } catch (Exception e) {
+            log.error("查询销售上报汇总失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 工单处理明细表
+     */
+    @GetMapping("/property/work-order-detail")
+    @PreAuthorize("hasAuthority('report:property:workOrderDetail')")
+    public Result<List<Map<String, Object>>> getWorkOrderDetail(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String orderType,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (status != null && !status.isEmpty()) params.put("status", status);
+            if (orderType != null && !orderType.isEmpty()) params.put("orderType", orderType);
+            if (startDate != null && !startDate.isEmpty()) params.put("startDate", startDate);
+            if (endDate != null && !endDate.isEmpty()) params.put("endDate", endDate);
+            return Result.success(reportService.getWorkOrderDetail(params));
+        } catch (Exception e) {
+            log.error("查询工单处理明细失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ==================== P2: 新增报表 ====================
+
+    /**
+     * 保证金台账
+     */
+    @GetMapping("/finance/deposit-ledger")
+    @PreAuthorize("hasAuthority('report:finance:depositLedger')")
+    public Result<List<Map<String, Object>>> getDepositLedger(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String depositType,
+            @RequestParam(required = false) Long merchantId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (keyword != null && !keyword.isEmpty()) params.put("keyword", keyword);
+            if (status != null && !status.isEmpty()) params.put("status", status);
+            if (depositType != null && !depositType.isEmpty()) params.put("depositType", depositType);
+            if (merchantId != null) params.put("merchantId", merchantId);
+            return Result.success(reportService.getDepositLedger(params));
+        } catch (Exception e) {
+            log.error("查询保证金台账失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 意向转化明细表
+     */
+    @GetMapping("/leasing/intention-conversion")
+    @PreAuthorize("hasAuthority('report:leasing:intentionConversion')")
+    public Result<List<Map<String, Object>>> getIntentionConversion(
+            @RequestParam(required = false) String intentionStatus,
+            @RequestParam(required = false) String startDate,
+            @RequestParam(required = false) String endDate,
+            @RequestParam(required = false) String keyword) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (intentionStatus != null && !intentionStatus.isEmpty()) params.put("intentionStatus", intentionStatus);
+            if (startDate != null && !startDate.isEmpty()) params.put("startDate", startDate);
+            if (endDate != null && !endDate.isEmpty()) params.put("endDate", endDate);
+            if (keyword != null && !keyword.isEmpty()) params.put("keyword", keyword);
+            return Result.success(reportService.getIntentionConversion(params));
+        } catch (Exception e) {
+            log.error("查询意向转化明细失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 租售比明细表
+     */
+    @GetMapping("/operation/rent-sales-ratio")
+    @PreAuthorize("hasAuthority('report:operation:rentSalesRatio')")
+    public Result<List<Map<String, Object>>> getRentSalesRatio(
+            @RequestParam(required = false) String startMonth,
+            @RequestParam(required = false) String endMonth) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (startMonth != null && !startMonth.isEmpty()) params.put("startMonth", startMonth);
+            if (endMonth != null && !endMonth.isEmpty()) params.put("endMonth", endMonth);
+            return Result.success(reportService.getRentSalesRatio(params));
+        } catch (Exception e) {
+            log.error("查询租售比明细失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 能耗公摊分摊表
+     */
+    @GetMapping("/property/energy-allocation")
+    @PreAuthorize("hasAuthority('report:property:energyAllocation')")
+    public Result<List<Map<String, Object>>> getEnergyAllocation(
+            @RequestParam(required = false) String startMonth,
+            @RequestParam(required = false) String endMonth,
+            @RequestParam(required = false) String meterType,
+            @RequestParam(required = false) Long buildingId) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (startMonth != null && !startMonth.isEmpty()) params.put("startMonth", startMonth);
+            if (endMonth != null && !endMonth.isEmpty()) params.put("endMonth", endMonth);
+            if (meterType != null && !meterType.isEmpty()) params.put("meterType", meterType);
+            if (buildingId != null) params.put("buildingId", buildingId);
+            return Result.success(reportService.getEnergyAllocation(params));
+        } catch (Exception e) {
+            log.error("查询能耗分摊表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 逾期账款明细表
+     */
+    @GetMapping("/finance/overdue-detail")
+    @PreAuthorize("hasAuthority('report:finance:overdueDetail')")
+    public Result<List<Map<String, Object>>> getOverdueDetail(
+            @RequestParam(required = false) Long buildingId,
+            @RequestParam(required = false) String overdueRange) {
+        try {
+            Map<String, Object> params = new HashMap<>();
+            if (buildingId != null) params.put("buildingId", buildingId);
+            if (overdueRange != null && !overdueRange.isEmpty()) params.put("overdueRange", overdueRange);
+            return Result.success(reportService.getOverdueDetail(params));
+        } catch (Exception e) {
+            log.error("查询逾期账款明细失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
 }

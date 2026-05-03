@@ -28,4 +28,10 @@ public class SalesItemDTO {
 
     /** 折扣率（100=原价，85=85折） */
     private BigDecimal discountRate;
+
+    /** 商品名称（简易模式按类型自动生成） */
+    private String productName;
+
+    /** 销售类型: DINE_IN/TAKEOUT/GROUP_BUY/DELIVERY/ONLINE/OFFLINE/OTHER */
+    private String salesType;
 }

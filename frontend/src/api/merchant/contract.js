@@ -43,14 +43,6 @@ export function deleteContract(id) {
   })
 }
 
-// 更新合同状态
-export function updateContractStatus(id, status) {
-  return request({
-    url: `/merchant/contract/${id}/status/${status}`,
-    method: 'put'
-  })
-}
-
 // 查询所有生效合同列表（开业筹备用，支持关键字搜索）
 export function getActiveContractList(keyword) {
   return request({
@@ -76,6 +68,15 @@ export function createContractFromIntention(intentionId) {
   })
 }
 
+// 根据资产类型查询可选资产列表
+export function getAssetsByType(assetType) {
+  return request({
+    url: '/merchant/contract/assets-by-type',
+    method: 'get',
+    params: { assetType }
+  })
+}
+
 // ==================== 审批相关 ====================
 
 // 提交合同审批
@@ -83,24 +84,6 @@ export function submitForApproval(contractId) {
   return request({
     url: `/merchant/contract/approval/submit/${contractId}`,
     method: 'post'
-  })
-}
-
-// 审批通过（降级入口）
-export function approveContract(contractId, remark) {
-  return request({
-    url: `/merchant/contract/approval/approve/${contractId}`,
-    method: 'post',
-    params: { remark }
-  })
-}
-
-// 审批驳回（降级入口）
-export function rejectContract(contractId, remark) {
-  return request({
-    url: `/merchant/contract/approval/reject/${contractId}`,
-    method: 'post',
-    params: { remark }
   })
 }
 

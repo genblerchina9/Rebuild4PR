@@ -33,6 +33,13 @@ public class ContractPaymentPlan implements Serializable {
     private Long id;
 
     /**
+     * 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充当前登录组织）
+     */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
+    /**
      * 账单编号
      */
     @TableField("bill_no")
@@ -56,6 +63,19 @@ public class ContractPaymentPlan implements Serializable {
      */
     @TableField("contract_no")
     private String contractNo;
+
+    /**
+     * 收费主体ID
+     */
+    @TableField("sign_company_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signCompanyId;
+
+    /**
+     * 收费主体名称
+     */
+    @TableField("sign_company_name")
+    private String signCompanyName;
 
     /**
      * 商户名称(冗余)

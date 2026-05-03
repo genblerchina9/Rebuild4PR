@@ -176,8 +176,8 @@ const getActionColor = (type) => {
 }
 
 const getActionTagType = (type) => {
-  const map = { INITIAL: '', AMENDMENT: 'warning', RENEWAL: 'success' }
-  return map[type] || ''
+  const map = { INITIAL: 'primary', AMENDMENT: 'warning', RENEWAL: 'success' }
+  return map[type] || 'primary'
 }
 
 const getActionLabel = (type) => {

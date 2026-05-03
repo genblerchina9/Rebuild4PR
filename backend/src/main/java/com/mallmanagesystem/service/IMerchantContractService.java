@@ -5,6 +5,7 @@ import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.vo.ContractChainVO;
 import com.mallmanagesystem.vo.ContractCompareVO;
+import com.mallmanagesystem.vo.AssetOptionVO;
 import com.mallmanagesystem.vo.ContractDetailVO;
 
 import java.util.List;
@@ -22,7 +23,7 @@ public interface IMerchantContractService extends IService<MerchantContract> {
      */
     PageResult<ContractDetailVO> getContractPage(Integer page, Integer size, String keyword,
                                                   String contractStatus, Long merchantId, Long assetId,
-                                                  String contractType);
+                                                  String contractType, String assetType);
 
     /**
      * 获取合同详情
@@ -112,4 +113,9 @@ public interface IMerchantContractService extends IService<MerchantContract> {
      * 激活待生效的续签合同（原合同已到期），返回已激活的合同ID列表
      */
     List<Long> activatePendingEffectiveRenewals();
+
+    /**
+     * 根据资产类型查询可选资产列表
+     */
+    List<AssetOptionVO> getAssetsByType(String assetType);
 }

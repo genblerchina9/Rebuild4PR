@@ -8,6 +8,7 @@ import com.mallmanagesystem.entity.*;
 import com.mallmanagesystem.mapper.*;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IInvoiceRequestService;
+import com.mallmanagesystem.util.DataScopeHelper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,9 +59,12 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
     @Resource
     private MerchantInvoiceInfoMapper invoiceInfoMapper;
 
+    @Resource
+    private DataScopeHelper dataScopeHelper;
+
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Result<BillInvoiceRequest> createRequest(List<Long> billIds, String deliverType, String buyerEmail, String remark, Long invoiceInfoId) {
+    public Result<BillInvoiceRequest> createRequest(List<Long> billIds, String deliverType, String buyerEmail, String remark, Long invoiceInfoId, String invoiceType) {
         if (billIds == null || billIds.isEmpty()) {
             return Result.error("请至少选择一张账单");
         }
@@ -165,6 +169,7 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
             request.setBuyerEmail(effectiveEmail);
             request.setBuyerOpenId(buyerOpenId);
             request.setDeliverType(deliverType);
+            request.setInvoiceType(invoiceType);
             request.setTotalAmount(totalAmount);
             request.setStatus("PENDING");
             request.setRemark(remark);
@@ -254,6 +259,7 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
             wrapper.eq(BillInvoiceRequest::getDeleted, 0);
             wrapper.in(BillInvoiceRequest::getStatus, Arrays.asList("PENDING", "PROCESSING"));
             wrapper.orderByAsc(BillInvoiceRequest::getCreateTime);
+            dataScopeHelper.applyTo(wrapper);
             Page<BillInvoiceRequest> result = requestMapper.selectPage(pageInfo, wrapper);
             return Result.success(result);
         } catch (Exception e) {
@@ -337,11 +343,11 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
             Map<String, Object> summary = new HashMap<String, Object>();
 
             // 待开票数量（PENDING 状态）
-            Long pendingCount = requestMapper.selectCount(
-                    new LambdaQueryWrapper<BillInvoiceRequest>()
-                            .eq(BillInvoiceRequest::getDeleted, 0)
-                            .eq(BillInvoiceRequest::getStatus, "PENDING")
-            );
+            LambdaQueryWrapper<BillInvoiceRequest> countWrapper = new LambdaQueryWrapper<>();
+            countWrapper.eq(BillInvoiceRequest::getDeleted, 0)
+                    .eq(BillInvoiceRequest::getStatus, "PENDING");
+            dataScopeHelper.applyTo(countWrapper);
+            Long pendingCount = requestMapper.selectCount(countWrapper);
             summary.put("pendingCount", pendingCount);
 
             // 待开票金额（PENDING 状态的 total_amount 合计）
@@ -349,6 +355,7 @@ public class InvoiceRequestServiceImpl implements IInvoiceRequestService {
             amountWrapper.eq(BillInvoiceRequest::getDeleted, 0)
                     .eq(BillInvoiceRequest::getStatus, "PENDING")
                     .select(BillInvoiceRequest::getTotalAmount);
+            dataScopeHelper.applyTo(amountWrapper);
             List<BillInvoiceRequest> pendingRequests = requestMapper.selectList(amountWrapper);
             BigDecimal pendingAmount = BigDecimal.ZERO;
             for (BillInvoiceRequest req : pendingRequests) {

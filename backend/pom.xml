@@ -74,6 +74,12 @@
             <artifactId>spring-boot-starter-data-redis</artifactId>
         </dependency>
 
+        <!-- Caffeine 进程内缓存（用于登录限流等不依赖外部存储的场景） -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+
         <!-- Druid 连接池 -->
         <dependency>
             <groupId>com.alibaba</groupId>

@@ -493,12 +493,16 @@ public class MerchantBrandServiceImpl extends ServiceImpl<MerchantBrandMapper, M
                     allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
                     break;
                 case "CONTRACT":
-                    // 签订合同：可合作 + 意向中
-                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION");
+                    // 签订合同：可合作 + 意向中 + 合作中
+                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
                     break;
                 case "MERCHANT":
                     // 商户信息维护：合作中
                     allowedStatuses = Arrays.asList("COOPERATING");
+                    break;
+                case "MERCHANT_INFO":
+                    // 商户信息编辑：所有状态
+                    allowedStatuses = Arrays.asList("AVAILABLE", "INTENTION", "COOPERATING");
                     break;
                 default:
                     // 未指定场景时返回所有已审核品牌

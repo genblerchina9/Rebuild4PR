@@ -154,16 +154,28 @@ async function loadComponent(path) {
     } catch (error) {
       console.error(`[componentLoader] 组件加载失败: ${modulePath}`, error)
 
-      // 记录错误日志
+      const errorMsg = error.message || '组件加载失败'
+
+      // 如果是模块加载失败（通常是 Vite 依赖缓存失效），尝试刷新页面一次
+      if (isModuleLoadError(error) && !sessionStorage.getItem('_componentReloadAttempted')) {
+        console.warn('[componentLoader] 检测到模块加载失败，可能是 Vite 缓存失效，尝试刷新页面...')
+        sessionStorage.setItem('_componentReloadAttempted', '1')
+        window.location.reload()
+        return // reload 会中断执行
+      }
+      sessionStorage.removeItem('_componentReloadAttempted')
+
+      // 记录错误日志（用 route path 作为 key，方便 ComponentLoadError 查找）
       logError({
         type: ErrorType.COMPONENT_LOAD_ERROR,
-        path: modulePath,
-        message: error.message || '组件加载失败',
+        path: window.location.pathname,
+        modulePath: modulePath,
+        message: errorMsg,
         stack: error.stack
       })
 
       // 降级到错误组件
-      return loadErrorComponent(path, error.message)
+      return loadErrorComponent(path, errorMsg)
     }
   } else {
     // 组件不存在
@@ -173,13 +185,26 @@ async function loadComponent(path) {
     // 记录错误日志
     logError({
       type: ErrorType.COMPONENT_LOAD_ERROR,
-      path: modulePath,
+      path: window.location.pathname,
+      modulePath: modulePath,
       message: errorMessage
     })
 
     // 降级到错误组件
     return loadErrorComponent(path, errorMessage)
   }
+}
+
+/**
+ * 判断是否为模块加载失败（Vite 依赖缓存失效等场景）
+ */
+function isModuleLoadError(error) {
+  const msg = (error.message || '').toLowerCase()
+  return msg.includes('failed to fetch dynamically imported module') ||
+    msg.includes('importing a module script failed') ||
+    msg.includes('error loading module') ||
+    msg.includes('unable to resolve') ||
+    msg.includes('net::err_')
 }
 
 /**

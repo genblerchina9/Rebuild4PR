@@ -33,6 +33,9 @@ export function mapCollectionData(bills) {
     // 商户信息
     merchantName: safeText(firstBill.merchantName),
     contractNo: safeText(firstBill.contractNo),
+    brandName: safeText(firstBill.brandName),
+    signCompanyName: safeText(firstBill.signCompanyName),
+    assetName: safeText(firstBill.assetName),
     // 金额汇总
     totalAmount: formatMoney(totalAmount),
     totalLateFee: formatMoney(totalLateFee),

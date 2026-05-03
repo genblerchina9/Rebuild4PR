@@ -124,4 +124,74 @@ public interface IReportService {
      * 管理层总览
      */
     KpiOverviewVO getKpiOverview(String periodType, Integer year, Integer month);
+
+    /**
+     * 应收明细台账
+     */
+    List<Map<String, Object>> getReceivableDetail(Map<String, Object> params);
+
+    /**
+     * 合同台账
+     */
+    List<Map<String, Object>> getContractLedger(Map<String, Object> params);
+
+    /**
+     * 空置资产明细表
+     */
+    List<Map<String, Object>> getVacantAssetDetail(Map<String, Object> params);
+
+    /**
+     * 账龄分析表
+     */
+    List<Map<String, Object>> getAgingAnalysis(Map<String, Object> params);
+
+    /**
+     * 收款对账表
+     */
+    List<Map<String, Object>> getPaymentReconciliation(Map<String, Object> params);
+
+    /**
+     * 续签预警表
+     */
+    List<Map<String, Object>> getRenewalWarning(Map<String, Object> params);
+
+    /**
+     * 洽谈跟进明细表
+     */
+    List<Map<String, Object>> getNegotiationDetail(Map<String, Object> params);
+
+    /**
+     * 销售上报汇总表
+     */
+    List<Map<String, Object>> getSalesSummary(Map<String, Object> params);
+
+    /**
+     * 工单处理明细表
+     */
+    List<Map<String, Object>> getWorkOrderDetail(Map<String, Object> params);
+
+    /**
+     * 保证金台账
+     */
+    List<Map<String, Object>> getDepositLedger(Map<String, Object> params);
+
+    /**
+     * 意向转化明细表
+     */
+    List<Map<String, Object>> getIntentionConversion(Map<String, Object> params);
+
+    /**
+     * 租售比明细表
+     */
+    List<Map<String, Object>> getRentSalesRatio(Map<String, Object> params);
+
+    /**
+     * 能耗公摊分摊表
+     */
+    List<Map<String, Object>> getEnergyAllocation(Map<String, Object> params);
+
+    /**
+     * 逾期账款明细表
+     */
+    List<Map<String, Object>> getOverdueDetail(Map<String, Object> params);
 }

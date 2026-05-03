@@ -25,6 +25,10 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mallmanagesystem.workflow.entity.WfNodeConfig;
+import com.mallmanagesystem.workflow.mapper.WfNodeConfigMapper;
+
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -44,6 +48,8 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
 
     private final WfTaskMapper taskMapper;
     private final BusinessCallbackHandler callbackHandler;
+    private final WfNodeConfigMapper nodeConfigMapper;
+    private final ObjectMapper objectMapper;
 
     private IWfProcessInstanceService processInstanceService;
 
@@ -69,6 +75,7 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
                     userId,
                     query.getKeyword()
             );
+            fillNodeConfigFlags(pageInfo.getRecords());
             return PageResult.of(pageInfo.getRecords(), pageInfo.getTotal(), query.getPage(), query.getSize());
         } catch (Exception e) {
             log.error("分页查询我的待办任务失败", e);
@@ -257,6 +264,11 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
                 throw BusinessException.badRequest("任务状态不正确，无法转办");
             }
 
+            // 校验节点是否允许转办
+            if (!isNodeActionAllowed(task, "allowTransfer")) {
+                throw BusinessException.badRequest("当前节点不允许转办");
+            }
+
             Long currentUserId = getCurrentUserId();
             String currentUserName = getCurrentUserName();
 
@@ -442,5 +454,58 @@ public class WfTaskServiceImpl extends ServiceImpl<WfTaskMapper, WfTask>
             log.warn("获取当前用户名失败", e);
         }
         return "系统管理员";
+    }
+
+    /**
+     * 批量填充任务的节点配置标志（allowTransfer、allowDelegate）
+     */
+    private void fillNodeConfigFlags(List<WfTask> tasks) {
+        if (tasks == null || tasks.isEmpty()) return;
+        for (WfTask task : tasks) {
+            try {
+                Boolean[] flags = resolveNodeActionFlags(task.getProcessDefinitionId(), task.getNodeId());
+                task.setAllowTransfer(flags[0]);
+                task.setAllowDelegate(flags[1]);
+            } catch (Exception e) {
+                log.debug("填充节点配置失败, taskId={}", task.getId());
+                task.setAllowTransfer(false);
+                task.setAllowDelegate(false);
+            }
+        }
+    }
+
+    /**
+     * 检查节点是否允许指定操作
+     */
+    private boolean isNodeActionAllowed(WfTask task, String fieldName) {
+        Boolean[] flags = resolveNodeActionFlags(task.getProcessDefinitionId(), task.getNodeId());
+        if ("allowTransfer".equals(fieldName)) return flags[0];
+        if ("allowDelegate".equals(fieldName)) return flags[1];
+        return false;
+    }
+
+    /**
+     * 从节点配置解析 allowTransfer 和 allowDelegate
+     * @return [allowTransfer, allowDelegate]，未配置时默认 false
+     */
+    private Boolean[] resolveNodeActionFlags(Long processDefinitionId, String nodeId) {
+        if (processDefinitionId == null || nodeId == null) {
+            return new Boolean[]{false, false};
+        }
+        WfNodeConfig config = nodeConfigMapper.selectByDefinitionAndNodeId(processDefinitionId, nodeId);
+        if (config == null || config.getNodeProperties() == null) {
+            return new Boolean[]{false, false};
+        }
+        try {
+            Map<String, Object> props = objectMapper.readValue(config.getNodeProperties(), Map.class);
+            Object transfer = props.get("allowTransfer");
+            Object delegate = props.get("allowDelegate");
+            return new Boolean[]{
+                    Boolean.TRUE.equals(transfer),
+                    Boolean.TRUE.equals(delegate)
+            };
+        } catch (Exception e) {
+            return new Boolean[]{false, false};
+        }
     }
 }

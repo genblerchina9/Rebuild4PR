@@ -34,6 +34,7 @@ import com.mallmanagesystem.service.IAssetShopService;
 import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IMerchantInfoService;
 import com.mallmanagesystem.notification.NotificationHelper;
+import com.mallmanagesystem.util.DataScopeHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +47,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.*;
@@ -74,6 +76,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     private final IMerchantInfoService merchantInfoService;
     private final NotificationHelper notificationHelper;
     private final IMerchantAccountService merchantAccountService;
+    private final DataScopeHelper dataScopeHelper;
 
     @Value("${system.upload-path:D:/upload}")
     private String uploadPath;
@@ -87,12 +90,19 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
     @Override
     public IPage<MerchantSalesReport> selectPage(Page<MerchantSalesReport> page, MerchantSalesReport query, String keyword) {
-        return salesReportMapper.selectReportPage(page, query, keyword);
+        // 注入数据权限过滤（admin/总部用户返回空字符串自动跳过）
+        String dataScopeSql = dataScopeHelper.buildSqlSnippet("r.org_id", "r.dept_id", "r.create_by");
+        return salesReportMapper.selectReportPage(page, query, keyword, dataScopeSql);
     }
 
     @Override
     public MerchantSalesReport getReportDetail(Long id) {
-        return salesReportMapper.selectReportDetail(id);
+        MerchantSalesReport report = salesReportMapper.selectReportDetail(id);
+        if (report != null) {
+            report.setItems(salesItemMapper.selectByReportId(id));
+            report.setPayments(salesPaymentMapper.selectByReportId(id));
+        }
+        return report;
     }
 
     @Override
@@ -107,16 +117,6 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             }
             if (report.getSalesAmount() == null) {
                 throw BusinessException.badRequest("销售金额不能为空");
-            }
-
-            // 校验同一商户同一月份不能有 PENDING 或 APPROVED 状态的记录
-            long existCount = this.count(new LambdaQueryWrapper<MerchantSalesReport>()
-                    .eq(MerchantSalesReport::getMerchantId, report.getMerchantId())
-                    .eq(MerchantSalesReport::getReportMonth, report.getReportMonth())
-                    .in(MerchantSalesReport::getStatus, "PENDING", "APPROVED")
-                    .eq(MerchantSalesReport::getDeleted, 0));
-            if (existCount > 0) {
-                throw BusinessException.badRequest("该商户本月已存在待审核或已通过的上报记录");
             }
 
             // 根据周期类型处理日期字段
@@ -826,7 +826,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             report.setTransactionTime(dto.getTransactionTime() != null ? dto.getTransactionTime() : LocalDateTime.now());
             report.setRemark(dto.getRemark());
             report.setAttachments(dto.getAttachments());
-            report.setReportType("OPERATION_PROXY");
+            report.setReportType(dto.getReportType() != null ? dto.getReportType() : "OPERATION_PROXY");
             report.setReportedBy(username);
             report.setReportTime(LocalDateTime.now());
             report.setStatus("PENDING");
@@ -926,6 +926,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 item.setProductId(defaultProduct != null ? defaultProduct.getId() : null);
                 item.setProductName(defaultProduct != null ? defaultProduct.getProductName() : "默认商品");
                 item.setSkuCode(defaultProduct != null ? defaultProduct.getProductCode() : null);
+                item.setSalesType("OTHER");
                 item.setUnitPrice(dto.getTotalAmount());
                 item.setQuantity(1);
                 item.setDiscountRate(BigDecimal.valueOf(100));
@@ -957,7 +958,9 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                     item.setRowNo(rowNo++);
 
                     // 填充商品快照
-                    if (itemDTO.getProductId() != null) {
+                    if (itemDTO.getProductName() != null) {
+                        item.setProductName(itemDTO.getProductName());
+                    } else if (itemDTO.getProductId() != null) {
                         try {
                             MerchantProduct product = merchantProductService.getById(itemDTO.getProductId());
                             if (product != null) {
@@ -996,6 +999,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                     item.setDiscountRate(rate);
                     item.setDiscountAmount(lineDiscount);
                     item.setSubtotal(lineSubtotal);
+                    item.setSalesType(itemDTO.getSalesType() != null ? itemDTO.getSalesType() : "OTHER");
 
                     salesItemMapper.insert(item);
                 }
@@ -1072,6 +1076,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         // 更新主表字段
         existing.setRemark(dto.getRemark());
         existing.setAttachments(dto.getAttachments());
+        existing.setTerminalNo(dto.getTerminalNo());
         existing.setTransactionTime(dto.getTransactionTime());
         existing.setPeriodType(dto.getPeriodType());
         existing.setReportMonth(dto.getReportMonth());
@@ -1116,6 +1121,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             MerchantSalesItem item = new MerchantSalesItem();
             item.setReportId(reportId);
             item.setProductName("默认商品");
+            item.setSalesType("OTHER");
             item.setUnitPrice(dto.getTotalAmount());
             item.setQuantity(1);
             item.setDiscountRate(BigDecimal.valueOf(100));
@@ -1166,6 +1172,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 item.setDiscountRate(rate);
                 item.setDiscountAmount(lineDiscount);
                 item.setSubtotal(lineOriginal.subtract(lineDiscount));
+                item.setSalesType(itemDTO.getSalesType() != null ? itemDTO.getSalesType() : "OTHER");
                 salesItemMapper.insert(item);
             }
 
@@ -1228,5 +1235,61 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 .eq(SysPayInstrument::getDeleted, 0)
                 .orderByAsc(SysPayInstrument::getSortOrder)
         );
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateReportItems(Long reportId, List<Map<String, Object>> itemsRaw) {
+        salesItemMapper.delete(new LambdaQueryWrapper<MerchantSalesItem>()
+                .eq(MerchantSalesItem::getReportId, reportId));
+        for (Map<String, Object> itemMap : itemsRaw) {
+            MerchantSalesItem item = new MerchantSalesItem();
+            item.setReportId(reportId);
+            item.setSalesType((String) itemMap.get("salesType"));
+            Object qtyObj = itemMap.get("quantity");
+            int qty = (qtyObj != null) ? new BigDecimal(qtyObj.toString()).intValue() : 1;
+            item.setQuantity(qty);
+            Object amountObj = itemMap.get("amount");
+            BigDecimal amount = (amountObj != null) ? new BigDecimal(amountObj.toString()) : BigDecimal.ZERO;
+            item.setUnitPrice(qty > 0 ? amount.divide(BigDecimal.valueOf(qty), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+            item.setSubtotal(amount);
+            item.setDiscountRate(BigDecimal.valueOf(100));
+            item.setProductName(buildProductName((String) itemMap.get("salesType")));
+            salesItemMapper.insert(item);
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void updateReportPayments(Long reportId, List<Map<String, Object>> paymentsRaw) {
+        salesPaymentMapper.delete(new LambdaQueryWrapper<MerchantSalesPayment>()
+                .eq(MerchantSalesPayment::getReportId, reportId));
+        // 预加载支付方式名称映射
+        Map<String, String> nameMap = new HashMap<String, String>();
+        List<SysPayInstrument> instruments = payInstrumentMapper.selectList(null);
+        for (SysPayInstrument inst : instruments) {
+            nameMap.put(inst.getInstrumentCode(), inst.getInstrumentName());
+        }
+        for (Map<String, Object> pMap : paymentsRaw) {
+            MerchantSalesPayment payment = new MerchantSalesPayment();
+            payment.setReportId(reportId);
+            String code = (String) pMap.get("paymentMethodCode");
+            payment.setPaymentMethodCode(code);
+            payment.setPaymentMethodName(nameMap.get(code) != null ? nameMap.get(code) : code);
+            Object amtObj = pMap.get("amount");
+            payment.setAmount(amtObj != null ? new BigDecimal(amtObj.toString()) : BigDecimal.ZERO);
+            salesPaymentMapper.insert(payment);
+        }
+    }
+
+    private String buildProductName(String salesType) {
+        if (salesType == null) return "当日销售";
+        if ("DINE_IN".equals(salesType)) return "堂食销售";
+        if ("TAKEOUT".equals(salesType)) return "外卖销售";
+        if ("GROUP_BUY".equals(salesType)) return "团购销售";
+        if ("DELIVERY".equals(salesType)) return "配送销售";
+        if ("ONLINE".equals(salesType)) return "线上销售";
+        if ("OFFLINE".equals(salesType)) return "线下销售";
+        return "其他销售";
     }
 }

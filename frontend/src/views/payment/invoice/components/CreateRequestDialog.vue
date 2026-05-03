@@ -106,6 +106,7 @@
             @change="handleInvoiceInfoChange"
             class="form-select-full"
             :disabled="!selectedBills.length"
+            :teleported="false"
           >
             <el-option
               v-for="info in invoiceInfoList"
@@ -133,7 +134,7 @@
           </el-button>
         </div>
 
-        <!-- 右列：收件邮箱 -->
+        <!-- 右列：收件邮箱 + 发票类型 -->
         <div class="form-column">
           <div class="form-label-wrapper">
             <span class="form-label">{{ t('merchant.invoice.buyerEmail') }}</span>
@@ -144,6 +145,19 @@
             :placeholder="t('merchant.invoice.buyerEmailPlaceholder')"
             class="form-input-full"
           />
+          <div class="form-label-wrapper" style="margin-top: 12px">
+            <span class="form-label">发票类型</span>
+            <span class="required-mark">*</span>
+          </div>
+          <el-select
+            v-model="requestForm.invoiceType"
+            placeholder="请选择发票类型"
+            class="form-select-full"
+            :teleported="false"
+          >
+            <el-option label="数电普票" value="1" />
+            <el-option label="数电专票" value="2" />
+          </el-select>
         </div>
       </div>
 
@@ -161,7 +175,9 @@
           <div class="info-card-item">
             <span class="info-label">发票类型</span>
             <span class="info-value">
-              <el-tag type="danger" size="small">专票</el-tag>
+              <el-tag :type="requestForm.invoiceType === '2' ? 'danger' : 'primary'" size="small">
+                {{ requestForm.invoiceType === '2' ? '数电专票' : '数电普票' }}
+              </el-tag>
             </span>
           </div>
           <div class="info-card-item">
@@ -290,7 +306,8 @@ const requestForm = reactive({
   invoiceInfoId: null,
   deliverType: '2',
   buyerEmail: '',
-  remark: ''
+  remark: '',
+  invoiceType: '1'
 })
 
 // 商户开票信息列表
@@ -468,7 +485,8 @@ const handleSubmit = async () => {
       billIds: store.billIds,
       invoiceInfoId: store.invoiceInfoId,
       deliverType: store.deliverType,
-      remark: store.remark
+      remark: store.remark,
+      invoiceType: requestForm.invoiceType
     }
 
     if (store.deliverType === '2') {
@@ -499,6 +517,7 @@ const handleClose = () => {
   requestForm.deliverType = '2'
   requestForm.buyerEmail = ''
   requestForm.remark = ''
+  requestForm.invoiceType = '1'
   invoiceInfoList.value = []
   emit('update:visible', false)
 }

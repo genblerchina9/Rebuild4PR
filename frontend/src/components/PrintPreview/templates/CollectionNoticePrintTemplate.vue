@@ -13,9 +13,29 @@
       致：<span class="letter-merchant">{{ merchantName }}</span>
     </div>
 
+    <!-- 基本信息网格 -->
+    <div class="print-info-grid">
+      <div class="info-item">
+        <span class="info-label">商户名称</span>
+        <span class="info-value">{{ merchantName }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">收费主体</span>
+        <span class="info-value">{{ signCompanyName }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">合同编号</span>
+        <span class="info-value">{{ contractNo }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">品牌</span>
+        <span class="info-value">{{ brandName }}</span>
+      </div>
+    </div>
+
     <!-- 说明段落 -->
     <p class="print-paragraph">
-      根据贵司与我方签订的租赁合同（合同编号：{{ contractNo }}），截至本通知出具日，贵司尚有以下费用逾期未缴：
+      根据贵司与我方签订的上述租赁合同，截至本通知出具日，贵司尚有以下费用逾期未缴：
     </p>
 
     <!-- 欠费明细表 -->
@@ -25,8 +45,8 @@
           <th style="width: 50px;">序号</th>
           <th>账单编号</th>
           <th>费用周期</th>
-          <th style="width: 110px;">应付金额(元)</th>
-          <th style="width: 100px;">应付日期</th>
+          <th style="width: 110px;">应收金额(元)</th>
+          <th style="width: 100px;">应收日期</th>
           <th style="width: 70px;">逾期天数</th>
           <th style="width: 110px;">滞纳金(元)</th>
         </tr>
@@ -127,7 +147,19 @@ const contractNo = computed(() => {
   return safeText(props.bills[0].contractNo)
 })
 
-/** 应付金额合计 */
+/** 收费主体（取第一条账单） */
+const signCompanyName = computed(() => {
+  if (!props.bills || props.bills.length === 0) return '-'
+  return safeText(props.bills[0].signCompanyName)
+})
+
+/** 品牌（取第一条账单） */
+const brandName = computed(() => {
+  if (!props.bills || props.bills.length === 0) return '-'
+  return safeText(props.bills[0].brandName)
+})
+
+/** 应收金额合计 */
 const totalAmount = computed(() => {
   if (!props.bills || props.bills.length === 0) return 0
   return props.bills.reduce((sum, bill) => {
@@ -145,7 +177,7 @@ const totalLateFee = computed(() => {
   }, 0)
 })
 
-/** 已付金额合计 */
+/** 已收金额合计 */
 const totalPaid = computed(() => {
   if (!props.bills || props.bills.length === 0) return 0
   return props.bills.reduce((sum, bill) => {
@@ -154,7 +186,7 @@ const totalPaid = computed(() => {
   }, 0)
 })
 
-/** 欠费总额 = 应付金额 + 滞纳金 - 已付金额 */
+/** 欠费总额 = 应收金额 + 滞纳金 - 已收金额 */
 const totalOwed = computed(() => {
   return totalAmount.value + totalLateFee.value - totalPaid.value
 })

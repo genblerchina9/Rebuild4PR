@@ -25,9 +25,10 @@ public interface IJointSettlementService extends IService<JointSettlement> {
     /**
      * 生成月度结算单
      *
-     * @param yearMonth 结算月份（YYYY-MM）
+     * @param yearMonth   结算月份（YYYY-MM）
+     * @param contractIds 合同ID列表，为空则生成所有生效合同
      */
-    void generateMonthlySettlement(String yearMonth);
+    void generateMonthlySettlement(String yearMonth, List<Long> contractIds);
     /**
      * 手动生成单个合同结算单
      *
@@ -86,4 +87,17 @@ public interface IJointSettlementService extends IService<JointSettlement> {
      * @return 计算结果
      */
     CommissionResult calculateSettlementResult(Long contractId, String yearMonth);
+
+    /**
+     * 修改费用收款方式（同时重算应付金额）
+     *
+     * @param feeId            费用明细ID
+     * @param collectionMethod 收款方式 DEDUCT/CASH
+     */
+    void updateFeeCollectionMethod(Long feeId, String collectionMethod);
+
+    /**
+     * 将手动费用导入联营结算单
+     */
+    void linkFeesToSettlement(List<Long> feeIds, Long settlementId);
 }

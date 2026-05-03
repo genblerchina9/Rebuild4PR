@@ -144,7 +144,7 @@ export default {
       supplierName: '往来单位',
       supplierCode: '往来单位编码',
       channelName: '门店',
-      signCompanyName: '签约公司',
+      signCompanyName: '收费主体',
       remark: '备注',
       // 消息
       fetchFailed: '获取科目列表失败',

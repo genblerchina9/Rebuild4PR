@@ -173,6 +173,7 @@
                     OR r.renovation_description LIKE CONCAT('%', #{keyword}, '%')
                 )
             </if>
+            ${dataScopeSql}
         </where>
 
         ORDER BY r.create_time DESC

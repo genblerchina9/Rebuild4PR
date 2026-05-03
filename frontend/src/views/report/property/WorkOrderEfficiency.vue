@@ -49,8 +49,17 @@
         </div>
       </el-col>
     </el-row>
-
-    <!-- 趋势图 -->
+    <el-row :gutter="16" class="kpi-row" style="margin-top: 8px" v-if="reportData.avgHandlingHoursYoy != null">
+      <el-col :span="24">
+        <div class="kpi-card" style="padding: 8px 16px">
+          <div class="kpi-label">处理时长同比</div>
+          <div class="kpi-value" :class="{ success: Number(reportData.avgHandlingHoursYoy) < 0, danger: Number(reportData.avgHandlingHoursYoy) > 0 }">
+            {{ reportData.avgHandlingHoursYoy != null ? (Number(reportData.avgHandlingHoursYoy) >= 0 ? '+' : '') + Number(reportData.avgHandlingHoursYoy).toFixed(1) + '%' : '--' }}
+            <span style="font-size: 12px; font-weight: 400; margin-left: 4px">{{ Number(reportData.avgHandlingHoursYoy) < 0 ? '(效率提升)' : '(效率下降)' }}</span>
+          </div>
+        </div>
+      </el-col>
+    </el-row>
     <el-row :gutter="16" class="chart-row">
       <el-col :xs="24">
         <div class="chart-card wide">
@@ -78,7 +87,8 @@ const reportData = ref({
   completionRate: null,
   overdueCount: 0,
   overdueRate: null,
-  dailyTrends: []
+  dailyTrends: [],
+  avgHandlingHoursYoy: null
 })
 
 const trendChartRef = ref(null)

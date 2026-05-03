@@ -32,6 +32,7 @@
         <result column="update_time" property="updateTime" />
         <!-- V2新增字段 -->
         <result column="transaction_no" property="transactionNo" />
+        <result column="terminal_no" property="terminalNo" />
         <result column="source" property="source" />
         <result column="business_type" property="businessType" />
         <result column="transaction_time" property="transactionTime" />
@@ -75,6 +76,7 @@
             r.update_time,
             r.product_id,
             r.transaction_no,
+            r.terminal_no,
             r.source,
             r.business_type,
             r.transaction_time,
@@ -146,6 +148,10 @@
                     OR r.transaction_no LIKE CONCAT('%', #{keyword}, '%')
                 )
             </if>
+            <!-- 数据权限过滤（由 DataScopeHelper.buildSqlSnippet() 生成） -->
+            <if test="dataScopeSql != null and dataScopeSql != ''">
+                ${dataScopeSql}
+            </if>
         </where>
 
         ORDER BY r.create_time DESC
@@ -184,6 +190,7 @@
             r.product_id,
 
             r.transaction_no,
+            r.terminal_no,
             r.source,
             r.business_type,
             r.transaction_time,

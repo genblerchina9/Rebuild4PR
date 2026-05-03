@@ -1,7 +1,11 @@
 package com.mallmanagesystem.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.mallmanagesystem.common.BusinessException;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.dto.SalesItemDTO;
+import com.mallmanagesystem.dto.SalesPaymentDTO;
+import com.mallmanagesystem.dto.SalesReportSubmitDTO;
 import com.mallmanagesystem.entity.MerchantContract;
 import com.mallmanagesystem.entity.MerchantSalesReport;
 import com.mallmanagesystem.service.IMerchantAccountService;
@@ -13,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -83,6 +88,7 @@ public class MobileSalesReportController {
      * 提交每日销售数据
      */
     @PostMapping("/submit")
+    @SuppressWarnings("unchecked")
     public Result<Void> submit(@RequestBody Map<String, Object> body) {
         try {
             Long userId = SecurityUtils.getCurrentUserId();
@@ -96,65 +102,118 @@ public class MobileSalesReportController {
                 return Result.error("上报日期不能为空");
             }
 
-            Object salesAmountObj = body.get("salesAmount");
-            if (salesAmountObj == null) {
-                return Result.error("销售金额不能为空");
-            }
-            BigDecimal salesAmount = new BigDecimal(salesAmountObj.toString());
-
-            // 检查当日是否已填报
-            long existCount = salesReportService.count(new LambdaQueryWrapper<MerchantSalesReport>()
-                    .eq(MerchantSalesReport::getMerchantId, merchantId)
-                    .eq(MerchantSalesReport::getReportDate, reportDate)
-                    .in(MerchantSalesReport::getStatus, Arrays.asList("PENDING", "APPROVED"))
-                    .eq(MerchantSalesReport::getDeleted, 0));
-            if (existCount > 0) {
-                return Result.error("该日期已提交销售数据");
-            }
-
             // 查找商户的活跃合同
             List<MerchantContract> contracts = merchantContractService.getActiveContractsByMerchantId(merchantId);
             if (contracts.isEmpty()) {
                 return Result.error("未找到生效中的合同");
             }
-            MerchantContract contract = contracts.get(0);
-
-            MerchantSalesReport report = new MerchantSalesReport();
-            report.setMerchantId(merchantId);
-            report.setShopId(contract.getAssetId());
-            report.setContractId(contract.getId());
-            report.setPeriodType("DAILY");
-            report.setReportDate(reportDate);
-            report.setReportMonth(reportDate.substring(0, 7));
-            report.setSalesAmount(salesAmount);
-            report.setReportType("MERCHANT_SELF");
-            report.setReportedBy(SecurityUtils.getCurrentUsername());
-            report.setReportTime(LocalDateTime.now());
-            report.setStatus("PENDING");
-            report.setStatusFlag(1);
-
-            Object remark = body.get("remark");
-            if (remark != null) {
-                report.setRemark(remark.toString());
+            // 支持合同选择
+            Long selectedContractId = body.get("contractId") != null ?
+                    Long.valueOf(body.get("contractId").toString()) : null;
+            MerchantContract contract = null;
+            if (selectedContractId != null) {
+                for (MerchantContract c : contracts) {
+                    if (c.getId().equals(selectedContractId)) {
+                        contract = c;
+                        break;
+                    }
+                }
             }
+            if (contract == null) {
+                contract = contracts.get(0);
+            }
+
+            // 构建 DTO
+            SalesReportSubmitDTO dto = new SalesReportSubmitDTO();
+            dto.setContractId(contract.getId());
+            dto.setMerchantId(merchantId);
+            dto.setShopId(contract.getAssetId());
+            dto.setBusinessType("RENTAL");
+            dto.setSource("MANUAL");
+            dto.setReportType("MERCHANT_SELF");
+            dto.setPeriodType("DAILY");
+            dto.setReportDate(reportDate);
+            dto.setReportMonth(reportDate.substring(0, 7));
+
+            // 终端号自动生成
+            dto.setTerminalNo("999" + String.valueOf(System.currentTimeMillis()).substring(7));
+
+            // 解析 items
+            List<Map<String, Object>> itemsRaw = (List<Map<String, Object>>) body.get("items");
+            if (itemsRaw != null && !itemsRaw.isEmpty()) {
+                List<SalesItemDTO> items = new ArrayList<SalesItemDTO>();
+                BigDecimal totalAmount = BigDecimal.ZERO;
+                for (int i = 0; i < itemsRaw.size(); i++) {
+                    Map<String, Object> itemMap = itemsRaw.get(i);
+                    SalesItemDTO item = new SalesItemDTO();
+                    item.setSalesType((String) itemMap.get("salesType"));
+                    Object qtyObj = itemMap.get("quantity");
+                    int qty = (qtyObj != null) ? new BigDecimal(qtyObj.toString()).intValue() : 1;
+                    item.setQuantity(qty);
+                    Object amountObj = itemMap.get("amount");
+                    BigDecimal amount = (amountObj != null) ? new BigDecimal(amountObj.toString()) : BigDecimal.ZERO;
+                    item.setUnitPrice(qty > 0 ? amount.divide(BigDecimal.valueOf(qty), 2, RoundingMode.HALF_UP) : BigDecimal.ZERO);
+                    item.setDiscountRate(BigDecimal.valueOf(100));
+                    item.setProductName(buildProductName(item.getSalesType()));
+                    totalAmount = totalAmount.add(amount);
+                    items.add(item);
+                }
+                dto.setItems(items);
+                dto.setTotalAmount(totalAmount);
+            } else {
+                // 兼容旧版：总额模式
+                Object salesAmountObj = body.get("salesAmount");
+                BigDecimal salesAmount = (salesAmountObj != null) ? new BigDecimal(salesAmountObj.toString()) : BigDecimal.ZERO;
+                dto.setTotalAmount(salesAmount);
+            }
+
+            // 解析 payments
+            List<Map<String, Object>> paymentsRaw = (List<Map<String, Object>>) body.get("payments");
+            if (paymentsRaw != null && !paymentsRaw.isEmpty()) {
+                List<SalesPaymentDTO> payments = new ArrayList<SalesPaymentDTO>();
+                for (Map<String, Object> pMap : paymentsRaw) {
+                    SalesPaymentDTO p = new SalesPaymentDTO();
+                    p.setPaymentMethodCode((String) pMap.get("paymentMethodCode"));
+                    Object amtObj = pMap.get("amount");
+                    p.setAmount(amtObj != null ? new BigDecimal(amtObj.toString()) : BigDecimal.ZERO);
+                    payments.add(p);
+                }
+                dto.setPayments(payments);
+            }
+
+            // 可选字段
+            dto.setRemark((String) body.get("remark"));
             Object attachments = body.get("attachments");
             if (attachments != null) {
-                report.setAttachments(attachments.toString());
+                dto.setAttachments(attachments.toString());
             }
 
-            salesReportService.save(report);
-            log.info("商户提交销售数据, merchantId={}, date={}, amount={}",
-                    merchantId, reportDate, salesAmount);
+            salesReportService.submitReportV2(dto, SecurityUtils.getCurrentUsername());
             return Result.success();
+        } catch (BusinessException e) {
+            return Result.error(e.getMessage());
         } catch (Exception e) {
             log.error("提交销售数据失败", e);
             return Result.error(e.getMessage());
         }
     }
 
+    /** 根据销售类型生成商品名 */
+    private String buildProductName(String salesType) {
+        if (salesType == null) return "当日销售";
+        if ("DINE_IN".equals(salesType)) return "堂食销售";
+        if ("TAKEOUT".equals(salesType)) return "外卖销售";
+        if ("GROUP_BUY".equals(salesType)) return "团购销售";
+        if ("DELIVERY".equals(salesType)) return "配送销售";
+        if ("ONLINE".equals(salesType)) return "线上销售";
+        if ("OFFLINE".equals(salesType)) return "线下销售";
+        return "其他销售";
+    }
+
     /**
      * 修改待审核的填报记录
      */
+    @SuppressWarnings("unchecked")
     @PutMapping("/{id}")
     public Result<Void> update(@PathVariable Long id, @RequestBody Map<String, Object> body) {
         try {
@@ -183,6 +242,24 @@ public class MobileSalesReportController {
             Object attachments = body.get("attachments");
             if (attachments != null) {
                 report.setAttachments(attachments.toString());
+            }
+
+            // 更新销售明细：先删后插
+            List<Map<String, Object>> itemsRaw = (List<Map<String, Object>>) body.get("items");
+            if (itemsRaw != null) {
+                salesReportService.updateReportItems(id, itemsRaw);
+                BigDecimal totalAmount = BigDecimal.ZERO;
+                for (Map<String, Object> itemMap : itemsRaw) {
+                    Object amountObj = itemMap.get("amount");
+                    totalAmount = totalAmount.add(amountObj != null ? new BigDecimal(amountObj.toString()) : BigDecimal.ZERO);
+                }
+                report.setSalesAmount(totalAmount);
+            }
+
+            // 更新支付明细：先删后插
+            List<Map<String, Object>> paymentsRaw = (List<Map<String, Object>>) body.get("payments");
+            if (paymentsRaw != null) {
+                salesReportService.updateReportPayments(id, paymentsRaw);
             }
 
             salesReportService.updateById(report);
@@ -270,6 +347,7 @@ public class MobileSalesReportController {
 
             Map<String, Object> result = new HashMap<String, Object>();
             result.put("submitted", count > 0);
+            result.put("count", count);
             result.put("date", today);
             return Result.success(result);
         } catch (Exception e) {

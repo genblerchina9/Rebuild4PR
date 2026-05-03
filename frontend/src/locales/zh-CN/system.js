@@ -714,6 +714,16 @@ export default {
       calcTypeFixedMonthly: '固定/月',
       calcTypeFixedOnce: '固定一次性',
       calcTypePercent: '按比例',
+      // 费用属性
+      feeAttribute: '费用属性',
+      feeAttributeCost: '记成本',
+      feeAttributeFee: '记费用',
+      feeAttributePlaceholder: '请选择费用属性',
+      // 收款方式
+      collectionMethod: '收款方式',
+      collectionMethodDeduct: '账扣',
+      collectionMethodCash: '现金',
+      collectionMethodPlaceholder: '请选择收款方式',
       // 标签
       systemBuilt: '系统',
       required: '必填',
@@ -834,11 +844,11 @@ export default {
       cannotDisableSystem: '系统内置付款方式不可停用',
     },
 
-    // ======== 签约公司 signCompany ========
+    // ======== 收费主体 signCompany ========
     signCompany: {
-      title: '签约公司管理',
-      addCompany: '新增签约公司',
-      editCompany: '编辑签约公司',
+      title: '收费主体管理',
+      addCompany: '新增收费主体',
+      editCompany: '编辑收费主体',
       companyName: '公司名称',
       companyCode: '统一社会信用代码',
       legalPerson: '法定代表人',
@@ -852,10 +862,10 @@ export default {
       companyNameRequired: '请输入公司名称',
       companyNameLength: '公司名称长度在 2 到 200 个字符',
       // 消息
-      fetchFailed: '获取签约公司列表失败',
-      createSuccess: '签约公司创建成功',
-      updateSuccess: '签约公司更新成功',
-      deleteConfirm: '确定要删除签约公司 "{name}" 吗？',
+      fetchFailed: '获取收费主体列表失败',
+      createSuccess: '收费主体创建成功',
+      updateSuccess: '收费主体更新成功',
+      deleteConfirm: '确定要删除收费主体 "{name}" 吗？',
     },
 
     // ======== 打印模板 printTemplate ========
@@ -966,6 +976,18 @@ export default {
       descriptionPlaceholder: '模板描述信息',
       priorityRequired: '请选择优先级',
       bizTypeRequired: '请选择业务类型',
+      // 通知类型
+      typeBusiness: '业务通知',
+      typeApproval: '审批通知',
+      typeSystem: '系统通知',
+      // 优先级
+      priorityHigh: '高',
+      priorityNormal: '普通',
+      priorityLow: '低',
+      // 渠道
+      channelInApp: '站内通知',
+      channelInAppMini: '站内+小程序',
+      channelMiniApp: '小程序',
       // 消息
       fetchFailed: '获取通知模板列表失败',
       cannotDeleteSystem: '系统内置模板不可删除',

@@ -64,7 +64,7 @@
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
-                  <el-dropdown-item command="transfer">
+                  <el-dropdown-item v-if="row.allowTransfer" command="transfer">
                     <Icon name="Forward" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('workflow.todo.transfer') }}
                   </el-dropdown-item>

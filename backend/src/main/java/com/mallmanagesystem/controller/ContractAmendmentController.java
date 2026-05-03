@@ -94,7 +94,7 @@ public class ContractAmendmentController {
      * 提交变更审批
      */
     @PostMapping("/submit/{amendmentId}")
-    @PreAuthorize("hasAuthority('merchant:contract:status')")
+    @PreAuthorize("hasAuthority('merchant:contract:change')")
     @Log(module = "合同变更", function = "提交变更审批", description = "提交变更申请进行审批",
          businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> submitAmendment(@PathVariable @NotNull Long amendmentId) {
@@ -195,7 +195,7 @@ public class ContractAmendmentController {
      * 撤回变更审批
      */
     @PostMapping("/withdraw/{amendmentId}")
-    @PreAuthorize("hasAuthority('merchant:contract:status')")
+    @PreAuthorize("hasAuthority('merchant:contract:change')")
     @Log(module = "合同变更", function = "撤回变更审批", description = "撤回变更审批",
          businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
     public Result<Void> withdrawAmendment(@PathVariable @NotNull Long amendmentId) {

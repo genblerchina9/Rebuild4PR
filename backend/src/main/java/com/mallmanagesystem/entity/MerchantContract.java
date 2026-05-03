@@ -71,6 +71,9 @@ public class MerchantContract implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long signPersonId;
 
+    @TableField("sign_date")
+    private LocalDate signDate;
+
     // ========== 乙方信息 ==========
 
     @TableField("merchant_id")
@@ -102,6 +105,10 @@ public class MerchantContract implements Serializable {
 
     @TableField("asset_ids")
     private String assetIdStr;
+
+    /** 资产类型: SHOP/OFFICE_SPACE/ADVERTISING/WAREHOUSE/PARKING/SHARED_SPACE */
+    @TableField("asset_type")
+    private String assetType;
 
     @TableField("lease_area")
     private BigDecimal leaseArea;

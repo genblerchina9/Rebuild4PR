@@ -268,6 +268,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         // 跳过这些路径的JWT认证（考虑context-path）
         // 注意：/api/mobile/wx/unbind 解绑接口需要JWT认证，所以不在跳过列表中
         boolean shouldSkip = path.startsWith("/api/auth/login") ||
+                           path.startsWith("/api/auth/refresh") ||
                            path.startsWith("/api/auth/validate") ||
                            path.equals("/api/health") ||
                            path.startsWith("/api/actuator/") ||

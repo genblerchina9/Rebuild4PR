@@ -27,6 +27,11 @@ public class MerchantInvoiceInfo implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
+    /** 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充） */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
     /**
      * 商户ID
      */

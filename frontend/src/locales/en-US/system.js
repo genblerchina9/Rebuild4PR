@@ -650,6 +650,14 @@ export default {
       calcTypeFixedMonthly: 'Fixed/month',
       calcTypeFixedOnce: 'Fixed once',
       calcTypePercent: 'Percentage',
+      feeAttribute: 'Fee Attribute',
+      feeAttributeCost: 'Cost',
+      feeAttributeFee: 'Fee',
+      feeAttributePlaceholder: 'Select fee attribute',
+      collectionMethod: 'Collection Method',
+      collectionMethodDeduct: 'Deduct',
+      collectionMethodCash: 'Cash',
+      collectionMethodPlaceholder: 'Select collection method',
       systemBuilt: 'System',
       required: 'Required',
       optional: 'Optional',
@@ -807,11 +815,11 @@ export default {
       cannotDisableSystem: 'System built-in payment method cannot be disabled',
     },
 
-    // ======== Sign Company ========
+    // ======== Billing Entity ========
     signCompany: {
-      title: 'Sign Company Management',
-      addCompany: 'Add Sign Company',
-      editCompany: 'Edit Sign Company',
+      title: 'Billing Entity Management',
+      addCompany: 'Add Billing Entity',
+      editCompany: 'Edit Billing Entity',
       companyName: 'Company Name',
       companyCode: 'Credit Code',
       legalPerson: 'Legal Person',
@@ -825,10 +833,10 @@ export default {
       companyNameRequired: 'Company name is required',
       companyNameLength: 'Company name must be 2-200 characters',
       // Messages
-      fetchFailed: 'Failed to fetch sign company list',
-      createSuccess: 'Sign company created successfully',
-      updateSuccess: 'Sign company updated successfully',
-      deleteConfirm: 'Are you sure to delete sign company "{name}"?',
+      fetchFailed: 'Failed to fetch billing entity list',
+      createSuccess: 'Billing entity created successfully',
+      updateSuccess: 'Billing entity updated successfully',
+      deleteConfirm: 'Are you sure to delete billing entity "{name}"?',
     },
 
     // ======== Print Template ========
@@ -939,6 +947,18 @@ export default {
       descriptionPlaceholder: 'Template description',
       priorityRequired: 'Please select priority',
       bizTypeRequired: 'Please select business type',
+      // Notification types
+      typeBusiness: 'Business',
+      typeApproval: 'Approval',
+      typeSystem: 'System',
+      // Priority
+      priorityHigh: 'High',
+      priorityNormal: 'Normal',
+      priorityLow: 'Low',
+      // Channels
+      channelInApp: 'In-App',
+      channelInAppMini: 'In-App + Mini App',
+      channelMiniApp: 'Mini App',
       // Messages
       fetchFailed: 'Failed to fetch notification template list',
       cannotDeleteSystem: 'System built-in templates cannot be deleted',

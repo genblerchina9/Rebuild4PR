@@ -243,6 +243,17 @@ export function generateBillFromFees(data) {
 }
 
 /**
+ * 批量自动导入结算（按合同+月份分组匹配已有账单/结算单）
+ */
+export function autoLinkFees(data) {
+  return request({
+    url: `${BASE_URL}/auto-link`,
+    method: 'post',
+    data
+  })
+}
+
+/**
  * 删除手动录入的费用
  * @param {number|string} feeId 费用ID
  */

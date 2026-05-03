@@ -28,6 +28,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     currentFloorId: null,
     currentLayerType: LAYER_TYPES.PROGRESS, // 默认招商进度图层
     selectedAssetId: null,
+    selectedAssetType: null,  // 当前选中资产的类型
 
     // 数据缓存（内存缓存，非Redis）
     floorAssets: [],        // 当前楼层资产列表（带layer_color）
@@ -307,29 +308,50 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
     /**
      * 选中资产
      */
-    async selectAsset(assetId) {
+    async selectAsset(assetId, assetType) {
       if (this.selectedAssetId === assetId && this.assetDetail) {
         console.log('资产已选中且数据已存在，跳过加载')
         return
       }
 
       this.selectedAssetId = assetId
+      this.selectedAssetType = assetType || 'SHOP'
       this.detailLoading = true
 
       try {
-        // 并行加载资产详情、生命周期、意向记录、洽谈记录、审批状态、落位记录、合同记录
-        const results = await Promise.allSettled([
-          getAssetDetail(assetId),
-          getLifecycleData(assetId),
+        // 非铺位资产（写字间/车位/共享空间/仓库/广告位）后端 getAssetDetail/getLifecycleData
+        // 只查 asset_shop 表会报错，对这些类型跳过这两个接口调用
+        const isShopType = assetType === 'SHOP'
+        const requests = [
+          isShopType ? getAssetDetail(assetId) : Promise.resolve(null),
+          isShopType ? getLifecycleData(assetId) : Promise.resolve(null),
           getIntentionPage({ assetId, page: 1, size: 20 }),
           getNegotiationPage({ assetId, page: 1, size: 3 }),
           checkRunningProcess({ businessId: assetId }),
           getShopPlacements(assetId),
           getContractPage({ assetId, page: 1, size: 10 })
-        ])
+        ]
+        const results = await Promise.allSettled(requests)
 
-        this.assetDetail = results[0].status === 'fulfilled' ? results[0].value.data : null
-        this.lifecycleData = results[1].status === 'fulfilled' ? results[1].value.data : null
+        this.assetDetail = isShopType
+          ? (results[0].status === 'fulfilled' ? results[0].value.data : null)
+          : null
+        // 非铺位资产从楼层数据构建基本信息
+        if (!this.assetDetail && !isShopType) {
+          const floorAsset = this.floorAssets.find(a => String(a.id) === String(assetId))
+          if (floorAsset) {
+            this.assetDetail = {
+              id: floorAsset.id,
+              code: floorAsset.code,
+              name: floorAsset.name,
+              area: floorAsset.area,
+              status: floorAsset.status
+            }
+          }
+        }
+        this.lifecycleData = isShopType
+          ? (results[1].status === 'fulfilled' ? results[1].value.data : null)
+          : null
         const allIntentions = results[2].status === 'fulfilled'
           ? (results[2].value.data?.records || results[2].value.data?.list || [])
           : []
@@ -354,6 +376,64 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
           item => item.contractStatus !== 'DRAFT'
         )
 
+        // 非铺位资产无生命周期数据时，前端构建生命周期
+        if (!this.lifecycleData && !isShopType) {
+          const hasNegotiation = this.negotiationRecords.length > 0
+          const hasIntention = this.intentionRecords.length > 0
+          const hasContract = this.contractRecords.length > 0
+          const hasPlacement = this.placementRecords.some(r => r.isFormal === 1)
+          const hasPolicy = !!this.assetDetail?.policyId
+          const hasBusinessType = !!this.assetDetail?.businessTypeId
+
+          if (assetType === 'OFFICE_SPACE') {
+            // 写字间：完整6阶段生命周期（与铺位一致）
+            const stages = [
+              { stageKey: 'BUSINESS_PLAN', stageName: '业态规划', stageDescription: '规划业态和品牌落位' },
+              { stageKey: 'POLICY_SETTING', stageName: '招商政策', stageDescription: '制定招商政策' },
+              { stageKey: 'NEGOTIATION', stageName: '招商洽谈', stageDescription: '与商户进行招商洽谈' },
+              { stageKey: 'INTENTION', stageName: '招商意向', stageDescription: '达成招商意向' },
+              { stageKey: 'FORMAL_PLACEMENT', stageName: '正式落位', stageDescription: '商户正式落位' },
+              { stageKey: 'CONTRACT_SIGNED', stageName: '正式签约', stageDescription: '签署正式合同' }
+            ]
+            let currentStage = 'BUSINESS_PLAN'
+            if (hasContract) currentStage = 'CONTRACT_SIGNED'
+            else if (hasPlacement) currentStage = 'FORMAL_PLACEMENT'
+            else if (hasIntention) currentStage = 'INTENTION'
+            else if (hasNegotiation) currentStage = 'NEGOTIATION'
+            else if (hasPolicy) currentStage = 'POLICY_SETTING'
+            else if (hasBusinessType) currentStage = 'BUSINESS_PLAN'
+            const stageOrder = stages.map(s => s.stageKey)
+            const currentIdx = stageOrder.indexOf(currentStage)
+            this.lifecycleData = {
+              currentStage,
+              stages: stages.map((s, i) => ({
+                ...s,
+                status: i < currentIdx ? 'COMPLETED' : (i === currentIdx ? 'IN_PROGRESS' : 'PENDING')
+              }))
+            }
+          } else {
+            // 其他非铺位资产：仅洽谈/意向/签约3阶段
+            let currentStage = 'NEGOTIATION'
+            if (hasContract) currentStage = 'CONTRACT_SIGNED'
+            else if (hasIntention) currentStage = 'INTENTION'
+            else if (hasNegotiation) currentStage = 'NEGOTIATION'
+            const restrictedStages = [
+              { stageKey: 'NEGOTIATION', stageName: '招商洽谈', stageDescription: '与商户进行招商洽谈' },
+              { stageKey: 'INTENTION', stageName: '招商意向', stageDescription: '达成招商意向' },
+              { stageKey: 'CONTRACT_SIGNED', stageName: '正式签约', stageDescription: '签署正式合同' }
+            ]
+            const stageOrder = restrictedStages.map(s => s.stageKey)
+            const currentIdx = stageOrder.indexOf(currentStage)
+            this.lifecycleData = {
+              currentStage,
+              stages: restrictedStages.map((s, i) => ({
+                ...s,
+                status: i < currentIdx ? 'COMPLETED' : (i === currentIdx ? 'IN_PROGRESS' : 'PENDING')
+              }))
+            }
+          }
+        }
+
         console.log('加载资产详情成功, assetId:', assetId)
       } catch (error) {
         console.error('加载资产详情失败:', error)
@@ -374,6 +454,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
      */
     clearSelection() {
       this.selectedAssetId = null
+      this.selectedAssetType = null
       this.assetDetail = null
       this.lifecycleData = null
       this.intentionRecords = []
@@ -476,6 +557,7 @@ export const useMerchantWorkbenchStore = defineStore('merchantWorkbench', {
       this.currentFloorId = null
       this.currentLayerType = LAYER_TYPES.PROGRESS
       this.selectedAssetId = null
+      this.selectedAssetType = null
       this.floorAssets = []
       this.statistics = {}
       this.chartStatistics = null

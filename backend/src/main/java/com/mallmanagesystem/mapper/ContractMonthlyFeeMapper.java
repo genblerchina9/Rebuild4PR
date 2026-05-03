@@ -31,5 +31,6 @@ public interface ContractMonthlyFeeMapper extends BaseMapper<ContractMonthlyFee>
                                                    @Param("merchantName") String merchantName,
                                                    @Param("yearMonth") String yearMonth,
                                                    @Param("feeSource") String feeSource,
-                                                   @Param("status") String status);
+                                                   @Param("status") String status,
+                                                   @Param("dataScopeSql") String dataScopeSql);
 }

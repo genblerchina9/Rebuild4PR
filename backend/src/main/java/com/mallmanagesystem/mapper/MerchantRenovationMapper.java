@@ -30,7 +30,8 @@ public interface MerchantRenovationMapper extends BaseMapper<MerchantRenovation>
     IPage<MerchantRenovation> selectRenovationPage(
             Page<MerchantRenovation> page,
             @Param("query") MerchantRenovation query,
-            @Param("keyword") String keyword
+            @Param("keyword") String keyword,
+            @Param("dataScopeSql") String dataScopeSql
     );
 
     /**

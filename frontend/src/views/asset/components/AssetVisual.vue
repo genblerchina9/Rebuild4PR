@@ -1548,45 +1548,52 @@ function finishDrawing() {
 
 // 从 Fabric.js 形状生成 position 数据
 function generatePositionData(shape, shapeType) {
-  const position = { shape: shapeType }
+  let canvasX, canvasY, canvasW, canvasH
 
   switch (shapeType) {
     case 'circle':
       // 圆形：边界框 = 直径
       const diameter = shape.radius * 2
-      position.x = shape.left - shape.radius
-      position.y = shape.top - shape.radius
-      position.width = diameter
-      position.height = diameter
-      position.shapeParams = { radius: shape.radius }
+      canvasX = shape.left - shape.radius
+      canvasY = shape.top - shape.radius
+      canvasW = diameter
+      canvasH = diameter
       break
     case 'ellipse':
       // 椭圆：边界框 = 长轴和短轴
-      position.x = shape.left - shape.rx
-      position.y = shape.top - shape.ry
-      position.width = shape.rx * 2
-      position.height = shape.ry * 2
-      position.shapeParams = { rx: shape.rx, ry: shape.ry }
+      canvasX = shape.left - shape.rx
+      canvasY = shape.top - shape.ry
+      canvasW = shape.rx * 2
+      canvasH = shape.ry * 2
       break
     case 'triangle':
     case 'diamond':
       // 三角形和菱形：使用边界框
-      position.x = shape.left
-      position.y = shape.top
-      position.width = shape.width || shape.getScaledWidth()
-      position.height = shape.height || shape.getScaledHeight()
+      canvasX = shape.left
+      canvasY = shape.top
+      canvasW = shape.width || shape.getScaledWidth()
+      canvasH = shape.height || shape.getScaledHeight()
       break
     case 'rect':
     default:
       // 矩形：直接使用边界框
-      position.x = shape.left
-      position.y = shape.top
-      position.width = shape.width
-      position.height = shape.height
+      canvasX = shape.left
+      canvasY = shape.top
+      canvasW = shape.width
+      canvasH = shape.height
       break
   }
 
-  return position
+  // 画布坐标转SVG坐标，与 calcRenderCoords 对称
+  const svgCoords = canvasToSvgCoords(canvasX, canvasY, canvasW, canvasH)
+
+  return {
+    shape: shapeType,
+    x: svgCoords.x,
+    y: svgCoords.y,
+    width: svgCoords.width,
+    height: svgCoords.height
+  }
 }
 
 // 退出绘制模式，恢复对象可选状态
@@ -1823,20 +1830,48 @@ function markPositionChanged(fabricObject) {
   if (!fabricObject || !fabricObject.assetData) return
 
   const key = `${fabricObject.assetData.assetType}_${fabricObject.assetData.id}`
-  // Group 使用中心点作为原点，需要转换为左上角坐标
-  const width = Math.round(fabricObject.getScaledWidth())
-  const height = Math.round(fabricObject.getScaledHeight())
-  const x = Math.round(fabricObject.left - width / 2)
-  const y = Math.round(fabricObject.top - height / 2)
-  // ID 作为字符串发送，避免 JavaScript 精度丢失
   const id = String(fabricObject.assetData.id)
 
-  console.log('位置变化:', { id, x, y, width, height })
+  // 保留原始位置的所有字段（shape, shapeParams, parts 等）
+  const origPosition = fabricObject.assetData.position || {}
+  const origSvgW = origPosition.width || 80
+  const origSvgH = origPosition.height || 60
+
+  // 用户可能缩放过对象，计算缩放后的SVG尺寸
+  const objScaleX = fabricObject.scaleX || 1
+  const objScaleY = fabricObject.scaleY || 1
+  const newSvgW = Math.round(origSvgW * objScaleX)
+  const newSvgH = Math.round(origSvgH * objScaleY)
+
+  // Group originX/Y='center'，left/top 是中心点坐标
+  // 将画布中心坐标转为SVG坐标
+  let svgCenterX = fabricObject.left
+  let svgCenterY = fabricObject.top
+  if (canvas && canvas.backgroundImage) {
+    const bg = canvas.backgroundImage
+    const bgScale = bg.scaleX || 1
+    const offsetX = bg.left || 0
+    const offsetY = bg.top || 0
+    svgCenterX = (fabricObject.left - offsetX) / bgScale
+    svgCenterY = (fabricObject.top - offsetY) / bgScale
+  }
+
+  // SVG左上角坐标
+  const svgX = Math.round(svgCenterX - newSvgW / 2)
+  const svgY = Math.round(svgCenterY - newSvgH / 2)
+
+  console.log('位置变化:', { id, from: { x: origPosition.x, y: origPosition.y }, to: { x: svgX, y: svgY, w: newSvgW, h: newSvgH } })
 
   positionChanges.value.set(key, {
     id,
     assetType: fabricObject.assetData.assetType,
-    position: { x, y, width, height }
+    position: {
+      ...origPosition,
+      x: svgX,
+      y: svgY,
+      width: newSvgW,
+      height: newSvgH
+    }
   })
 }
 
@@ -1950,21 +1985,45 @@ function createAssetShape(shapeType, options) {
   }
 }
 
-// 根据位置信息换算渲染坐标（考虑 SVG 背景缩放）
+// 根据位置信息换算渲染坐标（SVG坐标 → 画布坐标）
 function calcRenderCoords(position) {
   let x = position.x || 0
   let y = position.y || 0
   let w = position.width || 80
   let h = position.height || 60
-  if (bgSvgInfo.value.width > 0 && bgCanvasSize.value.width > 0) {
-    const sx = bgCanvasSize.value.width / bgSvgInfo.value.width
-    const sy = bgCanvasSize.value.height / bgSvgInfo.value.height
-    x = (position.x || 0) * sx
-    y = (position.y || 0) * sy
-    w = (position.width || 80) * sx
-    h = (position.height || 60) * sy
+  if (canvas && canvas.backgroundImage) {
+    const bg = canvas.backgroundImage
+    const scale = bg.scaleX || 1
+    const offsetX = bg.left || 0
+    const offsetY = bg.top || 0
+    x = (position.x || 0) * scale + offsetX
+    y = (position.y || 0) * scale + offsetY
+    w = (position.width || 80) * scale
+    h = (position.height || 60) * scale
   }
   return { x, y, w, h }
+}
+
+// 画布坐标转SVG坐标（calcRenderCoords的逆运算）
+function canvasToSvgCoords(canvasX, canvasY, canvasW, canvasH) {
+  if (canvas && canvas.backgroundImage) {
+    const bg = canvas.backgroundImage
+    const scale = bg.scaleX || 1
+    const offsetX = bg.left || 0
+    const offsetY = bg.top || 0
+    return {
+      x: Math.round((canvasX - offsetX) / scale),
+      y: Math.round((canvasY - offsetY) / scale),
+      width: Math.round(canvasW / scale),
+      height: Math.round(canvasH / scale)
+    }
+  }
+  return {
+    x: Math.round(canvasX),
+    y: Math.round(canvasY),
+    width: Math.round(canvasW),
+    height: Math.round(canvasH)
+  }
 }
 
 // 创建单个资产的 fabric Group
@@ -2709,7 +2768,6 @@ async function applyBackgroundImage(dataUrl) {
  * 使用 fabric.loadSVGFromString 直接解析SVG文本
  */
 async function applyBackgroundSVG(svgContent) {
-  console.log('applyBackgroundSVG被调用，svgContent长度=', svgContent?.length)
   if (!canvas || !svgContent) return
 
   // 如果canvas未初始化，等下一帧
@@ -2724,9 +2782,10 @@ async function applyBackgroundSVG(svgContent) {
     const parser = new DOMParser()
     const svgDoc = parser.parseFromString(svgContent, 'image/svg+xml')
     const svgEl = svgDoc.querySelector('svg')
-    let svgWidth = canvas.width
-    let svgHeight = canvas.height
+    let svgWidth = NaN
+    let svgHeight = NaN
     if (svgEl) {
+      // 优先用 viewBox，其次用 width/height 属性
       const viewBox = svgEl.getAttribute('viewBox')
       if (viewBox) {
         const parts = viewBox.split(/[\s,]+/)
@@ -2736,13 +2795,18 @@ async function applyBackgroundSVG(svgContent) {
         }
       }
       if (!svgWidth || isNaN(svgWidth)) {
-        svgWidth = parseFloat(svgEl.getAttribute('width')) || canvas.width
+        svgWidth = parseFloat(svgEl.getAttribute('width'))
       }
       if (!svgHeight || isNaN(svgHeight)) {
-        svgHeight = parseFloat(svgEl.getAttribute('height')) || canvas.height
+        svgHeight = parseFloat(svgEl.getAttribute('height'))
       }
+      // 最终兜底：用 canvas 尺寸
+      if (!svgWidth || isNaN(svgWidth)) svgWidth = canvas.width
+      if (!svgHeight || isNaN(svgHeight)) svgHeight = canvas.height
+    } else {
+      svgWidth = canvas.width
+      svgHeight = canvas.height
     }
-    console.log('[applyBackgroundSVG] SVG原始尺寸:', svgWidth, 'x', svgHeight)
 
     // 将SVG文本转为base64 data URL（不会像blob URL那样过期）
     const base64 = btoa(unescape(encodeURIComponent(svgContent)))
@@ -2800,8 +2864,8 @@ async function restoreBackgroundImage() {
       bgCanvasSize.value = { width: 0, height: 0 }
       return
     }
-    // SVG内容：使用SVG加载方法
-    applyBackgroundSVG(svgContent)
+    // SVG内容：使用SVG加载方法（必须await，否则renderAssets时背景缩放未就绪）
+    await applyBackgroundSVG(svgContent)
   } catch (error) {
     console.error('加载底图失败', error)
     hasBackground.value = false
@@ -2834,11 +2898,17 @@ async function handleClearFloor() {
 
   isClearing.value = true
   try {
-    const res = await clearFloorAssets(props.floorId)
-    if (res.code === 200) {
-      ElMessage.success(t('asset.visual.clearedCount', { count: res.data.deletedCount }))
+    // 第一步：清除资产
+    try {
+      const res = await clearFloorAssets(props.floorId)
+      if (res.code === 200) {
+        ElMessage.success(t('asset.visual.clearedCount', { count: res.data.deletedCount }))
+      }
+    } catch (assetErr) {
+      console.error('清除资产失败:', assetErr)
     }
-    // 清除底图（从服务器删除）
+
+    // 第二步：清除底图（无论资产清除是否成功，都尝试清除底图）
     if (canvas) {
       canvas.backgroundImage = null
       hasBackground.value = false
@@ -2846,8 +2916,12 @@ async function handleClearFloor() {
       bgCanvasSize.value = { width: 0, height: 0 }
       canvas.renderAll()
     }
-    if (props.floorId) {
-      await deleteFloorBackground(props.floorId)
+    try {
+      if (props.floorId) {
+        await deleteFloorBackground(props.floorId)
+      }
+    } catch (bgErr) {
+      console.error('清除底图失败:', bgErr)
     }
     pendingClearBgFloorId.value = null
     // 通知父组件刷新
@@ -2870,6 +2944,14 @@ function handleResize() {
   // 确保尺寸有效
   if (width > 0 && height > 0) {
     canvas.setDimensions({ width, height })
+    // resize 后重新缩放背景图以适应新尺寸
+    if (canvas.backgroundImage && bgSvgInfo.value.width > 0) {
+      const scale = Math.min(width / bgSvgInfo.value.width, height / bgSvgInfo.value.height)
+      canvas.backgroundImage.scale(scale)
+      canvas.backgroundImage.set({ left: 0, top: 0 })
+    }
+    // 重新渲染资产（坐标依赖画布尺寸）
+    renderAssets()
     canvas.renderAll()
   }
 }
@@ -3119,9 +3201,9 @@ function clearAlignmentLines() {
 onMounted(() => {
   nextTick(() => {
     // 使用 requestAnimationFrame 确保 flex 布局完成后再初始化画布尺寸
-    requestAnimationFrame(() => {
+    requestAnimationFrame(async () => {
       initCanvas()
-      restoreBackgroundImage()
+      await restoreBackgroundImage()
       renderAssets()
       // 二次校验：flex 布局可能需要两帧才能稳定
       requestAnimationFrame(() => {

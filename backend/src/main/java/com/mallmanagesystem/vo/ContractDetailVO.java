@@ -45,6 +45,7 @@ public class ContractDetailVO implements Serializable {
     private String signPerson;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long signPersonId;
+    private LocalDate signDate;
 
     // 乙方
     @JsonSerialize(using = ToStringSerializer.class)
@@ -64,6 +65,7 @@ public class ContractDetailVO implements Serializable {
     private Long assetId;
     private String assetIdStr;
     private String assetName;
+    private String assetType;
     private BigDecimal leaseArea;
 
     // 期限

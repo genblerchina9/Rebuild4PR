@@ -137,7 +137,9 @@ const commonLucideIcons = [
   // 计划详情操作
   'Send',
   // 商户旅程
-  'Route'
+  'Route',
+  // 报表菜单图标
+  'Square', 'Percent', 'AlertTriangle', 'ArrowUpRight', 'ArrowDownRight'
 ]
 
 for (const iconName of commonLucideIcons) {

@@ -47,3 +47,10 @@ export function getSalesReportDetail(id) {
 export function checkTodayReport() {
   return request.get('/mobile/sales/check-today')
 }
+
+/**
+ * 获取支付方式列表
+ */
+export function getPaymentMethods() {
+  return request.get('/operation/sales-report/payment-methods')
+}

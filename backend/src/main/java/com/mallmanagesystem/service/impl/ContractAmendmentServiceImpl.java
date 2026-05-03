@@ -416,6 +416,7 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
         labels.put("MONTHLY", "月付");
         labels.put("QUARTERLY", "季付");
         labels.put("SEMI_ANNUAL", "半年付");
+        labels.put("HALF_YEARLY", "半年付");
         labels.put("YEARLY", "年付");
         return labels.getOrDefault(paymentCycle, paymentCycle);
     }

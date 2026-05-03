@@ -9,6 +9,7 @@ import com.mallmanagesystem.entity.*;
 import com.mallmanagesystem.mapper.*;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.*;
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.SecurityUtils;
 import com.mallmanagesystem.vo.*;
 import lombok.RequiredArgsConstructor;
@@ -47,6 +48,7 @@ public class MerchantDepositServiceImpl extends ServiceImpl<MerchantDepositMappe
     private final NotificationHelper notificationHelper;
     private final IBaseFeeItemService baseFeeItemService;
     private final IContractFeeItemService contractFeeItemService;
+    private final DataScopeHelper dataScopeHelper;
 
     @Override
     public Page<DepositVO> getPage(Page<MerchantDeposit> page, Long merchantId, String depositType,
@@ -72,6 +74,7 @@ public class MerchantDepositServiceImpl extends ServiceImpl<MerchantDepositMappe
             wrapper.le(MerchantDeposit::getCreateTime, LocalDate.parse(dateEnd).plusDays(1).atStartOfDay());
         }
         wrapper.orderByDesc(MerchantDeposit::getCreateTime);
+        dataScopeHelper.applyTo(wrapper);
 
         Page<MerchantDeposit> result = this.page(page, wrapper);
 

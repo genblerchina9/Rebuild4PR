@@ -100,12 +100,12 @@ service.interceptors.response.use(
         })
       } else {
         showMessage({
-          message: res.message || '系统错误',
+          message: res.message || '操作未成功，请稍后重试',
           type: 'error'
         })
       }
 
-      return Promise.reject(new Error(res.message || '系统错误'))
+      return Promise.reject(new Error(res.message || '操作未成功，请稍后重试'))
     } else {
       return res
     }
@@ -166,40 +166,48 @@ service.interceptors.response.use(
       return Promise.reject(error)
     }
 
+    // 部分接口的参数校验错误已在表单层提示，无需再弹通用 toast 造成"双消息"
+    // 命中条件：HTTP 400 + 来自 /auth/* 这类有完整前端校验的接口
+    const url = (originalRequest && originalRequest.url) || ''
+    const isAuthEndpoint = /\/auth\//.test(url)
+    if (error.response && error.response.status === 400 && isAuthEndpoint) {
+      return Promise.reject(error)
+    }
+
     let message = error.message
     if (error.response) {
       switch (error.response.status) {
         case 400:
-          message = '请求参数错误'
+          message = '输入有误，请检查后重试'
           break
         case 403:
-          message = '拒绝访问'
+          message = '没有访问权限'
           break
         case 404:
-          message = '请求地址出错'
+          message = '请求的资源不存在'
           break
         case 408:
-          message = '请求超时'
+          message = '请求超时，请稍后重试'
+          break
+        case 429:
+          // 429 由后端业务码场景使用（如登录限流），通常会带具体 message
+          message = error.response.data?.message || '操作过于频繁，请稍后再试'
           break
         case 500:
-          message = '服务器内部错误'
+          message = '服务暂时不可用，请稍后重试'
           break
         case 502:
-          message = '网关错误'
-          break
         case 503:
-          message = '服务不可用'
-          break
         case 504:
-          message = '网关超时'
+          message = '服务连接异常，请稍后重试'
           break
         default:
-          message = `连接出错(${error.response.status})`
+          message = '请求异常，请稍后重试'
       }
     } else if (error.code === 'ECONNABORTED') {
-      message = '请求超时'
+      message = '请求超时，请稍后重试'
     } else if (error.message && error.message.includes('Network Error')) {
-      message = '网络连接异常'
+      message = '网络连接异常，请检查网络'
     }
 
     showMessage({

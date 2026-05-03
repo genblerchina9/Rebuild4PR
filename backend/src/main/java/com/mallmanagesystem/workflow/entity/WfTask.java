@@ -187,4 +187,16 @@ public class WfTask implements Serializable {
      */
     @TableField("remark")
     private String remark;
+
+    /**
+     * 是否允许转办（来自节点配置，非数据库字段）
+     */
+    @TableField(exist = false)
+    private Boolean allowTransfer;
+
+    /**
+     * 是否允许加签（来自节点配置，非数据库字段）
+     */
+    @TableField(exist = false)
+    private Boolean allowDelegate;
 }

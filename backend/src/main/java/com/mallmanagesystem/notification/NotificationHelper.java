@@ -75,11 +75,6 @@ public class NotificationHelper {
             return;
         }
 
-        // 统一去重检查（60秒窗口）
-        if (shouldSkipByDedup(templateKey, bizId)) {
-            return;
-        }
-
         Set<Long> userIdSet = new HashSet<Long>();
 
         // 按角色解析收件人（走缓存）
@@ -107,6 +102,12 @@ public class NotificationHelper {
             return;
         }
 
+        // 去重检查（放在收件人解析之后，用收件人列表参与去重key）
+        List<Long> userIds = new ArrayList<Long>(userIdSet);
+        if (shouldSkipByDedup(templateKey, bizId, userIds)) {
+            return;
+        }
+
         // 模板占位符替换
         String bizIdStr = bizId != null ? bizId.toString() : "";
         String bizNoStr = bizNo != null ? bizNo : "";
@@ -115,13 +116,12 @@ public class NotificationHelper {
         String link = replacePlaceholders(template.getLinkPattern(), bizIdStr, bizNoStr);
 
         // 发布通知事件
-        List<Long> userIds = new ArrayList<Long>(userIdSet);
         eventPublisher.publishEvent(new NotificationEvent(
                 this, userIds, template.getType(), title, content, link,
                 template.getBizType(), bizId, template.getPriority(),
                 template.getChannels()
         ));
-        markDedup(templateKey, bizId);
+        markDedup(templateKey, bizId, userIds);
 
         log.debug("通知已发布: template={}, bizId={}, bizNo={}, recipients={}", templateKey, bizId, bizNo, userIds.size());
     }
@@ -142,11 +142,6 @@ public class NotificationHelper {
             return;
         }
 
-        // 统一去重检查（60秒窗口）
-        if (shouldSkipByDedup(templateKey, bizId)) {
-            return;
-        }
-
         Set<Long> userIdSet = new HashSet<Long>();
 
         // 按角色解析收件人（走缓存）
@@ -174,6 +169,12 @@ public class NotificationHelper {
             return;
         }
 
+        // 去重检查（放在收件人解析之后，用收件人列表参与去重key）
+        List<Long> userIds = new ArrayList<Long>(userIdSet);
+        if (shouldSkipByDedup(templateKey, bizId, userIds)) {
+            return;
+        }
+
         // 模板占位符替换
         String bizIdStr = bizId != null ? bizId.toString() : "";
         String bizNoStr = bizNo != null ? bizNo : "";
@@ -191,13 +192,12 @@ public class NotificationHelper {
             }
         }
 
-        List<Long> userIds = new ArrayList<Long>(userIdSet);
         eventPublisher.publishEvent(new NotificationEvent(
                 this, userIds, template.getType(), title, content, link,
                 template.getBizType(), bizId, template.getPriority(),
                 template.getChannels()
         ));
-        markDedup(templateKey, bizId);
+        markDedup(templateKey, bizId, userIds);
 
         log.debug("通知已发布: template={}, bizId={}, bizNo={}, recipients={}", templateKey, bizId, bizNo, userIds.size());
     }
@@ -215,8 +215,8 @@ public class NotificationHelper {
             return;
         }
 
-        // 统一去重检查（60秒窗口）
-        if (shouldSkipByDedup(templateKey, bizId)) {
+        // 去重检查（用收件人数量参与去重key）
+        if (shouldSkipByDedup(templateKey, bizId, userIds)) {
             return;
         }
 
@@ -237,7 +237,7 @@ public class NotificationHelper {
                 template.getBizType(), bizId, template.getPriority(),
                 template.getChannels()
         ));
-        markDedup(templateKey, bizId);
+        markDedup(templateKey, bizId, userIds);
 
         log.debug("通知已发布(指定用户): template={}, bizId={}, userCount={}", templateKey, bizId, userIds.size());
     }
@@ -256,8 +256,8 @@ public class NotificationHelper {
             return;
         }
 
-        // 统一去重检查（60秒窗口）
-        if (shouldSkipByDedup(templateKey, bizId)) {
+        // 去重检查（用收件人数量参与去重key）
+        if (shouldSkipByDedup(templateKey, bizId, userIds)) {
             return;
         }
 
@@ -279,7 +279,7 @@ public class NotificationHelper {
                 template.getBizType(), bizId, template.getPriority(),
                 template.getChannels()
         ));
-        markDedup(templateKey, bizId);
+        markDedup(templateKey, bizId, userIds);
 
         log.debug("通知已发布(指定用户+自定义链接): template={}, bizId={}, link={}, userCount={}",
                 templateKey, bizId, link, userIds.size());
@@ -315,8 +315,8 @@ public class NotificationHelper {
             return;
         }
 
-        // 统一去重检查（60秒窗口）
-        if (shouldSkipByDedup(templateKey, bizId)) {
+        // 去重检查（用收件人数量参与去重key）
+        if (shouldSkipByDedup(templateKey, bizId, userIds)) {
             return;
         }
 
@@ -348,7 +348,7 @@ public class NotificationHelper {
                 template.getBizType(), bizId, template.getPriority(),
                 template.getChannels()
         ));
-        markDedup(templateKey, bizId);
+        markDedup(templateKey, bizId, userIds);
 
         log.debug("通知已发布(指定用户+额外占位符): template={}, bizId={}, userCount={}",
                 templateKey, bizId, userIds.size());
@@ -393,8 +393,11 @@ public class NotificationHelper {
         Long bizId = context != null ? context.getBusinessId() : null;
         String bizNo = context != null ? context.getBusinessNo() : null;
 
-        // 统一去重检查
-        if (shouldSkipByDedup(templateKey, bizId)) {
+        // 去重 userIds，保持原有顺序
+        List<Long> uniqueUserIds = new ArrayList<Long>(new java.util.LinkedHashSet<Long>(userIds));
+
+        // 去重检查（放在收件人去重之后，用收件人数量参与去重key）
+        if (shouldSkipByDedup(templateKey, bizId, uniqueUserIds)) {
             return;
         }
 
@@ -437,14 +440,11 @@ public class NotificationHelper {
             channels = java.util.Collections.singletonList("IN_APP");
         }
 
-        // 去重 userIds，保持原有顺序
-        List<Long> uniqueUserIds = new ArrayList<Long>(new java.util.LinkedHashSet<Long>(userIds));
-
         eventPublisher.publishEvent(new NotificationEvent(
                 this, uniqueUserIds, template.getType(), title, content, link,
                 template.getBizType(), bizId, template.getPriority(), channels
         ));
-        markDedup(templateKey, bizId);
+        markDedup(templateKey, bizId, uniqueUserIds);
 
         log.debug("通知已发布(工作流上下文): template={}, bizId={}, channels={}, recipients={}",
                 templateKey, bizId, channels, uniqueUserIds.size());
@@ -453,30 +453,40 @@ public class NotificationHelper {
     // ---- 统一去重辅助方法 ----
 
     /**
-     * 60 秒内同 templateKey + bizId 的去重检查
+     * 60 秒内同 templateKey + bizId + recipientCount 的去重检查
+     * <p>
+     * 去重 key 包含收件人数量，避免审批流中不同节点的通知互相去重。
+     * 场景：同一合同（bizId）的审批流 it01→zs1→yy1→cw1，
+     * 各节点都发 WORKFLOW_TASK_ASSIGNED，但收件人不同（不同审批人），
+     * 如果只按 templateKey+bizId 去重，审批快时后续节点通知会被吞掉。
+     * </p>
+     * <p>
+     * 去重 key 包含收件人 ID 排序后的拼接，确保发给不同人的通知不被互相去重，
+     * 同时完全相同的通知（同模板+同业务+同收件人）在窗口内不会重复发送。
+     * </p>
      * @return true 表示应跳过本次发送
      */
-    private boolean shouldSkipByDedup(String templateKey, Long bizId) {
+    private boolean shouldSkipByDedup(String templateKey, Long bizId, List<Long> userIds) {
         if (bizId == null) {
-            return false; // 无业务ID的场景不参与去重
+            return false;
         }
-        String dedupKey = templateKey + ":" + bizId;
+        String dedupKey = templateKey + ":" + bizId + ":" + buildRecipientFingerprint(userIds);
         long now = System.currentTimeMillis();
         Long lastSent = GLOBAL_DEDUP.get(dedupKey);
         if (lastSent != null && (now - lastSent) < DEDUP_WINDOW_MS) {
-            log.warn("通知幂等跳过: template={}, bizId={}, 距上次 {}ms",
-                    templateKey, bizId, (now - lastSent));
+            log.warn("通知幂等跳过: template={}, bizId={}, fingerprint={}, 距上次 {}ms",
+                    templateKey, bizId, buildRecipientFingerprint(userIds), (now - lastSent));
             return true;
         }
         return false;
     }
 
     /** 记录本次发送时间戳；异常峰值时兜底强制清理 */
-    private void markDedup(String templateKey, Long bizId) {
+    private void markDedup(String templateKey, Long bizId, List<Long> userIds) {
         if (bizId == null) {
             return;
         }
-        String dedupKey = templateKey + ":" + bizId;
+        String dedupKey = templateKey + ":" + bizId + ":" + buildRecipientFingerprint(userIds);
         GLOBAL_DEDUP.put(dedupKey, System.currentTimeMillis());
         // 只在异常峰值时做兜底清理；常规淘汰交给 @Scheduled evictStaleDedupEntries
         if (GLOBAL_DEDUP.size() > DEDUP_SAFETY_MAX) {
@@ -511,6 +521,23 @@ public class NotificationHelper {
         if (before != after) {
             log.debug("通知去重表定时淘汰: {} -> {}", before, after);
         }
+    }
+
+    /**
+     * 构建收件人指纹：排序后用逗号拼接，确保 [3,1] 和 [1,3] 产生相同指纹
+     */
+    private String buildRecipientFingerprint(List<Long> userIds) {
+        if (userIds == null || userIds.isEmpty()) {
+            return "";
+        }
+        List<Long> sorted = new ArrayList<Long>(userIds);
+        java.util.Collections.sort(sorted);
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < sorted.size(); i++) {
+            if (i > 0) sb.append(",");
+            sb.append(sorted.get(i));
+        }
+        return sb.toString();
     }
 
     private String replacePlaceholders(String pattern, String bizId, String bizNo) {

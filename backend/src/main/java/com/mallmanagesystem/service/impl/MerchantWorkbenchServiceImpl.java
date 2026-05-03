@@ -15,12 +15,14 @@ import com.mallmanagesystem.service.IAssetParkingService;
 import com.mallmanagesystem.service.IAssetSharedSpaceService;
 import com.mallmanagesystem.service.IAssetWarehouseService;
 import com.mallmanagesystem.service.IAssetAdvertisingService;
+import com.mallmanagesystem.service.IAssetOfficeSpaceService;
 import com.mallmanagesystem.service.IMerchantIntentionService;
 import com.mallmanagesystem.service.IMerchantWorkbenchService;
 import com.mallmanagesystem.entity.AssetParking;
 import com.mallmanagesystem.entity.AssetSharedSpace;
 import com.mallmanagesystem.entity.AssetWarehouse;
 import com.mallmanagesystem.entity.AssetAdvertising;
+import com.mallmanagesystem.entity.AssetOfficeSpace;
 import com.mallmanagesystem.vo.*;
 import com.mallmanagesystem.vo.MerchantStatisticsVO.DistributionItem;
 import com.mallmanagesystem.vo.MerchantStatisticsVO.FloorLeaseRate;
@@ -67,6 +69,9 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
 
     @Autowired
     private IAssetAdvertisingService assetAdvertisingService;
+
+    @Autowired
+    private IAssetOfficeSpaceService assetOfficeSpaceService;
 
     @Autowired
     private IMerchantIntentionService merchantIntentionService;
@@ -193,6 +198,27 @@ public class MerchantWorkbenchServiceImpl implements IMerchantWorkbenchService {
             }
         } catch (Exception e) {
             log.warn("加载广告位数据失败, floorId: {}", floorId, e);
+        }
+
+        // 写字间
+        try {
+            List<AssetOfficeSpace> offices = assetOfficeSpaceService.getByFloorId(floorId);
+            log.info("写字间数量: {}", offices.size());
+            for (AssetOfficeSpace o : offices) {
+                AssetLayerVO vo = new AssetLayerVO();
+                vo.setId(o.getId());
+                vo.setName(o.getOfficeName());
+                vo.setArea(o.getArea());
+                vo.setPositionData(o.getPosition());
+                vo.setStatus(o.getStatus());
+                vo.setCode(o.getOfficeCode());
+                vo.setAssetType("OFFICE_SPACE");
+                vo.setLayerColor(getStatusColor(o.getStatus()));
+                vo.setTooltip(buildNonShopTooltip(o.getOfficeName(), o.getArea(), o.getStatus(), "写字间"));
+                result.add(vo);
+            }
+        } catch (Exception e) {
+            log.warn("加载写字间数据失败, floorId: {}", floorId, e);
         }
 
         log.info("非铺位资产加载完成, floorId: {}, 总数: {}", floorId, result.size());

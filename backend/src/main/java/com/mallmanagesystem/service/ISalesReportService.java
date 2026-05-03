@@ -66,4 +66,10 @@ public interface ISalesReportService extends IService<MerchantSalesReport> {
 
     /** 生成交易号 */
     String generateTransactionNo();
+
+    /** 更新销售明细（先删后插） */
+    void updateReportItems(Long reportId, List<Map<String, Object>> itemsRaw);
+
+    /** 更新支付明细（先删后插） */
+    void updateReportPayments(Long reportId, List<Map<String, Object>> paymentsRaw);
 }

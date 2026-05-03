@@ -98,17 +98,17 @@
       </el-button>
       <el-button
         :disabled="!hasConfirmedUnlinkedSelection"
-        @click="handleLinkToBill"
+        @click="handleAutoLink"
       >
         <Icon name="Link" :size="14" />
-        {{ t('merchant.feeEntry.linkToBill') }}
+        导入结算
       </el-button>
       <el-button
         :disabled="!hasConfirmedUnlinkedSelection"
         @click="handleGenerateBill"
       >
         <Icon name="FileText" :size="14" />
-        {{ t('merchant.feeEntry.generateBill') }}
+        生成新账单
       </el-button>
       <el-button
         type="danger"
@@ -171,36 +171,6 @@
                    ? t('merchant.contract.monthlyFee.commissionSettled')
                    : t('merchant.contract.monthlyFee.commissionPending') }}
               </el-tag>
-            </template>
-            <span v-else class="text-muted">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('merchant.feeEntry.isRefundable')" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag v-if="row.isRefundable === 1" type="success" size="small">
-              {{ t('merchant.feeEntry.refundable') }}
-            </el-tag>
-            <span v-else class="text-muted">-</span>
-          </template>
-        </el-table-column>
-        <el-table-column :label="t('merchant.feeEntry.refundFee')" width="90" align="center">
-          <template #default="{ row }">
-            <template v-if="row.isRefundable === 1">
-              <el-tag
-                v-if="row.refundStatus === 'REFUNDED'"
-                type="success"
-                size="small"
-              >
-                {{ t('merchant.feeEntry.refundStatusRefunded') }}
-              </el-tag>
-              <el-tag
-                v-else-if="row.refundStatus === 'PENDING_REFUND'"
-                type="warning"
-                size="small"
-              >
-                {{ t('merchant.feeEntry.refundStatusPending') }}
-              </el-tag>
-              <span v-else class="text-muted">-</span>
             </template>
             <span v-else class="text-muted">-</span>
           </template>
@@ -291,13 +261,6 @@
       @success="handleFormSuccess"
     />
 
-    <!-- 导入账单弹窗 -->
-    <LinkToBillDialog
-      v-model:visible="linkDialogVisible"
-      :selected-fees="selectedConfirmedUnlinkedFees"
-      @success="handleLinkSuccess"
-    />
-
     <!-- 退还弹窗 -->
     <RefundDialog
       v-model:visible="refundDialogVisible"
@@ -312,9 +275,8 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
-import { getManualFeePage, deleteManualFee, generateBillFromFees, confirmFees } from '@/api/merchant/contractMonthlyFee'
+import { getManualFeePage, deleteManualFee, generateBillFromFees, confirmFees, autoLinkFees } from '@/api/merchant/contractMonthlyFee'
 import FeeEntryFormDialog from './components/FeeEntryFormDialog.vue'
-import LinkToBillDialog from './components/LinkToBillDialog.vue'
 import RefundDialog from './components/RefundDialog.vue'
 import ImportFeeDialog from '@/views/merchant/contract/components/dialogs/ImportFeeDialog.vue'
 
@@ -339,7 +301,6 @@ const queryParams = reactive({
 
 // 弹窗状态
 const formDialogVisible = ref(false)
-const linkDialogVisible = ref(false)
 const refundDialogVisible = ref(false)
 const importDialogVisible = ref(false)
 const currentFee = ref(null)
@@ -572,37 +533,17 @@ const handleExcelImport = () => {
   importDialogVisible.value = true
 }
 
-// 导入账单
-const handleLinkToBill = () => {
+// 导入结算（自动匹配已有账单/结算单）
+const handleAutoLink = async () => {
   const fees = selectedConfirmedUnlinkedFees.value
   if (!fees.length) {
     ElMessage.warning(t('merchant.feeEntry.selectFeeFirst'))
-    return
-  }
-  const contractIds = [...new Set(fees.map(f => f.contractId))]
-  if (contractIds.length > 1) {
-    ElMessage.warning(t('merchant.feeEntry.feesMustSameContract'))
-    return
-  }
-  linkDialogVisible.value = true
-}
-
-// 生成账单
-const handleGenerateBill = async () => {
-  const fees = selectedConfirmedUnlinkedFees.value
-  if (!fees.length) {
-    ElMessage.warning(t('merchant.feeEntry.selectFeeFirst'))
-    return
-  }
-  const contractIds = [...new Set(fees.map(f => f.contractId))]
-  if (contractIds.length > 1) {
-    ElMessage.warning(t('merchant.feeEntry.feesMustSameContract'))
     return
   }
   try {
     await ElMessageBox.confirm(
-      t('merchant.feeEntry.generateBill') + '?',
-      t('common.confirm'),
+      `确认将选中的 ${fees.length} 条费用自动导入对应的账单/结算单？`,
+      '导入结算',
       { type: 'info' }
     )
   } catch {
@@ -610,13 +551,69 @@ const handleGenerateBill = async () => {
   }
   try {
     const feeIds = fees.map(f => f.id)
-    const res = await generateBillFromFees({ feeIds })
+    const res = await autoLinkFees({ feeIds })
     if (res.code === 200) {
-      ElMessage.success(t('merchant.feeEntry.generateSuccess'))
+      const { success, failed } = res.data || {}
+      if (failed && failed.length > 0) {
+        const reasons = failed.map(f => `${f.feeItemName || ''}: ${f.reason}`).join('\n')
+        ElMessageBox.alert(
+          `成功导入 ${success || 0} 条，失败 ${failed.length} 条：\n${reasons}`,
+          '导入结果',
+          { type: 'warning' }
+        )
+      } else {
+        ElMessage.success(`成功导入 ${success || fees.length} 条费用`)
+      }
       loadData()
     } else {
-      ElMessage.error(res.message || t('merchant.feeEntry.generateFailed'))
+      ElMessage.error(res.message || '导入失败')
     }
+  } catch (error) {
+    ElMessage.error('导入失败')
+  }
+}
+
+// 生成新账单（仅租赁合同）
+const handleGenerateBill = async () => {
+  const fees = selectedConfirmedUnlinkedFees.value
+  if (!fees.length) {
+    ElMessage.warning(t('merchant.feeEntry.selectFeeFirst'))
+    return
+  }
+  // 按合同分组批量生成
+  const grouped = {}
+  for (const f of fees) {
+    const key = f.contractId
+    if (!grouped[key]) grouped[key] = []
+    grouped[key].push(f)
+  }
+  try {
+    await ElMessageBox.confirm(
+      `确认为选中的 ${fees.length} 条费用生成新账单？（仅租赁合同有效）`,
+      '生成账单',
+      { type: 'info' }
+    )
+  } catch {
+    return
+  }
+  try {
+    let okCount = 0
+    let errCount = 0
+    for (const ids of Object.values(grouped)) {
+      const feeIds = ids.map(f => f.id)
+      const res = await generateBillFromFees({ feeIds })
+      if (res.code === 200) {
+        okCount += feeIds.length
+      } else {
+        errCount += feeIds.length
+      }
+    }
+    if (errCount > 0) {
+      ElMessage.warning(`成功 ${okCount} 条，失败 ${errCount} 条`)
+    } else {
+      ElMessage.success(`成功生成 ${okCount} 条费用的新账单`)
+    }
+    loadData()
   } catch (error) {
     ElMessage.error(t('merchant.feeEntry.generateFailed'))
   }
@@ -630,9 +627,6 @@ const handleRefundFee = (row) => {
 
 // 弹窗回调
 const handleFormSuccess = () => {
-  loadData()
-}
-const handleLinkSuccess = () => {
   loadData()
 }
 const handleRefundSuccess = () => {

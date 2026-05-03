@@ -22,7 +22,7 @@
         <span class="info-value">{{ safeText(intentionData.brandName) }}</span>
       </div>
       <div class="info-item">
-        <span class="info-label">签约公司</span>
+        <span class="info-label">收费主体</span>
         <span class="info-value">{{ safeText(intentionData.signCompany) }}</span>
       </div>
       <div class="info-item">

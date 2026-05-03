@@ -57,8 +57,30 @@
         </div>
       </el-col>
     </el-row>
-
-    <!-- 图表区（两列布局） -->
+    <el-row :gutter="16" class="kpi-cards" style="margin-top: 8px">
+      <el-col :span="12">
+        <div class="kpi-card" :class="{ 'kpi-up': kpiData.momGrowth >= 0, 'kpi-down': kpiData.momGrowth < 0 }">
+          <div class="kpi-icon">
+            <Icon :name="kpiData.momGrowth >= 0 ? 'ArrowUpRight' : 'ArrowDownRight'" :size="20" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">收入环比</div>
+            <div class="kpi-value">{{ kpiData.momGrowth != null ? (kpiData.momGrowth >= 0 ? '+' : '') + Number(kpiData.momGrowth).toFixed(1) + '%' : '--' }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="12">
+        <div class="kpi-card" :class="{ 'kpi-up': kpiData.yoyGrowth >= 0, 'kpi-down': kpiData.yoyGrowth < 0 }">
+          <div class="kpi-icon">
+            <Icon :name="kpiData.yoyGrowth >= 0 ? 'ArrowUpRight' : 'ArrowDownRight'" :size="20" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">收入同比</div>
+            <div class="kpi-value">{{ kpiData.yoyGrowth != null ? (kpiData.yoyGrowth >= 0 ? '+' : '') + Number(kpiData.yoyGrowth).toFixed(1) + '%' : '--' }}</div>
+          </div>
+        </div>
+      </el-col>
+    </el-row>
     <el-row :gutter="16" class="chart-row">
       <el-col :span="14">
         <div class="chart-card">
@@ -99,7 +121,9 @@ const kpiData = ref({
   receivableTotal: 0,
   receivedAmount: 0,
   arrearsAmount: 0,
-  collectionRate: 0
+  collectionRate: 0,
+  momGrowth: null,
+  yoyGrowth: null
 })
 
 // 图表 DOM 引用
@@ -420,7 +444,9 @@ const loadData = async (params = {}) => {
       receivableTotal: data.totalReceivable ?? 0,
       receivedAmount: data.totalReceived ?? 0,
       arrearsAmount: data.outstanding ?? 0,
-      collectionRate: data.collectionRate ?? 0
+      collectionRate: data.collectionRate ?? 0,
+      momGrowth: data.momGrowth ?? null,
+      yoyGrowth: data.yoyGrowth ?? null
     }
 
     // 转换 monthlyTrends[] → { months, receivable, received }
@@ -525,6 +551,9 @@ onBeforeUnmount(() => {
       &:hover {
         box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
       }
+
+      &.kpi-up { border-left: 3px solid var(--success); }
+      &.kpi-down { border-left: 3px solid var(--danger); }
 
       .kpi-icon {
         width: 48px;

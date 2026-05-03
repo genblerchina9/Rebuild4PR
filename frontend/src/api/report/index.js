@@ -262,3 +262,163 @@ export function getKpiOverview(params) {
     params
   })
 }
+
+// ==================== P0: 新增报表 ====================
+
+/**
+ * 应收明细台账
+ */
+export function getReceivableDetail(params) {
+  return request({
+    url: '/report/finance/receivable-detail',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 合同台账
+ */
+export function getContractLedger(params) {
+  return request({
+    url: '/report/asset/contract-ledger',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 空置资产明细表
+ */
+export function getVacantAssetDetail(params) {
+  return request({
+    url: '/report/asset/vacant-asset-detail',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 账龄分析表
+ */
+export function getAgingAnalysis(params) {
+  return request({
+    url: '/report/finance/aging-analysis',
+    method: 'get',
+    params
+  })
+}
+
+// ==================== P1: 新增报表 ====================
+
+/**
+ * 收款对账表
+ */
+export function getPaymentReconciliation(params) {
+  return request({
+    url: '/report/finance/payment-reconciliation',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 续签预警表
+ */
+export function getRenewalWarning(params) {
+  return request({
+    url: '/report/asset/renewal-warning',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 洽谈跟进明细表
+ */
+export function getNegotiationDetail(params) {
+  return request({
+    url: '/report/leasing/negotiation-detail',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 销售上报汇总表
+ */
+export function getSalesSummary(params) {
+  return request({
+    url: '/report/operation/sales-summary',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 工单处理明细表
+ */
+export function getWorkOrderDetail(params) {
+  return request({
+    url: '/report/property/work-order-detail',
+    method: 'get',
+    params
+  })
+}
+
+// ==================== P2: 新增报表 ====================
+
+/**
+ * 保证金台账
+ */
+export function getDepositLedger(params) {
+  return request({
+    url: '/report/finance/deposit-ledger',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 意向转化明细表
+ */
+export function getIntentionConversion(params) {
+  return request({
+    url: '/report/leasing/intention-conversion',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 租售比明细表
+ */
+export function getRentSalesRatio(params) {
+  return request({
+    url: '/report/operation/rent-sales-ratio',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 能耗公摊分摊表
+ */
+export function getEnergyAllocation(params) {
+  return request({
+    url: '/report/property/energy-allocation',
+    method: 'get',
+    params
+  })
+}
+
+/**
+ * 逾期账款明细表
+ */
+export function getOverdueDetail(params) {
+  return request({
+    url: '/report/finance/overdue-detail',
+    method: 'get',
+    params
+  })
+}

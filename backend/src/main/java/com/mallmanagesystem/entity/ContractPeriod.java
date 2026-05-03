@@ -170,6 +170,18 @@ public class ContractPeriod implements Serializable {
     private Integer paymentDueDays;
 
     /**
+     * 付款截止类型（DAYS_AFTER-指定天数，SPECIFIC_DAY-指定日期）
+     */
+    @TableField("due_date_type")
+    private String dueDateType;
+
+    /**
+     * 付款截止日期（1-31），当dueDateType=SPECIFIC_DAY时有效
+     */
+    @TableField("due_date")
+    private Integer dueDate;
+
+    /**
      * 是否启用滞纳金
      */
     @TableField("late_fee_enabled")

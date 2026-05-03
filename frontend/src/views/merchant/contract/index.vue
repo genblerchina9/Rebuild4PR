@@ -53,13 +53,13 @@
                   :loading="submittingApproval"
                   @click="handleSubmitApproval"
                   v-if="formData.contractStatus === 'DRAFT'"
-                  v-hasPermi="['merchant:contract:status']"
+                  v-hasPermi="['merchant:contract:submit']"
                 >{{ t('merchant.contract.submitApproval') }}</el-button>
                 <el-button
                   type="warning"
                   @click="handleWithdrawApproval"
                   v-if="formData.contractStatus === 'PENDING' && formData.approvalInstanceId && !approvalTaskId && isProcessInitiator"
-                  v-hasPermi="['merchant:contract:status']"
+                  v-hasPermi="['merchant:contract:submit']"
                 >{{ t('merchant.contract.withdrawApproval') }}</el-button>
                 <el-button
                   type="success"
@@ -112,6 +112,8 @@
               <BasicInfo
                 :form-data="formData"
                 :is-editing="isEditing"
+                :is-amendment="isAmendment"
+                :original-contract-end="originalContractEnd"
 
                 :merchant-options="merchantOptions"
                 :brand-options="brandOptions"
@@ -125,6 +127,9 @@
                 :loading-depts="loadingDepts"
                 :loading-sign-persons="loadingSignPersons"
                 :loading-sign-companies="loadingSignCompanies"
+                @dept-change="handleDeptChange"
+                @sign-person-change="handleSignPersonChange"
+                @asset-type-change="handleAssetTypeChange"
               />
             </el-tab-pane>
             <el-tab-pane :label="t('merchant.contract.tabRent')" name="rent">
@@ -133,6 +138,7 @@
                 :contract-id="formData.id"
                 :form-data="formData"
                 :is-editing="isEditing"
+                :sign-company-options="signCompanyOptions"
               />
             </el-tab-pane>
             <el-tab-pane :label="t('merchant.contract.monthlyFee.tabTitle')" name="monthlyFee">
@@ -234,18 +240,19 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
 const { t } = useI18n()
-import { getContractPage, getContractDetail, createContract, updateContract, deleteContract, updateContractStatus, submitForApproval, renewContract, getRenewalCompare } from '@/api/merchant/contract'
+import { getContractPage, getContractDetail, createContract, updateContract, deleteContract, submitForApproval, renewContract, getRenewalCompare } from '@/api/merchant/contract'
 import { contractPeriodApi } from '@/api/merchant/contractPeriod'
 import { getMerchantList } from '@/api/merchant/info'
 import { getShopList } from '@/api/asset/shop'
-import { getDeptList } from '@/api/dept'
+import { getAssetsByType } from '@/api/merchant/contract'
+import { getDeptTree } from '@/api/dept'
 import { getAvailableSignCompanies } from '@/api/system/signCompany'
 import { getApprovalRecords, getInstanceById } from '@/api/workflow/instance'
 import { submitWithWorkflow } from '@/utils/workflowIntegration'
@@ -289,7 +296,8 @@ const queryParams = reactive({
   keyword: '',
   contractStatus: '',
   contractType: '',
-  merchantId: null
+  merchantId: null,
+  assetType: ''
 })
 
 // ==================== 表单状态 ====================
@@ -303,6 +311,8 @@ const activeTab = ref('basic')
 const isEditing = ref(false)
 const saving = ref(false)
 const submittingApproval = ref(false)
+const isAmendment = computed(() => formData.value.contractType === 'AMENDMENT')
+const originalContractEnd = computed(() => formData.value.originalContractEnd || null)
 const selectedId = ref(null)
 const approvalRecords = ref([])
 const approvalTaskId = ref(null)
@@ -337,10 +347,12 @@ const defaultFormData = () => ({
   brandId: null,
   brandIds: [],
   mainBrandId: null,
+  signDate: null,
   signCompany: '',
   signCompanyIds: [],
   assetId: null,
   assetIds: [],
+  assetType: 'SHOP',
   assetName: '',
   leaseArea: null,
   contractStart: null,
@@ -486,6 +498,7 @@ const handleSearch = (params) => {
   queryParams.contractStatus = params.contractStatus
   queryParams.contractType = params.contractType || ''
   queryParams.merchantId = params.merchantId || null
+  queryParams.assetType = params.assetType || ''
   queryParams.page = 1
   loadData()
 }
@@ -495,6 +508,7 @@ const handleReset = () => {
   queryParams.contractStatus = ''
   queryParams.contractType = ''
   queryParams.merchantId = null
+  queryParams.assetType = ''
   queryParams.page = 1
   loadData()
 }
@@ -545,31 +559,58 @@ const loadBrands = async () => {
   }
 }
 
-const loadAssets = async () => {
+const loadAssets = async (assetType) => {
   loadingAssets.value = true
   try {
-    const res = await getShopList()
+    const type = assetType || formData.assetType || 'SHOP'
+    const res = await getAssetsByType(type)
     assetOptions.value = res.data || []
   } catch (e) {
-    console.error('加载铺位列表失败:', e)
+    console.error('加载资产列表失败:', e)
   } finally {
     loadingAssets.value = false
   }
 }
 
+const handleAssetTypeChange = (assetType) => {
+  loadAssets(assetType)
+}
+
+const handleDeptChange = (deptId, dept) => {
+  // 从部门向上查找 orgId
+  if (dept && dept.orgId) {
+    formData.value.orgId = dept.orgId
+  } else if (deptId) {
+    const orgId = findOrgIdFromDept(deptOptions.value, deptId)
+    if (orgId) formData.value.orgId = orgId
+  }
+}
+
+// 从部门树中递归查找部门节点并返回其 orgId，当前节点没有则向上找父节点
+const findOrgIdFromDept = (tree, targetId, parentOrgId = null) => {
+  if (!tree || !tree.length) return parentOrgId
+  for (const node of tree) {
+    const currentOrgId = node.orgId || parentOrgId
+    if (String(node.id) === String(targetId)) return currentOrgId
+    if (node.children && node.children.length) {
+      const found = findOrgIdFromDept(node.children, targetId, currentOrgId)
+      if (found) return found
+    }
+  }
+  return null
+}
+
+const handleSignPersonChange = (userId, user) => {
+  // 招商人员变更 - 由 BasicInfo 内部已处理 formData.signPerson
+}
+
 const loadDepts = async () => {
   loadingDepts.value = true
   try {
-    const res = await getDeptList()
-    const allDepts = res.data || []
     const orgLevel = Number(userStore.orgLevel)
-    if (orgLevel === 2) {
-      // 门店用户：只显示本门店的部门
-      deptOptions.value = allDepts.filter(d => String(d.orgId) === String(userStore.orgId))
-    } else {
-      // 总部用户：显示所有部门
-      deptOptions.value = allDepts
-    }
+    const orgId = orgLevel === 2 ? userStore.orgId : undefined
+    const res = await getDeptTree(orgId)
+    deptOptions.value = res.data || []
   } catch (e) {
     console.error('加载部门列表失败:', e)
   } finally {
@@ -597,7 +638,7 @@ const loadSignCompanies = async () => {
     const res = await getAvailableSignCompanies()
     signCompanyOptions.value = res.data || []
   } catch (e) {
-    console.error('加载签约公司列表失败:', e)
+    console.error('加载收费主体列表失败:', e)
   } finally {
     loadingSignCompanies.value = false
   }
@@ -628,7 +669,7 @@ const handleView = async (row) => {
     showForm.value = true
     loadDropdowns()
     loadBrands()
-    loadAssets()
+    loadAssets(formData.value.assetType)
     loadDepts()
     loadSignPersons()
     loadSignCompanies()
@@ -912,19 +953,6 @@ const loadApprovalRecords = async () => {
   } catch (e) {
     console.error('加载审批记录失败:', e)
     approvalRecords.value = []
-  }
-}
-
-const handleStatusChange = async (status) => {
-  const labels = { ACTIVE: t('merchant.contract.activate'), TERMINATED: t('merchant.contract.terminate') }
-  try {
-    await ElMessageBox.confirm(t('merchant.contract.statusChangeConfirm', { status: labels[status] }), t('merchant.contract.confirmAction'), { type: 'warning' })
-    await updateContractStatus(selectedId.value, status)
-    ElMessage.success(t('merchant.contract.statusUpdateSuccess'))
-    const res = await getContractDetail(selectedId.value)
-    formData.value = populateMultiSelectArrays({ ...defaultFormData(), ...res.data })
-  } catch (e) {
-    if (e !== 'cancel') ElMessage.error(t('merchant.contract.statusUpdateFailed'))
   }
 }
 

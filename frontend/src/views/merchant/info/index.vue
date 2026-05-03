@@ -409,7 +409,7 @@
                     v-model="form.brandIds"
                     :placeholder="t('merchant.common.pleaseSelect') + t('merchant.info.relatedBrand')"
                     style="width: 100%"
-                    :teleported="false"
+                    popper-class="table-inner-popper"
                     filterable
                     clearable
                     multiple
@@ -691,7 +691,7 @@ const data = reactive({
   form: initFormData(),
   queryParams: {
     page: 1,
-    size: 10,
+    size: 20,
     keyword: null,
     merchantType: null,
     merchantStatus: null
@@ -781,7 +781,7 @@ function getBrandName(brandId) {
 
 // 加载品牌列表
 function loadBrandOptions() {
-  getBrandsByScene('MERCHANT').then(response => {
+  getBrandsByScene('MERCHANT_INFO').then(response => {
     brandOptions.value = response.data || []
   }).catch(() => {})
 }

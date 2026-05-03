@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -58,6 +59,8 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
 
     private IWfApprovalRecordService approvalRecordService;
 
+    private IWfProcessInstanceService self;
+
     @Autowired
     @Lazy
     public void setTaskService(IWfTaskService taskService) {
@@ -68,6 +71,12 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
     @Lazy
     public void setApprovalRecordService(IWfApprovalRecordService approvalRecordService) {
         this.approvalRecordService = approvalRecordService;
+    }
+
+    @Autowired
+    @Lazy
+    public void setSelf(IWfProcessInstanceService self) {
+        this.self = self;
     }
 
     @Override
@@ -573,55 +582,61 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
      */
     @Transactional(rollbackFor = Exception.class)
     public void completeProcessInstance(Long processInstanceId, String result, String comment) {
-        try {
-            WfProcessInstance instance = getProcessInstanceById(processInstanceId);
-            instance.setInstanceStatus("REJECTED".equals(result) ? "REJECTED" : "COMPLETED");
-            instance.setResult(result);
-            instance.setEndTime(LocalDateTime.now());
-            if (instance.getStartTime() != null) {
-                instance.setDuration(java.time.Duration.between(instance.getStartTime(), LocalDateTime.now()).toMillis());
-            }
-            this.updateById(instance);
-
-            // 解析流程变量
-            Map<String, Object> variables = null;
-            if (instance.getVariables() != null && !instance.getVariables().isEmpty()) {
-                try {
-                    variables = com.alibaba.fastjson.JSON.parseObject(instance.getVariables(),
-                            new com.alibaba.fastjson.TypeReference<Map<String, Object>>() {});
-                } catch (Exception e) {
-                    log.warn("解析流程变量失败: {}", e.getMessage());
-                }
-            }
-            if (variables == null) {
-                variables = new HashMap<String, Object>();
-            }
-
-            // 查询上一个完成任务的审批人ID（用于通知上一个审批人）
-            Long prevAssigneeId = taskMapper.selectLastCompletedAssigneeId(processInstanceId);
-            if (prevAssigneeId != null) {
-                variables.put("prevAssigneeId", prevAssigneeId);
-                log.debug("添加上一个审批人ID到流程变量: prevAssigneeId={}", prevAssigneeId);
-            }
-
-            // 触发业务回调（使用增强方法传递完整上下文）
-            callbackHandler.onProcessComplete(
-                    instance.getBusinessType(),
-                    instance.getBusinessId(),
-                    result,
-                    instance.getId(),
-                    instance.getBusinessTitle(),
-                    variables,
-                    comment,
-                    instance.getDuration()
-            );
-
-            log.info("流程实例完成: processInstanceId={}, businessType={}, businessId={}, result={}",
-                    processInstanceId, instance.getBusinessType(), instance.getBusinessId(), result);
-        } catch (Exception e) {
-            log.error("完成流程实例失败, processInstanceId: {}", processInstanceId, e);
-            throw BusinessException.systemError("完成流程实例失败");
+        WfProcessInstance instance = getProcessInstanceById(processInstanceId);
+        if (instance == null) {
+            throw BusinessException.notFound("流程实例不存在");
         }
+        instance.setInstanceStatus("REJECTED".equals(result) ? "REJECTED" : "COMPLETED");
+        instance.setResult(result);
+        instance.setEndTime(LocalDateTime.now());
+        if (instance.getStartTime() != null) {
+            instance.setDuration(java.time.Duration.between(instance.getStartTime(), LocalDateTime.now()).toMillis());
+        }
+        this.updateById(instance);
+
+        // 解析流程变量
+        Map<String, Object> parsedVariables = null;
+        if (instance.getVariables() != null && !instance.getVariables().isEmpty()) {
+            try {
+                parsedVariables = com.alibaba.fastjson.JSON.parseObject(instance.getVariables(),
+                        new com.alibaba.fastjson.TypeReference<Map<String, Object>>() {});
+            } catch (Exception e) {
+                log.warn("解析流程变量失败: {}", e.getMessage());
+            }
+        }
+        final Map<String, Object> variables = parsedVariables != null ? parsedVariables : new HashMap<String, Object>();
+
+        // 查询上一个完成任务的审批人ID
+        Long prevAssigneeId = taskMapper.selectLastCompletedAssigneeId(processInstanceId);
+        if (prevAssigneeId != null) {
+            variables.put("prevAssigneeId", prevAssigneeId);
+        }
+
+        log.info("流程实例完成: processInstanceId={}, businessType={}, businessId={}, result={}",
+                processInstanceId, instance.getBusinessType(), instance.getBusinessId(), result);
+
+        // 业务回调放到事务提交后异步执行（回调内部异常不会影响流程状态更新）
+        final String businessType = instance.getBusinessType();
+        final Long businessId = instance.getBusinessId();
+        final Long instanceId = instance.getId();
+        final String businessTitle = instance.getBusinessTitle();
+        final Long duration = instance.getDuration();
+
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            callbackHandler.onProcessComplete(
+                                    businessType, businessId, result, instanceId,
+                                    businessTitle, variables, comment, duration);
+                        } catch (Exception e) {
+                            log.error("流程完成回调异步执行失败: processInstanceId={}, businessType={}, businessId={}",
+                                    processInstanceId, businessType, businessId, e);
+                        }
+                    }
+                }
+        );
     }
 
     /**
@@ -651,17 +666,32 @@ public class WfProcessInstanceServiceImpl extends ServiceImpl<WfProcessInstanceM
             GraphNode nextNode = workflowEngine.getNextTaskNode(graphData, currentNodeId, variables);
 
             if (nextNode == null) {
-                // 流程结束，传递最后的审批意见
-                completeProcessInstance(processInstanceId, "APPROVED", comment);
+                // 流程结束，在新事务中完成流程（回调异常不影响审批主事务）
+                try {
+                    self.doCompleteProcessInNewTransaction(processInstanceId, "APPROVED", comment);
+                } catch (Exception e) {
+                    log.error("流程完成回调执行异常（审批已通过，流程状态更新可能在回调中失败）, processInstanceId={}", processInstanceId, e);
+                }
             } else {
                 // 创建下一个任务
                 createTaskForNode(nextNode, instance, definition);
                 updateCurrentNode(processInstanceId, nextNode.getId(), nextNode.getName());
             }
+        } catch (BusinessException e) {
+            throw e;
         } catch (Exception e) {
             log.error("推进流程失败, processInstanceId: {}", processInstanceId, e);
             throw BusinessException.systemError("推进流程失败");
         }
+    }
+
+    /**
+     * 在新事务中完成流程实例（回调异常不影响外层审批事务）
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class, propagation = Propagation.REQUIRES_NEW)
+    public void doCompleteProcessInNewTransaction(Long processInstanceId, String result, String comment) {
+        completeProcessInstance(processInstanceId, result, comment);
     }
 
     private Long getCurrentUserId() {

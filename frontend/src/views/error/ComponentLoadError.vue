@@ -45,10 +45,10 @@
       >
         <template #default>
           <ul class="reason-list">
+            <li>开发服务器依赖缓存失效（修改 node_modules 后未重启 Vite）</li>
             <li>该页面组件文件尚未创建</li>
             <li>数据库中的组件路径配置错误</li>
             <li>网络连接问题导致组件加载失败</li>
-            <li>系统正在维护升级中</li>
           </ul>
         </template>
       </el-alert>
@@ -84,9 +84,16 @@ onMounted(() => {
   errorTime.value = new Date().toLocaleString('zh-CN')
 
   // 尝试从错误日志中获取详细信息
-  const errorLog = getLastErrorByPath(route.fullPath)
+  let errorLog = getLastErrorByPath(route.fullPath)
+  // 兜底：用 pathname 匹配（某些场景 fullPath 可能带 query 导致不匹配）
+  if (!errorLog) {
+    errorLog = getLastErrorByPath(route.path)
+  }
   if (errorLog) {
     errorMessage.value = errorLog.message || '组件加载失败'
+    if (errorLog.modulePath) {
+      errorMessage.value += `\n组件文件: ${errorLog.modulePath}`
+    }
   }
 })
 

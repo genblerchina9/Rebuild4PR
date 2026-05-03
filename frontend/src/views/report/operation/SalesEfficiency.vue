@@ -11,11 +11,11 @@
     />
 
     <!-- KPI 卡片行 -->
-    <el-row :gutter="16" class="kpi-cards">
-      <el-col :span="6">
+    <el-row :gutter="12" class="kpi-cards">
+      <el-col :span="5">
         <div class="kpi-card sales">
           <div class="kpi-icon">
-            <Icon name="Banknote" :size="22" />
+            <Icon name="Banknote" :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">总销售额</div>
@@ -23,10 +23,10 @@
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="5">
         <div class="kpi-card area">
           <div class="kpi-icon">
-            <Icon name="Maximize" :size="22" />
+            <Icon name="Maximize" :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">已租面积 (m²)</div>
@@ -34,10 +34,10 @@
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="5">
         <div class="kpi-card efficiency">
           <div class="kpi-icon">
-            <Icon name="TrendingUp" :size="22" />
+            <Icon name="TrendingUp" :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">整体坪效 (元/m²)</div>
@@ -45,14 +45,25 @@
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="5">
         <div class="kpi-card" :class="growthClass">
           <div class="kpi-icon">
-            <Icon :name="reportData.momGrowth >= 0 ? 'TrendingUp' : 'TrendingDown'" :size="22" />
+            <Icon :name="reportData.momGrowth >= 0 ? 'TrendingUp' : 'TrendingDown'" :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">环比增长</div>
             <div class="kpi-value">{{ reportData.momGrowth != null ? (reportData.momGrowth >= 0 ? '+' : '') + Number(reportData.momGrowth).toFixed(1) + '%' : '--' }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="4">
+        <div class="kpi-card" :class="{ 'kpi-up': reportData.yoyGrowth >= 0, 'kpi-down': reportData.yoyGrowth < 0 }">
+          <div class="kpi-icon">
+            <Icon :name="reportData.yoyGrowth >= 0 ? 'ArrowUpRight' : 'ArrowDownRight'" :size="20" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">同比变化</div>
+            <div class="kpi-value">{{ reportData.yoyGrowth != null ? (reportData.yoyGrowth >= 0 ? '+' : '') + Number(reportData.yoyGrowth).toFixed(1) + '%' : '--' }}</div>
           </div>
         </div>
       </el-col>
@@ -84,7 +95,7 @@
           </div>
           <el-table :data="reportData.topShops" size="small" stripe max-height="380">
             <el-table-column type="index" label="#" width="40" />
-            <el-table-column prop="shopName" label="铺位" min-width="100" show-overflow-tooltip />
+            <el-table-column prop="shopName" label="资产" min-width="100" show-overflow-tooltip />
             <el-table-column prop="merchantName" label="商户" min-width="100" show-overflow-tooltip />
             <el-table-column prop="floorName" label="楼层" width="100" show-overflow-tooltip />
             <el-table-column prop="salesAmount" label="销售额" width="100" align="right">
@@ -104,7 +115,7 @@
           </div>
           <el-table :data="reportData.bottomShops" size="small" stripe max-height="380">
             <el-table-column type="index" label="#" width="40" />
-            <el-table-column prop="shopName" label="铺位" min-width="100" show-overflow-tooltip />
+            <el-table-column prop="shopName" label="资产" min-width="100" show-overflow-tooltip />
             <el-table-column prop="merchantName" label="商户" min-width="100" show-overflow-tooltip />
             <el-table-column prop="floorName" label="楼层" width="100" show-overflow-tooltip />
             <el-table-column prop="salesAmount" label="销售额" width="100" align="right">
@@ -269,7 +280,7 @@ const handleSearch = (params) => { loadData(params) }
 
 const handleExport = () => {
   const rankColumns = [
-    { key: 'shopName', title: '铺位' },
+    { key: 'shopName', title: '资产' },
     { key: 'merchantName', title: '商户' },
     { key: 'floorName', title: '楼层' },
     { key: 'salesAmount', title: '销售额' },
@@ -353,6 +364,8 @@ onBeforeUnmount(() => {
 
       &.sales .kpi-icon { background: rgba(64,158,255,0.1); color: var(--primary); }
       &.sales .kpi-value { color: var(--primary); }
+      &.kpi-up { border-left: 3px solid var(--success); }
+      &.kpi-down { border-left: 3px solid var(--danger); }
       &.area .kpi-icon { background: rgba(103,194,58,0.1); color: var(--success); }
       &.efficiency .kpi-icon { background: rgba(230,162,60,0.1); color: var(--warning); }
       &.growth .kpi-icon { background: rgba(103,194,58,0.1); color: var(--success); }

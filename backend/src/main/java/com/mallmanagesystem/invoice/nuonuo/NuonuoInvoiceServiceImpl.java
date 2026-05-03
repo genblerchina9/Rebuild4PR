@@ -312,6 +312,23 @@ public class NuonuoInvoiceServiceImpl implements InvoicePlatformService {
         }
         order.put("invoiceDetail", details);
 
+        // ========== 价税合计 ==========
+        // 诺诺要求 orderAmount（价税合计）必填，否则报"取默认商品时订单总金额不能为空"
+        if (command.getTotalAmount() != null) {
+            order.put("orderAmount", command.getTotalAmount().toPlainString());
+        } else if (!details.isEmpty()) {
+            // 兜底：从明细合计推算
+            BigDecimal total = BigDecimal.ZERO;
+            for (int i = 0; i < details.size(); i++) {
+                JSONObject d = details.getJSONObject(i);
+                String amt = d.getString("taxIncludedAmount");
+                if (amt != null) {
+                    total = total.add(new BigDecimal(amt));
+                }
+            }
+            order.put("orderAmount", total.toPlainString());
+        }
+
         // ========== 发票种类 ==========
         // p=普通发票(电票), c=普通发票(纸票), s=专用发票, bs=数电专票(电子), pc=数电普票(电子)
         // 默认使用数电普票

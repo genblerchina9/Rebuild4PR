@@ -24,7 +24,7 @@ export default {
       hideSearch: 'Hide Search',
       showSearch: 'Show Search',
       // Table columns
-      shopName: 'Shop',
+      shopName: 'Asset',
       merchantName: 'Merchant',
       brandName: 'Brand',
       contractNo: 'Contract No.',
@@ -233,7 +233,7 @@ export default {
       deleteWarning: 'Warning',
       entryConfirmMsg: 'Confirm approving entry for renovation?',
       entryConfirmTitle: 'Approve Entry',
-      openingConfirmMsg: 'Confirm this merchant has officially opened? This will update the contract opening date and shop status.',
+      openingConfirmMsg: 'Confirm this merchant has officially opened? This will update the contract opening date and asset status.',
       openingConfirmTitle: 'Confirm Opening',
       // Success messages
       updateSuccess: 'Updated successfully',
@@ -258,7 +258,7 @@ export default {
       auditStatus: 'Audit Status',
       // Table columns
       merchantName: 'Merchant',
-      shopName: 'Shop',
+      shopName: 'Asset',
       contractNo: 'Contract No.',
       reportMonthCol: 'Report Month',
       salesAmount: 'Sales Amount',
@@ -495,7 +495,7 @@ export default {
         keywordPlaceholder: 'Meter code/shop/merchant',
         meterCode: 'Meter Code',
         meterName: 'Meter Name',
-        shopName: 'Shop',
+        shopName: 'Asset',
         merchantName: 'Merchant',
         previousReading: 'Previous',
         currentReading: 'Current',

@@ -85,6 +85,14 @@ public class BusinessException extends RuntimeException {
     }
 
     /**
+     * 请求过于频繁（限流/锁定场景）。
+     * 前端拦截器对 401 做强制登出处理，所以限流不能用 401，否则会被误判为登录态过期。
+     */
+    public static BusinessException tooManyRequests(String message) {
+        return new BusinessException(429, message);
+    }
+
+    /**
      * 服务器内部错误异常
      */
     public static BusinessException internalError(String message) {

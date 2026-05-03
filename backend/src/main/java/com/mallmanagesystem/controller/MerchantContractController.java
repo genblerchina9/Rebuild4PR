@@ -9,6 +9,7 @@ import com.mallmanagesystem.service.IContractHistoryService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.vo.ContractChainVO;
 import com.mallmanagesystem.vo.ContractCompareVO;
+import com.mallmanagesystem.vo.AssetOptionVO;
 import com.mallmanagesystem.vo.ContractDetailVO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -46,10 +47,11 @@ public class MerchantContractController {
             @RequestParam(required = false) String contractStatus,
             @RequestParam(required = false) Long merchantId,
             @RequestParam(required = false) Long assetId,
-            @RequestParam(required = false) String contractType) {
+            @RequestParam(required = false) String contractType,
+            @RequestParam(required = false) String assetType) {
         try {
             PageResult<ContractDetailVO> pageResult =
-                    merchantContractService.getContractPage(page, size, keyword, contractStatus, merchantId, assetId, contractType);
+                    merchantContractService.getContractPage(page, size, keyword, contractStatus, merchantId, assetId, contractType, assetType);
             return Result.success(pageResult);
         } catch (Exception e) {
             log.error("查询合同分页失败", e);
@@ -78,11 +80,11 @@ public class MerchantContractController {
     @PostMapping("/create")
     @PreAuthorize("hasAuthority('merchant:contract:add')")
     @Log(module = "招商合同", function = "创建合同", description = "创建招商合同", businessType = Log.BusinessType.INSERT, operationType = "ADD")
-    public Result<Void> createContract(@RequestBody MerchantContract contract) {
+    public Result<Long> createContract(@RequestBody MerchantContract contract) {
         try {
             boolean result = merchantContractService.createContract(contract);
             if (result) {
-                return Result.success();
+                return Result.success(contract.getId());
             } else {
                 return Result.error("创建合同失败");
             }
@@ -128,28 +130,6 @@ public class MerchantContractController {
             }
         } catch (Exception e) {
             log.error("删除合同失败, id={}", id, e);
-            return Result.error(e.getMessage());
-        }
-    }
-
-    /**
-     * 更新合同状态
-     */
-    @PutMapping("/{id}/status/{contractStatus}")
-    @PreAuthorize("hasAuthority('merchant:contract:status')")
-    @Log(module = "招商合同", function = "变更合同状态", description = "变更合同状态", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
-    public Result<Void> updateContractStatus(
-            @PathVariable @NotNull Long id,
-            @PathVariable String contractStatus) {
-        try {
-            boolean result = merchantContractService.updateContractStatus(id, contractStatus);
-            if (result) {
-                return Result.success();
-            } else {
-                return Result.error("更新合同状态失败");
-            }
-        } catch (Exception e) {
-            log.error("更新合同状态失败, id={}, status={}", id, contractStatus, e);
             return Result.error(e.getMessage());
         }
     }
@@ -261,6 +241,20 @@ public class MerchantContractController {
             return Result.success(history);
         } catch (Exception e) {
             log.error("获取历史快照失败, historyId={}", historyId, e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 根据资产类型查询可选资产列表
+     */
+    @GetMapping("/assets-by-type")
+    @PreAuthorize("hasAuthority('merchant:contract:list')")
+    public Result<java.util.List<AssetOptionVO>> getAssetsByType(@RequestParam String assetType) {
+        try {
+            return Result.success(merchantContractService.getAssetsByType(assetType));
+        } catch (Exception e) {
+            log.error("查询资产列表失败, assetType={}", assetType, e);
             return Result.error(e.getMessage());
         }
     }

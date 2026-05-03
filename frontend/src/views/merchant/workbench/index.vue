@@ -46,6 +46,7 @@
           <div v-if="isProgressPhase && hasSelectedAsset" class="info-panel-overlay">
             <MerchantPanel
               :asset-detail="assetDetail"
+              :asset-type="selectedAssetType"
               :lifecycle-data="lifecycleData"
               :intention-records="intentionRecords"
               :negotiation-records="negotiationRecords"
@@ -168,6 +169,7 @@ const userStore = useUserStore()
 const {
   enhancedAssets,
   selectedAssetId,
+  selectedAssetType,
   assetDetail,
   lifecycleData,
   intentionRecords,
@@ -213,10 +215,8 @@ const handleAssetSelect = (asset) => {
   const assetType = typeof asset === 'object' ? asset.assetType : 'SHOP'
   // 招商执行阶段才选中资产显示详情
   if (isProgressPhase.value) {
-    // 非铺位资产（车位、共享空间、仓库、广告位）不支持招商流程
-    if (assetType !== 'SHOP') return
     // 注意：不要使用 parseInt，雪花 ID 会丢失精度
-    workbenchStore.selectAsset(assetId)
+    workbenchStore.selectAsset(assetId, assetType)
   }
 }
 

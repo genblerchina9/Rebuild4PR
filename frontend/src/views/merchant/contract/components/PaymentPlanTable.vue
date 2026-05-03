@@ -99,6 +99,11 @@
         :row-class-name="getRowClassName"
       >
         <el-table-column prop="periodNum" :label="t('merchant.paymentPlan.periodNum')" width="70" align="center" />
+        <el-table-column prop="signCompanyName" label="收费主体" width="140" align="center">
+          <template #default="{ row }">
+            {{ row.signCompanyName || '-' }}
+          </template>
+        </el-table-column>
         <el-table-column prop="billNo" :label="t('merchant.billing.billNo')" width="150" align="center">
           <template #default="{ row }">
             <span class="bill-no">{{ row.billNo || '-' }}</span>

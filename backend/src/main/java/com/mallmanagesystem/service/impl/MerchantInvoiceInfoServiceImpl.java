@@ -11,6 +11,8 @@ import com.mallmanagesystem.entity.MerchantInvoiceInfo;
 import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.mapper.MerchantInvoiceInfoMapper;
 import com.mallmanagesystem.service.IMerchantInvoiceInfoService;
+import com.mallmanagesystem.util.DataScopeHelper;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,8 +29,11 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class MerchantInvoiceInfoServiceImpl extends ServiceImpl<MerchantInvoiceInfoMapper, MerchantInvoiceInfo>
         implements IMerchantInvoiceInfoService {
+
+    private final DataScopeHelper dataScopeHelper;
 
     @Override
     public Result<List<MerchantInvoiceInfo>> getListByMerchantId(Long merchantId) {
@@ -260,6 +265,7 @@ public class MerchantInvoiceInfoServiceImpl extends ServiceImpl<MerchantInvoiceI
             }
             wrapper.orderByDesc(MerchantInvoiceInfo::getIsDefault)
                     .orderByDesc(MerchantInvoiceInfo::getCreateTime);
+            dataScopeHelper.applyTo(wrapper);
             Page<MerchantInvoiceInfo> result = baseMapper.selectPage(pageInfo, wrapper);
             return Result.success(result);
         } catch (Exception e) {

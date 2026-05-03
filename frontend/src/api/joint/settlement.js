@@ -22,11 +22,11 @@ export function getSettlementDetail(id) {
 // ==================== 结算单生成 ====================
 
 // 生成月度结算单
-export function generateMonthlySettlement(yearMonth) {
+export function generateMonthlySettlement(yearMonth, contractIds) {
   return request({
     url: '/joint-settlement/generate',
     method: 'post',
-    params: { yearMonth }
+    params: { yearMonth, contractIds }
   })
 }
 
@@ -93,6 +93,49 @@ export function batchInputSalesData(dataList) {
 export function getPendingSettlements(contractId) {
   return request({
     url: `/joint-settlement/pending/${contractId}`,
+    method: 'get'
+  })
+}
+
+// 修改费用收款方式
+export function updateFeeCollectionMethod(feeId, collectionMethod) {
+  return request({
+    url: `/joint-settlement/fee/${feeId}/collection-method`,
+    method: 'put',
+    params: { collectionMethod }
+  })
+}
+
+// ==================== 审批相关 ====================
+
+// 提交结算审批
+export function submitSettlementApproval(id) {
+  return request({
+    url: `/joint-settlement/${id}/submit-approval`,
+    method: 'post'
+  })
+}
+
+// 获取审批进度
+export function getSettlementApprovalProgress(id) {
+  return request({
+    url: `/joint-settlement/${id}/approval-progress`,
+    method: 'get'
+  })
+}
+
+// 检查是否可提交审批
+export function canSubmitSettlementApproval(id) {
+  return request({
+    url: `/joint-settlement/${id}/can-submit-approval`,
+    method: 'get'
+  })
+}
+
+// 检查是否审批中
+export function isSettlementInApproval(id) {
+  return request({
+    url: `/joint-settlement/${id}/is-in-approval`,
     method: 'get'
   })
 }

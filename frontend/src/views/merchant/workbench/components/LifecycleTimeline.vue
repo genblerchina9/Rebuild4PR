@@ -75,12 +75,25 @@ const props = defineProps({
   activeNodeKey: {
     type: String,
     default: null
+  },
+  assetType: {
+    type: String,
+    default: 'SHOP'
   }
 })
 
 const emit = defineEmits(['action', 'stage-click'])
 
-const stages = computed(() => props.lifecycleData?.stages || [])
+// 完整流程资产类型（铺位 + 写字间）
+const FULL_FLOW_TYPES = ['SHOP', 'OFFICE_SPACE']
+const RESTRICTED_STAGES = ['NEGOTIATION', 'INTENTION', 'CONTRACT_SIGNED']
+
+const stages = computed(() => {
+  const allStages = props.lifecycleData?.stages || []
+  if (FULL_FLOW_TYPES.includes(props.assetType)) return allStages
+  // 受限资产只显示洽谈、意向、签约三个阶段
+  return allStages.filter(s => RESTRICTED_STAGES.includes(s.stageKey))
+})
 const hasRunningApproval = computed(() => props.pendingApprovals.length > 0)
 
 const getStageIcon = (status) => {

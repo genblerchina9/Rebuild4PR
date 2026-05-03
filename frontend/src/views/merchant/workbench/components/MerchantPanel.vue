@@ -56,8 +56,8 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 1b. 模拟落位（点击 BUSINESS_PLAN 节点时显示） -->
-      <el-card v-show="activeNodeKey === 'BUSINESS_PLAN'" class="info-card" shadow="never">
+      <!-- 1b. 模拟落位（点击 BUSINESS_PLAN 节点时显示，仅铺位/写字间） -->
+      <el-card v-if="isFullFlowAsset && activeNodeKey === 'BUSINESS_PLAN'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('simPlacement')" style="cursor: pointer;">
             <el-icon><Location /></el-icon>
@@ -107,8 +107,8 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 2. 招商政策（点击 POLICY_SETTING 节点时显示） -->
-      <el-card v-show="activeNodeKey === 'POLICY_SETTING'" class="info-card" shadow="never">
+      <!-- 2. 招商政策（点击 POLICY_SETTING 节点时显示，仅铺位/写字间） -->
+      <el-card v-if="isFullFlowAsset && activeNodeKey === 'POLICY_SETTING'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('policy')" style="cursor: pointer;">
             <el-icon><Tickets /></el-icon>
@@ -379,8 +379,8 @@
         </el-collapse-transition>
       </el-card>
 
-      <!-- 3d. 正式落位卡片（点击 FORMAL_PLACEMENT 节点时显示） -->
-      <el-card v-show="activeNodeKey === 'FORMAL_PLACEMENT'" class="info-card" shadow="never">
+      <!-- 3d. 正式落位卡片（点击 FORMAL_PLACEMENT 节点时显示，仅铺位/写字间） -->
+      <el-card v-if="isFullFlowAsset && activeNodeKey === 'FORMAL_PLACEMENT'" class="info-card" shadow="never">
         <template #header>
           <div class="card-header" @click="toggleCard('placement')" style="cursor: pointer;">
             <el-icon><Location /></el-icon>
@@ -456,6 +456,7 @@
           <div v-show="!collapsedCards.lifecycle">
             <LifecycleTimeline
               :lifecycle-data="lifecycleData"
+              :asset-type="assetType"
               :pending-approvals="pendingApprovals"
               :active-node-key="activeNodeKey"
               @action="handleLifecycleAction"
@@ -486,10 +487,19 @@ import AssetArchiveDrawer from './AssetArchiveDrawer.vue'
 const { t } = useI18n()
 const userStore = useUserStore()
 
+// 资产类型是否支持完整招商流程（铺位 + 写字间）
+const isFullFlowAsset = computed(() => ['SHOP', 'OFFICE_SPACE'].includes(props.assetType))
+// 受限资产类型只能操作：洽谈、意向、签约
+const restrictedStages = ['NEGOTIATION', 'INTENTION', 'CONTRACT_SIGNED']
+
 const props = defineProps({
   assetDetail: {
     type: Object,
     default: null
+  },
+  assetType: {
+    type: String,
+    default: 'SHOP'
   },
   lifecycleData: {
     type: Object,

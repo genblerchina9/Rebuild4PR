@@ -9,13 +9,16 @@ import com.mallmanagesystem.joint.entity.*;
 import com.mallmanagesystem.joint.mapper.*;
 import com.mallmanagesystem.joint.service.IJointContractService;
 import com.mallmanagesystem.mapper.AssetShopMapper;
+import com.mallmanagesystem.mapper.AssetSharedSpaceMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
 import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.entity.BaseBusinessType;
 import com.mallmanagesystem.entity.SysDept;
 import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
 import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.entity.AssetShop;
 import com.mallmanagesystem.entity.MerchantBrand;
 import com.mallmanagesystem.entity.BaseBusinessType;
@@ -55,6 +58,7 @@ import java.util.stream.Collectors;
 public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, JointContract> implements IJointContractService {
 
     private final JointContractShopMapper contractShopMapper;
+    private final JointContractSharedSpaceMapper contractSharedSpaceMapper;
     private final JointGuaranteePeriodMapper guaranteePeriodMapper;
     private final JointGuaranteeMonthlyMapper guaranteeMonthlyMapper;
     private final JointCommissionRateMapper commissionRateMapper;
@@ -65,6 +69,9 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
     private final MerchantBrandMapper brandMapper;
     private final BaseBusinessTypeMapper baseBusinessTypeMapper;
     private final SysDeptMapper sysDeptMapper;
+    private final ICodeRuleService codeRuleService;
+    private final AssetSharedSpaceMapper assetSharedSpaceMapper;
+    private final DataScopeHelper dataScopeHelper;
 
     @Lazy
     @Autowired(required = false)
@@ -99,6 +106,8 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         }
         // 排序
         wrapper.orderByDesc(JointContract::getCreateTime);
+        // 数据权限过滤
+        dataScopeHelper.applyTo(wrapper);
         // 分页查询
         Page<JointContract> page = this.page(
                 new Page<>(query.getPageNum(), query.getPageSize()),
@@ -127,16 +136,32 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
                 com.mallmanagesystem.joint.util.SettlementDateUtil.parseAdvanceDays(contract.getAdvanceSettlementDays()));
         log.info("获取联营合同详情 {}: advanceSettlementDays={}, advanceSettlementDayList={}",
                 id, contract.getAdvanceSettlementDays(), vo.getAdvanceSettlementDayList());
-        // 查询关联数据
-        List<JointContractShop> shopList = contractShopMapper.selectList(
-                new LambdaQueryWrapper<JointContractShop>()
-                        .eq(JointContractShop::getContractId, id)
-                        .orderByAsc(JointContractShop::getCreateTime));
-        vo.setShopIds(shopList.stream().map(JointContractShop::getShopId).collect(Collectors.toList()));
-        vo.setShopNames(shopList.stream().map(JointContractShop::getShopName).collect(Collectors.toList()));
-        if (!shopList.isEmpty()) {
-            vo.setTotalArea(shopList.stream().map(JointContractShop::getArea)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add));
+        // 查询关联数据（铺位或共享空间）
+        vo.setAssetType(contract.getAssetType() != null ? contract.getAssetType() : "SHOP");
+        if ("SHARED_SPACE".equals(contract.getAssetType())) {
+            List<JointContractSharedSpace> spaceList = contractSharedSpaceMapper.selectList(
+                    new LambdaQueryWrapper<JointContractSharedSpace>()
+                            .eq(JointContractSharedSpace::getContractId, id)
+                            .orderByAsc(JointContractSharedSpace::getCreateTime));
+            vo.setSharedSpaceIds(spaceList.stream().map(JointContractSharedSpace::getSharedSpaceId).collect(Collectors.toList()));
+            vo.setSharedSpaceNames(spaceList.stream().map(JointContractSharedSpace::getSpaceName).collect(Collectors.toList()));
+            if (!spaceList.isEmpty()) {
+                vo.setTotalArea(spaceList.stream().map(JointContractSharedSpace::getArea)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+            }
+        } else {
+            List<JointContractShop> shopList = contractShopMapper.selectList(
+                    new LambdaQueryWrapper<JointContractShop>()
+                            .eq(JointContractShop::getContractId, id)
+                            .orderByAsc(JointContractShop::getCreateTime));
+            vo.setShopIds(shopList.stream().map(JointContractShop::getShopId).collect(Collectors.toList()));
+            vo.setShopNames(shopList.stream().map(JointContractShop::getShopName).collect(Collectors.toList()));
+            if (!shopList.isEmpty()) {
+                vo.setTotalArea(shopList.stream().map(JointContractShop::getArea)
+                        .filter(Objects::nonNull)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add));
+            }
         }
         vo.setGuaranteePeriods(getGuaranteePeriodsDTOs(id));
         vo.setCommissionRates(getCommissionRatesDTOs(id));
@@ -156,14 +181,18 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         contract.setBrandIds(listToJson(dto.getBrandIds()));
         contract.setSignCompanyIds(listToJson(dto.getSignCompanyIds()));
         contract.setAdvanceSettlementDays(dto.getAdvanceSettlementDays());
-        contract.setContractNo(generateContractNo());
+        contract.setContractNo(generateContractNo(contract.getAssetType()));
         contract.setStatus("DRAFT");
         contract.setCreateTime(LocalDateTime.now());
         // 自动填充派生字段
         fillDerivedFields(contract);
         this.save(contract);
-        // 保存铺位关联
-        saveContractShops(contract.getId(), dto.getShopIds());
+        // 保存铺位关联或共享空间关联
+        if ("SHARED_SPACE".equals(contract.getAssetType())) {
+            saveContractSharedSpaces(contract.getId(), dto.getSharedSpaceIds());
+        } else {
+            saveContractShops(contract.getId(), dto.getShopIds());
+        }
         // 保存保底区段
         if (dto.getGuaranteePeriods() != null && !dto.getGuaranteePeriods().isEmpty()) {
             saveGuaranteePeriods(contract.getId(), dto.getGuaranteePeriods());
@@ -207,8 +236,12 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         fillDerivedFields(existing);
         log.info("更新联营合同 {}: advanceSettlementDays={}", dto.getId(), dto.getAdvanceSettlementDays());
         this.updateById(existing);
-        // 更新关联数据
-        saveContractShops(dto.getId(), dto.getShopIds());
+        // 更新关联数据（铺位或共享空间）
+        if ("SHARED_SPACE".equals(existing.getAssetType())) {
+            saveContractSharedSpaces(dto.getId(), dto.getSharedSpaceIds());
+        } else {
+            saveContractShops(dto.getId(), dto.getShopIds());
+        }
         saveGuaranteePeriods(dto.getId(), dto.getGuaranteePeriods());
         saveCommissionRates(dto.getId(), dto.getCommissionRates());
         savePaymentFees(dto.getId(), dto.getPaymentFees());
@@ -359,6 +392,38 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
                     shop.setArea(assetShop.getArea());
                 }
                 contractShopMapper.insert(shop);
+            }
+        }
+    }
+
+    /**
+     * 保存联营合同共享空间关联
+     */
+    private void saveContractSharedSpaces(Long contractId, List<Long> sharedSpaceIds) {
+        // 删除原有关联
+        contractSharedSpaceMapper.delete(new LambdaQueryWrapper<JointContractSharedSpace>()
+                .eq(JointContractSharedSpace::getContractId, contractId));
+        // 新增关联
+        if (sharedSpaceIds != null && !sharedSpaceIds.isEmpty()) {
+            List<com.mallmanagesystem.entity.AssetSharedSpace> spaces = assetSharedSpaceMapper.selectBatchIds(sharedSpaceIds);
+            Map<Long, com.mallmanagesystem.entity.AssetSharedSpace> spaceMap = new HashMap<>();
+            if (spaces != null) {
+                for (com.mallmanagesystem.entity.AssetSharedSpace s : spaces) {
+                    spaceMap.put(s.getId(), s);
+                }
+            }
+            for (Long spaceId : sharedSpaceIds) {
+                JointContractSharedSpace rel = new JointContractSharedSpace();
+                rel.setContractId(contractId);
+                rel.setSharedSpaceId(spaceId);
+                rel.setCreateTime(LocalDateTime.now());
+                com.mallmanagesystem.entity.AssetSharedSpace space = spaceMap.get(spaceId);
+                if (space != null) {
+                    rel.setSpaceCode(space.getSpaceCode());
+                    rel.setSpaceName(space.getSpaceName());
+                    rel.setArea(space.getArea());
+                }
+                contractSharedSpaceMapper.insert(rel);
             }
         }
     }
@@ -583,11 +648,32 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
         return dtos;
     }
 
+    private static final Map<String, String> JOINT_RULE_MAP = new HashMap<String, String>();
+    static {
+        JOINT_RULE_MAP.put("SHOP", "JOINT_CONTRACT_SHOP");
+        JOINT_RULE_MAP.put("SHARED_SPACE", "JOINT_CONTRACT_SHARED_SPACE");
+    }
+
     /**
-     * 生成合同编号
+     * 根据资产类型生成联营合同编号
      */
-    private String generateContractNo() {
-        // JT + 时间戳 + 4位随机数
+    private String generateContractNo(String assetType) {
+        String ruleCode = JOINT_RULE_MAP.get(assetType);
+        if (ruleCode == null) {
+            ruleCode = "JOINT_CONTRACT_SHOP";
+        }
+        try {
+            return codeRuleService.generateNextCode(ruleCode);
+        } catch (Exception e) {
+            log.warn("联营合同编码规则生成失败，降级为旧规则, assetType={}", assetType, e);
+            return generateContractNoFallback();
+        }
+    }
+
+    /**
+     * 旧版合同编号生成（降级方案）
+     */
+    private String generateContractNoFallback() {
         String timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String random = String.format("%04d", new Random().nextInt(10000));
         return "JT" + timestamp + random;

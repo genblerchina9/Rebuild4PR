@@ -18,6 +18,7 @@ import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.mapper.MerchantNegotiationMapper;
 import com.mallmanagesystem.service.IMerchantNegotiationService;
+import com.mallmanagesystem.util.DataScopeHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -46,6 +47,7 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
     private final MerchantBrandMapper merchantBrandMapper;
     private final MerchantIntentionMapper merchantIntentionMapper;
     private final AssetShopMapper assetShopMapper;
+    private final DataScopeHelper dataScopeHelper;
 
     @Override
     public PageResult<MerchantNegotiation> getNegotiationPage(Integer page, Integer size, String keyword, Long merchantId, String brandId, Long assetId, String negotiationType, String result) {
@@ -90,6 +92,9 @@ public class MerchantNegotiationServiceImpl extends ServiceImpl<MerchantNegotiat
             // 排序
             queryWrapper.orderByAsc(MerchantNegotiation::getSortOrder)
                     .orderByDesc(MerchantNegotiation::getNegotiationDate);
+
+            // 数据权限过滤（org_id 维度）
+            dataScopeHelper.applyTo(queryWrapper);
 
             // 分页查询
             IPage<MerchantNegotiation> pageInfo = new Page<>(page, size);

@@ -15,24 +15,18 @@
       </el-col>
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.signingDept')" prop="deptId">
-          <el-select
+          <el-tree-select
             v-if="isEditing"
             v-model="formData.deptId"
+            :data="deptOptions"
+            :props="{ label: 'deptName', value: 'id', children: 'children' }"
             filterable
             clearable
+            check-strictly
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
-            :loading="loadingDepts"
-            :teleported="false"
             @change="handleDeptChange"
-          >
-            <el-option
-              v-for="item in deptOptions"
-              :key="item.id"
-              :label="codeLabel(item.deptCode, item.deptName)"
-              :value="item.id"
-            />
-          </el-select>
+          />
           <span v-else>{{ deptNameDisplay }}</span>
         </el-form-item>
       </el-col>
@@ -57,6 +51,68 @@
             />
           </el-select>
           <span v-else>{{ signPersonDisplay }}</span>
+        </el-form-item>
+      </el-col>
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.signDate')" prop="signDate" required>
+          <el-date-picker
+            v-if="isEditing"
+            v-model="formData.signDate"
+            type="date"
+            :placeholder="t('merchant.contract.selectDate')"
+            style="width: 100%"
+            value-format="YYYY-MM-DD"
+            :teleported="false"
+          />
+          <span v-else>{{ formData.signDate || '-' }}</span>
+        </el-form-item>
+      </el-col>
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.signingCompany')" prop="signCompanyIds">
+          <!-- 收费主体多选区域 -->
+          <div class="multi-select-area compact" v-if="isEditing && !isAmendment">
+            <template v-if="selectedSignCompanies.length > 0">
+              <span
+                v-for="company in selectedSignCompanies"
+                :key="company.id"
+                class="select-tag"
+              >
+                {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
+                <span class="close" @click="handleRemoveSignCompany(company.id)">&times;</span>
+              </span>
+            </template>
+            <el-select
+              v-model="signCompanySelectValues"
+              :placeholder="t('merchant.contract.addCompany')"
+              filterable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              :loading="loadingSignCompanies"
+              class="add-tag-btn"
+              :teleported="false"
+              @change="handleAddSignCompanies"
+            >
+              <el-option
+                v-for="item in availableSignCompanyOptions"
+                :key="item.id"
+                :label="codeLabel(item.companyCode, item.companyName || item.orgName)"
+                :value="item.id"
+              />
+            </el-select>
+          </div>
+          <div v-else class="company-display">
+            <el-tag
+              v-for="company in selectedSignCompanies"
+              :key="company.id"
+              type="info"
+              size="small"
+              style="margin-right: 4px;"
+            >
+              {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
+            </el-tag>
+            <span v-if="selectedSignCompanies.length === 0">-</span>
+          </div>
         </el-form-item>
       </el-col>
     </el-row>
@@ -133,30 +189,25 @@
       </el-col>
       <el-col :span="8">
         <el-form-item :label="t('merchant.contract.salesDept')" prop="salesDeptId">
-          <el-select
+          <el-tree-select
             v-if="isEditing"
             v-model="formData.salesDeptId"
+            :data="salesDeptOptions"
+            :props="{ label: 'deptName', value: 'id', children: 'children', disabled: (data) => data.isLeaf !== 1 }"
             filterable
             clearable
+            check-strictly
             :placeholder="t('common.selectPlaceholder')"
             style="width: 100%"
-            :teleported="false"
             @change="handleSalesDeptChange"
-          >
-            <el-option
-              v-for="item in salesDeptOptions"
-              :key="item.id"
-              :label="codeLabel(item.deptCode, item.deptName)"
-              :value="item.id"
-            />
-          </el-select>
+          />
           <span v-else>{{ salesDeptDisplay }}</span>
         </el-form-item>
       </el-col>
-      <el-col :span="24">
+      <el-col :span="8">
         <el-form-item :label="t('merchant.contract.brandName')" prop="brandIds">
           <!-- 品牌多选区域 -->
-          <div class="multi-select-area" v-if="isEditing && !isAmendment">
+          <div class="multi-select-area compact" v-if="isEditing && !isAmendment">
             <template v-if="selectedBrands.length > 0">
               <span
                 v-for="brand in selectedBrands"
@@ -210,77 +261,47 @@
         </el-form-item>
       </el-col>
     </el-row>
+
+    <!-- 区块3: 资产信息 -->
+    <div class="section-title">{{ t('merchant.contract.assetInfo') }}</div>
     <el-row :gutter="20">
-      <el-col :span="24">
-        <el-form-item :label="t('merchant.contract.signingCompany')" prop="signCompanyIds">
-          <!-- 签约公司多选区域 -->
-          <div class="multi-select-area" v-if="isEditing && !isAmendment">
-            <template v-if="selectedSignCompanies.length > 0">
-              <span
-                v-for="company in selectedSignCompanies"
-                :key="company.id"
-                class="select-tag"
-              >
-                {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
-                <span class="close" @click="handleRemoveSignCompany(company.id)">&times;</span>
-              </span>
-            </template>
-            <el-select
-              v-model="signCompanySelectValues"
-              :placeholder="t('merchant.contract.addCompany')"
-              filterable
-              multiple
-              collapse-tags
-              collapse-tags-tooltip
-              :loading="loadingSignCompanies"
-              class="add-tag-btn"
-              :teleported="false"
-              @change="handleAddSignCompanies"
-            >
-              <el-option
-                v-for="item in availableSignCompanyOptions"
-                :key="item.id"
-                :label="codeLabel(item.companyCode, item.companyName || item.orgName)"
-                :value="item.id"
-              />
-            </el-select>
-          </div>
-          <div v-else class="company-display">
-            <el-tag
-              v-for="company in selectedSignCompanies"
-              :key="company.id"
-              type="info"
-              size="small"
-              style="margin-right: 4px;"
-            >
-              {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
-            </el-tag>
-            <span v-if="selectedSignCompanies.length === 0">-</span>
-          </div>
+      <el-col :span="8">
+        <el-form-item :label="t('merchant.contract.assetType')" prop="assetType">
+          <el-select
+            v-if="isEditing && !isAmendment && !formData.intentionId"
+            v-model="formData.assetType"
+            :placeholder="t('common.selectPlaceholder')"
+            style="width: 100%"
+            :teleported="false"
+            @change="handleAssetTypeChange"
+          >
+            <el-option
+              v-for="item in assetTypeOptions"
+              :key="item.value"
+              :label="item.label"
+              :value="item.value"
+            />
+          </el-select>
+          <span v-else>{{ currentAssetTypeName }}</span>
         </el-form-item>
       </el-col>
-    </el-row>
-
-    <!-- 区块3: 铺位信息 -->
-    <div class="section-title">{{ t('merchant.contract.shopInfo') }}</div>
-    <el-row :gutter="20">
-      <el-col :span="24">
-        <el-form-item :label="t('merchant.contract.selectShop')" prop="assetIds">
-          <!-- 铺位多选区域 -->
-          <div class="multi-select-area" v-if="isEditing && !isAmendment && !formData.intentionId">
+      <el-col :span="8">
+        <el-form-item :label="currentAssetLabel" prop="assetIds">
+          <!-- 资产多选区域 -->
+          <div class="multi-select-area compact" v-if="isEditing && !isAmendment && !formData.intentionId">
             <template v-if="selectedAssets.length > 0">
               <span
                 v-for="asset in selectedAssets"
                 :key="asset.id"
                 class="select-tag"
               >
-                {{ asset.shopName || asset.name }} ({{ asset.area || asset.shopArea || 0 }}㎡)
+                {{ asset.name || asset.shopName }} ({{ getAssetDisplayInfo(asset) }})
                 <span class="close" @click="handleRemoveAsset(asset.id)">&times;</span>
               </span>
             </template>
             <el-select
               v-model="assetSelectValues"
-              :placeholder="t('merchant.contract.addShop')"
+              :placeholder="currentAssetPlaceholder"
               filterable
               multiple
               collapse-tags
@@ -293,8 +314,9 @@
               <el-option
                 v-for="item in availableAssetOptions"
                 :key="item.id"
-                :label="`${item.shopName || item.name} (${item.area || item.shopArea || 0}㎡)`"
+                :label="`${item.name || item.shopName} (${getAssetDisplayInfo(item)})`"
                 :value="item.id"
+                :disabled="item.status && item.status !== 'AVAILABLE'"
               />
             </el-select>
           </div>
@@ -307,7 +329,7 @@
               size="small"
               style="margin-right: 4px; margin-bottom: 4px;"
             >
-              {{ asset.shopName || asset.name }} ({{ asset.area || asset.shopArea || 0 }}㎡)
+              {{ asset.name || asset.shopName }} ({{ getAssetDisplayInfo(asset) }})
             </el-tag>
             <span v-if="selectedAssets.length === 0">-</span>
           </div>
@@ -319,23 +341,31 @@
               size="small"
               style="margin-right: 4px; margin-bottom: 4px;"
             >
-              {{ asset.shopName || asset.name }} ({{ asset.area || asset.shopArea || 0 }}㎡)
+              {{ asset.name || asset.shopName }} ({{ getAssetDisplayInfo(asset) }})
             </el-tag>
             <span v-if="selectedAssets.length === 0">-</span>
           </div>
-          <!-- 面积合计 -->
+          <!-- 资产合计信息 -->
           <div class="area-summary" v-if="selectedAssets.length > 0">
-            <span class="label">{{ t('merchant.contract.selectedShops') }}</span>
-            <span class="value">{{ selectedAssets.length }} {{ t('merchant.contract.unitCount') }}</span>
-            <span class="separator">|</span>
-            <span class="label">{{ t('merchant.contract.totalArea') }}</span>
-            <span class="value">{{ totalArea.toFixed(2) }} {{ t('merchant.contract.unitSqm') }}</span>
+            <template v-if="showAreaFields">
+              <span class="label">{{ t('merchant.contract.selectedShops') }}</span>
+              <span class="value">{{ selectedAssets.length }} {{ t('merchant.contract.unitCount') }}</span>
+              <span class="separator">|</span>
+              <span class="label">{{ t('merchant.contract.totalArea') }}</span>
+              <span class="value">{{ totalArea.toFixed(2) }} {{ t('merchant.contract.unitSqm') }}</span>
+            </template>
+            <template v-else>
+              <span class="label">{{ t('merchant.contract.selectedCount') }}</span>
+              <span class="value">{{ selectedAssets.length }} {{ t('merchant.contract.unitCount') }}</span>
+            </template>
+          </div>
+          <!-- 参考价提示 -->
+          <div class="ref-price-hint" v-if="selectedAssets.length > 0 && hasRefPrice">
+            {{ t('merchant.contract.refPriceHint') }}：{{ refPriceSummary }}
           </div>
         </el-form-item>
       </el-col>
-    </el-row>
-    <el-row :gutter="20">
-      <el-col :span="8">
+      <el-col :span="8" v-if="showAreaFields">
         <el-form-item :label="t('merchant.contract.leaseArea')">
           <el-input-number
             v-model="computedLeaseArea"
@@ -518,6 +548,7 @@ import { useI18n } from 'vue-i18n'
 import Icon from '@/components/Icon/index.vue'
 import { getProductListByContract } from '@/api/merchant/product'
 import { getBusinessTypesByLevel, getChildrenByParentId } from '@/api/system/businessType'
+import { getAssetsByType } from '@/api/merchant/contract'
 
 const { t } = useI18n()
 
@@ -545,11 +576,22 @@ const codeLabel = (code, name) => {
   return code ? code + ' - ' + name : name
 }
 
+// 树结构递归查找
+const findInTree = (nodes, id) => {
+  if (!nodes) return null
+  for (const n of nodes) {
+    if (String(n.id) === String(id)) return n
+    const found = findInTree(n.children, id)
+    if (found) return found
+  }
+  return null
+}
+
 // ==================== 只读模式下的显示文本 ====================
 // 签约部门名称
 const deptNameDisplay = computed(() => {
   if (!props.formData.deptId) return '-'
-  const dept = props.deptOptions.find(d => String(d.id) === String(props.formData.deptId))
+  const dept = findInTree(props.deptOptions, props.formData.deptId)
   if (!dept) return props.formData.deptName || '-'
   return codeLabel(dept.deptCode, dept.deptName)
 })
@@ -585,7 +627,7 @@ const salesCollectionMethodLabel = computed(() => {
 // 销售部门显示（含编码）
 const salesDeptDisplay = computed(() => {
   if (!props.formData.salesDeptId) return '-'
-  const dept = salesDeptOptions.value.find(d => String(d.id) === String(props.formData.salesDeptId))
+  const dept = findInTree(salesDeptOptions.value, props.formData.salesDeptId)
   if (!dept) return props.formData.salesDeptName || '-'
   return codeLabel(dept.deptCode, dept.deptName)
 })
@@ -599,7 +641,7 @@ const signPersonDisplay = computed(() => {
   return user.userCode ? user.userCode + ' - ' + name : name
 })
 
-// 变更模式下，主体信息禁用（商户、品牌、签约公司、铺位、合同开始日期）
+// 变更模式下，主体信息禁用（商户、品牌、收费主体、铺位、合同开始日期）
 const isMainFieldDisabled = computed(() => !props.isEditing || props.isAmendment)
 // 变更模式下，合同结束日期只能延长
 const isContractEndDisabled = computed(() => !props.isEditing)
@@ -613,17 +655,109 @@ const contractEndDisabledDate = (time) => {
   return false
 }
 
-const emit = defineEmits(['dept-change', 'sign-person-change'])
+const emit = defineEmits(['dept-change', 'sign-person-change', 'asset-type-change'])
 
-// ==================== 销售部门（从 deptOptions 中筛选 SALES 类别） ====================
+// ==================== 资产类型选择 ====================
+const assetTypeOptions = [
+  { value: 'SHOP', label: '铺位' },
+  { value: 'OFFICE_SPACE', label: '写字楼' },
+  { value: 'ADVERTISING', label: '广告位' },
+  { value: 'WAREHOUSE', label: '仓库' },
+  { value: 'PARKING', label: '车位' },
+  { value: 'SHARED_SPACE', label: '共享空间' }
+]
+
+const assetTypeLabelMap = {
+  SHOP: '铺位',
+  OFFICE_SPACE: '写字楼',
+  ADVERTISING: '广告位',
+  WAREHOUSE: '仓库',
+  PARKING: '车位',
+  SHARED_SPACE: '共享空间'
+}
+
+// 资产类型无 area 的类型
+const noAreaTypes = ['ADVERTISING', 'PARKING']
+
+// 资产展示信息：优先用后端返回的 specInfo，否则用面积
+const getAssetDisplayInfo = (asset) => {
+  if (asset.specInfo) return asset.specInfo
+  const area = asset.area || asset.shopArea || 0
+  return area > 0 ? area + '㎡' : '-'
+}
+
+// 参考价：已选资产中是否有参考价
+const hasRefPrice = computed(() => {
+  return selectedAssets.value.some(a => a.refPrice != null)
+})
+
+// 参考价摘要
+const refPriceSummary = computed(() => {
+  const withPrice = selectedAssets.value.filter(a => a.refPrice != null)
+  if (withPrice.length === 0) return ''
+  const first = withPrice[0]
+  if (withPrice.length === 1) {
+    return `${first.refPrice} ${first.priceUnit || ''}`
+  }
+  const prices = withPrice.map(a => a.refPrice)
+  const min = Math.min(...prices)
+  const max = Math.max(...prices)
+  return `${min}~${max} ${first.priceUnit || ''}`
+})
+
+const currentAssetTypeName = computed(() => {
+  return assetTypeLabelMap[props.formData.assetType] || '铺位'
+})
+
+const currentAssetLabel = computed(() => {
+  const type = props.formData.assetType || 'SHOP'
+  return '选择' + (assetTypeLabelMap[type] || '资产')
+})
+
+const currentAssetPlaceholder = computed(() => {
+  const type = props.formData.assetType || 'SHOP'
+  return '添加' + (assetTypeLabelMap[type] || '资产')
+})
+
+// 显示面积相关的区块
+const showAreaFields = computed(() => {
+  const type = props.formData.assetType || 'SHOP'
+  return !noAreaTypes.includes(type)
+})
+
+const handleAssetTypeChange = (assetType) => {
+  // 切换资产类型时清空已选资产
+  props.formData.assetIds = []
+  props.formData.assetId = null
+  props.formData.leaseArea = null
+  // 通知父组件重新加载资产列表
+  emit('asset-type-change', assetType)
+}
+
+// ==================== 销售部门（SALES 子树，保留层级） ====================
+const filterDeptTree = (nodes) => {
+  if (!nodes || !nodes.length) return []
+  const result = []
+  for (const node of nodes) {
+    const children = filterDeptTree(node.children)
+    if (node.deptCategory === 'SALES' || children.length > 0) {
+      result.push({ ...node, children: children.length > 0 ? children : undefined })
+    }
+  }
+  return result
+}
 const salesDeptOptions = computed(() => {
-  return props.deptOptions.filter(d => d.deptCategory === 'SALES' && d.isLeaf === 1)
+  return filterDeptTree(props.deptOptions)
 })
 
 const handleSalesDeptChange = (deptId) => {
-  const selected = salesDeptOptions.value.find(d => d.id === deptId)
+  const selected = findInTree(salesDeptOptions.value, deptId)
   if (selected) {
     props.formData.salesDeptName = codeLabel(selected.deptCode, selected.deptName)
+    // 如果 orgId 还没有值，从销售部门取
+    if (!props.formData.orgId && selected.orgId) {
+      props.formData.orgId = selected.orgId
+    }
   } else {
     props.formData.salesDeptName = ''
   }
@@ -706,13 +840,34 @@ watch(
 // ==================== 签约部门和招商人员 ====================
 // 签约部门变更时同步更新 deptName
 const handleDeptChange = (deptId) => {
-  const selectedDept = props.deptOptions.find(item => item.id === deptId)
+  const selectedDept = findInTree(props.deptOptions, deptId)
   if (selectedDept) {
     props.formData.deptName = codeLabel(selectedDept.deptCode, selectedDept.deptName)
+    // 从部门节点获取 orgId（当前节点有则用，没有则向上追溯）
+    if (selectedDept.orgId) {
+      props.formData.orgId = selectedDept.orgId
+    } else if (deptId) {
+      const orgId = findOrgIdFromDeptTree(props.deptOptions, deptId)
+      if (orgId) props.formData.orgId = orgId
+    }
   } else {
     props.formData.deptName = ''
   }
   emit('dept-change', deptId, selectedDept)
+}
+
+// 从部门树向上查找 orgId
+const findOrgIdFromDeptTree = (tree, targetId, parentOrgId = null) => {
+  if (!tree || !tree.length) return parentOrgId
+  for (const node of tree) {
+    const currentOrgId = node.orgId || parentOrgId
+    if (String(node.id) === String(targetId)) return currentOrgId
+    if (node.children && node.children.length) {
+      const found = findOrgIdFromDeptTree(node.children, targetId, currentOrgId)
+      if (found) return found
+    }
+  }
+  return null
 }
 
 // 招商人员变更时同步更新 signPerson
@@ -850,23 +1005,23 @@ const handleSetMainBrand = (brandId) => {
   props.formData.brandId = brandId
 }
 
-// ==================== 签约公司多选 ====================
+// ==================== 收费主体多选 ====================
 const signCompanySelectValues = ref([])
 
-// 已选择的签约公司列表（基于 signCompanyIds 数组从 signCompanyOptions 中查找）
+// 已选择的收费主体列表（基于 signCompanyIds 数组从 signCompanyOptions 中查找）
 const selectedSignCompanies = computed(() => {
   const ids = (props.formData.signCompanyIds || []).map(String)
   if (!ids.length) return []
   return props.signCompanyOptions.filter(item => ids.includes(String(item.id)))
 })
 
-// 可选的签约公司列表（排除已选中的）
+// 可选的收费主体列表（排除已选中的）
 const availableSignCompanyOptions = computed(() => {
   const selectedIds = (props.formData.signCompanyIds || []).map(String)
   return props.signCompanyOptions.filter(item => !selectedIds.includes(String(item.id)))
 })
 
-// 批量添加签约公司
+// 批量添加收费主体
 const handleAddSignCompanies = (selectedIds) => {
   const currentIds = (props.formData.signCompanyIds || []).map(String)
   const newIds = selectedIds.map(String).filter(id => !currentIds.includes(id))
@@ -877,7 +1032,7 @@ const handleAddSignCompanies = (selectedIds) => {
   nextTick(() => { signCompanySelectValues.value = [] })
 }
 
-// 移除签约公司
+// 移除收费主体
 const handleRemoveSignCompany = (companyId) => {
   const currentIds = (props.formData.signCompanyIds || []).map(String)
   const newIds = currentIds.filter(id => String(id) !== String(companyId))
@@ -951,7 +1106,7 @@ watch(
   { immediate: true }
 )
 
-// 签约公司：当选项列表加载完成后，尝试从名称匹配ID
+// 收费主体：当选项列表加载完成后，尝试从名称匹配ID
 watch(
   [() => props.formData.signCompany, () => props.signCompanyOptions],
   ([newVal, options]) => {
@@ -1000,6 +1155,21 @@ watch(
   min-height: 50px;
   background: var(--bg-muted);
   width: 100%;
+
+  &.compact {
+    min-height: 36px;
+    padding: 6px 8px;
+    gap: 4px;
+
+    .select-tag {
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+
+    .add-tag-btn {
+      min-width: 60px;
+    }
+  }
 
   .select-tag {
     display: inline-flex;
@@ -1107,6 +1277,16 @@ watch(
   flex-wrap: wrap;
   align-items: center;
   gap: 4px;
+}
+
+// 参考价提示
+.ref-price-hint {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  background: var(--bg-muted);
+  border-radius: 4px;
 }
 
 // 主品牌标签样式

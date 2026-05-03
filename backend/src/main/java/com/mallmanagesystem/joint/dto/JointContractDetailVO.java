@@ -36,6 +36,8 @@ public class JointContractDetailVO implements Serializable {
     private Long merchantId;
     /** 商户名称 */
     private String merchantName;
+    /** 资产类型: SHOP/SHARED_SPACE */
+    private String assetType;
     /** 经营业态 */
     private String businessType;
     /** 业态名称 */
@@ -66,6 +68,10 @@ public class JointContractDetailVO implements Serializable {
     private List<Long> shopIds;
     /** 铺位名称列表 */
     private List<String> shopNames;
+    /** 共享空间ID列表 */
+    private List<Long> sharedSpaceIds;
+    /** 共享空间名称列表 */
+    private List<String> sharedSpaceNames;
     /** 总面积 */
     private BigDecimal totalArea;
     // ========== 合同期限 ==========
@@ -98,9 +104,9 @@ public class JointContractDetailVO implements Serializable {
     private Long signUserId;
     /** 签约人姓名 */
     private String signUserName;
-    /** 签约公司ID列表 */
+    /** 收费主体ID列表 */
     private List<Long> signCompanyIds;
-    /** 签约公司名称(逗号分隔) */
+    /** 收费主体名称(逗号分隔) */
     private String signCompany;
     /** 签订日期 */
     private LocalDate signDate;

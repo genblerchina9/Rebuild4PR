@@ -3,6 +3,8 @@ package com.mallmanagesystem.controller;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.entity.BaseFeeItem;
+import com.mallmanagesystem.entity.BaseFeeItemCompany;
+import com.mallmanagesystem.service.IBaseFeeItemCompanyService;
 import com.mallmanagesystem.service.IBaseFeeItemService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,6 +32,7 @@ import java.util.List;
 public class BaseFeeItemController {
 
     private final IBaseFeeItemService feeItemService;
+    private final IBaseFeeItemCompanyService feeItemCompanyService;
 
     /**
      * 分页查询费用项目
@@ -223,6 +226,66 @@ public class BaseFeeItemController {
         } catch (Exception e) {
             log.error("检查费用编码是否存在失败, itemCode: {}", itemCode, e);
             return Result.error("检查费用编码失败");
+        }
+    }
+
+    /**
+     * 获取指定组织下所有费用项的默认收费主体绑定
+     */
+    @GetMapping("/default-company")
+    @PreAuthorize("hasAuthority('base:feeItem:list')")
+    public Result<java.util.Map<Long, Long>> getDefaultCompanyMap(@RequestParam Long orgId) {
+        try {
+            return Result.success(feeItemCompanyService.getDefaultCompanyMap(orgId));
+        } catch (Exception e) {
+            log.error("获取费用项默认收费主体失败, orgId: {}", orgId, e);
+            return Result.error("获取默认收费主体失败");
+        }
+    }
+
+    /**
+     * 获取指定费用项在各组织下的默认收费主体绑定
+     */
+    @GetMapping("/{feeItemId}/company-bindings")
+    @PreAuthorize("hasAuthority('base:feeItem:list')")
+    public Result<List<BaseFeeItemCompany>> getFeeItemCompanyBindings(@PathVariable Long feeItemId) {
+        try {
+            return Result.success(feeItemCompanyService.getByFeeItemId(feeItemId));
+        } catch (Exception e) {
+            log.error("获取费用项收费主体绑定失败, feeItemId: {}", feeItemId, e);
+            return Result.error("获取绑定失败");
+        }
+    }
+
+    /**
+     * 保存单个费用项跨组织的收费主体绑定
+     */
+    @PostMapping("/{feeItemId}/company-bindings")
+    @PreAuthorize("hasAuthority('base:feeItem:edit')")
+    public Result<Void> saveFeeItemCompanyBindings(@PathVariable Long feeItemId,
+                                                    @RequestBody List<BaseFeeItemCompany> bindings) {
+        try {
+            feeItemCompanyService.saveByFeeItemId(feeItemId, bindings);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("保存费用项收费主体绑定失败, feeItemId: {}", feeItemId, e);
+            return Result.error("保存绑定失败");
+        }
+    }
+
+    /**
+     * 批量保存费用项-收费主体默认绑定（按组织）
+     */
+    @PostMapping("/default-company/batch")
+    @PreAuthorize("hasAuthority('base:feeItem:edit')")
+    public Result<Void> batchSaveDefaultCompany(@RequestParam Long orgId,
+                                                 @RequestBody List<BaseFeeItemCompany> bindings) {
+        try {
+            feeItemCompanyService.batchSave(orgId, bindings);
+            return Result.success();
+        } catch (Exception e) {
+            log.error("保存费用项默认收费主体失败, orgId: {}", orgId, e);
+            return Result.error("保存默认收费主体失败");
         }
     }
 }

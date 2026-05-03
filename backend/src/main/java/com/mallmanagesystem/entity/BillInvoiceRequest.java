@@ -29,6 +29,11 @@ public class BillInvoiceRequest implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
+    /** 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充） */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
     @TableField("request_no")
     private String requestNo;
 
@@ -56,6 +61,9 @@ public class BillInvoiceRequest implements Serializable {
 
     @TableField("deliver_type")
     private String deliverType;
+
+    @TableField("invoice_type")
+    private String invoiceType;
 
     @TableField("buyer_open_id")
     private String buyerOpenId;

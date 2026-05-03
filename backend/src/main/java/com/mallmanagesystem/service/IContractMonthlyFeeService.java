@@ -194,4 +194,25 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @return 生成的账单
      */
     ContractPaymentPlan generateBillFromFees(List<Long> feeIds);
+
+    /**
+     * 批量自动导入结算（按合同+月份分组匹配已有账单/结算单）
+     */
+    Map<String, Object> autoLinkFees(List<Long> feeIds);
+
+    /**
+     * 导出月度费用分解Excel
+     *
+     * @param contractId 合同ID
+     * @return Excel字节数组
+     */
+    byte[] exportMonthlyFees(Long contractId);
+
+    /**
+     * 更新单条月度费用（行内编辑）
+     *
+     * @param id          费用ID
+     * @param actualAmount 实际金额
+     */
+    void updateFeeAmount(Long id, BigDecimal actualAmount);
 }

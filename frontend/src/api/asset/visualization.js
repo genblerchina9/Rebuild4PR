@@ -61,7 +61,8 @@ export function batchCreateAssets(items) {
   return request({
     url: '/asset/visualization/batch-create',
     method: 'post',
-    data: { items }
+    data: { items },
+    timeout: 60000
   })
 }
 
@@ -99,7 +100,8 @@ export function saveFloorBackground(floorId, svgContent) {
   return request({
     url: `/asset/visualization/floor/${floorId}/background`,
     method: 'put',
-    data: { svgContent }
+    data: { svgContent },
+    timeout: 30000
   })
 }
 

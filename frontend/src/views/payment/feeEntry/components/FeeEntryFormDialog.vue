@@ -22,10 +22,15 @@
         >
           <el-option
             v-for="item in contractOptions"
-            :key="item.id"
+            :key="item.contractType + '-' + item.id"
             :label="`${item.contractNo} - ${item.merchantName}`"
             :value="item.id"
-          />
+          >
+            <span>{{ item.contractNo }} - {{ item.merchantName }}</span>
+            <el-tag size="small" :type="item.contractType === 'JOINT' ? 'warning' : 'primary'" style="margin-left: 8px">
+              {{ item.contractType === 'JOINT' ? '联营' : '租赁' }}
+            </el-tag>
+          </el-option>
         </el-select>
       </el-form-item>
 
@@ -61,7 +66,6 @@
         <el-input-number
           v-model="form.amount"
           :precision="2"
-          :min="0"
           :step="100"
           style="width: 100%"
         />
@@ -111,6 +115,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import { addManualFee } from '@/api/merchant/contractMonthlyFee'
 import { getContractPage } from '@/api/merchant/contract'
+import { getContractPage as getJointContractPage } from '@/api/joint/contract'
 import { getActiveFeeItems } from '@/api/system/feeItem'
 
 const props = defineProps({
@@ -132,6 +137,7 @@ const isEdit = computed(() => props.feeData && props.feeData.id)
 
 const form = reactive({
   contractId: null,
+  contractType: 'RENTAL',
   yearMonth: '',
   feeItemId: null,
   amount: 0,
@@ -147,20 +153,25 @@ const rules = computed(() => ({
   amount: [{ required: true, message: t('common.inputPlaceholder'), trigger: 'blur' }]
 }))
 
-// 搜索合同
+// 搜索合同（同时搜索租赁和联营合同）
 const searchContracts = async (query) => {
   if (!query || query.length < 1) return
   searchingContract.value = true
   try {
-    const res = await getContractPage({
-      page: 1,
-      size: 20,
-      contractNo: query,
-      status: 'ACTIVE'
-    })
-    if (res.code === 200) {
-      contractOptions.value = res.data?.records || []
+    const [rentalRes, jointRes] = await Promise.allSettled([
+      getContractPage({ page: 1, size: 20, keyword: query, contractStatus: 'ACTIVE' }),
+      getJointContractPage({ pageNum: 1, pageSize: 20, contractNo: query, status: 'EFFECTIVE' })
+    ])
+    const results = []
+    if (rentalRes.status === 'fulfilled' && rentalRes.value.code === 200) {
+      const records = rentalRes.value.data?.records || []
+      records.forEach(r => results.push({ ...r, contractType: 'RENTAL' }))
     }
+    if (jointRes.status === 'fulfilled' && jointRes.value.code === 200) {
+      const records = jointRes.value.data?.records || []
+      records.forEach(r => results.push({ ...r, contractType: 'JOINT' }))
+    }
+    contractOptions.value = results
   } catch (error) {
     console.error('Search contracts failed:', error)
   } finally {
@@ -180,8 +191,11 @@ const loadFeeItems = async () => {
   }
 }
 
-const handleContractChange = () => {
-  // 可以根据合同设置默认值
+const handleContractChange = (val) => {
+  const selected = contractOptions.value.find(i => i.id === val)
+  if (selected) {
+    form.contractType = selected.contractType || 'RENTAL'
+  }
 }
 
 const handleFeeItemChange = (feeItemId) => {
@@ -203,6 +217,7 @@ const handleSubmit = async () => {
   try {
     const data = {
       contractId: form.contractId,
+      contractType: form.contractType,
       feeItemId: form.feeItemId,
       feeType: form.feeType,
       yearMonth: form.yearMonth,
@@ -232,6 +247,7 @@ const handleClose = () => {
   formRef.value?.resetFields()
   Object.assign(form, {
     contractId: null,
+    contractType: 'RENTAL',
     yearMonth: '',
     feeItemId: null,
     amount: 0,
@@ -248,6 +264,7 @@ watch(() => props.visible, (val) => {
     if (props.feeData && props.feeData.id) {
       Object.assign(form, {
         contractId: props.feeData.contractId,
+        contractType: props.feeData.contractType || 'RENTAL',
         yearMonth: props.feeData.yearMonth,
         feeItemId: props.feeData.feeItemId,
         amount: props.feeData.actualAmount,

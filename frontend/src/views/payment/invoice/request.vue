@@ -134,8 +134,8 @@
         </vxe-column>
         <vxe-column field="invoiceType" :title="t('merchant.invoice.invoiceType')" width="100" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row.invoiceRecord?.invoiceType === '2'" size="small" type="danger">{{ t('merchant.invoice.invoiceTypeSpecial') }}</el-tag>
-            <el-tag v-else-if="row.invoiceRecord?.invoiceType === '1'" size="small" type="info">{{ t('merchant.invoice.invoiceTypeOrdinary') }}</el-tag>
+            <el-tag v-if="row.invoiceType === '2'" size="small" type="danger">{{ t('merchant.invoice.invoiceTypeSpecial') }}</el-tag>
+            <el-tag v-else-if="row.invoiceType === '1'" size="small" type="info">{{ t('merchant.invoice.invoiceTypeOrdinary') }}</el-tag>
             <span v-else class="text-muted">{{ t('merchant.invoice.invoiceTypePending') }}</span>
           </template>
         </vxe-column>

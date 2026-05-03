@@ -5,7 +5,9 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.joint.dto.*;
 import com.mallmanagesystem.joint.entity.JointSettlement;
 import com.mallmanagesystem.joint.service.IJointSettlementService;
+import com.mallmanagesystem.joint.service.ISettlementApprovalService;
 import com.mallmanagesystem.annotation.Log;
+import com.mallmanagesystem.workflow.dto.ProcessProgressDTO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -26,6 +28,7 @@ import java.util.List;
 public class JointSettlementController {
 
     private final IJointSettlementService jointSettlementService;
+    private final ISettlementApprovalService settlementApprovalService;
     @GetMapping("/page")
     @PreAuthorize("hasAuthority('joint:settlement:list')")
     public Result<PageResult<JointSettlementListVO>> getPage(
@@ -43,8 +46,9 @@ public class JointSettlementController {
     @PostMapping("/generate")
     @PreAuthorize("hasAuthority('joint:settlement:generate')")
     @Log(module = "联营结算", function = "生成结算单", description = "生成月度结算单", businessType = Log.BusinessType.INSERT, operationType = "ADD")
-    public Result<Void> generate(@RequestParam String yearMonth) {
-        jointSettlementService.generateMonthlySettlement(yearMonth);
+    public Result<Void> generate(@RequestParam String yearMonth,
+                                  @RequestParam(required = false) List<Long> contractIds) {
+        jointSettlementService.generateMonthlySettlement(yearMonth, contractIds);
         return Result.success();
     }
     @PostMapping("/generate-single")
@@ -101,5 +105,72 @@ public class JointSettlementController {
             @PathVariable Long contractId) {
         List<JointSettlement> settlements = jointSettlementService.getPendingSettlements(contractId);
         return Result.success(settlements);
+    }
+
+    @PutMapping("/fee/{feeId}/collection-method")
+    @PreAuthorize("hasAuthority('joint:settlement:settle')")
+    @Log(module = "联营结算", function = "修改收款方式", description = "修改费用收款方式", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> updateFeeCollectionMethod(@PathVariable Long feeId,
+                                                    @RequestParam String collectionMethod) {
+        jointSettlementService.updateFeeCollectionMethod(feeId, collectionMethod);
+        return Result.success();
+    }
+
+    /**
+     * 将手动费用导入联营结算单
+     */
+    @PostMapping("/link-fees")
+    @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
+    @Log(module = "联营结算", function = "导入费用", description = "将手动费用导入联营结算单", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<Void> linkFeesToSettlement(@RequestBody java.util.Map<String, Object> body) {
+        try {
+            @SuppressWarnings("unchecked")
+            java.util.List<?> rawIds = (java.util.List<?>) body.get("feeIds");
+            java.util.List<Long> feeIds = rawIds.stream()
+                    .map(id -> Long.valueOf(id.toString()))
+                    .collect(java.util.stream.Collectors.toList());
+            Long settlementId = Long.valueOf(body.get("settlementId").toString());
+            jointSettlementService.linkFeesToSettlement(feeIds, settlementId);
+            return Result.success();
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    // ==================== 审批相关端点 ====================
+
+    @PostMapping("/{id}/submit-approval")
+    @PreAuthorize("hasAuthority('joint:settlement:confirm')")
+    @Log(module = "联营结算", function = "提交审批", description = "提交联营结算审批", businessType = Log.BusinessType.UPDATE, operationType = "UPDATE")
+    public Result<JointSettlement> submitApproval(@PathVariable Long id) {
+        try {
+            JointSettlement result = settlementApprovalService.submitSettlementApproval(id);
+            return Result.success(result);
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/approval-progress")
+    @PreAuthorize("hasAuthority('joint:settlement:query')")
+    public Result<ProcessProgressDTO> getApprovalProgress(@PathVariable Long id) {
+        try {
+            ProcessProgressDTO progress = settlementApprovalService.getApprovalProgress(id);
+            return Result.success(progress);
+        } catch (Exception e) {
+            return Result.error(e.getMessage());
+        }
+    }
+
+    @GetMapping("/{id}/can-submit-approval")
+    @PreAuthorize("hasAuthority('joint:settlement:query')")
+    public Result<Boolean> canSubmitApproval(@PathVariable Long id) {
+        return Result.success(settlementApprovalService.canSubmitApproval(id));
+    }
+
+    @GetMapping("/{id}/is-in-approval")
+    @PreAuthorize("hasAuthority('joint:settlement:query')")
+    public Result<Boolean> isInApproval(@PathVariable Long id) {
+        return Result.success(settlementApprovalService.isInApproval(id));
     }
 }

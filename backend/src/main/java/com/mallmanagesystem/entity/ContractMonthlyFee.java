@@ -33,6 +33,13 @@ public class ContractMonthlyFee implements Serializable {
     private Long id;
 
     /**
+     * 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充当前登录组织）
+     */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
+    /**
      * 合同ID
      */
     @TableField("contract_id")
@@ -108,6 +115,19 @@ public class ContractMonthlyFee implements Serializable {
      */
     @TableField("fee_item_name")
     private String feeItemName;
+
+    /**
+     * 收费主体ID
+     */
+    @TableField("sign_company_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signCompanyId;
+
+    /**
+     * 收费主体名称
+     */
+    @TableField("sign_company_name")
+    private String signCompanyName;
 
     /**
      * 计费方式
@@ -315,4 +335,12 @@ public class ContractMonthlyFee implements Serializable {
     /** 税率（来自 base_fee_item） */
     @TableField(exist = false)
     private java.math.BigDecimal taxRate;
+
+    /** 费用编码（来自 base_fee_item.item_code） */
+    @TableField(exist = false)
+    private String feeItemCode;
+
+    /** 合同计费标准描述（如"65.00元/㎡/月"、"300.00元/月"） */
+    @TableField(exist = false)
+    private String calcDesc;
 }

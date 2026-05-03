@@ -26,6 +26,11 @@ public class JointSettlement implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
 
+    /** 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充当前登录组织） */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
+
     /** 结算单号 */
     @TableField("settlement_no")
     private String settlementNo;
@@ -110,6 +115,13 @@ public class JointSettlement implements Serializable {
     /** 状态：DRAFT/CONFIRMED/SETTLED/PAID */
     @TableField("status")
     private String status;
+    /** 审批状态(PENDING/APPROVING/APPROVED/REJECTED) */
+    @TableField("approval_status")
+    private String approvalStatus;
+    /** 审批流程实例ID */
+    @TableField("approval_instance_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long approvalInstanceId;
     /** 支付凭证 */
     @TableField("payment_voucher")
     private String paymentVoucher;

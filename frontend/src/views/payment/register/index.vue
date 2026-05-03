@@ -348,47 +348,46 @@ function getStatusType(status) {
 
 <style lang="scss" scoped>
 .payment-register-page {
-  padding: 20px;
-}
+  .page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
 
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16px;
-}
+    .page-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 0;
+    }
+  }
 
-.page-title {
-  font-size: var(--font-size-page-title);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
-}
+  .filter-card {
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+    margin-bottom: 16px;
+  }
 
-.filter-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-lg);
-  padding: 16px;
-  margin-bottom: 16px;
-}
+  .filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
 
-.filter-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
+  .data-card {
+    padding: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-light);
+    border-radius: 8px;
+  }
 
-.data-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-base);
-  border-radius: var(--radius-lg);
-  padding: 16px;
-}
-
-.pagination-wrap {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 16px;
+  .pagination-wrap {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
+  }
 }
 
 .mono {

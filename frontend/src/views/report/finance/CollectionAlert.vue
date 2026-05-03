@@ -31,16 +31,24 @@
           <div class="stat-value danger">{{ formatMoney(summaryData.overdueAmount) }}</div>
         </div>
       </el-col>
-      <el-col :xs="24" :sm="12" :md="6" :lg="6">
+      <el-col :xs="24" :sm="12" :md="4" :lg="4">
         <div class="stat-card">
           <div class="stat-label">{{ t('report.collection.overdueBillCount') }}</div>
           <div class="stat-value">{{ summaryData.overdueBillCount ?? '-' }}</div>
         </div>
       </el-col>
-      <el-col :xs="24" :sm="12" :md="6" :lg="6">
+      <el-col :xs="24" :sm="12" :md="4" :lg="4">
         <div class="stat-card">
           <div class="stat-label">{{ t('report.collection.avgOverdueDays') }}</div>
           <div class="stat-value">{{ summaryData.avgOverdueDays != null ? summaryData.avgOverdueDays + t('common.day') : '-' }}</div>
+        </div>
+      </el-col>
+      <el-col :xs="24" :sm="12" :md="4" :lg="4">
+        <div class="stat-card">
+          <div class="stat-label">收缴率同比</div>
+          <div class="stat-value" :class="{ success: summaryData.collectionRateYoy > 0, danger: summaryData.collectionRateYoy < 0 }">
+            {{ summaryData.collectionRateYoy != null ? (summaryData.collectionRateYoy >= 0 ? '+' : '') + Number(summaryData.collectionRateYoy).toFixed(1) + 'pp' : '--' }}
+          </div>
         </div>
       </el-col>
     </el-row>
@@ -97,7 +105,8 @@ const summaryData = ref({
   totalReceived: 0,
   overdueAmount: 0,
   overdueBillCount: 0,
-  avgOverdueDays: 0
+  avgOverdueDays: 0,
+  collectionRateYoy: null
 })
 
 // 图表数据
@@ -384,7 +393,8 @@ async function fetchData(params = {}) {
       totalReceived: data.totalReceived ?? 0,
       overdueAmount: data.overdueAmount ?? 0,
       overdueBillCount: data.overdueCount ?? 0,
-      avgOverdueDays: data.avgOverdueDays ?? 0
+      avgOverdueDays: data.avgOverdueDays ?? 0,
+      collectionRateYoy: data.collectionRateYoy ?? null
     }
 
     // 逾期天数分布 — backend: overdueBuckets (not overdueDistribution)

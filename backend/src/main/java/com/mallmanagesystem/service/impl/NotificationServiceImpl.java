@@ -163,8 +163,11 @@ public class NotificationServiceImpl extends ServiceImpl<SysNotificationMapper, 
     }
 
     /**
-     * 推送通知给用户（双写：WebSocket + SSE + Redis跨实例广播）
-     * Phase 2 双写期：WebSocket 给小程序，SSE 给 Web 端
+     * 推送通知给用户（WebSocket 给小程序端 + Redis Pub/Sub 给 Web SSE 端）
+     * <p>
+     * SSE 推送统一走 Redis Pub/Sub：本实例和其他实例的 SseRedisSubscriber 各自
+     * 判断用户是否在本地连接，有则推送，无则跳过。避免本实例直推 + Redis 回环导致重复。
+     * </p>
      */
     private void pushToUser(Long userId, SysNotification notification) {
         Map<String, Object> dataMap = new HashMap<String, Object>();
@@ -187,18 +190,21 @@ public class NotificationServiceImpl extends ServiceImpl<SysNotificationMapper, 
             log.debug("WebSocket推送失败（小程序端）: userId={}", userId);
         }
 
-        // 2. SSE 推送（服务 Web 端）+ Redis 跨实例广播
+        // 2. SSE 推送（统一走 Redis Pub/Sub，由各实例 SseRedisSubscriber 分发）
         try {
-            sseEmitterManager.sendToUser(userId, "NOTIFICATION", dataMap);
-
-            // Redis Pub/Sub：通知其他实例也尝试推送
             Map<String, Object> redisMsg = new HashMap<String, Object>();
             redisMsg.put("type", "NOTIFICATION");
             redisMsg.put("userId", userId);
             redisMsg.put("data", dataMap);
             redisTemplate.convertAndSend(SseRedisConfig.CHANNEL_NOTIFY, JSON.toJSONString(redisMsg));
         } catch (Exception e) {
-            log.debug("SSE推送失败: userId={}", userId);
+            // Redis 不可用时降级：直接本地 SSE 推送
+            log.debug("Redis广播失败，降级为本地SSE直推: userId={}", userId);
+            try {
+                sseEmitterManager.sendToUser(userId, "NOTIFICATION", dataMap);
+            } catch (Exception ex) {
+                log.debug("SSE降级推送也失败: userId={}", userId);
+            }
         }
     }
 }

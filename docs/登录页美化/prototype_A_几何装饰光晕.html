@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>方案A - 几何装饰 + 渐变光晕</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+
+    .login-container {
+      min-height: 100vh;
+      display: flex;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* 语言切换 */
+    .lang-switch {
+      position: absolute;
+      top: 20px;
+      right: 24px;
+      z-index: 10;
+      display: flex;
+      gap: 8px;
+    }
+    .lang-btn {
+      padding: 6px 14px;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      background: white;
+      color: #4A5568;
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .lang-btn:hover { border-color: #1A365D; color: #1A365D; }
+    .lang-btn.active {
+      background: #1A365D;
+      color: white;
+      border-color: #1A365D;
+    }
+
+    /* ========================================
+       左侧品牌区 - 方案A核心改动
+       ======================================== */
+    .brand-section {
+      flex: 1;
+      background: linear-gradient(160deg, #0F2440, #1A365D, #2A4A7F);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 40px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* --- 光晕装饰（新增）--- */
+    .brand-section::before {
+      content: '';
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, rgba(196, 154, 108, 0.15) 0%, transparent 70%);
+      top: -100px;
+      right: -100px;
+      animation: glowDrift 8s ease-in-out infinite alternate;
+    }
+    .brand-section::after {
+      content: '';
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      background: radial-gradient(circle, rgba(42, 74, 127, 0.3) 0%, transparent 70%);
+      bottom: -80px;
+      left: -60px;
+      animation: glowDrift2 10s ease-in-out infinite alternate;
+    }
+    @keyframes glowDrift {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(-40px, 30px) scale(1.1); }
+    }
+    @keyframes glowDrift2 {
+      from { transform: translate(0, 0) scale(1); }
+      to { transform: translate(30px, -20px) scale(1.15); }
+    }
+
+    /* --- 几何装饰（新增）--- */
+    .geo-shape {
+      position: absolute;
+      border: 1.5px solid rgba(196, 154, 108, 0.2);
+      pointer-events: none;
+    }
+    .geo-ring-1 {
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      top: 8%;
+      left: 8%;
+      animation: geoFloat1 12s ease-in-out infinite;
+    }
+    .geo-ring-2 {
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      bottom: 15%;
+      right: 12%;
+      border-color: rgba(196, 154, 108, 0.15);
+      animation: geoFloat2 15s ease-in-out infinite;
+    }
+    .geo-square {
+      width: 80px; height: 80px;
+      top: 20%;
+      right: 25%;
+      transform: rotate(45deg);
+      border-color: rgba(255, 255, 255, 0.08);
+      animation: geoSpin 20s linear infinite;
+    }
+    .geo-diamond {
+      width: 50px; height: 50px;
+      bottom: 25%;
+      left: 15%;
+      transform: rotate(45deg);
+      border-color: rgba(196, 154, 108, 0.12);
+      animation: geoSpin 25s linear infinite reverse;
+    }
+    .geo-line-1 {
+      width: 1.5px; height: 150px;
+      top: 30%;
+      right: 40%;
+      border: none;
+      background: linear-gradient(to bottom, transparent, rgba(196, 154, 108, 0.15), transparent);
+      transform: rotate(25deg);
+    }
+    .geo-line-2 {
+      width: 1.5px; height: 120px;
+      bottom: 20%;
+      left: 30%;
+      border: none;
+      background: linear-gradient(to bottom, transparent, rgba(255,255,255,0.08), transparent);
+      transform: rotate(-15deg);
+    }
+    @keyframes geoFloat1 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(15px, -10px); }
+    }
+    @keyframes geoFloat2 {
+      0%, 100% { transform: translate(0, 0); }
+      50% { transform: translate(-10px, 15px); }
+    }
+    @keyframes geoSpin {
+      from { transform: rotate(45deg); }
+      to { transform: rotate(405deg); }
+    }
+
+    /* 品牌内容 */
+    .brand-content {
+      max-width: 480px;
+      width: 100%;
+      color: white;
+      text-align: center;
+      position: relative;
+      z-index: 2;
+      animation: fadeInLeft 0.6s ease-out;
+    }
+    .brand-icon {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 32px;
+      background: rgba(196, 154, 108, 0.15);
+      border: 2px solid rgba(196, 154, 108, 0.4);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(10px);
+      animation: breathe 3s ease-in-out infinite;
+    }
+    @keyframes breathe {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(196, 154, 108, 0.2); }
+      50% { box-shadow: 0 0 30px 5px rgba(196, 154, 108, 0.15); }
+    }
+    .brand-icon svg { width: 48px; height: 48px; color: #C49A6C; }
+    .brand-title {
+      font-size: 42px;
+      font-weight: 700;
+      margin: 0 0 12px 0;
+      color: white;
+      letter-spacing: 4px;
+    }
+    .brand-subtitle {
+      font-size: 16px;
+      color: rgba(255, 255, 255, 0.7);
+      margin: 0 0 60px 0;
+      letter-spacing: 2px;
+    }
+
+    /* 特性列表 - 增强版 */
+    .features-list {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      margin-bottom: 80px;
+      text-align: left;
+    }
+    .feature-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.85);
+      padding-left: 16px;
+      border-left: 3px solid rgba(196, 154, 108, 0.4);
+      transition: all 0.3s;
+    }
+    .feature-item:hover {
+      border-left-color: #C49A6C;
+      padding-left: 22px;
+      color: white;
+    }
+    .feature-item svg { width: 20px; height: 20px; color: #E8D5BC; flex-shrink: 0; }
+
+    .brand-footer {
+      position: absolute;
+      bottom: 40px;
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    .brand-footer p {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.5);
+      margin: 0 0 4px 0;
+    }
+
+    /* ========================================
+       右侧表单区
+       ======================================== */
+    .form-section {
+      width: 480px;
+      background: white;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px;
+      box-shadow: -4px 0 20px rgba(0, 0, 0, 0.05);
+      position: relative;
+      z-index: 3;
+    }
+    .form-container {
+      width: 100%;
+      max-width: 400px;
+      animation: fadeInRight 0.6s ease-out;
+    }
+    .form-header { margin-bottom: 40px; text-align: center; }
+    .form-title { font-size: 28px; font-weight: 600; color: #1A202C; margin: 0 0 12px 0; }
+    .form-subtitle { font-size: 14px; color: #718096; margin: 0; }
+
+    .form-group { margin-bottom: 24px; }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #4A5568;
+      margin-bottom: 8px;
+    }
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .input-wrapper svg {
+      position: absolute;
+      left: 14px;
+      width: 18px;
+      height: 18px;
+      color: #718096;
+      pointer-events: none;
+    }
+    .input-wrapper input,
+    .input-wrapper select {
+      width: 100%;
+      height: 42px;
+      background: #F7F8FA;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      padding: 0 16px 0 42px;
+      font-size: 14px;
+      color: #1A202C;
+      outline: none;
+      transition: all 0.2s;
+      font-family: inherit;
+      appearance: none;
+    }
+    .input-wrapper input:focus,
+    .input-wrapper select:focus {
+      background: white;
+      border-color: #1A365D;
+      box-shadow: 0 0 0 3px rgba(26, 54, 93, 0.08);
+    }
+    .input-wrapper input::placeholder { color: #A0AEC0; }
+
+    .captcha-row { display: flex; gap: 12px; }
+    .captcha-row .input-wrapper { flex: 1; }
+    .captcha-box {
+      width: 120px;
+      height: 42px;
+      border: 1px solid #E2E8F0;
+      border-radius: 6px;
+      background: #F7F8FA;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      color: #718096;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .captcha-box:hover { border-color: #1A365D; }
+
+    .form-options {
+      display: flex;
+      align-items: center;
+      margin-bottom: 24px;
+    }
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: #4A5568;
+      cursor: pointer;
+    }
+    .checkbox-label input[type="checkbox"] {
+      width: 16px; height: 16px;
+      accent-color: #1A365D;
+    }
+
+    .login-button {
+      width: 100%;
+      height: 44px;
+      background: linear-gradient(135deg, #1A365D, #2A4A7F);
+      border: none;
+      border-radius: 6px;
+      color: white;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s;
+      position: relative;
+      overflow: hidden;
+    }
+    .login-button:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(26, 54, 93, 0.3);
+    }
+    .login-button:active { transform: translateY(0); }
+    .login-button::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(
+        to right,
+        transparent 0%,
+        rgba(255,255,255,0.1) 50%,
+        transparent 100%
+      );
+      transform: rotate(45deg) translateX(-100%);
+      transition: transform 0.6s;
+    }
+    .login-button:hover::after {
+      transform: rotate(45deg) translateX(100%);
+    }
+
+    @keyframes fadeInLeft {
+      from { opacity: 0; transform: translateX(-30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes fadeInRight {
+      from { opacity: 0; transform: translateX(30px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* 方案标签 */
+    .scheme-badge {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: rgba(15, 36, 64, 0.9);
+      color: #C49A6C;
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      z-index: 100;
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(196, 154, 108, 0.3);
+    }
+  </style>
+</head>
+<body>
+  <div class="login-container">
+    <!-- 语言切换 -->
+    <div class="lang-switch">
+      <button class="lang-btn active">中</button>
+      <button class="lang-btn">EN</button>
+    </div>
+
+    <!-- 左侧品牌区 -->
+    <div class="brand-section">
+      <!-- 几何装饰 -->
+      <div class="geo-shape geo-ring-1"></div>
+      <div class="geo-shape geo-ring-2"></div>
+      <div class="geo-shape geo-square"></div>
+      <div class="geo-shape geo-diamond"></div>
+      <div class="geo-shape geo-line-1"></div>
+      <div class="geo-shape geo-line-2"></div>
+
+      <div class="brand-content">
+        <div class="brand-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+        </div>
+        <h1 class="brand-title">融商智管</h1>
+        <p class="brand-subtitle">购物中心综合运营管理平台</p>
+
+        <div class="features-list">
+          <div class="feature-item">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <span>安全可靠的数据保障体系</span>
+          </div>
+          <div class="feature-item">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            <span>高效运营的智能管理工具</span>
+          </div>
+          <div class="feature-item">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span>深度洞察的经营数据分析</span>
+          </div>
+        </div>
+
+        <div class="brand-footer">
+          <p>&copy; 2025 融商智管 v1.0.0</p>
+          <p>购物中心综合运营管理系统</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 右侧表单区 -->
+    <div class="form-section">
+      <div class="form-container">
+        <div class="form-header">
+          <h2 class="form-title">欢迎登录</h2>
+          <p class="form-subtitle">欢迎回到融商智管系统</p>
+        </div>
+
+        <div class="form-group">
+          <label>用户名</label>
+          <div class="input-wrapper">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <input type="text" placeholder="请输入用户名">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>密码</label>
+          <div class="input-wrapper">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <input type="password" placeholder="请输入密码">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>组织</label>
+          <div class="input-wrapper">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2" ry="2"/><path d="M9 22v-4h6v4"/></svg>
+            <select>
+              <option value="">请选择组织</option>
+              <option>融商集团总部</option>
+              <option>万象城旗舰店</option>
+              <option>星河购物中心</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-options">
+          <label class="checkbox-label">
+            <input type="checkbox"> 记住用户名
+          </label>
+        </div>
+
+        <button class="login-button">登 录</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="scheme-badge">方案A - 几何装饰 + 渐变光晕</div>
+</body>
+</html>

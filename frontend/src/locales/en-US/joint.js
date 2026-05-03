@@ -105,7 +105,7 @@ export default {
       categoryRequired: 'Please select business category',
       salesDeptRequired: 'Please select sales department',
       brandRequired: 'Please select at least one brand',
-      signCompanyRequired: 'Please select signing company',
+      signCompanyRequired: 'Please select billing entity',
       signDateRequired: 'Please select signing date',
 
       // Basic Info - Brand
@@ -123,8 +123,8 @@ export default {
       selectedShopsCount: '{count} shops',
       shopRequired: 'Please select shop',
 
-      // Basic Info - Sign Company
-      signCompany: 'Signing Company',
+      // Basic Info - Billing Entity
+      signCompany: 'Billing Entity',
       addCompany: '+ Add Company',
 
       // Basic Info - Contract Period
@@ -284,6 +284,7 @@ export default {
       loadDetailFailed: 'Failed to load contract detail',
       generateSuccess: 'Settlement generated successfully',
       generateFailed: 'Generation failed',
+
       generateMonthly: 'Generate Settlement',
       selectMonth: 'Select Month',
       monthRequired: 'Please select settlement month',
@@ -315,6 +316,8 @@ export default {
       settle: 'Settle',
       pay: 'Pay',
       selectMonth: 'Select Month',
+      selectContract: 'Select Contract',
+      allContracts: 'All Contracts (select none for all)',
 
       // Detail
       detailTitle: 'Settlement Detail',
@@ -369,6 +372,51 @@ export default {
       settleTitle: 'Settlement',
       loadDetailFailed: 'Failed to load settlement detail',
       salesShortfall: 'Sales Shortfall',
+
+      // Product sales detail
+      productSalesDetail: 'Product Sales Detail',
+      productCode: 'Product Code',
+      productName: 'Product Name',
+      salesDept: 'Sales Dept',
+      salesQuantity: 'Qty',
+      salesAmountLabel: 'Sales Amt',
+      discountAmount: 'Discount',
+      couponAmount: 'Coupon',
+      commissionRate: 'Rate(%)',
+      taxedSettlement: 'Taxed Settlement Amt',
+      taxRate: 'Tax(%)',
+      taxAmount: 'Tax Amt',
+      untaxedSettlement: 'Untaxed Settlement Amt',
+
+      // Fee detail
+      feeDetail: 'Fee Detail',
+      feeItemName: 'Fee Name',
+      feeAttribute: 'Attribute',
+      feeAttributeCost: 'Cost',
+      feeAttributeFee: 'Fee',
+      collectionMethod: 'Collection',
+      collectionMethodDeduct: 'Deduct',
+      collectionMethodCash: 'Cash',
+      feeAmountLabel: 'Fee Amt',
+      affectsPayable: 'Affects Payable',
+
+      // Summary
+      amountSummary: 'Amount Summary',
+      summaryBar: 'Summary',
+      totalGuarantee: 'Guarantee',
+      totalCommissionAmount: 'Commission',
+      totalFeeAmount: 'Total Fees',
+      deductFeeAmount: 'Fees (Deduct)',
+      cashFeeAmount: 'Fees (Cash)',
+      totalPayable: 'Total Payable',
+      merchantInvoiceAmount: 'Merchant Invoice',
+      mallInvoiceAmount: 'Mall Invoice',
+      cashPaymentTotal: 'Cash Payment',
+      noProductData: 'No product sales data',
+      noFeeData: 'No fee data',
+      basicInfo: 'Basic Info',
+      print: 'Print',
+      settlementPeriod: 'Period',
 
       // Sales Input
       inputSalesTitle: 'Input Sales Data',

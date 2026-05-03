@@ -40,9 +40,9 @@
         <el-col :span="12">
           <el-form-item :label="t('systemMgmt.notificationTemplate.type')" prop="type">
             <el-select v-model="formData.type" style="width: 100%" :teleported="false">
-              <el-option label="BUSINESS" value="BUSINESS" />
-              <el-option label="APPROVAL" value="APPROVAL" />
-              <el-option label="SYSTEM" value="SYSTEM" />
+              <el-option :label="t('systemMgmt.notificationTemplate.typeBusiness')" value="BUSINESS" />
+              <el-option :label="t('systemMgmt.notificationTemplate.typeApproval')" value="APPROVAL" />
+              <el-option :label="t('systemMgmt.notificationTemplate.typeSystem')" value="SYSTEM" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -100,9 +100,9 @@
         <el-col :span="12">
           <el-form-item :label="t('systemMgmt.notificationTemplate.channels')" prop="channels">
             <el-select v-model="formData.channels" style="width: 100%" :teleported="false">
-              <el-option label="IN_APP" value="IN_APP" />
-              <el-option label="IN_APP,MINI_APP" value="IN_APP,MINI_APP" />
-              <el-option label="MINI_APP" value="MINI_APP" />
+              <el-option :label="t('systemMgmt.notificationTemplate.channelInApp')" value="IN_APP" />
+              <el-option :label="t('systemMgmt.notificationTemplate.channelInAppMini')" value="IN_APP,MINI_APP" />
+              <el-option :label="t('systemMgmt.notificationTemplate.channelMiniApp')" value="MINI_APP" />
             </el-select>
           </el-form-item>
         </el-col>
@@ -112,9 +112,9 @@
         <el-col :span="8">
           <el-form-item :label="t('systemMgmt.notificationTemplate.priority')" prop="priority">
             <el-select v-model="formData.priority" style="width: 100%" :teleported="false">
-              <el-option label="HIGH" value="HIGH" />
-              <el-option label="NORMAL" value="NORMAL" />
-              <el-option label="LOW" value="LOW" />
+              <el-option :label="t('systemMgmt.notificationTemplate.priorityHigh')" value="HIGH" />
+              <el-option :label="t('systemMgmt.notificationTemplate.priorityNormal')" value="NORMAL" />
+              <el-option :label="t('systemMgmt.notificationTemplate.priorityLow')" value="LOW" />
             </el-select>
           </el-form-item>
         </el-col>

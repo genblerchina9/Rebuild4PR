@@ -36,6 +36,9 @@ public class SalesReportSubmitDTO {
     /** 数据来源：MANUAL */
     private String source;
 
+    /** 填报类型：MERCHANT_SELF(商户自报) / OPERATION_PROXY(运营代报) */
+    private String reportType;
+
     /** 终端号 */
     private String terminalNo;
 

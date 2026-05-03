@@ -1,5 +1,6 @@
 package com.mallmanagesystem.entity;
 
+import com.baomidou.mybatisplus.annotation.FieldFill;
 import com.baomidou.mybatisplus.annotation.IdType;
 import com.baomidou.mybatisplus.annotation.TableField;
 import com.baomidou.mybatisplus.annotation.TableId;
@@ -26,6 +27,11 @@ public class MerchantSalesItem implements Serializable {
     @TableId(value = "id", type = IdType.ASSIGN_ID)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long id;
+
+    /** 组织ID（数据权限隔离用，新增时由 MetaObjectHandler 自动填充） */
+    @TableField(value = "org_id", fill = FieldFill.INSERT)
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
 
     /** 关联 merchant_sales_report.id */
     @TableField("report_id")
@@ -74,6 +80,10 @@ public class MerchantSalesItem implements Serializable {
     @TableField("salesperson_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long salespersonId;
+
+    /** 销售类型: DINE_IN/TAKEOUT/GROUP_BUY/DELIVERY/ONLINE/OFFLINE/OTHER */
+    @TableField("sales_type")
+    private String salesType;
 
     /** 行号 */
     @TableField("row_no")

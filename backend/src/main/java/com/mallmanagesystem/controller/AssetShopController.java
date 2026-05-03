@@ -50,9 +50,10 @@ public class AssetShopController {
 
     @GetMapping("/list")
     @PreAuthorize("hasAuthority('asset:shop:list')")
-    public Result<List<AssetShop>> getAllShops() {
+    public Result<List<AssetShop>> getAllShops(
+            @RequestParam(required = false) String status) {
         try {
-            List<AssetShop> shops = assetShopService.getAllShops();
+            List<AssetShop> shops = assetShopService.getAllShops(status);
             return Result.success(shops);
         } catch (Exception e) {
             log.error("获取所有铺位列表失败", e);

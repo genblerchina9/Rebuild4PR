@@ -68,7 +68,7 @@ export default {
       orderNo: 'Order No.',
       orderTitle: 'Title',
       merchantName: 'Merchant',
-      shopName: 'Shop',
+      shopName: 'Asset',
       assignedName: 'Assignee',
       creatorName: 'Creator',
       deadline: 'Deadline',

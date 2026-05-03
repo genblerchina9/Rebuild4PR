@@ -34,7 +34,7 @@
           <text class="info-val">{{ detail.assetName || '待分配' }}</text>
         </view>
         <view class="info-row">
-          <text class="info-key">签约公司</text>
+          <text class="info-key">收费主体</text>
           <text class="info-val">{{ detail.signCompany || '-' }}</text>
         </view>
         <view class="info-row">

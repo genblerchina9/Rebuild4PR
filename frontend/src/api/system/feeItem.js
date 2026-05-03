@@ -98,6 +98,51 @@ export function checkItemCodeExists(itemCode, excludeId = null) {
   })
 }
 
+/**
+ * 获取指定组织下费用项的默认收费主体绑定
+ * @returns { key: feeItemId, value: signCompanyId }
+ */
+export function getDefaultCompanyMap(orgId) {
+  return request({
+    url: `${BASE_URL}/default-company`,
+    method: 'get',
+    params: { orgId }
+  })
+}
+
+/**
+ * 获取指定费用项在各组织下的收费主体绑定
+ */
+export function getFeeItemCompanyBindings(feeItemId) {
+  return request({
+    url: `${BASE_URL}/${feeItemId}/company-bindings`,
+    method: 'get'
+  })
+}
+
+/**
+ * 保存单个费用项跨组织的收费主体绑定
+ */
+export function saveFeeItemCompanyBindings(feeItemId, bindings) {
+  return request({
+    url: `${BASE_URL}/${feeItemId}/company-bindings`,
+    method: 'post',
+    data: bindings
+  })
+}
+
+/**
+ * 批量保存费用项-收费主体默认绑定（按组织）
+ */
+export function batchSaveDefaultCompany(orgId, bindings) {
+  return request({
+    url: `${BASE_URL}/default-company/batch`,
+    method: 'post',
+    params: { orgId },
+    data: bindings
+  })
+}
+
 export default {
   getFeeItemPage,
   getActiveFeeItems,
@@ -118,5 +163,9 @@ export const feeItemApi = {
   updateFeeItem,
   deleteFeeItem,
   updateFeeItemStatus,
-  checkItemCodeExists
+  checkItemCodeExists,
+  getDefaultCompanyMap,
+  getFeeItemCompanyBindings,
+  saveFeeItemCompanyBindings,
+  batchSaveDefaultCompany
 }

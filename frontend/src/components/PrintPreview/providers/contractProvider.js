@@ -13,7 +13,7 @@ export function contractProvider(hiprint) {
         new hiprint.PrintElementTypeGroup('乙方信息', [
           { tid: 'contract.merchantName', type: 'text', title: '商户名称', options: { field: 'merchantName', testData: '示例商户有限公司', height: 16, fontSize: 10.5 } },
           { tid: 'contract.brandName', type: 'text', title: '品牌名称', options: { field: 'brandName', testData: '示例品牌', height: 16, fontSize: 10.5 } },
-          { tid: 'contract.signCompany', type: 'text', title: '签约公司', options: { field: 'signCompany', testData: '签约方公司名', height: 16, fontSize: 10.5 } },
+          { tid: 'contract.signCompany', type: 'text', title: '收费主体', options: { field: 'signCompany', testData: '签约方公司名', height: 16, fontSize: 10.5 } },
         ]),
         new hiprint.PrintElementTypeGroup('合同基本信息', [
           { tid: 'contract.contractNo', type: 'text', title: '合同编号', options: { field: 'contractNo', testData: 'HT-2026-001', height: 16, fontSize: 10.5 } },

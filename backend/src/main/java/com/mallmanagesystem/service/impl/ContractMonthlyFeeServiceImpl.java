@@ -10,9 +10,14 @@ import com.mallmanagesystem.dto.BatchFeeDTO;
 import com.mallmanagesystem.dto.FeeImportDTO;
 import com.mallmanagesystem.entity.*;
 import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.BaseFeeItemCompanyMapper;
+import com.mallmanagesystem.mapper.SysSignCompanyMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.service.*;
 import com.mallmanagesystem.service.IMerchantContractService;
+import com.mallmanagesystem.joint.service.IJointContractService;
+import com.mallmanagesystem.joint.entity.JointContract;
+import com.mallmanagesystem.util.DataScopeHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -46,6 +51,11 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     private final IContractFreePeriodService freePeriodService;
     private final IMerchantContractService merchantContractService;
     private final MerchantBrandMapper merchantBrandMapper;
+    private final BaseFeeItemCompanyMapper baseFeeItemCompanyMapper;
+    private final SysSignCompanyMapper sysSignCompanyMapper;
+    private final DataScopeHelper dataScopeHelper;
+    private final IBasePaymentMethodService basePaymentMethodService;
+    private final IJointContractService jointContractService;
 
     @Override
     public List<ContractMonthlyFee> getByContractId(Long contractId) {
@@ -133,6 +143,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         List<ContractMonthlyFee> monthlyFees = new ArrayList<>();
         int globalPeriodNum = 0;
+        int crossPeriodMonthCount = 0; // 跨分段累计月份计数器，确保付款周期跨分段连续
 
         // 【P3重构】累计递增倍数，用于多段复利
         BigDecimal cumulativeIncreaseRate = BigDecimal.ONE;
@@ -156,7 +167,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
             // 计算付款周期（期数）
             String paymentCycle = period.getPaymentCycle();
-            int cycleMonths = getCycleMonths(paymentCycle);
+            int cycleMonths = getCycleMonths(period);
 
             log.info("合同{}分段{}: 累计递增倍数(进入本段前)={}, 分解方式={}",
                     contractId, periodIndex + 1, cumulativeIncreaseRate, splitType);
@@ -164,7 +175,6 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             // 生成分段时间范围内的月度费用
             LocalDate currentDate = period.getStartDate();
             LocalDate endDate = period.getEndDate();
-            int periodMonthCount = 0;
 
             // 出单日跟踪：非月付时，同一期内所有月份共享同一个出单日
             LocalDate cycleBillDate = null;
@@ -193,12 +203,12 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                     YearMonth yearMonth = YearMonth.from(monthStart);
 
                     // 计算期数 + 出单日（仅在付款周期首月重新计算）
-                    if (cycleMonths > 0 && periodMonthCount % cycleMonths == 0) {
+                    if (cycleMonths > 0 && crossPeriodMonthCount % cycleMonths == 0) {
                         globalPeriodNum++;
                         cycleBillDate = calculateBillDate(period, yearMonth);
                         cycleDueDate = calculateDueDate(period, cycleBillDate);
                     }
-                    periodMonthCount++;
+                    crossPeriodMonthCount++;
 
                     // 检查是否在免租期内
                     ContractFreePeriod freePeriod = findFreePeriod(freePeriods, monthStart, monthStart);
@@ -229,12 +239,12 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                     LocalDate actualMonthEnd = endDate.isBefore(monthEnd) ? endDate : monthEnd;
 
                     // 计算期数 + 出单日（仅在付款周期首月重新计算）
-                    if (cycleMonths > 0 && periodMonthCount % cycleMonths == 0) {
+                    if (cycleMonths > 0 && crossPeriodMonthCount % cycleMonths == 0) {
                         globalPeriodNum++;
                         cycleBillDate = calculateBillDate(period, yearMonth);
                         cycleDueDate = calculateDueDate(period, cycleBillDate);
                     }
-                    periodMonthCount++;
+                    crossPeriodMonthCount++;
 
                     // 检查是否在免租期内
                     ContractFreePeriod freePeriod = findFreePeriod(freePeriods, currentDate, currentDate);
@@ -575,12 +585,32 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             }
 
             rentFee.setDiscountRate(BigDecimal.valueOf(100));
+
+            // 租金从同周期费用项中获取收费主体
+            if (feeItems != null && !feeItems.isEmpty()) {
+                rentFee.setSignCompanyId(feeItems.get(0).getSignCompanyId());
+                rentFee.setSignCompanyName(feeItems.get(0).getSignCompanyName());
+            }
+
             monthlyFees.add(rentFee);
         }
 
         // 为每个费用项生成月度费用
         if (feeItems != null && !feeItems.isEmpty()) {
             for (ContractFeeItem feeItem : feeItems) {
+                // 检查费用项的生效日期范围是否与当前账单月份重叠
+                if (feeItem.getStartDate() != null || feeItem.getEndDate() != null) {
+                    LocalDate feeStart = feeItem.getStartDate();
+                    LocalDate feeEnd = feeItem.getEndDate();
+                    // 费用生效范围与当前月无交集则跳过
+                    if (feeStart != null && feeStart.isAfter(monthEnd)) {
+                        continue;
+                    }
+                    if (feeEnd != null && feeEnd.isBefore(monthStart)) {
+                        continue;
+                    }
+                }
+
                 ContractMonthlyFee monthlyFee = new ContractMonthlyFee();
                 monthlyFee.setContractId(contractId);
                 monthlyFee.setFeeSource("CONTRACT");
@@ -594,6 +624,8 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                 monthlyFee.setDueDate(dueDate);
                 monthlyFee.setFeeItemId(feeItem.getFeeItemId());
                 monthlyFee.setFeeItemName(feeItem.getFeeItemName());
+                monthlyFee.setSignCompanyId(feeItem.getSignCompanyId());
+                monthlyFee.setSignCompanyName(feeItem.getSignCompanyName());
                 monthlyFee.setCalcType(feeItem.getCalcType());
                 monthlyFee.setDaysInMonth(daysInMonth);
                 monthlyFee.setActualDays(actualDays);
@@ -681,13 +713,25 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     /**
      * 获取付款周期的月数
+     * 优先从分段关联的付款方式（base_payment_method.cycle_days）取值，
+     * 若未关联则 fallback 到字符串映射
      */
-    private int getCycleMonths(String paymentCycle) {
+    private int getCycleMonths(ContractPeriod period) {
+        // 1. 优先通过 paymentMethodId 查 base_payment_method.cycle_days
+        if (period.getPaymentMethodId() != null) {
+            BasePaymentMethod method = basePaymentMethodService.getById(period.getPaymentMethodId());
+            if (method != null && method.getCycleDays() != null && method.getCycleDays() > 0) {
+                return method.getCycleDays();
+            }
+        }
+        // 2. fallback：按 paymentCycle 字符串映射
+        String paymentCycle = period.getPaymentCycle();
         if (paymentCycle == null) return 1;
         switch (paymentCycle) {
             case "MONTHLY": return 1;
             case "QUARTERLY": return 3;
-            case "SEMI_ANNUAL": return 6;
+            case "SEMI_ANNUAL":
+            case "HALF_YEARLY": return 6;
             case "YEARLY": return 12;
             default: return 1;
         }
@@ -896,10 +940,18 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public ContractMonthlyFee addManualFee(ManualFeeDTO dto) {
-        // 校验合同存在
-        MerchantContract contract = merchantContractService.getById(dto.getContractId());
-        if (contract == null) {
-            throw BusinessException.notFound("合同不存在");
+        // 校验合同存在（根据合同类型查询不同表）
+        String contractType = dto.getContractType() != null ? dto.getContractType() : "RENTAL";
+        if ("JOINT".equals(contractType)) {
+            JointContract jointContract = jointContractService.getById(dto.getContractId());
+            if (jointContract == null) {
+                throw BusinessException.notFound("联营合同不存在");
+            }
+        } else {
+            MerchantContract contract = merchantContractService.getById(dto.getContractId());
+            if (contract == null) {
+                throw BusinessException.notFound("合同不存在");
+            }
         }
 
         // 校验费用项目存在
@@ -931,6 +983,18 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         monthlyFee.setRemark(dto.getRemark());
         monthlyFee.setCreatedBy(getCurrentUsername());
         monthlyFee.setDeleted(0);
+
+        // 从 base_fee_item_company 获取默认签约公司
+        LambdaQueryWrapper<BaseFeeItemCompany> companyWrapper = new LambdaQueryWrapper<>();
+        companyWrapper.eq(BaseFeeItemCompany::getFeeItemId, dto.getFeeItemId());
+        BaseFeeItemCompany feeItemCompany = baseFeeItemCompanyMapper.selectOne(companyWrapper);
+        if (feeItemCompany != null && feeItemCompany.getSignCompanyId() != null) {
+            monthlyFee.setSignCompanyId(feeItemCompany.getSignCompanyId());
+            SysSignCompany signCompany = sysSignCompanyMapper.selectById(feeItemCompany.getSignCompanyId());
+            if (signCompany != null) {
+                monthlyFee.setSignCompanyName(signCompany.getCompanyName());
+            }
+        }
 
         // 可退还标志：DTO 手动指定 > 费用项默认值 > 0
         if (dto.getIsRefundable() != null) {
@@ -1347,6 +1411,18 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                 fee.setIsRefundable(feeItem.getIsRefundable() != null ? feeItem.getIsRefundable() : 0);
                 fee.setRefundStatus("NONE");
 
+                // 从 base_fee_item_company 获取默认签约公司
+                LambdaQueryWrapper<BaseFeeItemCompany> companyWrapper2 = new LambdaQueryWrapper<>();
+                companyWrapper2.eq(BaseFeeItemCompany::getFeeItemId, dto.getFeeItemId());
+                BaseFeeItemCompany feeItemCompany2 = baseFeeItemCompanyMapper.selectOne(companyWrapper2);
+                if (feeItemCompany2 != null && feeItemCompany2.getSignCompanyId() != null) {
+                    fee.setSignCompanyId(feeItemCompany2.getSignCompanyId());
+                    SysSignCompany signCompany2 = sysSignCompanyMapper.selectById(feeItemCompany2.getSignCompanyId());
+                    if (signCompany2 != null) {
+                        fee.setSignCompanyName(signCompany2.getCompanyName());
+                    }
+                }
+
                 this.save(fee);
                 successCount++;
                 totalAmount = totalAmount.add(dto.getAmount() != null ? dto.getAmount() : BigDecimal.ZERO);
@@ -1507,7 +1583,8 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                                                        String contractNo, String merchantName,
                                                        String yearMonth, String feeSource,
                                                        String status) {
-        return baseMapper.selectManualFeePage(page, contractNo, merchantName, yearMonth, feeSource, status);
+        String dataScopeSql = dataScopeHelper.buildSqlSnippet("f.org_id", null, "f.create_by");
+        return baseMapper.selectManualFeePage(page, contractNo, merchantName, yearMonth, feeSource, status, dataScopeSql);
     }
 
     @Override
@@ -1760,37 +1837,40 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             fees.add(fee);
         }
 
-        // 获取合同信息
-        MerchantContract contract = merchantContractService.getById(contractId);
-        if (contract == null) {
-            throw BusinessException.notFound("合同不存在");
-        }
-
-        // 获取商户名称
+        // 获取合同信息（支持租赁合同和联营合同）
+        String contractNo = null;
         String merchantName = null;
-        if (contract.getMerchantId() != null) {
-            MerchantInfo merchant = merchantInfoService.getById(contract.getMerchantId());
-            if (merchant != null) {
-                merchantName = merchant.getMerchantName();
-            }
-        }
-
-        // 获取铺位名称
         String assetName = null;
-        if (contract.getAssetId() != null) {
-            AssetShop shop = assetShopService.getById(contract.getAssetId());
-            if (shop != null) {
-                assetName = shop.getShopName();
-            }
-        }
-
-        // 获取品牌名称
         String brandName = null;
-        if (contract.getBrandId() != null) {
-            MerchantBrand brand = merchantBrandMapper.selectById(contract.getBrandId());
-            if (brand != null) {
-                brandName = brand.getBrandName();
+
+        MerchantContract contract = merchantContractService.getById(contractId);
+        if (contract != null) {
+            contractNo = contract.getContractNo();
+            if (contract.getMerchantId() != null) {
+                MerchantInfo merchant = merchantInfoService.getById(contract.getMerchantId());
+                if (merchant != null) {
+                    merchantName = merchant.getMerchantName();
+                }
             }
+            if (contract.getAssetId() != null) {
+                AssetShop shop = assetShopService.getById(contract.getAssetId());
+                if (shop != null) {
+                    assetName = shop.getShopName();
+                }
+            }
+            if (contract.getBrandId() != null) {
+                MerchantBrand brand = merchantBrandMapper.selectById(contract.getBrandId());
+                if (brand != null) {
+                    brandName = brand.getBrandName();
+                }
+            }
+        } else {
+            JointContract jointContract = jointContractService.getById(contractId);
+            if (jointContract == null) {
+                throw BusinessException.notFound("合同不存在");
+            }
+            contractNo = jointContract.getContractNo();
+            merchantName = jointContract.getMerchantName();
         }
 
         // 汇总金额
@@ -1814,7 +1894,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         plan.setBillNo(billNo);
         plan.setFeeSource("MANUAL");
         plan.setContractId(contractId);
-        plan.setContractNo(contract.getContractNo());
+        plan.setContractNo(contractNo);
         plan.setMerchantName(merchantName);
         plan.setBrandName(brandName);
         plan.setAssetName(assetName);
@@ -1880,6 +1960,65 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         return prefix + "-" + String.format("%04d", nextSeq);
     }
 
+    @Override
+    public byte[] exportMonthlyFees(Long contractId) {
+        List<ContractMonthlyFee> fees = getByContractId(contractId);
+        if (fees == null || fees.isEmpty()) {
+            throw BusinessException.badRequest("无月度费用数据可导出");
+        }
+
+        // 获取合同信息用于文件名
+        MerchantContract contract = merchantContractService.getById(contractId);
+        String contractNo = contract != null ? contract.getContractNo() : String.valueOf(contractId);
+
+        java.io.ByteArrayOutputStream outputStream = new java.io.ByteArrayOutputStream();
+
+        // 表头
+        List<List<String>> head = new ArrayList<>();
+        head.add(Collections.singletonList("年月"));
+        head.add(Collections.singletonList("期数"));
+        head.add(Collections.singletonList("费用项目"));
+        head.add(Collections.singletonList("原始金额"));
+        head.add(Collections.singletonList("实际金额"));
+        head.add(Collections.singletonList("是否免租"));
+        head.add(Collections.singletonList("是否递增"));
+        head.add(Collections.singletonList("递增率"));
+        head.add(Collections.singletonList("备注"));
+
+        // 数据行
+        List<List<Object>> dataList = new ArrayList<>();
+        for (ContractMonthlyFee fee : fees) {
+            List<Object> row = new ArrayList<>();
+            row.add(fee.getYearMonth());
+            row.add(fee.getPeriodNum());
+            row.add(fee.getFeeItemName());
+            row.add(fee.getOriginalAmount());
+            row.add(fee.getActualAmount());
+            row.add(fee.getIsFree() != null && fee.getIsFree() == 1 ? "是" : "否");
+            row.add(fee.getIsIncreaseApplied() != null && fee.getIsIncreaseApplied() == 1 ? "是" : "否");
+            row.add(fee.getIncreaseRate());
+            row.add(fee.getRemark());
+            dataList.add(row);
+        }
+
+        com.alibaba.excel.EasyExcel.write(outputStream)
+                .head(head)
+                .sheet("月度费用分解_" + contractNo)
+                .doWrite(dataList);
+
+        return outputStream.toByteArray();
+    }
+
+    @Override
+    public void updateFeeAmount(Long id, BigDecimal actualAmount) {
+        ContractMonthlyFee fee = this.getById(id);
+        if (fee == null) {
+            throw BusinessException.notFound("费用记录不存在");
+        }
+        fee.setActualAmount(actualAmount);
+        this.updateById(fee);
+    }
+
     @Lazy
     @Autowired
     private IContractPaymentPlanService paymentPlanService;
@@ -1899,4 +2038,116 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Autowired
     private IAssetShopService assetShopService;
+
+    @Autowired
+    @Lazy
+    private com.mallmanagesystem.joint.service.IJointSettlementService jointSettlementService;
+
+    @Autowired
+    private com.mallmanagesystem.joint.mapper.JointSettlementFeeMapper jointSettlementFeeMapper;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String, Object> autoLinkFees(List<Long> feeIds) {
+        List<Map<String, String>> failed = new ArrayList<>();
+        int success = 0;
+
+        List<ContractMonthlyFee> fees = this.listByIds(feeIds);
+        // 按 (contractId, yearMonth) 分组
+        Map<String, List<ContractMonthlyFee>> grouped = new LinkedHashMap<>();
+        for (ContractMonthlyFee fee : fees) {
+            if (fee.getPaymentPlanId() != null) {
+                failed.add(simpleMap(fee.getFeeItemName(), "已关联账单"));
+                continue;
+            }
+            if (!"CONFIRMED".equals(fee.getStatus())) {
+                failed.add(simpleMap(fee.getFeeItemName(), "尚未审核确认"));
+                continue;
+            }
+            String key = fee.getContractId() + "_" + fee.getYearMonth();
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(fee);
+        }
+
+        for (Map.Entry<String, List<ContractMonthlyFee>> entry : grouped.entrySet()) {
+            List<ContractMonthlyFee> group = entry.getValue();
+            Long contractId = group.get(0).getContractId();
+            String yearMonth = group.get(0).getYearMonth();
+
+            MerchantContract mc = merchantContractService.getById(contractId);
+            if (mc != null) {
+                // 租赁合同 → 匹配 contract_payment_plan
+                List<ContractPaymentPlan> plans = paymentPlanService.list(
+                    new LambdaQueryWrapper<ContractPaymentPlan>()
+                        .eq(ContractPaymentPlan::getContractId, contractId)
+                        .eq(ContractPaymentPlan::getStatus, "PENDING")
+                        .isNotNull(ContractPaymentPlan::getBillNo)
+                        .last("LIMIT 1"));
+                if (plans.isEmpty()) {
+                    for (ContractMonthlyFee f : group) {
+                        failed.add(simpleMap(f.getFeeItemName(), yearMonth + " 无可导入的待付账单，请先在收付计划生成账单"));
+                    }
+                } else {
+                    ContractPaymentPlan plan = plans.get(0);
+                    BigDecimal added = BigDecimal.ZERO;
+                    for (ContractMonthlyFee f : group) {
+                        f.setPaymentPlanId(plan.getId());
+                        f.setPeriodNum(plan.getPeriodNum());
+                        f.setStatus("PENDING");
+                        this.updateById(f);
+                        if (f.getIsFree() == null || f.getIsFree() == 0) {
+                            added = added.add(f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO);
+                        }
+                        success++;
+                    }
+                    BigDecimal cur = plan.getPlanAmount() != null ? plan.getPlanAmount() : BigDecimal.ZERO;
+                    paymentPlanService.update(new LambdaUpdateWrapper<ContractPaymentPlan>()
+                        .eq(ContractPaymentPlan::getId, plan.getId())
+                        .set(ContractPaymentPlan::getPlanAmount, cur.add(added)));
+                }
+            } else {
+                // 联营合同 → 匹配 joint_settlement
+                List<com.mallmanagesystem.joint.entity.JointSettlement> settlements =
+                    jointSettlementService.list(
+                        new LambdaQueryWrapper<com.mallmanagesystem.joint.entity.JointSettlement>()
+                            .eq(com.mallmanagesystem.joint.entity.JointSettlement::getContractId, contractId)
+                            .last("LIMIT 1"));
+                if (settlements.isEmpty()) {
+                    for (ContractMonthlyFee f : group) {
+                        failed.add(simpleMap(f.getFeeItemName(), yearMonth + " 该联营合同无结算单，请先在联营结算模块生成结算单"));
+                    }
+                } else {
+                    com.mallmanagesystem.joint.entity.JointSettlement settlement = settlements.get(0);
+                    for (ContractMonthlyFee f : group) {
+                        com.mallmanagesystem.joint.entity.JointSettlementFee sf =
+                            new com.mallmanagesystem.joint.entity.JointSettlementFee();
+                        sf.setSettlementId(settlement.getId());
+                        sf.setFeeItemId(f.getFeeItemId());
+                        sf.setFeeItemName(f.getFeeItemName());
+                        sf.setFeeAttribute("FEE");
+                        sf.setCollectionMethod("CASH");
+                        sf.setAmount(f.getActualAmount());
+                        sf.setAffectsPayable(true);
+                        jointSettlementFeeMapper.insert(sf);
+
+                        f.setPaymentPlanId(settlement.getId());
+                        f.setStatus("PENDING");
+                        this.updateById(f);
+                        success++;
+                    }
+                }
+            }
+        }
+
+        Map<String, Object> result = new HashMap<>();
+        result.put("success", success);
+        result.put("failed", failed);
+        return result;
+    }
+
+    private Map<String, String> simpleMap(String name, String reason) {
+        Map<String, String> m = new LinkedHashMap<>();
+        m.put("feeItemName", name);
+        m.put("reason", reason);
+        return m;
+    }
 }

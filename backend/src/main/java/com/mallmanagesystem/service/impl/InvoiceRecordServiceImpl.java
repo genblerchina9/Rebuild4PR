@@ -78,15 +78,19 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             return Result.error("申请ID不能为空");
         }
 
-        if (StrUtil.isBlank(invoiceType)) {
-            return Result.error("发票类型不能为空");
-        }
-
         try {
             // 1. 获取申请信息
             BillInvoiceRequest request = requestMapper.selectById(requestId);
             if (request == null) {
                 return Result.error("申请不存在");
+            }
+
+            // 优先使用申请时确定的发票类型
+            if (StrUtil.isNotBlank(request.getInvoiceType())) {
+                invoiceType = request.getInvoiceType();
+            }
+            if (StrUtil.isBlank(invoiceType)) {
+                return Result.error("发票类型不能为空");
             }
             // 允许 PENDING（待开票）或 FAILED（失败重试）状态开票
             String status = request.getStatus();
@@ -116,13 +120,12 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             List<ContractMonthlyFee> monthlyFees = monthlyFeeMapper.selectList(
                     new LambdaQueryWrapper<ContractMonthlyFee>()
                             .in(ContractMonthlyFee::getPaymentPlanId, billIds)
-                            .isNotNull(ContractMonthlyFee::getFeeItemId)
             );
 
             // billId -> List<ContractMonthlyFee> 映射（一个账单对应多个费用项目）
             Map<Long, List<ContractMonthlyFee>> billToFeesMap = new HashMap<Long, List<ContractMonthlyFee>>();
             for (ContractMonthlyFee mf : monthlyFees) {
-                if (mf.getPaymentPlanId() != null && mf.getFeeItemId() != null) {
+                if (mf.getPaymentPlanId() != null) {
                     if (!billToFeesMap.containsKey(mf.getPaymentPlanId())) {
                         billToFeesMap.put(mf.getPaymentPlanId(), new ArrayList<ContractMonthlyFee>());
                     }
@@ -147,9 +150,8 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 }
             }
 
-            // 默认开票配置（费用项目未配置时的兜底值）
-            final String DEFAULT_GOODS_NAME = "不动产租赁服务";
-            final String DEFAULT_TAX_CODE = "3040409000000000000";  // 不动产租赁服务明细编码（非汇总项）
+            // 默认开票配置（仅用于租金 feeItemId=-1 的场景）
+            final String DEFAULT_TAX_CODE = "3040409000000000000";
             final BigDecimal DEFAULT_TAX_RATE = new BigDecimal("0.09");
 
             List<InvoiceIssueCommand.InvoiceItem> commandItems = new ArrayList<InvoiceIssueCommand.InvoiceItem>();
@@ -166,8 +168,13 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 }
                 if (bill == null) continue;
 
-                // 从费用项目配置读取开票信息
-                String goodsName = DEFAULT_GOODS_NAME;
+                // 校验：feeItemId 不能为空（租金除外，租金用 -1 标识）
+                if (mf.getFeeItemId() == null) {
+                    return Result.error("费用项目\"" + mf.getFeeItemName() + "\"未关联基础费用项目定义，无法开票。请先在费用项目中绑定对应的基础费用项。");
+                }
+
+                // 从基础费用项目（base_fee_item）获取开票信息
+                String goodsName = mf.getFeeItemName();
                 String taxCode = DEFAULT_TAX_CODE;
                 BigDecimal taxRate = DEFAULT_TAX_RATE;
 
@@ -177,7 +184,6 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                     if (StrUtil.isNotBlank(feeItem.getInvoiceGoodsName())) {
                         goodsName = feeItem.getInvoiceGoodsName();
                     } else if (feeItem.getTaxCodeId() != null) {
-                        // 如果费用项目配置了税收分类编码ID，查询税收分类名称作为开票名目
                         TaxClassifyCode taxClassifyCode = taxClassifyCodeMapper.selectById(feeItem.getTaxCodeId());
                         if (taxClassifyCode != null && StrUtil.isNotBlank(taxClassifyCode.getName())) {
                             goodsName = taxClassifyCode.getName();

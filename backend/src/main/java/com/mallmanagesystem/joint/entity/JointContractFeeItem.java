@@ -31,6 +31,15 @@ public class JointContractFeeItem implements Serializable {
     @TableField("fee_name")
     private String feeName;
 
+    /** 收费主体ID */
+    @TableField("sign_company_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signCompanyId;
+
+    /** 收费主体名称（冗余） */
+    @TableField("sign_company_name")
+    private String signCompanyName;
+
     /** 收费方式: FIXED_MONTHLY/FIXED_DAILY/FIXED_ONE_TIME/SALES_RATIO */
     @TableField("charge_method")
     private String chargeMethod;

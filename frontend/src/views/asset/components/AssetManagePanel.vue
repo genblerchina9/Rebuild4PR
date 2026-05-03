@@ -647,7 +647,18 @@ async function handleSvgImportConfirm(data) {
       return
     }
 
-    // 先清除该楼层现有资产
+    // 第一步：先保存底图（不依赖资产创建结果，避免资产创建超时导致底图丢失）
+    if (data.svgContent && selectedFloorId.value) {
+      try {
+        await assetVisualRef.value?.applyBackgroundSVG(data.svgContent)
+        const saveRes = await saveFloorBackground(selectedFloorId.value, data.svgContent)
+        console.log('[handleSvgImportConfirm] 底图保存结果:', saveRes)
+      } catch (saveErr) {
+        console.error('[handleSvgImportConfirm] 保存底图失败:', saveErr)
+      }
+    }
+
+    // 第二步：清除该楼层现有资产
     if (assets.value.length > 0) {
       const clearRes = await clearFloorAssets(selectedFloorId.value)
       if (clearRes.code === 200) {
@@ -655,6 +666,7 @@ async function handleSvgImportConfirm(data) {
       }
     }
 
+    // 第三步：批量创建资产
     const items = data.shapes.map(s => ({
       assetType: s.assetType,
       buildingId: props.buildingId,
@@ -666,33 +678,23 @@ async function handleSvgImportConfirm(data) {
       deptId: s.deptId || null
     }))
 
-    const res = await batchCreateAssets(items)
-    if (res.code === 200) {
-      const result = res.data
-      ElMessage.success(t('asset.manage.svgImportSuccess', { success: result.successCount }) +
-        (result.failCount > 0 ? t('asset.manage.svgImportFailed', { fail: result.failCount }) : ''))
-
-      // 应用底图（预览时已有，confirm时重新应用确保状态正确）并持久化到服务器
-      if (data.svgContent) {
-        // 使用applyBackgroundSVG直接加载SVG文本（比blob URL更可靠）
-        await assetVisualRef.value?.applyBackgroundSVG(data.svgContent)
-        // 保存到服务器数据库
-        if (selectedFloorId.value) {
-          console.log('[handleSvgImportConfirm] 开始保存底图到服务器, floorId:', selectedFloorId.value, 'svgContent长度:', data.svgContent.length)
-          try {
-            const saveRes = await saveFloorBackground(selectedFloorId.value, data.svgContent)
-            console.log('[handleSvgImportConfirm] 保存底图结果:', saveRes)
-          } catch (saveErr) {
-            console.error('[handleSvgImportConfirm] 保存底图失败:', saveErr)
-          }
-        }
+    try {
+      const res = await batchCreateAssets(items)
+      if (res.code === 200) {
+        const result = res.data
+        ElMessage.success(t('asset.manage.svgImportSuccess', { success: result.successCount }) +
+          (result.failCount > 0 ? t('asset.manage.svgImportFailed', { fail: result.failCount }) : ''))
+      } else {
+        ElMessage.error(res.message || t('asset.manage.svgBatchFailed'))
       }
-
-      // 刷新画布
-      await handleFormSuccess()
-    } else {
-      ElMessage.error(res.message || t('asset.manage.svgBatchFailed'))
+    } catch (batchErr) {
+      // 批量创建超时但请求可能已到达后端，提示用户检查
+      console.error('[handleSvgImportConfirm] 批量创建资产异常:', batchErr)
+      ElMessage.warning(t('asset.manage.svgImportTimeout') || '资产创建请求已发送，可能需要等待处理完成，请稍后刷新查看')
     }
+
+    // 刷新画布
+    await handleFormSuccess()
   } catch (error) {
     console.error('SVG import failed', error)
     ElMessage.error(t('asset.manage.svgImportError', { msg: error.message || t('common.unknown') }))

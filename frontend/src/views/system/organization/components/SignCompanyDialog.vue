@@ -16,7 +16,7 @@
       </el-button>
     </div>
 
-    <!-- 签约公司列表 -->
+    <!-- 收费主体列表 -->
     <el-table :data="companyList" v-loading="loading" border stripe size="small" class="company-table">
       <el-table-column type="index" label="#" width="50" align="center" />
       <el-table-column prop="companyName" :label="t('systemMgmt.signCompany.companyName')" min-width="180" show-overflow-tooltip />
@@ -264,7 +264,7 @@ const formRules = computed(() => ({
   ]
 }))
 
-// 加载签约公司列表
+// 加载收费主体列表
 const loadList = async () => {
   if (!props.orgId) return
   loading.value = true

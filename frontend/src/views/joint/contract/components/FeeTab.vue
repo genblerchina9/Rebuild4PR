@@ -57,6 +57,28 @@
             <span v-else>{{ row.feeName || '-' }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="收费主体" min-width="150">
+          <template #default="{ row }">
+            <el-select
+              v-if="isEditing"
+              v-model="row.signCompanyId"
+              size="small"
+              filterable
+              placeholder="请选择"
+              style="width: 100%"
+              popper-class="table-inner-popper"
+              @change="(val) => onSignCompanyChange(val, row)"
+            >
+              <el-option
+                v-for="company in props.signCompanyOptions"
+                :key="company.id"
+                :label="company.companyName || company.orgName"
+                :value="company.id"
+              />
+            </el-select>
+            <span v-else>{{ row.signCompanyName || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column :label="t('joint.contract.chargeMethod')" min-width="150" align="center">
           <template #default="{ row }">
             <el-select v-if="isEditing" v-model="row.chargeMethod" size="small" popper-class="table-inner-popper" style="width: 100%">
@@ -167,12 +189,13 @@
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import { getPaymentFees, savePaymentFees } from '@/api/joint/contract'
 import { payInstrumentApi } from '@/api/system/payInstrument'
+import { getActiveFeeItems, getDefaultCompanyMap } from '@/api/system/feeItem'
 
 const { t } = useI18n()
 
@@ -188,6 +211,14 @@ const props = defineProps({
   isEditing: {
     type: Boolean,
     default: false
+  },
+  signCompanyOptions: {
+    type: Array,
+    default: () => []
+  },
+  orgId: {
+    type: [String, Number],
+    default: null
   }
 })
 
@@ -302,9 +333,13 @@ const handleAddDeposits = () => {
 // 费用项目 - 批量添加
 const handleAddFees = () => {
   pendingFeeNames.value.forEach(name => {
+    const defaultSignCompanyId = getDefaultSignCompanyId(name)
+    const defaultSignCompanyName = getSignCompanyName(defaultSignCompanyId)
     feeData.value.push({
       id: null,
       feeName: name,
+      signCompanyId: defaultSignCompanyId,
+      signCompanyName: defaultSignCompanyName,
       chargeMethod: 'FIXED_MONTHLY',
       amount: 0,
       startMonth: '',
@@ -313,6 +348,51 @@ const handleAddFees = () => {
     })
   })
   pendingFeeNames.value = []
+}
+
+const feeItemLookup = ref([])   // base_fee_item 列表（用于 feeName → feeItemId 匹配）
+const defaultCompanyMap = ref({}) // { feeItemId: signCompanyId }
+
+// 加载费用项和收费主体映射
+const loadFeeItemCompanyMap = async () => {
+  try {
+    const [feeRes, companyRes] = await Promise.all([
+      getActiveFeeItems(),
+      props.orgId ? getDefaultCompanyMap(props.orgId) : Promise.resolve({ data: {} })
+    ])
+    feeItemLookup.value = (feeRes.data || []).filter(item => item.itemCategory !== 'RENTAL')
+    defaultCompanyMap.value = companyRes.data || {}
+  } catch (e) {
+    console.error('加载费用项收费主体映射失败:', e)
+  }
+}
+
+// 通过费用名查找 feeItemId，再匹配默认收费主体
+const getDefaultSignCompanyId = (feeName) => {
+  if (!feeName) {
+    if (props.signCompanyOptions.length > 0) return props.signCompanyOptions[0].id
+    return null
+  }
+  const matched = feeItemLookup.value.find(item => item.itemName === feeName)
+  if (matched && defaultCompanyMap.value[matched.id]) {
+    return defaultCompanyMap.value[matched.id]
+  }
+  if (props.signCompanyOptions.length > 0) return props.signCompanyOptions[0].id
+  return null
+}
+
+onMounted(() => { loadFeeItemCompanyMap() })
+watch(() => props.orgId, () => { loadFeeItemCompanyMap() })
+
+const getSignCompanyName = (signCompanyId) => {
+  if (!signCompanyId) return ''
+  const company = props.signCompanyOptions.find(c => String(c.id) === String(signCompanyId))
+  return company ? (company.companyName || company.orgName) : ''
+}
+
+const onSignCompanyChange = (signCompanyId, row) => {
+  row.signCompanyId = signCompanyId
+  row.signCompanyName = getSignCompanyName(signCompanyId)
 }
 
 const handleDeleteFee = (index) => {

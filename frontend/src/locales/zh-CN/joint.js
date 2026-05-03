@@ -106,7 +106,7 @@ export default {
       categoryRequired: '请选择经营分类',
       salesDeptRequired: '请选择销售部门',
       brandRequired: '请选择经营品牌',
-      signCompanyRequired: '请选择签约公司',
+      signCompanyRequired: '请选择收费主体',
       signDateRequired: '请选择签订日期',
 
       // 基本信息 - 品牌
@@ -124,8 +124,8 @@ export default {
       selectedShopsCount: '{count} 间',
       shopRequired: '请选择铺位',
 
-      // 基本信息 - 签约公司
-      signCompany: '签约公司',
+      // 基本信息 - 收费主体
+      signCompany: '收费主体',
       addCompany: '+ 添加公司',
 
       // 基本信息 - 合同期限
@@ -317,6 +317,8 @@ export default {
       settle: '清算',
       pay: '支付',
       selectMonth: '选择月份',
+      selectContract: '选择合同',
+      allContracts: '全部合同（不选则生成所有）',
 
       // 详情
       detailTitle: '结算单详情',
@@ -397,6 +399,51 @@ export default {
       monthRequired: '请选择结算月份',
       generateSuccess: '结算单生成成功',
       generateFailed: '生成失败',
+
+      // 新增：商品明细
+      productSalesDetail: '商品销售明细',
+      productCode: '商品编码',
+      productName: '商品名称',
+      salesDept: '销售部门',
+      salesQuantity: '数量',
+      salesAmountLabel: '销售额',
+      discountAmount: '折扣金额',
+      couponAmount: '用券金额',
+      commissionRate: '扣率(%)',
+      taxedSettlement: '含税结算额',
+      taxRate: '税率(%)',
+      taxAmount: '税金',
+      untaxedSettlement: '去税结算额',
+
+      // 新增：费用明细
+      feeDetail: '费用明细',
+      feeItemName: '费用名称',
+      feeAttribute: '费用属性',
+      feeAttributeCost: '记成本',
+      feeAttributeFee: '记费用',
+      collectionMethod: '收款方式',
+      collectionMethodDeduct: '账扣',
+      collectionMethodCash: '现金',
+      feeAmountLabel: '费用金额',
+      affectsPayable: '影响应付',
+
+      // 新增：金额汇总
+      amountSummary: '金额汇总',
+      summaryBar: '金额汇总',
+      totalGuarantee: '总保底额',
+      totalCommissionAmount: '总分成额',
+      totalFeeAmount: '总费用额',
+      deductFeeAmount: '费用(账扣)',
+      cashFeeAmount: '费用(现金)',
+      totalPayable: '总应付额',
+      merchantInvoiceAmount: '商户应开票',
+      mallInvoiceAmount: '商场应开票',
+      cashPaymentTotal: '现金缴纳',
+      noProductData: '暂无商品销售明细',
+      noFeeData: '暂无费用明细',
+      basicInfo: '基本信息',
+      print: '打印',
+      settlementPeriod: '结算周期',
     }
   }
 }

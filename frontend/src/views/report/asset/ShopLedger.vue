@@ -353,8 +353,8 @@ const getShopStatusLabel = (status) => {
 const getLeasingStatusType = (status) => {
   const types = {
     ENTERED: 'success',
-    RENOVATING: '',
-    SIGNED: '',
+    RENOVATING: 'primary',
+    SIGNED: 'success',
     ACTIVE: 'warning',
     NEGOTIATING: 'warning',
     VACANT: 'info',

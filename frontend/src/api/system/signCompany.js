@@ -1,10 +1,10 @@
 import request from '@/utils/request'
 
 /**
- * 签约公司管理API
+ * 收费主体管理API
  */
 
-// 按组织ID查询签约公司列表
+// 按组织ID查询收费主体列表
 export function getSignCompanyList(orgId) {
   return request({
     url: '/sign-company/list',
@@ -13,7 +13,7 @@ export function getSignCompanyList(orgId) {
   })
 }
 
-// 查询当前用户可用的签约公司
+// 查询当前用户可用的收费主体
 export function getAvailableSignCompanies() {
   return request({
     url: '/sign-company/available',
@@ -21,7 +21,7 @@ export function getAvailableSignCompanies() {
   })
 }
 
-// 签约公司详情
+// 收费主体详情
 export function getSignCompanyById(id) {
   return request({
     url: `/sign-company/${id}`,
@@ -29,7 +29,7 @@ export function getSignCompanyById(id) {
   })
 }
 
-// 创建签约公司
+// 创建收费主体
 export function createSignCompany(data) {
   return request({
     url: '/sign-company/create',
@@ -38,7 +38,7 @@ export function createSignCompany(data) {
   })
 }
 
-// 更新签约公司
+// 更新收费主体
 export function updateSignCompany(data) {
   return request({
     url: '/sign-company/update',
@@ -47,7 +47,7 @@ export function updateSignCompany(data) {
   })
 }
 
-// 删除签约公司
+// 删除收费主体
 export function deleteSignCompany(id) {
   return request({
     url: `/sign-company/${id}`,

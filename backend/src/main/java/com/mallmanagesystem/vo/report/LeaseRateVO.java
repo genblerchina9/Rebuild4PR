@@ -20,4 +20,7 @@ public class LeaseRateVO implements Serializable {
     private BigDecimal rentedArea;
     private BigDecimal vacantArea;
     private BigDecimal leaseRate;
+
+    /** 环比变化（百分点） */
+    private BigDecimal momChange;
 }

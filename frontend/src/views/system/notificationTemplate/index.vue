@@ -45,11 +45,10 @@
             :placeholder="t('common.all')"
             clearable
             style="width: 120px"
-            :teleported="false"
           >
-            <el-option label="BUSINESS" value="BUSINESS" />
-            <el-option label="APPROVAL" value="APPROVAL" />
-            <el-option label="SYSTEM" value="SYSTEM" />
+            <el-option :label="t('systemMgmt.notificationTemplate.typeBusiness')" value="BUSINESS" />
+            <el-option :label="t('systemMgmt.notificationTemplate.typeApproval')" value="APPROVAL" />
+            <el-option :label="t('systemMgmt.notificationTemplate.typeSystem')" value="SYSTEM" />
           </el-select>
         </el-form-item>
         <el-form-item :label="t('systemMgmt.notificationTemplate.bizType')">
@@ -58,7 +57,6 @@
             :placeholder="t('common.all')"
             clearable
             style="width: 120px"
-            :teleported="false"
           >
             <el-option :label="t('systemMgmt.notificationTemplate.bizTypeContract')" value="CONTRACT" />
             <el-option :label="t('systemMgmt.notificationTemplate.bizTypeBilling')" value="BILLING" />
@@ -74,7 +72,6 @@
             :placeholder="t('common.all')"
             clearable
             style="width: 100px"
-            :teleported="false"
           >
             <el-option :label="t('common.enable')" :value="1" />
             <el-option :label="t('common.disable')" :value="0" />
@@ -107,7 +104,7 @@
         <el-table-column prop="type" :label="t('systemMgmt.notificationTemplate.type')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="getTypeTagType(row.type)" size="small" effect="plain">
-              {{ row.type }}
+              {{ getTypeLabel(row.type) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -120,7 +117,7 @@
         <el-table-column prop="priority" :label="t('systemMgmt.notificationTemplate.priority')" width="80" align="center">
           <template #default="{ row }">
             <el-tag :type="getPriorityTagType(row.priority)" size="small">
-              {{ row.priority }}
+              {{ getPriorityLabel(row.priority) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -247,6 +244,16 @@ const getTypeTagType = (type) => {
   return typeMap[type] || 'info'
 }
 
+// 类型标签翻译
+const getTypeLabel = (type) => {
+  const labelMap = {
+    'BUSINESS': t('systemMgmt.notificationTemplate.typeBusiness'),
+    'APPROVAL': t('systemMgmt.notificationTemplate.typeApproval'),
+    'SYSTEM': t('systemMgmt.notificationTemplate.typeSystem')
+  }
+  return labelMap[type] || type
+}
+
 // 优先级标签样式
 const getPriorityTagType = (priority) => {
   const priorityMap = {
@@ -255,6 +262,16 @@ const getPriorityTagType = (priority) => {
     'LOW': 'success'
   }
   return priorityMap[priority] || 'info'
+}
+
+// 优先级标签翻译
+const getPriorityLabel = (priority) => {
+  const labelMap = {
+    'HIGH': t('systemMgmt.notificationTemplate.priorityHigh'),
+    'NORMAL': t('systemMgmt.notificationTemplate.priorityNormal'),
+    'LOW': t('systemMgmt.notificationTemplate.priorityLow')
+  }
+  return labelMap[priority] || priority
 }
 
 // 业务类型标签

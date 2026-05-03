@@ -18,21 +18,18 @@
         </el-col>
         <el-col :span="8">
           <el-form-item :label="t('joint.contract.signingDept')" prop="signDepartment">
-            <el-select
+            <el-tree-select
               v-if="isEditing"
               v-model="formData.signDepartment"
+              :data="signingDeptOptions"
+              :props="{ label: 'deptName', value: 'deptName', children: 'children' }"
+              filterable
+              clearable
+              check-strictly
               :placeholder="t('joint.contract.signingDeptPlaceholder')"
               style="width: 100%"
-              :teleported="false"
-              filterable
-            >
-              <el-option
-                v-for="item in signingDeptOptions"
-                :key="item.id"
-                :label="codeLabel(item.deptCode, item.deptName)"
-                :value="item.deptName"
-              />
-            </el-select>
+              @change="handleSigningDeptChange"
+            />
             <span v-else>{{ deptNameDisplay || formData.signDepartment || '-' }}</span>
           </el-form-item>
         </el-col>
@@ -73,6 +70,55 @@
               :teleported="false"
             />
             <span v-else>{{ formData.signDate || '-' }}</span>
+          </el-form-item>
+        </el-col>
+        <el-col :span="8">
+          <el-form-item :label="t('joint.contract.signCompany')" prop="signCompanyIds" required>
+            <el-select
+              v-if="isEditing"
+              v-model="formData.signCompanyIds"
+              :placeholder="t('joint.contract.addCompany')"
+              filterable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              :loading="loadingSignCompanies"
+              style="width: 100%"
+              :teleported="false"
+              @change="handleSignCompanyChange"
+            >
+              <el-option
+                v-for="item in signCompanyOptions"
+                :key="item.id"
+                :label="codeLabel(item.companyCode, item.companyName || item.orgName)"
+                :value="item.id"
+              />
+            </el-select>
+            <div v-else>
+              <template v-if="selectedSignCompanies.length > 0">
+                <el-tag
+                  v-for="company in selectedSignCompanies"
+                  :key="company.id"
+                  type="info"
+                  size="small"
+                  style="margin-right: 4px;"
+                >
+                  {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
+                </el-tag>
+              </template>
+              <template v-else-if="formData.signCompany">
+                <el-tag
+                  v-for="name in formData.signCompany.split(',')"
+                  :key="name"
+                  type="info"
+                  size="small"
+                  style="margin-right: 4px;"
+                >
+                  {{ name.trim() }}
+                </el-tag>
+              </template>
+              <span v-else>-</span>
+            </div>
           </el-form-item>
         </el-col>
       </el-row>
@@ -143,67 +189,48 @@
           </el-form-item>
         </el-col>
       </el-row>
+
       <el-row :gutter="20">
         <el-col :span="8">
           <el-form-item :label="t('joint.contract.salesDept')" prop="salesDeptId">
-            <el-select
+            <el-tree-select
               v-if="isEditing"
               v-model="formData.salesDeptId"
+              :data="salesDeptOptions"
+              :props="{ label: 'deptName', value: 'id', children: 'children', disabled: (data) => data.isLeaf !== 1 }"
               filterable
               clearable
+              check-strictly
               :placeholder="t('common.selectPlaceholder')"
               style="width: 100%"
-              :teleported="false"
               @change="handleSalesDeptChange"
-            >
-              <el-option
-                v-for="item in salesDeptOptions"
-                :key="item.id"
-                :label="codeLabel(item.deptCode, item.deptName)"
-                :value="item.id"
-              />
-            </el-select>
+            />
             <span v-else>{{ salesDeptDisplay || formData.salesDeptName || '-' }}</span>
           </el-form-item>
         </el-col>
-      </el-row>
-
-      <!-- 品牌选择 - 单独一行 -->
-      <el-row :gutter="20">
-        <el-col :span="16">
+        <el-col :span="8">
           <el-form-item :label="t('joint.contract.brandLabel')" prop="brandIds" required>
-            <!-- Editing mode -->
-            <div class="multi-select-area" v-if="isEditing">
-              <span
-                v-for="brand in selectedBrands"
-                :key="brand.id"
-                class="select-tag"
-                :class="{ primary: String(formData.mainBrandId) === String(brand.id) }"
-                @click="handleSetMainBrand(brand.id)"
-              >
-                <span v-if="String(formData.mainBrandId) === String(brand.id)" class="star-mark">★</span>
-                {{ codeLabel(brand.brandCode, brand.brandName || brand.name) }}
-                <span class="close" @click.stop="handleRemoveBrand(brand.id)">&times;</span>
-              </span>
-              <el-select
-                v-model="brandSelectValue"
-                :placeholder="t('joint.contract.addBrand')"
-                filterable
-                :loading="loadingBrands"
-                class="add-tag-btn"
-                :teleported="false"
-                @change="handleBrandAdded"
-              >
-                <el-option
-                  v-for="item in availableBrandOptions"
-                  :key="item.id"
-                  :label="codeLabel(item.brandCode, item.brandName)"
-                  :value="item.id"
-                />
-              </el-select>
-            </div>
-            <!-- View mode -->
-            <div v-else class="brand-display">
+            <el-select
+              v-if="isEditing"
+              v-model="formData.brandIds"
+              :placeholder="t('joint.contract.addBrand')"
+              filterable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              :loading="loadingBrands"
+              style="width: 100%"
+              :teleported="false"
+              @change="handleBrandChange"
+            >
+              <el-option
+                v-for="item in brandOptions"
+                :key="item.id"
+                :label="codeLabel(item.brandCode, item.brandName)"
+                :value="item.id"
+              />
+            </el-select>
+            <div v-else>
               <template v-if="selectedBrands.length > 0">
                 <el-tag
                   v-for="brand in selectedBrands"
@@ -211,7 +238,6 @@
                   :type="String(formData.mainBrandId) === String(brand.id) ? 'warning' : 'info'"
                   size="small"
                   style="margin-right: 4px;"
-                  :class="{ 'main-brand-tag': String(formData.mainBrandId) === String(brand.id) }"
                 >
                   <span v-if="String(formData.mainBrandId) === String(brand.id)">★ </span>
                   {{ codeLabel(brand.brandCode, brand.brandName || brand.name) }}
@@ -222,69 +248,20 @@
               </template>
               <span v-else>-</span>
             </div>
-            <div class="brand-hint" v-if="isEditing && selectedBrands.length > 0">
-              {{ t('joint.contract.clickToSetMainBrand') }}
-            </div>
-          </el-form-item>
-        </el-col>
-      </el-row>
-
-      <!-- 签约公司 -->
-      <el-row :gutter="20">
-        <el-col :span="24">
-          <el-form-item :label="t('joint.contract.signCompany')" prop="signCompanyIds">
-            <div class="multi-select-area" v-if="isEditing">
-              <template v-if="selectedSignCompanies.length > 0">
-                <span
-                  v-for="company in selectedSignCompanies"
-                  :key="company.id"
-                  class="select-tag"
-                >
-                  {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
-                  <span class="close" @click.stop="handleRemoveSignCompany(company.id)">&times;</span>
-                </span>
-              </template>
-              <el-select
-                v-model="signCompanySelectValue"
-                :placeholder="t('joint.contract.addCompany')"
-                filterable
-                :loading="loadingSignCompanies"
-                class="add-tag-btn"
-                :teleported="false"
-                @change="handleSignCompanyAdded"
-              >
-                <el-option
-                  v-for="item in availableSignCompanyOptions"
-                  :key="item.id"
-                  :label="codeLabel(item.companyCode, item.companyName || item.orgName)"
-                  :value="item.id"
-                />
-              </el-select>
-            </div>
-            <div v-else class="company-display">
-              <template v-if="selectedSignCompanies.length > 0">
-                <el-tag
-                  v-for="company in selectedSignCompanies"
-                  :key="company.id"
-                  type="info"
+            <div v-if="isEditing && selectedBrands.length > 0" style="margin-top: 4px;">
+              <span style="font-size: 12px; color: var(--el-text-color-secondary);">
+                主品牌：
+                <el-button
+                  v-for="brand in selectedBrands"
+                  :key="brand.id"
+                  :type="String(formData.mainBrandId) === String(brand.id) ? 'warning' : 'default'"
                   size="small"
-                  style="margin-right: 4px;"
+                  link
+                  @click="handleSetMainBrand(brand.id)"
                 >
-                  {{ codeLabel(company.companyCode, company.companyName || company.orgName) }}
-                </el-tag>
-              </template>
-              <template v-else-if="formData.signCompany">
-                <el-tag
-                  v-for="name in formData.signCompany.split(',')"
-                  :key="name"
-                  type="info"
-                  size="small"
-                  style="margin-right: 4px;"
-                >
-                  {{ name.trim() }}
-                </el-tag>
-              </template>
-              <span v-else>-</span>
+                  {{ brand.brandName || brand.name }}
+                </el-button>
+              </span>
             </div>
           </el-form-item>
         </el-col>
@@ -294,60 +271,52 @@
       <div class="section-title">{{ t('joint.contract.sectionShopInfo') }}</div>
 
       <el-row :gutter="20">
-        <el-col :span="16">
+        <el-col :span="8">
           <el-form-item :label="t('joint.contract.selectShop')" required>
-            <div class="multi-select-area" v-if="isEditing">
-              <span
-                v-for="asset in selectedAssets"
-                :key="asset.id"
-                class="select-tag"
-              >
-                {{ codeLabel(asset.shopCode, asset.shopName || asset.name) }} ({{ asset.area || asset.shopArea || 0 }}㎡)
-                <span class="close" @click.stop="handleRemoveAsset(asset.id)">&times;</span>
-              </span>
-              <el-select
-                v-model="assetSelectValue"
-                :placeholder="t('joint.contract.addShop')"
-                filterable
-                :loading="loadingAssets"
-                class="add-tag-btn"
-                :teleported="false"
-                @change="handleAssetAdded"
-              >
-                <el-option
-                  v-for="item in availableAssetOptions"
-                  :key="item.id"
-                  :label="`${codeLabel(item.shopCode, item.shopName || item.name)} (${item.area || item.shopArea || 0}㎡)`"
-                  :value="item.id"
-                />
-              </el-select>
-            </div>
+            <el-select
+              v-if="isEditing"
+              v-model="formData.shopIds"
+              :placeholder="t('joint.contract.addShop')"
+              filterable
+              multiple
+              collapse-tags
+              collapse-tags-tooltip
+              :loading="loadingAssets"
+              style="width: 100%"
+              :teleported="false"
+              @change="handleShopChange"
+            >
+              <el-option
+                v-for="item in assetOptions"
+                :key="item.id"
+                :label="`${codeLabel(item.shopCode, item.shopName || item.name)} (${item.area || item.shopArea || 0}㎡)`"
+                :value="item.id"
+              />
+            </el-select>
             <div v-else>
-              <div class="asset-display">
-                <template v-if="selectedAssets.length > 0">
-                  <el-tag
-                    v-for="asset in selectedAssets"
-                    :key="asset.id"
-                    type="info"
-                    size="small"
-                    style="margin-right: 4px; margin-bottom: 4px;"
-                  >
-                    {{ codeLabel(asset.shopCode, asset.shopName || asset.name) }} ({{ asset.area || asset.shopArea || 0 }}㎡)
-                  </el-tag>
-                </template>
-                <template v-else-if="formData.shopNames && formData.shopNames.length > 0">
-                  <el-tag
-                    v-for="name in formData.shopNames"
-                    :key="name"
-                    type="info"
-                    size="small"
-                    style="margin-right: 4px; margin-bottom: 4px;"
-                  >
-                    {{ name }}
-                  </el-tag>
-                </template>
-                <span v-else>-</span>
-              </div>
+              <template v-if="selectedAssets.length > 0">
+                <el-tag
+                  v-for="asset in selectedAssets"
+                  :key="asset.id"
+                  type="info"
+                  size="small"
+                  style="margin-right: 4px; margin-bottom: 4px;"
+                >
+                  {{ codeLabel(asset.shopCode, asset.shopName || asset.name) }} ({{ asset.area || asset.shopArea || 0 }}㎡)
+                </el-tag>
+              </template>
+              <template v-else-if="formData.shopNames && formData.shopNames.length > 0">
+                <el-tag
+                  v-for="name in formData.shopNames"
+                  :key="name"
+                  type="info"
+                  size="small"
+                  style="margin-right: 4px; margin-bottom: 4px;"
+                >
+                  {{ name }}
+                </el-tag>
+              </template>
+              <span v-else>-</span>
             </div>
             <div class="area-summary" v-if="selectedAssets.length > 0 || (formData.shopNames && formData.shopNames.length > 0)">
               <span class="label">{{ t('joint.contract.selectedShops') }}</span>
@@ -364,9 +333,9 @@
               v-model="formData.totalArea"
               :disabled="!isEditing"
               :precision="2"
-              :controls="false"
               :min="0"
-              style="width: 200px"
+              controls-position="right"
+              style="width: 100%"
             />
             <span class="unit-text">{{ t('joint.contract.unitSqm') }}</span>
           </el-form-item>
@@ -461,13 +430,33 @@ import { ref, computed, watch, nextTick, onMounted, reactive } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { userApi } from '@/api/system/user'
 import { getBusinessTypesByLevel, getChildrenByParentId } from '@/api/system/businessType'
-import { getDeptList } from '@/api/dept'
+import { getDeptTree } from '@/api/dept'
 import { useUserStore } from '@/stores/user'
 
 const { t } = useI18n()
 const userStore = useUserStore()
 
 const codeLabel = (code, name) => code ? code + ' - ' + name : (name || '')
+const findInTree = (nodes, predicate) => {
+  if (!nodes) return null
+  for (const n of nodes) {
+    if (predicate(n)) return n
+    const found = findInTree(n.children, predicate)
+    if (found) return found
+  }
+  return null
+}
+const filterDeptTree = (nodes, predicate) => {
+  if (!nodes || !nodes.length) return []
+  const result = []
+  for (const node of nodes) {
+    const children = filterDeptTree(node.children, predicate)
+    if (predicate(node) || children.length > 0) {
+      result.push({ ...node, children: children.length > 0 ? children : undefined })
+    }
+  }
+  return result
+}
 const formRef = ref(null)
 
 const props = defineProps({
@@ -512,40 +501,59 @@ const handleMerchantChange = (merchantId) => {
 }
 
 // ==================== 签订部门 + 销售部门 ====================
-const allDepts = ref([])
+const deptTree = ref([])
 const signingDeptOptions = computed(() => {
-  let depts = allDepts.value.filter(d => d.status === 1)
-  if (String(userStore.orgLevel) === '2') {
-    depts = depts.filter(d => String(d.orgId) === String(userStore.orgId))
-  }
-  return depts
+  return deptTree.value
 })
 const salesDeptOptions = computed(() => {
-  let depts = allDepts.value.filter(d => d.deptCategory === 'SALES' && d.status === 1 && d.isLeaf === 1)
-  if (String(userStore.orgLevel) === '2') {
-    depts = depts.filter(d => String(d.orgId) === String(userStore.orgId))
-  }
-  return depts
+  return filterDeptTree(deptTree.value, d => d.deptCategory === 'SALES' && d.status === 1)
 })
 
 const loadAllDepts = async () => {
   try {
-    const res = await getDeptList()
-    allDepts.value = res.data || []
+    const orgLevel = Number(userStore.orgLevel)
+    const orgId = orgLevel === 2 ? userStore.orgId : undefined
+    const res = await getDeptTree(orgId)
+    deptTree.value = res.data || []
   } catch (e) {
     console.error('加载部门列表失败:', e)
   }
 }
 
 const handleSalesDeptChange = (deptId) => {
-  const selected = salesDeptOptions.value.find(d => d.id === deptId)
+  const selected = findInTree(salesDeptOptions.value, d => String(d.id) === String(deptId))
   props.formData.salesDeptName = selected ? selected.deptName : ''
+  if (selected) {
+    const orgId = selected.orgId || findOrgIdFromDept(deptTree.value, d => String(d.id) === String(deptId))
+    if (orgId) props.formData.orgId = orgId
+  }
+}
+
+const handleSigningDeptChange = (deptName) => {
+  if (!deptName) return
+  const selected = findInTree(signingDeptOptions.value, d => d.deptName === deptName)
+  if (selected) {
+    const orgId = selected.orgId || findOrgIdFromDept(deptTree.value, d => d.deptName === deptName)
+    if (orgId) props.formData.orgId = orgId
+  }
+}
+
+// 从部门树向上查找 orgId（当前节点没有则取父节点的）
+const findOrgIdFromDept = (nodes, predicate, parentOrgId = null) => {
+  if (!nodes) return parentOrgId
+  for (const n of nodes) {
+    const currentOrgId = n.orgId || parentOrgId
+    if (predicate(n)) return currentOrgId
+    const found = findOrgIdFromDept(n.children, predicate, currentOrgId)
+    if (found) return found
+  }
+  return null
 }
 
 // ==================== Read-only Display Computeds ====================
 const deptNameDisplay = computed(() => {
   if (!props.formData.signDepartment) return ''
-  const dept = signingDeptOptions.value.find(d => d.deptName === props.formData.signDepartment)
+  const dept = findInTree(signingDeptOptions.value, d => d.deptName === props.formData.signDepartment)
   if (dept) return codeLabel(dept.deptCode, dept.deptName)
   return ''
 })
@@ -580,7 +588,7 @@ const categoryNameDisplay = computed(() => {
 
 const salesDeptDisplay = computed(() => {
   if (!props.formData.salesDeptId) return ''
-  const dept = salesDeptOptions.value.find(d => String(d.id) === String(props.formData.salesDeptId))
+  const dept = findInTree(salesDeptOptions.value, d => String(d.id) === String(props.formData.salesDeptId))
   if (dept) return codeLabel(dept.deptCode, dept.deptName)
   return ''
 })
@@ -680,8 +688,6 @@ watch(
 )
 
 // ==================== Brand ====================
-const brandSelectValue = ref(null)
-
 const toArray = (val) => Array.isArray(val) ? val : (val ? [val] : [])
 
 const selectedBrands = computed(() => {
@@ -689,28 +695,20 @@ const selectedBrands = computed(() => {
   return props.brandOptions.filter(b => ids.includes(String(b.id)))
 })
 
-const availableBrandOptions = computed(() => {
-  const ids = toArray(props.formData.brandIds).map(String)
-  return props.brandOptions.filter(b => !ids.includes(String(b.id)))
-})
-
-const handleBrandAdded = (val) => {
-  if (val && !props.formData.brandIds?.map(String).includes(String(val))) {
-    if (!props.formData.brandIds) props.formData.brandIds = []
-    props.formData.brandIds.push(val)
-    if (props.formData.brandIds.length === 1) {
-      props.formData.mainBrandId = val
-    }
+const handleBrandChange = (values) => {
+  if (values.length > 0 && !props.formData.mainBrandId) {
+    props.formData.mainBrandId = values[0]
+    const brand = props.brandOptions.find(b => b.id === values[0])
+    props.formData.mainBrand = brand?.brandName || ''
   }
-  nextTick(() => { brandSelectValue.value = null })
-}
-
-const handleRemoveBrand = (id) => {
-  const idx = props.formData.brandIds?.findIndex(b => String(b) === String(id))
-  if (idx > -1) props.formData.brandIds.splice(idx, 1)
-  if (String(props.formData.mainBrandId) === String(id)) {
-    props.formData.mainBrandId = props.formData.brandIds?.length > 0 ? props.formData.brandIds[0] : null
+  if (values.length === 0) {
+    props.formData.mainBrandId = null
     props.formData.mainBrand = ''
+  }
+  if (props.formData.mainBrandId && !values.includes(props.formData.mainBrandId)) {
+    props.formData.mainBrandId = values.length > 0 ? values[0] : null
+    const brand = props.brandOptions.find(b => b.id === values[0])
+    props.formData.mainBrand = brand?.brandName || ''
   }
 }
 
@@ -721,34 +719,12 @@ const handleSetMainBrand = (id) => {
 }
 
 // ==================== Sign Company ====================
-const signCompanySelectValue = ref(null)
-
 const selectedSignCompanies = computed(() => {
   const ids = toArray(props.formData.signCompanyIds).map(String)
   return props.signCompanyOptions.filter(c => ids.includes(String(c.id)))
 })
 
-const availableSignCompanyOptions = computed(() => {
-  const ids = toArray(props.formData.signCompanyIds).map(String)
-  return props.signCompanyOptions.filter(c => !ids.includes(String(c.id)))
-})
-
-const handleSignCompanyAdded = (val) => {
-  if (val && !props.formData.signCompanyIds?.map(String).includes(String(val))) {
-    if (!props.formData.signCompanyIds) props.formData.signCompanyIds = []
-    props.formData.signCompanyIds.push(val)
-    updateSignCompanyField()
-  }
-  nextTick(() => { signCompanySelectValue.value = null })
-}
-
-const handleRemoveSignCompany = (id) => {
-  const idx = props.formData.signCompanyIds?.findIndex(c => String(c) === String(id))
-  if (idx > -1) props.formData.signCompanyIds.splice(idx, 1)
-  updateSignCompanyField()
-}
-
-const updateSignCompanyField = () => {
+const handleSignCompanyChange = () => {
   const names = selectedSignCompanies.value.map(c => c.companyName || c.orgName)
   props.formData.signCompany = names.join(',')
 }
@@ -771,41 +747,19 @@ watch(
 )
 
 // ==================== Asset ====================
-const assetSelectValue = ref(null)
-
 const selectedAssets = computed(() => {
   const ids = toArray(props.formData.shopIds).map(String)
   return props.assetOptions.filter(a => ids.includes(String(a.id)))
-})
-
-const availableAssetOptions = computed(() => {
-  const ids = toArray(props.formData.shopIds).map(String)
-  return props.assetOptions.filter(a => !ids.includes(String(a.id)))
 })
 
 const totalArea = computed(() => {
   return selectedAssets.value.reduce((sum, a) => sum + (Number(a.area || a.shopArea) || 0), 0).toFixed(2)
 })
 
-const handleAssetAdded = (val) => {
-  if (val && !props.formData.shopIds?.map(String).includes(String(val))) {
-    if (!props.formData.shopIds) props.formData.shopIds = []
-    props.formData.shopIds.push(val)
-  }
-  const selected = props.assetOptions.filter(a => props.formData.shopIds.map(String).includes(String(a.id)))
+const handleShopChange = (values) => {
+  const selected = props.assetOptions.filter(a => values.map(String).includes(String(a.id)))
   props.formData.shopNames = selected.map(a => a.shopName || a.name)
   props.formData.totalArea = selected.reduce((sum, a) => sum + (Number(a.area || a.shopArea) || 0), 0)
-  nextTick(() => { assetSelectValue.value = null })
-}
-
-const handleRemoveAsset = (id) => {
-  const idx = props.formData.shopIds?.findIndex(s => String(s) === String(id))
-  if (idx > -1) {
-    props.formData.shopIds.splice(idx, 1)
-    const selected = props.assetOptions.filter(a => props.formData.shopIds.map(String).includes(String(a.id)))
-    props.formData.shopNames = selected.map(a => a.shopName || a.name)
-    props.formData.totalArea = selected.reduce((sum, a) => sum + (Number(a.area || a.shopArea) || 0), 0)
-  }
 }
 
 // ==================== Validate ====================
@@ -843,6 +797,21 @@ defineExpose({ validate })
   border: 1px dashed var(--border-base);
   border-radius: 8px;
   background: var(--bg-muted);
+
+  &.compact {
+    min-height: 36px;
+    padding: 6px 8px;
+    gap: 4px;
+
+    .select-tag {
+      padding: 2px 8px;
+      font-size: 12px;
+    }
+
+    .add-tag-btn {
+      min-width: 60px;
+    }
+  }
 
   .select-tag {
     display: inline-flex;

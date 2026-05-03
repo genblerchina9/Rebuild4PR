@@ -107,6 +107,7 @@
           @change="handleAssetTypeChange"
         >
           <el-option :label="t('merchant.workbench.assetTypeShop')" value="SHOP" />
+          <el-option :label="t('merchant.workbench.assetTypeOfficeSpace')" value="OFFICE_SPACE" />
           <el-option :label="t('merchant.workbench.assetTypeParking')" value="PARKING" />
           <el-option :label="t('merchant.workbench.assetTypeSharedSpace')" value="SHARED_SPACE" />
           <el-option :label="t('merchant.workbench.assetTypeWarehouse')" value="WAREHOUSE" />

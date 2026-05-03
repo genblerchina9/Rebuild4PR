@@ -21,6 +21,9 @@ public class CollectionAlertVO implements Serializable {
     private Integer overdueCount;
     private BigDecimal avgOverdueDays;
 
+    /** 收缴率同比（百分点变化） */
+    private BigDecimal collectionRateYoy;
+
     // 逾期天数分布
     private List<OverdueBucket> overdueBuckets;
 

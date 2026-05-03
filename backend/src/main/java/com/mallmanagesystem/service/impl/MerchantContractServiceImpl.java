@@ -17,15 +17,29 @@ import com.mallmanagesystem.mapper.MerchantContractMapper;
 import com.mallmanagesystem.mapper.MerchantIntentionMapper;
 import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
 import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.mapper.AssetShopMapper;
+import com.mallmanagesystem.mapper.AssetOfficeSpaceMapper;
+import com.mallmanagesystem.mapper.AssetAdvertisingMapper;
+import com.mallmanagesystem.mapper.AssetWarehouseMapper;
+import com.mallmanagesystem.mapper.AssetParkingMapper;
+import com.mallmanagesystem.mapper.AssetSharedSpaceMapper;
+import com.mallmanagesystem.entity.AssetShop;
+import com.mallmanagesystem.entity.AssetOfficeSpace;
+import com.mallmanagesystem.entity.AssetAdvertising;
+import com.mallmanagesystem.entity.AssetWarehouse;
+import com.mallmanagesystem.entity.AssetParking;
+import com.mallmanagesystem.entity.AssetSharedSpace;
 import com.mallmanagesystem.entity.BaseBusinessType;
 import com.mallmanagesystem.entity.ContractFeeItem;
 import com.mallmanagesystem.entity.ContractPeriod;
 import com.mallmanagesystem.service.IContractPeriodService;
+import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.DataScopeHelper.DataScopeContext;
 import com.mallmanagesystem.util.SecurityUtils;
+import com.mallmanagesystem.vo.AssetOptionVO;
 import com.mallmanagesystem.vo.ContractChainVO;
 import com.mallmanagesystem.vo.ContractCompareVO;
 import com.mallmanagesystem.vo.ContractDetailVO;
@@ -75,6 +89,13 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
     private final ContractHistoryMapper contractHistoryMapper;
     private final ObjectMapper objectMapper;
     private final DataScopeHelper dataScopeHelper;
+    private final ICodeRuleService codeRuleService;
+    private final AssetShopMapper assetShopMapper;
+    private final AssetOfficeSpaceMapper assetOfficeSpaceMapper;
+    private final AssetAdvertisingMapper assetAdvertisingMapper;
+    private final AssetWarehouseMapper assetWarehouseMapper;
+    private final AssetParkingMapper assetParkingMapper;
+    private final AssetSharedSpaceMapper assetSharedSpaceMapper;
 
     @Autowired @Lazy
     private IContractPeriodService contractPeriodService;
@@ -83,13 +104,13 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
     // 数据权限：通过buildDataScopeSql()手动注入SQL片段到XML查询
     public PageResult<ContractDetailVO> getContractPage(Integer page, Integer size, String keyword,
                                                          String contractStatus, Long merchantId, Long assetId,
-                                                         String contractType) {
+                                                         String contractType, String assetType) {
         try {
             String dataScopeSql = buildDataScopeSql("c.org_id", "c.dept_id", "c.create_by");
             long offset = (long) (page - 1) * size;
             List<ContractDetailVO> records = merchantContractMapper.selectContractPage(
-                    keyword, contractStatus, merchantId, assetId, contractType, offset, size, dataScopeSql);
-            long total = merchantContractMapper.selectContractCount(keyword, contractStatus, merchantId, assetId, contractType, dataScopeSql);
+                    keyword, contractStatus, merchantId, assetId, contractType, assetType, offset, size, dataScopeSql);
+            long total = merchantContractMapper.selectContractCount(keyword, contractStatus, merchantId, assetId, contractType, assetType, dataScopeSql);
             return PageResult.of(records, total, size, page);
         } catch (Exception e) {
             log.error("查询合同分页列表失败", e);
@@ -119,12 +140,12 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
 
             // 生成合同编号
             if (!StringUtils.hasText(contract.getContractNo())) {
-                contract.setContractNo(generateContractNo());
+                contract.setContractNo(generateContractNo(contract.getAssetType()));
             }
 
             // 防止编号冲突
             if (merchantContractMapper.checkContractNoExists(contract.getContractNo(), null) > 0) {
-                contract.setContractNo(generateContractNo());
+                contract.setContractNo(generateContractNo(contract.getAssetType()));
             }
 
             // 设置默认值
@@ -264,7 +285,8 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
 
             // 2. 字段映射：意向 → 合同
             MerchantContract contract = new MerchantContract();
-            contract.setContractNo(generateContractNo());
+            contract.setAssetType(intention.getAssetType() != null ? intention.getAssetType() : "SHOP");
+            contract.setContractNo(generateContractNo(contract.getAssetType()));
             contract.setMerchantId(intention.getMerchantId());
             contract.setAssetId(intention.getAssetId());
             contract.setBrandId(intention.getBrandId() != null && !intention.getBrandId().isEmpty()
@@ -352,124 +374,56 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
         return this.list(w);
     }
 
-    // ==================== 数据权限辅助方法 ====================
+    // ==================== 数据权限辅助方法（薄壳，转 DataScopeHelper） ====================
+    // 历史上这里有 100+ 行复制粘贴的辅助方法；2026-04-26 提取到 DataScopeHelper 统一维护。
 
     /**
-     * 构建数据权限SQL片段（用于自定义XML查询）
-     * @param orgField  组织字段名，如 "c.org_id"
-     * @param deptField 部门字段名，如 "c.dept_id"
-     * @param userField 用户字段名，如 "c.create_by"
-     * @return SQL条件片段，如 " AND c.org_id = 123"，无过滤时返回空字符串
+     * 构建数据权限 SQL 片段（XML Mapper 用 ${dataScopeSql} 接收）。
+     * 默认字段名走 org_id/dept_id/create_by；如需带表别名（如 "c.org_id"），传具体字段名。
      */
     private String buildDataScopeSql(String orgField, String deptField, String userField) {
-        if (SecurityUtils.isSuperAdmin()) {
-            return "";
-        }
-        Long userId = SecurityUtils.getCurrentUserId();
-        if (userId == null) {
-            return "";
-        }
-        DataScopeContext ctx = dataScopeHelper.resolveContext(
-                userId,
-                SecurityUtils.getCurrentDeptId(),
-                SecurityUtils.getCurrentOrgId(),
-                SecurityUtils.getCurrentOrgLevel());
-
-        StringBuilder sql = new StringBuilder();
-
-        // Tier1: 组织维度过滤
-        Integer orgLevel = ctx.getOrgLevel();
-        Long orgId = ctx.getOrgId();
-        if (orgLevel != null && orgLevel != 1 && orgId != null) {
-            sql.append(" AND ").append(orgField).append(" = ").append(orgId);
-        }
-
-        // Tier2: 部门/个人维度过滤
-        DataScope scope = ctx.getScope();
-        if (scope != null) {
-            switch (scope) {
-                case ALL:
-                    break;
-                case CUSTOM:
-                case DEPT:
-                case DEPT_AND_CHILD:
-                    List<Long> deptIds = ctx.getDeptIds();
-                    if (deptIds != null && !deptIds.isEmpty()) {
-                        sql.append(" AND ").append(deptField).append(" IN (");
-                        for (int i = 0; i < deptIds.size(); i++) {
-                            if (i > 0) {
-                                sql.append(",");
-                            }
-                            sql.append(deptIds.get(i));
-                        }
-                        sql.append(")");
-                    } else {
-                        sql.append(" AND ").append(deptField).append(" = -1");
-                    }
-                    break;
-                case SELF:
-                    if (ctx.getUserId() != null) {
-                        sql.append(" AND ").append(userField).append(" = ").append(ctx.getUserId());
-                    }
-                    break;
-            }
-        }
-
-        return sql.toString();
+        return dataScopeHelper.buildSqlSnippet(orgField, deptField, userField);
     }
 
     /**
-     * 向QueryWrapper手动注入数据权限条件（用于LambdaQueryWrapper等内部构建的场景）
+     * 向 QueryWrapper 手动注入数据权限条件（Service 内部构建 wrapper 的场景）。
      */
     private void applyDataScopeToWrapper(QueryWrapper<?> wrapper, String orgField, String deptField, String userField) {
-        if (SecurityUtils.isSuperAdmin()) {
-            return;
-        }
-        Long userId = SecurityUtils.getCurrentUserId();
-        if (userId == null) {
-            return;
-        }
-        DataScopeContext ctx = dataScopeHelper.resolveContext(
-                userId,
-                SecurityUtils.getCurrentDeptId(),
-                SecurityUtils.getCurrentOrgId(),
-                SecurityUtils.getCurrentOrgLevel());
-        DataPermission dp = newDataPermissionInstance(orgField, deptField, userField);
-        dataScopeHelper.applyFilters(wrapper, dp, ctx);
+        dataScopeHelper.applyTo(wrapper, orgField, deptField, userField);
+    }
+
+    private static final Map<String, String> CONTRACT_RULE_MAP = new HashMap<String, String>();
+    static {
+        CONTRACT_RULE_MAP.put("SHOP", "CONTRACT_SHOP");
+        CONTRACT_RULE_MAP.put("OFFICE_SPACE", "CONTRACT_OFFICE_SPACE");
+        CONTRACT_RULE_MAP.put("ADVERTISING", "CONTRACT_ADVERTISING");
+        CONTRACT_RULE_MAP.put("WAREHOUSE", "CONTRACT_WAREHOUSE");
+        CONTRACT_RULE_MAP.put("PARKING", "CONTRACT_PARKING");
+        CONTRACT_RULE_MAP.put("SHARED_SPACE", "CONTRACT_SHARED_SPACE");
     }
 
     /**
-     * 构造DataPermission注解实例（用于手动调用DataScopeHelper）
+     * 根据资产类型生成合同编号，格式如 HT-SH-20260424-001
      */
-    private DataPermission newDataPermissionInstance(final String orgField, final String deptField, final String userField) {
-        return new DataPermission() {
-            @Override
-            public DataScope scope() { return DataScope.ALL; }
-            @Override
-            public String orgFieldName() { return orgField; }
-            @Override
-            public String deptFieldName() { return deptField; }
-            @Override
-            public String userFieldName() { return userField; }
-            @Override
-            public boolean enableOrgFilter() { return true; }
-            @Override
-            public boolean enableDeptFilter() { return true; }
-            @Override
-            public boolean useRoleScope() { return true; }
-            @Override
-            public Class<DataPermission> annotationType() { return DataPermission.class; }
-        };
+    private String generateContractNo(String assetType) {
+        String ruleCode = CONTRACT_RULE_MAP.get(assetType);
+        if (ruleCode == null) {
+            ruleCode = "CONTRACT_SHOP";
+        }
+        try {
+            return codeRuleService.generateNextCode(ruleCode);
+        } catch (Exception e) {
+            log.warn("编码规则生成失败，降级为旧规则, assetType={}", assetType, e);
+            return generateContractNoFallback();
+        }
     }
 
     /**
-     * 生成合同编号 HT-yyyyMMdd-序号
+     * 旧版合同编号生成（降级方案）
      */
-    private String generateContractNo() {
+    private String generateContractNoFallback() {
         String dateStr = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
         String prefix = "HT-" + dateStr + "-";
-
-        // 查询当日最大序号（包含已删除记录，避免唯一索引冲突）
         String maxContractNo = merchantContractMapper.selectMaxContractNo(prefix);
         int seq = 1;
         if (maxContractNo != null) {
@@ -479,7 +433,6 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
             } catch (Exception ignored) {
             }
         }
-
         return prefix + String.format("%04d", seq);
     }
 
@@ -830,7 +783,7 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
         addOtherChangeIfDiff(otherChanges, "specialTerms", "特殊约定",
                 original.getSpecialTerms(), current.getSpecialTerms());
 
-        addOtherChangeIfDiff(otherChanges, "signCompany", "签约公司",
+        addOtherChangeIfDiff(otherChanges, "signCompany", "收费主体",
                 original.getSignCompany(), current.getSignCompany());
 
         addOtherChangeIfDiff(otherChanges, "remark", "备注",
@@ -1309,5 +1262,239 @@ public class MerchantContractServiceImpl extends ServiceImpl<MerchantContractMap
                 log.warn("填充销售部门名称失败, salesDeptId={}", contract.getSalesDeptId(), e);
             }
         }
+    }
+
+    @Override
+    public List<AssetOptionVO> getAssetsByType(String assetType) {
+        if (assetType == null || assetType.isEmpty()) {
+            assetType = "SHOP";
+        }
+        List<AssetOptionVO> result = new ArrayList<>();
+        switch (assetType) {
+            case "SHOP":
+                assetShopMapper.selectList(new LambdaQueryWrapper<AssetShop>()
+                        .eq(AssetShop::getDeleted, 0)
+                        .orderByAsc(AssetShop::getSortOrder))
+                    .forEach(s -> {
+                    AssetOptionVO vo = new AssetOptionVO();
+                    vo.setId(s.getId());
+                    vo.setCode(s.getShopCode());
+                    vo.setName(s.getShopName());
+                    vo.setArea(s.getArea());
+                    vo.setAssetType("SHOP");
+                    vo.setStatus(s.getStatus() != null ? s.getStatus() : "1");
+                    vo.setSubType(s.getShopType());
+                    vo.setSubTypeLabel(mapShopTypeLabel(s.getShopType()));
+                    vo.setSpecInfo(s.getArea() != null ? s.getArea() + "㎡" : null);
+                    vo.setRefPrice(s.getStandardRent());
+                    vo.setPriceUnit("元/㎡/月");
+                    result.add(vo);
+                });
+                break;
+            case "OFFICE_SPACE":
+                assetOfficeSpaceMapper.selectList(new LambdaQueryWrapper<AssetOfficeSpace>()
+                        .eq(AssetOfficeSpace::getDeleted, 0)
+                        .orderByAsc(AssetOfficeSpace::getSortOrder))
+                    .forEach(o -> {
+                    AssetOptionVO vo = new AssetOptionVO();
+                    vo.setId(o.getId());
+                    vo.setCode(o.getOfficeCode());
+                    vo.setName(o.getOfficeName());
+                    vo.setArea(o.getArea());
+                    vo.setAssetType("OFFICE_SPACE");
+                    vo.setStatus(o.getStatus() != null ? o.getStatus() : "1");
+                    vo.setSubType(o.getOfficeType());
+                    vo.setSubTypeLabel(mapOfficeTypeLabel(o.getOfficeType()));
+                    vo.setSpecInfo(o.getArea() != null ? o.getArea() + "㎡" : null);
+                    vo.setRefPrice(o.getStandardRent());
+                    vo.setPriceUnit("元/㎡/月");
+                    result.add(vo);
+                });
+                break;
+            case "ADVERTISING":
+                assetAdvertisingMapper.selectList(new LambdaQueryWrapper<AssetAdvertising>()
+                        .eq(AssetAdvertising::getDeleted, 0)
+                        .orderByAsc(AssetAdvertising::getSortOrder))
+                    .forEach(a -> {
+                    AssetOptionVO vo = new AssetOptionVO();
+                    vo.setId(a.getId());
+                    vo.setCode(a.getAdvertisingCode());
+                    vo.setName(a.getAdvertisingName());
+                    vo.setArea(a.getArea());
+                    vo.setAssetType("ADVERTISING");
+                    vo.setStatus(a.getStatus() != null ? a.getStatus() : "1");
+                    vo.setSubType(a.getAdvertisingType());
+                    vo.setSubTypeLabel(mapAdvertisingTypeLabel(a.getAdvertisingType()));
+                    vo.setSpecInfo(buildAdvertisingSpec(a));
+                    vo.setRefPrice(a.getMonthlyFee());
+                    vo.setPriceUnit("元/月");
+                    result.add(vo);
+                });
+                break;
+            case "WAREHOUSE":
+                assetWarehouseMapper.selectList(new LambdaQueryWrapper<AssetWarehouse>()
+                        .eq(AssetWarehouse::getDeleted, 0)
+                        .orderByAsc(AssetWarehouse::getSortOrder))
+                    .forEach(w -> {
+                    AssetOptionVO vo = new AssetOptionVO();
+                    vo.setId(w.getId());
+                    vo.setCode(w.getWarehouseCode());
+                    vo.setName(w.getWarehouseName());
+                    vo.setArea(w.getTotalArea());
+                    vo.setAssetType("WAREHOUSE");
+                    vo.setStatus(w.getStatus() != null ? w.getStatus() : "1");
+                    vo.setSubType(w.getStorageType());
+                    vo.setSubTypeLabel(mapStorageTypeLabel(w.getStorageType()));
+                    vo.setSpecInfo(buildWarehouseSpec(w));
+                    vo.setRefPrice(w.getMonthlyFeePerSqm());
+                    vo.setPriceUnit("元/㎡/月");
+                    result.add(vo);
+                });
+                break;
+            case "PARKING":
+                assetParkingMapper.selectList(new LambdaQueryWrapper<AssetParking>()
+                        .eq(AssetParking::getDeleted, 0)
+                        .orderByAsc(AssetParking::getSortOrder))
+                    .forEach(p -> {
+                    AssetOptionVO vo = new AssetOptionVO();
+                    vo.setId(p.getId());
+                    vo.setCode(p.getParkingCode());
+                    vo.setName(p.getParkingName());
+                    vo.setArea(p.getRentableArea());
+                    vo.setAssetType("PARKING");
+                    vo.setStatus(p.getStatus() != null ? p.getStatus() : "1");
+                    vo.setSubType(p.getParkingType());
+                    vo.setSubTypeLabel(mapParkingTypeLabel(p.getParkingType()));
+                    vo.setSpecInfo(buildParkingSpec(p));
+                    vo.setRefPrice(p.getMonthlyFee());
+                    vo.setPriceUnit("元/个/月");
+                    result.add(vo);
+                });
+                break;
+            case "SHARED_SPACE":
+                assetSharedSpaceMapper.selectList(new LambdaQueryWrapper<AssetSharedSpace>()
+                        .eq(AssetSharedSpace::getDeleted, 0)
+                        .orderByAsc(AssetSharedSpace::getSortOrder))
+                    .forEach(s -> {
+                    AssetOptionVO vo = new AssetOptionVO();
+                    vo.setId(s.getId());
+                    vo.setCode(s.getSpaceCode());
+                    vo.setName(s.getSpaceName());
+                    vo.setArea(s.getArea());
+                    vo.setAssetType("SHARED_SPACE");
+                    vo.setStatus(s.getStatus() != null ? s.getStatus() : "1");
+                    vo.setSubType(s.getSpaceType());
+                    vo.setSubTypeLabel(mapSharedSpaceTypeLabel(s.getSpaceType()));
+                    vo.setSpecInfo(buildSharedSpaceSpec(s));
+                    vo.setRefPrice(s.getDailyFee());
+                    vo.setPriceUnit("元/天");
+                    result.add(vo);
+                });
+                break;
+            default:
+                log.warn("不支持的资产类型: {}", assetType);
+        }
+        return result;
+    }
+
+    private String mapShopTypeLabel(String type) {
+        if (type == null) return null;
+        switch (type) {
+            case "RETAIL": return "零售";
+            case "FOOD": return "餐饮";
+            case "ENTERTAINMENT": return "娱乐";
+            case "SERVICE": return "服务";
+            default: return type;
+        }
+    }
+
+    private String mapOfficeTypeLabel(String type) {
+        if (type == null) return null;
+        switch (type) {
+            case "STANDARD": return "标准间";
+            case "OPEN_PLAN": return "开放式";
+            case "SUITE": return "套间";
+            default: return type;
+        }
+    }
+
+    private String mapAdvertisingTypeLabel(String type) {
+        if (type == null) return null;
+        switch (type) {
+            case "INDOOR": return "室内";
+            case "OUTDOOR": return "室外";
+            case "ELEVATOR": return "电梯";
+            case "COMMON_AREA": return "公共区域";
+            default: return type;
+        }
+    }
+
+    private String mapStorageTypeLabel(String type) {
+        if (type == null) return null;
+        switch (type) {
+            case "NORMAL": return "常温";
+            case "REFRIGERATED": return "冷藏";
+            case "FROZEN": return "冷冻";
+            default: return type;
+        }
+    }
+
+    private String mapParkingTypeLabel(String type) {
+        if (type == null) return null;
+        switch (type) {
+            case "NORMAL": return "普通";
+            case "DISABLED": return "无障碍";
+            case "VIP": return "贵宾";
+            case "ELECTRIC": return "充电桩";
+            default: return type;
+        }
+    }
+
+    private String mapSharedSpaceTypeLabel(String type) {
+        if (type == null) return null;
+        switch (type) {
+            case "ACTIVITY": return "活动区";
+            case "EXHIBITION": return "展示区";
+            case "CORRIDOR": return "连廊";
+            case "OTHER": return "其他";
+            default: return type;
+        }
+    }
+
+    private String buildAdvertisingSpec(AssetAdvertising a) {
+        if (a.getWidth() != null && a.getHeight() != null) {
+            return a.getWidth() + "m×" + a.getHeight() + "m";
+        }
+        return a.getArea() != null ? a.getArea() + "㎡" : null;
+    }
+
+    private String buildWarehouseSpec(AssetWarehouse w) {
+        StringBuilder sb = new StringBuilder();
+        if (w.getTotalArea() != null) sb.append(w.getTotalArea()).append("㎡");
+        if (w.getHeight() != null) {
+            if (sb.length() > 0) sb.append(" / ");
+            sb.append("层高").append(w.getHeight()).append("m");
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    private String buildParkingSpec(AssetParking p) {
+        StringBuilder sb = new StringBuilder();
+        if (p.getFloorNumber() != null) sb.append(p.getFloorNumber());
+        if (p.getSection() != null) {
+            if (sb.length() > 0) sb.append("-");
+            sb.append(p.getSection()).append("区");
+        }
+        return sb.length() > 0 ? sb.toString() : null;
+    }
+
+    private String buildSharedSpaceSpec(AssetSharedSpace s) {
+        StringBuilder sb = new StringBuilder();
+        if (s.getCapacity() != null) sb.append("容纳").append(s.getCapacity()).append("人");
+        if (s.getArea() != null) {
+            if (sb.length() > 0) sb.append(" / ");
+            sb.append(s.getArea()).append("㎡");
+        }
+        return sb.length() > 0 ? sb.toString() : null;
     }
 }

@@ -36,6 +36,10 @@ public class JointSettlementDetailVO implements Serializable {
     private String merchantName;
     /** 铺位名称 */
     private String shopNames;
+    /** 销售部门 */
+    private String salesDeptName;
+    /** 品牌 */
+    private String mainBrand;
     /** 结算月份（YYYY-MM) */
     private String settlementMonth;
     /** 结算开始日期 */
@@ -89,6 +93,11 @@ public class JointSettlementDetailVO implements Serializable {
     // ========== 状态与时间 ==========
     /** 状态 */
     private String status;
+    /** 审批状态(PENDING/APPROVING/APPROVED/REJECTED) */
+    private String approvalStatus;
+    /** 审批流程实例ID */
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long approvalInstanceId;
     /** 创建时间 */
     private LocalDateTime createTime;
     /** 确认时间 */
@@ -101,6 +110,12 @@ public class JointSettlementDetailVO implements Serializable {
     private String paymentVoucher;
     /** 备注 */
     private String remark;
+    // ========== 商品销售明细 ==========
+    private List<JointSettlementItemVO> items;
+    // ========== 费用明细 ==========
+    private List<JointSettlementFeeVO> fees;
+    // ========== 开票汇总 ==========
+    private JointSettlementInvoiceVO invoiceSummary;
     // ========== 内部类 ==========
     /**
      * 销售支付明细

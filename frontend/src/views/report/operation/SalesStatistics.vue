@@ -11,29 +11,29 @@
     />
 
     <!-- KPI 卡片 -->
-    <el-row :gutter="16" class="kpi-row">
-      <el-col :span="6">
+    <el-row :gutter="12" class="kpi-row">
+      <el-col :span="4">
         <div class="kpi-card sales">
-          <div class="kpi-icon"><Icon name="Banknote" :size="22" /></div>
+          <div class="kpi-icon"><Icon name="Banknote" :size="20" /></div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.monthlySales') }}</div>
             <div class="kpi-value">{{ formatMoney(reportData.monthlySales) }}</div>
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="4">
         <div class="kpi-card area">
-          <div class="kpi-icon"><Icon name="TrendingUp" :size="22" /></div>
+          <div class="kpi-icon"><Icon name="TrendingUp" :size="20" /></div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.yearlySales') }}</div>
             <div class="kpi-value">{{ formatMoney(reportData.yearlySales) }}</div>
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="4">
         <div class="kpi-card" :class="growthClass">
           <div class="kpi-icon">
-            <Icon :name="reportData.momGrowth >= 0 ? 'TrendingUp' : 'TrendingDown'" :size="22" />
+            <Icon :name="reportData.momGrowth >= 0 ? 'TrendingUp' : 'TrendingDown'" :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.momGrowth') }}</div>
@@ -41,9 +41,20 @@
           </div>
         </div>
       </el-col>
-      <el-col :span="6">
+      <el-col :span="4">
+        <div class="kpi-card" :class="{ 'kpi-up': reportData.yoyGrowth >= 0, 'kpi-down': reportData.yoyGrowth < 0 }">
+          <div class="kpi-icon">
+            <Icon :name="reportData.yoyGrowth >= 0 ? 'ArrowUpRight' : 'ArrowDownRight'" :size="20" />
+          </div>
+          <div class="kpi-content">
+            <div class="kpi-label">{{ t('report.salesStatistics.yoyGrowth') }}</div>
+            <div class="kpi-value">{{ formatGrowth(reportData.yoyGrowth) }}</div>
+          </div>
+        </div>
+      </el-col>
+      <el-col :span="4">
         <div class="kpi-card">
-          <div class="kpi-icon"><Icon name="ShoppingBag" :size="22" /></div>
+          <div class="kpi-icon"><Icon name="ShoppingBag" :size="20" /></div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.reportedShopCount') }}</div>
             <div class="kpi-value">{{ reportData.reportedShopCount ?? '-' }}</div>
@@ -182,7 +193,7 @@ function handleExport() {
     title: '销售额统计',
     data: reportData.value.topShops || [],
     columns: [
-      { key: 'shopName', title: '铺位' },
+      { key: 'shopName', title: '资产' },
       { key: 'merchantName', title: '商户' },
       { key: 'floorName', title: '楼层' },
       { key: 'salesAmount', title: '销售额' }
@@ -320,6 +331,8 @@ onBeforeUnmount(() => {
   &.area .kpi-icon { background: var(--success-alpha); color: var(--success); }
   &.growth .kpi-icon { background: var(--success-alpha); color: var(--success); }
   &.decline .kpi-icon { background: var(--danger-alpha); color: var(--danger); }
+  &.kpi-up { border-left: 3px solid var(--success); }
+  &.kpi-down { border-left: 3px solid var(--danger); }
 
   .kpi-content {
     flex: 1;

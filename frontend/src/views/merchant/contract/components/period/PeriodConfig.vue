@@ -67,6 +67,8 @@
           :lease-area="leaseArea"
           :contract-start-date="contractStartDate"
           :contract-end-date="contractEndDate"
+          :sign-company-options="signCompanyOptions"
+          :org-id="formData.orgId"
           @update="handleUpdatePeriod(index, $event)"
           @delete="handleDeletePeriod(index)"
           @copy="handleCopyPeriod(index)"
@@ -98,7 +100,8 @@ const { t } = useI18n()
 const props = defineProps({
   contractId: { type: [String, Number], default: null },
   formData: { type: Object, required: true },
-  isEditing: { type: Boolean, default: false }
+  isEditing: { type: Boolean, default: false },
+  signCompanyOptions: { type: Array, default: () => [] }
 })
 
 const emit = defineEmits(['update:periods'])
@@ -111,6 +114,20 @@ const periods = ref([])
 const contractStartDate = computed(() => props.formData.contractStart)
 const contractEndDate = computed(() => props.formData.contractEnd)
 const leaseArea = computed(() => props.formData.leaseArea || 0)
+
+// 根据资产类型确定默认租金计算维度
+const defaultRentCalcDimension = computed(() => {
+  const type = props.formData.assetType || 'SHOP'
+  const map = {
+    SHOP: 'SQM_MONTHLY',
+    OFFICE_SPACE: 'SQM_MONTHLY',
+    WAREHOUSE: 'SQM_MONTHLY',
+    ADVERTISING: 'MONTHLY',
+    PARKING: 'MONTHLY',
+    SHARED_SPACE: 'DAILY'
+  }
+  return map[type] || 'SQM_MONTHLY'
+})
 
 const canSplit = computed(() => {
   return contractStartDate.value && contractEndDate.value
@@ -308,7 +325,7 @@ const createDefaultPeriod = (overrides = {}) => {
     months: overrides.months || 0,
     // 租金设置 - 从合同级字段读取默认值
     rentCalcType: props.formData.rentCalculation || 'FIXED', // FIXED, COMMISSION, FIXED_OR_COMMISSION, FIXED_PLUS_COMMISSION
-    rentCalcDimension: 'SQM_MONTHLY', // SQM_MONTHLY, SQM_DAILY, YEARLY
+    rentCalcDimension: defaultRentCalcDimension.value, // 根据资产类型自动设置
     standardRent: props.formData.standardRent || 0,
     monthlyRent: 0,
     commissionRate: props.formData.commissionRate || null,
@@ -316,24 +333,26 @@ const createDefaultPeriod = (overrides = {}) => {
     increaseType: 'NONE', // NONE, PERCENT, FIXED
     increaseMethod: 'PERCENT', // PERCENT, FIXED
     increaseValue: null,
-    // 其他费用
+    // 其他费用（23002=物业管理费, 23003=推广费，系统预置ID）
     fees: [
-      { feeItemId: null, feeItemName: t('merchant.contract.period.managementFee'), calcType: 'SQM_MONTHLY', amount: props.formData.managementFee || 0, hasIncrease: 1 },
-      { feeItemId: null, feeItemName: t('merchant.contract.period.promotionFund'), calcType: 'FIXED_MONTHLY', amount: props.formData.promotionFund || 0, hasIncrease: 0 }
+      { feeItemId: '23002', feeItemName: t('merchant.contract.period.managementFee'), calcType: 'SQM_MONTHLY', amount: props.formData.managementFee || 0, hasIncrease: 1 },
+      { feeItemId: '23003', feeItemName: t('merchant.contract.period.promotionFund'), calcType: 'FIXED_MONTHLY', amount: props.formData.promotionFund || 0, hasIncrease: 0 }
     ],
     // 免租期
     freeRents: [],
     // 付款方式 - 从合同级字段读取默认值
     paymentCycle: props.formData.paymentMethod || 'MONTHLY',
     billTiming: 'CURRENT',
-    billMonthType: 'FIRST',
-    billDay: 10,
-    paymentDays: 10,
+    billDay: 25,
+    dueDateType: 'DAYS_AFTER',
+    paymentDays: 15,
+    dueDate: 25,
     // 滞纳金
     lateFeeEnabled: 0,
-    lateFeeRate: null,
+    lateFeeType: 'PERCENT_DAILY',
+    lateFeeValue: null,
     lateFeeCap: null,
-    graceDays: 3,
+    graceDays: 0,
     sortOrder: overrides.sortOrder || 1,
     ...overrides
   }
@@ -459,12 +478,14 @@ const handleSyncFirstPeriod = async () => {
       // 复制付款设置
       target.paymentCycle = source.paymentCycle
       target.billTiming = source.billTiming
-      target.billMonthType = source.billMonthType
       target.billDay = source.billDay
+      target.dueDateType = source.dueDateType
       target.paymentDays = source.paymentDays
+      target.dueDate = source.dueDate
       // 复制滞纳金
       target.lateFeeEnabled = source.lateFeeEnabled
-      target.lateFeeRate = source.lateFeeRate
+      target.lateFeeType = source.lateFeeType
+      target.lateFeeValue = source.lateFeeValue
       target.lateFeeCap = source.lateFeeCap
       target.graceDays = source.graceDays
 
@@ -492,6 +513,12 @@ const recalculateMonthlyRent = (period) => {
       break
     case 'YEARLY':
       period.monthlyRent = rent * area / 12
+      break
+    case 'MONTHLY':
+      period.monthlyRent = rent
+      break
+    case 'DAILY':
+      period.monthlyRent = rent * 30
       break
     default:
       period.monthlyRent = 0
@@ -539,13 +566,15 @@ const backendToFrontend = (period) => {
     // 免租期
     freeRents: transformFreePeriods(period.freePeriods ?? period.freeRents),
     // 付款方式
-    billTiming: period.billGenerateType ?? period.billTiming ?? 'CURRENT',
-    billMonthType: period.billGenerateMonth === 2 ? 'SECOND' : 'FIRST',
-    billDay: period.billGenerateDay ?? period.billDay ?? 10,
-    paymentDays: period.paymentDueDays ?? period.paymentDays ?? 10,
+    billTiming: (period.billGenerateType === 'PREPAID' ? 'ADVANCE' : period.billGenerateType) ?? period.billTiming ?? 'CURRENT',
+    billDay: period.billGenerateDay ?? period.billDay ?? 25,
+    dueDateType: period.dueDateType ?? 'DAYS_AFTER',
+    paymentDays: period.paymentDueDays ?? period.paymentDays ?? 15,
+    dueDate: period.dueDate ?? 25,
     // 滞纳金
     lateFeeEnabled: period.lateFeeEnabled ?? 0,
-    lateFeeRate: period.lateFeeValue ?? period.lateFeeRate ?? null,
+    lateFeeType: period.lateFeeType ?? 'PERCENT_DAILY',
+    lateFeeValue: period.lateFeeValue ?? null,
     // 递增设置 - P3修复：正确转换递增字段
     increaseType: period.increaseType ?? 'NONE',
     increaseMethod: period.increaseMethod ?? 'PERCENT',
@@ -596,13 +625,14 @@ const frontendToBackend = (period) => {
     freePeriods: transformFreePeriods(period.freeRents),
     // 付款方式
     billGenerateType: period.billTiming ?? 'CURRENT',
-    billGenerateMonth: period.billMonthType === 'SECOND' ? 2 : 1,
-    billGenerateDay: period.billDay ?? 10,
-    paymentDueDays: period.paymentDays ?? 10,
+    billGenerateDay: period.billDay ?? 25,
+    dueDateType: period.dueDateType ?? 'DAYS_AFTER',
+    paymentDueDays: period.paymentDays ?? 15,
+    dueDate: period.dueDate ?? 25,
     // 滞纳金
     lateFeeEnabled: period.lateFeeEnabled ? 1 : 0,
-    lateFeeValue: period.lateFeeRate ?? null,
-    lateFeeType: period.lateFeeEnabled ? 'PERCENT_DAILY' : null,
+    lateFeeType: period.lateFeeType ?? 'PERCENT_DAILY',
+    lateFeeValue: period.lateFeeValue ?? null,
     lateFeeCap: period.lateFeeCap ?? null,
     graceDays: period.graceDays ?? 0,
     // 递增设置 - increaseMethod 始终与 increaseType 保持一致
@@ -669,6 +699,33 @@ defineExpose({
     if (periods.value.length === 0) {
       ElMessage.warning(t('merchant.contract.period.validateNoPeriods'))
       return false
+    }
+    // 校验分段日期与合同期限完全匹配
+    const cs = contractStartDate.value
+    const ce = contractEndDate.value
+    if (cs && ce) {
+      const sorted = [...periods.value].sort((a, b) => (a.startDate || '').localeCompare(b.startDate || ''))
+      const firstStart = sorted[0].startDate
+      const lastEnd = sorted[sorted.length - 1].endDate
+      if (firstStart !== cs) {
+        ElMessage.warning('首段开始日期必须等于合同开始日期（' + cs + '）')
+        return false
+      }
+      if (lastEnd !== ce) {
+        ElMessage.warning('末段结束日期必须等于合同结束日期（' + ce + '）')
+        return false
+      }
+      // 检查分段间是否有空隙或重叠
+      for (let i = 1; i < sorted.length; i++) {
+        const prevEnd = new Date(sorted[i - 1].endDate)
+        const curStart = new Date(sorted[i].startDate)
+        const expectedStart = new Date(prevEnd)
+        expectedStart.setDate(expectedStart.getDate() + 1)
+        if (curStart.getTime() !== expectedStart.getTime()) {
+          ElMessage.warning(`第${i}段与第${i + 1}段之间存在空隙或重叠，请调整分段日期`)
+          return false
+        }
+      }
     }
     for (let i = 0; i < periods.value.length; i++) {
       const p = periods.value[i]

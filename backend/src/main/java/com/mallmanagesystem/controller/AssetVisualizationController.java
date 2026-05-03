@@ -616,6 +616,7 @@ public class AssetVisualizationController {
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
                 entity.setArea(area);
+                entity.setRentableArea(area);
                 entity.setDeptId(deptId);
                 assetAdvertisingService.create(entity);
                 return entity.getId();
@@ -629,6 +630,7 @@ public class AssetVisualizationController {
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
                 entity.setArea(area);
+                entity.setRentableArea(area);
                 entity.setDeptId(deptId);
                 assetSharedSpaceService.create(entity);
                 return entity.getId();
@@ -655,6 +657,8 @@ public class AssetVisualizationController {
                 entity.setFloorId(floorId);
                 entity.setPosition(positionJson);
                 entity.setStatus("AVAILABLE");
+                entity.setParkingArea(area != null ? area.toPlainString() : null);
+                entity.setRentableArea(area);
                 entity.setDeptId(deptId);
                 assetParkingService.create(entity);
                 return entity.getId();
@@ -1077,8 +1081,12 @@ public class AssetVisualizationController {
         if (floor == null) {
             throw BusinessException.notFound("楼层不存在");
         }
-        floor.setBgSvgContent(null);
-        assetFloorService.updateById(floor);
+        // 使用 UpdateWrapper 强制设 NULL，绕过 MyBatis-Plus 的 null 跳过策略
+        com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<AssetFloor> wrapper =
+            new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<>();
+        wrapper.eq(AssetFloor::getId, floorId)
+               .set(AssetFloor::getBgSvgContent, null);
+        assetFloorService.update(wrapper);
         return Result.success(null);
     }
 }

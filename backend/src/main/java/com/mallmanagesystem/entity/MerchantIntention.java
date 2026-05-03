@@ -117,7 +117,7 @@ public class MerchantIntention implements Serializable {
     private Long businessTypeId;
 
     /**
-     * 签约公司
+     * 收费主体
      */
     @TableField("sign_company")
     private String signCompany;

@@ -282,11 +282,10 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
             existing.setMerchantId(dto.getMerchantId());
             sysUserMapper.updateById(existing);
 
-            // 叠加 merchant 角色（避免重复）
-            try {
+            // 叠加 merchant 角色（先检查是否已有，避免 INSERT 重复键导致事务回滚）
+            List<Long> existingRoleIds = userService.getUserRoleIds(existing.getId());
+            if (!existingRoleIds.contains(merchantRoleId)) {
                 userService.assignUserRoles(existing.getId(), new Long[]{merchantRoleId});
-            } catch (Exception e) {
-                log.warn("叠加merchant角色时出现异常（可能已存在）：{}", e.getMessage());
             }
 
             log.info("复用已有账号绑定商户：username={}, userId={}, merchantId={}",
@@ -356,13 +355,12 @@ public class MerchantAccountServiceImpl implements IMerchantAccountService {
         user.setMerchantId(merchantId);
         sysUserMapper.updateById(user);
 
-        // 叠加 merchant 角色
+        // 叠加 merchant 角色（先检查是否已有，避免 INSERT 重复键导致事务回滚）
         SysRole merchantRole = sysRoleMapper.selectRoleByKey(MERCHANT_ROLE_KEY);
         Long merchantRoleId = merchantRole != null ? merchantRole.getId() : 100L;
-        try {
+        List<Long> existingRoleIds = userService.getUserRoleIds(user.getId());
+        if (!existingRoleIds.contains(merchantRoleId)) {
             userService.assignUserRoles(user.getId(), new Long[]{merchantRoleId});
-        } catch (Exception e) {
-            log.warn("叠加merchant角色时出现异常（可能已存在）：{}", e.getMessage());
         }
 
         log.info("绑定已有账号到商户：userId={}, username={}, merchantId={}, merchantName={}",

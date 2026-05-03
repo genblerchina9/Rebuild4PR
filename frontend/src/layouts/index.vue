@@ -1,14 +1,21 @@
 <template>
-  <div class="app-wrapper" :class="{ 'is-collapsed': isCollapsed }">
+  <div class="app-wrapper" :class="{ 'is-collapsed': isCollapsed || isMobile }">
+    <!-- 移动端遮罩层 -->
+    <div
+      v-if="isMobile && !isCollapsed"
+      class="sidebar-overlay"
+      @click="toggleCollapse"
+    ></div>
+
     <!-- 侧边栏 -->
-    <div class="sidebar-container">
+    <div class="sidebar-container" :class="{ 'sidebar-visible': isMobile && sidebarVisible }">
       <!-- Logo区 -->
       <div class="sidebar-logo">
         <div class="logo-content">
           <div class="logo-icon">
             <Icon name="Building2" :size="24" color="#C49A6C" />
           </div>
-          <span class="logo-title" v-if="!isCollapsed">{{ t('layout.brandName') }}</span>
+          <span class="logo-title" v-if="!isCollapsed || (isMobile && sidebarVisible)">{{ t('layout.brandName') }}</span>
         </div>
         <div class="collapse-btn" @click="toggleCollapse">
           <Icon :name="isCollapsed ? 'ChevronRight' : 'ChevronLeft'" :size="18" />
@@ -19,7 +26,7 @@
       <el-menu
         :default-active="activeMenu"
         class="sidebar-menu"
-        :collapse="isCollapsed"
+        :collapse="isMobile ? false : isCollapsed"
         :collapse-transition="false"
         router
       >
@@ -37,8 +44,11 @@
     <div class="main-container">
       <!-- 顶部导航栏 -->
       <div class="navbar">
-        <!-- 左侧面包屑 -->
+        <!-- 左侧：汉堡按钮 + 面包屑 -->
         <div class="navbar-left">
+          <div class="hamburger-btn" v-if="isMobile" @click="toggleMobileSidebar">
+            <Icon :name="sidebarVisible ? 'X' : 'Menu'" :size="20" />
+          </div>
           <el-breadcrumb separator="/" class="breadcrumb">
             <el-breadcrumb-item :to="{ path: '/dashboard' }">{{ t('layout.home') }}</el-breadcrumb-item>
             <el-breadcrumb-item v-for="(item, index) in breadcrumbList" :key="index">
@@ -119,7 +129,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessageBox } from 'element-plus'
@@ -146,6 +156,28 @@ const settingsStore = useSettingsStore()
 
 // 响应式数据
 const isCollapsed = ref(false)
+const isMobile = ref(false)
+const sidebarVisible = ref(false)
+
+const checkMobile = () => {
+  const wasMobile = isMobile.value
+  isMobile.value = window.innerWidth < 768
+  if (isMobile.value && !wasMobile) {
+    isCollapsed.value = true
+    sidebarVisible.value = false
+  } else if (!isMobile.value && wasMobile) {
+    sidebarVisible.value = false
+  }
+}
+
+onMounted(() => {
+  checkMobile()
+  window.addEventListener('resize', checkMobile)
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkMobile)
+})
 
 // 路由相关
 const route = useRoute()
@@ -191,6 +223,14 @@ const translateMenu = (title) => {
 // 方法
 const toggleCollapse = () => {
   isCollapsed.value = !isCollapsed.value
+  if (isMobile.value) {
+    sidebarVisible.value = !isCollapsed.value
+  }
+}
+
+const toggleMobileSidebar = () => {
+  sidebarVisible.value = !sidebarVisible.value
+  isCollapsed.value = !sidebarVisible.value
 }
 
 const handleCommand = async (command) => {
@@ -665,13 +705,42 @@ const handleLogout = async () => {
 /* ============================================
    响应式设计
    ============================================ */
+
+/* 汉堡菜单按钮（仅移动端显示） */
+.hamburger-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  border-radius: var(--radius-base);
+  color: var(--text-regular);
+  transition: all var(--transition-base);
+  margin-right: 8px;
+  flex-shrink: 0;
+
+  &:hover {
+    background: var(--bg-page);
+    color: var(--primary);
+  }
+}
+
+/* 移动端遮罩层 */
+.sidebar-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 1010;
+  transition: opacity var(--transition-base);
+}
+
 @media (max-width: 768px) {
   .app-wrapper {
-    grid-template-columns: 1fr;
-
-    &.is-collapsed {
-      grid-template-columns: 1fr;
-    }
+    grid-template-columns: 1fr !important;
   }
 
   .sidebar-container {
@@ -684,9 +753,13 @@ const handleLogout = async () => {
     transform: translateX(-100%);
     transition: transform var(--transition-base);
 
-    &:not(.is-collapsed) {
+    &.sidebar-visible {
       transform: translateX(0);
     }
+  }
+
+  .sidebar-logo .collapse-btn {
+    display: none;
   }
 
   .navbar {

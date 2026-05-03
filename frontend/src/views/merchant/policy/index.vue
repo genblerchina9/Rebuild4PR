@@ -259,7 +259,7 @@ function resetQuery() {
   queryYear.value = null
   queryParams.value = {
     page: 1,
-    size: 10,
+    size: 20,
     keyword: null,
     policyType: null,
     assetTypeId: null,

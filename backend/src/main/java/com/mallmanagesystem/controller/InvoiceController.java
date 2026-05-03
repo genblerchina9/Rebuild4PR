@@ -56,8 +56,9 @@ public class InvoiceController {
         String deliverType = (String) params.get("deliverType");
         String buyerEmail = (String) params.get("buyerEmail");
         String remark = (String) params.get("remark");
+        String invoiceType = (String) params.get("invoiceType");
         Long invoiceInfoId = params.get("invoiceInfoId") != null ? Long.valueOf(params.get("invoiceInfoId").toString()) : null;
-        return invoiceRequestService.createRequest(billIds, deliverType, buyerEmail, remark, invoiceInfoId);
+        return invoiceRequestService.createRequest(billIds, deliverType, buyerEmail, remark, invoiceInfoId, invoiceType);
     }
 
     /**

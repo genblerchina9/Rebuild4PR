@@ -49,6 +49,32 @@ public class ReportServiceImpl implements IReportService {
         Map<String, Object> result = new HashMap<>();
         result.put("byFloor", reportMapper.selectLeaseRateByFloor(params));
         result.put("byBusinessType", reportMapper.selectLeaseRateByBusinessType(params));
+
+        // E4: 出租率环比 — 最近6个月月度趋势
+        List<Map<String, Object>> monthlyTrends = new ArrayList<>();
+        LocalDate now = LocalDate.now();
+        for (int i = 5; i >= 0; i--) {
+            LocalDate monthDate = now.minusMonths(i);
+            String yearMonth = monthDate.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            Map<String, Object> trendItem = reportMapper.selectLeaseRateMonthlySnapshot(yearMonth);
+            if (trendItem != null) {
+                trendItem.put("yearMonth", yearMonth);
+                monthlyTrends.add(trendItem);
+            }
+        }
+        // 计算环比变化
+        for (int i = monthlyTrends.size() - 1; i >= 1; i--) {
+            Map<String, Object> cur = monthlyTrends.get(i);
+            Map<String, Object> prev = monthlyTrends.get(i - 1);
+            BigDecimal curRate = toBigDecimal(cur.get("leaseRate"));
+            BigDecimal prevRate = toBigDecimal(prev.get("leaseRate"));
+            cur.put("momChange", curRate.subtract(prevRate));
+        }
+        if (!monthlyTrends.isEmpty()) {
+            monthlyTrends.get(0).put("momChange", BigDecimal.ZERO);
+        }
+        result.put("monthlyTrends", monthlyTrends);
+
         return result;
     }
 
@@ -145,6 +171,35 @@ public class ReportServiceImpl implements IReportService {
         // 各楼层收入（最新有数据月份）
         vo.setFloorRevenues(reportMapper.selectFloorRevenue(latestMonth, buildingId));
 
+        // E2: 同比 + 环比
+        if (!trends.isEmpty()) {
+            // 环比：最近两个月对比
+            if (trends.size() >= 2) {
+                RevenueMonthlyVO.MonthlyTrend latestT = trends.get(trends.size() - 1);
+                RevenueMonthlyVO.MonthlyTrend prevT = trends.get(trends.size() - 2);
+                if (prevT.getReceivable().compareTo(BigDecimal.ZERO) > 0) {
+                    vo.setMomGrowth(latestT.getReceivable().subtract(prevT.getReceivable())
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(prevT.getReceivable(), 1, RoundingMode.HALF_UP));
+                }
+            }
+            // 同比：去年同期
+            try {
+                String lastYearEnd = LocalDate.parse(latestMonth + "-01", DateTimeFormatter.ofPattern("yyyy-MM-dd"))
+                        .minusYears(1).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+                List<RevenueMonthlyVO.MonthlyTrend> lastYearTrends =
+                        reportMapper.selectMonthlyRevenueTrend(lastYearEnd, lastYearEnd, buildingId);
+                if (!lastYearTrends.isEmpty()) {
+                    BigDecimal lastYearReceived = lastYearTrends.get(0).getReceived();
+                    if (lastYearReceived.compareTo(BigDecimal.ZERO) > 0) {
+                        vo.setYoyGrowth(vo.getTotalReceived().subtract(lastYearReceived)
+                                .multiply(BigDecimal.valueOf(100))
+                                .divide(lastYearReceived, 1, RoundingMode.HALF_UP));
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+
         return vo;
     }
 
@@ -164,6 +219,39 @@ public class ReportServiceImpl implements IReportService {
 
         // 逾期天数分布
         vo.setOverdueBuckets(reportMapper.selectOverdueBuckets(params));
+
+        // E3: 收缴率同比
+        BigDecimal currentRate = BigDecimal.ZERO;
+        if (vo.getTotalReceivable().compareTo(BigDecimal.ZERO) > 0) {
+            currentRate = vo.getTotalReceived().multiply(BigDecimal.valueOf(100))
+                    .divide(vo.getTotalReceivable(), 1, RoundingMode.HALF_UP);
+        }
+        try {
+            LocalDate now = LocalDate.now();
+            String currentMonth = now.format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            String lastYearMonth = now.minusYears(1).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            Long buildingId = params != null && params.get("buildingId") != null
+                    ? Long.valueOf(params.get("buildingId").toString()) : null;
+            // 当月收入数据（应收/已收）
+            List<RevenueMonthlyVO.MonthlyTrend> curTrend =
+                    reportMapper.selectMonthlyRevenueTrend(currentMonth, currentMonth, buildingId);
+            // 去年同月收入数据
+            List<RevenueMonthlyVO.MonthlyTrend> lastTrend =
+                    reportMapper.selectMonthlyRevenueTrend(lastYearMonth, lastYearMonth, buildingId);
+            if (!curTrend.isEmpty() && !lastTrend.isEmpty()) {
+                BigDecimal curRec = curTrend.get(0).getReceivable();
+                BigDecimal curPaid = curTrend.get(0).getReceived();
+                BigDecimal lastRec = lastTrend.get(0).getReceivable();
+                BigDecimal lastPaid = lastTrend.get(0).getReceived();
+                BigDecimal curCollectionRate = curRec.compareTo(BigDecimal.ZERO) > 0
+                        ? curPaid.multiply(BigDecimal.valueOf(100)).divide(curRec, 1, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO;
+                BigDecimal lastCollectionRate = lastRec.compareTo(BigDecimal.ZERO) > 0
+                        ? lastPaid.multiply(BigDecimal.valueOf(100)).divide(lastRec, 1, RoundingMode.HALF_UP)
+                        : BigDecimal.ZERO;
+                vo.setCollectionRateYoy(curCollectionRate.subtract(lastCollectionRate));
+            }
+        } catch (Exception ignored) {}
 
         return vo;
     }
@@ -228,6 +316,24 @@ public class ReportServiceImpl implements IReportService {
                         .divide(prev.getTotalSales(), 1, RoundingMode.HALF_UP));
             }
         }
+
+        // E6: 坪效同比 — 去年同期坪效
+        try {
+            LocalDate endDt = LocalDate.parse(endMonth + "-01", DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            String lastYearEnd = endDt.minusYears(1).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            String lastYearStart = endDt.minusYears(1).minusMonths(5).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            Map<String, Object> lastYearSummary = reportMapper.selectSalesSummary(lastYearStart, lastYearEnd);
+            BigDecimal lastYearSales = toBigDecimal(lastYearSummary.get("totalSales"));
+            BigDecimal lastYearArea = toBigDecimal(lastYearSummary.get("totalRentedArea"));
+            BigDecimal lastYearEfficiency = lastYearArea.compareTo(BigDecimal.ZERO) > 0
+                    ? lastYearSales.divide(lastYearArea, 2, RoundingMode.HALF_UP)
+                    : BigDecimal.ZERO;
+            if (lastYearEfficiency.compareTo(BigDecimal.ZERO) > 0) {
+                vo.setYoyGrowth(vo.getOverallEfficiency().subtract(lastYearEfficiency)
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(lastYearEfficiency, 1, RoundingMode.HALF_UP));
+            }
+        } catch (Exception ignored) {}
 
         return vo;
     }
@@ -492,6 +598,21 @@ public class ReportServiceImpl implements IReportService {
         Map<String, Object> yearSummary = reportMapper.selectSalesStatisticsSummary(yearStart, endMonth);
         vo.setYearlySales(toBigDecimal(yearSummary.get("totalSales")));
 
+        // E1: 同比 — 去年同期销售额
+        try {
+            LocalDate endDt = LocalDate.parse(endMonth + "-01", DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            String lastYearEndMonth = endDt.minusYears(1).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            String lastYearStartMonth = endDt.minusYears(1).minusMonths(11).format(DateTimeFormatter.ofPattern("yyyy-MM"));
+            Map<String, Object> lastYearSummary = reportMapper.selectSalesStatisticsSummary(lastYearStartMonth, lastYearEndMonth);
+            BigDecimal lastYearSales = toBigDecimal(lastYearSummary.get("totalSales"));
+            vo.setSamePeriodLastYear(lastYearSales);
+            if (lastYearSales.compareTo(BigDecimal.ZERO) > 0) {
+                vo.setYoyGrowth(vo.getMonthlySales().subtract(lastYearSales)
+                        .multiply(BigDecimal.valueOf(100))
+                        .divide(lastYearSales, 1, RoundingMode.HALF_UP));
+            }
+        } catch (Exception ignored) {}
+
         return vo;
     }
 
@@ -605,6 +726,29 @@ public class ReportServiceImpl implements IReportService {
         List<WorkOrderEfficiencyVO.DailyTrend> merged = new ArrayList<>(trendMap.values());
         Collections.sort(merged, (a, b) -> a.getDate().compareTo(b.getDate()));
         vo.setDailyTrends(merged);
+
+        // E5: 工单处理时长同比
+        try {
+            Map<String, Object> lastYearParams = new HashMap<>();
+            LocalDate now = LocalDate.now();
+            String lastYearStart = now.minusYears(1).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            String lastYearEnd = now.minusYears(1).plusMonths(1).format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+            lastYearParams.put("startDate", lastYearStart);
+            lastYearParams.put("endDate", lastYearEnd);
+            if (params != null && params.get("buildingId") != null) {
+                lastYearParams.put("buildingId", params.get("buildingId"));
+            }
+            Map<String, Object> lastYearMetrics = reportMapper.selectWorkOrderEfficiencyMetrics(lastYearParams);
+            if (lastYearMetrics != null) {
+                BigDecimal lastYearHandling = toBigDecimal(lastYearMetrics.get("avgHandlingHours"));
+                BigDecimal curHandling = vo.getAvgHandlingHours();
+                if (lastYearHandling.compareTo(BigDecimal.ZERO) > 0) {
+                    vo.setAvgHandlingHoursYoy(curHandling.subtract(lastYearHandling)
+                            .multiply(BigDecimal.valueOf(100))
+                            .divide(lastYearHandling, 1, RoundingMode.HALF_UP));
+                }
+            }
+        } catch (Exception ignored) {}
 
         return vo;
     }
@@ -963,5 +1107,75 @@ public class ReportServiceImpl implements IReportService {
             }
         }
         return count > 0 ? Math.round(totalRate / count * 10.0) / 10.0 : 0;
+    }
+
+    @Override
+    public List<Map<String, Object>> getReceivableDetail(Map<String, Object> params) {
+        return reportMapper.selectReceivableDetail(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getContractLedger(Map<String, Object> params) {
+        return reportMapper.selectContractLedger(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getVacantAssetDetail(Map<String, Object> params) {
+        return reportMapper.selectVacantAssetDetail(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getAgingAnalysis(Map<String, Object> params) {
+        return reportMapper.selectAgingAnalysis(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getPaymentReconciliation(Map<String, Object> params) {
+        return reportMapper.selectPaymentReconciliation(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getRenewalWarning(Map<String, Object> params) {
+        return reportMapper.selectRenewalWarning(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getNegotiationDetail(Map<String, Object> params) {
+        return reportMapper.selectNegotiationDetail(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getSalesSummary(Map<String, Object> params) {
+        return reportMapper.selectSalesSummaryDetail(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getWorkOrderDetail(Map<String, Object> params) {
+        return reportMapper.selectWorkOrderDetail(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getDepositLedger(Map<String, Object> params) {
+        return reportMapper.selectDepositLedger(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getIntentionConversion(Map<String, Object> params) {
+        return reportMapper.selectIntentionConversion(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getRentSalesRatio(Map<String, Object> params) {
+        return reportMapper.selectRentSalesRatio(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getEnergyAllocation(Map<String, Object> params) {
+        return reportMapper.selectEnergyAllocation(params);
+    }
+
+    @Override
+    public List<Map<String, Object>> getOverdueDetail(Map<String, Object> params) {
+        return reportMapper.selectOverdueDetail(params);
     }
 }

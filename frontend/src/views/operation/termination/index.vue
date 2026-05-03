@@ -179,7 +179,7 @@
     </div>
 
     <!-- 详情对话框 -->
-    <el-dialog :title="t('merchant.termination.detailTitle')" v-model="detailOpen" width="720px" append-to-body destroy-on-close>
+    <el-dialog :title="t('merchant.termination.detailTitle')" v-model="detailOpen" width="750px" append-to-body top="5vh" class="detail-dialog" destroy-on-close>
       <!-- 流程进度 -->
       <div class="detail-section">
         <h4 class="detail-section__title">{{ t('merchant.termination.processProgress') }}</h4>
@@ -327,7 +327,9 @@ const statusOptions = computed(() => [
 
 const typeOptions = computed(() => [
   { label: t('merchant.termination.normalExpiry'), value: 'NORMAL_EXPIRY' },
-  { label: t('merchant.termination.earlyTermination'), value: 'EARLY_TERMINATION' }
+  { label: t('merchant.termination.earlyTermination'), value: 'EARLY_TERMINATION' },
+  { label: t('merchant.termination.normalExpiry'), value: 'NORMAL' },
+  { label: t('merchant.termination.earlyTermination'), value: 'EARLY' }
 ])
 
 // Status flow order for timeline
@@ -351,7 +353,7 @@ function getTypeLabel(type) {
 }
 
 function getTypeTagType(type) {
-  return type === 'EARLY_TERMINATION' ? 'danger' : 'primary'
+  return (type === 'EARLY_TERMINATION' || type === 'EARLY') ? 'danger' : 'primary'
 }
 
 function getReasonLabel(reason) {
@@ -587,5 +589,15 @@ onMounted(() => {
 }
 .op-more {
   padding: 2px 4px !important;
+}
+</style>
+
+<style lang="scss">
+.detail-dialog {
+  .el-dialog__body {
+    max-height: calc(90vh - 110px);
+    overflow-y: auto;
+    padding-top: 12px;
+  }
 }
 </style>

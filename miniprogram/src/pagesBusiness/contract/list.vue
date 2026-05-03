@@ -168,7 +168,7 @@
             <text class="modal-val">{{ selectedItem.signPerson || '-' }}</text>
           </view>
           <view class="modal-row">
-            <text class="modal-key">签约公司</text>
+            <text class="modal-key">收费主体</text>
             <text class="modal-val">{{ selectedItem.signCompany || '-' }}</text>
           </view>
           <view class="modal-row">

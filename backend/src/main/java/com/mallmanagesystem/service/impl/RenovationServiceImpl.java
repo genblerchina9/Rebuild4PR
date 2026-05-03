@@ -13,6 +13,7 @@ import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IRenovationService;
+import com.mallmanagesystem.util.DataScopeHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
     private final AssetShopMapper shopMapper;
     private final NotificationHelper notificationHelper;
     private final IMerchantAccountService merchantAccountService;
+    private final DataScopeHelper dataScopeHelper;
 
     private static final Map<String, List<String>> ALLOWED_TRANSITIONS = new HashMap<>();
     static {
@@ -50,7 +52,8 @@ public class RenovationServiceImpl extends ServiceImpl<MerchantRenovationMapper,
 
     @Override
     public IPage<MerchantRenovation> selectPage(Page<MerchantRenovation> page, MerchantRenovation query, String keyword) {
-        return renovationMapper.selectRenovationPage(page, query, keyword);
+        String dataScopeSql = dataScopeHelper.buildSqlSnippet("r.org_id", null, "r.create_by");
+        return renovationMapper.selectRenovationPage(page, query, keyword, dataScopeSql);
     }
 
     @Override

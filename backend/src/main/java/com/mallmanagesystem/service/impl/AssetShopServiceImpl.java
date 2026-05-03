@@ -99,10 +99,18 @@ public class AssetShopServiceImpl extends ServiceImpl<AssetShopMapper, AssetShop
 
     @Override
     public List<AssetShop> getAllShops() {
+        return getAllShops(null);
+    }
+
+    @Override
+    public List<AssetShop> getAllShops(String status) {
         try {
             LambdaQueryWrapper<AssetShop> queryWrapper = new LambdaQueryWrapper<>();
-            queryWrapper.eq(AssetShop::getDeleted, 0)
-                      .orderByAsc(AssetShop::getSortOrder)
+            queryWrapper.eq(AssetShop::getDeleted, 0);
+            if (status != null && !status.isEmpty()) {
+                queryWrapper.eq(AssetShop::getStatus, status);
+            }
+            queryWrapper.orderByAsc(AssetShop::getSortOrder)
                       .orderByDesc(AssetShop::getCreateTime);
 
             return this.list(queryWrapper);

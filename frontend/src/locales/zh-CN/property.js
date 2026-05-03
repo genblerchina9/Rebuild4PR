@@ -68,7 +68,7 @@ export default {
       orderNo: '工单号',
       orderTitle: '工单标题',
       merchantName: '商户名称',
-      shopName: '铺位名称',
+      shopName: '资产名称',
       assignedName: '处理人',
       creatorName: '创建人',
       deadline: '截止时间',

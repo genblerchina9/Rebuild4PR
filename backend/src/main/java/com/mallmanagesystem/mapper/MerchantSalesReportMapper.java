@@ -30,7 +30,8 @@ public interface MerchantSalesReportMapper extends BaseMapper<MerchantSalesRepor
     IPage<MerchantSalesReport> selectReportPage(
             Page<MerchantSalesReport> page,
             @Param("query") MerchantSalesReport query,
-            @Param("keyword") String keyword
+            @Param("keyword") String keyword,
+            @Param("dataScopeSql") String dataScopeSql
     );
 
     /**

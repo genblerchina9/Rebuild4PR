@@ -22,6 +22,11 @@ export function mapBillData(bill, fees) {
     return sum + (isNaN(amount) ? 0 : amount)
   }, 0)
 
+  var totalPaid = (fees || []).reduce(function (sum, f) {
+    var amount = Number(f.paidAmount)
+    return sum + (isNaN(amount) ? 0 : amount)
+  }, 0)
+
   return {
     // 账单信息
     billNo: safeText(bill.billNo),
@@ -31,21 +36,27 @@ export function mapBillData(bill, fees) {
     periodRange: formatDateRange(bill.periodStart, bill.periodEnd),
     // 商户信息
     merchantName: safeText(bill.merchantName),
+    brandName: safeText(bill.brandName),
     contractNo: safeText(bill.contractNo),
     assetName: safeText(bill.assetName),
+    signCompanyName: safeText(bill.signCompanyName),
     // 金额汇总
     totalOriginal: formatMoney(totalOriginal),
     totalActual: formatMoney(totalActual),
+    totalPaid: formatMoney(totalPaid),
+    totalUnpaid: formatMoney(totalActual - totalPaid),
     totalActualCN: chineseMoney(totalActual),
     // 表格数据
     fees: (fees || []).map(function (f, idx) {
       return {
         index: idx + 1,
+        feeItemCode: safeText(f.feeItemCode),
         feeItemName: safeText(f.feeItemName),
-        feeTypeLabel: FEE_TYPE_MAP[f.feeType] || safeText(f.feeType),
         yearMonth: safeText(f.yearMonth),
-        originalAmount: formatMoney(f.originalAmount),
-        actualAmount: formatMoney(f.actualAmount),
+        calcDesc: safeText(f.calcDesc),
+        actualAmount: f.isFree === 1 ? '0.00 (免租)' : formatMoney(f.actualAmount),
+        paidAmount: formatMoney(f.paidAmount),
+        unpaidAmount: formatMoney(Number(f.actualAmount || 0) - Number(f.paidAmount || 0)),
       }
     }),
   }

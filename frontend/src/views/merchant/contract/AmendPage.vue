@@ -173,7 +173,7 @@ import { getContractDetail } from '@/api/merchant/contract'
 import { getMerchantList } from '@/api/merchant/info'
 import { getBrandList } from '@/api/merchant/brand'
 import { getShopList } from '@/api/asset/shop'
-import { getDeptList } from '@/api/dept'
+import { getDeptTree } from '@/api/dept'
 import { getAvailableSignCompanies } from '@/api/system/signCompany'
 import { getUserList } from '@/api/user'
 import { contractPeriodApi } from '@/api/merchant/contractPeriod'
@@ -437,15 +437,15 @@ const loadOptions = async () => {
 
   // 部门
   try {
-    const deptRes = await getDeptList()
+    const deptRes = await getDeptTree()
     deptOptions.value = deptRes.data || []
   } catch (e) { console.error('加载部门失败', e) }
 
-  // 签约公司
+  // 收费主体
   try {
     const signCompanyRes = await getAvailableSignCompanies()
     signCompanyOptions.value = signCompanyRes.data || []
-  } catch (e) { console.error('加载签约公司失败', e) }
+  } catch (e) { console.error('加载收费主体失败', e) }
 
   // 签约人（用户列表）- 使用 records 而不是 list
   try {

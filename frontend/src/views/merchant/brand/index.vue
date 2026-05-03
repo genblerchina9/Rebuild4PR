@@ -533,7 +533,7 @@ const data = reactive({
   form: initFormData(),
   queryParams: {
     page: 1,
-    size: 10,
+    size: 20,
     keyword: null,
     brandType: null,
     approvalStatus: null,

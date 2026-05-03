@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>联营结算单详情 - 原型设计 v3</title>
+  <style>
+    :root {
+      --primary: #C49A6C;
+      --primary-light: #D4B48A;
+      --primary-alpha: rgba(196, 154, 108, 0.08);
+      --success: #2D8A56;
+      --success-alpha: rgba(45, 138, 86, 0.08);
+      --warning: #D4840A;
+      --warning-alpha: rgba(212, 132, 10, 0.1);
+      --danger: #C53030;
+      --danger-alpha: rgba(197, 48, 48, 0.1);
+      --info: #3182CE;
+      --info-alpha: rgba(49, 130, 206, 0.08);
+      --purple: #6B46C1;
+      --purple-alpha: rgba(107, 70, 193, 0.08);
+      --text-primary: #1A202C;
+      --text-secondary: #718096;
+      --text-placeholder: #A0AEC0;
+      --bg-card: #FFFFFF;
+      --bg-section: #F7F8FA;
+      --border-base: #E2E8F0;
+      --border-light: #EDF2F7;
+      --radius-lg: 12px;
+      --radius-base: 8px;
+      --radius-sm: 4px;
+      --font-family-number: 'DIN Alternate', 'Helvetica Neue', monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #F0F2F5;
+      color: var(--text-primary);
+      padding: 24px;
+      min-height: 100vh;
+    }
+
+    /* 页面头部 */
+    .page-header {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      padding: 16px 24px;
+      margin-bottom: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .header-left { display: flex; align-items: center; gap: 16px; }
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; background: transparent;
+      border: 1px solid var(--border-base); border-radius: var(--radius-base);
+      color: var(--text-secondary); cursor: pointer; font-size: 14px;
+      transition: all 0.2s;
+    }
+    .back-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .bill-no { font-size: 18px; font-weight: 600; }
+    .status-tag {
+      display: inline-flex; align-items: center; padding: 3px 10px;
+      border-radius: 12px; font-size: 12px; font-weight: 500;
+    }
+    .status-tag.confirmed { background: var(--success-alpha); color: var(--success); }
+    .header-actions { display: flex; gap: 10px; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 8px 16px; border-radius: var(--radius-base);
+      font-size: 13px; cursor: pointer; border: 1px solid var(--border-base);
+      background: var(--bg-card); color: var(--text-primary);
+      transition: all 0.2s;
+    }
+    .btn:hover { border-color: var(--primary); color: var(--primary); }
+    .btn-primary {
+      background: var(--primary); color: white; border-color: var(--primary);
+    }
+    .btn-primary:hover { background: var(--primary-light); }
+
+    /* 卡片通用 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 20px; background: var(--bg-section);
+      border-bottom: 1px solid var(--border-base);
+    }
+    .card-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 14px; font-weight: 600; color: var(--text-primary);
+    }
+    .card-title .icon { color: var(--primary); font-size: 16px; }
+    .card-body { padding: 0; }
+    .card-badge { font-size: 12px; color: var(--text-secondary); }
+
+    /* 基本信息网格 */
+    .info-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .info-col {
+      padding: 16px 20px;
+      border-right: 1px solid var(--border-light);
+    }
+    .info-col:last-child { border-right: none; }
+    .info-item { display: flex; align-items: flex-start; padding: 6px 0; }
+    .info-label {
+      width: 72px; flex-shrink: 0;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .info-value { flex: 1; font-size: 13px; color: var(--text-primary); }
+    .info-value.highlight { font-weight: 600; color: var(--primary); }
+
+    /* 金额汇总条 */
+    .amount-summary-bar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0;
+    }
+    .amount-block {
+      padding: 20px 24px;
+      text-align: center;
+      border-right: 1px solid rgba(255,255,255,0.15);
+    }
+    .amount-block:last-child { border-right: none; }
+    .amount-block .label { font-size: 12px; opacity: 0.8; margin-bottom: 6px; }
+    .amount-block .value {
+      font-family: var(--font-family-number);
+      font-size: 20px; font-weight: 700;
+    }
+    .amount-block .value small { font-size: 13px; font-weight: 400; opacity: 0.7; }
+    .amount-block.highlight-col { background: rgba(255,255,255,0.12); }
+
+    /* 表格通用 */
+    .table-section { padding: 0; }
+    .table-wrapper { overflow-x: auto; }
+    .detail-table {
+      width: 100%; border-collapse: collapse; font-size: 13px;
+      min-width: 1200px;
+    }
+    .detail-table th, .detail-table td {
+      padding: 10px 12px; text-align: left;
+      border-bottom: 1px solid var(--border-light);
+      white-space: nowrap;
+    }
+    .detail-table th {
+      background: var(--bg-section);
+      font-weight: 500; color: var(--text-secondary);
+      font-size: 12px; position: sticky; top: 0; z-index: 1;
+    }
+    .detail-table td { color: var(--text-primary); }
+    .detail-table tr:hover td { background: var(--bg-section); }
+    .detail-table .text-right { text-align: right; }
+    .detail-table .text-center { text-align: center; }
+    .detail-table .amount-cell {
+      font-family: var(--font-family-number); font-weight: 500;
+    }
+    .detail-table .rate-cell {
+      font-family: var(--font-family-number); font-weight: 500;
+      color: var(--primary);
+    }
+
+    /* 小计行 */
+    .subtotal-row td {
+      background: var(--primary-alpha) !important;
+      font-weight: 600; color: var(--primary);
+    }
+
+    /* 合计行 */
+    .total-row td {
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%) !important;
+      color: white !important; font-weight: 700;
+    }
+
+    .fee-table { min-width: 960px; }
+
+    /* 标签样式 */
+    .tag {
+      display: inline-flex; align-items: center;
+      padding: 2px 8px; border-radius: 4px;
+      font-size: 11px; font-weight: 500;
+    }
+    .tag-cost { background: var(--purple-alpha); color: var(--purple); }
+    .tag-fee { background: var(--info-alpha); color: var(--info); }
+    .tag-deduct { background: var(--danger-alpha); color: var(--danger); }
+    .tag-cash { background: var(--success-alpha); color: var(--success); }
+
+    /* 计算公式提示条 */
+    .formula-section {
+      padding: 12px 20px;
+      background: rgba(49, 130, 206, 0.04);
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: flex-start;
+      gap: 32px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.8;
+    }
+    .formula-group {
+      display: flex; flex-direction: column; gap: 2px;
+    }
+    .formula-group-title {
+      font-weight: 600; color: var(--text-primary); font-size: 12px;
+      margin-bottom: 2px;
+    }
+    .formula-item {
+      display: flex; align-items: center; gap: 6px;
+    }
+    .formula-item code {
+      padding: 2px 8px; background: white;
+      border: 1px solid var(--border-base); border-radius: 4px;
+      font-family: var(--font-family-number);
+      font-size: 11px; color: var(--info);
+    }
+
+    /* 开票信息条 */
+    .invoice-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0;
+    }
+    .invoice-block {
+      padding: 14px 20px;
+      border-right: 1px solid var(--border-light);
+    }
+    .invoice-block:last-child { border-right: none; }
+    .invoice-block .label {
+      font-size: 12px; color: var(--text-secondary); margin-bottom: 4px;
+    }
+    .invoice-block .value {
+      font-family: var(--font-family-number);
+      font-size: 16px; font-weight: 600;
+    }
+    .invoice-block .value.primary { color: var(--primary); }
+    .invoice-block .value.purple { color: var(--purple); }
+    .invoice-block .value.info { color: var(--info); }
+    .invoice-block .desc {
+      font-size: 11px; color: var(--text-secondary); margin-top: 2px;
+    }
+
+    /* 备注区域 */
+    .remark-section {
+      padding: 16px 20px; border-top: 1px solid var(--border-base);
+    }
+    .remark-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 8px; }
+    .remark-content {
+      font-size: 13px; line-height: 1.6; padding: 12px 14px;
+      background: var(--bg-section); border-radius: var(--radius-base);
+      min-height: 40px; color: var(--text-placeholder); font-style: italic;
+    }
+
+    /* 底部信息栏 */
+    .page-footer {
+      background: var(--bg-card); border: 1px solid var(--border-base);
+      border-radius: var(--radius-lg); padding: 12px 24px;
+    }
+    .footer-info {
+      display: flex; align-items: center; gap: 24px;
+      font-size: 12px; color: var(--text-secondary);
+    }
+    .footer-info span { display: flex; align-items: center; gap: 6px; }
+
+    /* 标记说明 */
+    .annotation {
+      margin-top: 24px; padding: 20px 24px;
+      background: var(--bg-card); border: 1px dashed var(--primary);
+      border-radius: var(--radius-lg);
+    }
+    .annotation h3 {
+      font-size: 14px; color: var(--primary); margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .annotation ul { padding-left: 20px; }
+    .annotation li {
+      font-size: 13px; color: var(--text-secondary);
+      line-height: 2;
+    }
+    .annotation li strong { color: var(--text-primary); }
+    .annotation .new-field {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 1px 6px; background: var(--danger-alpha);
+      color: var(--danger); border-radius: 3px; font-size: 11px; font-weight: 500;
+    }
+
+    /* 矩阵说明 */
+    .matrix-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+      margin: 12px 0;
+    }
+    .matrix-table th, .matrix-table td {
+      padding: 10px 14px; border: 1px solid var(--border-light);
+      text-align: center;
+    }
+    .matrix-table th {
+      background: var(--bg-section); font-weight: 600;
+      color: var(--text-primary);
+    }
+    .matrix-table td { color: var(--text-secondary); }
+    .matrix-table .highlight-cell {
+      background: var(--primary-alpha); color: var(--primary); font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ==================== 页面头部 ==================== -->
+<div class="page-header">
+  <div class="header-left">
+    <button class="back-btn">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+      返回
+    </button>
+    <span class="bill-no">JS-2026-00001</span>
+    <span class="status-tag confirmed">已确认</span>
+  </div>
+  <div class="header-actions">
+    <button class="btn">打印</button>
+    <button class="btn-primary btn">执行清算</button>
+  </div>
+</div>
+
+<!-- ==================== 基本信息卡片 ==================== -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      <span class="icon">&#128196;</span>
+      基本信息
+    </span>
+  </div>
+  <div class="card-body">
+    <div class="info-grid">
+      <div class="info-col">
+        <div class="info-item">
+          <span class="info-label">结算单号</span>
+          <span class="info-value highlight">JS-2026-00001</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">合同编号</span>
+          <span class="info-value">JT-2025-00128</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">商户名称</span>
+          <span class="info-value">优衣库服饰有限公司</span>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="info-item">
+          <span class="info-label">品牌名称</span>
+          <span class="info-value">UNIQLO</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">铺位位置</span>
+          <span class="info-value">A栋 1F-A101</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">结算月份</span>
+          <span class="info-value">2026年03月</span>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="info-item">
+          <span class="info-label">结算周期</span>
+          <span class="info-value">2026-03-01 ~ 2026-03-31</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">结算模式</span>
+          <span class="info-value">销售保底</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">结算状态</span>
+          <span class="info-value">
+            <span class="status-tag confirmed">已确认</span>
+          </span>
+        </div>
+      </div>
+      <div class="info-col">
+        <div class="info-item">
+          <span class="info-label">应用扣率</span>
+          <span class="info-value" style="font-weight:600; color:var(--primary);">25.00%</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">保底金额</span>
+          <span class="info-value">¥ 150,000.00</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">是否达标</span>
+          <span class="info-value" style="color:var(--success); font-weight:500;">&#10003; 已达标</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 金额汇总条 ==================== -->
+<div class="card" style="overflow:hidden;">
+  <div style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%); padding: 0; color: white;">
+    <div class="amount-summary-bar">
+      <div class="amount-block">
+        <div class="label">总销售额</div>
+        <div class="value"><small>¥</small> 796,000.00</div>
+      </div>
+      <div class="amount-block">
+        <div class="label">总保底额</div>
+        <div class="value"><small>¥</small> 150,000.00</div>
+      </div>
+      <div class="amount-block">
+        <div class="label">总分成额</div>
+        <div class="value"><small>¥</small> 196,230.00</div>
+      </div>
+      <div class="amount-block">
+        <div class="label">账扣费用额</div>
+        <div class="value"><small>¥</small> 11,300.00</div>
+      </div>
+      <div class="amount-block highlight-col">
+        <div class="label">应付金额</div>
+        <div class="value"><small>¥</small> 588,470.00</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 销售明细 ==================== -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      <span class="icon">&#128722;</span>
+      销售明细
+    </span>
+    <span class="card-badge">共 6 项商品 · 横向滚动查看 →</span>
+  </div>
+  <div class="formula-section">
+    <div class="formula-group">
+      <div class="formula-group-title">商品结算公式</div>
+      <div class="formula-item"><code>含税结算 = 销售额 × (1 - 扣率)</code></div>
+      <div class="formula-item"><code>去税结算 = 含税结算 ÷ (1 + 税率)</code></div>
+      <div class="formula-item"><code>税金 = 含税结算 - 去税结算</code></div>
+    </div>
+  </div>
+  <div class="card-body table-section">
+    <div class="table-wrapper">
+      <table class="detail-table">
+        <thead>
+          <tr>
+            <th class="text-center" style="width:46px;">序</th>
+            <th style="width:90px;">商品编码</th>
+            <th style="width:140px;">商品名称</th>
+            <th style="width:100px;">销售部门</th>
+            <th class="text-right" style="width:80px;">销售数量</th>
+            <th class="text-right" style="width:110px;">销售金额</th>
+            <th class="text-right" style="width:100px;">折扣金额</th>
+            <th class="text-right" style="width:100px;">用券金额</th>
+            <th class="text-center" style="width:64px;">扣率</th>
+            <th class="text-right" style="width:120px;">含税结算金额</th>
+            <th class="text-center" style="width:64px;">税率</th>
+            <th class="text-right" style="width:100px;">税金</th>
+            <th class="text-right" style="width:120px;">去税结算金额</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="text-center">1</td>
+            <td style="font-size:12px; color:var(--text-secondary);">SP-A001</td>
+            <td>圆领T恤 男款</td>
+            <td style="font-size:12px;">A区百货部</td>
+            <td class="text-right">1,200</td>
+            <td class="text-right amount-cell">156,000.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">8,500.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">3,200.00</td>
+            <td class="text-center rate-cell">25%</td>
+            <td class="text-right amount-cell" style="font-weight:600;">117,000.00</td>
+            <td class="text-center rate-cell">13%</td>
+            <td class="text-right amount-cell">13,451.33</td>
+            <td class="text-right amount-cell">103,548.67</td>
+          </tr>
+          <tr>
+            <td class="text-center">2</td>
+            <td style="font-size:12px; color:var(--text-secondary);">SP-A002</td>
+            <td>牛津纺长袖衬衫</td>
+            <td style="font-size:12px;">A区百货部</td>
+            <td class="text-right">800</td>
+            <td class="text-right amount-cell">176,000.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">12,000.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">5,600.00</td>
+            <td class="text-center rate-cell">28%</td>
+            <td class="text-right amount-cell" style="font-weight:600;">126,720.00</td>
+            <td class="text-center rate-cell">13%</td>
+            <td class="text-right amount-cell">14,585.84</td>
+            <td class="text-right amount-cell">112,134.16</td>
+          </tr>
+          <tr>
+            <td class="text-center">3</td>
+            <td style="font-size:12px; color:var(--text-secondary);">SP-A003</td>
+            <td>轻薄羽绒背心</td>
+            <td style="font-size:12px;">A区百货部</td>
+            <td class="text-right">500</td>
+            <td class="text-right amount-cell">149,500.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">6,200.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">2,800.00</td>
+            <td class="text-center rate-cell">22%</td>
+            <td class="text-right amount-cell" style="font-weight:600;">116,610.00</td>
+            <td class="text-center rate-cell">13%</td>
+            <td class="text-right amount-cell">13,413.01</td>
+            <td class="text-right amount-cell">103,196.99</td>
+          </tr>
+          <tr>
+            <td class="text-center">4</td>
+            <td style="font-size:12px; color:var(--text-secondary);">SP-B001</td>
+            <td>弹力直筒裤 男款</td>
+            <td style="font-size:12px;">A区百货部</td>
+            <td class="text-right">600</td>
+            <td class="text-right amount-cell">114,000.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">5,400.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">1,800.00</td>
+            <td class="text-center rate-cell">26%</td>
+            <td class="text-right amount-cell" style="font-weight:600;">84,360.00</td>
+            <td class="text-center rate-cell">13%</td>
+            <td class="text-right amount-cell">9,704.14</td>
+            <td class="text-right amount-cell">74,655.86</td>
+          </tr>
+          <tr>
+            <td class="text-center">5</td>
+            <td style="font-size:12px; color:var(--text-secondary);">SP-B002</td>
+            <td>牛仔九分裤 女款</td>
+            <td style="font-size:12px;">B区女装部</td>
+            <td class="text-right">700</td>
+            <td class="text-right amount-cell">133,000.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">7,800.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">4,200.00</td>
+            <td class="text-center rate-cell">24%</td>
+            <td class="text-right amount-cell" style="font-weight:600;">101,080.00</td>
+            <td class="text-center rate-cell">13%</td>
+            <td class="text-right amount-cell">11,626.55</td>
+            <td class="text-right amount-cell">89,453.45</td>
+          </tr>
+          <tr>
+            <td class="text-center">6</td>
+            <td style="font-size:12px; color:var(--text-secondary);">SP-B003</td>
+            <td>休闲短裤</td>
+            <td style="font-size:12px;">B区女装部</td>
+            <td class="text-right">450</td>
+            <td class="text-right amount-cell">67,500.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">3,200.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">1,500.00</td>
+            <td class="text-center rate-cell">20%</td>
+            <td class="text-right amount-cell" style="font-weight:600;">54,000.00</td>
+            <td class="text-center rate-cell">13%</td>
+            <td class="text-right amount-cell">6,212.39</td>
+            <td class="text-right amount-cell">47,787.61</td>
+          </tr>
+          <tr class="total-row">
+            <td colspan="4"><strong>合计</strong></td>
+            <td class="text-right"><strong>4,250</strong></td>
+            <td class="text-right"><strong>796,000.00</strong></td>
+            <td class="text-right"><strong>43,100.00</strong></td>
+            <td class="text-right"><strong>19,100.00</strong></td>
+            <td></td>
+            <td class="text-right"><strong>599,770.00</strong></td>
+            <td></td>
+            <td class="text-right"><strong>68,993.26</strong></td>
+            <td class="text-right"><strong>530,776.74</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 费用明细 ==================== -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">
+      <span class="icon">&#128176;</span>
+      费用明细
+    </span>
+    <span class="card-badge">共 5 项 · 横向滚动查看 →</span>
+  </div>
+  <!-- 费用规则说明 -->
+  <div class="formula-section">
+    <div class="formula-group">
+      <div class="formula-group-title">费用属性</div>
+      <div class="formula-item"><span class="tag tag-cost">记成本</span> 纳入商户开票基数：含税结算 + 记成本费用 = 商户应开票金额</div>
+      <div class="formula-item"><span class="tag tag-fee">记费用</span> 不纳入商户开票，由商场向商户开费用发票</div>
+    </div>
+    <div class="formula-group">
+      <div class="formula-group-title">收款方式</div>
+      <div class="formula-item"><span class="tag tag-deduct">账扣</span> 从结算单应付中直接扣除，影响应付金额</div>
+      <div class="formula-item"><span class="tag tag-cash">现金</span> 商户另行缴款，不影响结算单应付金额</div>
+    </div>
+  </div>
+  <div class="card-body table-section">
+    <div class="table-wrapper">
+      <table class="detail-table fee-table">
+        <thead>
+          <tr>
+            <th class="text-center" style="width:46px;">序</th>
+            <th style="width:130px;">费用项目</th>
+            <th style="width:90px;">费用编码</th>
+            <th class="text-center" style="width:80px;">费用属性</th>
+            <th class="text-center" style="width:80px;">收款方式</th>
+            <th>计费说明</th>
+            <th class="text-right" style="width:130px;">金额</th>
+            <th class="text-right" style="width:110px;">影响应付</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- 记成本 + 账扣：纳入开票 + 扣应付 -->
+          <tr>
+            <td class="text-center">1</td>
+            <td>水电费</td>
+            <td style="font-size:12px; color:var(--text-secondary);">FEE-003</td>
+            <td class="text-center"><span class="tag tag-cost">记成本</span></td>
+            <td class="text-center"><span class="tag tag-deduct">账扣</span></td>
+            <td>3月实际水电用量结算</td>
+            <td class="text-right amount-cell">¥ 2,320.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">- ¥ 2,320.00</td>
+          </tr>
+          <!-- 记成本 + 现金：纳入开票 + 不扣应付 -->
+          <tr>
+            <td class="text-center">2</td>
+            <td>仓储服务费</td>
+            <td style="font-size:12px; color:var(--text-secondary);">FEE-005</td>
+            <td class="text-center"><span class="tag tag-cost">记成本</span></td>
+            <td class="text-center"><span class="tag tag-cash">现金</span></td>
+            <td>3月仓库租赁分摊</td>
+            <td class="text-right amount-cell">¥ 800.00</td>
+            <td class="text-right amount-cell" style="color:var(--text-secondary);">不影响</td>
+          </tr>
+          <!-- 记费用 + 账扣：不纳入开票 + 扣应付 -->
+          <tr>
+            <td class="text-center">3</td>
+            <td>物业管理费</td>
+            <td style="font-size:12px; color:var(--text-secondary);">FEE-001</td>
+            <td class="text-center"><span class="tag tag-fee">记费用</span></td>
+            <td class="text-center"><span class="tag tag-deduct">账扣</span></td>
+            <td>合同约定月度物业管理费</td>
+            <td class="text-right amount-cell">¥ 5,000.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">- ¥ 5,000.00</td>
+          </tr>
+          <tr>
+            <td class="text-center">4</td>
+            <td>推广费</td>
+            <td style="font-size:12px; color:var(--text-secondary);">FEE-002</td>
+            <td class="text-center"><span class="tag tag-fee">记费用</span></td>
+            <td class="text-center"><span class="tag tag-deduct">账扣</span></td>
+            <td>按销售额 0.5% 计提</td>
+            <td class="text-right amount-cell">¥ 3,980.00</td>
+            <td class="text-right amount-cell" style="color:var(--danger);">- ¥ 3,980.00</td>
+          </tr>
+          <!-- 记费用 + 现金：不纳入开票 + 不扣应付 -->
+          <tr>
+            <td class="text-center">5</td>
+            <td>POS手续费</td>
+            <td style="font-size:12px; color:var(--text-secondary);">FEE-004</td>
+            <td class="text-center"><span class="tag tag-fee">记费用</span></td>
+            <td class="text-center"><span class="tag tag-cash">现金</span></td>
+            <td>银行卡交易手续费 0.35%</td>
+            <td class="text-right amount-cell">¥ 1,500.00</td>
+            <td class="text-right amount-cell" style="color:var(--text-secondary);">不影响</td>
+          </tr>
+
+          <!-- 账扣合计行 -->
+          <tr class="subtotal-row">
+            <td colspan="6"><strong>账扣合计（影响应付）</strong></td>
+            <td class="text-right"><strong>¥ 11,300.00</strong></td>
+            <td class="text-right"><strong>- ¥ 11,300.00</strong></td>
+          </tr>
+
+          <!-- 总计行 -->
+          <tr class="total-row">
+            <td colspan="6">
+              <strong>应付商户金额</strong>
+              <span style="font-size:11px; opacity:0.8; font-weight:400; margin-left:8px;">含税结算 - 账扣费用 = 599,770.00 - 11,300.00</span>
+            </td>
+            <td class="text-right"><strong>¥ 588,470.00</strong></td>
+            <td class="text-right"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 开票信息条 -->
+    <div style="border-top: 1px solid var(--border-base);">
+      <div class="invoice-bar">
+        <div class="invoice-block">
+          <div class="label">商户应开票金额</div>
+          <div class="value purple">¥ 602,090.00</div>
+          <div class="desc">含税结算 599,770.00 + 记成本费用 2,320.00</div>
+        </div>
+        <div class="invoice-block">
+          <div class="label">商场应开票金额</div>
+          <div class="value info">¥ 10,480.00</div>
+          <div class="desc">记费用金额 8,980.00 + 现金记费用 1,500.00</div>
+        </div>
+        <div class="invoice-block">
+          <div class="label">现金缴纳合计</div>
+          <div class="value primary">¥ 2,300.00</div>
+          <div class="desc">现金记成本 800.00 + 现金记费用 1,500.00</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 备注 -->
+    <div class="remark-section">
+      <div class="remark-label">备注信息</div>
+      <div class="remark-content">3月结算单含推广费及水电费账扣，POS手续费及仓储费由商户另行缴款。</div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 底部信息栏 ==================== -->
+<div class="page-footer">
+  <div class="footer-info">
+    <span>&#128336; 创建于 2026-04-01 10:30:25</span>
+    <span>&#128100; 创建人：张三</span>
+    <span>&#9998; 确认时间：2026-04-03 14:20:00</span>
+  </div>
+</div>
+
+<!-- ==================== 设计说明 ==================== -->
+<div class="annotation">
+  <h3>&#128161; 设计说明 v3 — 费用属性 × 收款方式矩阵</h3>
+
+  <table class="matrix-table">
+    <tr>
+      <th></th>
+      <th><span class="tag tag-deduct" style="font-size:12px;">账扣</span><br>从应付中直接扣除</th>
+      <th><span class="tag tag-cash" style="font-size:12px;">现金</span><br>商户另行缴款</th>
+    </tr>
+    <tr>
+      <th style="text-align:left; width:140px;">
+        <span class="tag tag-cost" style="font-size:12px;">记成本</span><br>
+        <span style="font-weight:400; font-size:11px;">纳入商户开票基数</span>
+      </th>
+      <td class="highlight-cell">
+        纳入商户开票 ✓<br>扣减应付 ✓<br>
+        <span style="font-size:11px; font-weight:400;">例：水电费 ¥2,320</span>
+      </td>
+      <td>
+        纳入商户开票 ✓<br>不扣减应付 ✗<br>
+        <span style="font-size:11px; color:var(--text-secondary);">例：仓储费 ¥800（商户另行缴款）</span>
+      </td>
+    </tr>
+    <tr>
+      <th style="text-align:left; width:140px;">
+        <span class="tag tag-fee" style="font-size:12px;">记费用</span><br>
+        <span style="font-weight:400; font-size:11px;">商场向商户开票</span>
+      </th>
+      <td>
+        不纳入商户开票 ✗<br>扣减应付 ✓<br>
+        <span style="font-size:11px; color:var(--text-secondary);">例：物业费 ¥5,000 + 推广费 ¥3,980</span>
+      </td>
+      <td>
+        不纳入商户开票 ✗<br>不扣减应付 ✗<br>
+        <span style="font-size:11px; color:var(--text-secondary);">例：POS手续费 ¥1,500（商户另行缴款）</span>
+      </td>
+    </tr>
+  </table>
+
+  <ul>
+    <li><strong>应付金额计算</strong> = 含税结算金额 - <span class="tag tag-deduct" style="font-size:10px;">账扣</span>费用合计<br>
+      &nbsp;&nbsp;&nbsp;示例：599,770.00 - (2,320.00 + 5,000.00 + 3,980.00) = <strong>588,470.00</strong>
+    </li>
+    <li><strong>商户应开票金额</strong> = 含税结算金额 + <span class="tag tag-cost" style="font-size:10px;">记成本</span>费用合计<br>
+      &nbsp;&nbsp;&nbsp;示例：599,770.00 + (2,320.00 + 800.00) = <strong>602,890.00</strong>
+    </li>
+    <li><strong>商场应开票金额</strong> = <span class="tag tag-fee" style="font-size:10px;">记费用</span>项目合计<br>
+      &nbsp;&nbsp;&nbsp;示例：5,000.00 + 3,980.00 + 1,500.00 = <strong>10,480.00</strong>
+    </li>
+    <li><strong>现金缴纳合计</strong> = <span class="tag tag-cash" style="font-size:10px;">现金</span>收款方式费用合计<br>
+      &nbsp;&nbsp;&nbsp;示例：800.00 + 1,500.00 = <strong>2,300.00</strong>
+    </li>
+    <li><strong>数据源配置</strong>：费用属性和收款方式在<strong>费用项目定义</strong>（base_fee_item 或 joint_fee_item）中配置，结算单生成时直接取数，不在结算单中编辑</li>
+  </ul>
+</div>
+
+</body>
+</html>

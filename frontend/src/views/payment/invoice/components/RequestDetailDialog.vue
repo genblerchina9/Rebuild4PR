@@ -25,8 +25,19 @@
         <el-descriptions-item :label="t('merchant.billing.merchantName')">
           {{ requestData.merchantName || '-' }}
         </el-descriptions-item>
+        <el-descriptions-item label="发票类型">
+          <el-tag :type="requestData.invoiceType === '2' ? 'danger' : 'primary'" size="small">
+            {{ requestData.invoiceType === '2' ? '数电专票' : '数电普票' }}
+          </el-tag>
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.invoice.buyerEmail')">
+          {{ requestData.buyerEmail || '-' }}
+        </el-descriptions-item>
         <el-descriptions-item :label="t('merchant.invoice.requestTime')">
           {{ requestData.createTime || '-' }}
+        </el-descriptions-item>
+        <el-descriptions-item :label="t('merchant.invoice.remark')" :span="2" v-if="requestData.remark">
+          {{ requestData.remark }}
         </el-descriptions-item>
       </el-descriptions>
 
@@ -52,10 +63,7 @@
           <el-descriptions-item :label="t('merchant.invoice.phone')">
             {{ invoiceInfo.phone || '-' }}
           </el-descriptions-item>
-          <el-descriptions-item :label="t('merchant.invoice.email')">
-            {{ invoiceInfo.email || '-' }}
-          </el-descriptions-item>
-          <el-descriptions-item :label="t('merchant.invoice.bankName')" :span="2">
+          <el-descriptions-item :label="t('merchant.invoice.bankName')">
             {{ invoiceInfo.bankName || '-' }}
           </el-descriptions-item>
           <el-descriptions-item :label="t('merchant.invoice.bankAccount')" :span="2">

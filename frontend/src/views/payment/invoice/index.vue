@@ -665,7 +665,8 @@ const handleViewDetail = (row) => {
 const handleIssue = async (row) => {
   currentRequest.value = row
   currentInvoiceInfo.value = null
-  issueForm.invoiceType = '2'
+  // 优先使用申请时确定的发票类型
+  issueForm.invoiceType = row.invoiceType || '2'
   loadingIssueDetail.value = true
   showIssueDialog.value = true
 
@@ -674,6 +675,9 @@ const handleIssue = async (row) => {
     if (res.code === 200 && res.data) {
       currentRequest.value = res.data.request
       currentInvoiceInfo.value = res.data.invoiceInfo
+      if (res.data.request?.invoiceType) {
+        issueForm.invoiceType = res.data.request.invoiceType
+      }
     }
   } catch (error) {
     console.error('Load invoice info failed:', error)

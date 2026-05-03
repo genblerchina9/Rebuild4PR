@@ -113,6 +113,8 @@
                   <el-option value="SQM_MONTHLY" :label="t('merchant.contract.period.dimensionSqMonthly')" />
                   <el-option value="SQM_DAILY" :label="t('merchant.contract.period.dimensionSqDaily')" />
                   <el-option value="YEARLY" :label="t('merchant.contract.period.dimensionYearly')" />
+                  <el-option value="MONTHLY" :label="t('merchant.contract.period.dimensionMonthly')" />
+                  <el-option value="DAILY" :label="t('merchant.contract.period.dimensionDaily')" />
                 </el-select>
               </el-form-item>
             </el-col>
@@ -197,20 +199,22 @@
                     />
                   </template>
                 </el-table-column>
-                <el-table-column :label="t('merchant.contract.period.commissionRate')" min-width="120">
+                <el-table-column :label="t('merchant.contract.period.commissionRate')" min-width="130">
                   <template #default="{ row }">
-                    <el-input-number
-                      v-model="row.commissionRate"
-                      :disabled="!isEditing"
-                      :min="0"
-                      :max="100"
-                      :precision="2"
-                      controls-position="right"
-                      size="small"
-                      style="width: 100%"
-                      @change="emitUpdate"
-                    />
-                    <span class="input-suffix">%</span>
+                    <div class="inline-input-suffix">
+                      <el-input-number
+                        v-model="row.commissionRate"
+                        :disabled="!isEditing"
+                        :min="0"
+                        :max="100"
+                        :precision="2"
+                        controls-position="right"
+                        size="small"
+                        style="flex: 1; min-width: 0"
+                        @change="emitUpdate"
+                      />
+                      <span class="input-suffix">%</span>
+                    </div>
                   </template>
                 </el-table-column>
                 <el-table-column :label="t('common.operation')" width="60" align="center" v-if="isEditing">
@@ -290,11 +294,6 @@
         <div class="config-block">
           <div class="config-block-title">{{ t('merchant.contract.period.otherFees') }}</div>
           <el-table :data="localPeriod.fees" border size="small">
-            <el-table-column :label="t('merchant.contract.period.feeCode')" width="110">
-              <template #default="{ row }">
-                {{ getFeeItemCode(row.feeItemId) }}
-              </template>
-            </el-table-column>
             <el-table-column :label="t('merchant.contract.period.feeName')" min-width="120">
               <template #default="{ row }">
                 <el-select
@@ -318,14 +317,72 @@
             </el-table-column>
             <el-table-column :label="t('merchant.contract.period.feeCalcType')" width="140">
               <template #default="{ row }">
-                <el-select v-model="row.calcType" :disabled="!isEditing" size="small" popper-class="table-inner-popper" @change="emitUpdate">
+                <el-select v-if="isEditing" v-model="row.calcType" size="small" popper-class="table-inner-popper" @change="(val) => onCalcTypeChange(val, row)">
                   <el-option value="SQM_MONTHLY" :label="t('merchant.contract.period.unitSqMonthly')" />
                   <el-option value="FIXED_MONTHLY" :label="t('merchant.contract.period.unitMonthly')" />
                   <el-option value="FIXED_ONCE" :label="t('merchant.contract.period.unitOnce')" />
                 </el-select>
+                <span v-else>{{ getCalcTypeLabel(row.calcType) }}</span>
               </template>
             </el-table-column>
-            <el-table-column :label="t('merchant.contract.period.feeAmount')" min-width="160">
+            <el-table-column :label="t('merchant.contract.period.feeStartDate')" width="150">
+              <template #default="{ row }">
+                <el-date-picker
+                  v-if="isEditing"
+                  v-model="row.startDate"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :disabled="!isEditing"
+                  placeholder="开始日期"
+                  style="width: 100%"
+                  popper-class="table-inner-popper"
+                  size="small"
+                  :disabled-date="(d) => isFeeDateOutOfRange(d, 'start')"
+                  @change="(val) => onFeeStartDateChange(val, row)"
+                />
+                <span v-else>{{ row.startDate || '-' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('merchant.contract.period.feeEndDate')" width="150">
+              <template #default="{ row }">
+                <el-date-picker
+                  v-if="isEditing"
+                  v-model="row.endDate"
+                  type="date"
+                  value-format="YYYY-MM-DD"
+                  :disabled="!isEditing"
+                  placeholder="结束日期"
+                  style="width: 100%"
+                  popper-class="table-inner-popper"
+                  size="small"
+                  :disabled-date="(d) => isFeeDateOutOfRange(d, 'end')"
+                  @change="(val) => onFeeEndDateChange(val, row)"
+                />
+                <span v-else>{{ row.endDate || '-' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="收费主体" width="150">
+              <template #default="{ row }">
+                <el-select
+                  v-model="row.signCompanyId"
+                  :disabled="!isEditing"
+                  size="small"
+                  filterable
+                  placeholder="请选择"
+                  style="width: 100%"
+                  popper-class="table-inner-popper"
+                  @change="(val) => onSignCompanyChange(val, row)"
+                >
+                  <el-option
+                    v-for="company in props.signCompanyOptions"
+                    :key="company.id"
+                    :label="company.companyName || company.orgName"
+                    :value="company.id"
+                  />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('merchant.contract.period.feeAmount')" min-width="150">
               <template #default="{ row }">
                 <el-input-number
                   v-model="row.amount"
@@ -453,23 +510,26 @@
           <div class="config-block-title">{{ t('merchant.contract.period.paymentSetting') }}</div>
           <el-row :gutter="16">
             <el-col :span="6">
-              <el-form-item :label="t('merchant.contract.period.paymentCycle')">
+              <el-form-item label="付款方式">
                 <el-select
-                  v-model="localPeriod.paymentCycle"
+                  v-model="selectedMethodId"
                   :disabled="!isEditing"
                   style="width: 100%"
                   :teleported="false"
-                  @change="emitUpdate"
+                  clearable
+                  @change="onPaymentMethodChange"
                 >
-                  <el-option value="MONTHLY" :label="t('merchant.contract.period.cycleMonthly')" />
-                  <el-option value="QUARTERLY" :label="t('merchant.contract.period.cycleQuarterly')" />
-                  <el-option value="SEMI_ANNUAL" :label="t('merchant.contract.period.cycleSemiAnnual')" />
-                  <el-option value="YEARLY" :label="t('merchant.contract.period.cycleYearly')" />
+                  <el-option
+                    v-for="method in paymentMethodOptions"
+                    :key="method.id"
+                    :label="method.methodName"
+                    :value="method.id"
+                  />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="6">
-              <el-form-item :label="t('merchant.contract.period.billTiming')">
+              <el-form-item label="出单时机">
                 <el-select
                   v-model="localPeriod.billTiming"
                   :disabled="!isEditing"
@@ -477,54 +537,71 @@
                   :teleported="false"
                   @change="emitUpdate"
                 >
-                  <el-option value="CURRENT" :label="t('merchant.contract.period.timingCurrent')" />
-                  <el-option value="ADVANCE_1" :label="t('merchant.contract.period.timingAdvance1')" />
-                  <el-option value="ADVANCE_2" :label="t('merchant.contract.period.timingAdvance2')" />
+                  <el-option value="CURRENT" label="当期出单" />
+                  <el-option value="ADVANCE" label="提前出单" />
+                  <el-option value="NEXT" label="次期出单" />
                 </el-select>
               </el-form-item>
             </el-col>
             <el-col :span="6">
-              <el-form-item :label="t('merchant.contract.period.billDay')">
+              <el-form-item label="出单日期">
                 <el-select
-                  v-model="localPeriod.billMonthType"
+                  v-model="localPeriod.billDay"
                   :disabled="!isEditing"
-                  style="width: 80px"
+                  style="width: 100%"
                   :teleported="false"
                   @change="emitUpdate"
                 >
-                  <el-option value="FIRST" :label="t('merchant.contract.period.firstMonth')" />
-                  <el-option value="SECOND" :label="t('merchant.contract.period.secondMonth')" />
+                  <el-option v-for="day in 31" :key="day" :label="day + '日'" :value="day" />
+                  <el-option label="月末" :value="-1" />
                 </el-select>
-                <el-input-number
-                  v-model="localPeriod.billDay"
-                  :disabled="!isEditing"
-                  :min="1"
-                  :max="28"
-                  controls-position="right"
-                  style="width: 80px; margin-left: 4px"
-                  @change="emitUpdate"
-                />
-                <span class="input-suffix">{{ t('merchant.contract.period.day') }}</span>
               </el-form-item>
             </el-col>
             <el-col :span="6">
-              <el-form-item :label="t('merchant.contract.period.paymentDays')">
-                <el-input-number
-                  v-model="localPeriod.paymentDays"
+              <el-form-item label="付款截止类型">
+                <el-select
+                  v-model="localPeriod.dueDateType"
                   :disabled="!isEditing"
-                  :min="1"
-                  :max="90"
-                  controls-position="right"
                   style="width: 100%"
+                  :teleported="false"
                   @change="emitUpdate"
-                />
-                <span class="input-suffix">{{ t('merchant.contract.period.daysWithin') }}</span>
+                >
+                  <el-option value="DAYS_AFTER" label="指定天数" />
+                  <el-option value="SPECIFIC_DAY" label="指定日期" />
+                </el-select>
               </el-form-item>
             </el-col>
           </el-row>
           <el-row :gutter="16">
             <el-col :span="6">
-              <el-form-item :label="t('merchant.contract.period.lateFeeEnabled')">
+              <el-form-item :label="localPeriod.dueDateType === 'SPECIFIC_DAY' ? '付款截止日' : '付款期限'">
+                <div class="input-with-unit">
+                  <el-input-number
+                    v-if="localPeriod.dueDateType === 'SPECIFIC_DAY'"
+                    v-model="localPeriod.dueDate"
+                    :disabled="!isEditing"
+                    :min="1"
+                    :max="31"
+                    controls-position="right"
+                    style="width: 100%"
+                    @change="emitUpdate"
+                  />
+                  <el-input-number
+                    v-else
+                    v-model="localPeriod.paymentDays"
+                    :disabled="!isEditing"
+                    :min="1"
+                    :max="365"
+                    controls-position="right"
+                    style="width: 100%"
+                    @change="emitUpdate"
+                  />
+                  <span class="input-suffix">{{ localPeriod.dueDateType === 'SPECIFIC_DAY' ? '日' : '天内' }}</span>
+                </div>
+              </el-form-item>
+            </el-col>
+            <el-col :span="6">
+              <el-form-item label="滞纳金">
                 <el-select
                   v-model="localPeriod.lateFeeEnabled"
                   :disabled="!isEditing"
@@ -532,29 +609,48 @@
                   :teleported="false"
                   @change="emitUpdate"
                 >
-                  <el-option :value="1" :label="t('merchant.contract.period.enabled')" />
-                  <el-option :value="0" :label="t('merchant.contract.period.disabled')" />
+                  <el-option :value="1" label="启用" />
+                  <el-option :value="0" label="禁用" />
                 </el-select>
               </el-form-item>
             </el-col>
-            <el-col :span="6" v-if="localPeriod.lateFeeEnabled">
-              <el-form-item :label="t('merchant.contract.period.lateFeeRate')">
-                <el-input-number
-                  v-model="localPeriod.lateFeeRate"
-                  :disabled="!isEditing"
-                  :min="0"
-                  :max="1"
-                  :precision="3"
-                  :step="0.001"
-                  controls-position="right"
-                  style="width: 100%"
-                  @change="emitUpdate"
-                />
-                <span class="input-suffix">%/{{ t('merchant.contract.period.day') }}</span>
-              </el-form-item>
-            </el-col>
-            <el-col :span="6" v-if="localPeriod.lateFeeEnabled">
-              <el-form-item :label="t('merchant.contract.period.lateFeeCap')">
+            <template v-if="localPeriod.lateFeeEnabled">
+              <el-col :span="6">
+                <el-form-item label="滞纳金类型">
+                  <el-select
+                    v-model="localPeriod.lateFeeType"
+                    :disabled="!isEditing"
+                    style="width: 100%"
+                    :teleported="false"
+                    @change="emitUpdate"
+                  >
+                    <el-option value="FIXED" label="固定金额" />
+                    <el-option value="PERCENT_DAILY" label="按日比例" />
+                    <el-option value="PERCENT_ONCE" label="一次性比例" />
+                  </el-select>
+                </el-form-item>
+              </el-col>
+              <el-col :span="6">
+                <el-form-item label="滞纳金数值">
+                  <div class="input-with-unit">
+                    <el-input-number
+                      v-model="localPeriod.lateFeeValue"
+                      :disabled="!isEditing"
+                      :min="0"
+                      :precision="2"
+                      controls-position="right"
+                      style="width: 100%"
+                      @change="emitUpdate"
+                    />
+                    <span class="input-suffix">{{ localPeriod.lateFeeType === 'FIXED' ? '元' : '%' }}</span>
+                  </div>
+                </el-form-item>
+              </el-col>
+            </template>
+          </el-row>
+          <el-row :gutter="16" v-if="localPeriod.lateFeeEnabled">
+            <el-col :span="6">
+              <el-form-item label="滞纳金上限">
                 <el-input-number
                   v-model="localPeriod.lateFeeCap"
                   :disabled="!isEditing"
@@ -562,23 +658,24 @@
                   :precision="2"
                   controls-position="right"
                   style="width: 100%"
-                  :placeholder="t('merchant.contract.period.optional')"
                   @change="emitUpdate"
                 />
               </el-form-item>
             </el-col>
-            <el-col :span="6" v-if="localPeriod.lateFeeEnabled">
-              <el-form-item :label="t('merchant.contract.period.graceDays')">
-                <el-input-number
-                  v-model="localPeriod.graceDays"
-                  :disabled="!isEditing"
-                  :min="0"
-                  :max="30"
-                  controls-position="right"
-                  style="width: 100%"
-                  @change="emitUpdate"
-                />
-                <span class="input-suffix">{{ t('merchant.contract.period.day') }}</span>
+            <el-col :span="6">
+              <el-form-item label="宽限天数">
+                <div class="input-with-unit">
+                  <el-input-number
+                    v-model="localPeriod.graceDays"
+                    :disabled="!isEditing"
+                    :min="0"
+                    :max="30"
+                    controls-position="right"
+                    style="width: 100%"
+                    @change="emitUpdate"
+                  />
+                  <span class="input-suffix">天</span>
+                </div>
               </el-form-item>
             </el-col>
           </el-row>
@@ -596,7 +693,8 @@
 import { ref, computed, watch, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Icon from '@/components/Icon/index.vue'
-import { getActiveFeeItems } from '@/api/system/feeItem'
+import { getActiveFeeItems, getDefaultCompanyMap } from '@/api/system/feeItem'
+import { paymentMethodApi } from '@/api/system/paymentMethod'
 
 const { t } = useI18n()
 
@@ -607,13 +705,143 @@ const props = defineProps({
   isEditing: { type: Boolean, default: false },
   leaseArea: { type: Number, default: 0 },
   contractStartDate: { type: String, default: '' },
-  contractEndDate: { type: String, default: '' }
+  contractEndDate: { type: String, default: '' },
+  signCompanyOptions: { type: Array, default: () => [] },
+  orgId: { type: [String, Number], default: null }
 })
 
 const emit = defineEmits(['update', 'delete', 'copy'])
 
 // 预设费用项列表
 const feeItemOptions = ref([])
+const defaultCompanyMap = ref({})
+// 付款方式选项
+const paymentMethodOptions = ref([])
+const selectedMethodId = ref(null)
+
+// 加载默认收费主体绑定
+const loadDefaultCompanyMap = async () => {
+  if (!props.orgId) return
+  try {
+    const res = await getDefaultCompanyMap(props.orgId)
+    defaultCompanyMap.value = res.data || {}
+    syncFeeSignCompanies()
+  } catch (e) {
+    console.error('加载默认收费主体失败:', e)
+  }
+}
+
+// 加载付款方式
+const loadPaymentMethods = async () => {
+  try {
+    const res = await paymentMethodApi.getList()
+    paymentMethodOptions.value = (res.data || []).filter(m => m.status === 1)
+    initSelectedMethod()
+  } catch (e) {
+    console.error('加载付款方式失败:', e)
+  }
+}
+
+// 初始化已选付款方式（根据 paymentCycle 匹配）
+const initSelectedMethod = () => {
+  if (!paymentMethodOptions.value.length || !localPeriod.value.paymentCycle) {
+    selectedMethodId.value = null
+    return
+  }
+  const match = paymentMethodOptions.value.find(m => m.cycleType === localPeriod.value.paymentCycle)
+  selectedMethodId.value = match ? match.id : null
+}
+
+// 付款方式变更 - 自动带出相关信息
+const onPaymentMethodChange = (methodId) => {
+  if (!methodId) {
+    selectedMethodId.value = null
+    emitUpdate()
+    return
+  }
+  const method = paymentMethodOptions.value.find(m => String(m.id) === String(methodId))
+  if (method) {
+    localPeriod.value.paymentMethodId = method.id
+    localPeriod.value.paymentCycle = method.cycleType
+    // 出单时机：与付款方式定义一致（CURRENT/ADVANCE/NEXT）
+    if (method.defaultBillType) {
+      localPeriod.value.billTiming = method.defaultBillType
+    }
+    // 出单日期（1-31, -1=月末）
+    if (method.defaultBillDay != null) {
+      localPeriod.value.billDay = method.defaultBillDay
+    }
+    // 付款截止类型
+    if (method.dueDateType) {
+      localPeriod.value.dueDateType = method.dueDateType
+    }
+    // 付款截止值
+    if (method.dueDateType === 'SPECIFIC_DAY' && method.dueDate != null) {
+      localPeriod.value.dueDate = method.dueDate
+    } else if (method.defaultDueDays != null) {
+      localPeriod.value.paymentDays = method.defaultDueDays
+    }
+    // 滞纳金 - 直接取付款方式的实际设置
+    localPeriod.value.lateFeeEnabled = method.lateFeeEnabled ? 1 : 0
+    if (method.lateFeeEnabled) {
+      if (method.lateFeeType) {
+        localPeriod.value.lateFeeType = method.lateFeeType
+      }
+      if (method.lateFeeValue != null) {
+        localPeriod.value.lateFeeValue = method.lateFeeValue
+      }
+      if (method.graceDays != null) {
+        localPeriod.value.graceDays = method.graceDays
+      }
+    } else {
+      localPeriod.value.lateFeeType = 'PERCENT_DAILY'
+      localPeriod.value.lateFeeValue = null
+      localPeriod.value.lateFeeCap = null
+      localPeriod.value.graceDays = 0
+    }
+  }
+  emitUpdate()
+}
+
+// 费用计费方式标签
+const getCalcTypeLabel = (calcType) => {
+  const map = {
+    SQM_MONTHLY: t('merchant.contract.period.unitSqMonthly'),
+    FIXED_MONTHLY: t('merchant.contract.period.unitMonthly'),
+    FIXED_ONCE: t('merchant.contract.period.unitOnce')
+  }
+  return map[calcType] || calcType || '-'
+}
+
+// 同步费用项的收费主体（根据默认绑定配置）
+const syncFeeSignCompanies = () => {
+  if (!localPeriod.value.fees) return
+  for (const fee of localPeriod.value.fees) {
+    if (fee.feeItemId && !fee.signCompanyId) {
+      const companyId = getDefaultSignCompanyId(fee.feeItemId)
+      if (companyId) {
+        fee.signCompanyId = companyId
+        fee.signCompanyName = getSignCompanyName(companyId)
+      }
+    }
+  }
+}
+
+// 获取费用项的默认收费主体ID
+const getDefaultSignCompanyId = (feeItemId) => {
+  const map = defaultCompanyMap.value
+  if (map && map[feeItemId]) return map[feeItemId]
+  // 如果没有配置默认值，取合同第一个收费主体
+  if (props.signCompanyOptions.length > 0) return props.signCompanyOptions[0].id
+  return null
+}
+
+// 获取收费主体名称
+const getSignCompanyName = (signCompanyId) => {
+  if (!signCompanyId) return ''
+  const company = props.signCompanyOptions.find(c => String(c.id) === String(signCompanyId))
+  return company ? (company.companyName || company.orgName) : ''
+}
 const loadingFeeItems = ref(false)
 
 // 加载预设费用项
@@ -621,10 +849,8 @@ const loadFeeItems = async () => {
   loadingFeeItems.value = true
   try {
     const res = await getActiveFeeItems()
-    console.log('费用项API响应:', res)
-    console.log('费用项数据:', res.data)
-    feeItemOptions.value = res.data || []
-    console.log('feeItemOptions已设置:', feeItemOptions.value.length, '条')
+    // 过滤掉租金类（RENTAL）费用项，避免与分段主租金重复
+    feeItemOptions.value = (res.data || []).filter(item => item.itemCategory !== 'RENTAL')
   } catch (e) {
     console.error('加载费用项列表失败:', e)
     feeItemOptions.value = []
@@ -633,15 +859,18 @@ const loadFeeItems = async () => {
   }
 }
 
-// 获取费用项编码
-const getFeeItemCode = (feeItemId) => {
-  if (!feeItemId) return '-'
-  const item = feeItemOptions.value.find(i => i.id === feeItemId)
-  return item ? (item.itemCode || '-') : '-'
-}
+onMounted(async () => {
+  await loadFeeItems()
+  await loadDefaultCompanyMap()
+  await loadPaymentMethods()
+})
 
-onMounted(() => {
-  loadFeeItems()
+// 监听 orgId 变化（选部门后触发），重新加载收费主体映射
+watch(() => props.orgId, (newVal) => {
+  if (newVal) {
+    defaultCompanyMap.value = {}
+    loadDefaultCompanyMap()
+  }
 })
 
 // 本地数据
@@ -653,6 +882,7 @@ watch(
   () => props.period,
   (newVal) => {
     localPeriod.value = { ...newVal }
+    initSelectedMethod()
   },
   { deep: true }
 )
@@ -674,6 +904,10 @@ const calculatedMonthlyRent = computed(() => {
       return rent * area * 30
     case 'YEARLY':
       return (rent * area) / 12
+    case 'MONTHLY':
+      return rent
+    case 'DAILY':
+      return rent * 30
     default:
       return 0
   }
@@ -723,11 +957,17 @@ const removeCommissionTier = (index) => {
 
 // 获取付款周期标签
 const getPaymentCycleLabel = computed(() => {
+  if (selectedMethodId.value && paymentMethodOptions.value.length) {
+    const method = paymentMethodOptions.value.find(m => String(m.id) === String(selectedMethodId.value))
+    if (method) return method.methodName
+  }
   const labels = {
     MONTHLY: t('merchant.contract.period.cycleMonthly'),
     QUARTERLY: t('merchant.contract.period.cycleQuarterly'),
     SEMI_ANNUAL: t('merchant.contract.period.cycleSemiAnnual'),
-    YEARLY: t('merchant.contract.period.cycleYearly')
+    HALF_YEARLY: t('merchant.contract.period.cycleSemiAnnual'),
+    YEARLY: t('merchant.contract.period.cycleYearly'),
+    ONE_TIME: '一次性'
   }
   return labels[localPeriod.value.paymentCycle] || localPeriod.value.paymentCycle
 })
@@ -755,11 +995,63 @@ const onIncreaseTypeChange = (val) => {
 // 多选待添加的费用项ID
 const pendingFeeItemIds = ref([])
 
-// 可选费用项：过滤掉已在列表中的
+// 可选费用项：过滤掉已在列表中的和租金类
 const availableFeeItemOptions = computed(() => {
   const existingIds = new Set((localPeriod.value.fees || []).map(f => f.feeItemId).filter(Boolean))
-  return feeItemOptions.value.filter(item => !existingIds.has(item.id))
+  return feeItemOptions.value.filter(item => !existingIds.has(item.id) && item.itemCategory !== 'RENTAL')
 })
+
+// 根据计费方式生成分段的开始/结束日期
+const getFeeDateDefaults = (calcType) => {
+  const periodStart = localPeriod.value.startDate // YYYY-MM-DD
+  const periodEnd = localPeriod.value.endDate     // YYYY-MM-DD
+  if (calcType === 'FIXED_ONCE') {
+    // 一次性费用：默认分段第一天（同一天开始和结束）
+    return { startDate: periodStart || '', endDate: periodStart || '' }
+  }
+  // 其他费用：默认分段完整起止日期
+  return {
+    startDate: periodStart || '',
+    endDate: periodEnd || ''
+  }
+}
+
+// 费用日期不可超出分段范围
+const isFeeDateOutOfRange = (date, type) => {
+  const pStart = localPeriod.value.startDate
+  const pEnd = localPeriod.value.endDate
+  if (!pStart && !pEnd) return false
+  if (pStart && date < new Date(pStart)) return true
+  if (pEnd && date > new Date(pEnd)) return true
+  return false
+}
+
+// 费用开始日期变更：钳制到分段范围内
+const onFeeStartDateChange = (val, row) => {
+  if (!val) { emitUpdate(); return }
+  const pStart = localPeriod.value.startDate
+  const pEnd = localPeriod.value.endDate
+  if (pStart && val < pStart) row.startDate = pStart
+  if (pEnd && val > pEnd) row.startDate = pEnd
+  emitUpdate()
+}
+
+const onFeeEndDateChange = (val, row) => {
+  if (!val) { emitUpdate(); return }
+  const pStart = localPeriod.value.startDate
+  const pEnd = localPeriod.value.endDate
+  if (pStart && val < pStart) row.endDate = pStart
+  if (pEnd && val > pEnd) row.endDate = pEnd
+  emitUpdate()
+}
+
+// 计费方式变更时更新默认起止年月
+const onCalcTypeChange = (calcType, row) => {
+  const defaults = getFeeDateDefaults(calcType)
+  row.startDate = defaults.startDate
+  row.endDate = defaults.endDate
+  emitUpdate()
+}
 
 // 批量添加选中的费用项
 const addSelectedFees = () => {
@@ -769,12 +1061,19 @@ const addSelectedFees = () => {
   for (const feeItemId of pendingFeeItemIds.value) {
     const selectedItem = feeItemOptions.value.find(item => item.id === feeItemId)
     if (selectedItem) {
+      const signCompanyId = getDefaultSignCompanyId(selectedItem.id)
+      const calcType = selectedItem.calcType || 'SQM_MONTHLY'
+      const dateDefaults = getFeeDateDefaults(calcType)
       localPeriod.value.fees.push({
         feeItemId: selectedItem.id,
         feeItemName: selectedItem.itemName,
-        calcType: selectedItem.calcType || 'SQM_MONTHLY',
+        signCompanyId: signCompanyId,
+        signCompanyName: getSignCompanyName(signCompanyId),
+        calcType,
         amount: selectedItem.defaultValue || 0,
-        hasIncrease: 0
+        hasIncrease: 0,
+        startDate: dateDefaults.startDate,
+        endDate: dateDefaults.endDate
       })
     }
   }
@@ -790,7 +1089,24 @@ const onFeeItemChange = (feeItemId, row) => {
     row.feeItemName = selectedItem.itemName
     row.calcType = selectedItem.calcType || 'SQM_MONTHLY'
     row.amount = selectedItem.defaultValue || 0
+    // 根据计费方式设置默认起止年月
+    const dateDefaults = getFeeDateDefaults(row.calcType)
+    row.startDate = dateDefaults.startDate
+    row.endDate = dateDefaults.endDate
+    // 自动填入默认收费主体
+    if (!row.signCompanyId) {
+      const signCompanyId = getDefaultSignCompanyId(feeItemId)
+      row.signCompanyId = signCompanyId
+      row.signCompanyName = getSignCompanyName(signCompanyId)
+    }
   }
+  emitUpdate()
+}
+
+// 收费主体变更
+const onSignCompanyChange = (signCompanyId, row) => {
+  row.signCompanyId = signCompanyId
+  row.signCompanyName = getSignCompanyName(signCompanyId)
   emitUpdate()
 }
 
@@ -975,6 +1291,18 @@ const handleDelete = () => {
   margin-left: 4px;
   font-size: 12px;
   color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.input-with-unit {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.inline-input-suffix {
+  display: flex;
+  align-items: center;
 }
 
 .tiered-commission-wrapper {

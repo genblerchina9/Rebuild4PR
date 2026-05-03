@@ -76,6 +76,35 @@
 
       <el-row :gutter="20">
         <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.feeItem.feeAttribute')" prop="feeAttribute">
+            <el-select
+              v-model="formData.feeAttribute"
+              :placeholder="t('systemMgmt.feeItem.feeAttributePlaceholder')"
+              style="width: 100%"
+              :teleported="false"
+            >
+              <el-option value="COST" :label="t('systemMgmt.feeItem.feeAttributeCost')" />
+              <el-option value="FEE" :label="t('systemMgmt.feeItem.feeAttributeFee')" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="t('systemMgmt.feeItem.collectionMethod')" prop="collectionMethod">
+            <el-select
+              v-model="formData.collectionMethod"
+              :placeholder="t('systemMgmt.feeItem.collectionMethodPlaceholder')"
+              style="width: 100%"
+              :teleported="false"
+            >
+              <el-option value="DEDUCT" :label="t('systemMgmt.feeItem.collectionMethodDeduct')" />
+              <el-option value="CASH" :label="t('systemMgmt.feeItem.collectionMethodCash')" />
+            </el-select>
+          </el-form-item>
+        </el-col>
+      </el-row>
+
+      <el-row :gutter="20">
+        <el-col :span="12">
           <el-form-item :label="t('systemMgmt.feeItem.defaultValue')" prop="defaultValue">
             <el-input-number
               v-model="formData.defaultValue"
@@ -236,6 +265,8 @@ const defaultFormData = () => ({
   itemName: '',
   itemCategory: null,
   calcType: null,
+  feeAttribute: 'FEE',
+  collectionMethod: 'DEDUCT',
   defaultValue: null,
   unit: '',
   invoiceGoodsName: '',

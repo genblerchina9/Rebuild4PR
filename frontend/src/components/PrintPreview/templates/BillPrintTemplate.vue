@@ -25,8 +25,20 @@
     <!-- 基本信息网格 -->
     <div class="print-info-grid">
       <div class="info-item">
+        <span class="info-label">商户名称</span>
+        <span class="info-value">{{ safeText(bill.merchantName) }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">品牌</span>
+        <span class="info-value">{{ safeText(bill.brandName) }}</span>
+      </div>
+      <div class="info-item">
         <span class="info-label">租赁资产</span>
         <span class="info-value">{{ safeText(bill.assetName) }}</span>
+      </div>
+      <div class="info-item">
+        <span class="info-label">收费主体</span>
+        <span class="info-value">{{ safeText(bill.signCompanyName) }}</span>
       </div>
       <div class="info-item">
         <span class="info-label">计费周期</span>
@@ -49,38 +61,49 @@
       <thead>
         <tr>
           <th style="width: 50px;">序号</th>
+          <th style="width: 70px;">编码</th>
           <th>费用项目</th>
-          <th style="width: 80px;">费用类型</th>
           <th>计费周期</th>
-          <th style="width: 110px;">原金额(元)</th>
-          <th style="width: 110px;">实际金额(元)</th>
+          <th style="width: 100px;">计费标准</th>
+          <th style="width: 100px;">应收金额(元)</th>
+          <th style="width: 100px;">已收金额(元)</th>
+          <th style="width: 100px;">未收金额(元)</th>
         </tr>
       </thead>
       <tbody>
         <tr v-for="(fee, index) in fees" :key="index">
           <td>{{ index + 1 }}</td>
+          <td>{{ safeText(fee.feeItemCode) || '-' }}</td>
           <td class="col-left">{{ safeText(fee.feeItemName) }}</td>
-          <td>{{ feeTypeLabel(fee.feeType) }}</td>
           <td>{{ safeText(fee.yearMonth) }}</td>
-          <td class="col-amount">{{ formatMoney(fee.originalAmount) }}</td>
+          <td class="col-left" style="font-size: 9pt;">{{ safeText(fee.calcDesc) || '-' }}</td>
           <td class="col-amount">
             <template v-if="fee.isFree === 1">0.00 (免租)</template>
             <template v-else>{{ formatMoney(fee.actualAmount) }}</template>
           </td>
+          <td class="col-amount">{{ formatMoney(fee.paidAmount) }}</td>
+          <td class="col-amount">{{ formatMoney((fee.actualAmount || 0) - (fee.paidAmount || 0)) }}</td>
         </tr>
         <!-- 合计行 -->
         <tr class="row-total">
-          <td colspan="4">合计</td>
-          <td class="col-amount">{{ formatMoney(totalOriginal) }}</td>
+          <td colspan="5">合计</td>
           <td class="col-amount">{{ formatMoney(totalActual) }}</td>
+          <td class="col-amount">{{ formatMoney(totalPaid) }}</td>
+          <td class="col-amount">{{ formatMoney(totalActual - totalPaid) }}</td>
         </tr>
       </tbody>
     </table>
 
     <!-- 大写金额 -->
     <div class="print-amount-cn">
-      <span class="amount-label">大写金额：</span>
-      <span class="amount-value">{{ chineseMoney(totalActual) }}</span>
+      <div>
+        <span class="amount-label">应收金额：</span>
+        <span class="amount-value">{{ formatMoney(totalActual) }}</span> 元
+      </div>
+      <div>
+        <span class="amount-label">大写金额：</span>
+        <span class="amount-value">{{ chineseMoney(totalActual) }}</span>
+      </div>
     </div>
 
     <!-- 缴费提示 -->
@@ -135,6 +158,13 @@ const totalActual = computed(() => {
   return props.fees.reduce((sum, fee) => {
     if (fee.isFree === 1) return sum
     return sum + Number(fee.actualAmount || 0)
+  }, 0)
+})
+
+/** 已收金额合计 */
+const totalPaid = computed(() => {
+  return props.fees.reduce((sum, fee) => {
+    return sum + Number(fee.paidAmount || 0)
   }, 0)
 })
 </script>

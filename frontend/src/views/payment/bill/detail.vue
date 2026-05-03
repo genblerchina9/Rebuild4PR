@@ -94,7 +94,7 @@
               <span class="info-value">{{ bill?.brandName || '-' }}</span>
             </div>
             <div class="info-item">
-              <span class="info-label">铺位位置</span>
+              <span class="info-label">资产位置</span>
               <span class="info-value">{{ bill?.assetName || '-' }}</span>
             </div>
             <div class="info-item">
@@ -170,7 +170,7 @@
               <tr>
                 <th>费用项目</th>
                 <th class="text-center">月份</th>
-                <th class="text-center">铺位</th>
+                <th class="text-center">资产</th>
                 <th class="text-right">金额</th>
               </tr>
             </thead>

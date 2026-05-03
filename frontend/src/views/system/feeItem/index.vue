@@ -99,6 +99,26 @@
             <span>{{ getCalcTypeLabel(row.calcType) }}</span>
           </template>
         </el-table-column>
+        <el-table-column prop="feeAttribute" :label="t('systemMgmt.feeItem.feeAttribute')" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.feeAttribute === 'COST'" type="warning" size="small">
+              {{ t('systemMgmt.feeItem.feeAttributeCost') }}
+            </el-tag>
+            <el-tag v-else type="success" size="small">
+              {{ t('systemMgmt.feeItem.feeAttributeFee') }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="collectionMethod" :label="t('systemMgmt.feeItem.collectionMethod')" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.collectionMethod === 'CASH'" size="small">
+              {{ t('systemMgmt.feeItem.collectionMethodCash') }}
+            </el-tag>
+            <el-tag v-else type="primary" size="small">
+              {{ t('systemMgmt.feeItem.collectionMethodDeduct') }}
+            </el-tag>
+          </template>
+        </el-table-column>
         <el-table-column prop="defaultValue" :label="t('systemMgmt.feeItem.defaultValue')" width="120" align="right">
           <template #default="{ row }">
             <span v-if="row.defaultValue !== null && row.defaultValue !== undefined">
@@ -141,6 +161,21 @@
               {{ t('systemMgmt.feeItem.required') }}
             </el-tag>
             <span v-else>{{ t('systemMgmt.feeItem.optional') }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="收费主体配置" width="110" align="center">
+          <template #default="{ row }">
+            <el-button
+              link
+              type="primary"
+              size="small"
+              @click="openCompanyDialog(row)"
+              v-if="hasPermission('base:feeItem:edit')"
+            >
+              <Icon name="Building2" :size="14" style="margin-right: 2px;" />
+              配置
+            </el-button>
+            <span v-else>-</span>
           </template>
         </el-table-column>
         <el-table-column prop="status" :label="t('common.status')" width="70" align="center">
@@ -201,6 +236,48 @@
       :mode="formMode"
       @success="handleFormSuccess"
     />
+
+    <!-- 收费主体配置对话框 -->
+    <el-dialog
+      v-model="companyDialogVisible"
+      :title="'配置默认收费主体 - ' + (companyDialogFeeItem?.itemName || '')"
+      width="560px"
+      destroy-on-close
+      :teleported="false"
+    >
+      <div v-loading="companyDialogLoading">
+        <el-table :data="companyDialogRows" border size="small">
+          <el-table-column prop="orgName" label="组织/项目" min-width="140" />
+          <el-table-column label="默认收费主体" min-width="200">
+            <template #default="{ row }">
+              <el-select
+                v-model="row.signCompanyId"
+                placeholder="请选择"
+                clearable
+                filterable
+                size="small"
+                style="width: 100%"
+                :teleported="false"
+              >
+                <el-option
+                  v-for="company in signCompanyOptionsByOrg(row.orgId)"
+                  :key="company.id"
+                  :label="company.companyName || company.orgName"
+                  :value="company.id"
+                />
+              </el-select>
+            </template>
+          </el-table-column>
+        </el-table>
+        <div style="margin-top: 8px; color: var(--el-text-color-secondary); font-size: 12px;">
+          为每个组织设置该费用项的默认收款主体，合同录入时自动带出。
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="companyDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="companyDialogSaving" @click="saveCompanyBindings">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -212,6 +289,8 @@ import Icon from '@/components/Icon/index.vue'
 import { feeItemApi } from '@/api/system/feeItem'
 import { useUserStore } from '@/stores/user'
 import FeeItemForm from './components/FeeItemForm.vue'
+import { getOrgsForSelect } from '@/api/organization'
+import { getSignCompanyList } from '@/api/system/signCompany'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -230,6 +309,70 @@ const queryParams = reactive({
 
 // 对话框状态
 const formDialogVisible = ref(false)
+
+// ========== 收费主体配置弹窗 ==========
+const companyDialogVisible = ref(false)
+const companyDialogLoading = ref(false)
+const companyDialogSaving = ref(false)
+const companyDialogFeeItem = ref(null)
+const companyDialogRows = ref([])
+const allSignCompanies = ref([])
+
+// 按组织获取收费主体选项
+const signCompanyOptionsByOrg = (orgId) => {
+  return allSignCompanies.value.filter(c => String(c.orgId) === String(orgId))
+}
+
+// 打开收费主体配置弹窗
+const openCompanyDialog = async (row) => {
+  companyDialogFeeItem.value = row
+  companyDialogVisible.value = true
+  companyDialogLoading.value = true
+  try {
+    // 并行加载组织列表、收费主体列表、已有绑定
+    const [orgRes, companyRes, bindingRes] = await Promise.all([
+      getOrgsForSelect(),
+      getSignCompanyList(),
+      feeItemApi.getFeeItemCompanyBindings(row.id)
+    ])
+    const orgs = (orgRes.data || []).filter(o => o.orgLevel === 2)
+    allSignCompanies.value = companyRes.data || []
+    const bindings = bindingRes.data || []
+    const bindingMap = {}
+    for (const b of bindings) {
+      bindingMap[b.orgId] = b.signCompanyId
+    }
+    companyDialogRows.value = orgs.map(org => ({
+      orgId: org.id,
+      orgName: org.orgName,
+      signCompanyId: bindingMap[org.id] || null
+    }))
+  } catch (e) {
+    console.error('加载收费主体配置失败:', e)
+    ElMessage.error('加载数据失败')
+  } finally {
+    companyDialogLoading.value = false
+  }
+}
+
+// 保存收费主体绑定
+const saveCompanyBindings = async () => {
+  companyDialogSaving.value = true
+  try {
+    const feeItemId = companyDialogFeeItem.value.id
+    const bindings = companyDialogRows.value
+      .filter(r => r.signCompanyId)
+      .map(r => ({ orgId: r.orgId, signCompanyId: r.signCompanyId }))
+    await feeItemApi.saveFeeItemCompanyBindings(feeItemId, bindings)
+    ElMessage.success('收费主体配置已保存')
+    companyDialogVisible.value = false
+  } catch (e) {
+    console.error('保存收费主体配置失败:', e)
+    ElMessage.error('保存失败')
+  } finally {
+    companyDialogSaving.value = false
+  }
+}
 
 // 当前操作数据
 const currentItem = ref(null)
@@ -258,7 +401,7 @@ const getCategoryTagType = (category) => {
     PROPERTY: 'success',
     UTILITY: 'warning',
     DEPOSIT: 'danger',
-    MARKETING: '',
+    MARKETING: 'info',
     INTENTION: 'info',
     OTHER: 'info'
   }

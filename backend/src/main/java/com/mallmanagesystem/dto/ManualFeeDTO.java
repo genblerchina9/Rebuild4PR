@@ -70,4 +70,9 @@ public class ManualFeeDTO {
      * 是否立即生成账单
      */
     private Boolean generateBill = false;
+
+    /**
+     * 合同类型: RENTAL-租赁, JOINT-联营
+     */
+    private String contractType = "RENTAL";
 }

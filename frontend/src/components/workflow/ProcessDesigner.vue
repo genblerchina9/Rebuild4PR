@@ -418,6 +418,67 @@ const edgeTargetLabel = computed(() => {
   }
 })
 
+// 读取 CSS 变量值
+const getCSSVar = (name) => {
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+}
+
+// 获取主题感知的画布样式
+const getThemeStyles = () => ({
+  circle: {
+    r: 25,
+    fill: '#67C23A',
+    stroke: '#67C23A'
+  },
+  rect: {
+    width: 120,
+    height: 40,
+    radius: 5,
+    fill: '#409EFF',
+    stroke: '#409EFF'
+  },
+  diamond: {
+    rx: 35,
+    ry: 30,
+    fill: '#E6A23C',
+    stroke: '#E6A23C'
+  }
+})
+
+const getThemeConfig = () => ({
+  polyline: {
+    stroke: getCSSVar('--text-secondary') || '#999',
+    strokeWidth: 2,
+    outlineColor: getCSSVar('--primary') || '#88f'
+  },
+  arrow: {
+    offset: 4,
+    verticalLength: 3
+  },
+  nodeText: {
+    color: '#fff',
+    fontSize: 14,
+    background: {
+      fill: 'transparent'
+    }
+  },
+  edgeText: {
+    color: getCSSVar('--text-primary') || '#333',
+    fontSize: 12,
+    background: {
+      fill: getCSSVar('--bg-section') || '#f5f7fa'
+    }
+  },
+  grid: {
+    size: 10,
+    visible: true,
+    type: 'dot',
+    config: {
+      color: getCSSVar('--border-light') || '#edf2f7'
+    }
+  }
+})
+
 // 初始化LogicFlow
 const initLogicFlow = () => {
   if (!canvasRef.value) return
@@ -436,26 +497,7 @@ const initLogicFlow = () => {
     edgeTextDraggable: true,
     nodeTextDraggable: true,
     isSilentMode: props.readonly,
-    style: {
-      circle: {
-        r: 25,
-        fill: '#67C23A',
-        stroke: '#67C23A'
-      },
-      rect: {
-        width: 120,
-        height: 40,
-        radius: 5,
-        fill: '#409EFF',
-        stroke: '#409EFF'
-      },
-      diamond: {
-        rx: 35,
-        ry: 30,
-        fill: '#E6A23C',
-        stroke: '#E6A23C'
-      }
-    }
+    style: getThemeStyles()
   })
 
   // 注册自定义结束节点类型
@@ -467,21 +509,7 @@ const initLogicFlow = () => {
 
   // 设置默认边样式
   lf.setDefaultEdgeType('polyline')
-  lf.setTheme({
-    polyline: {
-      stroke: '#999',
-      strokeWidth: 2,
-      outlineColor: '#88f'
-    },
-    arrow: {
-      offset: 4,
-      verticalLength: 3
-    },
-    nodeText: {
-      color: '#fff',
-      fontSize: 14
-    }
-  })
+  lf.setTheme(getThemeConfig())
 
   // 监听节点选中事件
   lf.on('node:click', ({ data }) => {
@@ -677,15 +705,33 @@ watch(() => nodeProperties.value.notificationTemplateKey, (newVal) => {
   }
 })
 
+// 监听主题变化，动态更新画布样式
+let themeObserver = null
+const setupThemeObserver = () => {
+  themeObserver = new MutationObserver(() => {
+    if (!lf) return
+    lf.setTheme(getThemeConfig())
+  })
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ['class']
+  })
+}
+
 onMounted(() => {
   // 加载通知模板
   loadNotificationTemplates()
   nextTick(() => {
     initLogicFlow()
+    setupThemeObserver()
   })
 })
 
 onBeforeUnmount(() => {
+  if (themeObserver) {
+    themeObserver.disconnect()
+    themeObserver = null
+  }
   if (lf) {
     try {
       if (typeof lf.destroy === 'function') {
@@ -784,6 +830,21 @@ onBeforeUnmount(() => {
 .designer-canvas {
   flex: 1;
   background: var(--bg-section);
+}
+
+/* LogicFlow 画布背景跟随主题（覆盖 .lf-graph 的 #ffffff） */
+.designer-canvas :deep(.lf-graph) {
+  background: var(--bg-section);
+}
+
+/* 连线文字颜色跟随主题 */
+.designer-canvas :deep(.lf-edge text) {
+  fill: var(--text-primary);
+}
+
+/* 网格点颜色跟随主题 */
+.designer-canvas :deep(.lf-grid) {
+  stroke: var(--border-light);
 }
 
 .property-panel {

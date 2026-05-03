@@ -24,7 +24,7 @@ export default {
       hideSearch: '隐藏搜索',
       showSearch: '显示搜索',
       // 表格列
-      shopName: '铺位名称',
+      shopName: '资产名称',
       merchantName: '商户名称',
       brandName: '品牌名称',
       contractNo: '合同编号',
@@ -233,7 +233,7 @@ export default {
       deleteWarning: '警告',
       entryConfirmMsg: '确认核准该商户进场装修？',
       entryConfirmTitle: '核准进场',
-      openingConfirmMsg: '确认该商户已正式开业？此操作将回写合同开业日期并更新铺位状态。',
+      openingConfirmMsg: '确认该商户已正式开业？此操作将回写合同开业日期并更新资产状态。',
       openingConfirmTitle: '确认开业',
       // 成功消息
       updateSuccess: '修改成功',
@@ -258,7 +258,7 @@ export default {
       auditStatus: '审核状态',
       // 表格列
       merchantName: '商户名称',
-      shopName: '铺位名称',
+      shopName: '资产名称',
       contractNo: '合同编号',
       reportMonthCol: '上报月份',
       salesAmount: '销售金额（元）',

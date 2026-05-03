@@ -45,6 +45,12 @@
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.contract.merchantName')" prop="merchantName" min-width="140" sortable show-overflow-tooltip />
+      <el-table-column label="资产类型" prop="assetType" width="90" align="center">
+        <template #default="{ row }">
+          <el-tag v-if="row.assetType" size="small">{{ assetTypeLabel(row.assetType) }}</el-tag>
+          <el-tag v-else size="small" type="info">资产</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.contract.shopName')" prop="assetName" min-width="140" sortable show-overflow-tooltip>
         <template #default="{ row }">
           <span v-if="row.assetName">
@@ -200,6 +206,11 @@ const getStatusLabel = (status) => {
 const getContractTypeLabel = (type) => {
   if (type === 'RENEWAL') return t('merchant.contract.typeRenewal')
   return t('merchant.contract.typeNew')
+}
+
+const assetTypeLabel = (type) => {
+  const map = { SHOP: '铺位', OFFICE_SPACE: '写字间', ADVERTISING: '广告位', WAREHOUSE: '仓库', PARKING: '车位', SHARED_SPACE: '共享空间' }
+  return map[type] || type || '铺位'
 }
 
 const getContractTypeTagType = (type) => {

@@ -53,6 +53,21 @@
         />
       </el-select>
     </el-form-item>
+    <el-form-item label="资产类型">
+      <el-select
+        v-model="searchForm.assetType"
+        placeholder="全部"
+        clearable
+        style="width: 120px"
+      >
+        <el-option label="铺位" value="SHOP" />
+        <el-option label="写字楼" value="OFFICE_SPACE" />
+        <el-option label="广告位" value="ADVERTISING" />
+        <el-option label="仓库" value="WAREHOUSE" />
+        <el-option label="车位" value="PARKING" />
+        <el-option label="共享空间" value="SHARED_SPACE" />
+      </el-select>
+    </el-form-item>
     <el-form-item>
       <el-button type="primary" :icon="Search" @click="handleSearch">{{ t('common.search') }}</el-button>
       <el-button :icon="Refresh" @click="handleReset">{{ t('common.reset') }}</el-button>
@@ -77,7 +92,8 @@ const searchForm = reactive({
   keyword: '',
   contractStatus: '',
   contractType: '',
-  merchantId: null
+  merchantId: null,
+  assetType: ''
 })
 
 const handleSearch = () => {
@@ -89,6 +105,7 @@ const handleReset = () => {
   searchForm.contractStatus = ''
   searchForm.contractType = ''
   searchForm.merchantId = null
+  searchForm.assetType = ''
   emit('reset')
 }
 </script>

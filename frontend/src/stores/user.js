@@ -125,8 +125,7 @@ export const useUserStore = defineStore('user', {
       if (userInfo.permissions && userInfo.permissions.trim() && userInfo.permissions !== '') {
         this.permissions = userInfo.permissions.split(',')
       } else {
-        // 如果没有权限信息，为admin用户设置默认权限
-        this.permissions = ['system:user:list', 'system:role:list', 'system:menu:list', 'system:dept:list', '*:*:*']
+        this.permissions = []
       }
 
       // 同步到 localStorage，供 utils/auth.js 的 hasAnyPermission 使用
@@ -192,7 +191,7 @@ export const useUserStore = defineStore('user', {
         } else if (permissions && Array.isArray(permissions) && permissions.length > 0) {
           this.permissions = permissions
         } else {
-          this.permissions = ['system:user:list', 'system:role:list', 'system:menu:list', 'system:dept:list', '*:*:*']
+          this.permissions = []
         }
 
         // 同步到 localStorage，供 utils/auth.js 的 hasAnyPermission 使用
@@ -216,8 +215,8 @@ export const useUserStore = defineStore('user', {
         return Promise.resolve(data)
       } catch (error) {
         // 如果获取用户信息失败，设置默认值
-        this.roles = ['admin']
-        this.permissions = ['*:*:*']
+        this.roles = []
+        this.permissions = []
         // 设置默认组织信息
         this.orgId = '1'
         this.orgCode = 'HQ'
@@ -226,8 +225,8 @@ export const useUserStore = defineStore('user', {
         this.orgPath = '/1/'
         console.warn('获取用户信息失败，使用默认权限和组织:', error)
         // 设置默认权限
-        this.roles = ['admin']
-        this.permissions = ['system:user:list', 'system:role:list', 'system:menu:list', 'system:dept:list', '*:*:*']
+        this.roles = []
+        this.permissions = []
         // 设置默认组织信息
         this.orgId = '1'
         this.orgCode = 'HQ'

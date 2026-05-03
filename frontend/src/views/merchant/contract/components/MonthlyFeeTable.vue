@@ -520,7 +520,7 @@ const generateMockData = () => {
 
   // 付款周期月数映射
   const getCycleMths = (cycle) => {
-    const map = { MONTHLY: 1, QUARTERLY: 3, SEMI_ANNUAL: 6, YEARLY: 12 }
+    const map = { MONTHLY: 1, QUARTERLY: 3, SEMI_ANNUAL: 6, HALF_YEARLY: 6, YEARLY: 12 }
     return map[cycle] || 1
   }
 
@@ -709,12 +709,13 @@ const generateMockData = () => {
   }
 
   tableData.value = data
+  // 递增金额 = 实际应收 - 应收总额 + 免租金额（确保公式始终成立）
   summary.value = {
     totalMonths: data.length,
     totalOriginalAmount: totalOriginal,
     totalFreeAmount: totalFree,
     totalActualAmount: totalActual,
-    totalIncreaseAmount: totalIncrease
+    totalIncreaseAmount: totalActual - totalOriginal + totalFree
   }
 
   ElMessage.success(t('merchant.contract.monthlyFee.generateSuccess'))
@@ -735,7 +736,10 @@ const handleCellClick = (rowIndex, feeKey) => {
 }
 
 // 行内编辑：确认修改
-const handleCellConfirm = (rowIndex, feeKey) => {
+const handleCellConfirm = async (rowIndex, feeKey) => {
+  // 防止 blur + enter 双重触发
+  if (!editingCell.value) return
+
   const row = tableData.value[rowIndex]
   if (!row || !row.fees[feeKey]) return
 
@@ -747,17 +751,22 @@ const handleCellConfirm = (rowIndex, feeKey) => {
   }
 
   const oldAmount = row.fees[feeKey].amount || 0
+
+  // 先关闭编辑状态
+  editingCell.value = null
+
+  if (newAmount === oldAmount) return
+
+  // 更新本地数据
   row.fees[feeKey].amount = newAmount
 
   // 如果金额与原始金额不同，在备注中标记手动修改
-  if (newAmount !== oldAmount) {
-    const feeName = getFeeItemLabel(feeKey)
-    const manualNote = `${feeName}${t('merchant.contract.monthlyFee.manualModified')}`
-    if (!row.remark) {
-      row.remark = manualNote
-    } else if (!row.remark.includes(manualNote)) {
-      row.remark = row.remark + '；' + manualNote
-    }
+  const feeName = getFeeItemLabel(feeKey)
+  const manualNote = `${feeName}${t('merchant.contract.monthlyFee.manualModified')}`
+  if (!row.remark) {
+    row.remark = manualNote
+  } else if (!row.remark.includes(manualNote)) {
+    row.remark = row.remark + '；' + manualNote
   }
 
   // 重新计算行合计
@@ -766,7 +775,19 @@ const handleCellConfirm = (rowIndex, feeKey) => {
   // 重新计算汇总
   recalcSummary()
 
-  editingCell.value = null
+  // 持久化到后端
+  const feeId = row.fees[feeKey].id
+  if (feeId) {
+    try {
+      await contractMonthlyFeeApi.updateMonthlyFee({
+        id: feeId,
+        actualAmount: newAmount
+      })
+    } catch (e) {
+      console.error('保存费用修改失败:', e)
+      ElMessage.warning('费用修改保存到服务端失败，请重新操作')
+    }
+  }
 }
 
 // 行内编辑：取消
@@ -785,18 +806,17 @@ const recalcSummary = () => {
   let totalOriginal = 0
   let totalActual = 0
   let totalFree = 0
-  let totalIncrease = 0
 
   tableData.value.forEach(row => {
     Object.values(row.fees || {}).forEach(fee => {
       totalOriginal += fee.originalAmount || 0
       totalActual += fee.amount || 0
       if (fee.isFree) totalFree += fee.originalAmount || 0
-      if (fee.isIncreaseApplied) {
-        totalIncrease += (fee.amount || 0) - (fee.originalAmount || 0)
-      }
     })
   })
+
+  // 递增金额 = 实际应收 - 应收总额 + 免租金额（确保公式始终成立）
+  const totalIncrease = totalActual - totalOriginal + totalFree
 
   summary.value = {
     totalMonths: tableData.value.length,
@@ -975,6 +995,7 @@ const transformToGroupedData = (flatData) => {
     // 添加费用项
     const feeKey = getFeeKey(item.feeItemName)
     row.fees[feeKey] = {
+      id: item.id,
       amount: item.actualAmount || 0,
       originalAmount: item.originalAmount || 0,
       isFree: item.isFree === 1,
@@ -1029,7 +1050,6 @@ const calculateSummary = () => {
   let totalOriginal = 0
   let totalFree = 0
   let totalActual = 0
-  let totalIncrease = 0
 
   tableData.value.forEach(row => {
     Object.values(row.fees || {}).forEach(fee => {
@@ -1038,11 +1058,11 @@ const calculateSummary = () => {
       if (fee.isFree) {
         totalFree += fee.originalAmount || 0
       }
-      if (fee.isIncreaseApplied && fee.increaseRate) {
-        totalIncrease += (fee.amount || 0) * (fee.increaseRate / 100)
-      }
     })
   })
+
+  // 递增金额 = 实际应收 - 应收总额 + 免租金额（确保公式始终成立）
+  const totalIncrease = totalActual - totalOriginal + totalFree
 
   summary.value = {
     totalMonths: tableData.value.length,

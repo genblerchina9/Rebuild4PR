@@ -203,6 +203,119 @@ public class DataScopeHelper {
         }
     }
 
+    // =================== 便捷公共 API（自动从 SecurityUtils 取上下文） ===================
+
+    /**
+     * 默认字段名：org_id / dept_id / create_by。覆盖适用于绝大多数表。
+     */
+    public static final String DEFAULT_ORG_FIELD = "org_id";
+    public static final String DEFAULT_DEPT_FIELD = "dept_id";
+    public static final String DEFAULT_USER_FIELD = "create_by";
+
+    /**
+     * 一键给 Wrapper 注入数据权限过滤（默认字段名）。
+     * 在 Service 内部 new QueryWrapper() 后调用此方法即可，自动从 SecurityUtils 取当前用户上下文。
+     * 超管 / 未登录场景自动跳过，调用方无需判断。
+     */
+    public void applyTo(AbstractWrapper<?, ?, ?> wrapper) {
+        applyTo(wrapper, DEFAULT_ORG_FIELD, DEFAULT_DEPT_FIELD, DEFAULT_USER_FIELD);
+    }
+
+    /**
+     * 一键给 Wrapper 注入数据权限过滤（自定义字段名，针对带表别名或字段名不同的场景）。
+     */
+    public void applyTo(AbstractWrapper<?, ?, ?> wrapper, String orgField, String deptField, String userField) {
+        if (wrapper == null) return;
+        if (com.mallmanagesystem.util.SecurityUtils.isSuperAdmin()) return;
+        Long userId = com.mallmanagesystem.util.SecurityUtils.getCurrentUserId();
+        if (userId == null) return;
+        DataScopeContext ctx = resolveContext(
+                userId,
+                com.mallmanagesystem.util.SecurityUtils.getCurrentDeptId(),
+                com.mallmanagesystem.util.SecurityUtils.getCurrentOrgId(),
+                com.mallmanagesystem.util.SecurityUtils.getCurrentOrgLevel());
+        applyFilters(wrapper, syntheticAnnotation(orgField, deptField, userField), ctx);
+    }
+
+    /**
+     * 构造 SQL 片段（用于注入 XML Mapper 的拼接 SQL，如 ${dataScopeSql}）。
+     * 返回示例：" AND c.org_id = 1001 AND c.dept_id IN (101,102)" 或空串。
+     * 调用方需保证 SQL 使用 ${} 占位符接收，并确保字段已正确转义。
+     */
+    public String buildSqlSnippet(String orgField, String deptField, String userField) {
+        if (com.mallmanagesystem.util.SecurityUtils.isSuperAdmin()) return "";
+        Long userId = com.mallmanagesystem.util.SecurityUtils.getCurrentUserId();
+        if (userId == null) return "";
+        DataScopeContext ctx = resolveContext(
+                userId,
+                com.mallmanagesystem.util.SecurityUtils.getCurrentDeptId(),
+                com.mallmanagesystem.util.SecurityUtils.getCurrentOrgId(),
+                com.mallmanagesystem.util.SecurityUtils.getCurrentOrgLevel());
+
+        StringBuilder sb = new StringBuilder();
+        // Tier1 组织过滤
+        Integer orgLevel = ctx.getOrgLevel();
+        Long orgId = ctx.getOrgId();
+        if (orgLevel != null && orgLevel != 1 && orgId != null) {
+            sb.append(" AND ").append(orgField).append(" = ").append(orgId);
+        }
+        // Tier2 部门/个人过滤
+        // 注意：deptField/userField 为 null 时表示该表没有对应字段，应跳过该维度过滤（仅保留 Tier1 组织过滤）
+        DataScope scope = ctx.getScope();
+        if (scope != null) {
+            switch (scope) {
+                case ALL:
+                    break;
+                case CUSTOM:
+                case DEPT:
+                case DEPT_AND_CHILD:
+                    if (deptField == null) break; // 该表无 dept 字段，跳过 dept 过滤
+                    List<Long> deptIds = ctx.getDeptIds();
+                    if (deptIds != null && !deptIds.isEmpty()) {
+                        sb.append(" AND ").append(deptField).append(" IN (");
+                        for (int i = 0; i < deptIds.size(); i++) {
+                            if (i > 0) sb.append(",");
+                            sb.append(deptIds.get(i));
+                        }
+                        sb.append(")");
+                    } else {
+                        sb.append(" AND ").append(deptField).append(" = -1");
+                    }
+                    break;
+                case SELF:
+                    if (userField == null) break; // 该表无 user 字段，跳过 self 过滤
+                    if (ctx.getUserId() != null) {
+                        sb.append(" AND ").append(userField).append(" = ").append(ctx.getUserId());
+                    }
+                    break;
+            }
+        }
+        return sb.toString();
+    }
+
+    /**
+     * 默认字段名版本，便于在 XML Mapper 中直接 ${dataScopeSql}。
+     */
+    public String buildSqlSnippet() {
+        return buildSqlSnippet(DEFAULT_ORG_FIELD, DEFAULT_DEPT_FIELD, DEFAULT_USER_FIELD);
+    }
+
+    /**
+     * 构造 DataPermission 注解的合成实例，用于复用 applyFilters。
+     */
+    private DataPermission syntheticAnnotation(final String orgField, final String deptField, final String userField) {
+        return new DataPermission() {
+            @Override public DataScope scope() { return DataScope.ALL; }
+            @Override public String orgFieldName() { return orgField; }
+            @Override public String deptFieldName() { return deptField; }
+            @Override public String userFieldName() { return userField; }
+            @Override public boolean enableOrgFilter() { return true; }
+            @Override public boolean enableDeptFilter() { return true; }
+            @Override public boolean useRoleScope() { return true; }
+            @Override public Class<DataPermission> annotationType() { return DataPermission.class; }
+        };
+    }
+
     // =================== 私有方法 ===================
 
     private void applyOrgFilter(AbstractWrapper<?, ?, ?> wrapper, String orgFieldName,
@@ -218,6 +331,7 @@ public class DataScopeHelper {
 
     private void applyScopeFilter(AbstractWrapper<?, ?, ?> wrapper, DataPermission annotation,
                                   DataScope scope, DataScopeContext ctx) {
+        // 注意：deptFieldName/userFieldName 为 null 时表示该表没有对应字段，跳过对应过滤
         switch (scope) {
             case ALL:
                 // 不过滤
@@ -226,6 +340,10 @@ public class DataScopeHelper {
             case CUSTOM:
             case DEPT:
             case DEPT_AND_CHILD:
+                if (annotation.deptFieldName() == null) {
+                    log.debug("表无 dept 字段，跳过部门过滤");
+                    break;
+                }
                 List<Long> deptIds = ctx.getDeptIds();
                 if (deptIds != null && !deptIds.isEmpty()) {
                     if (deptIds.size() == 1) {
@@ -251,6 +369,10 @@ public class DataScopeHelper {
                 break;
 
             case SELF:
+                if (annotation.userFieldName() == null) {
+                    log.debug("表无 user 字段，跳过本人过滤");
+                    break;
+                }
                 if (ctx.getUserId() != null) {
                     wrapper.apply(annotation.userFieldName() + " = {0}", ctx.getUserId());
                     log.debug("应用本人数据过滤: {} = {}", annotation.userFieldName(), ctx.getUserId());

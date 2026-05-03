@@ -290,6 +290,7 @@ sudo systemctl reload nginx
 cd backend
 mvn clean package -DskipTests -q
 scp backend/target/mall-manage-system.jar root@你的服务器公网IP:/opt/mall-demo/backend/target/
+scp .env root@服务器IP:/opt/mall-demo/
 ```
 
 **服务器执行：**
@@ -298,9 +299,10 @@ scp backend/target/mall-manage-system.jar root@你的服务器公网IP:/opt/mall
 sudo systemctl restart mall-demo
 ```
 
-> 两次 `scp` 可以并行执行，减少等待时间。
-
----
+  # 改内网 IP
+  sed -i 's/DB_HOST=124.222.222.13/DB_HOST=10.0.12.12/' /opt/mall-demo/backend/.env
+  sed -i 's/REDIS_HOST=124.222.222.13/REDIS_HOST=10.0.12.12/' /opt/mall-demo/backend/.env
+  
 
 
  # 停止后端服务
@@ -308,6 +310,7 @@ sudo systemctl restart mall-demo
 
   # 移动后端 JAR
   sudo mv /home/ubuntu/mall-demo/mall-manage-system-1.0.0.jar /opt/mall-demo/backend/target/
+  sudo mv /home/ubuntu/mall-demo/.env /opt/mall-demo
 
   # 移动前端（先清旧文件再移入）
   sudo rm -rf /opt/mall-demo/dist/*
@@ -318,6 +321,8 @@ sudo systemctl restart mall-demo
 
   # 检查状态
   sudo systemctl status mall-demo
+  
+  
   
   
 ## 十、常用运维命令

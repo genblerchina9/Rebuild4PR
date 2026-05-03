@@ -70,7 +70,7 @@
                 </el-select>
               </el-form-item>
               <el-form-item>
-                <el-input v-model="supplierChannelFilter.keyword" clearable placeholder="往来单位/门店/签约公司/科目" style="width: 260px" />
+                <el-input v-model="supplierChannelFilter.keyword" clearable placeholder="往来单位/门店/收费主体/科目" style="width: 260px" />
               </el-form-item>
               <el-form-item>
                 <el-button type="primary" @click="loadData('SUPPLIER_CHANNEL')">
@@ -89,7 +89,7 @@
             <el-table-column label="往来单位名称" prop="supplierName" min-width="130" show-overflow-tooltip />
             <el-table-column label="门店代码" prop="channelCode" width="100" />
             <el-table-column label="门店名称" prop="channelName" min-width="120" show-overflow-tooltip />
-            <el-table-column label="签约公司" prop="signCompanyName" min-width="130" show-overflow-tooltip />
+            <el-table-column label="收费主体" prop="signCompanyName" min-width="130" show-overflow-tooltip />
             <el-table-column label="科目编码" prop="subjectCode" width="120" />
             <el-table-column label="科目名称" prop="subjectName" min-width="130" show-overflow-tooltip />
             <el-table-column label="ERP类型" width="90">
@@ -269,13 +269,13 @@
               </el-form-item>
             </el-col>
             <el-col :span="12">
-              <el-form-item label="签约公司">
+              <el-form-item label="收费主体">
                 <el-select
                   v-model="form.signCompanyId"
                   :teleported="false"
                   filterable
                   clearable
-                  placeholder="请选择签约公司"
+                  placeholder="请选择收费主体"
                   style="width: 100%"
                   @change="handleSignCompanyChange"
                 >

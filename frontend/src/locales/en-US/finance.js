@@ -135,7 +135,7 @@ export default {
       supplierName: 'Supplier',
       supplierCode: 'Supplier Code',
       channelName: 'Store',
-      signCompanyName: 'Sign Company',
+      signCompanyName: 'Billing Entity',
       remark: 'Remark',
       fetchFailed: 'Failed to fetch subject list',
       addSuccess: 'Created successfully',

@@ -16,6 +16,7 @@ import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.*;
+import com.mallmanagesystem.util.DataScopeHelper;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -49,6 +50,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     private final NotificationHelper notificationHelper;
     private final IPaymentVoucherService voucherService;
     private final IMerchantPrepaymentService prepaymentService;
+    private final DataScopeHelper dataScopeHelper;
 
     @Autowired
     private ContractMonthlyFeeMapper contractMonthlyFeeMapper;
@@ -74,7 +76,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         queryWrapper.eq(ContractPaymentPlan::getStatus, status)
                 .eq(ContractPaymentPlan::getDeleted, 0)
                 .orderByAsc(ContractPaymentPlan::getDueDate);
-        applyOrgFilterSubQuery(queryWrapper);
+        dataScopeHelper.applyTo(queryWrapper);
         return this.list(queryWrapper);
     }
 
@@ -86,7 +88,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 .isNotNull(ContractPaymentPlan::getBillNo)
                 .in(ContractPaymentPlan::getStatus, "PENDING", "PARTIAL")
                 .lt(ContractPaymentPlan::getDueDate, today);
-        applyOrgFilterSubQuery(queryWrapper);
+        dataScopeHelper.applyTo(queryWrapper);
         return this.list(queryWrapper);
     }
 
@@ -114,24 +116,40 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return true;
         }
 
-        // 按期数分组汇总
-        Map<Integer, List<ContractMonthlyFee>> feesByPeriod = monthlyFees.stream()
+        // 获取合同详情（含 JOIN 字段 assetName 等）
+        com.mallmanagesystem.vo.ContractDetailVO contractDetail = merchantContractService.getContractDetail(contractId);
+        String assetName = contractDetail != null ? contractDetail.getAssetName() : null;
+        String contractNo = contractDetail != null ? contractDetail.getContractNo() : null;
+        String merchantName = contractDetail != null ? getMerchantNameById(contractDetail.getMerchantId()) : null;
+        String brandName = contractDetail != null ? getBrandNameById(contractDetail.getMainBrandId()) : null;
+
+        // 按期数+收费主体分组汇总（同一期数下不同收费主体分别出账单）
+        Map<String, List<ContractMonthlyFee>> feesByPeriodAndCompany = monthlyFees.stream()
                 .filter(f -> f.getIsFree() == 0 || f.getIsFree() == null)
                 .collect(Collectors.groupingBy(
-                        f -> f.getPeriodNum() != null ? f.getPeriodNum() : 1,
+                        f -> {
+                            int pn = f.getPeriodNum() != null ? f.getPeriodNum() : 1;
+                            Long scId = f.getSignCompanyId();
+                            return pn + "_" + (scId != null ? scId : 0);
+                        },
                         LinkedHashMap::new,
                         Collectors.toList()
                 ));
 
         List<ContractPaymentPlan> plans = new ArrayList<>();
 
-        for (Map.Entry<Integer, List<ContractMonthlyFee>> entry : feesByPeriod.entrySet()) {
-            int periodNum = entry.getKey();
+        for (Map.Entry<String, List<ContractMonthlyFee>> entry : feesByPeriodAndCompany.entrySet()) {
             List<ContractMonthlyFee> fees = entry.getValue();
 
             if (fees.isEmpty()) {
                 continue;
             }
+
+            // 从分组 key 解析期数和收费主体
+            String[] keyParts = entry.getKey().split("_");
+            int periodNum = Integer.parseInt(keyParts[0]);
+            Long signCompanyId = fees.get(0).getSignCompanyId();
+            String signCompanyName = fees.get(0).getSignCompanyName();
 
             // 计算计划金额
             BigDecimal planAmount = fees.stream()
@@ -163,7 +181,13 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
             ContractPaymentPlan plan = new ContractPaymentPlan();
             plan.setContractId(contractId);
+            plan.setContractNo(contractNo);
+            plan.setMerchantName(merchantName);
+            plan.setBrandName(brandName);
+            plan.setAssetName(assetName);
             plan.setPeriodNum(periodNum);
+            plan.setSignCompanyId(signCompanyId);
+            plan.setSignCompanyName(signCompanyName);
             plan.setBillDate(billDate);
             plan.setPlanDate(billDate != null ? billDate : LocalDate.now());
             plan.setDueDate(dueDate);
@@ -453,9 +477,9 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return false;
         }
 
-        // 获取合同信息
-        MerchantContract contract = merchantContractService.getById(contractId);
-        if (contract == null) {
+        // 获取合同详情（含 JOIN 字段 assetName、merchantName 等）
+        com.mallmanagesystem.vo.ContractDetailVO contractDetail = merchantContractService.getContractDetail(contractId);
+        if (contractDetail == null) {
             log.warn("合同不存在, contractId={}", contractId);
             return false;
         }
@@ -470,73 +494,107 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             return true;
         }
 
-        // 汇总首期费用
-        BigDecimal planAmount = firstPeriodFees.stream()
-                .map(f -> f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // 按收费主体分组（同一期数下不同收费主体分别出账单）
+        Map<String, List<ContractMonthlyFee>> feesByCompany = firstPeriodFees.stream()
+                .collect(Collectors.groupingBy(
+                        f -> f.getSignCompanyId() != null ? f.getSignCompanyId().toString() : "0",
+                        LinkedHashMap::new,
+                        Collectors.toList()
+                ));
 
-        if (planAmount.compareTo(BigDecimal.ZERO) <= 0) {
-            log.info("首期费用为0，无需生成账单, contractId={}", contractId);
-            return true;
-        }
-
-        // 查找是否已存在第1期预计划（无 billNo 的预计划记录）
+        // 查找已存在的第1期预计划
         LambdaQueryWrapper<ContractPaymentPlan> existingWrapper = new LambdaQueryWrapper<>();
         existingWrapper.eq(ContractPaymentPlan::getContractId, contractId)
                 .eq(ContractPaymentPlan::getPeriodNum, 1)
                 .eq(ContractPaymentPlan::getDeleted, 0);
-        ContractPaymentPlan existingPlan = this.getOne(existingWrapper, false);
+        List<ContractPaymentPlan> existingPlans = this.list(existingWrapper);
 
-        // 生成账单编号
-        String billNo = generateBillNo();
+        String merchantName = getMerchantNameById(contractDetail.getMerchantId());
+        String brandName = getBrandNameById(contractDetail.getMainBrandId());
 
-        ContractPaymentPlan plan;
+        for (Map.Entry<String, List<ContractMonthlyFee>> entry : feesByCompany.entrySet()) {
+            List<ContractMonthlyFee> companyFees = entry.getValue();
+            if (companyFees.isEmpty()) {
+                continue;
+            }
 
-        if (existingPlan != null) {
-            // 已有预计划 → 升级为正式账单，避免重复创建
-            plan = existingPlan;
-            LambdaUpdateWrapper<ContractPaymentPlan> upgradeWrapper = new LambdaUpdateWrapper<>();
-            upgradeWrapper.eq(ContractPaymentPlan::getId, existingPlan.getId())
-                    .set(ContractPaymentPlan::getBillNo, billNo)
-                    .set(ContractPaymentPlan::getFeeSource, "CONTRACT")
-                    .set(ContractPaymentPlan::getContractNo, contract.getContractNo())
-                    .set(ContractPaymentPlan::getMerchantName, getMerchantNameById(contract.getMerchantId()))
-                    .set(ContractPaymentPlan::getAssetName, contract.getAssetName())
-                    .set(ContractPaymentPlan::getPlanDate, LocalDate.now())
-                    .set(ContractPaymentPlan::getPlanAmount, planAmount);
-            this.update(upgradeWrapper);
-            log.info("首期预计划已升级为正式账单, contractId={}, planId={}, billNo={}", contractId, existingPlan.getId(), billNo);
-        } else {
-            // 无预计划 → 新建正式账单
-            ContractMonthlyFee firstFee = firstPeriodFees.get(0);
-            plan = new ContractPaymentPlan();
-            plan.setBillNo(billNo);
-            plan.setFeeSource("CONTRACT");
-            plan.setContractId(contractId);
-            plan.setContractNo(contract.getContractNo());
-            plan.setMerchantName(getMerchantNameById(contract.getMerchantId()));
-            plan.setBrandName(getBrandNameById(contract.getBrandId()));
-            plan.setAssetName(contract.getAssetName());
-            plan.setPeriodNum(1);
-            plan.setBillDate(firstFee.getBillDate());
-            plan.setPlanDate(LocalDate.now());
-            plan.setDueDate(firstFee.getDueDate());
-            plan.setPeriodStart(firstFee.getYearMonth() != null ? parseYearMonth(firstFee.getYearMonth()) : null);
-            plan.setPeriodEnd(plan.getPeriodStart());
-            plan.setPlanAmount(planAmount);
-            plan.setPaidAmount(BigDecimal.ZERO);
-            plan.setLateFeeAmount(BigDecimal.ZERO);
-            plan.setStatus("PENDING");
-            plan.setOverdueDays(0);
-            plan.setDeleted(0);
-            this.save(plan);
-            log.info("首期正式账单已新建, contractId={}, planId={}, billNo={}", contractId, plan.getId(), billNo);
-        }
+            Long signCompanyId = companyFees.get(0).getSignCompanyId();
+            String signCompanyName = companyFees.get(0).getSignCompanyName();
 
-        // 更新月度费用的关联
-        for (ContractMonthlyFee fee : firstPeriodFees) {
-            fee.setPaymentPlanId(plan.getId());
-            monthlyFeeService.updateById(fee);
+            // 计算该公司的费用总额
+            BigDecimal planAmount = companyFees.stream()
+                    .map(f -> f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+            if (planAmount.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+
+            String billNo = generateBillNo();
+
+            // 查找匹配的预计划（按 signCompanyId 匹配）
+            ContractPaymentPlan matchedExisting = null;
+            for (ContractPaymentPlan ep : existingPlans) {
+                if (signCompanyId != null && signCompanyId.equals(ep.getSignCompanyId())) {
+                    matchedExisting = ep;
+                    break;
+                } else if (signCompanyId == null && ep.getSignCompanyId() == null) {
+                    matchedExisting = ep;
+                    break;
+                }
+            }
+
+            ContractPaymentPlan plan;
+            if (matchedExisting != null) {
+                // 升级预计划为正式账单
+                plan = matchedExisting;
+                LambdaUpdateWrapper<ContractPaymentPlan> upgradeWrapper = new LambdaUpdateWrapper<>();
+                upgradeWrapper.eq(ContractPaymentPlan::getId, matchedExisting.getId())
+                        .set(ContractPaymentPlan::getBillNo, billNo)
+                        .set(ContractPaymentPlan::getFeeSource, "CONTRACT")
+                        .set(ContractPaymentPlan::getContractNo, contractDetail.getContractNo())
+                        .set(ContractPaymentPlan::getMerchantName, merchantName)
+                        .set(ContractPaymentPlan::getAssetName, contractDetail.getAssetName())
+                        .set(ContractPaymentPlan::getPlanDate, LocalDate.now())
+                        .set(ContractPaymentPlan::getPlanAmount, planAmount);
+                this.update(upgradeWrapper);
+                log.info("首期预计划已升级为正式账单, contractId={}, signCompanyId={}, planId={}, billNo={}",
+                        contractId, signCompanyId, matchedExisting.getId(), billNo);
+            } else {
+                // 新建正式账单
+                ContractMonthlyFee firstFee = companyFees.get(0);
+                plan = new ContractPaymentPlan();
+                plan.setBillNo(billNo);
+                plan.setFeeSource("CONTRACT");
+                plan.setContractId(contractId);
+                plan.setContractNo(contractDetail.getContractNo());
+                plan.setMerchantName(merchantName);
+                plan.setBrandName(brandName);
+                plan.setAssetName(contractDetail.getAssetName());
+                plan.setPeriodNum(1);
+                plan.setSignCompanyId(signCompanyId);
+                plan.setSignCompanyName(signCompanyName);
+                plan.setBillDate(firstFee.getBillDate());
+                plan.setPlanDate(LocalDate.now());
+                plan.setDueDate(firstFee.getDueDate());
+                plan.setPeriodStart(firstFee.getYearMonth() != null ? parseYearMonth(firstFee.getYearMonth()) : null);
+                plan.setPeriodEnd(plan.getPeriodStart());
+                plan.setPlanAmount(planAmount);
+                plan.setPaidAmount(BigDecimal.ZERO);
+                plan.setLateFeeAmount(BigDecimal.ZERO);
+                plan.setStatus("PENDING");
+                plan.setOverdueDays(0);
+                plan.setDeleted(0);
+                this.save(plan);
+                log.info("首期正式账单已新建, contractId={}, signCompanyId={}, planId={}, billNo={}",
+                        contractId, signCompanyId, plan.getId(), billNo);
+            }
+
+            // 更新该组月度费用的关联
+            for (ContractMonthlyFee fee : companyFees) {
+                fee.setPaymentPlanId(plan.getId());
+                monthlyFeeService.updateById(fee);
+            }
         }
 
         return true;
@@ -685,15 +743,15 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
         int offset = (int) ((page.getCurrent() - 1) * page.getSize());
         int size = (int) page.getSize();
 
-        // 数据权限：获取当前用户组织信息
-        Long filterOrgId = resolveOrgFilter();
+        // 数据权限过滤
+        String dataScopeSql = dataScopeHelper.buildSqlSnippet("c.org_id", null, "p.create_by");
 
         // status=PLAN：查询计划记录（bill_no IS NULL），走自定义 JOIN SQL
         if ("PLAN".equals(status)) {
             List<ContractPaymentPlan> records = baseMapper.selectPlanRecordsPage(
-                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, filterOrgId, offset, size);
+                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, dataScopeSql, offset, size);
             long total = baseMapper.selectPlanRecordsCount(
-                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, filterOrgId);
+                    merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, dataScopeSql);
             // 将状态标记为 PLAN 以便前端识别
             records.forEach(r -> r.setStatus("PLAN"));
             page.setRecords(records);
@@ -703,40 +761,12 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
         // 其他状态（含空）：查询正式账单（bill_no IS NOT NULL），使用 JOIN SQL 过滤 merchantId
         List<ContractPaymentPlan> records = baseMapper.selectBillsPage(
-                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, filterOrgId, offset, size);
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, dataScopeSql, offset, size);
         long total = baseMapper.selectBillsCount(
-                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, filterOrgId);
+                merchantId, status, contractNo, merchantName, dueDateStart, dueDateEnd, invoiceStatusFilter, billable, dataScopeSql);
         page.setRecords(records);
         page.setTotal(total);
         return page;
-    }
-
-    /**
-     * 解析当前用户的数据权限组织过滤条件。
-     * 总部用户(orgLevel=1)不过滤，分部用户返回其orgId。
-     * @return orgId 用于SQL过滤，null表示不过滤
-     */
-    private Long resolveOrgFilter() {
-        if (SecurityUtils.isSuperAdmin()) {
-            return null;
-        }
-        Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
-        if (orgLevel != null && orgLevel != 1) {
-            return SecurityUtils.getCurrentOrgId();
-        }
-        return null;
-    }
-
-    /**
-     * 向LambdaQueryWrapper追加组织过滤子查询条件。
-     * contract_payment_plan 表无 org_id，通过 contract_id 关联 merchant_contract 表的 org_id 进行过滤。
-     * 总部用户不过滤。
-     */
-    private void applyOrgFilterSubQuery(LambdaQueryWrapper<ContractPaymentPlan> queryWrapper) {
-        Long filterOrgId = resolveOrgFilter();
-        if (filterOrgId != null) {
-            queryWrapper.apply("contract_id IN (SELECT id FROM merchant_contract WHERE org_id = {0} AND deleted = 0)", filterOrgId);
-        }
     }
 
     @Override
@@ -792,6 +822,11 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                                 && f.getYearMonth() != null && planStartYM1 != null && planEndYM1 != null
                                 && f.getYearMonth().compareTo(planStartYM1) >= 0
                                 && f.getYearMonth().compareTo(planEndYM1) <= 0)))
+                .filter(f -> {
+                    // 按收费主体过滤：只关联与账单收费主体匹配的费用
+                    if (plan.getSignCompanyId() == null) return true;
+                    return plan.getSignCompanyId().equals(f.getSignCompanyId());
+                })
                 .collect(Collectors.toList());
 
         // 安全网：对未结算的扣点费用先触发重算
@@ -828,6 +863,10 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                                     && f.getYearMonth() != null && planStartYM1 != null && planEndYM1 != null
                                     && f.getYearMonth().compareTo(planStartYM1) >= 0
                                     && f.getYearMonth().compareTo(planEndYM1) <= 0)))
+                    .filter(f -> {
+                        if (plan.getSignCompanyId() == null) return true;
+                        return plan.getSignCompanyId().equals(f.getSignCompanyId());
+                    })
                     .collect(Collectors.toList());
         }
 
@@ -843,6 +882,22 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
 
     @Override
     public Map<String, Object> getGlobalOverdueSummary() {
+        // 全局汇总：查询所有未删除且有正式账单号的收付计划
+        LambdaQueryWrapper<ContractPaymentPlan> allQuery = new LambdaQueryWrapper<>();
+        allQuery.eq(ContractPaymentPlan::getDeleted, 0)
+                .isNotNull(ContractPaymentPlan::getBillNo);
+        dataScopeHelper.applyTo(allQuery);
+        List<ContractPaymentPlan> allPlans = this.list(allQuery);
+
+        BigDecimal totalPlanAmount = allPlans.stream()
+                .map(p -> p.getPlanAmount() != null ? p.getPlanAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal totalPaidAmount = allPlans.stream()
+                .map(p -> p.getPaidAmount() != null ? p.getPaidAmount() : BigDecimal.ZERO)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        // 逾期计划
         List<ContractPaymentPlan> overduePlans = getOverduePlans();
 
         BigDecimal totalOverdueAmount = overduePlans.stream()
@@ -854,6 +909,9 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         Map<String, Object> summary = new HashMap<>();
+        summary.put("totalPlanAmount", totalPlanAmount);
+        summary.put("totalPaidAmount", totalPaidAmount);
+        summary.put("remainingAmount", totalPlanAmount.subtract(totalPaidAmount));
         summary.put("totalOverdueAmount", totalOverdueAmount);
         summary.put("overdueCount", overduePlans.size());
         summary.put("totalLateFee", totalLateFee);
@@ -1033,13 +1091,26 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
             }
         }
 
-        // 关联同 contractId + periodNum 但 paymentPlanId 为空的费用（排除 DRAFT）
-        // 同时包含 CONFIRMED 状态的手动/导入费用（periodNum 为 null，按 yearMonth 范围匹配）
+        // 先撤销该账单所有已关联费用的关联，后续重新匹配
+        List<ContractMonthlyFee> allContractFees = monthlyFeeService.getByContractId(plan.getContractId());
+        for (ContractMonthlyFee fee : allContractFees) {
+            if (plan.getId().equals(fee.getPaymentPlanId())) {
+                fee.setPaymentPlanId(null);
+                if ("CONTRACT".equals(fee.getFeeSource())) {
+                    fee.setStatus("PENDING");
+                }
+                monthlyFeeService.updateById(fee);
+            }
+        }
+
+        // 重新匹配所有符合条件的费用（排除 DRAFT 和免租）
+        // 匹配条件1：periodNum 匹配（合同生成的费用）
+        // 匹配条件2：yearMonth 在账单周期范围内（手动/导入费用，无 periodNum）
         final String planStartYM2 = plan.getPeriodStart() != null
                 ? plan.getPeriodStart().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
         final String planEndYM2 = plan.getPeriodEnd() != null
                 ? plan.getPeriodEnd().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM")) : null;
-        List<ContractMonthlyFee> unlinkedFees = monthlyFeeService.getByContractId(plan.getContractId()).stream()
+        List<ContractMonthlyFee> matchedFees = allContractFees.stream()
                 .filter(f -> f.getPaymentPlanId() == null
                         && (f.getIsFree() == null || f.getIsFree() == 0)
                         && !"DRAFT".equals(f.getStatus())
@@ -1050,7 +1121,7 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
                                 && f.getYearMonth().compareTo(planEndYM2) <= 0)))
                 .collect(Collectors.toList());
 
-        for (ContractMonthlyFee fee : unlinkedFees) {
+        for (ContractMonthlyFee fee : matchedFees) {
             fee.setPaymentPlanId(plan.getId());
             fee.setStatus("PENDING");
             monthlyFeeService.updateById(fee);

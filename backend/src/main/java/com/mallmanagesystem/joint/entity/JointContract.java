@@ -43,6 +43,10 @@ public class JointContract implements Serializable {
     @TableField("merchant_name")
     private String merchantName;
 
+    /** 资产类型: SHOP/SHARED_SPACE */
+    @TableField("asset_type")
+    private String assetType;
+
     /** 经营业态 */
     @TableField("business_type")
     private String businessType;
@@ -59,6 +63,11 @@ public class JointContract implements Serializable {
     /** 销售部门名称 */
     @TableField("sales_dept_name")
     private String salesDeptName;
+
+    /** 签约组织ID */
+    @TableField("org_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long orgId;
 
     /** 经营分类ID（关联 base_business_type Level 2） */
     @TableField("category_id")
@@ -137,11 +146,11 @@ public class JointContract implements Serializable {
     @TableField("sign_user_name")
     private String signUserName;
 
-    /** 签约公司ID列表(JSON数组) */
+    /** 收费主体ID列表(JSON数组) */
     @TableField("sign_company_ids")
     private String signCompanyIds;
 
-    /** 签约公司名称(逗号分隔) */
+    /** 收费主体名称(逗号分隔) */
     @TableField("sign_company")
     private String signCompany;
 

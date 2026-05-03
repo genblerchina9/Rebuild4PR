@@ -104,6 +104,8 @@
               :contract-id="formData.id"
               :form-data="formData"
               :is-editing="isEditing"
+              :sign-company-options="signCompanyOptions"
+              :org-id="formData.orgId"
             />
           </el-tab-pane>
           <el-tab-pane :label="t('joint.contract.tabTerms')" name="terms">
@@ -284,6 +286,7 @@ const defaultFormData = () => ({
   signDate: '',
   signCompany: '',
   signCompanyIds: [],
+  orgId: null,
   settlementMode: 'COMMISSION',
   settlementDay: 31,
   advanceSettlementDays: [],
@@ -326,11 +329,19 @@ const handleView = async (row) => {
     const res = await getContractDetail(row.id)
     const data = res.data || {}
     // Ensure array fields are always arrays (backend may return string or null)
+    // brand_ids / shop_ids / sign_company_ids stored as JSON array string like [1,2]
+    const parseJsonArray = (val) => {
+      if (Array.isArray(val)) return val
+      if (typeof val === 'string' && val.startsWith('[')) {
+        try { return JSON.parse(val) } catch { return val ? [val] : [] }
+      }
+      return val ? [val] : []
+    }
     const ensureArray = (val) => Array.isArray(val) ? val : (val ? [val] : [])
-    data.brandIds = ensureArray(data.brandIds)
-    data.shopIds = ensureArray(data.shopIds)
+    data.brandIds = parseJsonArray(data.brandIds)
+    data.shopIds = parseJsonArray(data.shopIds)
     data.shopNames = ensureArray(data.shopNames)
-    data.signCompanyIds = ensureArray(data.signCompanyIds)
+    data.signCompanyIds = parseJsonArray(data.signCompanyIds)
     // Map advanceSettlementDayList → advanceSettlementDays array for multi-select
     if (Array.isArray(data.advanceSettlementDayList)) {
       data.advanceSettlementDays = data.advanceSettlementDayList
@@ -438,11 +449,18 @@ const handleSave = async () => {
     // Reload detail to get server-generated data
     const res = await getContractDetail(contractId)
     const detailData = res.data || {}
+    const parseJsonArray = (val) => {
+      if (Array.isArray(val)) return val
+      if (typeof val === 'string' && val.startsWith('[')) {
+        try { return JSON.parse(val) } catch { return val ? [val] : [] }
+      }
+      return val ? [val] : []
+    }
     const ensureArray = (val) => Array.isArray(val) ? val : (val ? [val] : [])
-    detailData.brandIds = ensureArray(detailData.brandIds)
-    detailData.shopIds = ensureArray(detailData.shopIds)
+    detailData.brandIds = parseJsonArray(detailData.brandIds)
+    detailData.shopIds = parseJsonArray(detailData.shopIds)
     detailData.shopNames = ensureArray(detailData.shopNames)
-    detailData.signCompanyIds = ensureArray(detailData.signCompanyIds)
+    detailData.signCompanyIds = parseJsonArray(detailData.signCompanyIds)
     // Map advanceSettlementDayList → advanceSettlementDays array for multi-select
     if (Array.isArray(detailData.advanceSettlementDayList)) {
       detailData.advanceSettlementDays = detailData.advanceSettlementDayList

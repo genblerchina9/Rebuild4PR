@@ -126,8 +126,17 @@ public class JointCommissionCalculator {
             result.setGuaranteeMet(null);
         } else if ("SALES_GUARANTEE".equals(mode) || "GROSS_PROFIT_GUARANTEE".equals(mode)) {
             // 保底/毛利保底
+            if (monthly == null || monthly.getGuaranteedSales() == null) {
+                // 无月度保底数据时，按纯扣率计算
+                BigDecimal commission = sales.multiply(effectiveRate)
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                result.setTotalCommission(commission);
+                result.setGuaranteeMet(null);
+                return result;
+            }
             BigDecimal guaranteeAmount = monthly.getGuaranteedSales();
-            BigDecimal guaranteeRate = monthly.getGuaranteedGrossProfit();
+            BigDecimal guaranteeRate = monthly.getGuaranteedGrossProfit() != null
+                    ? monthly.getGuaranteedGrossProfit() : effectiveRate;
             if (sales.compareTo(guaranteeAmount) >= 0) {
                 // 达成保底：销售额 * 扣率
                 BigDecimal commission = sales.multiply(effectiveRate)

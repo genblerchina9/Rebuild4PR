@@ -34,6 +34,7 @@ public interface MerchantContractMapper extends BaseMapper<MerchantContract> {
             @Param("merchantId") Long merchantId,
             @Param("assetId") Long assetId,
             @Param("contractType") String contractType,
+            @Param("assetType") String assetType,
             @Param("offset") long offset,
             @Param("size") long size,
             @Param("dataScopeSql") String dataScopeSql
@@ -48,6 +49,7 @@ public interface MerchantContractMapper extends BaseMapper<MerchantContract> {
             @Param("merchantId") Long merchantId,
             @Param("assetId") Long assetId,
             @Param("contractType") String contractType,
+            @Param("assetType") String assetType,
             @Param("dataScopeSql") String dataScopeSql
     );
 

@@ -147,4 +147,9 @@ public interface IWfProcessInstanceService extends IService<WfProcessInstance> {
      * 推进流程到下一个节点（带审批意见）
      */
     void advanceProcess(Long processInstanceId, String currentNodeId, Map<String, Object> variables, String comment);
+
+    /**
+     * 在新事务中完成流程实例（回调异常不影响外层审批事务）
+     */
+    void doCompleteProcessInNewTransaction(Long processInstanceId, String result, String comment);
 }

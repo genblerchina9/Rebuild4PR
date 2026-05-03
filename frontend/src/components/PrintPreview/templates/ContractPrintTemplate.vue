@@ -46,7 +46,7 @@
           <span class="info-value">{{ safeText(contractData.brandName) }}</span>
         </div>
         <div class="info-item full-width">
-          <span class="info-label">签约公司</span>
+          <span class="info-label">收费主体</span>
           <span class="info-value">{{ safeText(contractData.signCompany) }}</span>
         </div>
       </div>

@@ -18,6 +18,7 @@
         d.dept_name AS deptName,
         c.sign_person AS signPerson,
         c.sign_person_id AS signPersonId,
+        c.sign_date AS signDate,
         c.merchant_id AS merchantId,
         m.merchant_name AS merchantName,
         c.brand_id AS brandId,
@@ -28,7 +29,14 @@
         c.sign_company_ids AS signCompanyIdStr,
         c.asset_id AS assetId,
         c.asset_ids AS assetIdStr,
-        a.shop_name AS assetName,
+        COALESCE(a.shop_name,
+            (SELECT o.office_name FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0),
+            (SELECT w.warehouse_name FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0),
+            (SELECT ad.advertising_name FROM asset_advertising ad WHERE ad.id = c.asset_id AND ad.deleted = 0),
+            (SELECT pk.parking_name FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0),
+            (SELECT ss.space_name FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0)
+        ) AS assetName,
+        c.asset_type AS assetType,
         c.lease_area AS leaseArea,
         c.contract_start AS contractStart,
         c.contract_end AS contractEnd,
@@ -92,6 +100,10 @@
                 OR c.manual_contract_no LIKE CONCAT('%', #{keyword}, '%')
                 OR m.merchant_name LIKE CONCAT('%', #{keyword}, '%')
                 OR a.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                OR EXISTS (SELECT 1 FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0 AND o.office_name LIKE CONCAT('%', #{keyword}, '%'))
+                OR EXISTS (SELECT 1 FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0 AND w.warehouse_name LIKE CONCAT('%', #{keyword}, '%'))
+                OR EXISTS (SELECT 1 FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0 AND pk.parking_name LIKE CONCAT('%', #{keyword}, '%'))
+                OR EXISTS (SELECT 1 FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0 AND ss.space_name LIKE CONCAT('%', #{keyword}, '%'))
             )
         </if>
         <if test="contractStatus != null and contractStatus != ''">
@@ -105,6 +117,9 @@
         </if>
         <if test="contractType != null and contractType != ''">
             AND c.contract_type = #{contractType}
+        </if>
+        <if test="assetType != null and assetType != ''">
+            AND c.asset_type = #{assetType}
         </if>
     </sql>
 
@@ -178,6 +193,10 @@
                 OR m.merchant_name LIKE CONCAT('%', #{keyword}, '%')
                 OR b.brand_name LIKE CONCAT('%', #{keyword}, '%')
                 OR a.shop_name LIKE CONCAT('%', #{keyword}, '%')
+                OR EXISTS (SELECT 1 FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0 AND o.office_name LIKE CONCAT('%', #{keyword}, '%'))
+                OR EXISTS (SELECT 1 FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0 AND w.warehouse_name LIKE CONCAT('%', #{keyword}, '%'))
+                OR EXISTS (SELECT 1 FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0 AND pk.parking_name LIKE CONCAT('%', #{keyword}, '%'))
+                OR EXISTS (SELECT 1 FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0 AND ss.space_name LIKE CONCAT('%', #{keyword}, '%'))
             )
         </if>
         ${dataScopeSql}

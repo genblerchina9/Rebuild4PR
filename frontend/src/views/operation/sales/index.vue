@@ -230,99 +230,99 @@
               <span>{{ selectedContract?.merchantName || '-' }}</span>
             </el-form-item>
 
-            <!-- 行2：铺位 / 上报日期 / 金额或交易时间 -->
+            <!-- 行2：铺位 / 上报日期 / 交易时间 -->
             <el-form-item :label="t('operation.sales.shop')">
               <span>{{ selectedContract?.assetName || '-' }}</span>
             </el-form-item>
-            <el-form-item :label="form.periodType === 'DAILY' ? t('operation.sales.reportDate') : t('operation.sales.reportMonth')" prop="reportDate" v-if="formMode === 'simple'">
-              <el-date-picker v-model="form.reportDate" :type="form.periodType === 'DAILY' ? 'date' : 'month'" :placeholder="form.periodType === 'DAILY' ? (t('common.selectDate') || '请选择日期') : t('operation.sales.reportMonthPlaceholder')" :value-format="form.periodType === 'DAILY' ? 'YYYY-MM-DD' : 'YYYY-MM'" style="width: 100%" />
-            </el-form-item>
-            <el-form-item :label="t('operation.sales.reportDate')" prop="reportDate" v-else>
+            <el-form-item :label="t('operation.sales.reportDate')" prop="reportDate">
               <el-date-picker v-model="form.reportDate" type="date" :placeholder="t('common.selectDate') || '请选择日期'" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
-            <el-form-item :label="t('operation.sales.salesAmountLabel')" prop="salesAmount" v-if="formMode === 'simple'">
-              <el-input-number v-model="form.salesAmount" :precision="2" :min="0" :placeholder="t('operation.sales.salesAmountPlaceholder')" style="width: 100%" controls-position="right" />
-            </el-form-item>
-            <el-form-item :label="t('operation.sales.transactionTime')" prop="transactionTime" v-else>
+            <el-form-item :label="t('operation.sales.transactionTime')" prop="transactionTime">
               <el-date-picker v-model="form.transactionTime" type="datetime" :placeholder="t('operation.sales.transactionTime')" value-format="YYYY-MM-DD HH:mm:ss" style="width: 100%" />
             </el-form-item>
 
-            <!-- 行3：终端号 / 录入方式 / 切换按钮 -->
-            <el-form-item :label="t('operation.sales.terminalNo')">
+            <!-- 行3：终端号 -->
+            <el-form-item :label="t('operation.sales.terminalNo')" prop="terminalNo">
               <el-input v-model="form.terminalNo" :placeholder="t('operation.sales.terminalNoPlaceholder')" />
-            </el-form-item>
-            <el-form-item :label="t('operation.sales.periodType')" v-if="formMode === 'simple'">
-              <el-radio-group v-model="form.periodType">
-                <el-radio-button value="MONTHLY">{{ t('operation.sales.periodTypeMonthly') }}</el-radio-button>
-                <el-radio-button value="DAILY">{{ t('operation.sales.periodTypeDaily') }}</el-radio-button>
-              </el-radio-group>
-            </el-form-item>
-            <el-form-item label=" " v-else-if="form.businessType === 'RENTAL'">
-              <el-button link type="primary" @click="switchToSimpleMode"><ArrowUp :size="14" style="margin-right: 4px;" />{{ t('operation.sales.backToSimple') }}</el-button>
-            </el-form-item>
-            <el-form-item v-if="formMode === 'simple' && form.businessType === 'RENTAL'">
-              <el-button link type="primary" @click="switchToDetailMode"><ArrowDown :size="14" style="margin-right: 4px;" />{{ t('operation.sales.switchToDetail') }}</el-button>
             </el-form-item>
 
           </div>
 
-          <!-- ===== 详细模式：商品明细 ===== -->
-          <template v-if="formMode === 'detail'">
-            <el-divider content-position="left">{{ t('operation.sales.itemSection') }}</el-divider>
-            <el-table :data="form.items" border size="small" style="margin-bottom: 12px;">
-              <el-table-column :label="t('operation.sales.productName')" min-width="160">
+          <!-- ===== 商品明细 ===== -->
+          <el-divider content-position="left">{{ t('operation.sales.itemSection') }}</el-divider>
+          <el-table :data="form.items" border size="small" style="margin-bottom: 12px;">
+            <el-table-column label="销售类型" width="140">
+              <template #default="{ row }">
+                <el-select v-model="row.salesType" placeholder="请选择" size="small" style="width: 100%;" popper-class="table-inner-popper">
+                  <el-option v-for="d in salesTypeOptions" :key="d.value" :label="d.label" :value="d.value" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.productName')" min-width="160">
+              <template #default="{ row, $index }">
+                <el-select v-model="row.productId" :placeholder="t('operation.sales.itemProductRequired')" filterable @change="(val) => onItemProductChange(val, $index)">
+                  <el-option v-for="p in contractProducts" :key="p.id" :label="p.productName" :value="p.id" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.skuCode')" width="120">
+              <template #default="{ row }"><span>{{ row.skuCode || '-' }}</span></template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.unitPrice')" min-width="140">
+              <template #default="{ row }"><el-input v-model="row.unitPrice" type="number" size="small" style="width: 100%;" @input="calcItemSubtotal(row)" /></template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.quantity')" min-width="130">
+              <template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" size="small" controls-position="right" style="width: 100%;" @change="calcItemSubtotal(row)" /></template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.discountRate')" min-width="120">
+              <template #default="{ row }"><el-input v-model="row.discountRate" type="number" size="small" style="width: 100%;" @input="onDiscountRateInput(row)" /></template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.discountAmountCol')" min-width="130">
+              <template #default="{ row }"><el-input v-model="row.discountAmount" type="number" size="small" style="width: 100%;" @input="onDiscountAmountInput(row)" /></template>
+            </el-table-column>
+            <el-table-column :label="t('operation.sales.subtotal')" min-width="130" align="right">
+              <template #default="{ row }"><span style="font-weight: 600;">{{ formatAmount(row.subtotal) }}</span></template>
+            </el-table-column>
+            <el-table-column width="50" align="center">
+              <template #default="{ $index }">
+                <el-button link type="danger" size="small" @click="removeItemRow($index)" :disabled="form.items.length <= 1"><Icon name="Trash2" :size="14" /></el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div class="item-summary">
+            <el-button type="primary" plain size="small" @click="addItemRow"><Plus :size="14" style="margin-right: 4px;" />{{ t('operation.sales.addProductRow') }}</el-button>
+            <span class="item-summary-amounts">
+              {{ t('operation.sales.originalAmount') }}: {{ formatAmount(itemsOriginalTotal) }} /
+              {{ t('operation.sales.discountAmount') }}: {{ formatAmount(itemsDiscountTotal) }} /
+              {{ t('operation.sales.totalAmount') }}: <b>{{ formatAmount(itemsSubtotal) }}</b>
+            </span>
+          </div>
+
+          <!-- ===== 支付方式 ===== -->
+          <template v-if="entryMode !== 'view'">
+            <el-divider content-position="left">{{ t('operation.sales.paymentSection') }}</el-divider>
+            <el-table :data="form.payments" border size="small" style="margin-bottom: 12px;" v-if="form.payments.length > 0">
+              <el-table-column label="支付方式" min-width="200">
                 <template #default="{ row, $index }">
-                  <el-select v-model="row.productId" :placeholder="t('operation.sales.itemProductRequired')" filterable @change="(val) => onItemProductChange(val, $index)">
-                    <el-option v-for="p in contractProducts" :key="p.id" :label="p.productName" :value="p.id" />
+                  <el-select v-model="row.code" placeholder="请选择支付方式" size="small" style="width: 100%;" @change="(val) => onPaymentMethodChange(val, $index)">
+                    <el-option v-for="pm in paymentMethods" :key="pm.instrumentCode" :label="pm.instrumentName" :value="pm.instrumentCode" />
                   </el-select>
                 </template>
               </el-table-column>
-              <el-table-column :label="t('operation.sales.skuCode')" width="120">
-                <template #default="{ row }"><span>{{ row.skuCode || '-' }}</span></template>
-              </el-table-column>
-              <el-table-column :label="t('operation.sales.unitPrice')" min-width="140">
-                <template #default="{ row }"><el-input v-model="row.unitPrice" type="number" size="small" style="width: 100%;" @input="calcItemSubtotal(row)" /></template>
-              </el-table-column>
-              <el-table-column :label="t('operation.sales.quantity')" width="100">
-                <template #default="{ row }"><el-input-number v-model="row.quantity" :min="1" size="small" controls-position="right" style="width: 100%;" /></template>
-              </el-table-column>
-              <el-table-column :label="t('operation.sales.discountRate')" min-width="120">
-                <template #default="{ row }"><el-input v-model="row.discountRate" type="number" size="small" style="width: 100%;" @input="calcItemSubtotal(row)" /></template>
-              </el-table-column>
-              <el-table-column :label="t('operation.sales.discountAmountCol')" min-width="130">
-                <template #default="{ row }"><el-input v-model="row.discountAmount" type="number" size="small" style="width: 100%;" @input="calcItemSubtotal(row)" /></template>
-              </el-table-column>
-              <el-table-column :label="t('operation.sales.subtotal')" min-width="130" align="right">
-                <template #default="{ row }"><span style="font-weight: 600;">{{ formatAmount(row.subtotal) }}</span></template>
+              <el-table-column label="金额" min-width="180">
+                <template #default="{ row }">
+                  <el-input-number v-model="row.amount" :precision="2" :min="0" placeholder="0.00" size="small" controls-position="right" style="width: 100%;" />
+                </template>
               </el-table-column>
               <el-table-column width="50" align="center">
                 <template #default="{ $index }">
-                  <el-button link type="danger" size="small" @click="removeItemRow($index)" :disabled="form.items.length <= 1"><Icon name="Trash2" :size="14" /></el-button>
+                  <el-button link type="danger" size="small" @click="removePaymentRow($index)"><Icon name="Trash2" :size="14" /></el-button>
                 </template>
               </el-table-column>
             </el-table>
-            <div class="item-summary">
-              <el-button type="primary" plain size="small" @click="addItemRow"><Plus :size="14" style="margin-right: 4px;" />{{ t('operation.sales.addProductRow') }}</el-button>
-              <span class="item-summary-amounts">
-                {{ t('operation.sales.originalAmount') }}: {{ formatAmount(itemsOriginalTotal) }} /
-                {{ t('operation.sales.discountAmount') }}: {{ formatAmount(itemsDiscountTotal) }} /
-                {{ t('operation.sales.totalAmount') }}: <b>{{ formatAmount(itemsSubtotal) }}</b>
-              </span>
-            </div>
-          </template>
-
-          <!-- ===== 支付方式（简化+详细共用） ===== -->
-          <template v-if="entryMode !== 'view'">
-            <el-divider content-position="left">{{ t('operation.sales.paymentSection') }}</el-divider>
-            <el-row :gutter="16">
-              <el-col :span="8" v-for="pm in paymentMethods" :key="pm.instrumentCode">
-                <el-form-item :label="pm.instrumentName">
-                  <el-input-number v-model="paymentMap[pm.instrumentCode]" :precision="2" :min="0" placeholder="0.00" controls-position="right" style="width: 100%;" />
-                </el-form-item>
-              </el-col>
-            </el-row>
             <div class="payment-summary">
-              <span :style="{ color: currentPaymentMismatch ? 'var(--el-color-danger)' : 'var(--el-color-success)', fontWeight: 600 }">
+              <el-button type="primary" plain size="small" @click="addPaymentRow"><Plus :size="14" style="margin-right: 4px;" />添加支付</el-button>
+              <span style="margin-left: 16px;" :style="{ color: currentPaymentMismatch ? 'var(--el-color-danger)' : 'var(--el-color-success)', fontWeight: 600 }">
                 {{ t('operation.sales.paymentTotal') }}: {{ formatAmount(paymentTotal) }}
               </span>
               <span v-if="currentPaymentMismatch" style="color: var(--el-color-danger); margin-left: 12px;">
@@ -332,15 +332,20 @@
 
             <!-- 销售小票上传 -->
             <el-divider content-position="left">{{ t('operation.sales.receiptLabel') }}</el-divider>
-            <el-upload :action="uploadUrl" :headers="{ Authorization: 'Bearer ' + authToken }" :file-list="form.attachments" list-type="picture-card" :limit="5" :on-success="handleFileUploadSuccess" :on-remove="handleFileRemove" :on-preview="handlePreviewFile">
-              <div class="image-placeholder-inner"><Icon name="Upload" :size="24" /><span>{{ t('operation.sales.uploadReceipt') }}</span></div>
+            <el-upload :action="uploadUrl" :headers="{ Authorization: 'Bearer ' + authToken }" :show-file-list="false" :limit="5" :on-success="handleFileUploadSuccess" :before-upload="beforeAttachmentUpload">
+              <el-button type="primary" plain size="small"><Icon name="Upload" :size="14" style="margin-right: 4px;" />{{ t('operation.sales.uploadReceipt') }}</el-button>
+              <span style="margin-left: 8px; color: var(--text-muted); font-size: 12px;">{{ form.attachments.length }}/5</span>
             </el-upload>
+            <div class="attachment-grid" v-if="form.attachments.length > 0">
+              <div v-for="(att, idx) in form.attachments" :key="idx" class="attachment-item">
+                <img :src="resolveImageUrl(att.url)" @click="previewAttachment(att.url)" />
+                <span class="attachment-remove" @click="removeAttachment(idx)">×</span>
+              </div>
+            </div>
 
             <!-- 备注 -->
             <el-divider content-position="left">{{ t('operation.sales.remarkLabel') }}</el-divider>
-            <el-form-item :label="t('operation.sales.remarkLabel')" label-width="100px">
-              <el-input v-model="form.remark" type="textarea" :rows="3" :placeholder="t('operation.sales.remarkPlaceholder')" />
-            </el-form-item>
+            <el-input v-model="form.remark" type="textarea" :rows="3" :placeholder="t('operation.sales.remarkPlaceholder')" />
           </template>
 
           <!-- ===== 查看模式：商品明细+支付明细 ===== -->
@@ -348,6 +353,12 @@
             <template v-if="viewItems.length > 0">
               <el-divider content-position="left">{{ t('operation.sales.itemSection') }}</el-divider>
               <el-table :data="viewItems" border size="small" style="margin-bottom: 12px;">
+                <el-table-column label="销售类型" width="100" align="center">
+                  <template #default="{ row }">
+                    <el-tag size="small" v-if="row.salesType">{{ getSalesTypeName(row.salesType) }}</el-tag>
+                    <span v-else>-</span>
+                  </template>
+                </el-table-column>
                 <el-table-column :label="t('operation.sales.productName')" prop="productName" min-width="140" />
                 <el-table-column :label="t('operation.sales.skuCode')" prop="skuCode" width="110" />
                 <el-table-column :label="t('operation.sales.unitPrice')" prop="unitPrice" width="100" align="right">
@@ -456,7 +467,6 @@ const statistics = ref({ PENDING: 0, APPROVED: 0, REJECTED: 0, unreported: 0 })
 const showForm = ref(false)
 const isEditing = ref(false)
 const entryMode = ref('')  // 'add' | 'edit' | 'view'
-const formMode = ref('simple')  // 'simple' | 'detail'
 
 // ==================== 表单数据 ====================
 const contractOptions = ref([])
@@ -464,7 +474,6 @@ const contractLoading = ref(false)
 const selectedContract = ref(null)
 const contractProducts = ref([])
 const paymentMethods = ref([])
-const paymentMap = ref({})
 
 // 查看模式的数据
 const viewData = ref({})
@@ -507,9 +516,25 @@ const initFormData = () => ({
 function createEmptyItem(rowNo) {
   return {
     productId: null, skuId: null, productName: '', skuCode: '',
+    salesType: null,
     unitPrice: 0, quantity: 1, discountRate: 100,
     discountAmount: 0, subtotal: 0, rowNo: rowNo || 1
   }
+}
+
+const salesTypeOptions = ref([
+  { label: '堂食', value: 'DINE_IN' },
+  { label: '外卖', value: 'TAKEOUT' },
+  { label: '团购', value: 'GROUP_BUY' },
+  { label: '配送', value: 'DELIVERY' },
+  { label: '线上电商', value: 'ONLINE' },
+  { label: '线下门店', value: 'OFFLINE' },
+  { label: '其他', value: 'OTHER' }
+])
+
+function getSalesTypeName(code) {
+  const opt = salesTypeOptions.value.find(d => d.value === code)
+  return opt ? opt.label : '其他'
 }
 
 const data = reactive({
@@ -521,19 +546,12 @@ const data = reactive({
   }
 })
 
-const formRules = computed(() => {
-  const rules = {
-    contractId: [{ required: true, message: t('operation.sales.contractRequired'), trigger: 'change' }]
-  }
-  if (formMode.value === 'simple') {
-    rules.reportDate = [{ required: true, message: t('operation.sales.reportMonthRequired'), trigger: 'change' }]
-    rules.salesAmount = [{ required: true, message: t('operation.sales.salesAmountRequired'), trigger: 'blur' }]
-  }
-  if (formMode.value === 'detail') {
-    rules.transactionTime = [{ required: true, message: t('operation.sales.transactionTime'), trigger: 'change' }]
-  }
-  return rules
-})
+const formRules = computed(() => ({
+  contractId: [{ required: true, message: t('operation.sales.contractRequired'), trigger: 'change' }],
+  reportDate: [{ required: true, message: '请选择上报日期', trigger: 'change' }],
+  transactionTime: [{ required: true, message: '请选择交易时间', trigger: 'change' }],
+  terminalNo: [{ required: true, message: '请输入终端号', trigger: 'blur' }]
+}))
 
 const rejectRules = computed(() => ({
   rejectReason: [{ required: true, message: t('operation.sales.rejectReasonRequired'), trigger: 'blur' }]
@@ -547,20 +565,12 @@ const itemsSubtotal = computed(() => (form.value.items || []).reduce((sum, row) 
 const itemsOriginalTotal = computed(() => (form.value.items || []).reduce((sum, row) => sum + (row.unitPrice || 0) * (row.quantity || 0), 0))
 const itemsDiscountTotal = computed(() => (form.value.items || []).reduce((sum, row) => sum + (row.discountAmount || 0), 0))
 
-const paymentTotal = computed(() => Object.values(paymentMap.value).reduce((sum, v) => sum + (v || 0), 0))
-const paymentMismatch = computed(() => {
-  if (formMode.value !== 'detail') return false
-  if (paymentTotal.value === 0 && itemsSubtotal.value === 0) return false
-  return Math.abs(paymentTotal.value - itemsSubtotal.value) > 0.01
-})
+const paymentTotal = computed(() => (form.value.payments || []).reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0))
 
-// 统一支付校验：简化模式比较 salesAmount，详细模式比较 itemsSubtotal
 const currentPaymentMismatch = computed(() => {
   if (entryMode.value === 'view') return false
-  if (paymentTotal.value === 0) return false  // 没填支付=不校验
-  const target = formMode.value === 'detail' ? itemsSubtotal.value : (form.value.salesAmount || 0)
-  if (target === 0 && paymentTotal.value === 0) return false
-  return Math.abs(paymentTotal.value - target) > 0.01
+  if (paymentTotal.value === 0) return false
+  return Math.abs(paymentTotal.value - itemsSubtotal.value) > 0.01
 })
 
 // 查看模式 header 状态 tag
@@ -647,7 +657,6 @@ function handleContractChange(contractId) {
     form.value.shopId = null
     form.value.businessType = null
     form.value.terminalNo = null
-    formMode.value = 'simple'
     contractProducts.value = []
     return
   }
@@ -658,15 +667,8 @@ function handleContractChange(contractId) {
     form.value.shopId = contract.assetId
 
     const cType = contract.contractType
-    if (cType === 'JOINT' || cType === 'SELF_OPERATED') {
-      form.value.businessType = cType
-      form.value.terminalNo = generateDefaultTerminalNo(cType)
-      formMode.value = 'detail'
-    } else {
-      form.value.businessType = 'RENTAL'
-      form.value.terminalNo = generateDefaultTerminalNo('RENTAL')
-      formMode.value = 'simple'
-    }
+    form.value.businessType = (cType === 'JOINT' || cType === 'SELF_OPERATED') ? cType : 'RENTAL'
+    form.value.terminalNo = generateDefaultTerminalNo(form.value.businessType)
     loadContractProducts(contractId)
   }
 }
@@ -678,9 +680,6 @@ function loadContractProducts(contractId) {
 function loadPaymentMethods() {
   getPaymentMethods().then(res => {
     paymentMethods.value = res.data || []
-    const map = {}
-    paymentMethods.value.forEach(pm => { map[pm.instrumentCode] = 0 })
-    paymentMap.value = map
   }).catch(() => { paymentMethods.value = [] })
 }
 
@@ -711,12 +710,34 @@ function calcItemSubtotal(row) {
   const price = parseFloat(row.unitPrice) || 0
   const qty = parseInt(row.quantity) || 0
   const original = price * qty
+  const disc = parseFloat(row.discountAmount) || 0
+  row.subtotal = Math.max(0, original - disc)
+}
+
+function onDiscountRateInput(row) {
+  const price = parseFloat(row.unitPrice) || 0
+  const qty = parseInt(row.quantity) || 0
+  const original = price * qty
   const rate = parseFloat(row.discountRate)
   if (rate != null && !isNaN(rate) && rate < 100) {
     row.discountAmount = Math.round(original * (1 - rate / 100) * 100) / 100
+  } else {
+    row.discountAmount = 0
   }
-  const disc = parseFloat(row.discountAmount) || 0
-  row.subtotal = Math.max(0, original - disc)
+  calcItemSubtotal(row)
+}
+
+function onDiscountAmountInput(row) {
+  const price = parseFloat(row.unitPrice) || 0
+  const qty = parseInt(row.quantity) || 0
+  const original = price * qty
+  const discAmount = parseFloat(row.discountAmount) || 0
+  if (original > 0 && discAmount > 0) {
+    row.discountRate = Math.round((1 - discAmount / original) * 10000) / 100
+  } else {
+    row.discountRate = 100
+  }
+  calcItemSubtotal(row)
 }
 
 function addItemRow() {
@@ -728,44 +749,43 @@ function removeItemRow(index) {
   form.value.items.forEach((row, i) => { row.rowNo = i + 1 })
 }
 
-function switchToDetailMode() {
-  formMode.value = 'detail'
-  if (form.value.salesAmount && form.value.items.length > 0) {
-    form.value.items[0].unitPrice = form.value.salesAmount
-    form.value.items[0].quantity = 1
-    form.value.items[0].discountAmount = 0
-    form.value.items[0].discountRate = 100
-    form.value.items[0].subtotal = form.value.salesAmount
-    if (paymentMethods.value.length > 0) {
-      paymentMap.value[paymentMethods.value[0].instrumentCode] = form.value.salesAmount
-    }
-  }
-  if (!form.value.transactionTime) {
-    const now = new Date()
-    const pad = n => String(n).padStart(2, '0')
-    form.value.transactionTime = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`
-  }
+function addPaymentRow() {
+  form.value.payments.push({ code: null, name: '', amount: null })
 }
 
-function switchToSimpleMode() {
-  formMode.value = 'simple'
+function removePaymentRow(index) {
+  form.value.payments.splice(index, 1)
+}
+
+function onPaymentMethodChange(code, index) {
+  const pm = paymentMethods.value.find(p => p.instrumentCode === code)
+  form.value.payments[index].name = pm ? pm.instrumentName : ''
 }
 
 // ==================== File upload ====================
 
+function beforeAttachmentUpload() {
+  if (form.value.attachments.length >= 5) {
+    ElMessage.warning('最多上传5张')
+    return false
+  }
+  return true
+}
+
 function handleFileUploadSuccess(response, file) {
   if (response.code === 200) {
     form.value.attachments.push({ name: file.name, url: response.data.url })
+  } else {
+    ElMessage.error('上传失败')
   }
 }
 
-function handleFileRemove(file) {
-  const index = form.value.attachments.findIndex(item => item.url === file.response?.data?.url || item.url === file.url)
-  if (index > -1) form.value.attachments.splice(index, 1)
+function previewAttachment(url) {
+  window.open(resolveImageUrl(url), '_blank')
 }
 
-function handlePreviewFile(file) {
-  if (file.url) window.open(file.url, '_blank')
+function removeAttachment(idx) {
+  form.value.attachments.splice(idx, 1)
 }
 
 // ==================== CRUD ====================
@@ -816,7 +836,6 @@ function handleAdd() {
   selectedContract.value = null
   contractOptions.value = []
   contractProducts.value = []
-  formMode.value = 'simple'
   isEditing.value = true
   entryMode.value = 'add'
   viewItems.value = []
@@ -834,7 +853,6 @@ function handleEdit(row) {
   getSalesReportById(_id).then(response => {
     const resData = response.data || {}
     const hasItems = resData.items && resData.items.length > 0
-    formMode.value = hasItems ? 'detail' : 'simple'
 
     form.value = {
       id: resData.id,
@@ -851,7 +869,7 @@ function handleEdit(row) {
       salesAmount: resData.totalAmount || resData.salesAmount,
       remark: resData.remark,
       attachments: [],
-      items: hasItems ? resData.items.map((item, i) => ({ ...item, rowNo: i + 1 })) : [createEmptyItem(1)],
+      items: hasItems ? resData.items.map((item, i) => ({ ...item, salesType: item.salesType || 'OTHER', rowNo: i + 1 })) : [createEmptyItem(1)],
       payments: []
     }
 
@@ -872,17 +890,19 @@ function handleEdit(row) {
     }
 
     loadPaymentMethods()
-    if (hasItems && resData.payments && resData.payments.length > 0) {
-      setTimeout(() => {
-        resData.payments.forEach(p => {
-          if (p.paymentMethodCode) paymentMap.value[p.paymentMethodCode] = p.amount
-        })
-      }, 300)
+    if (resData.payments && resData.payments.length > 0) {
+      form.value.payments = resData.payments.map(p => ({
+        code: p.paymentMethodCode,
+        name: p.paymentMethodName || '',
+        amount: p.amount
+      }))
     }
     if (hasItems) loadContractProducts(resData.contractId)
 
     if (resData.attachments) {
-      try { form.value.attachments = JSON.parse(resData.attachments) } catch { form.value.attachments = [] }
+      try {
+        form.value.attachments = JSON.parse(resData.attachments)
+      } catch { form.value.attachments = [] }
     }
 
     viewItems.value = []
@@ -931,7 +951,6 @@ function handleViewDetail(row) {
 
     isEditing.value = false
     entryMode.value = 'view'
-    formMode.value = 'simple'
     showForm.value = true
   })
 }
@@ -953,7 +972,7 @@ function submitForm() {
   formRef.value.validate(valid => {
     if (!valid) return
 
-    if (formMode.value === 'detail' && currentPaymentMismatch.value) {
+    if (currentPaymentMismatch.value) {
       ElMessage.warning(t('operation.sales.paymentMismatch'))
       return
     }
@@ -967,53 +986,23 @@ function submitForm() {
       terminalNo: form.value.terminalNo,
       periodType: form.value.periodType,
       remark: form.value.remark,
-      attachments: form.value.attachments && form.value.attachments.length > 0 ? JSON.stringify(form.value.attachments) : null
-    }
-
-    if (formMode.value === 'simple') {
-      submitData.totalAmount = form.value.salesAmount
-      submitData.reportMonth = form.value.periodType === 'DAILY' && form.value.reportDate ? form.value.reportDate.substring(0, 7) : form.value.reportDate
-      submitData.reportDate = form.value.periodType === 'DAILY' ? form.value.reportDate : null
-
-      // 组装 payments
-      const payments = []
-      Object.entries(paymentMap.value).forEach(([code, amount]) => {
-        if (amount && amount > 0) {
-          const pm = paymentMethods.value.find(p => p.instrumentCode === code)
-          payments.push({ paymentMethodCode: code, paymentMethodName: pm ? pm.instrumentName : code, amount })
-        }
-      })
-      // 如果没有手动拆分支付，自动将总金额放入第一个支付方式
-      if (payments.length === 0 && form.value.salesAmount > 0 && paymentMethods.value.length > 0) {
-        payments.push({
-          paymentMethodCode: paymentMethods.value[0].instrumentCode,
-          paymentMethodName: paymentMethods.value[0].instrumentName,
-          amount: form.value.salesAmount
-        })
-      }
-      submitData.items = []
-      submitData.payments = payments
-    } else {
-      submitData.transactionTime = form.value.transactionTime
-      submitData.reportMonth = form.value.transactionTime ? form.value.transactionTime.substring(0, 7) : null
-      submitData.reportDate = form.value.transactionTime ? form.value.transactionTime.substring(0, 10) : null
-
-      submitData.items = form.value.items.map((row, i) => ({
+      attachments: form.value.attachments && form.value.attachments.length > 0
+        ? JSON.stringify(form.value.attachments.map(a => ({ name: a.name, url: a.url })))
+        : null,
+      transactionTime: form.value.transactionTime,
+      reportMonth: form.value.transactionTime ? form.value.transactionTime.substring(0, 7) : null,
+      reportDate: form.value.transactionTime ? form.value.transactionTime.substring(0, 10) : null,
+      items: form.value.items.map((row, i) => ({
+        salesType: row.salesType || 'OTHER',
         productId: row.productId, skuId: row.skuId,
         productName: row.productName, skuCode: row.skuCode,
         unitPrice: row.unitPrice, quantity: row.quantity,
         discountRate: row.discountRate, discountAmount: row.discountAmount || 0,
         subtotal: row.subtotal, rowNo: i + 1
-      }))
-
-      const payments = []
-      Object.entries(paymentMap.value).forEach(([code, amount]) => {
-        if (amount && amount > 0) {
-          const pm = paymentMethods.value.find(p => p.instrumentCode === code)
-          payments.push({ paymentMethodCode: code, paymentMethodName: pm ? pm.instrumentName : code, amount })
-        }
-      })
-      submitData.payments = payments
+      })),
+      payments: form.value.payments
+        .filter(p => p.code && parseFloat(p.amount) > 0)
+        .map(p => ({ paymentMethodCode: p.code, paymentMethodName: p.name, amount: parseFloat(p.amount) || 0 }))
     }
 
     if (form.value.id != null) {
@@ -1237,6 +1226,42 @@ onMounted(() => {
 }
 
 /* 附件预览 */
+.attachment-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.attachment-item {
+  width: 100px;
+  height: 100px;
+  position: relative;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--el-border-color-lighter);
+}
+.attachment-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  cursor: pointer;
+}
+.attachment-remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 20px;
+  height: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+}
 .attachment-preview-list {
   display: flex;
   flex-wrap: wrap;

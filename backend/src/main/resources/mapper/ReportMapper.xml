@@ -154,6 +154,27 @@
         ORDER BY totalArea DESC
     </select>
 
+    <!-- E4: 月度出租率快照（按合同起止日推算某月出租情况） -->
+    <select id="selectLeaseRateMonthlySnapshot" resultType="java.util.HashMap">
+        SELECT
+            COUNT(*) AS totalShops,
+            SUM(CASE WHEN rc.rented = 1 THEN 1 ELSE 0 END) AS rentedShops,
+            COALESCE(SUM(a.rentable_area), 0) AS totalArea,
+            COALESCE(SUM(CASE WHEN rc.rented = 1 THEN a.rentable_area ELSE 0 END), 0) AS rentedArea,
+            ROUND(COALESCE(SUM(CASE WHEN rc.rented = 1 THEN a.rentable_area ELSE 0 END), 0)
+                / NULLIF(SUM(a.rentable_area), 0) * 100, 1) AS leaseRate
+        FROM asset_shop a
+        LEFT JOIN (
+            SELECT c.asset_id, 1 AS rented
+            FROM merchant_contract c
+            WHERE c.deleted = 0
+              AND c.contract_status IN ('ACTIVE', 'PENDING')
+              AND c.contract_start &lt;= LAST_DAY(#{yearMonth})
+              AND c.contract_end &gt;= CONCAT(#{yearMonth}, '-01')
+        ) rc ON a.id = rc.asset_id
+        WHERE a.deleted = 0
+    </select>
+
     <!-- ==================== 空置铺位明细 ==================== -->
 
     <select id="selectVacantShops" resultType="java.util.HashMap">
@@ -1998,6 +2019,874 @@
         WHERE wo.deleted = 0
         AND wo.create_time BETWEEN #{startDate} AND #{endDate}
         GROUP BY wo.assigned_to, u.realname
+    </select>
+
+    <!-- ==================== P0: 应收明细台账 ==================== -->
+
+    <select id="selectReceivableDetail" resultType="java.util.HashMap">
+        SELECT
+            mf.id,
+            mf.year_month AS yearMonth,
+            c.contract_no AS contractNo,
+            COALESCE(c.manual_contract_no, '') AS manualContractNo,
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(
+                s.shop_name,
+                (SELECT o.office_name FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0),
+                (SELECT w.warehouse_name FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0),
+                (SELECT ad.advertising_name FROM asset_advertising ad WHERE ad.id = c.asset_id AND ad.deleted = 0),
+                (SELECT pk.parking_name FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0),
+                (SELECT ss.space_name FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0)
+            ) AS assetName,
+            COALESCE(mf.fee_item_name, '') AS feeItemName,
+            COALESCE(mf.calc_type, '') AS calcType,
+            COALESCE(mf.actual_amount, 0) AS receivableAmount,
+            COALESCE(mf.paid_amount, 0) AS paidAmount,
+            COALESCE(mf.actual_amount, 0) - COALESCE(mf.paid_amount, 0) AS diffAmount,
+            CASE
+                WHEN mf.due_date IS NOT NULL AND mf.due_date &lt; CURDATE() AND COALESCE(mf.paid_amount, 0) &lt; COALESCE(mf.actual_amount, 0)
+                    THEN DATEDIFF(CURDATE(), mf.due_date)
+                ELSE 0
+            END AS overdueDays,
+            CASE
+                WHEN COALESCE(mf.paid_amount, 0) >= COALESCE(mf.actual_amount, 0) THEN 'PAID'
+                WHEN mf.due_date IS NOT NULL AND mf.due_date &lt; CURDATE() AND COALESCE(mf.paid_amount, 0) &lt; COALESCE(mf.actual_amount, 0) THEN 'OVERDUE'
+                ELSE 'PENDING'
+            END AS feeStatus,
+            DATE_FORMAT(mf.due_date, '%Y-%m-%d') AS dueDate
+        FROM contract_monthly_fee mf
+        JOIN merchant_contract c ON mf.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id
+        LEFT JOIN asset_shop s ON c.asset_type = 'SHOP' AND c.asset_id = s.id AND s.deleted = 0
+        WHERE mf.deleted = 0
+        <if test="params.startMonth != null and params.startMonth != ''">
+            AND mf.year_month &gt;= #{params.startMonth}
+        </if>
+        <if test="params.endMonth != null and params.endMonth != ''">
+            AND mf.year_month &lt;= #{params.endMonth}
+        </if>
+        <if test="params.merchantId != null">
+            AND c.merchant_id = #{params.merchantId}
+        </if>
+        <if test="params.contractStatus != null and params.contractStatus != ''">
+            AND c.contract_status = #{params.contractStatus}
+        </if>
+        <if test="params.feeStatus != null and params.feeStatus != ''">
+            <choose>
+                <when test="params.feeStatus == 'PAID'">
+                    AND COALESCE(mf.paid_amount, 0) >= COALESCE(mf.actual_amount, 0)
+                </when>
+                <when test="params.feeStatus == 'OVERDUE'">
+                    AND mf.due_date IS NOT NULL AND mf.due_date &lt; CURDATE()
+                    AND COALESCE(mf.paid_amount, 0) &lt; COALESCE(mf.actual_amount, 0)
+                </when>
+                <when test="params.feeStatus == 'PENDING'">
+                    AND COALESCE(mf.paid_amount, 0) &lt; COALESCE(mf.actual_amount, 0)
+                    AND (mf.due_date IS NULL OR mf.due_date >= CURDATE())
+                </when>
+            </choose>
+        </if>
+        ORDER BY mf.year_month DESC, m.merchant_name, mf.fee_item_name
+    </select>
+
+    <!-- ==================== P0: 合同台账 ==================== -->
+
+    <select id="selectContractLedger" resultType="java.util.HashMap">
+        SELECT
+            c.id,
+            c.contract_no AS contractNo,
+            COALESCE(c.manual_contract_no, '') AS manualContractNo,
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(
+                s.shop_name,
+                (SELECT o.office_name FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0),
+                (SELECT w.warehouse_name FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0),
+                (SELECT ad.advertising_name FROM asset_advertising ad WHERE ad.id = c.asset_id AND ad.deleted = 0),
+                (SELECT pk.parking_name FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0),
+                (SELECT ss.space_name FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0)
+            ) AS assetName,
+            CASE c.asset_type
+                WHEN 'SHOP' THEN '铺位'
+                WHEN 'OFFICE_SPACE' THEN '写字间'
+                WHEN 'ADVERTISING' THEN '广告位'
+                WHEN 'WAREHOUSE' THEN '仓库'
+                WHEN 'PARKING' THEN '车位'
+                WHEN 'SHARED_SPACE' THEN '共享空间'
+                ELSE c.asset_type
+            END AS assetTypeName,
+            c.asset_type AS assetType,
+            COALESCE(f.floor_name, '') AS floorName,
+            COALESCE(b.building_name, '') AS buildingName,
+            COALESCE(bt.type_name, '') AS businessTypeName,
+            COALESCE(c.lease_area, 0) AS leaseArea,
+            COALESCE(c.standard_rent, 0) AS standardRent,
+            DATE_FORMAT(c.contract_start, '%Y-%m-%d') AS contractStart,
+            DATE_FORMAT(c.contract_end, '%Y-%m-%d') AS contractEnd,
+            c.contract_status AS contractStatus,
+            CASE c.contract_status
+                WHEN 'DRAFT' THEN '草稿'
+                WHEN 'PENDING' THEN '待审批'
+                WHEN 'APPROVING' THEN '审批中'
+                WHEN 'ACTIVE' THEN '已生效'
+                WHEN 'EXPIRED' THEN '已到期'
+                WHEN 'TERMINATED' THEN '已终止'
+                ELSE c.contract_status
+            END AS contractStatusName,
+            COALESCE(c.sign_company, '') AS signCompanyName
+        FROM merchant_contract c
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id AND br.deleted = 0
+        LEFT JOIN asset_shop s ON c.asset_type = 'SHOP' AND c.asset_id = s.id AND s.deleted = 0
+        LEFT JOIN asset_floor f ON (
+            (c.asset_type = 'SHOP' AND s.floor_id = f.id)
+            OR (c.asset_type = 'OFFICE_SPACE' AND f.id = (SELECT o.floor_id FROM asset_office_space o WHERE o.id = c.asset_id))
+            OR (c.asset_type = 'WAREHOUSE' AND f.id = (SELECT w.floor_id FROM asset_warehouse w WHERE w.id = c.asset_id))
+            OR (c.asset_type = 'ADVERTISING' AND f.id = (SELECT ad.floor_id FROM asset_advertising ad WHERE ad.id = c.asset_id))
+            OR (c.asset_type = 'SHARED_SPACE' AND f.id = (SELECT ss.floor_id FROM asset_shared_space ss WHERE ss.id = c.asset_id))
+        ) AND f.deleted = 0
+        LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+        LEFT JOIN base_business_type bt ON c.business_type = bt.type_code
+        WHERE c.deleted = 0
+        <if test="params.keyword != null and params.keyword != ''">
+            AND (c.contract_no LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR c.manual_contract_no LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR m.merchant_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR br.brand_name LIKE CONCAT('%', #{params.keyword}, '%'))
+        </if>
+        <if test="params.contractStatus != null and params.contractStatus != ''">
+            AND c.contract_status = #{params.contractStatus}
+        </if>
+        <if test="params.assetType != null and params.assetType != ''">
+            AND c.asset_type = #{params.assetType}
+        </if>
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        ORDER BY c.contract_end ASC
+    </select>
+
+    <!-- ==================== P0: 空置资产明细表 ==================== -->
+
+    <select id="selectVacantAssetDetail" resultType="java.util.HashMap">
+        SELECT * FROM (
+            SELECT 'SHOP' AS assetType, '铺位' AS assetTypeName,
+                a.id AS assetId, a.shop_code AS assetCode, a.shop_name AS assetName,
+                COALESCE(f.floor_name, '') AS floorName, COALESCE(b.building_name, '') AS buildingName,
+                COALESCE(a.rentable_area, 0) AS area,
+                a.status,
+                CASE a.status WHEN 'AVAILABLE' THEN '空置' WHEN 'MAINTENANCE' THEN '维护中' WHEN 'RESERVED' THEN '预留' ELSE a.status END AS statusName,
+                COALESCE(DATEDIFF(CURDATE(), a.update_time), 0) AS vacantDays,
+                COALESCE(bt.type_name, '') AS businessTypeName
+            FROM asset_shop a
+            LEFT JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+            LEFT JOIN base_business_type bt ON a.business_type_id = bt.id
+            WHERE a.deleted = 0 AND a.status NOT IN ('RENTED', 'OPERATING')
+
+            UNION ALL
+
+            SELECT 'OFFICE_SPACE' AS assetType, '写字间' AS assetTypeName,
+                a.id AS assetId, a.office_code COLLATE utf8mb4_unicode_ci AS assetCode, a.office_name COLLATE utf8mb4_unicode_ci AS assetName,
+                COALESCE(f.floor_name, '') AS floorName, COALESCE(b.building_name, '') AS buildingName,
+                COALESCE(a.rentable_area, 0) AS area,
+                a.status COLLATE utf8mb4_unicode_ci AS status,
+                CASE a.status COLLATE utf8mb4_unicode_ci WHEN 'AVAILABLE' THEN '空置' WHEN 'MAINTENANCE' THEN '维护中' WHEN 'RESERVED' THEN '预留' ELSE a.status COLLATE utf8mb4_unicode_ci END AS statusName,
+                COALESCE(DATEDIFF(CURDATE(), a.update_time), 0) AS vacantDays,
+                '' AS businessTypeName
+            FROM asset_office_space a
+            LEFT JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+            WHERE a.deleted = 0 AND a.status NOT IN ('RENTED', 'OPERATING')
+
+            UNION ALL
+
+            SELECT 'ADVERTISING' AS assetType, '广告位' AS assetTypeName,
+                a.id AS assetId, a.advertising_code AS assetCode, a.advertising_name AS assetName,
+                COALESCE(f.floor_name, '') AS floorName, COALESCE(b.building_name, '') AS buildingName,
+                COALESCE(a.area, 0) AS area,
+                a.status,
+                CASE a.status WHEN 'AVAILABLE' THEN '空置' WHEN 'MAINTENANCE' THEN '维护中' WHEN 'RESERVED' THEN '预留' ELSE a.status END AS statusName,
+                COALESCE(DATEDIFF(CURDATE(), a.update_time), 0) AS vacantDays,
+                '' AS businessTypeName
+            FROM asset_advertising a
+            LEFT JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON a.building_id = b.id AND b.deleted = 0
+            WHERE a.deleted = 0 AND a.status NOT IN ('RENTED', 'OPERATING')
+
+            UNION ALL
+
+            SELECT 'WAREHOUSE' AS assetType, '仓库' AS assetTypeName,
+                a.id AS assetId, a.warehouse_code AS assetCode, a.warehouse_name AS assetName,
+                COALESCE(f.floor_name, '') AS floorName, COALESCE(b.building_name, '') AS buildingName,
+                COALESCE(a.rentable_area, 0) AS area,
+                a.status,
+                CASE a.status WHEN 'AVAILABLE' THEN '空置' WHEN 'MAINTENANCE' THEN '维护中' WHEN 'RESERVED' THEN '预留' ELSE a.status END AS statusName,
+                COALESCE(DATEDIFF(CURDATE(), a.update_time), 0) AS vacantDays,
+                '' AS businessTypeName
+            FROM asset_warehouse a
+            LEFT JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+            WHERE a.deleted = 0 AND a.status NOT IN ('RENTED', 'OPERATING')
+
+            UNION ALL
+
+            SELECT 'PARKING' AS assetType, '车位' AS assetTypeName,
+                a.id AS assetId, a.parking_code AS assetCode, a.parking_name AS assetName,
+                '' AS floorName, '' AS buildingName,
+                COALESCE(CAST(a.parking_area AS DECIMAL(10,2)), 0) AS area,
+                a.status,
+                CASE a.status WHEN 'AVAILABLE' THEN '空置' WHEN 'MAINTENANCE' THEN '维护中' WHEN 'RESERVED' THEN '预留' ELSE a.status END AS statusName,
+                COALESCE(DATEDIFF(CURDATE(), a.update_time), 0) AS vacantDays,
+                '' AS businessTypeName
+            FROM asset_parking a
+            WHERE a.deleted = 0 AND a.status NOT IN ('RENTED', 'OPERATING')
+
+            UNION ALL
+
+            SELECT 'SHARED_SPACE' AS assetType, '共享空间' AS assetTypeName,
+                a.id AS assetId, a.space_code AS assetCode, a.space_name AS assetName,
+                COALESCE(f.floor_name, '') AS floorName, COALESCE(b.building_name, '') AS buildingName,
+                COALESCE(a.area, 0) AS area,
+                a.status,
+                CASE a.status WHEN 'AVAILABLE' THEN '空置' WHEN 'MAINTENANCE' THEN '维护中' WHEN 'RESERVED' THEN '预留' ELSE a.status END AS statusName,
+                COALESCE(DATEDIFF(CURDATE(), a.update_time), 0) AS vacantDays,
+                '' AS businessTypeName
+            FROM asset_shared_space a
+            LEFT JOIN asset_floor f ON a.floor_id = f.id AND f.deleted = 0
+            LEFT JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+            WHERE a.deleted = 0 AND a.status NOT IN ('RENTED', 'OPERATING')
+        ) combined
+        WHERE 1=1
+        <if test="params.assetType != null and params.assetType != ''">
+            AND combined.assetType = #{params.assetType}
+        </if>
+        <if test="params.buildingId != null">
+            AND combined.buildingName IS NOT NULL
+        </if>
+        ORDER BY combined.assetType, combined.buildingName, combined.floorName, combined.assetCode
+    </select>
+
+    <!-- ==================== P0: 账龄分析表 ==================== -->
+
+    <select id="selectAgingAnalysis" resultType="java.util.HashMap">
+        SELECT
+            c.id AS contractId,
+            c.contract_no AS contractNo,
+            m.merchant_name AS merchantName,
+            COALESCE(SUM(pp.plan_amount), 0) AS totalPlan,
+            COALESCE(SUM(pp.paid_amount), 0) AS totalPaid,
+            COALESCE(SUM(pp.plan_amount), 0) - COALESCE(SUM(pp.paid_amount), 0) AS totalOverdue,
+            COALESCE(SUM(CASE WHEN pp.status = 'PAID' OR (pp.due_date IS NOT NULL AND pp.due_date >= CURDATE())
+                THEN pp.plan_amount - pp.paid_amount ELSE 0 END), 0) AS notOverdue,
+            COALESCE(SUM(CASE WHEN pp.due_date IS NOT NULL AND pp.due_date &lt; CURDATE()
+                AND DATEDIFF(CURDATE(), pp.due_date) BETWEEN 1 AND 30
+                THEN pp.plan_amount - pp.paid_amount ELSE 0 END), 0) AS within30,
+            COALESCE(SUM(CASE WHEN pp.due_date IS NOT NULL AND pp.due_date &lt; CURDATE()
+                AND DATEDIFF(CURDATE(), pp.due_date) BETWEEN 31 AND 60
+                THEN pp.plan_amount - pp.paid_amount ELSE 0 END), 0) AS within31to60,
+            COALESCE(SUM(CASE WHEN pp.due_date IS NOT NULL AND pp.due_date &lt; CURDATE()
+                AND DATEDIFF(CURDATE(), pp.due_date) BETWEEN 61 AND 90
+                THEN pp.plan_amount - pp.paid_amount ELSE 0 END), 0) AS within61to90,
+            COALESCE(SUM(CASE WHEN pp.due_date IS NOT NULL AND pp.due_date &lt; CURDATE()
+                AND DATEDIFF(CURDATE(), pp.due_date) > 90
+                THEN pp.plan_amount - pp.paid_amount ELSE 0 END), 0) AS over90
+        FROM contract_payment_plan pp
+        JOIN merchant_contract c ON pp.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        WHERE pp.deleted = 0
+          AND pp.status IN ('PENDING', 'OVERDUE')
+          AND pp.plan_amount > 0
+        <if test="params.buildingId != null">
+            AND EXISTS (
+                SELECT 1 FROM asset_shop s
+                JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
+                WHERE s.id = c.asset_id AND s.deleted = 0 AND f.building_id = #{params.buildingId}
+            )
+        </if>
+        GROUP BY c.id, c.contract_no, m.merchant_name
+        HAVING totalOverdue > 0
+        ORDER BY totalOverdue DESC
+    </select>
+
+    <!-- ==================== P1: 收款对账表 ==================== -->
+
+    <select id="selectPaymentReconciliation" resultType="java.util.HashMap">
+        SELECT
+            mf.year_month AS yearMonth,
+            c.contract_no AS contractNo,
+            m.merchant_name AS merchantName,
+            COALESCE(mf.fee_item_name, '') AS feeItemName,
+            COALESCE(SUM(mf.actual_amount), 0) AS totalReceivable,
+            COALESCE(SUM(mf.paid_amount), 0) AS totalReceived,
+            COALESCE(SUM(mf.actual_amount), 0) - COALESCE(SUM(mf.paid_amount), 0) AS diffAmount,
+            CASE WHEN COALESCE(SUM(mf.actual_amount), 0) > 0
+                THEN ROUND(COALESCE(SUM(mf.paid_amount), 0) / SUM(mf.actual_amount) * 100, 1)
+                ELSE 0
+            END AS collectionRate
+        FROM contract_monthly_fee mf
+        JOIN merchant_contract c ON mf.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        WHERE mf.deleted = 0
+        <if test="params.startMonth != null and params.startMonth != ''">
+            AND mf.year_month &gt;= #{params.startMonth}
+        </if>
+        <if test="params.endMonth != null and params.endMonth != ''">
+            AND mf.year_month &lt;= #{params.endMonth}
+        </if>
+        <if test="params.merchantId != null">
+            AND c.merchant_id = #{params.merchantId}
+        </if>
+        GROUP BY mf.year_month, c.id, c.contract_no, m.merchant_name, mf.fee_item_name
+        ORDER BY mf.year_month DESC, m.merchant_name
+    </select>
+
+    <!-- ==================== P1: 续签预警表 ==================== -->
+
+    <select id="selectRenewalWarning" resultType="java.util.HashMap">
+        SELECT
+            c.id,
+            c.contract_no AS contractNo,
+            COALESCE(c.manual_contract_no, '') AS manualContractNo,
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(
+                s.shop_name,
+                (SELECT o.office_name FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0),
+                (SELECT w.warehouse_name FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0),
+                (SELECT ad.advertising_name FROM asset_advertising ad WHERE ad.id = c.asset_id AND ad.deleted = 0),
+                (SELECT pk.parking_name FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0),
+                (SELECT ss.space_name FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0)
+            ) AS assetName,
+            c.asset_type AS assetType,
+            CASE c.asset_type
+                WHEN 'SHOP' THEN '铺位'
+                WHEN 'OFFICE_SPACE' THEN '写字间'
+                WHEN 'ADVERTISING' THEN '广告位'
+                WHEN 'WAREHOUSE' THEN '仓库'
+                WHEN 'PARKING' THEN '车位'
+                WHEN 'SHARED_SPACE' THEN '共享空间'
+                ELSE c.asset_type
+            END AS assetTypeName,
+            COALESCE(c.lease_area, 0) AS leaseArea,
+            COALESCE(c.standard_rent, 0) AS monthlyRent,
+            DATE_FORMAT(c.contract_start, '%Y-%m-%d') AS contractStart,
+            DATE_FORMAT(c.contract_end, '%Y-%m-%d') AS contractEnd,
+            DATEDIFF(c.contract_end, CURDATE()) AS remainingDays,
+            CASE
+                WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 30 THEN 'URGENT'
+                WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 60 THEN 'WARNING'
+                WHEN DATEDIFF(c.contract_end, CURDATE()) &lt;= 90 THEN 'CAUTION'
+                ELSE 'NORMAL'
+            END AS warningLevel,
+            COALESCE(m2.merchant_name, '') AS contactPerson,
+            c.contract_status AS contractStatus
+        FROM merchant_contract c
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id AND br.deleted = 0
+        LEFT JOIN asset_shop s ON c.asset_type = 'SHOP' AND c.asset_id = s.id AND s.deleted = 0
+        LEFT JOIN merchant_info m2 ON c.merchant_id = m2.id AND m2.deleted = 0
+        WHERE c.deleted = 0
+          AND c.contract_status = 'ACTIVE'
+          AND c.contract_end >= CURDATE()
+          AND DATEDIFF(c.contract_end, CURDATE()) &lt;= 180
+        <if test="params.buildingId != null">
+            AND EXISTS (
+                SELECT 1 FROM asset_shop s2
+                JOIN asset_floor f ON s2.floor_id = f.id AND f.deleted = 0
+                JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+                WHERE s2.id = c.asset_id AND s2.deleted = 0 AND b.id = #{params.buildingId}
+            )
+        </if>
+        <if test="params.warningLevel != null and params.warningLevel != ''">
+            <choose>
+                <when test="params.warningLevel == 'URGENT'">
+                    AND DATEDIFF(c.contract_end, CURDATE()) &lt;= 30
+                </when>
+                <when test="params.warningLevel == 'WARNING'">
+                    AND DATEDIFF(c.contract_end, CURDATE()) &lt;= 60
+                </when>
+                <when test="params.warningLevel == 'CAUTION'">
+                    AND DATEDIFF(c.contract_end, CURDATE()) &lt;= 90
+                </when>
+            </choose>
+        </if>
+        ORDER BY c.contract_end ASC
+    </select>
+
+    <!-- ==================== P1: 洽谈跟进明细表 ==================== -->
+
+    <select id="selectNegotiationDetail" resultType="java.util.HashMap">
+        SELECT
+            n.id,
+            DATE_FORMAT(n.negotiation_date, '%Y-%m-%d') AS negotiationDate,
+            COALESCE(m.merchant_name, '') AS merchantName,
+            COALESCE(n.brand_name, '') AS brandName,
+            COALESCE(
+                s.shop_name,
+                (SELECT o.office_name FROM asset_office_space o WHERE o.id = n.asset_id AND o.deleted = 0),
+                (SELECT w.warehouse_name FROM asset_warehouse w WHERE w.id = n.asset_id AND w.deleted = 0),
+                (SELECT ad.advertising_name FROM asset_advertising ad WHERE ad.id = n.asset_id AND ad.deleted = 0),
+                (SELECT pk.parking_name FROM asset_parking pk WHERE pk.id = n.asset_id AND pk.deleted = 0),
+                (SELECT ss.space_name FROM asset_shared_space ss WHERE ss.id = n.asset_id AND ss.deleted = 0)
+            ) AS assetName,
+            CASE n.negotiation_type
+                WHEN 'VISIT' THEN '到访'
+                WHEN 'PHONE' THEN '电话'
+                WHEN 'ONSITE' THEN '现场'
+                WHEN 'ONLINE' THEN '线上'
+                ELSE n.negotiation_type
+            END AS negotiationTypeName,
+            COALESCE(n.negotiator, '') AS negotiator,
+            COALESCE(n.negotiation_content, '') AS content,
+            CASE n.result
+                WHEN 'POSITIVE' THEN '积极'
+                WHEN 'NEUTRAL' THEN '一般'
+                WHEN 'NEGATIVE' THEN '消极'
+                ELSE COALESCE(n.result, '')
+            END AS resultName,
+            CASE n.probability
+                WHEN 'HIGH' THEN '高'
+                WHEN 'MEDIUM' THEN '中'
+                WHEN 'LOW' THEN '低'
+                ELSE COALESCE(n.probability, '')
+            END AS probabilityName,
+            COALESCE(n.status, '') AS status,
+            CASE n.status
+                WHEN 'FOLLOWING' THEN '跟进中'
+                WHEN 'COMPLETED' THEN '已完成'
+                WHEN 'CANCELLED' THEN '已取消'
+                ELSE COALESCE(n.status, '')
+            END AS statusName,
+            DATE_FORMAT(n.follow_up_date, '%Y-%m-%d') AS followUpDate,
+            COALESCE(n.next_steps, '') AS nextSteps
+        FROM merchant_negotiation n
+        LEFT JOIN merchant_info m ON n.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN asset_shop s ON n.asset_id = s.id AND s.deleted = 0
+        WHERE n.deleted = 0
+        <if test="params.startDate != null and params.startDate != ''">
+            AND n.negotiation_date &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND n.negotiation_date &lt;= #{params.endDate}
+        </if>
+        <if test="params.status != null and params.status != ''">
+            AND n.status = #{params.status}
+        </if>
+        <if test="params.result != null and params.result != ''">
+            AND n.result = #{params.result}
+        </if>
+        <if test="params.keyword != null and params.keyword != ''">
+            AND (m.merchant_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR n.brand_name LIKE CONCAT('%', #{params.keyword}, '%'))
+        </if>
+        ORDER BY n.negotiation_date DESC
+    </select>
+
+    <!-- ==================== P1: 销售上报汇总表 ==================== -->
+
+    <select id="selectSalesSummaryDetail" resultType="java.util.HashMap">
+        SELECT
+            sr.report_month AS yearMonth,
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(s.shop_name, '') AS shopName,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
+            COALESCE(SUM(sr.total_quantity), 0) AS totalQuantity,
+            CASE WHEN COALESCE(s.rentable_area, s.area, 0) > 0
+                THEN ROUND(SUM(sr.sales_amount) / COALESCE(s.rentable_area, s.area), 2)
+                ELSE 0
+            END AS efficiency,
+            COALESCE(prev.prev_sales, 0) AS prevYearSales,
+            CASE WHEN COALESCE(prev.prev_sales, 0) > 0
+                THEN ROUND((SUM(sr.sales_amount) - prev.prev_sales) / prev.prev_sales * 100, 1)
+                ELSE NULL
+            END AS yoyRate
+        FROM merchant_sales_report sr
+        JOIN merchant_info m ON sr.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_brand br ON COALESCE(c.brand_id, (
+            SELECT c2.brand_id FROM merchant_contract c2 WHERE c2.merchant_id = sr.merchant_id AND c2.brand_id IS NOT NULL AND c2.deleted = 0 LIMIT 1
+        )) = br.id AND br.deleted = 0
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN (
+            SELECT
+                sr2.merchant_id,
+                sr2.shop_id,
+                DATE_FORMAT(DATE_SUB(STR_TO_DATE(CONCAT(sr2.report_month, '-01'), '%Y-%m-%d'), INTERVAL 1 YEAR), '%Y-%m') AS prev_month,
+                SUM(sr2.sales_amount) AS prev_sales
+            FROM merchant_sales_report sr2
+            WHERE sr2.deleted = 0 AND sr2.status = 'APPROVED'
+            GROUP BY sr2.merchant_id, sr2.shop_id, prev_month
+        ) prev ON sr.merchant_id = prev.merchant_id AND sr.shop_id = prev.shop_id AND sr.report_month = prev.prev_month
+        WHERE sr.deleted = 0
+          AND sr.status = 'APPROVED'
+        <if test="params.startMonth != null and params.startMonth != ''">
+            AND sr.report_month &gt;= #{params.startMonth}
+        </if>
+        <if test="params.endMonth != null and params.endMonth != ''">
+            AND sr.report_month &lt;= #{params.endMonth}
+        </if>
+        <if test="params.merchantId != null">
+            AND sr.merchant_id = #{params.merchantId}
+        </if>
+        GROUP BY sr.report_month, sr.merchant_id, sr.shop_id, m.merchant_name, br.brand_name, s.shop_name, s.rentable_area, s.area, prev.prev_sales
+        ORDER BY sr.report_month DESC, salesAmount DESC
+    </select>
+
+    <!-- ==================== P1: 工单处理明细表 ==================== -->
+
+    <select id="selectWorkOrderDetail" resultType="java.util.HashMap">
+        SELECT
+            w.id,
+            w.order_no AS orderNo,
+            w.title,
+            CASE w.order_type
+                WHEN 'REPAIR' THEN '报修'
+                WHEN 'INSPECTION' THEN '巡检'
+                WHEN 'MAINTENANCE' THEN '保养'
+                WHEN 'OTHER' THEN '其他'
+                ELSE w.order_type
+            END AS orderTypeName,
+            COALESCE(w.subtype, '') AS subtype,
+            CASE w.priority
+                WHEN 'URGENT' THEN '紧急'
+                WHEN 'HIGH' THEN '高'
+                WHEN 'NORMAL' THEN '普通'
+                WHEN 'LOW' THEN '低'
+                ELSE w.priority
+            END AS priorityName,
+            CASE w.status
+                WHEN 'PENDING' THEN '待派单'
+                WHEN 'ASSIGNED' THEN '已派单'
+                WHEN 'IN_PROGRESS' THEN '处理中'
+                WHEN 'COMPLETED' THEN '已完成'
+                WHEN 'CLOSED' THEN '已关闭'
+                WHEN 'CANCELLED' THEN '已取消'
+                ELSE w.status
+            END AS statusName,
+            w.status,
+            CASE w.source
+                WHEN 'INTERNAL' THEN '内部'
+                WHEN 'MERCHANT' THEN '商户'
+                WHEN 'PUBLIC' THEN '公共'
+                ELSE w.source
+            END AS sourceName,
+            COALESCE(b.building_name, '') AS buildingName,
+            COALESCE(f.floor_name, '') AS floorName,
+            CASE WHEN s.shop_name IS NULL OR s.shop_name = '' THEN '公共区域' ELSE s.shop_name END AS shopName,
+            COALESCE(w.creator_name, '') AS creatorName,
+            COALESCE(w.assigned_name, '') AS assignedName,
+            DATE_FORMAT(w.create_time, '%Y-%m-%d %H:%i') AS createTime,
+            DATE_FORMAT(w.accepted_at, '%Y-%m-%d %H:%i') AS acceptedTime,
+            DATE_FORMAT(w.completed_at, '%Y-%m-%d %H:%i') AS completedTime,
+            ROUND(CASE WHEN w.completed_at IS NOT NULL AND w.accepted_at IS NOT NULL
+                THEN TIMESTAMPDIFF(HOUR, w.accepted_at, w.completed_at) ELSE NULL END, 1) AS handlingHours,
+            COALESCE(w.description, '') AS description
+        FROM wo_work_order w
+        LEFT JOIN asset_shop s ON w.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN asset_floor f ON w.floor_id = f.id AND f.deleted = 0
+        LEFT JOIN asset_building b ON w.building_id = b.id AND b.deleted = 0
+        WHERE w.deleted = 0
+        <if test="params.buildingId != null">
+            AND b.id = #{params.buildingId}
+        </if>
+        <if test="params.status != null and params.status != ''">
+            AND w.status = #{params.status}
+        </if>
+        <if test="params.orderType != null and params.orderType != ''">
+            AND w.order_type = #{params.orderType}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND w.create_time &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND w.create_time &lt;= #{params.endDate}
+        </if>
+        ORDER BY w.create_time DESC
+    </select>
+
+    <!-- ==================== P2: 保证金台账 ==================== -->
+
+    <select id="selectDepositLedger" resultType="java.util.HashMap">
+        SELECT
+            d.id,
+            COALESCE(d.deposit_no, '') AS depositNo,
+            COALESCE(d.contract_no, '') AS contractNo,
+            COALESCE(d.merchant_name, '') AS merchantName,
+            COALESCE(d.deposit_type, '') AS depositType,
+            CASE d.deposit_type
+                WHEN 'INTENTION' THEN '意向金'
+                WHEN 'CONTRACT' THEN '合同保证金'
+                WHEN 'RENOVATION' THEN '装修保证金'
+                WHEN 'UTILITY_DEPOSIT' THEN '水电押金'
+                WHEN 'PROPERTY_DEPOSIT' THEN '物业保证金'
+                ELSE COALESCE(d.deposit_type, '')
+            END AS depositTypeName,
+            COALESCE(d.fee_item_name, '') AS feeItemName,
+            COALESCE(d.total_amount, 0) AS totalAmount,
+            COALESCE(d.deducted_amount, 0) AS deductedAmount,
+            COALESCE(d.refunded_amount, 0) AS refundedAmount,
+            COALESCE(d.balance, 0) AS balance,
+            CASE d.status
+                WHEN 'RECEIVED' THEN '已收'
+                WHEN 'PARTIAL_REFUND' THEN '部分退还'
+                WHEN 'REFUNDED' THEN '已退还'
+                WHEN 'DEDUCTED' THEN '已扣抵'
+                ELSE COALESCE(d.status, '')
+            END AS statusName,
+            d.status,
+            DATE_FORMAT(d.receive_date, '%Y-%m-%d') AS receiveDate,
+            CASE d.receive_method
+                WHEN 'BANK_TRANSFER' THEN '银行转账'
+                WHEN 'CASH' THEN '现金'
+                WHEN 'CHECK' THEN '支票'
+                ELSE COALESCE(d.receive_method, '')
+            END AS receiveMethodName,
+            COALESCE(d.receive_by, '') AS receiveBy
+        FROM merchant_deposit d
+        WHERE d.deleted = 0
+        <if test="params.merchantId != null">
+            AND d.merchant_id = #{params.merchantId}
+        </if>
+        <if test="params.status != null and params.status != ''">
+            AND d.status = #{params.status}
+        </if>
+        <if test="params.depositType != null and params.depositType != ''">
+            AND d.deposit_type = #{params.depositType}
+        </if>
+        <if test="params.keyword != null and params.keyword != ''">
+            AND (d.contract_no LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR d.merchant_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR d.deposit_no LIKE CONCAT('%', #{params.keyword}, '%'))
+        </if>
+        ORDER BY d.create_time DESC
+    </select>
+
+    <!-- ==================== P2: 意向转化明细表 ==================== -->
+
+    <select id="selectIntentionConversion" resultType="java.util.HashMap">
+        SELECT
+            i.id,
+            COALESCE(i.intention_no, '') AS intentionNo,
+            COALESCE(i.merchant_name, '') AS merchantName,
+            COALESCE(i.brand_name, '') AS brandName,
+            COALESCE(i.asset_name, '') AS assetName,
+            CASE i.asset_type
+                WHEN 'SHOP' THEN '铺位'
+                WHEN 'OFFICE_SPACE' THEN '写字间'
+                WHEN 'ADVERTISING' THEN '广告位'
+                WHEN 'WAREHOUSE' THEN '仓库'
+                WHEN 'PARKING' THEN '车位'
+                WHEN 'SHARED_SPACE' THEN '共享空间'
+                ELSE COALESCE(i.asset_type, '')
+            END AS assetTypeName,
+            DATE_FORMAT(i.intention_date, '%Y-%m-%d') AS intentionDate,
+            COALESCE(i.proposed_rent, 0) AS proposedRent,
+            COALESCE(i.proposed_area, 0) AS proposedArea,
+            COALESCE(i.total_deposit_amount, 0) AS depositAmount,
+            CASE i.intention_status
+                WHEN 'ACTIVE' THEN '有效'
+                WHEN 'CONVERTED' THEN '已转合同'
+                WHEN 'CANCELLED' THEN '已取消'
+                WHEN 'EXPIRED' THEN '已过期'
+                WHEN 'PENDING' THEN '待确认'
+                ELSE COALESCE(i.intention_status, '')
+            END AS intentionStatusName,
+            i.intention_status AS intentionStatus,
+            CASE
+                WHEN i.contract_id IS NOT NULL THEN '已签约'
+                WHEN i.intention_status = 'CONVERTED' THEN '已转合同'
+                WHEN i.intention_status = 'CANCELLED' THEN '已流失'
+                WHEN i.intention_status = 'EXPIRED' THEN '已过期'
+                ELSE '跟进中'
+            END AS conversionStatus,
+            COALESCE(c.contract_no, '') AS contractNo,
+            DATE_FORMAT(i.expiry_date, '%Y-%m-%d') AS expiryDate,
+            COALESCE(i.create_by, '') AS creator,
+            COALESCE(i.priority_level, '') AS priorityLevel
+        FROM merchant_intention i
+        LEFT JOIN merchant_contract c ON i.contract_id = c.id AND c.deleted = 0
+        WHERE i.deleted = 0
+        <if test="params.intentionStatus != null and params.intentionStatus != ''">
+            AND i.intention_status = #{params.intentionStatus}
+        </if>
+        <if test="params.startDate != null and params.startDate != ''">
+            AND i.intention_date &gt;= #{params.startDate}
+        </if>
+        <if test="params.endDate != null and params.endDate != ''">
+            AND i.intention_date &lt;= #{params.endDate}
+        </if>
+        <if test="params.keyword != null and params.keyword != ''">
+            AND (i.merchant_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR i.brand_name LIKE CONCAT('%', #{params.keyword}, '%')
+                 OR i.intention_no LIKE CONCAT('%', #{params.keyword}, '%'))
+        </if>
+        ORDER BY i.intention_date DESC
+    </select>
+
+    <!-- ==================== P2: 租售比明细表 ==================== -->
+
+    <select id="selectRentSalesRatio" resultType="java.util.HashMap">
+        SELECT
+            sr.report_month AS yearMonth,
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(s.shop_name, '') AS shopName,
+            COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
+            COALESCE(SUM(mf.actual_amount), 0) AS rentAmount,
+            CASE WHEN COALESCE(SUM(sr.sales_amount), 0) > 0
+                THEN ROUND(COALESCE(SUM(mf.actual_amount), 0) / SUM(sr.sales_amount) * 100, 2)
+                ELSE 0
+            END AS rentSalesRatio,
+            CASE WHEN COALESCE(SUM(sr.sales_amount), 0) > 0
+                AND COALESCE(SUM(mf.actual_amount), 0) / SUM(sr.sales_amount) > 0.3
+                THEN 'HIGH'
+                ELSE 'NORMAL'
+            END AS warningLevel
+        FROM merchant_sales_report sr
+        JOIN merchant_info m ON sr.merchant_id = m.id AND m.deleted = 0
+        JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
+        LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id AND br.deleted = 0
+        LEFT JOIN contract_monthly_fee mf ON mf.contract_id = sr.contract_id
+            AND mf.year_month = sr.report_month
+            AND mf.deleted = 0
+            AND mf.fee_item_name LIKE '%租金%'
+        WHERE sr.deleted = 0
+          AND sr.status = 'APPROVED'
+        <if test="params.startMonth != null and params.startMonth != ''">
+            AND sr.report_month &gt;= #{params.startMonth}
+        </if>
+        <if test="params.endMonth != null and params.endMonth != ''">
+            AND sr.report_month &lt;= #{params.endMonth}
+        </if>
+        GROUP BY sr.report_month, sr.merchant_id, sr.shop_id, m.merchant_name, br.brand_name, s.shop_name
+        ORDER BY rentSalesRatio DESC
+    </select>
+
+    <!-- ==================== P2: 能耗公摊分摊表 ==================== -->
+
+    <select id="selectEnergyAllocation" resultType="java.util.HashMap">
+        SELECT
+            mr.id,
+            mr.reading_month AS yearMonth,
+            CASE mr.meter_type
+                WHEN 'ELECTRICITY' THEN '电费'
+                WHEN 'WATER' THEN '水费'
+                WHEN 'GAS' THEN '燃气'
+                ELSE mr.meter_type
+            END AS meterTypeName,
+            COALESCE(m.meter_name, '') AS meterName,
+            COALESCE(m.meter_code, '') AS meterCode,
+            COALESCE(m2.merchant_name, '') AS merchantName,
+            COALESCE(s.shop_name, '') AS shopName,
+            COALESCE(mr.previous_reading, 0) AS previousReading,
+            COALESCE(mr.current_reading, 0) AS currentReading,
+            COALESCE(mr.usage_amount, 0) AS usageAmount,
+            COALESCE(mr.multiplier, 1) AS multiplier,
+            COALESCE(mr.unit_price, 0) AS unitPrice,
+            COALESCE(mr.fee_amount, 0) AS feeAmount,
+            COALESCE(m.unit, '') AS unit,
+            DATE_FORMAT(mr.reading_time, '%Y-%m-%d') AS readingDate,
+            COALESCE(mr.reader, '') AS reader
+        FROM utility_meter_reading mr
+        LEFT JOIN utility_meter m ON mr.meter_id = m.id AND m.deleted = 0
+        LEFT JOIN merchant_info m2 ON mr.merchant_id = m2.id AND m2.deleted = 0
+        LEFT JOIN asset_shop s ON mr.shop_id = s.id AND s.deleted = 0
+        WHERE mr.deleted = 0
+        <if test="params.startMonth != null and params.startMonth != ''">
+            AND mr.reading_month &gt;= #{params.startMonth}
+        </if>
+        <if test="params.endMonth != null and params.endMonth != ''">
+            AND mr.reading_month &lt;= #{params.endMonth}
+        </if>
+        <if test="params.meterType != null and params.meterType != ''">
+            AND mr.meter_type = #{params.meterType}
+        </if>
+        <if test="params.buildingId != null">
+            AND (m.building_id = #{params.buildingId} OR mr.shop_id IN (
+                SELECT s2.id FROM asset_shop s2
+                JOIN asset_floor f ON s2.floor_id = f.id AND f.deleted = 0
+                JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+                WHERE s2.deleted = 0 AND b.id = #{params.buildingId}
+            ))
+        </if>
+        ORDER BY mr.reading_month DESC, mr.meter_type, m2.merchant_name
+    </select>
+
+    <!-- ==================== P2: 逾期账款明细表 ==================== -->
+
+    <select id="selectOverdueDetail" resultType="java.util.HashMap">
+        SELECT
+            pp.id,
+            c.contract_no AS contractNo,
+            m.merchant_name AS merchantName,
+            COALESCE(br.brand_name, '') AS brandName,
+            COALESCE(
+                s.shop_name,
+                (SELECT o.office_name FROM asset_office_space o WHERE o.id = c.asset_id AND o.deleted = 0),
+                (SELECT w.warehouse_name FROM asset_warehouse w WHERE w.id = c.asset_id AND w.deleted = 0),
+                (SELECT ad.advertising_name FROM asset_advertising ad WHERE ad.id = c.asset_id AND ad.deleted = 0),
+                (SELECT pk.parking_name FROM asset_parking pk WHERE pk.id = c.asset_id AND pk.deleted = 0),
+                (SELECT ss.space_name FROM asset_shared_space ss WHERE ss.id = c.asset_id AND ss.deleted = 0)
+            ) AS assetName,
+            COALESCE(DATE_FORMAT(pp.bill_date, '%Y-%m'), '') AS yearMonth,
+            COALESCE(pp.plan_amount, 0) AS planAmount,
+            COALESCE(pp.paid_amount, 0) AS paidAmount,
+            COALESCE(pp.plan_amount, 0) - COALESCE(pp.paid_amount, 0) AS overdueAmount,
+            COALESCE(pp.overdue_days, 0) AS overdueDays,
+            CASE
+                WHEN pp.overdue_days BETWEEN 1 AND 30 THEN '1-30天'
+                WHEN pp.overdue_days BETWEEN 31 AND 60 THEN '31-60天'
+                WHEN pp.overdue_days BETWEEN 61 AND 90 THEN '61-90天'
+                WHEN pp.overdue_days > 90 THEN '90天以上'
+                ELSE ''
+            END AS overdueRange,
+            DATE_FORMAT(pp.due_date, '%Y-%m-%d') AS dueDate,
+            pp.status AS planStatus,
+            CASE pp.status
+                WHEN 'OVERDUE' THEN '逾期'
+                WHEN 'PENDING' THEN '待付'
+                WHEN 'PAID' THEN '已付'
+                ELSE pp.status
+            END AS planStatusName,
+            COALESCE(c.contract_status, '') AS contractStatus
+        FROM contract_payment_plan pp
+        JOIN merchant_contract c ON pp.contract_id = c.id AND c.deleted = 0
+        LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN merchant_brand br ON c.brand_id = br.id AND br.deleted = 0
+        LEFT JOIN asset_shop s ON c.asset_type = 'SHOP' AND c.asset_id = s.id AND s.deleted = 0
+        WHERE pp.deleted = 0
+          AND pp.status IN ('PENDING', 'OVERDUE')
+          AND COALESCE(pp.paid_amount, 0) &lt; COALESCE(pp.plan_amount, 0)
+        <if test="params.buildingId != null">
+            AND EXISTS (
+                SELECT 1 FROM asset_shop s2
+                JOIN asset_floor f ON s2.floor_id = f.id AND f.deleted = 0
+                JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
+                WHERE s2.id = c.asset_id AND s2.deleted = 0 AND b.id = #{params.buildingId}
+            )
+        </if>
+        <if test="params.overdueRange != null and params.overdueRange != ''">
+            <choose>
+                <when test="params.overdueRange == '1-30'">
+                    AND COALESCE(pp.overdue_days, 0) BETWEEN 1 AND 30
+                </when>
+                <when test="params.overdueRange == '31-60'">
+                    AND COALESCE(pp.overdue_days, 0) BETWEEN 31 AND 60
+                </when>
+                <when test="params.overdueRange == '61-90'">
+                    AND COALESCE(pp.overdue_days, 0) BETWEEN 61 AND 90
+                </when>
+                <when test="params.overdueRange == '90+'">
+                    AND COALESCE(pp.overdue_days, 0) > 90
+                </when>
+            </choose>
+        </if>
+        ORDER BY pp.overdue_days DESC, m.merchant_name
     </select>
 
 </mapper>

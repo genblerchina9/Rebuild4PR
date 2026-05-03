@@ -25,7 +25,7 @@ public interface IInvoiceRequestService {
      * @param invoiceInfoId 开票信息ID（可选，从merchant_invoice_info获取）
      * @return 申请结果
      */
-    Result<BillInvoiceRequest> createRequest(java.util.List<Long> billIds, String deliverType, String buyerEmail, String remark, Long invoiceInfoId);
+    Result<BillInvoiceRequest> createRequest(java.util.List<Long> billIds, String deliverType, String buyerEmail, String remark, Long invoiceInfoId, String invoiceType);
 
     /**
      * 获取我的申请列表

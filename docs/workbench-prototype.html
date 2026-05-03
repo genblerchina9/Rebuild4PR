@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>工作台原型 - 小程序首页改版</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #E8EAF0;
+    color: #1A1A2E;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 0 40px;
+  }
+
+  /* ========== View Switcher ========== */
+  .view-switcher {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+  .view-btn {
+    padding: 8px 24px;
+    border: 2px solid #364FC7;
+    background: transparent;
+    color: #364FC7;
+    font-size: 14px;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .view-btn.active { background: #364FC7; color: #fff; }
+  .view-btn:hover { opacity: 0.85; }
+
+  /* ========== Phone Frame ========== */
+  .phone-frame {
+    width: 375px;
+    min-height: 812px;
+    background: #F5F6FA;
+    border-radius: 40px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.15), 0 0 0 8px #1a1a2e, 0 0 0 10px #333;
+    position: relative;
+  }
+  .phone-notch {
+    width: 150px; height: 28px;
+    background: #1a1a2e;
+    border-radius: 0 0 20px 20px;
+    margin: 0 auto;
+    position: relative; z-index: 100;
+  }
+
+  /* ========== Page ========== */
+  .page {
+    background: #F5F6FA;
+    min-height: 780px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ========== Header ========== */
+  .header {
+    background: linear-gradient(135deg, #4F6BF6 0%, #3B5BDB 50%, #364FC7 100%);
+    padding: 0 20px 28px;
+    border-radius: 0 0 24px 24px;
+    position: relative;
+  }
+
+  /* Greeting */
+  .greeting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 14px 0 18px;
+  }
+  .greeting-text {
+    font-size: 18px;
+    font-weight: 600;
+    color: #fff;
+    display: block;
+  }
+  .greeting-date {
+    font-size: 12px;
+    color: rgba(255,255,255,0.65);
+    margin-top: 3px;
+    display: block;
+  }
+  .bell-btn {
+    width: 38px; height: 38px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+  }
+  .bell-btn svg { width: 18px; height: 18px; fill: #fff; }
+  .bell-badge {
+    position: absolute;
+    top: -3px; right: -3px;
+    background: #FF4757;
+    color: #fff;
+    font-size: 10px;
+    min-width: 16px; height: 16px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    font-weight: 600;
+  }
+
+  /* Role Tabs */
+  .role-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .role-tabs::-webkit-scrollbar { display: none; }
+  .role-tab {
+    flex-shrink: 0;
+    padding: 7px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    background: rgba(255,255,255,0.12);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .role-tab.active {
+    background: #fff;
+    color: #364FC7;
+    font-weight: 600;
+  }
+
+  /* ========== Content ========== */
+  .content {
+    flex: 1;
+    padding: 16px 16px 90px;
+  }
+
+  /* ========== Section Card ========== */
+  .section-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1A1A2E;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title .st-icon {
+    width: 22px; height: 22px;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .section-link {
+    font-size: 12px;
+    color: #8C8CA1;
+    cursor: pointer;
+  }
+
+  /* ========== Quick Actions ========== */
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px 0;
+  }
+  .quick-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+  }
+  .qi-icon {
+    width: 46px; height: 46px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    transition: transform 0.15s;
+  }
+  .quick-item:active .qi-icon { transform: scale(0.9); }
+  .qi-label {
+    font-size: 11px;
+    color: #5A5A72;
+    text-align: center;
+    line-height: 1.2;
+  }
+
+  /* ========== Todo Section ========== */
+  .todo-tabs {
+    display: flex;
+    gap: 0;
+    margin-bottom: 14px;
+    background: #F3F4F8;
+    border-radius: 10px;
+    padding: 3px;
+  }
+  .todo-tab {
+    flex: 1;
+    text-align: center;
+    padding: 7px 0;
+    font-size: 13px;
+    color: #8C8CA1;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .todo-tab.active {
+    background: #fff;
+    color: #364FC7;
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+  .tt-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #FF4757;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    min-width: 16px; height: 16px;
+    border-radius: 8px;
+    padding: 0 4px;
+    margin-left: 3px;
+    vertical-align: middle;
+  }
+
+  .todo-item {
+    display: flex;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid #F3F4F8;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .todo-item:last-child { border-bottom: none; }
+  .ti-left {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .ti-content { flex: 1; min-width: 0; }
+  .ti-title {
+    font-size: 14px;
+    color: #1A1A2E;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .ti-desc {
+    font-size: 12px;
+    color: #8C8CA1;
+    margin-top: 2px;
+  }
+  .ti-badge {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+
+  /* ========== Store Overview ========== */
+  .store-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+  }
+  .store-item {
+    text-align: center;
+    padding: 12px 4px;
+    background: #F8F9FC;
+    border-radius: 12px;
+  }
+  .si-value {
+    font-size: 22px;
+    font-weight: 700;
+    display: block;
+    margin-bottom: 4px;
+  }
+  .si-label {
+    font-size: 11px;
+    color: #8C8CA1;
+  }
+
+  /* ========== Merchant Contract Card ========== */
+  .contract-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 12px;
+    color: #fff;
+    position: relative;
+    overflow: hidden;
+  }
+  .contract-card::before {
+    content: '';
+    position: absolute;
+    top: -30px; right: -30px;
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.08);
+  }
+  .contract-card::after {
+    content: '';
+    position: absolute;
+    bottom: -40px; left: 20px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.05);
+  }
+  .cc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .cc-title { font-size: 15px; font-weight: 600; }
+  .cc-status {
+    font-size: 12px;
+    background: rgba(255,255,255,0.2);
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+  .cc-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 5px 0;
+    opacity: 0.9;
+    position: relative;
+  }
+  .cc-row .cc-label { opacity: 0.7; }
+
+  /* ========== Notice List (Merchant) ========== */
+  .notice-item {
+    display: flex;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid #F3F4F8;
+    gap: 10px;
+    cursor: pointer;
+  }
+  .notice-item:last-child { border-bottom: none; }
+  .ni-left {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+  .ni-content { flex: 1; min-width: 0; }
+  .ni-title {
+    font-size: 14px;
+    color: #1A1A2E;
+    font-weight: 500;
+  }
+  .ni-desc {
+    font-size: 12px;
+    color: #8C8CA1;
+    margin-top: 2px;
+  }
+  .ni-time {
+    font-size: 11px;
+    color: #B0B0C0;
+    flex-shrink: 0;
+  }
+
+  /* ========== Animations ========== */
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .section-card { animation: slideUp 0.35s ease both; }
+  .section-card:nth-child(1) { animation-delay: 0s; }
+  .section-card:nth-child(2) { animation-delay: 0.06s; }
+  .section-card:nth-child(3) { animation-delay: 0.12s; }
+  .contract-card { animation: slideUp 0.35s ease both; }
+
+  /* ========== Colors ========== */
+  .bg-blue { background: #EFF6FF; }
+  .bg-purple { background: #FAF5FF; }
+  .bg-orange { background: #FFF7ED; }
+  .bg-green { background: #ECFDF5; }
+  .bg-yellow { background: #FFFBEB; }
+  .bg-red { background: #FFF1F2; }
+  .bg-cyan { background: #ECFEFF; }
+  .bg-indigo { background: #EEF2FF; }
+
+  /* ========== Design Notes ========== */
+  .design-notes {
+    width: 375px;
+    margin-top: 28px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .design-notes h3 {
+    font-size: 15px;
+    color: #1A1A2E;
+    margin-bottom: 14px;
+  }
+  .design-notes ul { list-style: none; }
+  .design-notes li {
+    font-size: 13px;
+    color: #5A5A72;
+    padding: 7px 0;
+    border-bottom: 1px solid #F0F1F5;
+    display: flex;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .design-notes li:last-child { border-bottom: none; }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-weight: 600;
+    flex-shrink: 0;
+    height: 18px;
+    line-height: 18px;
+  }
+  .tag-remove { background: #FFEBEE; color: #C62828; }
+  .tag-new { background: #E8F5E9; color: #2E7D32; }
+  .tag-change { background: #FFF3E0; color: #E65100; }
+  .tag-keep { background: #E3F2FD; color: #1565C0; }
+</style>
+</head>
+<body>
+
+<!-- View Switcher -->
+<div class="view-switcher">
+  <button class="view-btn active" onclick="switchView('staff')">商管工作台</button>
+  <button class="view-btn" onclick="switchView('merchant')">商户工作台</button>
+</div>
+
+<!-- ==================== STAFF VIEW ==================== -->
+<div id="staffView" class="phone-frame">
+  <div class="phone-notch"></div>
+  <div class="page">
+    <!-- Header -->
+    <div class="header">
+      <div class="greeting-row">
+        <div>
+          <span class="greeting-text">下午好，王明</span>
+          <span class="greeting-date">2026年4月24日 周五</span>
+        </div>
+        <div class="bell-btn">
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+          <span class="bell-badge">5</span>
+        </div>
+      </div>
+      <div class="role-tabs">
+        <div class="role-tab active">物业</div>
+        <div class="role-tab">营运</div>
+        <div class="role-tab">财务</div>
+        <div class="role-tab">招商</div>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- Quick Actions -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="st-icon" style="background:rgba(79,107,246,0.1)">&#9889;</span>
+            常用功能
+          </div>
+        </div>
+        <div class="quick-grid">
+          <div class="quick-item">
+            <div class="qi-icon bg-blue">&#128221;</div>
+            <span class="qi-label">创建工单</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-purple">&#9989;</div>
+            <span class="qi-label">审批任务</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-orange">&#129528;</div>
+            <span class="qi-label">招商意向</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-green">&#128196;</div>
+            <span class="qi-label">合同管理</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-yellow">&#127968;</div>
+            <span class="qi-label">开业筹备</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-red">&#128176;</div>
+            <span class="qi-label">收付管理</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-cyan">&#128736;</div>
+            <span class="qi-label">工单池</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-indigo">&#128172;</div>
+            <span class="qi-label">消息中心</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Todo Section -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="st-icon" style="background:rgba(239,68,68,0.1)">&#128203;</span>
+            待办事项
+          </div>
+          <span class="section-link">查看全部 &#8250;</span>
+        </div>
+        <div class="todo-tabs">
+          <div class="todo-tab active">全部 <span class="tt-badge">8</span></div>
+          <div class="todo-tab">逾期 <span class="tt-badge">2</span></div>
+          <div class="todo-tab">审批 <span class="tt-badge">3</span></div>
+          <div class="todo-tab">任务 <span class="tt-badge">3</span></div>
+        </div>
+        <div>
+          <div class="todo-item">
+            <div class="ti-left bg-red">&#9888;&#65039;</div>
+            <div class="ti-content">
+              <div class="ti-title">B1层漏水维修审批</div>
+              <div class="ti-desc">紧急 &#183; 张三提交 &#183; 已超时2天</div>
+            </div>
+            <span class="ti-badge" style="background:#FFEBEE;color:#C62828">超时</span>
+          </div>
+          <div class="todo-item">
+            <div class="ti-left bg-blue">&#128196;</div>
+            <div class="ti-content">
+              <div class="ti-title">商户合同续签审批</div>
+              <div class="ti-desc">招商 &#183; 李四提交 &#183; 待审批</div>
+            </div>
+            <span class="ti-badge" style="background:#E3F2FD;color:#1565C0">待审批</span>
+          </div>
+          <div class="todo-item">
+            <div class="ti-left bg-orange">&#128200;</div>
+            <div class="ti-content">
+              <div class="ti-title">3月销售数据审核</div>
+              <div class="ti-desc">营运 &#183; 系统生成 &#183; 截止4/25</div>
+            </div>
+            <span class="ti-badge" style="background:#FFF3E0;color:#E65100">进行中</span>
+          </div>
+          <div class="todo-item">
+            <div class="ti-left bg-green">&#127968;</div>
+            <div class="ti-content">
+              <div class="ti-title">耐克装修验收</div>
+              <div class="ti-desc">筹备 &#183; 已完成施工</div>
+            </div>
+            <span class="ti-badge" style="background:#E8F5E9;color:#2E7D32">待验收</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Store Overview -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="st-icon" style="background:rgba(16,185,129,0.1)">&#127978;</span>
+            门店概况
+          </div>
+        </div>
+        <div class="store-grid">
+          <div class="store-item">
+            <span class="si-value" style="color:#4F6BF6">78%</span>
+            <span class="si-label">出租率</span>
+          </div>
+          <div class="store-item">
+            <span class="si-value" style="color:#10B981">156</span>
+            <span class="si-label">营业中</span>
+          </div>
+          <div class="store-item">
+            <span class="si-value" style="color:#F59E0B">12</span>
+            <span class="si-label">装修中</span>
+          </div>
+          <div class="store-item">
+            <span class="si-value" style="color:#06B6D4">32</span>
+            <span class="si-label">空置</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MERCHANT VIEW ==================== -->
+<div id="merchantView" class="phone-frame" style="display:none;margin-top:24px">
+  <div class="phone-notch"></div>
+  <div class="page">
+    <!-- Header (merchant) -->
+    <div class="header">
+      <div class="greeting-row">
+        <div>
+          <span class="greeting-text">&#127981; 苏宁电器</span>
+          <span class="greeting-date">A区 1F-A006 &#183; 合同生效中</span>
+        </div>
+        <div class="bell-btn">
+          <svg viewBox="0 0 24 24"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.9 2 2 2zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        </div>
+      </div>
+      <!-- 切换商户（多商户时显示） -->
+      <div style="display:flex;align-items:center;gap:6px;cursor:pointer;margin-top:2px;">
+        <span style="font-size:12px;color:rgba(255,255,255,0.65)">切换商户 (3)</span>
+        <span style="font-size:14px;color:rgba(255,255,255,0.5)">&#8250;</span>
+      </div>
+    </div>
+
+    <!-- Content -->
+    <div class="content">
+      <!-- Contract Card -->
+      <div class="contract-card">
+        <div class="cc-header">
+          <span class="cc-title">当前合同</span>
+          <span class="cc-status">&#10003; 生效中</span>
+        </div>
+        <div class="cc-row"><span class="cc-label">合同编号</span><span>HT-2025-00128</span></div>
+        <div class="cc-row"><span class="cc-label">铺位信息</span><span>A区 1F-A006</span></div>
+        <div class="cc-row"><span class="cc-label">租赁面积</span><span>186.5 ㎡</span></div>
+        <div class="cc-row"><span class="cc-label">合同期限</span><span>2025.03 - 2028.02</span></div>
+      </div>
+
+      <!-- Quick Actions (Merchant) -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="st-icon" style="background:rgba(79,107,246,0.1)">&#9889;</span>
+            常用功能
+          </div>
+        </div>
+        <div class="quick-grid">
+          <div class="quick-item">
+            <div class="qi-icon bg-yellow">&#128200;</div>
+            <span class="qi-label">销售填报</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-green">&#127968;</div>
+            <span class="qi-label">装修进度</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-blue">&#128682;</div>
+            <span class="qi-label">退场进度</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-red">&#128179;</div>
+            <span class="qi-label">缴费查询</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-orange">&#128274;</div>
+            <span class="qi-label">我的保证金</span>
+          </div>
+          <div class="quick-item">
+            <div class="qi-icon bg-indigo">&#128196;</div>
+            <span class="qi-label">申请开票</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Notices -->
+      <div class="section-card">
+        <div class="section-header">
+          <div class="section-title">
+            <span class="st-icon" style="background:rgba(245,158,11,0.1)">&#128276;</span>
+            最新通知
+          </div>
+          <span class="section-link">查看全部 &#8250;</span>
+        </div>
+        <div>
+          <div class="notice-item">
+            <div class="ni-left bg-red">&#128176;</div>
+            <div class="ni-content">
+              <div class="ni-title">4月租金缴费提醒</div>
+              <div class="ni-desc">截止4月30日 &#183; 待缴 ¥15,600</div>
+            </div>
+            <span class="ni-time">今天</span>
+          </div>
+          <div class="notice-item">
+            <div class="ni-left bg-yellow">&#128200;</div>
+            <div class="ni-content">
+              <div class="ni-title">销售数据填报提醒</div>
+              <div class="ni-desc">本月尚未填报</div>
+            </div>
+            <span class="ni-time">昨天</span>
+          </div>
+          <div class="notice-item">
+            <div class="ni-left bg-green">&#127968;</div>
+            <div class="ni-content">
+              <div class="ni-title">装修验收通过通知</div>
+              <div class="ni-desc">B区 2F-B012 验收合格</div>
+            </div>
+            <span class="ni-time">3天前</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== Design Notes ==================== -->
+<div class="design-notes">
+  <h3>&#128221; 设计变更说明</h3>
+  <ul>
+    <li><span class="tag tag-remove">移除</span> 整个 KPI 面板区域，包括 KpiCard 组件、2x2 网格、glass morphism 风格</li>
+    <li><span class="tag tag-remove">移除</span> 波浪过渡装饰（wave-transition）、装饰圆形（decor-circle）</li>
+    <li><span class="tag tag-remove">移除</span> header 中 KPI 数据相关的 computed（merchantKpiList、propertyKpiList 等）</li>
+    <li><span class="tag tag-change">调整</span> header 保留蓝色渐变 + 底部圆角，直接过渡到内容区</li>
+    <li><span class="tag tag-keep">保留</span> 角色切换胶囊 Tab（物业/营运/财务/招商），融入 header 底部</li>
+    <li><span class="tag tag-keep">保留</span> 常用功能 4列网格、图标+文字布局不变</li>
+    <li><span class="tag tag-change">调整</span> 待办项增加左侧图标方块（替代纯色圆点），提升视觉层次</li>
+    <li><span class="tag tag-keep">保留</span> 门店概况 4等分网格</li>
+    <li><span class="tag tag-keep">保留</span> 商户合同信息卡片（紫色渐变）</li>
+    <li><span class="tag tag-change">调整</span> 商户通知列表增加时间标注和图标方块</li>
+  </ul>
+</div>
+
+<script>
+function switchView(view) {
+  var btns = document.querySelectorAll('.view-btn');
+  btns.forEach(function(b) { b.classList.remove('active'); });
+  if (view === 'staff') {
+    btns[0].classList.add('active');
+    document.getElementById('staffView').style.display = '';
+    document.getElementById('merchantView').style.display = 'none';
+  } else {
+    btns[1].classList.add('active');
+    document.getElementById('staffView').style.display = 'none';
+    document.getElementById('merchantView').style.display = '';
+  }
+}
+</script>
+</body>
+</html>

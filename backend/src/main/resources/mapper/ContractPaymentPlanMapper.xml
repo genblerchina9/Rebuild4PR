@@ -45,12 +45,12 @@
     <sql id="planRecordWhere">
         p.deleted = 0 AND p.bill_no IS NULL AND c.contract_status = 'ACTIVE'
         <if test="merchantId != null">AND c.merchant_id = #{merchantId}</if>
-        <if test="filterOrgId != null">AND c.org_id = #{filterOrgId}</if>
         <if test="status != null and status != ''">AND p.status = #{status}</if>
         <if test="contractNo != null and contractNo != ''">AND c.contract_no LIKE CONCAT('%', #{contractNo}, '%')</if>
         <if test="merchantName != null and merchantName != ''">AND m.merchant_name LIKE CONCAT('%', #{merchantName}, '%')</if>
         <if test="dueDateStart != null and dueDateStart != ''">AND p.due_date &gt;= #{dueDateStart}</if>
         <if test="dueDateEnd != null and dueDateEnd != ''">AND p.due_date &lt;= #{dueDateEnd}</if>
+        ${dataScopeSql}
     </sql>
 
     <!-- 分页查询计划记录，JOIN 补充 contractNo/merchantName/assetName -->
@@ -84,7 +84,6 @@
     <sql id="billsWhere">
         p.deleted = 0 AND p.bill_no IS NOT NULL
         <if test="merchantId != null">AND c.merchant_id = #{merchantId}</if>
-        <if test="filterOrgId != null">AND c.org_id = #{filterOrgId}</if>
         <if test="status != null and status != ''">AND p.status = #{status}</if>
         <if test="contractNo != null and contractNo != ''">AND p.contract_no LIKE CONCAT('%', #{contractNo}, '%')</if>
         <if test="merchantName != null and merchantName != ''">AND p.merchant_name LIKE CONCAT('%', #{merchantName}, '%')</if>
@@ -106,6 +105,7 @@
                 WHERE ri.bill_id = p.id
             )
         </if>
+        ${dataScopeSql}
     </sql>
 
     <!-- 账单分页查询（通过JOIN merchant_contract过滤merchantId，关联查询开票状态）-->

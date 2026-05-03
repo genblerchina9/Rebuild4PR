@@ -38,6 +38,9 @@ public interface ReportMapper {
      */
     List<LeaseRateVO> selectLeaseRateByBusinessType(@Param("params") Map<String, Object> params);
 
+    /** E4: 月度出租率快照（基于合同快照近似） */
+    Map<String, Object> selectLeaseRateMonthlySnapshot(@Param("yearMonth") String yearMonth);
+
     /**
      * 空置铺位明细
      */
@@ -533,4 +536,38 @@ public interface ReportMapper {
     List<Map<String, Object>> selectPropertyUserSummary(
             @Param("startDate") String startDate,
             @Param("endDate") String endDate);
+
+    // ========== P0: 新增报表 ==========
+
+    List<Map<String, Object>> selectReceivableDetail(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectContractLedger(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectVacantAssetDetail(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectAgingAnalysis(@Param("params") Map<String, Object> params);
+
+    // ========== P1: 新增报表 ==========
+
+    List<Map<String, Object>> selectPaymentReconciliation(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectRenewalWarning(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectNegotiationDetail(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectSalesSummaryDetail(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectWorkOrderDetail(@Param("params") Map<String, Object> params);
+
+    // ========== P2: 新增报表 ==========
+
+    List<Map<String, Object>> selectDepositLedger(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectIntentionConversion(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectRentSalesRatio(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectEnergyAllocation(@Param("params") Map<String, Object> params);
+
+    List<Map<String, Object>> selectOverdueDetail(@Param("params") Map<String, Object> params);
 }

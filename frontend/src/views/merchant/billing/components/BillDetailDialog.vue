@@ -34,7 +34,7 @@
                 <span class="info-value">{{ bill?.merchantName || '-' }}</span>
               </div>
               <div class="info-item">
-                <span class="info-label">铺位位置</span>
+                <span class="info-label">资产位置</span>
                 <span class="info-value">{{ bill?.assetName || '-' }}</span>
               </div>
               <div class="info-item">
@@ -44,6 +44,10 @@
               <div class="info-item">
                 <span class="info-label">费用来源</span>
                 <span class="info-value">{{ getFeeSourceLabel(bill?.feeSource) }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">收费主体</span>
+                <span class="info-value">{{ bill?.signCompanyName || '-' }}</span>
               </div>
               <div class="info-item">
                 <span class="info-label">账单状态</span>
@@ -101,20 +105,31 @@
               <table class="fee-table">
                 <thead>
                   <tr>
+                    <th class="text-center">编码</th>
                     <th>费用项目</th>
                     <th class="text-center">月份</th>
-                    <th class="text-right">金额</th>
+                    <th class="text-right">应收金额</th>
+                    <th class="text-right">已收金额</th>
+                    <th class="text-right">未收金额</th>
+                    <th>计费标准</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr v-for="fee in feeList" :key="fee.id">
+                    <td class="text-center fee-code-cell">{{ fee.feeItemCode || '-' }}</td>
                     <td>{{ fee.feeItemName }}</td>
                     <td class="text-center">{{ fee.yearMonth }}</td>
                     <td class="text-right amount-cell">¥ {{ formatMoney(fee.actualAmount) }}</td>
+                    <td class="text-right amount-cell success">¥ {{ formatMoney(fee.paidAmount) }}</td>
+                    <td class="text-right amount-cell" :class="{ danger: (fee.actualAmount || 0) - (fee.paidAmount || 0) > 0 }">¥ {{ formatMoney((fee.actualAmount || 0) - (fee.paidAmount || 0)) }}</td>
+                    <td class="calc-desc-cell">{{ fee.calcDesc || '-' }}</td>
                   </tr>
                   <tr class="total-row">
-                    <td colspan="2"><strong>合计</strong></td>
+                    <td colspan="3"><strong>合计</strong></td>
                     <td class="text-right amount-cell"><strong>¥ {{ formatMoney(totalFeeAmount) }}</strong></td>
+                    <td class="text-right amount-cell"><strong>¥ {{ formatMoney(totalPaidAmount) }}</strong></td>
+                    <td class="text-right amount-cell"><strong>¥ {{ formatMoney(totalFeeAmount - totalPaidAmount) }}</strong></td>
+                    <td></td>
                   </tr>
                 </tbody>
               </table>
@@ -263,6 +278,10 @@ const totalFeeAmount = computed(() => {
   return feeList.value.reduce((sum, fee) => sum + Number(fee.actualAmount || 0), 0)
 })
 
+const totalPaidAmount = computed(() => {
+  return feeList.value.reduce((sum, fee) => sum + Number(fee.paidAmount || 0), 0)
+})
+
 // 是否即将到期（3天内）
 const isExpiring = computed(() => {
   if (!props.bill?.dueDate) return false
@@ -336,6 +355,19 @@ const getStatusLabel = (status) => {
     OVERDUE: 'merchant.billing.statusOverdue'
   }
   return keyMap[status] ? t(keyMap[status]) : status || '-'
+}
+
+const getFeeCategory = (name) => {
+  const categoryMap = {
+    '租金': '租金', '物业': '物业管理', '管理费': '物业管理',
+    '水电': '水电空调', '空调': '水电空调', '取暖': '水电空调',
+    '推广': '推广费', '广告': '推广费', 'POS': '其他费用',
+    '押金': '保证金', '停车': '其他费用', '仓库': '其他费用'
+  }
+  for (const [keyword, group] of Object.entries(categoryMap)) {
+    if (name.includes(keyword)) return group
+  }
+  return '其他费用'
 }
 
 const getFeeSourceLabel = (source) => {
@@ -542,11 +574,17 @@ defineExpose({ refreshFees })
   width: 100%;
   border-collapse: collapse;
   font-size: 12px;
+  border: 1px solid var(--border-light);
 
   th, td {
     padding: 8px 10px;
     text-align: left;
     border-bottom: 1px solid var(--border-light);
+    border-right: 1px solid var(--border-light);
+  }
+
+  th:last-child, td:last-child {
+    border-right: none;
   }
 
   th {
@@ -570,6 +608,19 @@ defineExpose({ refreshFees })
   .amount-cell {
     font-family: var(--font-family-number);
     font-weight: 500;
+    &.success { color: var(--success); }
+    &.danger { color: var(--danger); }
+  }
+
+  .calc-desc-cell {
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .fee-code-cell {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-family: var(--font-family-number);
   }
 
   .total-row {

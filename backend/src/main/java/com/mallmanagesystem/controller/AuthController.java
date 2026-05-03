@@ -6,6 +6,7 @@ import com.mallmanagesystem.dto.LoginResponse;
 import com.mallmanagesystem.dto.RefreshTokenRequest;
 import com.mallmanagesystem.entity.SysOrganization;
 import com.mallmanagesystem.exception.BusinessException;
+import com.mallmanagesystem.security.LoginRateLimiter;
 import com.mallmanagesystem.service.ILoginService;
 import com.mallmanagesystem.service.IOrganizationService;
 import com.mallmanagesystem.util.JwtUtil;
@@ -38,6 +39,7 @@ public class AuthController {
     private final ILoginService loginService;
     private final JwtUtil jwtUtil;
     private final IOrganizationService organizationService;
+    private final LoginRateLimiter loginRateLimiter;
 
     /**
      * 获取启用的组织列表（公开接口，用于登录页组织选择）
@@ -69,31 +71,45 @@ public class AuthController {
     @Log(module = "认证管理", function = "用户认证", description = "用户登录", businessType = Log.BusinessType.LOGIN, saveResponseData = true)
     public Result<LoginResponse> login(@Valid @RequestBody LoginRequest loginRequest, HttpServletRequest request) {
         String clientIp = getClientIp(request);
-        log.info("用户登录尝试 - 用户名: {}, 客户端IP: {}", loginRequest.getUsername(), clientIp);
+        String username = loginRequest.getUsername();
+        log.info("用户登录尝试 - 用户名: {}, 客户端IP: {}", username, clientIp);
+
+        // 入参基础校验（先做，避免空用户名进入限流统计）
+        if (!StringUtils.hasText(username)) {
+            throw BusinessException.validateFailed("用户名不能为空");
+        }
+        if (!StringUtils.hasText(loginRequest.getPassword())) {
+            throw BusinessException.validateFailed("密码不能为空");
+        }
+
+        // 限流与锁定前置检查
+        LoginRateLimiter.CheckResult check = loginRateLimiter.check(username, clientIp);
+        if (!check.isAllowed()) {
+            log.warn("登录限流命中 - 用户名: {}, IP: {}, locked={}, 原因: {}",
+                username, clientIp, check.isLocked(), check.getMessage());
+            // 用 429 而非 401：前端把 401 当成"登录态过期"会强制登出
+            throw BusinessException.tooManyRequests(check.getMessage());
+        }
 
         try {
-            // 额外的业务逻辑验证
-            if (!StringUtils.hasText(loginRequest.getUsername())) {
-                throw BusinessException.validateFailed("用户名不能为空");
-            }
-
-            if (!StringUtils.hasText(loginRequest.getPassword())) {
-                throw BusinessException.validateFailed("密码不能为空");
-            }
-
             LoginResponse response = loginService.login(loginRequest);
 
+            // 登录成功：清零该账号的失败计数
+            loginRateLimiter.recordSuccess(username);
+
             log.info("用户登录成功 - 用户名: {}, 用户ID: {}, 客户端IP: {}",
-                loginRequest.getUsername(), response.getUserId(), clientIp);
+                username, response.getUserId(), clientIp);
 
             return Result.success("登录成功", response);
         } catch (BusinessException e) {
+            // 业务异常视为凭证错误，累加失败计数
+            loginRateLimiter.recordFailure(username);
             log.warn("用户登录失败 - 用户名: {}, 客户端IP: {}, 错误: {}",
-                loginRequest.getUsername(), clientIp, e.getMessage());
-            throw e; // 重新抛出业务异常，让全局处理器处理
+                username, clientIp, e.getMessage());
+            throw e;
         } catch (Exception e) {
-            log.error("用户登录异常 - 用户名: {}, 客户端IP: {}",
-                loginRequest.getUsername(), clientIp, e);
+            loginRateLimiter.recordFailure(username);
+            log.error("用户登录异常 - 用户名: {}, 客户端IP: {}", username, clientIp, e);
             throw new BusinessException("登录失败，请稍后重试");
         }
     }

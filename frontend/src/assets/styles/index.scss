@@ -711,3 +711,31 @@ a {
     display: none !important;
   }
 }
+
+// ============================================
+// 22. 弹窗响应式适配
+// ============================================
+
+@media (max-width: 768px) {
+  .el-dialog {
+    width: 92vw !important;
+    margin: 4vh auto !important;
+    max-height: 90vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .el-dialog__header {
+    flex-shrink: 0;
+  }
+
+  .el-dialog__body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .el-dialog__footer {
+    flex-shrink: 0;
+  }
+}

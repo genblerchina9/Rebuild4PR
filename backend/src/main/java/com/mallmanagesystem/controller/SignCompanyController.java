@@ -13,7 +13,7 @@ import javax.validation.constraints.NotNull;
 import java.util.List;
 
 /**
- * 签约公司Controller
+ * 收费主体Controller
  */
 @Slf4j
 @RestController
@@ -25,22 +25,24 @@ public class SignCompanyController {
     private final ISysSignCompanyService sysSignCompanyService;
 
     /**
-     * 按组织ID查询签约公司列表
+     * 按组织ID查询收费主体列表
      */
     @GetMapping("/list")
     @PreAuthorize("hasAuthority('system:org:list')")
-    public Result<List<SysSignCompany>> getList(@RequestParam @NotNull Long orgId) {
+    public Result<List<SysSignCompany>> getList(@RequestParam(required = false) Long orgId) {
         try {
-            List<SysSignCompany> list = sysSignCompanyService.getByOrgId(orgId);
-            return Result.success(list);
+            if (orgId != null) {
+                return Result.success(sysSignCompanyService.getByOrgId(orgId));
+            }
+            return Result.success(sysSignCompanyService.list());
         } catch (Exception e) {
-            log.error("查询签约公司列表失败, orgId: {}", orgId, e);
+            log.error("查询收费主体列表失败, orgId: {}", orgId, e);
             return Result.error(e.getMessage());
         }
     }
 
     /**
-     * 查询当前用户可用的签约公司（组织链上的所有签约公司）
+     * 查询当前用户可用的收费主体（组织链上的所有收费主体）
      */
     @GetMapping("/available")
     @PreAuthorize("hasAuthority('system:org:list')")
@@ -49,13 +51,13 @@ public class SignCompanyController {
             List<SysSignCompany> list = sysSignCompanyService.getAvailableForCurrentUser();
             return Result.success(list);
         } catch (Exception e) {
-            log.error("查询可用签约公司失败", e);
+            log.error("查询可用收费主体失败", e);
             return Result.error(e.getMessage());
         }
     }
 
     /**
-     * 签约公司详情
+     * 收费主体详情
      */
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('system:org:query')")
@@ -63,17 +65,17 @@ public class SignCompanyController {
         try {
             SysSignCompany company = sysSignCompanyService.getById(id);
             if (company == null || company.getDeleted() == 1) {
-                return Result.error("签约公司不存在");
+                return Result.error("收费主体不存在");
             }
             return Result.success(company);
         } catch (Exception e) {
-            log.error("查询签约公司详情失败, id: {}", id, e);
+            log.error("查询收费主体详情失败, id: {}", id, e);
             return Result.error(e.getMessage());
         }
     }
 
     /**
-     * 创建签约公司
+     * 创建收费主体
      */
     @PostMapping("/create")
     @PreAuthorize("hasAuthority('system:org:add')")
@@ -83,16 +85,16 @@ public class SignCompanyController {
             if (result) {
                 return Result.success();
             } else {
-                return Result.error("创建签约公司失败");
+                return Result.error("创建收费主体失败");
             }
         } catch (Exception e) {
-            log.error("创建签约公司失败", e);
+            log.error("创建收费主体失败", e);
             return Result.error(e.getMessage());
         }
     }
 
     /**
-     * 更新签约公司
+     * 更新收费主体
      */
     @PutMapping("/update")
     @PreAuthorize("hasAuthority('system:org:edit')")
@@ -102,16 +104,16 @@ public class SignCompanyController {
             if (result) {
                 return Result.success();
             } else {
-                return Result.error("更新签约公司失败");
+                return Result.error("更新收费主体失败");
             }
         } catch (Exception e) {
-            log.error("更新签约公司失败", e);
+            log.error("更新收费主体失败", e);
             return Result.error(e.getMessage());
         }
     }
 
     /**
-     * 删除签约公司
+     * 删除收费主体
      */
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAuthority('system:org:remove')")
@@ -121,10 +123,10 @@ public class SignCompanyController {
             if (result) {
                 return Result.success();
             } else {
-                return Result.error("删除签约公司失败");
+                return Result.error("删除收费主体失败");
             }
         } catch (Exception e) {
-            log.error("删除签约公司失败, id: {}", id, e);
+            log.error("删除收费主体失败, id: {}", id, e);
             return Result.error(e.getMessage());
         }
     }

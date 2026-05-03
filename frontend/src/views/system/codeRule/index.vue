@@ -15,7 +15,7 @@
       </div>
 
       <el-table
-        :data="tableData"
+        :data="pagedData"
         v-loading="loading"
         row-key="id"
         border
@@ -80,6 +80,17 @@
           </template>
         </el-table-column>
       </el-table>
+
+      <div class="pagination-wrapper">
+        <el-pagination
+          v-model:current-page="currentPage"
+          v-model:page-size="pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="tableData.length"
+          layout="total, sizes, prev, pager, next, jumper"
+          background
+        />
+      </div>
     </el-card>
 
     <!-- 编辑弹窗 -->
@@ -92,7 +103,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
@@ -107,6 +118,13 @@ const loading = ref(false)
 const tableData = ref([])
 const editVisible = ref(false)
 const currentRule = ref(null)
+const currentPage = ref(1)
+const pageSize = ref(20)
+
+const pagedData = computed(() => {
+  const start = (currentPage.value - 1) * pageSize.value
+  return tableData.value.slice(start, start + pageSize.value)
+})
 
 const hasPermission = (permission) => userStore.hasPermission(permission)
 
@@ -231,5 +249,11 @@ onMounted(() => {
   border-radius: 3px;
   font-size: 12px;
   color: var(--el-color-primary);
+}
+
+.pagination-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-md);
 }
 </style>

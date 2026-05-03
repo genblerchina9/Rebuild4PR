@@ -194,11 +194,13 @@ const loginForm = reactive({
 const loginRules = computed(() => ({
   username: [
     { required: true, message: t('login.usernameRequired'), trigger: 'blur' },
-    { min: 2, max: 50, message: t('login.usernameLength'), trigger: 'blur' }
+    { min: 3, max: 50, message: t('login.usernameLength'), trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9_]+$/, message: t('login.usernamePattern'), trigger: 'blur' }
   ],
   password: [
     { required: true, message: t('login.passwordRequired'), trigger: 'blur' },
-    { min: 6, max: 50, message: t('login.passwordLength'), trigger: 'blur' }
+    { min: 6, max: 50, message: t('login.passwordLength'), trigger: 'blur' },
+    { pattern: /^[a-zA-Z0-9!@#$%^&*()_+={}:;<>?~`\[\]\\-]+$/, message: t('login.passwordPattern'), trigger: 'blur' }
   ],
   orgId: [
     { required: true, message: t('login.orgRequired'), trigger: 'change' }
@@ -210,10 +212,18 @@ const loginRules = computed(() => ({
 }))
 
 const handleLogin = async () => {
+  // 1) 表单本地校验：失败时 el-form-item 内部已显示错误，不再额外 toast
   try {
     await loginFormRef.value.validate()
-    loading.value = true
+  } catch (validationError) {
+    // 表单校验失败的 reject 形如 { fieldName: [{ message, field, ... }] }
+    // 表单内已有红色提示，不再弹 toast 造成噪音
+    return
+  }
 
+  // 2) 调用登录接口
+  loading.value = true
+  try {
     const params = {
       username: loginForm.username.trim(),
       password: loginForm.password,
@@ -246,13 +256,13 @@ const handleLogin = async () => {
       }
     }
   } catch (error) {
-    let errorMessage = t('login.loginError')
-    if (error.response) {
-      errorMessage = error.response.data?.message || errorMessage
-    } else if (error.message) {
-      errorMessage = error.message
+    // 仅 HTTP 400 在 axios 拦截器中被静默（防止前端 form 已提示后再弹通用 toast 重复）
+    // 走到这里说明前端 form rule 没拦住、到了后端 @Valid 兜底，使用后端 message 提示
+    if (error?.response?.status === 400) {
+      const backendMsg = error.response.data?.message
+      if (backendMsg) ElMessage.error(backendMsg)
     }
-    ElMessage.error(errorMessage)
+    // 其他状态（401/429/500 等）axios 拦截器已弹友好 toast，此处不重复
     if (captchaEnabled.value) {
       getCaptcha()
     }

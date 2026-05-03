@@ -21,7 +21,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * 签约公司Service实现
+ * 收费主体Service实现
  */
 @Slf4j
 @Service
@@ -40,8 +40,8 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
             }
             return sysSignCompanyMapper.selectByOrgId(orgId);
         } catch (Exception e) {
-            log.error("按组织ID查询签约公司失败, orgId: {}", orgId, e);
-            throw BusinessException.systemError("查询签约公司失败");
+            log.error("按组织ID查询收费主体失败, orgId: {}", orgId, e);
+            throw BusinessException.systemError("查询收费主体失败");
         }
     }
 
@@ -53,8 +53,8 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
             }
             return sysSignCompanyMapper.selectByOrgIds(orgIds);
         } catch (Exception e) {
-            log.error("按多个组织ID查询签约公司失败", e);
-            throw BusinessException.systemError("查询签约公司失败");
+            log.error("按多个组织ID查询收费主体失败", e);
+            throw BusinessException.systemError("查询收费主体失败");
         }
     }
 
@@ -65,7 +65,7 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
             Long orgId = SecurityUtils.getCurrentOrgId();
             Integer orgLevel = SecurityUtils.getCurrentOrgLevel();
 
-            // 总部用户或无组织信息 → 返回所有启用的签约公司
+            // 总部用户或无组织信息 → 返回所有启用的收费主体
             if (orgId == null || (orgLevel != null && orgLevel == 1)) {
                 LambdaQueryWrapper<SysSignCompany> wrapper = new LambdaQueryWrapper<>();
                 wrapper.eq(SysSignCompany::getDeleted, 0)
@@ -85,8 +85,8 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("获取当前用户可用签约公司失败", e);
-            throw BusinessException.systemError("获取可用签约公司失败");
+            log.error("获取当前用户可用收费主体失败", e);
+            throw BusinessException.systemError("获取可用收费主体失败");
         }
     }
 
@@ -95,7 +95,7 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
     public boolean createSignCompany(SysSignCompany signCompany) {
         try {
             if (signCompany == null) {
-                throw BusinessException.badRequest("签约公司信息不能为空");
+                throw BusinessException.badRequest("收费主体信息不能为空");
             }
             if (!StringUtils.hasText(signCompany.getCompanyName())) {
                 throw BusinessException.badRequest("公司名称不能为空");
@@ -116,8 +116,8 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("创建签约公司失败", e);
-            throw BusinessException.systemError("创建签约公司失败");
+            log.error("创建收费主体失败", e);
+            throw BusinessException.systemError("创建收费主体失败");
         }
     }
 
@@ -126,12 +126,12 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
     public boolean updateSignCompany(SysSignCompany signCompany) {
         try {
             if (signCompany == null || signCompany.getId() == null) {
-                throw BusinessException.badRequest("签约公司ID不能为空");
+                throw BusinessException.badRequest("收费主体ID不能为空");
             }
 
             SysSignCompany existing = this.getById(signCompany.getId());
             if (existing == null || existing.getDeleted() == 1) {
-                throw BusinessException.notFound("签约公司不存在");
+                throw BusinessException.notFound("收费主体不存在");
             }
 
             // 保留审计字段
@@ -142,8 +142,8 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("更新签约公司失败", e);
-            throw BusinessException.systemError("更新签约公司失败");
+            log.error("更新收费主体失败", e);
+            throw BusinessException.systemError("更新收费主体失败");
         }
     }
 
@@ -152,12 +152,12 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
     public boolean deleteSignCompany(Long id) {
         try {
             if (id == null) {
-                throw BusinessException.badRequest("签约公司ID不能为空");
+                throw BusinessException.badRequest("收费主体ID不能为空");
             }
 
             SysSignCompany existing = this.getById(id);
             if (existing == null || existing.getDeleted() == 1) {
-                throw BusinessException.notFound("签约公司不存在");
+                throw BusinessException.notFound("收费主体不存在");
             }
 
             // 逻辑删除
@@ -166,8 +166,8 @@ public class SysSignCompanyServiceImpl extends ServiceImpl<SysSignCompanyMapper,
         } catch (BusinessException e) {
             throw e;
         } catch (Exception e) {
-            log.error("删除签约公司失败, id: {}", id, e);
-            throw BusinessException.systemError("删除签约公司失败");
+            log.error("删除收费主体失败, id: {}", id, e);
+            throw BusinessException.systemError("删除收费主体失败");
         }
     }
 

@@ -34,7 +34,7 @@ jwt:
 
 # 系统配置
 system:
-  upload-allowed-types: jpg,jpeg,png,pdf,doc,docx,xls,xlsx
+  upload-allowed-types: jpg,jpeg,png,webp,gif,bmp,pdf,doc,docx,xls,xlsx
   upload-max-size: 10
   upload-path: ${UPLOAD_PATH:/app/upload/}
 

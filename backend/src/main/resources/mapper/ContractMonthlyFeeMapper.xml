@@ -68,6 +68,7 @@
                f.`year_month` AS yearMonth, f.period_num AS periodNum, f.payment_plan_id AS paymentPlanId,
                f.bill_date AS billDate, f.due_date AS dueDate,
                f.fee_item_id AS feeItemId, f.fee_item_name AS feeItemName,
+               f.sign_company_id AS signCompanyId, f.sign_company_name AS signCompanyName,
                f.original_amount AS originalAmount, f.actual_amount AS actualAmount,
                f.is_free AS isFree, f.status, f.remark,
                f.rent_calc_type AS rentCalcType, f.sales_amount AS salesAmount,
@@ -75,17 +76,20 @@
                f.is_refundable AS isRefundable, f.refund_status AS refundStatus,
                f.refund_amount AS refundAmount, f.refund_time AS refundTime,
                f.create_time AS createTime, f.created_by AS createdBy,
-               c.contract_no AS contractNo, m.merchant_name AS merchantName
+               COALESCE(c.contract_no, jc.contract_no) AS contractNo,
+               COALESCE(m.merchant_name, jc.merchant_name) AS merchantName,
+               CASE WHEN jc.id IS NOT NULL THEN 'JOINT' ELSE 'RENTAL' END AS contractType
         FROM contract_monthly_fee f
         LEFT JOIN merchant_contract c ON f.contract_id = c.id
         LEFT JOIN merchant_info m ON c.merchant_id = m.id AND m.deleted = 0
+        LEFT JOIN joint_contract jc ON f.contract_id = jc.id AND jc.deleted = 0
         WHERE f.deleted = 0
           AND f.fee_source IN ('MANUAL', 'IMPORTED', 'RENOVATION')
         <if test="contractNo != null and contractNo != ''">
-            AND c.contract_no LIKE CONCAT('%', #{contractNo}, '%')
+            AND COALESCE(c.contract_no, jc.contract_no) LIKE CONCAT('%', #{contractNo}, '%')
         </if>
         <if test="merchantName != null and merchantName != ''">
-            AND m.merchant_name LIKE CONCAT('%', #{merchantName}, '%')
+            AND COALESCE(m.merchant_name, jc.merchant_name) LIKE CONCAT('%', #{merchantName}, '%')
         </if>
         <if test="yearMonth != null and yearMonth != ''">
             AND f.`year_month` = #{yearMonth}
@@ -96,6 +100,7 @@
         <if test="status != null and status != ''">
             AND f.status = #{status}
         </if>
+        ${dataScopeSql}
         ORDER BY f.create_time DESC
     </select>
 

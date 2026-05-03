@@ -67,6 +67,22 @@
       </el-col>
     </el-row>
 
+    <!-- E4: 出租率环比趋势 -->
+    <el-card v-if="leaseRateTrends.length" shadow="hover" class="chart-card" style="margin-bottom: 16px">
+      <template #header>
+        <div class="card-header"><span>近6月出租率趋势</span></div>
+      </template>
+      <div class="trend-row">
+        <div v-for="item in leaseRateTrends" :key="item.yearMonth" class="trend-item">
+          <div class="trend-month">{{ item.yearMonth }}</div>
+          <div class="trend-rate" :class="getLeaseRateClass(Number(item.leaseRate || 0))">{{ Number(item.leaseRate || 0).toFixed(1) }}%</div>
+          <div v-if="item.momChange != null" class="trend-change" :class="{ up: Number(item.momChange) > 0, down: Number(item.momChange) < 0 }">
+            {{ Number(item.momChange) >= 0 ? '+' : '' }}{{ Number(item.momChange).toFixed(1) }}pp
+          </div>
+        </div>
+      </div>
+    </el-card>
+
     <!-- 图表区域 -->
     <el-row :gutter="16" class="chart-row">
       <el-col :span="14">
@@ -169,8 +185,8 @@
         :height="vacantTableHeight"
       >
         <vxe-column type="seq" title="#" width="50" align="center" />
-        <vxe-column field="shopCode" title="铺位编号" width="160" />
-        <vxe-column field="shopName" title="铺位名称" min-width="140" />
+        <vxe-column field="shopCode" title="资产编号" width="160" />
+        <vxe-column field="shopName" title="资产名称" min-width="140" />
         <vxe-column field="floorName" title="楼层" width="100" />
         <vxe-column field="businessTypeName" title="业态" width="100">
           <template #default="{ row }">{{ row.businessTypeName || '-' }}</template>
@@ -243,6 +259,9 @@ function toggleVacantFullscreen() {
 // 表格明细数据
 const tableData = ref([])
 
+// E4: 月度出租率趋势
+const leaseRateTrends = ref([])
+
 // 图表 DOM 引用
 const barChartRef = ref(null)
 const pieChartRef = ref(null)
@@ -278,6 +297,9 @@ async function fetchData(params = {}) {
 
     // 明细列表 - 合并楼层和业态数据
     tableData.value = byFloor
+
+    // E4: 月度出租率趋势
+    leaseRateTrends.value = data.monthlyTrends || []
 
     // 图表数据
     nextTick(() => {
@@ -668,4 +690,16 @@ onBeforeUnmount(() => {
   color: var(--danger);
   font-weight: 600;
 }
+
+.trend-row {
+  display: flex; gap: 12px;
+}
+.trend-item {
+  flex: 1; text-align: center; padding: 12px 8px; border-radius: 8px; background: var(--bg-section);
+}
+.trend-month { font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+.trend-rate { font-size: 20px; font-weight: 700; }
+.trend-change { font-size: 12px; margin-top: 4px; }
+.trend-change.up { color: var(--success); }
+.trend-change.down { color: var(--danger); }
 </style>

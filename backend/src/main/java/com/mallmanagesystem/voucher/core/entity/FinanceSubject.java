@@ -82,12 +82,12 @@ public class FinanceSubject implements Serializable {
     @TableField("channel_name")
     private String channelName;
 
-    /** 签约公司ID（仅SUPPLIER_CHANNEL类型使用） */
+    /** 收费主体ID（仅SUPPLIER_CHANNEL类型使用） */
     @TableField("sign_company_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long signCompanyId;
 
-    /** 签约公司名称 */
+    /** 收费主体名称 */
     @TableField("sign_company_name")
     private String signCompanyName;
 

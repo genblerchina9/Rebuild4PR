@@ -9,7 +9,7 @@ import lombok.EqualsAndHashCode;
 import java.time.LocalDateTime;
 
 /**
- * 签约公司实体类
+ * 收费主体实体类
  * 管理集团/门店下的多个法人主体
  */
 @Data

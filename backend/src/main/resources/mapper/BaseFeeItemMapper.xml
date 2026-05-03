@@ -10,10 +10,17 @@
         <result column="calc_type" property="calcType"/>
         <result column="default_value" property="defaultValue"/>
         <result column="unit" property="unit"/>
+        <result column="invoice_goods_name" property="invoiceGoodsName"/>
+        <result column="tax_classify_code" property="taxClassifyCode"/>
+        <result column="tax_code_id" property="taxCodeId"/>
+        <result column="tax_rate" property="taxRate"/>
+        <result column="fee_attribute" property="feeAttribute"/>
+        <result column="collection_method" property="collectionMethod"/>
         <result column="is_system" property="isSystem"/>
         <result column="auto_create" property="autoCreate"/>
         <result column="sort_order" property="sortOrder"/>
         <result column="status" property="status"/>
+        <result column="is_refundable" property="isRefundable"/>
         <result column="deleted" property="deleted"/>
         <result column="create_by" property="createBy"/>
         <result column="create_time" property="createTime"/>
@@ -24,8 +31,10 @@
 
     <sql id="selectBaseFeeItemVo">
         select id, item_code, item_name, item_category, calc_type, default_value, unit,
-               is_system, auto_create, sort_order, status, deleted, create_by, create_time,
-               update_by, update_time, remark
+               invoice_goods_name, tax_classify_code, tax_code_id, tax_rate,
+               fee_attribute, collection_method,
+               is_system, auto_create, sort_order, status, is_refundable, deleted,
+               create_by, create_time, update_by, update_time, remark
         from base_fee_item
     </sql>
 

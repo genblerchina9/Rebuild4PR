@@ -92,6 +92,14 @@ public class BaseFeeItem implements Serializable {
     @TableField("tax_rate")
     private BigDecimal taxRate;
 
+    /** 费用属性：COST-记成本/FEE-记费用 */
+    @TableField("fee_attribute")
+    private String feeAttribute;
+
+    /** 收款方式：DEDUCT-账扣/CASH-现金 */
+    @TableField("collection_method")
+    private String collectionMethod;
+
     /**
      * 是否系统内置（0否 1是）
      */

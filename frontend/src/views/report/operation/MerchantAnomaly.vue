@@ -39,7 +39,7 @@
                     empty-text="暂无下滑预警">
             <el-table-column type="index" label="#" width="40" />
             <el-table-column prop="merchantName" label="商户" min-width="100" show-overflow-tooltip />
-            <el-table-column prop="shopName" label="铺位" width="90" show-overflow-tooltip />
+            <el-table-column prop="shopName" label="资产" width="90" show-overflow-tooltip />
             <el-table-column prop="currentSales" label="本期销售" width="100" align="right">
               <template #default="{ row }">{{ formatMoney(row.currentSales) }}</template>
             </el-table-column>
@@ -69,7 +69,7 @@
                     empty-text="暂无坪效预警">
             <el-table-column type="index" label="#" width="40" />
             <el-table-column prop="merchantName" label="商户" min-width="100" show-overflow-tooltip />
-            <el-table-column prop="shopName" label="铺位" width="90" show-overflow-tooltip />
+            <el-table-column prop="shopName" label="资产" width="90" show-overflow-tooltip />
             <el-table-column prop="currentSales" label="销售额" width="100" align="right">
               <template #default="{ row }">{{ formatMoney(row.currentSales) }}</template>
             </el-table-column>
@@ -140,14 +140,14 @@ const handleSearch = (params) => { loadData(params) }
 const handleExport = () => {
   const declineColumns = [
     { key: 'merchantName', title: '商户' },
-    { key: 'shopName', title: '铺位' },
+    { key: 'shopName', title: '资产' },
     { key: 'currentSales', title: '本期销售' },
     { key: 'previousSales', title: '上期销售' },
     { key: 'changeRate', title: '变化率(%)' }
   ]
   const efficiencyColumns = [
     { key: 'merchantName', title: '商户' },
-    { key: 'shopName', title: '铺位' },
+    { key: 'shopName', title: '资产' },
     { key: 'currentSales', title: '销售额' },
     { key: 'efficiency', title: '坪效' },
     { key: 'businessType', title: '业态' }

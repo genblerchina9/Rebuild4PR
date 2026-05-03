@@ -35,6 +35,11 @@ public interface IAssetShopService extends IService<AssetShop> {
     List<AssetShop> getAllShops();
 
     /**
+     * 获取铺位列表（可按状态筛选）
+     */
+    List<AssetShop> getAllShops(String status);
+
+    /**
      * 根据ID获取铺位详情
      *
      * @param id 铺位ID

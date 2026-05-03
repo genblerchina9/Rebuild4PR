@@ -29,6 +29,9 @@ public class WorkOrderEfficiencyVO {
     /** 超时率(%) */
     private BigDecimal overdueRate;
 
+    /** 平均处理时长同比（百分点变化） */
+    private BigDecimal avgHandlingHoursYoy;
+
     /** 近30天每日工单创建趋势 */
     private List<DailyTrend> dailyTrends;
 
