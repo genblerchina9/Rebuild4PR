@@ -66,6 +66,33 @@ public class Bill implements Serializable {
     private String feeType;
 
     /**
+     * 账单方向：RECEIVABLE 应收 / PAYABLE 应付。老数据默认 RECEIVABLE。
+     */
+    @TableField("direction")
+    private String direction;
+
+    /**
+     * 账单来源：LEASE_FEE / JOINT_SETTLEMENT / SELF_PURCHASE / UNIFIED_CASHIER / OTHER。
+     * 老数据默认 LEASE_FEE。
+     */
+    @TableField("bill_source")
+    private String billSource;
+
+    /**
+     * 对手方ID（统一 merchant_info.id；联营=商户 / 自营=供应商）。
+     */
+    @TableField("partner_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long partnerId;
+
+    /**
+     * 业务管理部门ID（双线管理-业务线）。
+     */
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
+    /**
      * 分段ID
      */
     @TableField("period_id")
