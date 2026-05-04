@@ -38,6 +38,11 @@ public class SalesRecord implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long storeId;
 
+    /** 业务部门ID（双线管理：物理线 org_id/shop_id + 业务线 dept_id） */
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
     /** 交易号 */
     @TableField("transaction_no")
     private String transactionNo;
