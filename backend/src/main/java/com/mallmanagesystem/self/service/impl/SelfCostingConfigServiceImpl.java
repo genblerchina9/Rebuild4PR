@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.format.DateTimeFormatter;
@@ -46,6 +47,7 @@ public class SelfCostingConfigServiceImpl extends ServiceImpl<SelfCostingConfigM
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Long> create(SelfCostingConfigDTO dto) {
         // 校验配置类型合法性
         if (!StringUtils.hasText(dto.getConfigType())) {
@@ -89,6 +91,7 @@ public class SelfCostingConfigServiceImpl extends ServiceImpl<SelfCostingConfigM
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Void> update(SelfCostingConfigDTO dto) {
         if (dto.getId() == null) {
             return Result.error("配置ID不能为空");
@@ -121,6 +124,7 @@ public class SelfCostingConfigServiceImpl extends ServiceImpl<SelfCostingConfigM
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Void> delete(Long id) {
         SelfCostingConfig existing = baseMapper.selectById(id);
         if (existing == null) {

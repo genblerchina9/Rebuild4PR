@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.format.DateTimeFormatter;
@@ -53,6 +54,7 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Long> create(SelfWarehouseDTO dto) {
         // 校验仓库编码唯一
         Long count = baseMapper.selectCount(
@@ -72,6 +74,7 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Void> update(SelfWarehouseDTO dto) {
         if (dto.getId() == null) {
             return Result.error("仓库ID不能为空");
@@ -99,6 +102,7 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Void> delete(Long id) {
         SelfWarehouse existing = baseMapper.selectById(id);
         if (existing == null) {
@@ -200,6 +204,7 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
     public Result<Void> updateStatus(Long id, Integer status) {
         SelfWarehouse existing = baseMapper.selectById(id);
         if (existing == null) {
