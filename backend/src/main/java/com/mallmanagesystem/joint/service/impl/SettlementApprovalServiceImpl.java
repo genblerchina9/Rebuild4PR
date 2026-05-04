@@ -2,8 +2,8 @@ package com.mallmanagesystem.joint.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.mallmanagesystem.common.BusinessException;
-import com.mallmanagesystem.joint.entity.JointSettlement;
-import com.mallmanagesystem.joint.mapper.JointSettlementMapper;
+import com.mallmanagesystem.joint.entity.BusinessSettlement;
+import com.mallmanagesystem.joint.mapper.BusinessSettlementMapper;
 import com.mallmanagesystem.joint.service.ISettlementApprovalService;
 import com.mallmanagesystem.workflow.dto.ProcessProgressDTO;
 import com.mallmanagesystem.workflow.service.IWorkflowService;
@@ -20,19 +20,19 @@ import java.util.Map;
 public class SettlementApprovalServiceImpl implements ISettlementApprovalService {
 
     @Resource
-    private JointSettlementMapper settlementMapper;
+    private BusinessSettlementMapper settlementMapper;
 
     @Resource
     private IWorkflowService workflowService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public JointSettlement submitSettlementApproval(Long settlementId) {
+    public BusinessSettlement submitSettlementApproval(Long settlementId) {
         if (settlementId == null) {
             throw BusinessException.badRequest("结算单ID不能为空");
         }
 
-        JointSettlement s = settlementMapper.selectById(settlementId);
+        BusinessSettlement s = settlementMapper.selectById(settlementId);
         if (s == null) {
             throw BusinessException.notFound("结算单不存在");
         }
@@ -62,11 +62,11 @@ public class SettlementApprovalServiceImpl implements ISettlementApprovalService
             throw new RuntimeException("启动审批流程失败");
         }
 
-        LambdaUpdateWrapper<JointSettlement> wrapper = new LambdaUpdateWrapper<>();
-        wrapper.eq(JointSettlement::getId, settlementId)
-                .set(JointSettlement::getStatus, "REVIEWING")
-                .set(JointSettlement::getApprovalStatus, "APPROVING")
-                .set(JointSettlement::getApprovalInstanceId, instanceId);
+        LambdaUpdateWrapper<BusinessSettlement> wrapper = new LambdaUpdateWrapper<>();
+        wrapper.eq(BusinessSettlement::getId, settlementId)
+                .set(BusinessSettlement::getStatus, "REVIEWING")
+                .set(BusinessSettlement::getApprovalStatus, "APPROVING")
+                .set(BusinessSettlement::getApprovalInstanceId, instanceId);
         settlementMapper.update(null, wrapper);
 
         log.info("联营结算审批流程已启动: settlementId={}, settlementNo={}, processInstanceId={}",
@@ -78,7 +78,7 @@ public class SettlementApprovalServiceImpl implements ISettlementApprovalService
     @Override
     public boolean canSubmitApproval(Long settlementId) {
         if (settlementId == null) return false;
-        JointSettlement s = settlementMapper.selectById(settlementId);
+        BusinessSettlement s = settlementMapper.selectById(settlementId);
         if (s == null) return false;
         if (!"DRAFT".equals(s.getStatus())) return false;
         return !workflowService.hasRunningProcess("SETTLEMENT", settlementId);
@@ -87,7 +87,7 @@ public class SettlementApprovalServiceImpl implements ISettlementApprovalService
     @Override
     public ProcessProgressDTO getApprovalProgress(Long settlementId) {
         if (settlementId == null) return null;
-        JointSettlement s = settlementMapper.selectById(settlementId);
+        BusinessSettlement s = settlementMapper.selectById(settlementId);
         if (s == null || s.getApprovalInstanceId() == null) return null;
         return workflowService.getProcessProgress(s.getApprovalInstanceId());
     }
@@ -95,7 +95,7 @@ public class SettlementApprovalServiceImpl implements ISettlementApprovalService
     @Override
     public boolean isInApproval(Long settlementId) {
         if (settlementId == null) return false;
-        JointSettlement s = settlementMapper.selectById(settlementId);
+        BusinessSettlement s = settlementMapper.selectById(settlementId);
         if (s == null) return false;
         return "APPROVING".equals(s.getApprovalStatus());
     }

@@ -1,11 +1,11 @@
 package com.mallmanagesystem.joint.service;
 
-import com.mallmanagesystem.joint.entity.JointSettlement;
+import com.mallmanagesystem.joint.entity.BusinessSettlement;
 import com.mallmanagesystem.workflow.dto.ProcessProgressDTO;
 
 public interface ISettlementApprovalService {
 
-    JointSettlement submitSettlementApproval(Long settlementId);
+    BusinessSettlement submitSettlementApproval(Long settlementId);
 
     boolean canSubmitApproval(Long settlementId);
 

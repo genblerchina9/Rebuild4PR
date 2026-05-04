@@ -17,8 +17,8 @@ import java.time.LocalDateTime;
  * @since 2026-03-28
  */
 @Data
-@TableName("joint_settlement")
-public class JointSettlement implements Serializable {
+@TableName("business_settlement")
+public class BusinessSettlement implements Serializable {
 
     private static final long serialVersionUID = 1L;
 

@@ -2041,7 +2041,7 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
 
     @Autowired
     @Lazy
-    private com.mallmanagesystem.joint.service.IJointSettlementService jointSettlementService;
+    private com.mallmanagesystem.joint.service.IBusinessSettlementService businessSettlementService;
 
     @Autowired
     private com.mallmanagesystem.joint.mapper.JointSettlementFeeMapper jointSettlementFeeMapper;
@@ -2105,18 +2105,18 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
                         .set(ContractPaymentPlan::getPlanAmount, cur.add(added)));
                 }
             } else {
-                // 联营合同 → 匹配 joint_settlement
-                List<com.mallmanagesystem.joint.entity.JointSettlement> settlements =
-                    jointSettlementService.list(
-                        new LambdaQueryWrapper<com.mallmanagesystem.joint.entity.JointSettlement>()
-                            .eq(com.mallmanagesystem.joint.entity.JointSettlement::getContractId, contractId)
+                // 联营合同 → 匹配 business_settlement
+                List<com.mallmanagesystem.joint.entity.BusinessSettlement> settlements =
+                    businessSettlementService.list(
+                        new LambdaQueryWrapper<com.mallmanagesystem.joint.entity.BusinessSettlement>()
+                            .eq(com.mallmanagesystem.joint.entity.BusinessSettlement::getContractId, contractId)
                             .last("LIMIT 1"));
                 if (settlements.isEmpty()) {
                     for (Bill f : group) {
                         failed.add(simpleMap(f.getFeeItemName(), yearMonth + " 该联营合同无结算单，请先在联营结算模块生成结算单"));
                     }
                 } else {
-                    com.mallmanagesystem.joint.entity.JointSettlement settlement = settlements.get(0);
+                    com.mallmanagesystem.joint.entity.BusinessSettlement settlement = settlements.get(0);
                     for (Bill f : group) {
                         com.mallmanagesystem.joint.entity.JointSettlementFee sf =
                             new com.mallmanagesystem.joint.entity.JointSettlementFee();

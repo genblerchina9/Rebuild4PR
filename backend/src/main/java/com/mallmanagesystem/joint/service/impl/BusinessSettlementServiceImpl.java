@@ -24,7 +24,7 @@ import com.mallmanagesystem.joint.calculator.JointCommissionCalculator.Commissio
 import com.mallmanagesystem.joint.dto.*;
 import com.mallmanagesystem.joint.entity.*;
 import com.mallmanagesystem.joint.mapper.*;
-import com.mallmanagesystem.joint.service.IJointSettlementService;
+import com.mallmanagesystem.joint.service.IBusinessSettlementService;
 import com.mallmanagesystem.mapper.SalesPaymentMapper;
 import com.mallmanagesystem.mapper.SalesRecordMapper;
 import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
@@ -54,8 +54,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 @Slf4j
-public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMapper, JointSettlement>
-        implements IJointSettlementService {
+public class BusinessSettlementServiceImpl extends ServiceImpl<BusinessSettlementMapper, BusinessSettlement>
+        implements IBusinessSettlementService {
 
     private final JointContractMapper contractMapper;
     private final JointContractShopMapper contractShopMapper;
@@ -82,21 +82,21 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
 
     @Override
     public PageResult<JointSettlementListVO> getSettlementPage(JointSettlementQueryDTO query) {
-        Page<JointSettlement> page = new Page<>(query.getPageNum(), query.getPageSize());
-        LambdaQueryWrapper<JointSettlement> wrapper = new LambdaQueryWrapper<>();
+        Page<BusinessSettlement> page = new Page<>(query.getPageNum(), query.getPageSize());
+        LambdaQueryWrapper<BusinessSettlement> wrapper = new LambdaQueryWrapper<>();
         wrapper.eq(StringUtils.hasText(query.getSettlementMonth()),
-                JointSettlement::getSettlementMonth, query.getSettlementMonth())
+                BusinessSettlement::getSettlementMonth, query.getSettlementMonth())
                .eq(query.getMerchantId() != null,
-                JointSettlement::getMerchantId, query.getMerchantId())
+                BusinessSettlement::getMerchantId, query.getMerchantId())
                .like(StringUtils.hasText(query.getMerchantName()),
-                JointSettlement::getMerchantName, query.getMerchantName())
+                BusinessSettlement::getMerchantName, query.getMerchantName())
                .eq(StringUtils.hasText(query.getStatus()),
-                JointSettlement::getStatus, query.getStatus())
+                BusinessSettlement::getStatus, query.getStatus())
                .ge(query.getStartDateBegin() != null,
-                JointSettlement::getSettlementStartDate, query.getStartDateBegin())
+                BusinessSettlement::getSettlementStartDate, query.getStartDateBegin())
                .le(query.getEndDateEnd() != null,
-                JointSettlement::getSettlementEndDate, query.getEndDateEnd())
-               .orderByDesc(JointSettlement::getCreateTime);
+                BusinessSettlement::getSettlementEndDate, query.getEndDateEnd())
+               .orderByDesc(BusinessSettlement::getCreateTime);
 
         // 数据权限过滤（org_id 维度）
         dataScopeHelper.applyTo(wrapper, "org_id", null, "create_by");
@@ -111,10 +111,10 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
             if (contractIds.isEmpty()) {
                 return PageResult.of(new ArrayList<>(), 0L, query.getPageSize(), query.getPageNum());
             }
-            wrapper.in(JointSettlement::getContractId, contractIds);
+            wrapper.in(BusinessSettlement::getContractId, contractIds);
         }
 
-        Page<JointSettlement> result = baseMapper.selectPage(page, wrapper);
+        Page<BusinessSettlement> result = baseMapper.selectPage(page, wrapper);
 
         List<JointSettlementListVO> voList = result.getRecords().stream()
                 .map(this::convertToListVO)
@@ -167,9 +167,9 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
                         .calculateSegments(yearMonth, settlementDay, advanceDays);
 
         // 检查是否已存在结算单
-        LambdaQueryWrapper<JointSettlement> existWrapper = new LambdaQueryWrapper<>();
-        existWrapper.eq(JointSettlement::getContractId, contractId)
-                    .eq(JointSettlement::getSettlementMonth, yearMonth);
+        LambdaQueryWrapper<BusinessSettlement> existWrapper = new LambdaQueryWrapper<>();
+        existWrapper.eq(BusinessSettlement::getContractId, contractId)
+                    .eq(BusinessSettlement::getSettlementMonth, yearMonth);
         Long existCount = baseMapper.selectCount(existWrapper);
         if (existCount != null && existCount > 0) {
             throw new RuntimeException("Settlement already exists for contract " +
@@ -224,7 +224,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         BigDecimal paymentFee = calculatePaymentFee(contractId, monthlyData);
 
         // Build settlement entity
-        JointSettlement settlement = new JointSettlement();
+        BusinessSettlement settlement = new BusinessSettlement();
         settlement.setSettlementNo(generateSettlementNo());
         settlement.setContractId(contractId);
         settlement.setMerchantId(contract.getMerchantId());
@@ -297,7 +297,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
 
     @Override
     public JointSettlementDetailVO getSettlementDetail(Long id) {
-        JointSettlement settlement = baseMapper.selectById(id);
+        BusinessSettlement settlement = baseMapper.selectById(id);
         if (settlement == null) {
             throw new RuntimeException("Settlement not found: " + id);
         }
@@ -514,7 +514,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void confirmSettlement(Long id) {
-        JointSettlement settlement = baseMapper.selectById(id);
+        BusinessSettlement settlement = baseMapper.selectById(id);
         if (settlement == null) {
             throw new RuntimeException("Settlement not found: " + id);
         }
@@ -528,7 +528,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void executeSettlement(Long id, BigDecimal adjustmentAmount, String remark) {
-        JointSettlement settlement = baseMapper.selectById(id);
+        BusinessSettlement settlement = baseMapper.selectById(id);
         if (settlement == null) {
             throw new RuntimeException("Settlement not found: " + id);
         }
@@ -552,7 +552,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void markAsPaid(Long id, String paymentVoucher) {
-        JointSettlement settlement = baseMapper.selectById(id);
+        BusinessSettlement settlement = baseMapper.selectById(id);
         if (settlement == null) {
             throw new RuntimeException("Settlement not found: " + id);
         }
@@ -566,11 +566,11 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     }
 
     @Override
-    public List<JointSettlement> getPendingSettlements(Long contractId) {
-        LambdaQueryWrapper<JointSettlement> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(JointSettlement::getContractId, contractId)
-               .in(JointSettlement::getStatus, "DRAFT", "CONFIRMED")
-               .orderByAsc(JointSettlement::getSettlementMonth);
+    public List<BusinessSettlement> getPendingSettlements(Long contractId) {
+        LambdaQueryWrapper<BusinessSettlement> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(BusinessSettlement::getContractId, contractId)
+               .in(BusinessSettlement::getStatus, "DRAFT", "CONFIRMED")
+               .orderByAsc(BusinessSettlement::getSettlementMonth);
         return baseMapper.selectList(wrapper);
     }
 
@@ -690,7 +690,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
                 }
             }
 
-            JointSettlement settlement = baseMapper.selectById(settlementId);
+            BusinessSettlement settlement = baseMapper.selectById(settlementId);
             if (settlement != null) {
                 settlement.setPayableAmount(totalTaxedSettlement.subtract(totalDeduct)
                         .setScale(2, RoundingMode.HALF_UP));
@@ -743,7 +743,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
      * 生成商品明细（从 sales_item 按 product_id 分组）
      * @return 含税结算金额合计
      */
-    private BigDecimal generateSettlementItems(JointSettlement settlement, JointContract contract, String yearMonth) {
+    private BigDecimal generateSettlementItems(BusinessSettlement settlement, JointContract contract, String yearMonth) {
         Long contractId = contract.getId();
 
         // 查询当月该合同的所有销售报告
@@ -881,7 +881,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
      * 生成费用明细（从 joint_contract_fee_item + base_fee_item）
      * @return 账扣费用合计（影响应付金额）
      */
-    private BigDecimal generateSettlementFees(JointSettlement settlement, JointContract contract,
+    private BigDecimal generateSettlementFees(BusinessSettlement settlement, JointContract contract,
                                                String yearMonth, BigDecimal totalSales) {
         Long contractId = contract.getId();
 
@@ -964,7 +964,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         return deductFees;
     }
 
-    private JointSettlementListVO convertToListVO(JointSettlement settlement) {
+    private JointSettlementListVO convertToListVO(BusinessSettlement settlement) {
         JointSettlementListVO vo = new JointSettlementListVO();
         vo.setId(settlement.getId());
         vo.setSettlementNo(settlement.getSettlementNo());
@@ -1192,7 +1192,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     @Override
     @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
     public void linkFeesToSettlement(List<Long> feeIds, Long settlementId) {
-        JointSettlement settlement = this.getById(settlementId);
+        BusinessSettlement settlement = this.getById(settlementId);
         if (settlement == null) {
             throw new com.mallmanagesystem.common.BusinessException("结算单不存在");
         }

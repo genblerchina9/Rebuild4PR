@@ -3,7 +3,7 @@ package com.mallmanagesystem.joint.service;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.joint.dto.*;
-import com.mallmanagesystem.joint.entity.JointSettlement;
+import com.mallmanagesystem.joint.entity.BusinessSettlement;
 import com.mallmanagesystem.joint.calculator.JointCommissionCalculator.CommissionResult;
 
 import java.math.BigDecimal;
@@ -15,7 +15,7 @@ import java.util.List;
  * @author system
  * @since 2026-03-28
  */
-public interface IJointSettlementService extends IService<JointSettlement> {
+public interface IBusinessSettlementService extends IService<BusinessSettlement> {
 
     /**
      * 分页查询结算单列表
@@ -66,7 +66,7 @@ public interface IJointSettlementService extends IService<JointSettlement> {
      * @param contractId 合同ID
      * @return 待清算结算单列表
      */
-    List<JointSettlement> getPendingSettlements(Long contractId);
+    List<BusinessSettlement> getPendingSettlements(Long contractId);
     /**
      * 录入销售数据
      *
