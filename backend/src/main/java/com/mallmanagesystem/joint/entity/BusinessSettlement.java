@@ -35,6 +35,11 @@ public class BusinessSettlement implements Serializable {
     @TableField("business_mode")
     private String businessMode;
 
+    /** 业务部门ID（双线管理：物理线 shop_id + 业务线 dept_id） */
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
     /** 结算单号 */
     @TableField("settlement_no")
     private String settlementNo;

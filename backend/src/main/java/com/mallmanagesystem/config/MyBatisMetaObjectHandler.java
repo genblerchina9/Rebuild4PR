@@ -33,6 +33,13 @@ public class MyBatisMetaObjectHandler implements MetaObjectHandler {
                 setFieldValByName("orgId", currentOrgId, metaObject);
             }
         }
+        // deptId 自动填充：仅当业务侧未显式设置且当前用户上下文有 deptId 时
+        if (metaObject.hasSetter("deptId") && getFieldValByName("deptId", metaObject) == null) {
+            Long currentDeptId = getCurrentDeptIdSafe();
+            if (currentDeptId != null) {
+                setFieldValByName("deptId", currentDeptId, metaObject);
+            }
+        }
         this.strictInsertFill(metaObject, "createTime", LocalDateTime.class, LocalDateTime.now());
         this.strictInsertFill(metaObject, "updateTime", LocalDateTime.class, LocalDateTime.now());
         this.strictInsertFill(metaObject, "deleted", Integer.class, 0);
@@ -60,6 +67,14 @@ public class MyBatisMetaObjectHandler implements MetaObjectHandler {
     private Long getCurrentOrgIdSafe() {
         try {
             return SecurityUtils.getCurrentOrgId();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Long getCurrentDeptIdSafe() {
+        try {
+            return SecurityUtils.getCurrentDeptId();
         } catch (Exception e) {
             return null;
         }

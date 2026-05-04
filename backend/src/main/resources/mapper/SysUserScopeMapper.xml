@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SysUserScopeMapper">
+
+    <select id="selectByHolder" resultType="com.mallmanagesystem.entity.SysUserScope">
+        SELECT id, holder_type, holder_id, scope_type, scope_id, permission_type, create_by, create_time
+        FROM sys_user_scope
+        WHERE holder_type = #{holderType}
+          AND holder_id = #{holderId}
+          <if test="permissionType != null and permissionType != ''">
+              AND permission_type = #{permissionType}
+          </if>
+        ORDER BY scope_type, scope_id
+    </select>
+
+    <delete id="deleteByHolder">
+        DELETE FROM sys_user_scope
+        WHERE holder_type = #{holderType}
+          AND holder_id = #{holderId}
+    </delete>
+
+</mapper>
