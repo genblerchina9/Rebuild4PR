@@ -1,7 +1,7 @@
 package com.mallmanagesystem.joint.mapper;
 
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
-import com.mallmanagesystem.joint.entity.JointSettlement;
+import com.mallmanagesystem.joint.entity.BusinessSettlement;
 import org.apache.ibatis.annotations.Mapper;
 
 /**
@@ -11,6 +11,6 @@ import org.apache.ibatis.annotations.Mapper;
  * @since 2026-03-28
  */
 @Mapper
-public interface JointSettlementMapper extends BaseMapper<JointSettlement> {
+public interface BusinessSettlementMapper extends BaseMapper<BusinessSettlement> {
 
 }

@@ -156,7 +156,7 @@
     </resultMap>
 
     <!-- 结算单 -->
-    <resultMap id="SettlementResultMap" type="com.mallmanagesystem.joint.entity.JointSettlement">
+    <resultMap id="SettlementResultMap" type="com.mallmanagesystem.joint.entity.BusinessSettlement">
         <id column="id" property="id"/>
         <result column="settlement_no" property="settlementNo"/>
         <result column="contract_id" property="contractId"/>

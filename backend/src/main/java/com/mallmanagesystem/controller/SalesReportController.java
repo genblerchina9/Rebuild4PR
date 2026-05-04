@@ -7,13 +7,13 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.SalesImportResultDTO;
 import com.mallmanagesystem.dto.SalesReportSubmitDTO;
-import com.mallmanagesystem.entity.MerchantSalesItem;
-import com.mallmanagesystem.entity.MerchantSalesPayment;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesItem;
+import com.mallmanagesystem.entity.SalesPayment;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.entity.MerchantProduct;
 import com.mallmanagesystem.entity.SysPayInstrument;
-import com.mallmanagesystem.mapper.MerchantSalesItemMapper;
-import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
+import com.mallmanagesystem.mapper.SalesItemMapper;
+import com.mallmanagesystem.mapper.SalesPaymentMapper;
 import com.mallmanagesystem.service.ISalesReportService;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -46,15 +46,15 @@ import java.util.Map;
 public class SalesReportController {
 
     private final ISalesReportService salesReportService;
-    private final MerchantSalesItemMapper salesItemMapper;
-    private final MerchantSalesPaymentMapper salesPaymentMapper;
+    private final SalesItemMapper salesItemMapper;
+    private final SalesPaymentMapper salesPaymentMapper;
 
     /**
      * 分页查询销售上报记录
      */
     @GetMapping("/page")
     @PreAuthorize("hasAuthority('operation:sales:list')")
-    public Result<IPage<MerchantSalesReport>> getPage(
+    public Result<IPage<SalesRecord>> getPage(
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "20") Integer pageSize,
             @RequestParam(required = false) String status,
@@ -65,8 +65,8 @@ public class SalesReportController {
             @RequestParam(required = false) String businessType,
             @RequestParam(required = false) String keyword) {
         try {
-            Page<MerchantSalesReport> page = new Page<>(pageNum, pageSize);
-            MerchantSalesReport query = new MerchantSalesReport();
+            Page<SalesRecord> page = new Page<>(pageNum, pageSize);
+            SalesRecord query = new SalesRecord();
             query.setStatus(status);
             query.setReportMonth(reportMonth);
             query.setShopId(shopId);
@@ -74,7 +74,7 @@ public class SalesReportController {
             query.setReportType(reportType);
             query.setBusinessType(businessType);
 
-            IPage<MerchantSalesReport> result = salesReportService.selectPage(page, query, keyword);
+            IPage<SalesRecord> result = salesReportService.selectPage(page, query, keyword);
             return Result.success(result);
         } catch (Exception e) {
             log.error("查询销售上报记录分页失败", e);
@@ -300,20 +300,20 @@ public class SalesReportController {
      */
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('operation:sales:query')")
-    public Result<MerchantSalesReport> getById(@PathVariable @NotNull Long id) {
+    public Result<SalesRecord> getById(@PathVariable @NotNull Long id) {
         try {
-            MerchantSalesReport report = salesReportService.getReportDetail(id);
+            SalesRecord report = salesReportService.getReportDetail(id);
             if (report == null) {
                 return Result.error("上报记录不存在");
             }
             // 补充 items + payments
-            List<MerchantSalesItem> items = salesItemMapper.selectList(
-                new LambdaQueryWrapper<MerchantSalesItem>()
-                    .eq(MerchantSalesItem::getReportId, id)
-                    .orderByAsc(MerchantSalesItem::getRowNo));
-            List<MerchantSalesPayment> payments = salesPaymentMapper.selectList(
-                new LambdaQueryWrapper<MerchantSalesPayment>()
-                    .eq(MerchantSalesPayment::getReportId, id));
+            List<SalesItem> items = salesItemMapper.selectList(
+                new LambdaQueryWrapper<SalesItem>()
+                    .eq(SalesItem::getReportId, id)
+                    .orderByAsc(SalesItem::getRowNo));
+            List<SalesPayment> payments = salesPaymentMapper.selectList(
+                new LambdaQueryWrapper<SalesPayment>()
+                    .eq(SalesPayment::getReportId, id));
             report.setItems(items);
             report.setPayments(payments);
             return Result.success(report);

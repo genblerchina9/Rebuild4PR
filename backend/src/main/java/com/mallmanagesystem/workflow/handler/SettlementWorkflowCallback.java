@@ -1,8 +1,8 @@
 package com.mallmanagesystem.workflow.handler;
 
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.mallmanagesystem.joint.entity.JointSettlement;
-import com.mallmanagesystem.joint.mapper.JointSettlementMapper;
+import com.mallmanagesystem.joint.entity.BusinessSettlement;
+import com.mallmanagesystem.joint.mapper.BusinessSettlementMapper;
 import com.mallmanagesystem.workflow.entity.WfTask;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,7 @@ import java.util.Map;
 public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
 
     @Resource
-    private JointSettlementMapper settlementMapper;
+    private BusinessSettlementMapper settlementMapper;
 
     @Override
     public String getBusinessType() {
@@ -26,16 +26,16 @@ public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
     public void onProcessStart(Long businessId, Long processInstanceId) {
         log.info("联营结算审批流程开始: businessId={}, processInstanceId={}", businessId, processInstanceId);
         try {
-            JointSettlement s = settlementMapper.selectById(businessId);
+            BusinessSettlement s = settlementMapper.selectById(businessId);
             if (s == null) {
                 log.warn("结算单不存在: businessId={}", businessId);
                 return;
             }
-            LambdaUpdateWrapper<JointSettlement> wrapper = new LambdaUpdateWrapper<>();
-            wrapper.eq(JointSettlement::getId, businessId)
-                    .set(JointSettlement::getStatus, "REVIEWING")
-                    .set(JointSettlement::getApprovalStatus, "APPROVING")
-                    .set(JointSettlement::getApprovalInstanceId, processInstanceId);
+            LambdaUpdateWrapper<BusinessSettlement> wrapper = new LambdaUpdateWrapper<>();
+            wrapper.eq(BusinessSettlement::getId, businessId)
+                    .set(BusinessSettlement::getStatus, "REVIEWING")
+                    .set(BusinessSettlement::getApprovalStatus, "APPROVING")
+                    .set(BusinessSettlement::getApprovalInstanceId, processInstanceId);
             settlementMapper.update(null, wrapper);
         } catch (Exception e) {
             log.error("更新结算单审批状态失败: businessId={}, error={}", businessId, e.getMessage(), e);
@@ -46,15 +46,15 @@ public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
     public void onApproved(Long businessId, String comment, Map<String, Object> variables) {
         log.info("联营结算审批通过: businessId={}", businessId);
         try {
-            JointSettlement s = settlementMapper.selectById(businessId);
+            BusinessSettlement s = settlementMapper.selectById(businessId);
             if (s == null) {
                 log.warn("结算单不存在: businessId={}", businessId);
                 return;
             }
-            LambdaUpdateWrapper<JointSettlement> wrapper = new LambdaUpdateWrapper<>();
-            wrapper.eq(JointSettlement::getId, businessId)
-                    .set(JointSettlement::getStatus, "CONFIRMED")
-                    .set(JointSettlement::getApprovalStatus, "APPROVED");
+            LambdaUpdateWrapper<BusinessSettlement> wrapper = new LambdaUpdateWrapper<>();
+            wrapper.eq(BusinessSettlement::getId, businessId)
+                    .set(BusinessSettlement::getStatus, "CONFIRMED")
+                    .set(BusinessSettlement::getApprovalStatus, "APPROVED");
             settlementMapper.update(null, wrapper);
 
             // 注意：不再手动发送 SETTLEMENT_APPROVED 通知
@@ -69,15 +69,15 @@ public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
     public void onRejected(Long businessId, String comment, Map<String, Object> variables) {
         log.info("联营结算审批驳回: businessId={}", businessId);
         try {
-            JointSettlement s = settlementMapper.selectById(businessId);
+            BusinessSettlement s = settlementMapper.selectById(businessId);
             if (s == null) {
                 log.warn("结算单不存在: businessId={}", businessId);
                 return;
             }
-            LambdaUpdateWrapper<JointSettlement> wrapper = new LambdaUpdateWrapper<>();
-            wrapper.eq(JointSettlement::getId, businessId)
-                    .set(JointSettlement::getStatus, "DRAFT")
-                    .set(JointSettlement::getApprovalStatus, "REJECTED");
+            LambdaUpdateWrapper<BusinessSettlement> wrapper = new LambdaUpdateWrapper<>();
+            wrapper.eq(BusinessSettlement::getId, businessId)
+                    .set(BusinessSettlement::getStatus, "DRAFT")
+                    .set(BusinessSettlement::getApprovalStatus, "REJECTED");
             settlementMapper.update(null, wrapper);
 
             // 注意：不再手动发送 SETTLEMENT_REJECTED 通知
@@ -91,11 +91,11 @@ public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
     public void onProcessWithdraw(Long businessId, String comment) {
         log.info("联营结算审批撤回: businessId={}", businessId);
         try {
-            LambdaUpdateWrapper<JointSettlement> wrapper = new LambdaUpdateWrapper<>();
-            wrapper.eq(JointSettlement::getId, businessId)
-                    .set(JointSettlement::getStatus, "DRAFT")
-                    .set(JointSettlement::getApprovalStatus, "PENDING")
-                    .set(JointSettlement::getApprovalInstanceId, null);
+            LambdaUpdateWrapper<BusinessSettlement> wrapper = new LambdaUpdateWrapper<>();
+            wrapper.eq(BusinessSettlement::getId, businessId)
+                    .set(BusinessSettlement::getStatus, "DRAFT")
+                    .set(BusinessSettlement::getApprovalStatus, "PENDING")
+                    .set(BusinessSettlement::getApprovalInstanceId, null);
             settlementMapper.update(null, wrapper);
         } catch (Exception e) {
             log.error("处理结算审批撤回失败: businessId={}, error={}", businessId, e.getMessage(), e);
@@ -110,7 +110,7 @@ public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
     @Override
     public String getBusinessTitle(Long businessId) {
         try {
-            JointSettlement s = settlementMapper.selectById(businessId);
+            BusinessSettlement s = settlementMapper.selectById(businessId);
             if (s != null) {
                 return "联营结算审批-" + s.getSettlementNo();
             }

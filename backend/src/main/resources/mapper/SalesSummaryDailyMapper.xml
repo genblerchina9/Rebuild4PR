@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SalesSummaryDailyMapper">
+
+    <delete id="deleteBySaleDate">
+        DELETE FROM sales_summary_daily WHERE sale_date = #{saleDate}
+    </delete>
+
+    <!--
+      从 sales_record + sales_item 聚合写入快照。
+      维度：org/store/business_mode/partner/brand/category/shop/sku/dept
+      指标：销售/退货数量与金额、订单数
+      联营场景下成本/毛利字段保持 NULL（仅自营有）；本聚合不计算扣点（留待业务层补全 Phase 1）
+    -->
+    <insert id="aggregateAndInsert">
+        INSERT INTO sales_summary_daily (
+            org_id, store_id, sale_date, business_mode,
+            partner_id, brand_id, category_id, floor_id, shop_id, sku_id, dept_id,
+            sales_qty, return_qty, net_qty,
+            sales_gross, sales_net, sales_tax,
+            return_gross, return_net, return_tax,
+            order_count, customer_count, unit_per_customer,
+            created_at
+        )
+        SELECT
+            r.org_id,
+            r.store_id,
+            #{saleDate} AS sale_date,
+            COALESCE(r.business_type, 'JOINT') AS business_mode,
+            r.merchant_id AS partner_id,
+            mp.brand_id,
+            mp.category_id,
+            NULL AS floor_id,
+            r.shop_id,
+            i.product_id AS sku_id,
+            NULL AS dept_id,
+            SUM(CASE WHEN i.quantity &gt; 0 THEN IFNULL(i.quantity, 0) ELSE 0 END) AS sales_qty,
+            SUM(CASE WHEN i.quantity &lt; 0 THEN -IFNULL(i.quantity, 0) ELSE 0 END) AS return_qty,
+            SUM(IFNULL(i.quantity, 0)) AS net_qty,
+            SUM(CASE WHEN i.quantity &gt; 0 THEN IFNULL(i.gross_amount, 0) ELSE 0 END) AS sales_gross,
+            SUM(CASE WHEN i.quantity &gt; 0 THEN IFNULL(i.net_amount, 0) ELSE 0 END) AS sales_net,
+            SUM(CASE WHEN i.quantity &gt; 0 THEN IFNULL(i.tax_amount, 0) ELSE 0 END) AS sales_tax,
+            SUM(CASE WHEN i.quantity &lt; 0 THEN -IFNULL(i.gross_amount, 0) ELSE 0 END) AS return_gross,
+            SUM(CASE WHEN i.quantity &lt; 0 THEN -IFNULL(i.net_amount, 0) ELSE 0 END) AS return_net,
+            SUM(CASE WHEN i.quantity &lt; 0 THEN -IFNULL(i.tax_amount, 0) ELSE 0 END) AS return_tax,
+            COUNT(DISTINCT r.id) AS order_count,
+            COUNT(DISTINCT r.id) AS customer_count,
+            CASE WHEN COUNT(DISTINCT r.id) = 0 THEN NULL
+                 ELSE SUM(IFNULL(i.quantity, 0)) / COUNT(DISTINCT r.id)
+            END AS unit_per_customer,
+            NOW() AS created_at
+        FROM sales_record r
+        LEFT JOIN sales_item i ON i.report_id = r.id
+        LEFT JOIN merchant_product mp ON mp.id = i.product_id
+        WHERE DATE(r.transaction_time) = #{saleDate}
+        GROUP BY r.org_id, r.store_id, r.business_type,
+                 r.merchant_id, mp.brand_id, mp.category_id,
+                 r.shop_id, i.product_id
+    </insert>
+</mapper>

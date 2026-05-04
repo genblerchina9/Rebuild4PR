@@ -19,8 +19,8 @@ import java.util.List;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@TableName("merchant_sales_report")
-public class MerchantSalesReport implements Serializable {
+@TableName("sales_record")
+public class SalesRecord implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -32,6 +32,11 @@ public class MerchantSalesReport implements Serializable {
     @TableField(value = "org_id", fill = FieldFill.INSERT)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
+
+    /** 门店ID（多门店报表聚合用） */
+    @TableField("store_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long storeId;
 
     /** 交易号 */
     @TableField("transaction_no")
@@ -205,9 +210,9 @@ public class MerchantSalesReport implements Serializable {
 
     /** 商品明细列表 */
     @TableField(exist = false)
-    private List<MerchantSalesItem> items;
+    private List<SalesItem> items;
 
     /** 支付明细列表 */
     @TableField(exist = false)
-    private List<MerchantSalesPayment> payments;
+    private List<SalesPayment> payments;
 }

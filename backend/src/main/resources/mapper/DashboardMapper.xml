@@ -520,17 +520,17 @@
 
     <!-- ============ 商户KPI ============ -->
 
-    <select id="selectMerchantSalesMonth" resultType="java.math.BigDecimal">
+    <select id="selectSalesMonth" resultType="java.math.BigDecimal">
         SELECT COALESCE(SUM(sales_amount), 0)
-        FROM merchant_sales_report
+        FROM sales_record
         WHERE merchant_id = #{merchantId}
           AND report_month = DATE_FORMAT(NOW(), '%Y-%m')
           AND deleted = 0
     </select>
 
-    <select id="selectMerchantSalesToday" resultType="java.math.BigDecimal">
+    <select id="selectSalesToday" resultType="java.math.BigDecimal">
         SELECT COALESCE(SUM(sales_amount), 0)
-        FROM merchant_sales_report
+        FROM sales_record
         WHERE merchant_id = #{merchantId}
           AND report_date = CURDATE()
           AND deleted = 0

@@ -19,8 +19,8 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@TableName("merchant_sales_payment")
-public class MerchantSalesPayment implements Serializable {
+@TableName("sales_payment")
+public class SalesPayment implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -33,7 +33,7 @@ public class MerchantSalesPayment implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
 
-    /** 关联 merchant_sales_report.id */
+    /** 关联 sales_record.id */
     @TableField("report_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long reportId;

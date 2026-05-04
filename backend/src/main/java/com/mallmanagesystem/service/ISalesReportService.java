@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.mallmanagesystem.dto.SalesImportResultDTO;
 import com.mallmanagesystem.dto.SalesReportSubmitDTO;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.entity.MerchantProduct;
 import com.mallmanagesystem.entity.SysPayInstrument;
 import org.springframework.web.multipart.MultipartFile;
@@ -17,19 +17,19 @@ import java.util.Map;
 /**
  * 销售数据上报服务接口
  */
-public interface ISalesReportService extends IService<MerchantSalesReport> {
+public interface ISalesReportService extends IService<SalesRecord> {
 
-    IPage<MerchantSalesReport> selectPage(Page<MerchantSalesReport> page, MerchantSalesReport query, String keyword);
+    IPage<SalesRecord> selectPage(Page<SalesRecord> page, SalesRecord query, String keyword);
 
-    MerchantSalesReport getReportDetail(Long id);
+    SalesRecord getReportDetail(Long id);
 
     /** 原有接口（向后兼容） */
-    void submitReport(MerchantSalesReport report);
+    void submitReport(SalesRecord report);
 
     /** 新接口：统一提交（简化/完整模式） */
     void submitReportV2(SalesReportSubmitDTO dto, String username);
 
-    void updateReport(MerchantSalesReport report);
+    void updateReport(SalesRecord report);
 
     /** 新接口：统一更新 */
     void updateReportV2(SalesReportSubmitDTO dto);

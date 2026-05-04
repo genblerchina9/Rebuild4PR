@@ -17,13 +17,13 @@ import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.entity.MerchantProduct;
 import com.mallmanagesystem.entity.MerchantProductContract;
 import com.mallmanagesystem.entity.MerchantProductSku;
-import com.mallmanagesystem.entity.MerchantSalesItem;
-import com.mallmanagesystem.entity.MerchantSalesPayment;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesItem;
+import com.mallmanagesystem.entity.SalesPayment;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.entity.SysPayInstrument;
-import com.mallmanagesystem.mapper.MerchantSalesItemMapper;
-import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
-import com.mallmanagesystem.mapper.MerchantSalesReportMapper;
+import com.mallmanagesystem.mapper.SalesItemMapper;
+import com.mallmanagesystem.mapper.SalesPaymentMapper;
+import com.mallmanagesystem.mapper.SalesRecordMapper;
 import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
 import com.mallmanagesystem.service.ISalesReportService;
 import com.mallmanagesystem.service.IBillService;
@@ -62,12 +62,12 @@ import java.util.concurrent.ConcurrentHashMap;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMapper, MerchantSalesReport>
+public class SalesReportServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRecord>
         implements ISalesReportService {
 
-    private final MerchantSalesReportMapper salesReportMapper;
-    private final MerchantSalesItemMapper salesItemMapper;
-    private final MerchantSalesPaymentMapper salesPaymentMapper;
+    private final SalesRecordMapper salesReportMapper;
+    private final SalesItemMapper salesItemMapper;
+    private final SalesPaymentMapper salesPaymentMapper;
     private final SysPayInstrumentMapper payInstrumentMapper;
     private final IMerchantContractService merchantContractService;
     private final IMerchantProductService merchantProductService;
@@ -89,15 +89,15 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     private final Map<String, List<SalesImportDTO>> importCache = new ConcurrentHashMap<>();
 
     @Override
-    public IPage<MerchantSalesReport> selectPage(Page<MerchantSalesReport> page, MerchantSalesReport query, String keyword) {
+    public IPage<SalesRecord> selectPage(Page<SalesRecord> page, SalesRecord query, String keyword) {
         // 注入数据权限过滤（admin/总部用户返回空字符串自动跳过）
         String dataScopeSql = dataScopeHelper.buildSqlSnippet("r.org_id", "r.dept_id", "r.create_by");
         return salesReportMapper.selectReportPage(page, query, keyword, dataScopeSql);
     }
 
     @Override
-    public MerchantSalesReport getReportDetail(Long id) {
-        MerchantSalesReport report = salesReportMapper.selectReportDetail(id);
+    public SalesRecord getReportDetail(Long id) {
+        SalesRecord report = salesReportMapper.selectReportDetail(id);
         if (report != null) {
             report.setItems(salesItemMapper.selectByReportId(id));
             report.setPayments(salesPaymentMapper.selectByReportId(id));
@@ -107,7 +107,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void submitReport(MerchantSalesReport report) {
+    public void submitReport(SalesRecord report) {
         try {
             if (report.getMerchantId() == null) {
                 throw BusinessException.badRequest("商户不能为空");
@@ -171,13 +171,13 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public void updateReport(MerchantSalesReport report) {
+    public void updateReport(SalesRecord report) {
         try {
             if (report.getId() == null) {
                 throw BusinessException.badRequest("上报记录ID不能为空");
             }
 
-            MerchantSalesReport existing = this.getById(report.getId());
+            SalesRecord existing = this.getById(report.getId());
             if (existing == null) {
                 throw BusinessException.notFound("上报记录不存在");
             }
@@ -209,7 +209,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     @Transactional(rollbackFor = Exception.class)
     public void withdrawReport(Long id) {
         try {
-            MerchantSalesReport existing = this.getById(id);
+            SalesRecord existing = this.getById(id);
             if (existing == null) {
                 throw BusinessException.notFound("上报记录不存在");
             }
@@ -237,7 +237,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     @Transactional(rollbackFor = Exception.class)
     public void approveReport(Long id, String reviewer) {
         try {
-            MerchantSalesReport existing = this.getById(id);
+            SalesRecord existing = this.getById(id);
             if (existing == null) {
                 throw BusinessException.notFound("上报记录不存在");
             }
@@ -278,7 +278,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 throw BusinessException.badRequest("驳回原因不能为空");
             }
 
-            MerchantSalesReport existing = this.getById(id);
+            SalesRecord existing = this.getById(id);
             if (existing == null) {
                 throw BusinessException.notFound("上报记录不存在");
             }
@@ -318,12 +318,12 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             }
 
             // 查询所有记录并校验状态
-            List<MerchantSalesReport> reports = this.listByIds(ids);
+            List<SalesRecord> reports = this.listByIds(ids);
             if (reports.size() != ids.size()) {
                 throw BusinessException.badRequest("部分上报记录不存在");
             }
 
-            for (MerchantSalesReport report : reports) {
+            for (SalesRecord report : reports) {
                 if (!"PENDING".equals(report.getStatus())) {
                     throw BusinessException.badRequest(
                             String.format("记录ID=%s不是待审核状态，无法批量通过", report.getId()));
@@ -332,7 +332,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
             // 批量更新
             LocalDateTime now = LocalDateTime.now();
-            for (MerchantSalesReport report : reports) {
+            for (SalesRecord report : reports) {
                 report.setStatus("APPROVED");
                 report.setReviewer(reviewer);
                 report.setReviewTime(now);
@@ -347,7 +347,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
             // 批量触发：收集唯一 (contractId, reportMonth) 组合并逐个重算
             Set<String> processed = new HashSet<>();
-            for (MerchantSalesReport report : reports) {
+            for (SalesRecord report : reports) {
                 String key = report.getContractId() + "_" + report.getReportMonth();
                 if (processed.add(key) && report.getContractId() != null) {
                     triggerCommissionRecalc(report);
@@ -564,7 +564,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
 
             for (SalesImportDTO dto : cachedData) {
                 try {
-                    MerchantSalesReport report = new MerchantSalesReport();
+                    SalesRecord report = new SalesRecord();
                     report.setMerchantId(dto.getMerchantId());
                     report.setShopId(dto.getShopId());
                     report.setPeriodType(dto.getPeriodType());
@@ -631,22 +631,22 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             return null;
         }
         // 1. 直接按 contractId 查
-        LambdaQueryWrapper<MerchantSalesReport> w = new LambdaQueryWrapper<>();
-        w.eq(MerchantSalesReport::getContractId, contractId)
-         .eq(MerchantSalesReport::getReportMonth, yearMonth)
-         .eq(MerchantSalesReport::getStatus, "APPROVED")
-         .eq(MerchantSalesReport::getDeleted, 0);
-        List<MerchantSalesReport> reports = this.list(w);
+        LambdaQueryWrapper<SalesRecord> w = new LambdaQueryWrapper<>();
+        w.eq(SalesRecord::getContractId, contractId)
+         .eq(SalesRecord::getReportMonth, yearMonth)
+         .eq(SalesRecord::getStatus, "APPROVED")
+         .eq(SalesRecord::getDeleted, 0);
+        List<SalesRecord> reports = this.list(w);
 
         // 2. 如无结果，尝试按商户ID回退查询
         if (reports.isEmpty()) {
             MerchantContract contract = merchantContractService.getById(contractId);
             if (contract != null && contract.getMerchantId() != null) {
                 w = new LambdaQueryWrapper<>();
-                w.eq(MerchantSalesReport::getMerchantId, contract.getMerchantId())
-                 .eq(MerchantSalesReport::getReportMonth, yearMonth)
-                 .eq(MerchantSalesReport::getStatus, "APPROVED")
-                 .eq(MerchantSalesReport::getDeleted, 0);
+                w.eq(SalesRecord::getMerchantId, contract.getMerchantId())
+                 .eq(SalesRecord::getReportMonth, yearMonth)
+                 .eq(SalesRecord::getStatus, "APPROVED")
+                 .eq(SalesRecord::getDeleted, 0);
                 reports = this.list(w);
             }
         }
@@ -656,7 +656,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         }
 
         BigDecimal total = BigDecimal.ZERO;
-        for (MerchantSalesReport r : reports) {
+        for (SalesRecord r : reports) {
             if (r.getSalesAmount() != null) {
                 total = total.add(r.getSalesAmount());
             }
@@ -672,26 +672,26 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         }
 
         // 1. 按 contractId 查询所有 APPROVED 记录
-        LambdaQueryWrapper<MerchantSalesReport> w = new LambdaQueryWrapper<>();
-        w.eq(MerchantSalesReport::getContractId, contractId)
-         .eq(MerchantSalesReport::getStatus, "APPROVED")
-         .eq(MerchantSalesReport::getDeleted, 0);
-        List<MerchantSalesReport> reports = this.list(w);
+        LambdaQueryWrapper<SalesRecord> w = new LambdaQueryWrapper<>();
+        w.eq(SalesRecord::getContractId, contractId)
+         .eq(SalesRecord::getStatus, "APPROVED")
+         .eq(SalesRecord::getDeleted, 0);
+        List<SalesRecord> reports = this.list(w);
 
         // 2. 如无结果，尝试按商户ID回退查询
         if (reports.isEmpty()) {
             MerchantContract contract = merchantContractService.getById(contractId);
             if (contract != null && contract.getMerchantId() != null) {
                 w = new LambdaQueryWrapper<>();
-                w.eq(MerchantSalesReport::getMerchantId, contract.getMerchantId())
-                 .eq(MerchantSalesReport::getStatus, "APPROVED")
-                 .eq(MerchantSalesReport::getDeleted, 0);
+                w.eq(SalesRecord::getMerchantId, contract.getMerchantId())
+                 .eq(SalesRecord::getStatus, "APPROVED")
+                 .eq(SalesRecord::getDeleted, 0);
                 reports = this.list(w);
             }
         }
 
         // 3. 按 reportMonth 聚合
-        for (MerchantSalesReport r : reports) {
+        for (SalesRecord r : reports) {
             if (r.getReportMonth() != null && r.getSalesAmount() != null) {
                 result.merge(r.getReportMonth(), r.getSalesAmount(), BigDecimal::add);
             }
@@ -703,7 +703,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     /**
      * 通知商户用户
      */
-    private void notifyMerchant(String templateKey, MerchantSalesReport report) {
+    private void notifyMerchant(String templateKey, SalesRecord report) {
         try {
             if (report.getMerchantId() != null) {
                 List<Long> userIds = merchantAccountService.getUserIdsByMerchantId(report.getMerchantId());
@@ -720,7 +720,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     /**
      * 触发扣点费用重算
      */
-    private void triggerCommissionRecalc(MerchantSalesReport report) {
+    private void triggerCommissionRecalc(SalesRecord report) {
         try {
             if (report.getContractId() != null) {
                 monthlyFeeService.recalculateCommissionFees(report.getContractId(), report.getReportMonth());
@@ -784,11 +784,11 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     public String generateTransactionNo() {
         String datePrefix = "SAL-" + java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd").format(java.time.LocalDate.now()) + "-";
         // 查当日最大序号
-        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
-        wrapper.likeRight(MerchantSalesReport::getTransactionNo, datePrefix)
-               .orderByDesc(MerchantSalesReport::getTransactionNo)
+        LambdaQueryWrapper<SalesRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.likeRight(SalesRecord::getTransactionNo, datePrefix)
+               .orderByDesc(SalesRecord::getTransactionNo)
                .last("LIMIT 1");
-        MerchantSalesReport last = this.getOne(wrapper);
+        SalesRecord last = this.getOne(wrapper);
         int nextSeq = 1;
         if (last != null && last.getTransactionNo() != null) {
             String seqPart = last.getTransactionNo().substring(datePrefix.length());
@@ -812,7 +812,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             boolean simpleMode = (dto.getItems() == null || dto.getItems().isEmpty());
 
             // 构建主表
-            MerchantSalesReport report = new MerchantSalesReport();
+            SalesRecord report = new SalesRecord();
             report.setTransactionNo(transactionNo);
             report.setSource(dto.getSource() != null ? dto.getSource() : "MANUAL");
             report.setTerminalNo(dto.getTerminalNo());
@@ -921,7 +921,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                         log.warn("查询默认商品失败, contractId={}", report.getContractId(), e);
                     }
                 }
-                MerchantSalesItem item = new MerchantSalesItem();
+                SalesItem item = new SalesItem();
                 item.setReportId(reportId);
                 item.setProductId(defaultProduct != null ? defaultProduct.getId() : null);
                 item.setProductName(defaultProduct != null ? defaultProduct.getProductName() : "默认商品");
@@ -938,7 +938,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 salesItemMapper.insert(item);
 
                 // 自动生成1行payment（总额）
-                MerchantSalesPayment payment = new MerchantSalesPayment();
+                SalesPayment payment = new SalesPayment();
                 payment.setReportId(reportId);
                 payment.setPaymentMethodCode("TOTAL");
                 payment.setPaymentMethodName("合计");
@@ -949,7 +949,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 // 完整模式：保存 items + payments
                 int rowNo = 1;
                 for (SalesItemDTO itemDTO : dto.getItems()) {
-                    MerchantSalesItem item = new MerchantSalesItem();
+                    SalesItem item = new SalesItem();
                     item.setReportId(reportId);
                     item.setProductId(itemDTO.getProductId());
                     item.setSkuId(itemDTO.getSkuId());
@@ -1017,7 +1017,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                         if (pDTO.getAmount() == null || pDTO.getAmount().compareTo(BigDecimal.ZERO) == 0) {
                             continue; // 跳过0金额
                         }
-                        MerchantSalesPayment payment = new MerchantSalesPayment();
+                        SalesPayment payment = new SalesPayment();
                         payment.setReportId(reportId);
                         payment.setPaymentMethodCode(pDTO.getPaymentMethodCode());
                         payment.setPaymentMethodName(paymentNameMap.getOrDefault(pDTO.getPaymentMethodCode(), pDTO.getPaymentMethodCode()));
@@ -1056,7 +1056,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         if (dto.getId() == null) {
             throw BusinessException.badRequest("记录ID不能为空");
         }
-        MerchantSalesReport existing = this.getById(dto.getId());
+        SalesRecord existing = this.getById(dto.getId());
         if (existing == null) {
             throw BusinessException.notFound("记录不存在");
         }
@@ -1065,8 +1065,8 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         }
 
         // 删除旧 items + payments
-        salesItemMapper.delete(new LambdaQueryWrapper<MerchantSalesItem>().eq(MerchantSalesItem::getReportId, dto.getId()));
-        salesPaymentMapper.delete(new LambdaQueryWrapper<MerchantSalesPayment>().eq(MerchantSalesPayment::getReportId, dto.getId()));
+        salesItemMapper.delete(new LambdaQueryWrapper<SalesItem>().eq(SalesItem::getReportId, dto.getId()));
+        salesPaymentMapper.delete(new LambdaQueryWrapper<SalesPayment>().eq(SalesPayment::getReportId, dto.getId()));
 
         // 重新提交（复用提交逻辑但保留原 transactionNo 和 id）
         dto.setBusinessType(existing.getBusinessType());
@@ -1118,7 +1118,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         // 重插 items + payments（复用 submitReportV2 中的逻辑）
         Long reportId = dto.getId();
         if (simpleMode && dto.getTotalAmount() != null) {
-            MerchantSalesItem item = new MerchantSalesItem();
+            SalesItem item = new SalesItem();
             item.setReportId(reportId);
             item.setProductName("默认商品");
             item.setSalesType("OTHER");
@@ -1132,7 +1132,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             item.setCreateTime(LocalDateTime.now());
             salesItemMapper.insert(item);
 
-            MerchantSalesPayment payment = new MerchantSalesPayment();
+            SalesPayment payment = new SalesPayment();
             payment.setReportId(reportId);
             payment.setPaymentMethodCode("TOTAL");
             payment.setPaymentMethodName("合计");
@@ -1142,7 +1142,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
         } else if (!simpleMode) {
             int rowNo = 1;
             for (SalesItemDTO itemDTO : dto.getItems()) {
-                MerchantSalesItem item = new MerchantSalesItem();
+                SalesItem item = new SalesItem();
                 item.setReportId(reportId);
                 item.setProductId(itemDTO.getProductId());
                 item.setSkuId(itemDTO.getSkuId());
@@ -1183,7 +1183,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
                 }
                 for (SalesPaymentDTO pDTO : dto.getPayments()) {
                     if (pDTO.getAmount() == null || pDTO.getAmount().compareTo(BigDecimal.ZERO) == 0) continue;
-                    MerchantSalesPayment payment = new MerchantSalesPayment();
+                    SalesPayment payment = new SalesPayment();
                     payment.setReportId(reportId);
                     payment.setPaymentMethodCode(pDTO.getPaymentMethodCode());
                     payment.setPaymentMethodName(paymentNameMap.getOrDefault(pDTO.getPaymentMethodCode(), pDTO.getPaymentMethodCode()));
@@ -1240,10 +1240,10 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateReportItems(Long reportId, List<Map<String, Object>> itemsRaw) {
-        salesItemMapper.delete(new LambdaQueryWrapper<MerchantSalesItem>()
-                .eq(MerchantSalesItem::getReportId, reportId));
+        salesItemMapper.delete(new LambdaQueryWrapper<SalesItem>()
+                .eq(SalesItem::getReportId, reportId));
         for (Map<String, Object> itemMap : itemsRaw) {
-            MerchantSalesItem item = new MerchantSalesItem();
+            SalesItem item = new SalesItem();
             item.setReportId(reportId);
             item.setSalesType((String) itemMap.get("salesType"));
             Object qtyObj = itemMap.get("quantity");
@@ -1262,8 +1262,8 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void updateReportPayments(Long reportId, List<Map<String, Object>> paymentsRaw) {
-        salesPaymentMapper.delete(new LambdaQueryWrapper<MerchantSalesPayment>()
-                .eq(MerchantSalesPayment::getReportId, reportId));
+        salesPaymentMapper.delete(new LambdaQueryWrapper<SalesPayment>()
+                .eq(SalesPayment::getReportId, reportId));
         // 预加载支付方式名称映射
         Map<String, String> nameMap = new HashMap<String, String>();
         List<SysPayInstrument> instruments = payInstrumentMapper.selectList(null);
@@ -1271,7 +1271,7 @@ public class SalesReportServiceImpl extends ServiceImpl<MerchantSalesReportMappe
             nameMap.put(inst.getInstrumentCode(), inst.getInstrumentName());
         }
         for (Map<String, Object> pMap : paymentsRaw) {
-            MerchantSalesPayment payment = new MerchantSalesPayment();
+            SalesPayment payment = new SalesPayment();
             payment.setReportId(reportId);
             String code = (String) pMap.get("paymentMethodCode");
             payment.setPaymentMethodCode(code);

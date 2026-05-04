@@ -2,7 +2,7 @@ package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mallmanagesystem.entity.MerchantContract;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.entity.SysUser;
 import com.mallmanagesystem.mapper.DashboardMapper;
 import com.mallmanagesystem.mapper.SysNotificationMapper;
@@ -174,11 +174,11 @@ public class ScheduledNotificationService {
                 }
 
                 // 检查今日是否已填报
-                long reportCount = salesReportService.count(new LambdaQueryWrapper<MerchantSalesReport>()
-                        .eq(MerchantSalesReport::getMerchantId, user.getMerchantId())
-                        .eq(MerchantSalesReport::getReportDate, today)
-                        .in(MerchantSalesReport::getStatus, Arrays.asList("PENDING", "APPROVED"))
-                        .eq(MerchantSalesReport::getDeleted, 0));
+                long reportCount = salesReportService.count(new LambdaQueryWrapper<SalesRecord>()
+                        .eq(SalesRecord::getMerchantId, user.getMerchantId())
+                        .eq(SalesRecord::getReportDate, today)
+                        .in(SalesRecord::getStatus, Arrays.asList("PENDING", "APPROVED"))
+                        .eq(SalesRecord::getDeleted, 0));
                 if (reportCount > 0) {
                     continue;
                 }

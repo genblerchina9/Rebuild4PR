@@ -17,8 +17,8 @@ import java.time.LocalDateTime;
  * @since 2026-03-28
  */
 @Data
-@TableName("joint_settlement")
-public class JointSettlement implements Serializable {
+@TableName("business_settlement")
+public class BusinessSettlement implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -30,6 +30,10 @@ public class JointSettlement implements Serializable {
     @TableField(value = "org_id", fill = FieldFill.INSERT)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
+
+    /** 业务模式：JOINT 联营 / CONSIGNMENT 代销 / LEASE_UNIFIED 租赁统一收银 */
+    @TableField("business_mode")
+    private String businessMode;
 
     /** 结算单号 */
     @TableField("settlement_no")
