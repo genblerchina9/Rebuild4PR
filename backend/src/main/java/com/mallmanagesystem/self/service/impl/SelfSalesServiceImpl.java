@@ -12,10 +12,14 @@ import com.mallmanagesystem.mapper.SalesItemMapper;
 import com.mallmanagesystem.mapper.SalesPaymentMapper;
 import com.mallmanagesystem.mapper.SalesRecordMapper;
 import com.mallmanagesystem.self.dto.CostingResult;
+import com.mallmanagesystem.self.dto.SelfSalesOrderItemDTO;
+import com.mallmanagesystem.self.dto.SelfSalesPaymentDTO;
 import com.mallmanagesystem.self.dto.SelfSalesOrderDTO;
 import com.mallmanagesystem.self.dto.SelfSalesOrderQueryDTO;
 import com.mallmanagesystem.self.dto.SelfSalesReturnDTO;
 import com.mallmanagesystem.self.service.ISelfSalesService;
+import com.mallmanagesystem.self.vo.SelfSalesOrderItemVO;
+import com.mallmanagesystem.self.vo.SelfSalesPaymentVO;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.service.SelfCostingEngine;
 import com.mallmanagesystem.self.vo.SelfSalesOrderVO;
@@ -119,7 +123,7 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
 
         // 处理商品明细
         int rowNo = 1;
-        for (SelfSalesOrderDTO.SelfSalesOrderItemDTO itemDto : dto.getItems()) {
+        for (SelfSalesOrderItemDTO itemDto : dto.getItems()) {
             SalesItem item = new SalesItem();
             item.setReportId(record.getId());
             item.setOrgId(record.getOrgId());
@@ -137,17 +141,16 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
             // 计算金额
             BigDecimal subtotal = itemDto.getUnitPrice()
                     .multiply(new BigDecimal(itemDto.getQuantity()));
-            BigDecimal itemDiscount = subtotal.multiply(new BigDecimal(100 - itemDto.getDiscountRate()))
-                    .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
+            BigDecimal discountMultiplier = BigDecimal.valueOf(100).subtract(itemDto.getDiscountRate())
+                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            BigDecimal itemDiscount = subtotal.multiply(discountMultiplier).setScale(2, RoundingMode.HALF_UP);
             BigDecimal afterDiscount = subtotal.subtract(itemDiscount);
 
             item.setDiscountAmount(itemDiscount);
             item.setSubtotal(afterDiscount);
 
-            // 含税价计算：税额 = 不含税金额 * 税率 / (1 + 税率)
-            // 不含税金额 = afterDiscount / (1 + taxRate)
-            BigDecimal taxRate = new BigDecimal(itemDto.getTaxRate()).divide(new BigDecimal(100), 4, RoundingMode.HALF_UP);
-            BigDecimal netAmt = afterDiscount.divide(BigDecimal.ONE.add(taxRate), 2, RoundingMode.HALF_UP);
+            BigDecimal taxRateVal = itemDto.getTaxRate().divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            BigDecimal netAmt = afterDiscount.divide(BigDecimal.ONE.add(taxRateVal), 2, RoundingMode.HALF_UP);
             BigDecimal taxAmt = afterDiscount.subtract(netAmt);
 
             item.setGrossAmount(afterDiscount);
@@ -156,7 +159,6 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
 
             salesItemMapper.insert(item);
 
-            // 累加到汇总
             originalAmount = originalAmount.add(subtotal);
             discountAmount = discountAmount.add(itemDiscount);
             totalAmount = totalAmount.add(afterDiscount);
@@ -166,7 +168,6 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
             netAmount = netAmount.add(netAmt);
         }
 
-        // 设置汇总金额
         record.setOriginalAmount(originalAmount);
         record.setDiscountAmount(discountAmount);
         record.setTotalAmount(totalAmount);
@@ -177,8 +178,7 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
 
         baseMapper.updateById(record);
 
-        // 处理支付方式
-        for (SelfSalesOrderDTO.SelfSalesPaymentDTO paymentDto : dto.getPayments()) {
+        for (SelfSalesPaymentDTO paymentDto : dto.getPayments()) {
             SalesPayment payment = new SalesPayment();
             payment.setReportId(record.getId());
             payment.setOrgId(record.getOrgId());
@@ -242,7 +242,7 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
         BigDecimal netAmount = BigDecimal.ZERO;
 
         int rowNo = 1;
-        for (SelfSalesOrderDTO.SelfSalesOrderItemDTO itemDto : dto.getItems()) {
+        for (SelfSalesOrderItemDTO itemDto : dto.getItems()) {
             SalesItem item = new SalesItem();
             item.setReportId(record.getId());
             item.setOrgId(record.getOrgId());
@@ -259,15 +259,17 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
 
             BigDecimal subtotal = itemDto.getUnitPrice()
                     .multiply(new BigDecimal(itemDto.getQuantity()));
-            BigDecimal itemDiscount = subtotal.multiply(new BigDecimal(100 - itemDto.getDiscountRate()))
-                    .divide(new BigDecimal(100), 2, RoundingMode.HALF_UP);
+            BigDecimal itemDiscount = subtotal.multiply(
+                    BigDecimal.valueOf(100).subtract(itemDto.getDiscountRate())
+                            .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP));
             BigDecimal afterDiscount = subtotal.subtract(itemDiscount);
 
             item.setDiscountAmount(itemDiscount);
             item.setSubtotal(afterDiscount);
 
-            BigDecimal taxRate = new BigDecimal(itemDto.getTaxRate()).divide(new BigDecimal(100), 4, RoundingMode.HALF_UP);
-            BigDecimal netAmt = afterDiscount.divide(BigDecimal.ONE.add(taxRate), 2, RoundingMode.HALF_UP);
+            BigDecimal taxRateVal = itemDto.getTaxRate()
+                    .divide(BigDecimal.valueOf(100), 4, RoundingMode.HALF_UP);
+            BigDecimal netAmt = afterDiscount.divide(BigDecimal.ONE.add(taxRateVal), 2, RoundingMode.HALF_UP);
             BigDecimal taxAmt = afterDiscount.subtract(netAmt);
 
             item.setGrossAmount(afterDiscount);
@@ -295,7 +297,7 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
 
         baseMapper.updateById(record);
 
-        for (SelfSalesOrderDTO.SelfSalesPaymentDTO paymentDto : dto.getPayments()) {
+        for (SelfSalesPaymentDTO paymentDto : dto.getPayments()) {
             SalesPayment payment = new SalesPayment();
             payment.setReportId(record.getId());
             payment.setOrgId(record.getOrgId());
@@ -355,13 +357,27 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
         LambdaQueryWrapper<SalesItem> itemWrapper = new LambdaQueryWrapper<>();
         itemWrapper.eq(SalesItem::getReportId, id);
         List<SalesItem> items = salesItemMapper.selectList(itemWrapper);
-        vo.setItems(items);
+
+        List<SelfSalesOrderItemVO> itemVOs = new ArrayList<SelfSalesOrderItemVO>();
+        for (SalesItem si : items) {
+            SelfSalesOrderItemVO itemVO = new SelfSalesOrderItemVO();
+            BeanUtils.copyProperties(si, itemVO);
+            itemVOs.add(itemVO);
+        }
+        vo.setItems(itemVOs);
 
         // 加载支付方式
         LambdaQueryWrapper<SalesPayment> paymentWrapper = new LambdaQueryWrapper<>();
         paymentWrapper.eq(SalesPayment::getReportId, id);
         List<SalesPayment> payments = salesPaymentMapper.selectList(paymentWrapper);
-        vo.setPayments(payments);
+
+        List<SelfSalesPaymentVO> paymentVOs = new ArrayList<SelfSalesPaymentVO>();
+        for (SalesPayment sp : payments) {
+            SelfSalesPaymentVO paymentVO = new SelfSalesPaymentVO();
+            BeanUtils.copyProperties(sp, paymentVO);
+            paymentVOs.add(paymentVO);
+        }
+        vo.setPayments(paymentVOs);
 
         return Result.success(vo);
     }
@@ -689,15 +705,11 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
         vo.setStatusLabel(STATUS_LABELS.get(record.getStatus()));
 
         if (record.getTransactionTime() != null) {
-            vo.setTransactionTimeStr(record.getTransactionTime().format(FORMATTER));
+            vo.setTransactionTime(record.getTransactionTime().format(FORMATTER));
         }
 
         if (record.getCreateTime() != null) {
-            vo.setCreateTimeStr(record.getCreateTime().format(FORMATTER));
-        }
-
-        if (record.getReportTime() != null) {
-            vo.setReportTimeStr(record.getReportTime().format(FORMATTER));
+            vo.setCreateTime(record.getCreateTime().format(FORMATTER));
         }
 
         return vo;
