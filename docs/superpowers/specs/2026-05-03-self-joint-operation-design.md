@@ -932,5 +932,5 @@ Phase 0(55天) → Phase 1(35天) → Phase 2(50天) → Phase 3(35天) → Phas
 5. 🔄 **Phase 1 进行中**：
    - ✅ **Plan 1-A 已完成（2026-05-04）**：联营付款闭环（10 tasks）— 工作流类型、通知模板、菜单权限、付款Service/Controller、工作流回调、月结自动生成应付、单元测试
    - ✅ **Plan 1-B 已完成（2026-05-04）**：进项发票录入核验（8 tasks）— input_invoice 表、按钮权限、通知模板、Entity/Mapper/DTO/VO、Service（录入/核验/差异处理）、Controller、单元测试（8/8通过）
-   - ⬜ Plan 1-C：通用销售报表 R1~R8 + 报表基础设施
+   - ✅ **Plan 1-C 已完成（2026-05-04）**：通用销售报表 R1~R8 + 报表基础设施（8 tasks）— 报表中心菜单（17项）、导出审计表、R1~R8 DTO/VO/Mapper XML/Service/Controller、含税/去税切换、单元测试（11/11通过）
    - ⬜ Plan 1-D：联营专项报表 R9~R12
