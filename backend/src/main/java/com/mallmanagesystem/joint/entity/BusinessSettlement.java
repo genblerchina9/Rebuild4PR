@@ -31,6 +31,10 @@ public class BusinessSettlement implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
 
+    /** 业务模式：JOINT 联营 / CONSIGNMENT 代销 / LEASE_UNIFIED 租赁统一收银 */
+    @TableField("business_mode")
+    private String businessMode;
+
     /** 结算单号 */
     @TableField("settlement_no")
     private String settlementNo;
