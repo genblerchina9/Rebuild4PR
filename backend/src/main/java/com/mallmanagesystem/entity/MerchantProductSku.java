@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -79,6 +80,14 @@ public class MerchantProductSku implements Serializable {
     /** 状态(1=启用) */
     @TableField("status")
     private Integer status;
+
+    /** SKU 级核算方式覆盖：FIFO/WA（NULL 继承 product 级） */
+    @TableField("costing_method")
+    private String costingMethod;
+
+    /** SKU 级税率覆盖（NULL 继承 product 级） */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
 
     @TableField("create_by")
     private String createBy;
