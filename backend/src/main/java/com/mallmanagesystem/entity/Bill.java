@@ -217,6 +217,24 @@ public class Bill implements Serializable {
     private BigDecimal actualAmount;
 
     /**
+     * 税率（0.13 表示 13%）。NULL 视为 0（不含税）。
+     */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
+
+    /** 含税金额 */
+    @TableField("gross_amount")
+    private BigDecimal grossAmount;
+
+    /** 税额 */
+    @TableField("tax_amount")
+    private BigDecimal taxAmount;
+
+    /** 去税金额 */
+    @TableField("net_amount")
+    private BigDecimal netAmount;
+
+    /**
      * 是否免租期内
      */
     @TableField("is_free")
