@@ -204,11 +204,11 @@ public class DashboardServiceImpl implements IDashboardService {
         }
 
         // 本月销售额
-        java.math.BigDecimal salesMonth = dashboardMapper.selectMerchantSalesMonth(merchantId);
+        java.math.BigDecimal salesMonth = dashboardMapper.selectSalesMonth(merchantId);
         kpi.setSalesMonth(salesMonth != null ? salesMonth.stripTrailingZeros().toPlainString() : "0");
 
         // 今日销售额
-        java.math.BigDecimal salesToday = dashboardMapper.selectMerchantSalesToday(merchantId);
+        java.math.BigDecimal salesToday = dashboardMapper.selectSalesToday(merchantId);
         kpi.setSalesToday(salesToday != null ? salesToday.stripTrailingZeros().toPlainString() : "0");
 
         // 待缴/逾期账单数

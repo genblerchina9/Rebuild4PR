@@ -45,19 +45,19 @@ public class OperationKpiCalculator implements KpiCalculator {
         int totalCount = toInt(complianceStats.get("totalCount"));
         BigDecimal complianceRate = percentage(compliantCount, totalCount);
         indicators.add(buildIndicator("sales_compliance_rate", "销售达标率",
-                complianceRate, "%", "merchant_sales_report"));
+                complianceRate, "%", "sales_record"));
 
         // 2. 坪效均值
         BigDecimal avgEff = reportMapper.selectAvgEfficiency(startDate, endDate);
         indicators.add(buildIndicator("avg_efficiency", "坪效均值",
-                nullSafe(avgEff), "元/㎡", "merchant_sales_report"));
+                nullSafe(avgEff), "元/㎡", "sales_record"));
 
         // 3. 销售环比增长率
         String[] prevRange = resolvePreviousRange(periodType, year, month);
         BigDecimal growthRate = reportMapper.selectSalesGrowthRate(
                 startDate, endDate, prevRange[0], prevRange[1]);
         indicators.add(buildIndicator("sales_growth_rate", "销售环比增长率",
-                nullSafe(growthRate), "%", "merchant_sales_report"));
+                nullSafe(growthRate), "%", "sales_record"));
 
         // 4. 异动处理率
         Map<String, Object> anomalyStats = reportMapper.selectAnomalyHandlingStats(startDate, endDate);

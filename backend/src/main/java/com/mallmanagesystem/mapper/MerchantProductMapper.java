@@ -39,7 +39,7 @@ public interface MerchantProductMapper extends BaseMapper<MerchantProduct> {
     /**
      * 统计商品被销售上报关联的次数
      */
-    @Select("SELECT COUNT(1) FROM merchant_sales_report WHERE product_id = #{productId} AND deleted = 0")
+    @Select("SELECT COUNT(1) FROM sales_record WHERE product_id = #{productId} AND deleted = 0")
     int countSalesReportByProductId(@Param("productId") Long productId);
 
     /**

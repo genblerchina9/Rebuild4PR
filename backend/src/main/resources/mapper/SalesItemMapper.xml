@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SalesItemMapper">
+
+    <select id="selectByReportId" resultType="com.mallmanagesystem.entity.SalesItem">
+        SELECT * FROM sales_item WHERE report_id = #{reportId} ORDER BY row_no ASC
+    </select>
+
+</mapper>

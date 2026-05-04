@@ -7,7 +7,7 @@ import com.mallmanagesystem.dto.SalesItemDTO;
 import com.mallmanagesystem.dto.SalesPaymentDTO;
 import com.mallmanagesystem.dto.SalesReportSubmitDTO;
 import com.mallmanagesystem.entity.MerchantContract;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.service.IMerchantAccountService;
 import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.service.ISalesReportService;
@@ -57,22 +57,22 @@ public class MobileSalesReportController {
                 return Result.success(empty);
             }
 
-            LambdaQueryWrapper<MerchantSalesReport> query = new LambdaQueryWrapper<>();
-            query.eq(MerchantSalesReport::getMerchantId, merchantId)
-                    .eq(MerchantSalesReport::getDeleted, 0);
+            LambdaQueryWrapper<SalesRecord> query = new LambdaQueryWrapper<>();
+            query.eq(SalesRecord::getMerchantId, merchantId)
+                    .eq(SalesRecord::getDeleted, 0);
             if (status != null && !status.isEmpty()) {
-                query.eq(MerchantSalesReport::getStatus, status);
+                query.eq(SalesRecord::getStatus, status);
             }
             if (reportMonth != null && !reportMonth.isEmpty()) {
-                query.eq(MerchantSalesReport::getReportMonth, reportMonth);
+                query.eq(SalesRecord::getReportMonth, reportMonth);
             }
-            query.orderByDesc(MerchantSalesReport::getCreateTime);
+            query.orderByDesc(SalesRecord::getCreateTime);
 
             // 手动分页
             long total = salesReportService.count(query);
             long offset = (long) (page - 1) * size;
             query.last("LIMIT " + offset + ", " + size);
-            List<MerchantSalesReport> records = salesReportService.list(query);
+            List<SalesRecord> records = salesReportService.list(query);
 
             Map<String, Object> result = new HashMap<String, Object>();
             result.put("records", records);
@@ -220,7 +220,7 @@ public class MobileSalesReportController {
             Long userId = SecurityUtils.getCurrentUserId();
             Long merchantId = merchantAccountService.getMerchantIdByUserId(userId);
 
-            MerchantSalesReport report = salesReportService.getById(id);
+            SalesRecord report = salesReportService.getById(id);
             if (report == null) {
                 return Result.error("记录不存在");
             }
@@ -280,7 +280,7 @@ public class MobileSalesReportController {
             Long userId = SecurityUtils.getCurrentUserId();
             Long merchantId = merchantAccountService.getMerchantIdByUserId(userId);
 
-            MerchantSalesReport report = salesReportService.getById(id);
+            SalesRecord report = salesReportService.getById(id);
             if (report == null) {
                 return Result.error("记录不存在");
             }
@@ -304,12 +304,12 @@ public class MobileSalesReportController {
      * 查看填报详情
      */
     @GetMapping("/{id}")
-    public Result<MerchantSalesReport> getDetail(@PathVariable Long id) {
+    public Result<SalesRecord> getDetail(@PathVariable Long id) {
         try {
             Long userId = SecurityUtils.getCurrentUserId();
             Long merchantId = merchantAccountService.getMerchantIdByUserId(userId);
 
-            MerchantSalesReport report = salesReportService.getReportDetail(id);
+            SalesRecord report = salesReportService.getReportDetail(id);
             if (report == null) {
                 return Result.error("记录不存在");
             }
@@ -339,11 +339,11 @@ public class MobileSalesReportController {
             }
 
             String today = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd"));
-            long count = salesReportService.count(new LambdaQueryWrapper<MerchantSalesReport>()
-                    .eq(MerchantSalesReport::getMerchantId, merchantId)
-                    .eq(MerchantSalesReport::getReportDate, today)
-                    .in(MerchantSalesReport::getStatus, Arrays.asList("PENDING", "APPROVED"))
-                    .eq(MerchantSalesReport::getDeleted, 0));
+            long count = salesReportService.count(new LambdaQueryWrapper<SalesRecord>()
+                    .eq(SalesRecord::getMerchantId, merchantId)
+                    .eq(SalesRecord::getReportDate, today)
+                    .in(SalesRecord::getStatus, Arrays.asList("PENDING", "APPROVED"))
+                    .eq(SalesRecord::getDeleted, 0));
 
             Map<String, Object> result = new HashMap<String, Object>();
             result.put("submitted", count > 0);

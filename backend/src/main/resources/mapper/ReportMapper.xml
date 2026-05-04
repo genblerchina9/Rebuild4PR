@@ -497,7 +497,7 @@
             COALESCE(bt.type_name, '未分类') AS businessType,
             COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
             COUNT(DISTINCT sr.shop_id) AS shopCount
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
         WHERE sr.deleted = 0
@@ -520,7 +520,7 @@
                 THEN ROUND(SUM(sr.sales_amount) / s.rentable_area, 2)
                 ELSE 0
             END AS efficiency
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
         JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
@@ -552,7 +552,7 @@
             SELECT
                 sr.report_month AS rpt_month,
                 SUM(sr.sales_amount) AS total_sales
-            FROM merchant_sales_report sr
+            FROM sales_record sr
             WHERE sr.deleted = 0
               AND sr.status = 'APPROVED'
               AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
@@ -567,7 +567,7 @@
         SELECT
             COALESCE(SUM(sr.sales_amount), 0) AS totalSales,
             COALESCE(SUM(s.rentable_area), 0) AS totalRentedArea
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         WHERE sr.deleted = 0
           AND sr.status = 'APPROVED'
@@ -593,12 +593,12 @@
             'SALES_DECLINE' AS anomalyType
         FROM (
             SELECT contract_id, shop_id, sales_amount
-            FROM merchant_sales_report
+            FROM sales_record
             WHERE deleted = 0 AND status = 'APPROVED' AND report_month = #{currentMonth}
         ) cur
         JOIN (
             SELECT contract_id, sales_amount
-            FROM merchant_sales_report
+            FROM sales_record
             WHERE deleted = 0 AND status = 'APPROVED' AND report_month = #{previousMonth}
         ) prev ON cur.contract_id = prev.contract_id
         JOIN asset_shop s ON cur.shop_id = s.id AND s.deleted = 0
@@ -627,7 +627,7 @@
                 ELSE 0
             END AS efficiency,
             'LOW_EFFICIENCY' AS anomalyType
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
         JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
@@ -655,12 +655,12 @@
             COUNT(*) AS count
         FROM (
             SELECT contract_id, shop_id, sales_amount
-            FROM merchant_sales_report
+            FROM sales_record
             WHERE deleted = 0 AND status = 'APPROVED' AND report_month = #{currentMonth}
         ) cur
         LEFT JOIN (
             SELECT contract_id, sales_amount
-            FROM merchant_sales_report
+            FROM sales_record
             WHERE deleted = 0 AND status = 'APPROVED' AND report_month = (
                 SELECT DATE_FORMAT(DATE_SUB(STR_TO_DATE(CONCAT(#{currentMonth}, '-01'), '%Y-%m-%d'), INTERVAL 1 MONTH), '%Y-%m')
             )
@@ -829,7 +829,7 @@
             sr.report_month AS yearMonth,
             COALESCE(SUM(sr.sales_amount), 0) AS salesAmount,
             0 AS growthRate
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
           AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
         GROUP BY sr.report_month
@@ -842,7 +842,7 @@
             COALESCE(bt.type_name, '未分类') AS businessType,
             COALESCE(bt.type_name, '未分类') AS businessTypeName,
             COALESCE(SUM(sr.sales_amount), 0) AS salesAmount
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
         WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
@@ -860,7 +860,7 @@
             COALESCE(m.merchant_name, '') AS merchantName,
             COALESCE(br.brand_name, '') AS brandName,
             COALESCE(SUM(sr.sales_amount), 0) AS salesAmount
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         JOIN asset_floor f ON s.floor_id = f.id AND f.deleted = 0
         JOIN asset_building b ON f.building_id = b.id AND b.deleted = 0
@@ -885,7 +885,7 @@
             COALESCE(bt.type_name, '未分类') AS businessType,
             COUNT(DISTINCT sr.shop_id) AS shopCount,
             COALESCE(SUM(sr.sales_amount), 0) AS salesAmount
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         LEFT JOIN base_business_type bt ON s.business_type_id = bt.id
         LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
@@ -902,7 +902,7 @@
         SELECT
             COALESCE(SUM(sr.sales_amount), 0) AS totalSales,
             COUNT(DISTINCT sr.shop_id) AS reportedShopCount
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         WHERE sr.deleted = 0 AND sr.status = 'APPROVED'
           AND sr.report_month BETWEEN #{startMonth} AND #{endMonth}
     </select>
@@ -1792,7 +1792,7 @@
         SELECT
             COUNT(*) AS totalMerchants,
             SUM(CASE WHEN ms.total_amount >= COALESCE(a.rentable_area, 0) * 50 THEN 1 ELSE 0 END) AS compliantMerchants
-        FROM merchant_sales_report ms
+        FROM sales_record ms
         JOIN asset_shop a ON ms.shop_id = a.id AND a.deleted = 0
         WHERE ms.deleted = 0 AND ms.status = 'APPROVED'
         AND ms.report_month BETWEEN #{startDate} AND #{endDate}
@@ -1803,7 +1803,7 @@
         SELECT COALESCE(AVG(
             CASE WHEN a.rentable_area > 0 THEN ms.total_amount / a.rentable_area ELSE 0 END
         ), 0)
-        FROM merchant_sales_report ms
+        FROM sales_record ms
         JOIN asset_shop a ON ms.shop_id = a.id AND a.deleted = 0
         WHERE ms.deleted = 0 AND ms.status = 'APPROVED'
         AND ms.report_month BETWEEN #{startDate} AND #{endDate}
@@ -1818,10 +1818,10 @@
             END
         FROM (
             SELECT
-                (SELECT COALESCE(SUM(total_amount), 0) FROM merchant_sales_report
+                (SELECT COALESCE(SUM(total_amount), 0) FROM sales_record
                  WHERE deleted = 0 AND status = 'APPROVED'
                  AND report_month BETWEEN #{currentStart} AND #{currentEnd}) AS curr_total,
-                (SELECT COALESCE(SUM(total_amount), 0) FROM merchant_sales_report
+                (SELECT COALESCE(SUM(total_amount), 0) FROM sales_record
                  WHERE deleted = 0 AND status = 'APPROVED'
                  AND report_month BETWEEN #{prevStart} AND #{prevEnd}) AS prev_total
         ) t
@@ -2504,7 +2504,7 @@
                 THEN ROUND((SUM(sr.sales_amount) - prev.prev_sales) / prev.prev_sales * 100, 1)
                 ELSE NULL
             END AS yoyRate
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN merchant_info m ON sr.merchant_id = m.id AND m.deleted = 0
         LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0
         LEFT JOIN merchant_brand br ON COALESCE(c.brand_id, (
@@ -2517,7 +2517,7 @@
                 sr2.shop_id,
                 DATE_FORMAT(DATE_SUB(STR_TO_DATE(CONCAT(sr2.report_month, '-01'), '%Y-%m-%d'), INTERVAL 1 YEAR), '%Y-%m') AS prev_month,
                 SUM(sr2.sales_amount) AS prev_sales
-            FROM merchant_sales_report sr2
+            FROM sales_record sr2
             WHERE sr2.deleted = 0 AND sr2.status = 'APPROVED'
             GROUP BY sr2.merchant_id, sr2.shop_id, prev_month
         ) prev ON sr.merchant_id = prev.merchant_id AND sr.shop_id = prev.shop_id AND sr.report_month = prev.prev_month
@@ -2746,7 +2746,7 @@
                 THEN 'HIGH'
                 ELSE 'NORMAL'
             END AS warningLevel
-        FROM merchant_sales_report sr
+        FROM sales_record sr
         JOIN merchant_info m ON sr.merchant_id = m.id AND m.deleted = 0
         JOIN asset_shop s ON sr.shop_id = s.id AND s.deleted = 0
         LEFT JOIN merchant_contract c ON sr.contract_id = c.id AND c.deleted = 0

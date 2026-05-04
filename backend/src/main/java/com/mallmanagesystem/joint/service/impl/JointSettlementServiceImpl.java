@@ -6,15 +6,15 @@ import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.entity.BaseFeeItem;
 import com.mallmanagesystem.entity.MerchantProduct;
-import com.mallmanagesystem.entity.MerchantSalesItem;
-import com.mallmanagesystem.entity.MerchantSalesPayment;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesItem;
+import com.mallmanagesystem.entity.SalesPayment;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.entity.MerchantProductContract;
 import com.mallmanagesystem.entity.SysPayInstrument;
 import com.mallmanagesystem.mapper.BaseFeeItemMapper;
 import com.mallmanagesystem.mapper.MerchantProductContractMapper;
 import com.mallmanagesystem.mapper.MerchantProductMapper;
-import com.mallmanagesystem.mapper.MerchantSalesItemMapper;
+import com.mallmanagesystem.mapper.SalesItemMapper;
 import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.SysDept;
 import com.mallmanagesystem.mapper.BillMapper;
@@ -25,8 +25,8 @@ import com.mallmanagesystem.joint.dto.*;
 import com.mallmanagesystem.joint.entity.*;
 import com.mallmanagesystem.joint.mapper.*;
 import com.mallmanagesystem.joint.service.IJointSettlementService;
-import com.mallmanagesystem.mapper.MerchantSalesPaymentMapper;
-import com.mallmanagesystem.mapper.MerchantSalesReportMapper;
+import com.mallmanagesystem.mapper.SalesPaymentMapper;
+import com.mallmanagesystem.mapper.SalesRecordMapper;
 import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
 import com.mallmanagesystem.util.DataScopeHelper;
 import lombok.RequiredArgsConstructor;
@@ -63,13 +63,13 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     private final JointCommissionRateMapper commissionRateMapper;
     private final JointPaymentFeeMapper paymentFeeMapper;
     private final JointCommissionCalculator commissionCalculator;
-    private final MerchantSalesReportMapper salesReportMapper;
-    private final MerchantSalesPaymentMapper salesPaymentMapper;
+    private final SalesRecordMapper salesReportMapper;
+    private final SalesPaymentMapper salesPaymentMapper;
     private final SysPayInstrumentMapper payInstrumentMapper;
     private final DataScopeHelper dataScopeHelper;
     private final JointSettlementItemMapper settlementItemMapper;
     private final JointSettlementFeeMapper settlementFeeMapper;
-    private final MerchantSalesItemMapper salesItemMapper;
+    private final SalesItemMapper salesItemMapper;
     private final MerchantProductContractMapper productContractMapper;
     private final BaseFeeItemMapper baseFeeItemMapper;
     private final MerchantProductMapper merchantProductMapper;
@@ -577,7 +577,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void inputSalesData(JointSalesDataInputDTO dto) {
-        // 1. 写入统一销售表 merchant_sales_report（V2 对接）
+        // 1. 写入统一销售表 sales_record（V2 对接）
         createSalesReportFromJoint(dto);
 
         // 2. 同步月度汇总到 joint_guarantee_monthly（保持结算模块兼容）
@@ -586,7 +586,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
                .eq(JointGuaranteeMonthly::getYearMonth, dto.getYearMonth());
         JointGuaranteeMonthly monthly = guaranteeMonthlyMapper.selectOne(wrapper);
 
-        // 重新从 merchant_sales_report 聚合当月数据
+        // 重新从 sales_record 聚合当月数据
         BigDecimal totalSales = aggregateMonthlySales(dto.getContractId(), dto.getYearMonth());
         Map<String, BigDecimal> paymentBreakdown = aggregateMonthlyPayments(dto.getContractId(), dto.getYearMonth());
 
@@ -740,44 +740,44 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     }
 
     /**
-     * 生成商品明细（从 merchant_sales_item 按 product_id 分组）
+     * 生成商品明细（从 sales_item 按 product_id 分组）
      * @return 含税结算金额合计
      */
     private BigDecimal generateSettlementItems(JointSettlement settlement, JointContract contract, String yearMonth) {
         Long contractId = contract.getId();
 
         // 查询当月该合同的所有销售报告
-        LambdaQueryWrapper<MerchantSalesReport> reportWrapper = new LambdaQueryWrapper<>();
-        reportWrapper.eq(MerchantSalesReport::getContractId, contractId)
-                     .eq(MerchantSalesReport::getReportMonth, yearMonth)
-                     .eq(MerchantSalesReport::getBusinessType, "JOINT")
-                     .select(MerchantSalesReport::getId);
-        List<MerchantSalesReport> reports = salesReportMapper.selectList(reportWrapper);
+        LambdaQueryWrapper<SalesRecord> reportWrapper = new LambdaQueryWrapper<>();
+        reportWrapper.eq(SalesRecord::getContractId, contractId)
+                     .eq(SalesRecord::getReportMonth, yearMonth)
+                     .eq(SalesRecord::getBusinessType, "JOINT")
+                     .select(SalesRecord::getId);
+        List<SalesRecord> reports = salesReportMapper.selectList(reportWrapper);
         if (reports.isEmpty()) {
             return BigDecimal.ZERO;
         }
 
         List<Long> reportIds = new ArrayList<>();
-        for (MerchantSalesReport r : reports) {
+        for (SalesRecord r : reports) {
             reportIds.add(r.getId());
         }
 
         // 查询所有商品明细行
-        LambdaQueryWrapper<MerchantSalesItem> itemWrapper = new LambdaQueryWrapper<>();
-        itemWrapper.in(MerchantSalesItem::getReportId, reportIds);
-        List<MerchantSalesItem> salesItems = salesItemMapper.selectList(itemWrapper);
+        LambdaQueryWrapper<SalesItem> itemWrapper = new LambdaQueryWrapper<>();
+        itemWrapper.in(SalesItem::getReportId, reportIds);
+        List<SalesItem> salesItems = salesItemMapper.selectList(itemWrapper);
         if (salesItems.isEmpty()) {
             return BigDecimal.ZERO;
         }
 
         // 按 productId 分组
-        Map<Long, List<MerchantSalesItem>> grouped = new LinkedHashMap<>();
-        for (MerchantSalesItem item : salesItems) {
+        Map<Long, List<SalesItem>> grouped = new LinkedHashMap<>();
+        for (SalesItem item : salesItems) {
             Long pid = item.getProductId();
             if (pid == null) {
                 continue;
             }
-            List<MerchantSalesItem> list = grouped.get(pid);
+            List<SalesItem> list = grouped.get(pid);
             if (list == null) {
                 list = new ArrayList<>();
                 grouped.put(pid, list);
@@ -796,15 +796,15 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
 
         BigDecimal totalTaxedSettlement = BigDecimal.ZERO;
 
-        for (Map.Entry<Long, List<MerchantSalesItem>> entry : grouped.entrySet()) {
+        for (Map.Entry<Long, List<SalesItem>> entry : grouped.entrySet()) {
             Long productId = entry.getKey();
-            List<MerchantSalesItem> items = entry.getValue();
+            List<SalesItem> items = entry.getValue();
 
             // 聚合商品数据
             BigDecimal salesQuantity = BigDecimal.ZERO;
             BigDecimal salesAmount = BigDecimal.ZERO;
             BigDecimal discountAmount = BigDecimal.ZERO;
-            for (MerchantSalesItem si : items) {
+            for (SalesItem si : items) {
                 if (si.getQuantity() != null) {
                     salesQuantity = salesQuantity.add(BigDecimal.valueOf(si.getQuantity()));
                 }
@@ -1062,7 +1062,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         String transactionNo = generateJointSalesTransactionNo();
 
         // 创建主记录
-        MerchantSalesReport report = new MerchantSalesReport();
+        SalesRecord report = new SalesRecord();
         report.setTransactionNo(transactionNo);
         report.setSource("MANUAL");
         report.setBusinessType("JOINT");
@@ -1110,7 +1110,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         for (Map.Entry<String, BigDecimal> entry : paymentMap.entrySet()) {
             BigDecimal amount = entry.getValue();
             if (amount != null && amount.compareTo(BigDecimal.ZERO) > 0) {
-                MerchantSalesPayment payment = new MerchantSalesPayment();
+                SalesPayment payment = new SalesPayment();
                 payment.setReportId(report.getId());
                 payment.setPaymentMethodCode(entry.getKey());
                 payment.setPaymentMethodName(pmNameMap.getOrDefault(entry.getKey(), entry.getKey()));
@@ -1129,25 +1129,25 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         String prefix = "SAL-" + dateStr + "-";
 
         // 查询当天已有的交易号数量
-        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
-        wrapper.likeRight(MerchantSalesReport::getTransactionNo, prefix);
+        LambdaQueryWrapper<SalesRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.likeRight(SalesRecord::getTransactionNo, prefix);
         Long count = salesReportMapper.selectCount(wrapper);
 
         return prefix + String.format("%04d", count + 1);
     }
 
     /**
-     * 聚合合同某月的销售总额（从 merchant_sales_report）
+     * 聚合合同某月的销售总额（从 sales_record）
      */
     private BigDecimal aggregateMonthlySales(Long contractId, String yearMonth) {
-        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(MerchantSalesReport::getContractId, contractId)
-               .eq(MerchantSalesReport::getReportMonth, yearMonth)
-               .eq(MerchantSalesReport::getBusinessType, "JOINT");
-        List<MerchantSalesReport> reports = salesReportMapper.selectList(wrapper);
+        LambdaQueryWrapper<SalesRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SalesRecord::getContractId, contractId)
+               .eq(SalesRecord::getReportMonth, yearMonth)
+               .eq(SalesRecord::getBusinessType, "JOINT");
+        List<SalesRecord> reports = salesReportMapper.selectList(wrapper);
 
         BigDecimal total = BigDecimal.ZERO;
-        for (MerchantSalesReport r : reports) {
+        for (SalesRecord r : reports) {
             if (r.getTotalAmount() != null) {
                 total = total.add(r.getTotalAmount());
             }
@@ -1156,16 +1156,16 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     }
 
     /**
-     * 聚合合同某月的支付方式拆分（从 merchant_sales_payment）
+     * 聚合合同某月的支付方式拆分（从 sales_payment）
      */
     private Map<String, BigDecimal> aggregateMonthlyPayments(Long contractId, String yearMonth) {
         // 先查当月所有 report id
-        LambdaQueryWrapper<MerchantSalesReport> reportWrapper = new LambdaQueryWrapper<>();
-        reportWrapper.eq(MerchantSalesReport::getContractId, contractId)
-                     .eq(MerchantSalesReport::getReportMonth, yearMonth)
-                     .eq(MerchantSalesReport::getBusinessType, "JOINT")
-                     .select(MerchantSalesReport::getId);
-        List<MerchantSalesReport> reports = salesReportMapper.selectList(reportWrapper);
+        LambdaQueryWrapper<SalesRecord> reportWrapper = new LambdaQueryWrapper<>();
+        reportWrapper.eq(SalesRecord::getContractId, contractId)
+                     .eq(SalesRecord::getReportMonth, yearMonth)
+                     .eq(SalesRecord::getBusinessType, "JOINT")
+                     .select(SalesRecord::getId);
+        List<SalesRecord> reports = salesReportMapper.selectList(reportWrapper);
 
         Map<String, BigDecimal> result = new HashMap<>();
         if (reports.isEmpty()) {
@@ -1173,15 +1173,15 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         }
 
         List<Long> reportIds = new ArrayList<>();
-        for (MerchantSalesReport r : reports) {
+        for (SalesRecord r : reports) {
             reportIds.add(r.getId());
         }
 
-        LambdaQueryWrapper<MerchantSalesPayment> paymentWrapper = new LambdaQueryWrapper<>();
-        paymentWrapper.in(MerchantSalesPayment::getReportId, reportIds);
-        List<MerchantSalesPayment> payments = salesPaymentMapper.selectList(paymentWrapper);
+        LambdaQueryWrapper<SalesPayment> paymentWrapper = new LambdaQueryWrapper<>();
+        paymentWrapper.in(SalesPayment::getReportId, reportIds);
+        List<SalesPayment> payments = salesPaymentMapper.selectList(paymentWrapper);
 
-        for (MerchantSalesPayment p : payments) {
+        for (SalesPayment p : payments) {
             String code = p.getPaymentMethodCode();
             BigDecimal current = result.getOrDefault(code, BigDecimal.ZERO);
             result.put(code, current.add(p.getAmount() != null ? p.getAmount() : BigDecimal.ZERO));

@@ -449,7 +449,7 @@
             SELECT
                 sr.contract_id,
                 AVG(sr.sales_amount) AS avg_amount
-            FROM merchant_sales_report sr
+            FROM sales_record sr
             WHERE sr.deleted = 0
               AND sr.status = 'APPROVED'
             GROUP BY sr.contract_id

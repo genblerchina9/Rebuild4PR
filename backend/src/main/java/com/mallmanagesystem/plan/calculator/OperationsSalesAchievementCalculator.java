@@ -1,8 +1,8 @@
 package com.mallmanagesystem.plan.calculator;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.mallmanagesystem.entity.MerchantSalesReport;
-import com.mallmanagesystem.mapper.MerchantSalesReportMapper;
+import com.mallmanagesystem.entity.SalesRecord;
+import com.mallmanagesystem.mapper.SalesRecordMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -18,7 +18,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class OperationsSalesAchievementCalculator implements KpiCalculator {
 
-    private final MerchantSalesReportMapper merchantSalesReportMapper;
+    private final SalesRecordMapper salesRecordMapper;
 
     @Override
     public String getIndicatorCode() {
@@ -27,14 +27,14 @@ public class OperationsSalesAchievementCalculator implements KpiCalculator {
 
     @Override
     public BigDecimal calculate(String periodStart, String periodEnd, Map<String, Object> params) {
-        LambdaQueryWrapper<MerchantSalesReport> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(MerchantSalesReport::getStatus, "APPROVED")
-               .ge(MerchantSalesReport::getReportMonth, periodStart.substring(0, 7))
-               .le(MerchantSalesReport::getReportMonth, periodEnd.substring(0, 7));
-        List<MerchantSalesReport> reports = merchantSalesReportMapper.selectList(wrapper);
+        LambdaQueryWrapper<SalesRecord> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(SalesRecord::getStatus, "APPROVED")
+               .ge(SalesRecord::getReportMonth, periodStart.substring(0, 7))
+               .le(SalesRecord::getReportMonth, periodEnd.substring(0, 7));
+        List<SalesRecord> reports = salesRecordMapper.selectList(wrapper);
 
         BigDecimal totalSales = BigDecimal.ZERO;
-        for (MerchantSalesReport report : reports) {
+        for (SalesRecord report : reports) {
             if (report.getSalesAmount() != null) {
                 totalSales = totalSales.add(report.getSalesAmount());
             }

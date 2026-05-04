@@ -109,10 +109,10 @@ public interface DashboardMapper {
     // ============ 商户KPI & 待办 ============
 
     /** 商户KPI：本月销售额（所有已审核+待审核的填报） */
-    BigDecimal selectMerchantSalesMonth(@Param("merchantId") Long merchantId);
+    BigDecimal selectSalesMonth(@Param("merchantId") Long merchantId);
 
     /** 商户KPI：今日销售额 */
-    BigDecimal selectMerchantSalesToday(@Param("merchantId") Long merchantId);
+    BigDecimal selectSalesToday(@Param("merchantId") Long merchantId);
 
     /** 商户KPI：待缴/逾期账单数 */
     int selectMerchantPendingPaymentCount(@Param("merchantId") Long merchantId);

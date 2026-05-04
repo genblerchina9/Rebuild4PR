@@ -48,7 +48,7 @@
     <select id="selectSalesMonthlyTrend" resultType="java.util.Map">
         SELECT DATE_FORMAT(report_month, '%Y-%m') AS month,
                SUM(sales_amount) AS amount
-        FROM merchant_sales_report
+        FROM sales_record
         WHERE merchant_id = #{merchantId}
           AND deleted = 0
         GROUP BY DATE_FORMAT(report_month, '%Y-%m')

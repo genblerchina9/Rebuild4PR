@@ -4,7 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.mallmanagesystem.ai.dto.AiFunctionResult;
 import com.mallmanagesystem.ai.function.AiFunction;
 import com.mallmanagesystem.entity.MerchantInfo;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.service.IMerchantInfoService;
 import com.mallmanagesystem.service.ISalesReportService;
 import lombok.RequiredArgsConstructor;
@@ -64,7 +64,7 @@ public class GetSalesRankingFunction implements AiFunction {
             String period = resolvePeriod(params);
             int topN = resolveTopN(params);
 
-            QueryWrapper<MerchantSalesReport> wrapper = new QueryWrapper<>();
+            QueryWrapper<SalesRecord> wrapper = new QueryWrapper<>();
             wrapper.eq("report_month", period)
                     .eq("status", "APPROVED")
                     .eq("deleted", 0)

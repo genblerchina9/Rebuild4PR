@@ -33,7 +33,7 @@ public class SalesPayment implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
 
-    /** 关联 merchant_sales_report.id */
+    /** 关联 sales_record.id */
     @TableField("report_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long reportId;
