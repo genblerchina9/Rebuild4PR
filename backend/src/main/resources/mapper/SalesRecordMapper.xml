@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<mapper namespace="com.mallmanagesystem.mapper.MerchantSalesReportMapper">
+<mapper namespace="com.mallmanagesystem.mapper.SalesRecordMapper">
 
     <!-- =============================================== -->
     <!-- 销售上报记录分页查询（含关联信息）                  -->
     <!-- =============================================== -->
 
-    <resultMap id="reportResultMap" type="com.mallmanagesystem.entity.MerchantSalesReport">
+    <resultMap id="reportResultMap" type="com.mallmanagesystem.entity.SalesRecord">
         <id column="id" property="id" />
         <result column="merchant_id" property="merchantId" />
         <result column="shop_id" property="shopId" />
@@ -92,7 +92,7 @@
             mc.contract_no AS contractNo,
             mp.product_name AS productName
 
-        FROM merchant_sales_report r
+        FROM sales_record r
 
         <!-- 左连接：商户信息表 -->
         LEFT JOIN merchant_info mi
@@ -205,7 +205,7 @@
             mc.contract_no AS contractNo,
             mp.product_name AS productName
 
-        FROM merchant_sales_report r
+        FROM sales_record r
 
         LEFT JOIN merchant_info mi
             ON r.merchant_id = mi.id AND mi.deleted = 0
@@ -233,7 +233,7 @@
         SELECT
             r.status AS status,
             COUNT(*) AS count
-        FROM merchant_sales_report r
+        FROM sales_record r
         WHERE r.deleted = 0
         GROUP BY r.status
     </select>
@@ -247,7 +247,7 @@
         WHERE mi.deleted = 0
             AND mi.id NOT IN (
                 SELECT sr.merchant_id
-                FROM merchant_sales_report sr
+                FROM sales_record sr
                 WHERE sr.deleted = 0
                     AND sr.report_month = #{reportMonth}
                     AND sr.status IN ('PENDING', 'APPROVED')

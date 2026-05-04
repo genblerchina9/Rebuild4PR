@@ -3,7 +3,7 @@ package com.mallmanagesystem.mapper;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
-import com.mallmanagesystem.entity.MerchantSalesReport;
+import com.mallmanagesystem.entity.SalesRecord;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
@@ -17,7 +17,7 @@ import java.util.Map;
  * @since 2026-02-27
  */
 @Mapper
-public interface MerchantSalesReportMapper extends BaseMapper<MerchantSalesReport> {
+public interface SalesRecordMapper extends BaseMapper<SalesRecord> {
 
     /**
      * 分页查询销售上报记录（含关联商户、品牌、铺位、合同信息）
@@ -27,9 +27,9 @@ public interface MerchantSalesReportMapper extends BaseMapper<MerchantSalesRepor
      * @param keyword 关键字搜索
      * @return 分页结果
      */
-    IPage<MerchantSalesReport> selectReportPage(
-            Page<MerchantSalesReport> page,
-            @Param("query") MerchantSalesReport query,
+    IPage<SalesRecord> selectReportPage(
+            Page<SalesRecord> page,
+            @Param("query") SalesRecord query,
             @Param("keyword") String keyword,
             @Param("dataScopeSql") String dataScopeSql
     );
@@ -40,7 +40,7 @@ public interface MerchantSalesReportMapper extends BaseMapper<MerchantSalesRepor
      * @param id 记录ID
      * @return 上报详情
      */
-    MerchantSalesReport selectReportDetail(@Param("id") Long id);
+    SalesRecord selectReportDetail(@Param("id") Long id);
 
     /**
      * 按状态统计销售上报记录数
