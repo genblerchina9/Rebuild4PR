@@ -45,7 +45,7 @@ public class InputInvoiceServiceImpl implements IInputInvoiceService {
         // Check invoice_no uniqueness
         LambdaQueryWrapper<InputInvoice> checkWrapper = new LambdaQueryWrapper<>();
         checkWrapper.eq(InputInvoice::getInvoiceNo, dto.getInvoiceNo());
-        Integer count = inputInvoiceMapper.selectCount(checkWrapper);
+        Long count = inputInvoiceMapper.selectCount(checkWrapper);
         if (count != null && count > 0) {
             return Result.error("发票号码已存在");
         }
