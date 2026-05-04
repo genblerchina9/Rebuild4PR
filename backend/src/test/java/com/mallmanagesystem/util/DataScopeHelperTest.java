@@ -337,7 +337,7 @@ public class DataScopeHelperTest {
     }
 
     @Test
-    @DisplayName("无可见部门 → 返回1=0空结果")
+    @DisplayName("无可见部门 → 应用 dept_id = -1 空结果过滤（绕开 Druid SQL 防火墙）")
     void applyFilters_noVisibleDepts_emptyResult() {
         QueryWrapper<Object> wrapper = new QueryWrapper<>();
         DataPermission dp = createTestDataPermission();
@@ -348,7 +348,10 @@ public class DataScopeHelperTest {
 
         String sql = wrapper.getCustomSqlSegment();
         assertNotNull(sql);
-        assertTrue(sql.contains("1 = 0"));
+        // 实现位于 DataScopeHelper.java:366 — wrapper.apply(deptFieldName + " = -1")
+        // 用 "= -1" 而非 "1 = 0" 是为了避开 Druid SQL 防火墙的恒假断言拦截
+        assertTrue(sql.contains("= -1"),
+                "expected SQL to contain '= -1' (empty result filter); got: " + sql);
     }
 
     // ==================== clearRequestCache ====================
