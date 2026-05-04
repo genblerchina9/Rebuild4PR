@@ -216,12 +216,6 @@ public class Bill implements Serializable {
     @TableField("actual_amount")
     private BigDecimal actualAmount;
 
-    /**
-     * 税率（0.13 表示 13%）。NULL 视为 0（不含税）。
-     */
-    @TableField("tax_rate")
-    private BigDecimal taxRate;
-
     /** 含税金额 */
     @TableField("gross_amount")
     private BigDecimal grossAmount;
@@ -377,8 +371,8 @@ public class Bill implements Serializable {
     @TableField(exist = false)
     private String invoiceGoodsName;
 
-    /** 税率（来自 base_fee_item） */
-    @TableField(exist = false)
+    /** 税率（DB 字段；新增于 Phase 0-A·Task 5；写入时若为空可由 base_fee_item 注入） */
+    @TableField("tax_rate")
     private java.math.BigDecimal taxRate;
 
     /** 费用编码（来自 base_fee_item.item_code） */
