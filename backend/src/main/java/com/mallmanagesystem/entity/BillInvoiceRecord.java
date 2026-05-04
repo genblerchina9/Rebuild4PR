@@ -53,6 +53,12 @@ public class BillInvoiceRecord implements Serializable {
     @TableField("invoice_type")
     private String invoiceType;
 
+    /**
+     * 发票方向：OUTPUT 销项（商场→对方）/ INPUT 进项（对方→商场）。老数据默认 OUTPUT。
+     */
+    @TableField("direction")
+    private String direction;
+
     @TableField("invoice_no")
     private String invoiceNo;
 
