@@ -187,6 +187,22 @@ public class MerchantSalesReport implements Serializable {
     @TableField(exist = false)
     private String productName;
 
+    /** 税率 */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
+
+    /** 含税金额 */
+    @TableField("gross_amount")
+    private BigDecimal grossAmount;
+
+    /** 税额 */
+    @TableField("tax_amount")
+    private BigDecimal taxAmount;
+
+    /** 去税金额 */
+    @TableField("net_amount")
+    private BigDecimal netAmount;
+
     /** 商品明细列表 */
     @TableField(exist = false)
     private List<MerchantSalesItem> items;
