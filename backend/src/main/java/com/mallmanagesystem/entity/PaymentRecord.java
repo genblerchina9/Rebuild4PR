@@ -1,6 +1,8 @@
 package com.mallmanagesystem.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -50,6 +52,19 @@ public class PaymentRecord {
 
     /** 状态：PENDING-待审核, CONFIRMED-已确认, REJECTED-已驳回 */
     private String status;
+
+    /** 收付方向：IN 收款 / OUT 付款。老数据默认 IN。 */
+    @TableField("direction")
+    private String direction;
+
+    /** 收付种类：CASH/BANK/CHECK/OFFSET/OTHER */
+    @TableField("payment_kind")
+    private String paymentKind;
+
+    /** 业务管理部门ID（双线管理-业务线） */
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
 
     /** 提交人 */
     private String submitBy;
