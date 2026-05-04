@@ -1,0 +1,167 @@
+<h2>设计 — 第1部分：数据模型</h2>
+<p class="subtitle">5张新表：拆分单、拆分明细、合并单、合并明细、资产溯源</p>
+
+<div class="section">
+  <h3>1. asset_split_order（拆分单）</h3>
+  <div class="mockup">
+    <div class="mockup-header">拆分单主表</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8;">
+      <table style="width:100%; border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">字段</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">类型</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;">id</td><td>bigint PK</td><td>雪花ID</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">order_no</td><td>varchar(30) UNIQUE</td><td>单据编号（CF-yyyyMMdd-XXX）</td></tr>
+          <tr><td style="padding:4px 6px;">source_asset_type</td><td>varchar(20)</td><td>SHOP / SHARED_SPACE / WAREHOUSE</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">source_asset_id</td><td>bigint</td><td>被拆分的原资产ID</td></tr>
+          <tr><td style="padding:4px 6px;">source_snapshot</td><td>json/text</td><td>原资产快照（编码、名称、面积、位置等）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">split_count</td><td>int</td><td>拆分数量</td></tr>
+          <tr><td style="padding:4px 6px;">split_method</td><td>varchar(20)</td><td>VISUAL（画线）/ FORM（表单指定）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">effective_date</td><td>date</td><td>生效日期</td></tr>
+          <tr><td style="padding:4px 6px;">status</td><td>varchar(20)</td><td>DRAFT→PENDING→APPROVED→EFFECTIVE→CANCELLED</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">reason</td><td>varchar(500)</td><td>拆分原因</td></tr>
+          <tr><td style="padding:4px 6px;">building_id</td><td>bigint</td><td>所属建筑</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">floor_id</td><td>bigint</td><td>所属楼层</td></tr>
+          <tr><td style="padding:4px 6px;">approved_by / approved_time</td><td>varchar / datetime</td><td>审核信息（简单审核模式）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">create_by / create_time / update_by / update_time</td><td>—</td><td>标准审计字段</td></tr>
+          <tr><td style="padding:4px 6px;">primary_dept_id</td><td>bigint</td><td>组织ID（数据权限）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. asset_split_order_item（拆分明细）</h3>
+  <div class="mockup">
+    <div class="mockup-header">拆分后的每个子资产一行记录</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8;">
+      <table style="width:100%; border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">字段</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">类型</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;">id</td><td>bigint PK</td><td>雪花ID</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">order_id</td><td>bigint FK</td><td>关联拆分单</td></tr>
+          <tr><td style="padding:4px 6px;">new_code</td><td>varchar(30)</td><td>新资产编码</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">new_name</td><td>varchar(100)</td><td>新资产名称</td></tr>
+          <tr><td style="padding:4px 6px;">new_area</td><td>decimal(10,2)</td><td>新面积</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">new_rentable_area</td><td>decimal(10,2)</td><td>新可租面积</td></tr>
+          <tr><td style="padding:4px 6px;">new_position</td><td>text</td><td>新画布位置（JSON）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">created_asset_id</td><td>bigint</td><td>生效后创建的实际资产ID（生效前为null）</td></tr>
+          <tr><td style="padding:4px 6px;">sort_order</td><td>int</td><td>排序</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>3. asset_merge_order（合并单）</h3>
+  <div class="mockup">
+    <div class="mockup-header">合并单主表</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8;">
+      <table style="width:100%; border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">字段</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">类型</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;">id</td><td>bigint PK</td><td>雪花ID</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">order_no</td><td>varchar(30) UNIQUE</td><td>单据编号（HB-yyyyMMdd-XXX）</td></tr>
+          <tr><td style="padding:4px 6px;">source_asset_type</td><td>varchar(20)</td><td>SHOP / SHARED_SPACE / WAREHOUSE</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">source_count</td><td>int</td><td>被合并的资产数量</td></tr>
+          <tr><td style="padding:4px 6px;">is_adjacent</td><td>tinyint</td><td>是否相邻合并（1是/0否）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">target_code</td><td>varchar(30)</td><td>合并后新编码</td></tr>
+          <tr><td style="padding:4px 6px;">target_name</td><td>varchar(100)</td><td>合并后新名称</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">target_area</td><td>decimal(10,2)</td><td>合并后总面积</td></tr>
+          <tr><td style="padding:4px 6px;">target_position</td><td>text</td><td>合并后画布位置（JSON，相邻→外接矩形；非相邻→多位置数组）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">created_asset_id</td><td>bigint</td><td>生效后创建的实际资产ID</td></tr>
+          <tr><td style="padding:4px 6px;">effective_date</td><td>date</td><td>生效日期</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">status</td><td>varchar(20)</td><td>DRAFT→PENDING→APPROVED→EFFECTIVE→CANCELLED</td></tr>
+          <tr><td style="padding:4px 6px;">reason</td><td>varchar(500)</td><td>合并原因</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">building_id / floor_id</td><td>bigint</td><td>所属建筑/楼层</td></tr>
+          <tr><td style="padding:4px 6px;">approved_by / approved_time</td><td>varchar / datetime</td><td>审核信息</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">标准审计字段 + primary_dept_id</td><td>—</td><td>同上</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>4. asset_merge_order_item（合并明细）</h3>
+  <div class="mockup">
+    <div class="mockup-header">每个被合并的源资产一行记录</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8;">
+      <table style="width:100%; border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">字段</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">类型</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;">id</td><td>bigint PK</td><td>雪花ID</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">order_id</td><td>bigint FK</td><td>关联合并单</td></tr>
+          <tr><td style="padding:4px 6px;">source_asset_id</td><td>bigint</td><td>被合并的资产ID</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">source_snapshot</td><td>json/text</td><td>源资产快照</td></tr>
+          <tr><td style="padding:4px 6px;">sort_order</td><td>int</td><td>排序</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>5. asset_lineage（资产溯源）</h3>
+  <div class="mockup">
+    <div class="mockup-header">记录资产的父子关系链路</div>
+    <div class="mockup-body" style="font-family: monospace; font-size: 13px; line-height: 1.8;">
+      <table style="width:100%; border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">字段</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">类型</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;">id</td><td>bigint PK</td><td>雪花ID</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">asset_type</td><td>varchar(20)</td><td>资产类型</td></tr>
+          <tr><td style="padding:4px 6px;">parent_asset_id</td><td>bigint</td><td>父资产ID（拆分前/合并前的资产）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">child_asset_id</td><td>bigint</td><td>子资产ID（拆分后/合并后的资产）</td></tr>
+          <tr><td style="padding:4px 6px;">change_type</td><td>varchar(10)</td><td>SPLIT / MERGE</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">order_id</td><td>bigint</td><td>关联的拆分单/合并单ID</td></tr>
+          <tr><td style="padding:4px 6px;">effective_date</td><td>date</td><td>生效日期</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">create_time</td><td>datetime</td><td>记录时间</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>6. 资产状态扩展</h3>
+  <div class="mockup">
+    <div class="mockup-header">asset_shop / asset_shared_space / asset_warehouse 状态扩展</div>
+    <div class="mockup-body" style="padding: 16px; line-height: 2;">
+      <p>现有状态：<code>AVAILABLE</code> | <code>RENTED</code> | <code>MAINTENANCE</code> | <code>RESERVED</code></p>
+      <p>新增状态：<code style="color:#E91E63;font-weight:bold;">SPLIT</code>（已拆分归档）| <code style="color:#9C27B0;font-weight:bold;">MERGED</code>（已合并归档）</p>
+      <p style="color:#666;">归档状态的资产不参与日常业务（不出现在可租列表、不能签约、画布默认不显示）</p>
+    </div>
+  </div>
+</div>

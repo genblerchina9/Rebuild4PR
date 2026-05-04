@@ -1,0 +1,188 @@
+<h2>设计 — 第3部分：状态流转 & 定时生效</h2>
+<p class="subtitle">单据生命周期、审批对接、定时执行机制</p>
+
+<div class="section">
+  <h3>1. 单据状态流转图</h3>
+  <div class="mockup">
+    <div class="mockup-header">拆分单 / 合并单统一的状态机</div>
+    <div class="mockup-body" style="padding:24px;">
+      <div style="display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;justify-content:center;">
+        <!-- DRAFT -->
+        <div style="text-align:center;">
+          <div style="background:#909399;color:#fff;padding:10px 16px;border-radius:8px;font-weight:bold;font-size:13px;">DRAFT<br/><span style="font-weight:normal;font-size:11px;">草稿</span></div>
+          <div style="font-size:11px;color:#999;margin-top:4px;">可编辑/删除</div>
+        </div>
+        <div style="display:flex;align-items:center;padding-top:10px;">
+          <span style="font-size:11px;color:#409EFF;">提交审核</span>
+          <span style="font-size:18px;margin:0 4px;">→</span>
+        </div>
+        <!-- PENDING -->
+        <div style="text-align:center;">
+          <div style="background:#E6A23C;color:#fff;padding:10px 16px;border-radius:8px;font-weight:bold;font-size:13px;">PENDING<br/><span style="font-weight:normal;font-size:11px;">待审核</span></div>
+          <div style="font-size:11px;color:#999;margin-top:4px;">等待审批/审核</div>
+        </div>
+        <div style="display:flex;align-items:center;padding-top:10px;">
+          <span style="font-size:11px;color:#67C23A;">通过</span>
+          <span style="font-size:18px;margin:0 4px;">→</span>
+        </div>
+        <!-- APPROVED -->
+        <div style="text-align:center;">
+          <div style="background:#409EFF;color:#fff;padding:10px 16px;border-radius:8px;font-weight:bold;font-size:13px;">APPROVED<br/><span style="font-weight:normal;font-size:11px;">已审核</span></div>
+          <div style="font-size:11px;color:#999;margin-top:4px;">待生效</div>
+        </div>
+        <div style="display:flex;align-items:center;padding-top:10px;">
+          <span style="font-size:11px;color:#67C23A;">到期执行</span>
+          <span style="font-size:18px;margin:0 4px;">→</span>
+        </div>
+        <!-- EFFECTIVE -->
+        <div style="text-align:center;">
+          <div style="background:#67C23A;color:#fff;padding:10px 16px;border-radius:8px;font-weight:bold;font-size:13px;">EFFECTIVE<br/><span style="font-weight:normal;font-size:11px;">已生效</span></div>
+          <div style="font-size:11px;color:#999;margin-top:4px;">终态·不可修改</div>
+        </div>
+      </div>
+      <!-- Second row: rejection / cancel paths -->
+      <div style="display:flex;justify-content:center;gap:40px;margin-top:20px;">
+        <div style="text-align:center;border:1px dashed #F56C6C;border-radius:8px;padding:10px 20px;">
+          <div style="font-size:12px;color:#F56C6C;font-weight:bold;">REJECTED → 回退到 DRAFT</div>
+          <div style="font-size:11px;color:#999;">审核驳回后可修改重新提交</div>
+        </div>
+        <div style="text-align:center;border:1px dashed #909399;border-radius:8px;padding:10px 20px;">
+          <div style="font-size:12px;color:#909399;font-weight:bold;">CANCELLED（终态）</div>
+          <div style="font-size:11px;color:#999;">DRAFT/PENDING/APPROVED 均可取消</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. 审批对接策略</h3>
+  <div class="split">
+    <div class="mockup">
+      <div class="mockup-header" style="background:#409EFF;color:#fff;">有工作流配置</div>
+      <div class="mockup-body" style="font-size:13px;line-height:2.2;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;">
+            <span style="background:#909399;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">DRAFT</span>
+            用户点击「提交审核」
+          </div>
+          <div style="color:#999;padding-left:20px;">↓ 自动创建工作流实例</div>
+          <div style="display:flex;align-items:center;">
+            <span style="background:#E6A23C;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">PENDING</span>
+            进入工作流审批
+          </div>
+          <div style="color:#999;padding-left:20px;">↓ 审批人在工作流任务中操作</div>
+          <div style="display:flex;align-items:center;">
+            <span style="background:#409EFF;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">APPROVED</span>
+            工作流结束 → 自动更新状态
+          </div>
+          <div style="color:#999;padding-left:20px;">↓ 定时任务检查生效日期</div>
+          <div style="display:flex;align-items:center;">
+            <span style="background:#67C23A;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">EFFECTIVE</span>
+            执行拆分/合并
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mockup">
+      <div class="mockup-header" style="background:#67C23A;color:#fff;">无工作流（简单两级）</div>
+      <div class="mockup-body" style="font-size:13px;line-height:2.2;">
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="display:flex;align-items:center;">
+            <span style="background:#909399;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">DRAFT</span>
+            用户点击「提交审核」
+          </div>
+          <div style="color:#999;padding-left:20px;">↓ 状态直接变更</div>
+          <div style="display:flex;align-items:center;">
+            <span style="background:#E6A23C;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">PENDING</span>
+            等待有权限的人审核
+          </div>
+          <div style="color:#999;padding-left:20px;">↓ 审核人点击「通过」或「驳回」</div>
+          <div style="display:flex;align-items:center;">
+            <span style="background:#409EFF;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">APPROVED</span>
+            审核通过
+          </div>
+          <div style="color:#999;padding-left:20px;">↓ 定时任务检查生效日期</div>
+          <div style="display:flex;align-items:center;">
+            <span style="background:#67C23A;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;margin-right:8px;">EFFECTIVE</span>
+            执行拆分/合并
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>3. 定时生效机制</h3>
+  <div class="mockup">
+    <div class="mockup-header">每日凌晨定时任务执行流程</div>
+    <div class="mockup-body" style="font-size:13px;padding:16px;">
+      <p><strong>触发时机：</strong>复用现有 <code>DashboardScheduler</code>，每日 00:00 扫描</p>
+      <div style="background:#f5f7fa;border-radius:8px;padding:16px;margin-top:8px;line-height:2;">
+        <code style="color:#409EFF;">AssetChangeScheduler.executeEffectiveOrders()</code><br/>
+        <div style="padding-left:16px;">
+          1. 查询 <code>status = APPROVED AND effective_date <= today</code> 的所有拆分单/合并单<br/>
+          2. 对每个单据，在事务内执行：<br/>
+          <div style="padding-left:16px;">
+            <strong>拆分单执行：</strong><br/>
+            &nbsp;&nbsp;a. 将原资产 status → <code style="color:#E91E63;">SPLIT</code><br/>
+            &nbsp;&nbsp;b. 根据明细行创建N个新资产（编码、面积、位置来自明细）<br/>
+            &nbsp;&nbsp;c. 写入 <code>asset_lineage</code> 溯源记录（1条parent → N条children）<br/>
+            &nbsp;&nbsp;d. 回填明细行的 <code>created_asset_id</code><br/>
+            &nbsp;&nbsp;e. 单据 status → <code style="color:#67C23A;">EFFECTIVE</code><br/>
+            <br/>
+            <strong>合并单执行：</strong><br/>
+            &nbsp;&nbsp;a. 将所有源资产 status → <code style="color:#9C27B0;">MERGED</code><br/>
+            &nbsp;&nbsp;b. 创建1个新资产（相邻→外接矩形位置；非相邻→多位置JSON）<br/>
+            &nbsp;&nbsp;c. 写入 <code>asset_lineage</code> 溯源记录（N条parents → 1条child）<br/>
+            &nbsp;&nbsp;d. 回填 <code>created_asset_id</code><br/>
+            &nbsp;&nbsp;e. 单据 status → <code style="color:#67C23A;">EFFECTIVE</code><br/>
+          </div>
+          3. 发送通知（复用 NotificationHelper）<br/>
+          4. 记录执行日志
+        </div>
+      </div>
+      <p style="margin-top:12px;color:#666;">
+        <strong>立即生效场景：</strong>对 AVAILABLE 资产操作时，effective_date = 当天，审核通过后当晚定时任务自动执行。<br/>
+        或者审核通过时检测 effective_date <= today，直接同步执行（无需等定时任务）。
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>4. 生效日期校验规则</h3>
+  <div class="mockup">
+    <div class="mockup-header">创建单据时的日期校验</div>
+    <div class="mockup-body" style="font-size:13px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">资产状态</th>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">生效日期规则</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:6px 8px;">AVAILABLE（可租）</td>
+            <td>默认当天，可选当天或未来日期</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 8px;">RENTED（已租）</td>
+            <td>必须 ≥ 租约到期日，系统自动查询关联合同</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 8px;">RESERVED（预留）</td>
+            <td>必须 ≥ 预留到期日</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 8px;">MAINTENANCE（维护中）</td>
+            <td>允许选当天或未来日期（维护完即可）</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

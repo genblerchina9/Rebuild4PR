@@ -1,0 +1,98 @@
+<h2>资产铺位拆分合并 — 方案对比</h2>
+<p class="subtitle">基于需求分析，提出3种架构方案，推荐方案A</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>独立单据模型（推荐）</h3>
+      <p><strong>核心思路：</strong>拆分单 + 合并单 作为两种独立的业务单据，各有自己的实体表、审批流、定时生效机制。</p>
+      <ul>
+        <li><strong>数据模型：</strong>asset_split_order（拆分单）+ asset_split_order_item（拆分明细）+ asset_merge_order（合并单）+ asset_merge_order_item（合并明细）</li>
+        <li><strong>溯源：</strong>asset_lineage 表记录资产变更链路（parent → children）</li>
+        <li><strong>审批：</strong>对接现有工作流引擎，无工作流则走保存→审核两级</li>
+        <li><strong>定时：</strong>复用 DashboardScheduler 每日凌晨扫描待生效单据</li>
+      </ul>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>优点</h4>
+          <ul>
+            <li>拆分/合并逻辑完全解耦，各自演进</li>
+            <li>单据结构清晰，审计追溯方便</li>
+            <li>与现有工作流、通知系统无缝对接</li>
+            <li>表单字段可针对拆分/合并分别优化</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>缺点</h4>
+          <ul>
+            <li>表数量较多（4张业务表 + 1张溯源表）</li>
+            <li>前端需要开发两套表单组件</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>统一变更单模型</h3>
+      <p><strong>核心思路：</strong>用一张"资产变更单"统一管理拆分和合并操作，通过 type 字段区分。</p>
+      <ul>
+        <li><strong>数据模型：</strong>asset_change_order（变更单，type=SPLIT/MERGE）+ asset_change_order_item（变更明细，记录源资产和目标资产）</li>
+        <li><strong>溯源：</strong>通过变更单自身的 source/target 关系追溯</li>
+        <li><strong>审批/定时：</strong>同方案A</li>
+      </ul>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>优点</h4>
+          <ul>
+            <li>表数量少（2张业务表）</li>
+            <li>前端可复用同一套表单，通过 type 切换</li>
+            <li>未来扩展其他变更类型（如调整面积）方便</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>缺点</h4>
+          <ul>
+            <li>拆分和合并的明细结构差异大，统一表会有冗余字段</li>
+            <li>业务逻辑分支多，Service 层代码复杂度高</li>
+            <li>单据查询需要按 type 过滤，不够直观</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>事件溯源模型</h3>
+      <p><strong>核心思路：</strong>将每次拆分/合并视为一个"资产事件"，资产的当前状态由事件流推导。</p>
+      <ul>
+        <li><strong>数据模型：</strong>asset_event（事件表，type=SPLIT/MERGE/CREATE/DELETE）+ 事件快照存储原始和目标资产信息</li>
+        <li><strong>溯源：</strong>天然支持，事件流本身就是完整历史</li>
+        <li><strong>审批/定时：</strong>事件可以有"pending"状态，定时激活</li>
+      </ul>
+      <div class="pros-cons">
+        <div class="pros">
+          <h4>优点</h4>
+          <ul>
+            <li>溯源能力最强，任意时间点可回溯</li>
+            <li>架构优雅，扩展性最好</li>
+          </ul>
+        </div>
+        <div class="cons">
+          <h4>缺点</h4>
+          <ul>
+            <li>实现复杂度高，需要重构现有资产读写逻辑</li>
+            <li>与现有 CRUD 架构差异大，团队学习成本高</li>
+            <li>过度设计，当前业务规模不需要</li>
+            <li>查询性能依赖事件重放或快照机制</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,50 @@
+<svg width="900" height="800" viewBox="0 0 900 800" xmlns="http://www.w3.org/2000/svg">
+  <!-- 背景底板 -->
+  <rect width="900" height="800" fill="#ffffff" stroke="none"/>
+
+  <!-- 中庭主通道 - 共享空间 -->
+  <path d="M200 120 L700 120 L780 220 L780 600 L700 700 L200 700 L150 550 L150 220 Z"
+        fill="#eaeaea" data-type="SHARED_SPACE"/>
+
+  <!-- 左侧竖排商铺 SHOP -->
+  <rect x="150" y="120" width="120" height="140" fill="#f2c2c2" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="150" y="260" width="120" height="100" fill="#e0d0e8" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="150" y="360" width="120" height="140" fill="#e0d0e8" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="270" y="500" width="140" height="80" fill="#e0d0e8" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="270" y="360" width="140" height="100" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="270" y="460" width="140" height="120" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+
+  <!-- 中间商铺 SHOP -->
+  <rect x="410" y="120" width="120" height="100" fill="#e0d0e8" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="410" y="220" width="240" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="410" y="360" width="80" height="240" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="490" y="500" width="160" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="490" y="580" width="160" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+
+  <!-- 右侧商铺 SHOP -->
+  <rect x="530" y="120" width="170" height="100" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="680" y="220" width="100" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="680" y="300" width="100" height="100" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="680" y="400" width="100" height="60" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="680" y="460" width="60" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="740" y="460" width="40" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="650" y="540" width="130" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+  <rect x="650" y="620" width="130" height="80" fill="#f0f0f0" stroke="#cccccc" stroke-width="0.5" data-type="SHOP"/>
+
+  <!-- 电梯/扶梯厅 - 共享空间 -->
+  <rect x="490" y="360" width="80" height="240" fill="#e8e8e8" stroke="#aaaaaa" stroke-width="0.5" data-type="SHARED_SPACE"/>
+
+  <!-- 卫生间 - 共享空间 -->
+  <circle cx="300" cy="150" r="10" fill="#ffffff" stroke="#888888" stroke-width="0.5" data-type="SHARED_SPACE"/>
+  <circle cx="600" cy="620" r="10" fill="#ffffff" stroke="#888888" stroke-width="0.5" data-type="SHARED_SPACE"/>
+
+  <!-- 广告位 ADVERTISING -->
+  <rect x="150" y="100" width="80" height="16" fill="#ffe6a8" stroke="#999999" stroke-width="0.3" data-type="ADVERTISING"/>
+  <rect x="420" y="380" width="60" height="16" fill="#ffe6a8" stroke="#999999" stroke-width="0.3" data-type="ADVERTISING"/>
+
+  <!-- 仓库 WAREHOUSE -->
+  <rect x="700" y="620" width="80" height="60" fill="#d8d8d8" stroke="#999999" stroke-width="0.5" data-type="WAREHOUSE"/>
+
+  <!-- 写字间 OFFICE_SPACE -->
+  <rect x="150" y="600" width="120" height="80" fill="#d0e5f2" stroke="#cccccc" stroke-width="0.5" data-type="OFFICE_SPACE"/>
+</svg>

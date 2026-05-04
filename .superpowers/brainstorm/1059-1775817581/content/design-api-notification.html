@@ -1,0 +1,161 @@
+<h2>设计 — 第5部分：后端API & 通知 & 溯源</h2>
+<p class="subtitle">REST API设计、通知模板、溯源查询</p>
+
+<div class="section">
+  <h3>1. 拆分单 API</h3>
+  <div class="mockup">
+    <div class="mockup-header">AssetSplitOrderController — /asset/split-order</div>
+    <div class="mockup-body" style="font-size:13px;padding:16px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">方法</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">路径</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">@Log</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;color:#67C23A;font-weight:bold;">POST</td><td>/asset/split-order/create</td><td>创建拆分单（草稿）</td><td>✅</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">PUT</td><td>/asset/split-order/update</td><td>修改拆分单（仅DRAFT状态）</td><td>✅</td></tr>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/split-order/{id}/submit</td><td>提交审核 DRAFT→PENDING</td><td>✅</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/split-order/{id}/approve</td><td>审核通过 PENDING→APPROVED</td><td>✅</td></tr>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/split-order/{id}/reject</td><td>审核驳回 PENDING→DRAFT</td><td>✅</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/split-order/{id}/cancel</td><td>取消单据 →CANCELLED</td><td>✅</td></tr>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">GET</td><td>/asset/split-order/page</td><td>分页查询（支持按楼层/状态筛选）</td><td></td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">GET</td><td>/asset/split-order/{id}</td><td>查看详情（含明细行）</td><td></td></tr>
+          <tr><td style="padding:4px 6px;color:#F56C6C;font-weight:bold;">DELETE</td><td>/asset/split-order/{id}</td><td>删除（仅DRAFT状态）</td><td>✅</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>2. 合并单 API</h3>
+  <div class="mockup">
+    <div class="mockup-header">AssetMergeOrderController — /asset/merge-order</div>
+    <div class="mockup-body" style="font-size:13px;padding:16px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">方法</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">路径</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">@Log</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;color:#67C23A;font-weight:bold;">POST</td><td>/asset/merge-order/create</td><td>创建合并单（草稿）</td><td>✅</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">PUT</td><td>/asset/merge-order/update</td><td>修改合并单（仅DRAFT状态）</td><td>✅</td></tr>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/merge-order/{id}/submit</td><td>提交审核</td><td>✅</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/merge-order/{id}/approve</td><td>审核通过</td><td>✅</td></tr>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/merge-order/{id}/reject</td><td>审核驳回</td><td>✅</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">POST</td><td>/asset/merge-order/{id}/cancel</td><td>取消单据</td><td>✅</td></tr>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">GET</td><td>/asset/merge-order/page</td><td>分页查询</td><td></td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">GET</td><td>/asset/merge-order/{id}</td><td>查看详情（含明细行）</td><td></td></tr>
+          <tr><td style="padding:4px 6px;color:#F56C6C;font-weight:bold;">DELETE</td><td>/asset/merge-order/{id}</td><td>删除（仅DRAFT）</td><td>✅</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>3. 资产溯源 API</h3>
+  <div class="mockup">
+    <div class="mockup-header">集成到现有 AssetVisualizationController</div>
+    <div class="mockup-body" style="font-size:13px;padding:16px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">方法</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">路径</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">GET</td><td>/asset/lineage/{assetType}/{assetId}</td><td>查询单个资产的溯源链（向上追溯+向下追溯）</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;color:#409EFF;font-weight:bold;">GET</td><td>/asset/lineage/{assetType}/{assetId}/tree</td><td>返回完整的溯源树结构（用于前端可视化展示）</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px;color:#666;font-size:12px;">
+        溯源树返回格式示例：<code>{ id, code, name, type: "SPLIT|MERGE", date, children: [...], parents: [...] }</code>
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>4. 通知模板</h3>
+  <div class="mockup">
+    <div class="mockup-header">新增6个通知模板（插入 sys_notification_template）</div>
+    <div class="mockup-body" style="font-size:12px;padding:16px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">template_key</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">type</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">标题</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">收件角色</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">通知创建人</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;">ASSET_SPLIT_SUBMITTED</td><td>APPROVAL</td><td>资产拆分单待审核 - {bizNo}</td><td>admin,operation_manager</td><td>否</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">ASSET_SPLIT_APPROVED</td><td>BUSINESS</td><td>资产拆分单已通过 - {bizNo}</td><td>operation_manager</td><td>是</td></tr>
+          <tr><td style="padding:4px 6px;">ASSET_SPLIT_REJECTED</td><td>APPROVAL</td><td>资产拆分单已驳回 - {bizNo}</td><td>—</td><td>是</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">ASSET_MERGE_SUBMITTED</td><td>APPROVAL</td><td>资产合并单待审核 - {bizNo}</td><td>admin,operation_manager</td><td>否</td></tr>
+          <tr><td style="padding:4px 6px;">ASSET_MERGE_APPROVED</td><td>BUSINESS</td><td>资产合并单已通过 - {bizNo}</td><td>operation_manager</td><td>是</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;">ASSET_MERGE_REJECTED</td><td>APPROVAL</td><td>资产合并单已驳回 - {bizNo}</td><td>—</td><td>是</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top:8px;color:#666;font-size:11px;">另外可增加2个定时生效通知：ASSET_SPLIT_EFFECTIVE、ASSET_MERGE_EFFECTIVE，在定时任务执行后通知相关人。</p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>5. 权限设计</h3>
+  <div class="mockup">
+    <div class="mockup-header">菜单权限（sys_menu 按钮级）</div>
+    <div class="mockup-body" style="font-size:13px;padding:16px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">权限标识</th>
+            <th style="text-align:left;padding:6px;border-bottom:2px solid #ddd;">说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td style="padding:4px 6px;"><code>asset:split:add</code></td><td>创建拆分单</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;"><code>asset:split:edit</code></td><td>编辑拆分单</td></tr>
+          <tr><td style="padding:4px 6px;"><code>asset:split:delete</code></td><td>删除拆分单</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;"><code>asset:split:approve</code></td><td>审核拆分单</td></tr>
+          <tr><td style="padding:4px 6px;"><code>asset:merge:add</code></td><td>创建合并单</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;"><code>asset:merge:edit</code></td><td>编辑合并单</td></tr>
+          <tr><td style="padding:4px 6px;"><code>asset:merge:delete</code></td><td>删除合并单</td></tr>
+          <tr style="background:#fafafa;"><td style="padding:4px 6px;"><code>asset:merge:approve</code></td><td>审核合并单</td></tr>
+          <tr><td style="padding:4px 6px;"><code>asset:lineage:view</code></td><td>查看资产溯源</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>6. 防冲突校验</h3>
+  <div class="mockup">
+    <div class="mockup-header">创建单据时的业务校验规则</div>
+    <div class="mockup-body" style="font-size:13px;line-height:2;padding:16px;">
+      <ul style="margin:0;padding-left:18px;">
+        <li><strong>重复操作检查：</strong>同一资产不能同时存在多个未完成的拆分单或合并单（状态为DRAFT/PENDING/APPROVED）</li>
+        <li><strong>交叉冲突检查：</strong>已在某个合并单中的资产，不能再创建拆分单，反之亦然</li>
+        <li><strong>状态归档检查：</strong>已归档（SPLIT/MERGED）的资产不能再操作</li>
+        <li><strong>面积校验：</strong>拆分后所有子资产面积之和 ≤ 原资产面积</li>
+        <li><strong>编码唯一性：</strong>新编码不能与现有资产编码重复</li>
+        <li><strong>合并类型一致性：</strong>只能合并相同 asset_type 的资产</li>
+      </ul>
+    </div>
+  </div>
+</div>

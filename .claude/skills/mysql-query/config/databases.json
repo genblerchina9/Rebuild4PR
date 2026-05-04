@@ -2,7 +2,7 @@
   "default": {
     "host": "124.222.222.13",
     "port": 6603,
-    "database": "mall_manage_system_test",
+    "database": "mall_manage_system_dev",
     "user": "SYSTEM",
     "password": "alayadata123",
     "charset": "utf8mb4",

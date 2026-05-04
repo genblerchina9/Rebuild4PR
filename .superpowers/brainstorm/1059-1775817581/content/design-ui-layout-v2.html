@@ -1,0 +1,130 @@
+<h2>设计 — 第2部分（修订）：交互方案</h2>
+<p class="subtitle">右键菜单统一入口，画布与列表操作逻辑一致</p>
+
+<div class="section">
+  <h3>画布右键菜单设计</h3>
+  <div class="split">
+    <div class="mockup">
+      <div class="mockup-header">选中单个资产 → 右键</div>
+      <div class="mockup-body" style="padding:20px;position:relative;">
+        <div style="background:#409EFF22;border:2px solid #409EFF;border-radius:4px;width:160px;height:80px;display:flex;align-items:center;justify-content:center;color:#409EFF;font-weight:bold;">
+          A-101 铺位
+        </div>
+        <!-- Context menu -->
+        <div style="position:absolute;top:50px;left:120px;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);width:160px;z-index:10;">
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid #f0f0f0;">📋 查看详情</div>
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid #f0f0f0;">✏️ 编辑属性</div>
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;color:#E91E63;font-weight:bold;border-bottom:1px solid #f0f0f0;">✂️ 拆分</div>
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;border-bottom:1px solid #f0f0f0;">📑 复制</div>
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;color:#F56C6C;">🗑️ 删除</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mockup">
+      <div class="mockup-header">选中多个资产 → 右键</div>
+      <div class="mockup-body" style="padding:20px;position:relative;">
+        <div style="display:flex;gap:8px;">
+          <div style="background:#409EFF22;border:2px solid #409EFF;border-radius:4px;width:100px;height:70px;display:flex;align-items:center;justify-content:center;color:#409EFF;font-weight:bold;font-size:13px;">
+            A-101
+          </div>
+          <div style="background:#409EFF22;border:2px solid #409EFF;border-radius:4px;width:100px;height:70px;display:flex;align-items:center;justify-content:center;color:#409EFF;font-weight:bold;font-size:13px;">
+            A-102
+          </div>
+        </div>
+        <!-- Context menu -->
+        <div style="position:absolute;top:40px;left:140px;background:#fff;border:1px solid #ddd;border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,0.15);width:160px;z-index:10;">
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;color:#9C27B0;font-weight:bold;border-bottom:1px solid #f0f0f0;">🔗 合并</div>
+          <div style="padding:8px 14px;font-size:13px;cursor:pointer;color:#F56C6C;">🗑️ 批量删除</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>操作入口汇总（修订版）</h3>
+  <div class="mockup">
+    <div class="mockup-header">统一的拆分合并入口</div>
+    <div class="mockup-body" style="font-size:13px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">入口位置</th>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">触发方式</th>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">弹出内容</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:6px 8px;">🎨 画布 - 单选右键</td>
+            <td>选中1个资产 → 右键 → 拆分</td>
+            <td>拆分表单弹窗（可选画线模式或表单模式）</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 8px;">🎨 画布 - 多选右键</td>
+            <td>Ctrl/框选多个 → 右键 → 合并</td>
+            <td>合并表单弹窗</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 8px;">📋 资产列表 - 行操作</td>
+            <td>某行操作列点击「拆分」</td>
+            <td>拆分表单弹窗</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 8px;">📋 资产列表 - 多选</td>
+            <td>勾选多行 → 顶部「合并」按钮</td>
+            <td>合并表单弹窗</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 8px;">📄 拆分合并单Tab</td>
+            <td>点击「新建拆分单」或「新建合并单」</td>
+            <td>完整表单（需手动选择资产）</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px;color:#666;font-size:12px;">
+        💡 所有入口最终调用同一套 <code>SplitFormDialog</code> / <code>MergeFormDialog</code> 组件，只是预填的源资产不同。
+      </p>
+    </div>
+  </div>
+</div>
+
+<div class="section">
+  <h3>画布右键菜单规则</h3>
+  <div class="mockup">
+    <div class="mockup-header">菜单项的显示/隐藏逻辑</div>
+    <div class="mockup-body" style="font-size:13px;">
+      <table style="width:100%;border-collapse:collapse;">
+        <thead style="background:#f5f7fa;">
+          <tr>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">条件</th>
+            <th style="text-align:left;padding:8px;border-bottom:2px solid #ddd;">显示的菜单项</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding:6px 8px;">选中1个资产（SHOP/SHARED_SPACE/WAREHOUSE）</td>
+            <td>查看详情、编辑属性、<strong style="color:#E91E63;">拆分</strong>、复制、删除</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 8px;">选中1个资产（ADVERTISING/PARKING）</td>
+            <td>查看详情、编辑属性、复制、删除（<em>无拆分</em>）</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 8px;">选中多个同类型资产（可拆分类型）</td>
+            <td><strong style="color:#9C27B0;">合并</strong>、批量删除</td>
+          </tr>
+          <tr style="background:#fafafa;">
+            <td style="padding:6px 8px;">选中多个不同类型资产</td>
+            <td>批量删除（<em>不可合并不同类型</em>）</td>
+          </tr>
+          <tr>
+            <td style="padding:6px 8px;">未选中 / 点击空白区域</td>
+            <td>无菜单或仅显示「粘贴」</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

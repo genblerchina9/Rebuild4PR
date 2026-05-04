@@ -1,0 +1,26 @@
+[SUCCESS] 查询成功，返回 118 行数据
+[SQL] SELECT menu_name FROM sys_menu WHERE status=1 AND menu_type in ("M","C") AND deleted=0 ORDER BY parent_id, order_num
+------------------------------------------------------------
+menu_name
+---------
+系统管理
+资产管理
+招商管理
+合同管理
+营运管理
+缴费管理
+报表中心
+计划管理
+物业管理
+凭证管理
+营销管理
+能源管理
+工作流程
+系统配置
+用户权限
+字典管理
+审计日志
+资产总览
+资产调整
+租赁合同
+... 还有 98 行数据未显示
