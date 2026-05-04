@@ -9,7 +9,7 @@ import com.mallmanagesystem.dto.ManualFeeDTO;
 import com.mallmanagesystem.dto.BatchFeeDTO;
 import com.mallmanagesystem.dto.FeeImportDTO;
 import com.mallmanagesystem.entity.*;
-import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.mapper.BaseFeeItemCompanyMapper;
 import com.mallmanagesystem.mapper.SysSignCompanyMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
@@ -44,7 +44,7 @@ import java.util.stream.Collectors;
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFeeMapper, ContractMonthlyFee> implements IContractMonthlyFeeService {
+public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IBillService {
 
     private final IContractPeriodService periodService;
     private final IContractFeeItemService feeItemService;
@@ -58,41 +58,41 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     private final IJointContractService jointContractService;
 
     @Override
-    public List<ContractMonthlyFee> getByContractId(Long contractId) {
-        LambdaQueryWrapper<ContractMonthlyFee> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ContractMonthlyFee::getContractId, contractId)
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .orderByAsc(ContractMonthlyFee::getYearMonth)
-                .orderByAsc(ContractMonthlyFee::getPeriodNum);
+    public List<Bill> getByContractId(Long contractId) {
+        LambdaQueryWrapper<Bill> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Bill::getContractId, contractId)
+                .eq(Bill::getDeleted, 0)
+                .orderByAsc(Bill::getYearMonth)
+                .orderByAsc(Bill::getPeriodNum);
         return this.list(queryWrapper);
     }
 
     @Override
-    public List<ContractMonthlyFee> getByContractIdAndMonth(Long contractId, String yearMonth) {
-        LambdaQueryWrapper<ContractMonthlyFee> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ContractMonthlyFee::getContractId, contractId)
-                .eq(ContractMonthlyFee::getYearMonth, yearMonth)
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .orderByAsc(ContractMonthlyFee::getFeeItemId);
+    public List<Bill> getByContractIdAndMonth(Long contractId, String yearMonth) {
+        LambdaQueryWrapper<Bill> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Bill::getContractId, contractId)
+                .eq(Bill::getYearMonth, yearMonth)
+                .eq(Bill::getDeleted, 0)
+                .orderByAsc(Bill::getFeeItemId);
         return this.list(queryWrapper);
     }
 
     @Override
-    public List<ContractMonthlyFee> getByContractIdAndPeriodNum(Long contractId, Integer periodNum) {
-        LambdaQueryWrapper<ContractMonthlyFee> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ContractMonthlyFee::getContractId, contractId)
-                .eq(ContractMonthlyFee::getPeriodNum, periodNum)
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .orderByAsc(ContractMonthlyFee::getYearMonth);
+    public List<Bill> getByContractIdAndPeriodNum(Long contractId, Integer periodNum) {
+        LambdaQueryWrapper<Bill> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Bill::getContractId, contractId)
+                .eq(Bill::getPeriodNum, periodNum)
+                .eq(Bill::getDeleted, 0)
+                .orderByAsc(Bill::getYearMonth);
         return this.list(queryWrapper);
     }
 
     @Override
-    public List<ContractMonthlyFee> getByPeriodId(Long periodId) {
-        LambdaQueryWrapper<ContractMonthlyFee> queryWrapper = new LambdaQueryWrapper<>();
-        queryWrapper.eq(ContractMonthlyFee::getPeriodId, periodId)
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .orderByAsc(ContractMonthlyFee::getYearMonth);
+    public List<Bill> getByPeriodId(Long periodId) {
+        LambdaQueryWrapper<Bill> queryWrapper = new LambdaQueryWrapper<>();
+        queryWrapper.eq(Bill::getPeriodId, periodId)
+                .eq(Bill::getDeleted, 0)
+                .orderByAsc(Bill::getYearMonth);
         return this.list(queryWrapper);
     }
 
@@ -141,7 +141,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             salesCache = salesReportService.getApprovedSalesTotalMap(contractId);
         }
 
-        List<ContractMonthlyFee> monthlyFees = new ArrayList<>();
+        List<Bill> monthlyFees = new ArrayList<>();
         int globalPeriodNum = 0;
         int crossPeriodMonthCount = 0; // 跨分段累计月份计数器，确保付款周期跨分段连续
 
@@ -336,7 +336,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
      * 根据 rentCalcType 计算并设置租金金额（支持扣点租金）
      */
     private void calculateAndSetRentAmount(
-            ContractMonthlyFee rentFee, ContractPeriod period,
+            Bill rentFee, ContractPeriod period,
             Long contractId, int daysInMonth, int actualDays,
             BigDecimal leaseArea, String yearMonth,
             Map<String, BigDecimal> salesCache) {
@@ -452,12 +452,12 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Override
     public List<Map<String, Object>> getMonthlySummary(Long contractId) {
-        List<ContractMonthlyFee> fees = getByContractId(contractId);
+        List<Bill> fees = getByContractId(contractId);
 
         // 按年月分组汇总
         Map<String, BigDecimal> monthlyTotals = fees.stream()
                 .collect(Collectors.groupingBy(
-                        ContractMonthlyFee::getYearMonth,
+                        Bill::getYearMonth,
                         LinkedHashMap::new,
                         Collectors.reducing(BigDecimal.ZERO, f -> f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO, BigDecimal::add)
                 ));
@@ -475,12 +475,12 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Override
     public List<Map<String, Object>> getFeeItemSummary(Long contractId) {
-        List<ContractMonthlyFee> fees = getByContractId(contractId);
+        List<Bill> fees = getByContractId(contractId);
 
         // 按费用项分组汇总
         Map<String, BigDecimal> feeItemTotals = fees.stream()
                 .collect(Collectors.groupingBy(
-                        ContractMonthlyFee::getFeeItemName,
+                        Bill::getFeeItemName,
                         LinkedHashMap::new,
                         Collectors.reducing(BigDecimal.ZERO, f -> f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO, BigDecimal::add)
                 ));
@@ -522,7 +522,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             LocalDate monthStart, LocalDate monthEnd, YearMonth yearMonth,
             int daysInMonth, int actualDays, LocalDate billDate, LocalDate dueDate,
             Map<String, BigDecimal> salesCache,
-            List<ContractMonthlyFee> monthlyFees
+            List<Bill> monthlyFees
     ) {
         boolean hasPercentIncrease = cumulativeIncreaseRate.compareTo(BigDecimal.ONE) > 0;
         boolean hasFixedIncrease = cumulativeFixedIncrease.compareTo(BigDecimal.ZERO) > 0;
@@ -530,7 +530,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         // 生成租金月度费用
         if (period.getRentStandard() != null && period.getRentStandard().compareTo(BigDecimal.ZERO) > 0) {
-            ContractMonthlyFee rentFee = new ContractMonthlyFee();
+            Bill rentFee = new Bill();
             rentFee.setContractId(contractId);
             rentFee.setFeeSource("CONTRACT");
             rentFee.setFeeType("NORMAL");
@@ -611,7 +611,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                     }
                 }
 
-                ContractMonthlyFee monthlyFee = new ContractMonthlyFee();
+                Bill monthlyFee = new Bill();
                 monthlyFee.setContractId(contractId);
                 monthlyFee.setFeeSource("CONTRACT");
                 monthlyFee.setFeeType("NORMAL");
@@ -695,7 +695,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
      * 设置月度费用的递增比例和递增类型字段
      * 当同时有 PERCENT 和 FIXED 时，increaseType 设为 "PERCENT"（前端标签优先显示百分比）
      */
-    private void setIncreaseFields(ContractMonthlyFee fee,
+    private void setIncreaseFields(Bill fee,
                                    BigDecimal cumulativeRate, BigDecimal cumulativeFixed,
                                    boolean hasPercent, boolean hasFixed) {
         if (hasPercent) {
@@ -939,7 +939,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public ContractMonthlyFee addManualFee(ManualFeeDTO dto) {
+    public Bill addManualFee(ManualFeeDTO dto) {
         // 校验合同存在（根据合同类型查询不同表）
         String contractType = dto.getContractType() != null ? dto.getContractType() : "RENTAL";
         if ("JOINT".equals(contractType)) {
@@ -961,7 +961,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         }
 
         // 创建费用记录
-        ContractMonthlyFee monthlyFee = new ContractMonthlyFee();
+        Bill monthlyFee = new Bill();
         monthlyFee.setContractId(dto.getContractId());
         monthlyFee.setFeeSource("MANUAL");
         monthlyFee.setFeeType(dto.getFeeType() != null ? dto.getFeeType() : "NORMAL");
@@ -1042,7 +1042,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                 BigDecimal amount = calculateBatchAmount(dto, contract);
 
                 // 创建费用记录
-                ContractMonthlyFee monthlyFee = new ContractMonthlyFee();
+                Bill monthlyFee = new Bill();
                 monthlyFee.setContractId(contractId);
                 monthlyFee.setFeeSource("MANUAL");
                 monthlyFee.setFeeType(dto.getFeeType() != null ? dto.getFeeType() : "NORMAL");
@@ -1097,7 +1097,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean deleteManualFee(Long feeId) {
-        ContractMonthlyFee fee = this.getById(feeId);
+        Bill fee = this.getById(feeId);
         if (fee == null) {
             throw BusinessException.notFound("费用记录不存在");
         }
@@ -1146,15 +1146,15 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
      */
     private BigDecimal getContractBaseAmount(MerchantContract contract, Long feeItemId) {
         // 从合同的月度费用中获取同类型费用的金额作为基数
-        LambdaQueryWrapper<ContractMonthlyFee> wrapper = new LambdaQueryWrapper<>();
-        wrapper.eq(ContractMonthlyFee::getContractId, contract.getId())
-               .eq(ContractMonthlyFee::getFeeItemId, feeItemId)
-               .eq(ContractMonthlyFee::getFeeSource, "CONTRACT")
-               .eq(ContractMonthlyFee::getDeleted, 0)
-               .orderByDesc(ContractMonthlyFee::getYearMonth)
+        LambdaQueryWrapper<Bill> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(Bill::getContractId, contract.getId())
+               .eq(Bill::getFeeItemId, feeItemId)
+               .eq(Bill::getFeeSource, "CONTRACT")
+               .eq(Bill::getDeleted, 0)
+               .orderByDesc(Bill::getYearMonth)
                .last("LIMIT 1");
 
-        ContractMonthlyFee lastFee = this.getOne(wrapper);
+        Bill lastFee = this.getOne(wrapper);
         return lastFee != null && lastFee.getActualAmount() != null
                ? lastFee.getActualAmount()
                : BigDecimal.ZERO;
@@ -1163,7 +1163,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
     /**
      * 为手动费用生成账单
      */
-    private void generateBillForManualFee(ContractMonthlyFee fee) {
+    private void generateBillForManualFee(Bill fee) {
         // 调用账单生成服务
         // 这里先创建一个简单的账单，后续可以调用paymentPlanService的方法
         // 暂时不实现，留给任务 #8
@@ -1388,7 +1388,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                 }
 
                 // 创建费用记录
-                ContractMonthlyFee fee = new ContractMonthlyFee();
+                Bill fee = new Bill();
                 fee.setContractId(dto.getContractId());
                 fee.setFeeSource("MANUAL");
                 fee.setFeeType(dto.getFeeType());
@@ -1520,7 +1520,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         int count = 0;
         for (Long feeId : feeIds) {
-            ContractMonthlyFee fee = this.getById(feeId);
+            Bill fee = this.getById(feeId);
             if (fee == null || fee.getDeleted() == 1) {
                 throw BusinessException.notFound("费用记录不存在: " + feeId);
             }
@@ -1547,7 +1547,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         if (feeId == null) {
             throw BusinessException.badRequest("费用ID不能为空");
         }
-        ContractMonthlyFee fee = this.getById(feeId);
+        Bill fee = this.getById(feeId);
         if (fee == null || fee.getDeleted() == 1) {
             throw BusinessException.notFound("费用记录不存在");
         }
@@ -1596,19 +1596,19 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         // 查询所有租金费用：contractId + yearMonth + feeItemId=-1 + deleted=0
         // 包含 rent_calc_type 为扣点类型 或 IS NULL（旧数据，需通过period判断）
-        LambdaQueryWrapper<ContractMonthlyFee> w = new LambdaQueryWrapper<>();
-        w.eq(ContractMonthlyFee::getContractId, contractId)
-         .eq(ContractMonthlyFee::getYearMonth, yearMonth)
-         .eq(ContractMonthlyFee::getFeeItemId, -1L)
-         .eq(ContractMonthlyFee::getDeleted, 0)
+        LambdaQueryWrapper<Bill> w = new LambdaQueryWrapper<>();
+        w.eq(Bill::getContractId, contractId)
+         .eq(Bill::getYearMonth, yearMonth)
+         .eq(Bill::getFeeItemId, -1L)
+         .eq(Bill::getDeleted, 0)
          .and(ww -> ww
-                 .in(ContractMonthlyFee::getRentCalcType,
+                 .in(Bill::getRentCalcType,
                          Arrays.asList("COMMISSION", "FIXED_COMMISSION", "FIXED_PLUS_COMMISSION",
                                  "GUARANTEED_HIGHER", "FIXED_OR_COMMISSION"))
                  .or()
-                 .isNull(ContractMonthlyFee::getRentCalcType)
+                 .isNull(Bill::getRentCalcType)
          );
-        List<ContractMonthlyFee> fees = this.list(w);
+        List<Bill> fees = this.list(w);
 
         if (fees.isEmpty()) {
             return 0;
@@ -1625,7 +1625,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         int updated = 0;
         Set<Long> affectedPlanIds = new HashSet<>();
 
-        for (ContractMonthlyFee fee : fees) {
+        for (Bill fee : fees) {
             // 跳过已付费用
             if ("PAID".equals(fee.getStatus())) {
                 continue;
@@ -1734,14 +1734,14 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
      * 重算账单金额（根据关联费用求和）
      */
     private void recalculatePlanAmount(Long planId) {
-        LambdaQueryWrapper<ContractMonthlyFee> w = new LambdaQueryWrapper<>();
-        w.eq(ContractMonthlyFee::getPaymentPlanId, planId)
-         .eq(ContractMonthlyFee::getDeleted, 0)
-         .ne(ContractMonthlyFee::getIsFree, 1);
-        List<ContractMonthlyFee> linkedFees = this.list(w);
+        LambdaQueryWrapper<Bill> w = new LambdaQueryWrapper<>();
+        w.eq(Bill::getPaymentPlanId, planId)
+         .eq(Bill::getDeleted, 0)
+         .ne(Bill::getIsFree, 1);
+        List<Bill> linkedFees = this.list(w);
 
         BigDecimal total = BigDecimal.ZERO;
-        for (ContractMonthlyFee f : linkedFees) {
+        for (Bill f : linkedFees) {
             if (f.getActualAmount() != null) {
                 total = total.add(f.getActualAmount());
             }
@@ -1773,7 +1773,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         BigDecimal addedAmount = BigDecimal.ZERO;
         for (Long feeId : feeIds) {
-            ContractMonthlyFee fee = this.getById(feeId);
+            Bill fee = this.getById(feeId);
             if (fee == null) {
                 throw BusinessException.notFound("费用记录不存在: " + feeId);
             }
@@ -1814,10 +1814,10 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         }
 
         // 校验所有费用
-        List<ContractMonthlyFee> fees = new ArrayList<>();
+        List<Bill> fees = new ArrayList<>();
         Long contractId = null;
         for (Long feeId : feeIds) {
-            ContractMonthlyFee fee = this.getById(feeId);
+            Bill fee = this.getById(feeId);
             if (fee == null) {
                 throw BusinessException.notFound("费用记录不存在: " + feeId);
             }
@@ -1884,7 +1884,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         }
 
         // 取第一条费用的日期信息
-        ContractMonthlyFee firstFee = fees.get(0);
+        Bill firstFee = fees.get(0);
 
         // 生成账单编号
         String billNo = generateBillNoForFees();
@@ -1924,7 +1924,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         paymentPlanService.save(plan);
 
         // 关联费用并设为 PENDING
-        for (ContractMonthlyFee fee : fees) {
+        for (Bill fee : fees) {
             fee.setPaymentPlanId(plan.getId());
             fee.setStatus("PENDING");
             this.updateById(fee);
@@ -1962,7 +1962,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Override
     public byte[] exportMonthlyFees(Long contractId) {
-        List<ContractMonthlyFee> fees = getByContractId(contractId);
+        List<Bill> fees = getByContractId(contractId);
         if (fees == null || fees.isEmpty()) {
             throw BusinessException.badRequest("无月度费用数据可导出");
         }
@@ -1987,7 +1987,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
         // 数据行
         List<List<Object>> dataList = new ArrayList<>();
-        for (ContractMonthlyFee fee : fees) {
+        for (Bill fee : fees) {
             List<Object> row = new ArrayList<>();
             row.add(fee.getYearMonth());
             row.add(fee.getPeriodNum());
@@ -2011,7 +2011,7 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
 
     @Override
     public void updateFeeAmount(Long id, BigDecimal actualAmount) {
-        ContractMonthlyFee fee = this.getById(id);
+        Bill fee = this.getById(id);
         if (fee == null) {
             throw BusinessException.notFound("费用记录不存在");
         }
@@ -2052,10 +2052,10 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
         List<Map<String, String>> failed = new ArrayList<>();
         int success = 0;
 
-        List<ContractMonthlyFee> fees = this.listByIds(feeIds);
+        List<Bill> fees = this.listByIds(feeIds);
         // 按 (contractId, yearMonth) 分组
-        Map<String, List<ContractMonthlyFee>> grouped = new LinkedHashMap<>();
-        for (ContractMonthlyFee fee : fees) {
+        Map<String, List<Bill>> grouped = new LinkedHashMap<>();
+        for (Bill fee : fees) {
             if (fee.getPaymentPlanId() != null) {
                 failed.add(simpleMap(fee.getFeeItemName(), "已关联账单"));
                 continue;
@@ -2068,8 +2068,8 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
             grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(fee);
         }
 
-        for (Map.Entry<String, List<ContractMonthlyFee>> entry : grouped.entrySet()) {
-            List<ContractMonthlyFee> group = entry.getValue();
+        for (Map.Entry<String, List<Bill>> entry : grouped.entrySet()) {
+            List<Bill> group = entry.getValue();
             Long contractId = group.get(0).getContractId();
             String yearMonth = group.get(0).getYearMonth();
 
@@ -2083,13 +2083,13 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                         .isNotNull(ContractPaymentPlan::getBillNo)
                         .last("LIMIT 1"));
                 if (plans.isEmpty()) {
-                    for (ContractMonthlyFee f : group) {
+                    for (Bill f : group) {
                         failed.add(simpleMap(f.getFeeItemName(), yearMonth + " 无可导入的待付账单，请先在收付计划生成账单"));
                     }
                 } else {
                     ContractPaymentPlan plan = plans.get(0);
                     BigDecimal added = BigDecimal.ZERO;
-                    for (ContractMonthlyFee f : group) {
+                    for (Bill f : group) {
                         f.setPaymentPlanId(plan.getId());
                         f.setPeriodNum(plan.getPeriodNum());
                         f.setStatus("PENDING");
@@ -2112,12 +2112,12 @@ public class ContractMonthlyFeeServiceImpl extends ServiceImpl<ContractMonthlyFe
                             .eq(com.mallmanagesystem.joint.entity.JointSettlement::getContractId, contractId)
                             .last("LIMIT 1"));
                 if (settlements.isEmpty()) {
-                    for (ContractMonthlyFee f : group) {
+                    for (Bill f : group) {
                         failed.add(simpleMap(f.getFeeItemName(), yearMonth + " 该联营合同无结算单，请先在联营结算模块生成结算单"));
                     }
                 } else {
                     com.mallmanagesystem.joint.entity.JointSettlement settlement = settlements.get(0);
-                    for (ContractMonthlyFee f : group) {
+                    for (Bill f : group) {
                         com.mallmanagesystem.joint.entity.JointSettlementFee sf =
                             new com.mallmanagesystem.joint.entity.JointSettlementFee();
                         sf.setSettlementId(settlement.getId());

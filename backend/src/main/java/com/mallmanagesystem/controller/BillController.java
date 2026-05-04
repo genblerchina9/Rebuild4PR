@@ -9,13 +9,13 @@ import com.mallmanagesystem.dto.FeeImportResultDTO;
 import com.mallmanagesystem.dto.ManualFeeDTO;
 import com.mallmanagesystem.entity.BaseFeeItem;
 import com.mallmanagesystem.entity.ContractFeeItem;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
 import com.mallmanagesystem.entity.ContractPeriod;
 import com.mallmanagesystem.mapper.BaseFeeItemMapper;
 import com.mallmanagesystem.mapper.ContractFeeItemMapper;
 import com.mallmanagesystem.mapper.ContractPeriodMapper;
-import com.mallmanagesystem.service.IContractMonthlyFeeService;
+import com.mallmanagesystem.service.IBillService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -47,9 +47,9 @@ import java.util.stream.Collectors;
 @RequestMapping("/merchant/monthly-fee")
 @RequiredArgsConstructor
 @Validated
-public class ContractMonthlyFeeController {
+public class BillController {
 
-    private final IContractMonthlyFeeService monthlyFeeService;
+    private final IBillService monthlyFeeService;
     private final BaseFeeItemMapper baseFeeItemMapper;
     private final ContractFeeItemMapper contractFeeItemMapper;
     private final ContractPeriodMapper contractPeriodMapper;
@@ -59,9 +59,9 @@ public class ContractMonthlyFeeController {
      */
     @GetMapping("/contract/{contractId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:list')")
-    public Result<List<ContractMonthlyFee>> getByContractId(@PathVariable @NotNull Long contractId) {
+    public Result<List<Bill>> getByContractId(@PathVariable @NotNull Long contractId) {
         try {
-            List<ContractMonthlyFee> list = monthlyFeeService.getByContractId(contractId);
+            List<Bill> list = monthlyFeeService.getByContractId(contractId);
             return Result.success(list);
         } catch (Exception e) {
             log.error("获取月度费用列表失败, contractId: {}", contractId, e);
@@ -74,11 +74,11 @@ public class ContractMonthlyFeeController {
      */
     @GetMapping("/contract/{contractId}/month/{yearMonth}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:query')")
-    public Result<List<ContractMonthlyFee>> getByContractIdAndMonth(
+    public Result<List<Bill>> getByContractIdAndMonth(
             @PathVariable @NotNull Long contractId,
             @PathVariable @NotNull String yearMonth) {
         try {
-            List<ContractMonthlyFee> list = monthlyFeeService.getByContractIdAndMonth(contractId, yearMonth);
+            List<Bill> list = monthlyFeeService.getByContractIdAndMonth(contractId, yearMonth);
             return Result.success(list);
         } catch (Exception e) {
             log.error("获取月度费用列表失败, contractId: {}, yearMonth: {}", contractId, yearMonth, e);
@@ -91,11 +91,11 @@ public class ContractMonthlyFeeController {
      */
     @GetMapping("/contract/{contractId}/period/{periodNum}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:query')")
-    public Result<List<ContractMonthlyFee>> getByContractIdAndPeriodNum(
+    public Result<List<Bill>> getByContractIdAndPeriodNum(
             @PathVariable @NotNull Long contractId,
             @PathVariable @NotNull Integer periodNum) {
         try {
-            List<ContractMonthlyFee> list = monthlyFeeService.getByContractIdAndPeriodNum(contractId, periodNum);
+            List<Bill> list = monthlyFeeService.getByContractIdAndPeriodNum(contractId, periodNum);
             return Result.success(list);
         } catch (Exception e) {
             log.error("获取月度费用列表失败, contractId: {}, periodNum: {}", contractId, periodNum, e);
@@ -108,20 +108,20 @@ public class ContractMonthlyFeeController {
      */
     @GetMapping("/bill/{billId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:query')")
-    public Result<List<ContractMonthlyFee>> getByBillId(@PathVariable @NotNull Long billId) {
+    public Result<List<Bill>> getByBillId(@PathVariable @NotNull Long billId) {
         try {
-            LambdaQueryWrapper<ContractMonthlyFee> wrapper = new LambdaQueryWrapper<>();
-            wrapper.eq(ContractMonthlyFee::getPaymentPlanId, billId)
-                    .eq(ContractMonthlyFee::getDeleted, 0)
-                    .orderByAsc(ContractMonthlyFee::getYearMonth)
-                    .orderByAsc(ContractMonthlyFee::getFeeItemName);
-            List<ContractMonthlyFee> list = monthlyFeeService.list(wrapper);
+            LambdaQueryWrapper<Bill> wrapper = new LambdaQueryWrapper<>();
+            wrapper.eq(Bill::getPaymentPlanId, billId)
+                    .eq(Bill::getDeleted, 0)
+                    .orderByAsc(Bill::getYearMonth)
+                    .orderByAsc(Bill::getFeeItemName);
+            List<Bill> list = monthlyFeeService.list(wrapper);
 
             if (!list.isEmpty()) {
                 // 批量查询 BaseFeeItem，填充开票商品名称和税率
                 List<Long> feeItemIds = list.stream()
                         .filter(f -> f.getFeeItemId() != null)
-                        .map(ContractMonthlyFee::getFeeItemId)
+                        .map(Bill::getFeeItemId)
                         .distinct()
                         .collect(Collectors.toList());
                 if (!feeItemIds.isEmpty()) {
@@ -147,7 +147,7 @@ public class ContractMonthlyFeeController {
                 // 填充计费标准描述
                 // 1. 查询合同费用项的 calc_value / calc_type
                 List<Long> periodIds = list.stream()
-                        .map(ContractMonthlyFee::getPeriodId)
+                        .map(Bill::getPeriodId)
                         .filter(id -> id != null)
                         .distinct()
                         .collect(Collectors.toList());
@@ -170,7 +170,7 @@ public class ContractMonthlyFeeController {
                     }
                 }
                 // 3. 填充每个费用的 calcDesc
-                for (ContractMonthlyFee fee : list) {
+                for (Bill fee : list) {
                     if (!"CONTRACT".equals(fee.getFeeSource())) {
                         // 手动/导入/装修费用：显示来源+费用类型
                         fee.setCalcDesc(buildManualCalcDesc(fee.getFeeSource(), fee.getFeeType()));
@@ -202,9 +202,9 @@ public class ContractMonthlyFeeController {
      */
     @GetMapping("/period/{periodId}")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:list')")
-    public Result<List<ContractMonthlyFee>> getByPeriodId(@PathVariable @NotNull Long periodId) {
+    public Result<List<Bill>> getByPeriodId(@PathVariable @NotNull Long periodId) {
         try {
-            List<ContractMonthlyFee> list = monthlyFeeService.getByPeriodId(periodId);
+            List<Bill> list = monthlyFeeService.getByPeriodId(periodId);
             return Result.success(list);
         } catch (Exception e) {
             log.error("获取分段月度费用列表失败, periodId: {}", periodId, e);
@@ -471,9 +471,9 @@ public class ContractMonthlyFeeController {
     @PostMapping("/manual")
     @PreAuthorize("hasAuthority('merchant:monthlyFee:manual')")
     @Log(module = "月度费用", function = "手动录入费用", description = "手动录入费用", businessType = Log.BusinessType.INSERT, operationType = "ADD")
-    public Result<ContractMonthlyFee> addManualFee(@RequestBody @Valid ManualFeeDTO dto) {
+    public Result<Bill> addManualFee(@RequestBody @Valid ManualFeeDTO dto) {
         try {
-            ContractMonthlyFee fee = monthlyFeeService.addManualFee(dto);
+            Bill fee = monthlyFeeService.addManualFee(dto);
             return Result.success(fee);
         } catch (Exception e) {
             log.error("手动录入费用失败", e);

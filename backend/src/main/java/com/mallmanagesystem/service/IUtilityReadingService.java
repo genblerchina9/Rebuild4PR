@@ -22,7 +22,7 @@ public interface IUtilityReadingService extends IService<UtilityMeterReading> {
 
     void batchConfirm(List<Long> ids);
 
-    /** 生成费用 → 写入 contract_monthly_fee */
+    /** 生成费用 → 写入 bill */
     void generateFee(Long readingId);
 
     void batchGenerateFee(List<Long> ids);

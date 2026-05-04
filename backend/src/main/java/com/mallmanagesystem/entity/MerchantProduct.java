@@ -198,16 +198,41 @@ public class MerchantProduct implements Serializable {
     @TableField(exist = false)
     private Integer skuCount;
 
+    /** 业务模式：JOINT 联营 / SELF_OP 自营 / LEASE_UNIFIED 租赁统一收银。老数据默认 JOINT。 */
+    @TableField("business_mode")
+    private String businessMode;
+
+    /** 商品归属管理部门ID（双线管理-业务线） */
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
+    /** 默认参考进价（merchant_product 自身字段；自营场景必填） */
+    @TableField("purchase_price")
+    private BigDecimal defaultPurchasePrice;
+
+    /** 默认标准零售价（merchant_product 自身字段；自营场景必填） */
+    @TableField("retail_price")
+    private BigDecimal defaultRetailPrice;
+
+    /** 是否管理库存：0 否 / 1 是。自营=1，联营=0。 */
+    @TableField("manage_inventory")
+    private Integer manageInventory;
+
+    /** 核算方式：FIFO 先进先出 / WA 加权移动平均（自营必填，联营 NULL） */
+    @TableField("costing_method")
+    private String costingMethod;
+
     /** 默认绑定记录ID */
     @TableField(exist = false)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long bindingId;
 
-    /** 零售价（来自绑定表） */
+    /** 零售价（来自绑定表 / SKU 联接，运行时注入） */
     @TableField(exist = false)
     private BigDecimal retailPrice;
 
-    /** 采购价（来自绑定表） */
+    /** 采购价（来自绑定表 / SKU 联接，运行时注入） */
     @TableField(exist = false)
     private BigDecimal purchasePrice;
 

@@ -89,6 +89,22 @@ public class MerchantSalesItem implements Serializable {
     @TableField("row_no")
     private Integer rowNo;
 
+    /** 税率 */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
+
+    /** 含税金额 */
+    @TableField("gross_amount")
+    private BigDecimal grossAmount;
+
+    /** 税额 */
+    @TableField("tax_amount")
+    private BigDecimal taxAmount;
+
+    /** 去税金额 */
+    @TableField("net_amount")
+    private BigDecimal netAmount;
+
     @TableField("create_by")
     private String createBy;
 

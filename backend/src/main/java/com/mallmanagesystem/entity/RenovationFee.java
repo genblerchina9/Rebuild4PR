@@ -80,15 +80,15 @@ public class RenovationFee implements Serializable {
 
     // ========== 非数据库字段（LEFT JOIN 回填） ==========
 
-    /** 收款状态（来自 contract_monthly_fee.status） */
+    /** 收款状态（来自 bill.status） */
     @TableField(exist = false)
     private String paymentStatus;
 
-    /** 已收金额（来自 contract_monthly_fee.paid_amount） */
+    /** 已收金额（来自 bill.paid_amount） */
     @TableField(exist = false)
     private BigDecimal paidAmount;
 
-    /** 关联的月度费用ID（来自 contract_monthly_fee.id） */
+    /** 关联的月度费用ID（来自 bill.id） */
     @TableField(exist = false)
     @JsonSerialize(using = ToStringSerializer.class)
     private Long monthlyFeeId;

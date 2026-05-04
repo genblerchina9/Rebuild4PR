@@ -51,7 +51,7 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
     private ContractPaymentPlanMapper paymentPlanMapper;
 
     @Resource
-    private ContractMonthlyFeeMapper monthlyFeeMapper;
+    private BillMapper monthlyFeeMapper;
 
     @Resource
     private BaseFeeItemMapper baseFeeItemMapper;
@@ -117,17 +117,17 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
 
             // 3. 构造商品明细（从费用项目配置读取开票信息）
             // 查出每个账单对应的月度费用明细（一个账单可能有多个费用项目）
-            List<ContractMonthlyFee> monthlyFees = monthlyFeeMapper.selectList(
-                    new LambdaQueryWrapper<ContractMonthlyFee>()
-                            .in(ContractMonthlyFee::getPaymentPlanId, billIds)
+            List<Bill> monthlyFees = monthlyFeeMapper.selectList(
+                    new LambdaQueryWrapper<Bill>()
+                            .in(Bill::getPaymentPlanId, billIds)
             );
 
-            // billId -> List<ContractMonthlyFee> 映射（一个账单对应多个费用项目）
-            Map<Long, List<ContractMonthlyFee>> billToFeesMap = new HashMap<Long, List<ContractMonthlyFee>>();
-            for (ContractMonthlyFee mf : monthlyFees) {
+            // billId -> List<Bill> 映射（一个账单对应多个费用项目）
+            Map<Long, List<Bill>> billToFeesMap = new HashMap<Long, List<Bill>>();
+            for (Bill mf : monthlyFees) {
                 if (mf.getPaymentPlanId() != null) {
                     if (!billToFeesMap.containsKey(mf.getPaymentPlanId())) {
-                        billToFeesMap.put(mf.getPaymentPlanId(), new ArrayList<ContractMonthlyFee>());
+                        billToFeesMap.put(mf.getPaymentPlanId(), new ArrayList<Bill>());
                     }
                     billToFeesMap.get(mf.getPaymentPlanId()).add(mf);
                 }
@@ -135,7 +135,7 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
 
             // 收集所有 feeItemId 并查询费用项目信息
             Set<Long> allFeeItemIds = new HashSet<Long>();
-            for (ContractMonthlyFee mf : monthlyFees) {
+            for (Bill mf : monthlyFees) {
                 if (mf.getFeeItemId() != null) {
                     allFeeItemIds.add(mf.getFeeItemId());
                 }
@@ -157,7 +157,7 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
             List<InvoiceIssueCommand.InvoiceItem> commandItems = new ArrayList<InvoiceIssueCommand.InvoiceItem>();
 
             // 按费用项目开票（而不是按账单）
-            for (ContractMonthlyFee mf : monthlyFees) {
+            for (Bill mf : monthlyFees) {
                 // 获取账单信息
                 ContractPaymentPlan bill = null;
                 for (ContractPaymentPlan b : bills) {
@@ -213,7 +213,7 @@ public class InvoiceRecordServiceImpl implements IInvoiceRecordService {
                 BigDecimal itemAmount = mf.getActualAmount();
                 if (itemAmount == null || itemAmount.compareTo(BigDecimal.ZERO) <= 0) {
                     // 如果月度费用没有金额，按账单金额均分
-                    List<ContractMonthlyFee> feesForBill = billToFeesMap.get(bill.getId());
+                    List<Bill> feesForBill = billToFeesMap.get(bill.getId());
                     if (feesForBill != null && feesForBill.size() > 0) {
                         BigDecimal billAmount = ("PAID".equals(bill.getStatus()) || "PARTIAL".equals(bill.getStatus()))
                                 ? bill.getPaidAmount()

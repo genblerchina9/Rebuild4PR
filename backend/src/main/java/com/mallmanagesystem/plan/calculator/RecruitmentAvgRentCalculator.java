@@ -1,8 +1,8 @@
 package com.mallmanagesystem.plan.calculator;
 
-import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.mapper.AssetShopMapper;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.AssetShop;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +21,7 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class RecruitmentAvgRentCalculator implements KpiCalculator {
 
-    private final ContractMonthlyFeeMapper contractMonthlyFeeMapper;
+    private final BillMapper billMapper;
     private final AssetShopMapper assetShopMapper;
 
     @Override
@@ -31,13 +31,13 @@ public class RecruitmentAvgRentCalculator implements KpiCalculator {
 
     @Override
     public BigDecimal calculate(String periodStart, String periodEnd, Map<String, Object> params) {
-        LambdaQueryWrapper<ContractMonthlyFee> wrapper = new LambdaQueryWrapper<>();
-        wrapper.ge(ContractMonthlyFee::getYearMonth, periodStart.substring(0, 7))
-               .le(ContractMonthlyFee::getYearMonth, periodEnd.substring(0, 7));
-        List<ContractMonthlyFee> fees = contractMonthlyFeeMapper.selectList(wrapper);
+        LambdaQueryWrapper<Bill> wrapper = new LambdaQueryWrapper<>();
+        wrapper.ge(Bill::getYearMonth, periodStart.substring(0, 7))
+               .le(Bill::getYearMonth, periodEnd.substring(0, 7));
+        List<Bill> fees = billMapper.selectList(wrapper);
 
         BigDecimal totalRent = BigDecimal.ZERO;
-        for (ContractMonthlyFee fee : fees) {
+        for (Bill fee : fees) {
             if (fee.getActualAmount() != null) {
                 totalRent = totalRent.add(fee.getActualAmount());
             }

@@ -15,9 +15,9 @@ import com.mallmanagesystem.mapper.BaseFeeItemMapper;
 import com.mallmanagesystem.mapper.MerchantProductContractMapper;
 import com.mallmanagesystem.mapper.MerchantProductMapper;
 import com.mallmanagesystem.mapper.MerchantSalesItemMapper;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.SysDept;
-import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.mapper.SysDeptMapper;
 import com.mallmanagesystem.joint.calculator.JointCommissionCalculator;
 import com.mallmanagesystem.joint.calculator.JointCommissionCalculator.CommissionResult;
@@ -76,7 +76,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
     private final JointContractFeeItemMapper contractFeeItemMapper;
     private final PlatformTransactionManager transactionManager;
     private final SysDeptMapper sysDeptMapper;
-    private final ContractMonthlyFeeMapper monthlyFeeMapper;
+    private final BillMapper monthlyFeeMapper;
 
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -1198,7 +1198,7 @@ public class JointSettlementServiceImpl extends ServiceImpl<JointSettlementMappe
         }
 
         for (Long feeId : feeIds) {
-            ContractMonthlyFee fee = monthlyFeeMapper.selectById(feeId);
+            Bill fee = monthlyFeeMapper.selectById(feeId);
             if (fee == null) {
                 throw new com.mallmanagesystem.common.BusinessException("费用记录不存在: " + feeId);
             }

@@ -53,6 +53,12 @@ public class BillInvoiceRecord implements Serializable {
     @TableField("invoice_type")
     private String invoiceType;
 
+    /**
+     * 发票方向：OUTPUT 销项（商场→对方）/ INPUT 进项（对方→商场）。老数据默认 OUTPUT。
+     */
+    @TableField("direction")
+    private String direction;
+
     @TableField("invoice_no")
     private String invoiceNo;
 
@@ -61,6 +67,10 @@ public class BillInvoiceRecord implements Serializable {
 
     @TableField("invoice_amount")
     private BigDecimal invoiceAmount;
+
+    /** 税率（0.13 表示 13%）。invoice_amount 视为 gross，ex_tax_amount 视为 net，tax_amount 视为 tax。 */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
 
     @TableField("elec_invoice_number")
     private String elecInvoiceNumber;

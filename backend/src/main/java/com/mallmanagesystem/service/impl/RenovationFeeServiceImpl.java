@@ -2,10 +2,10 @@ package com.mallmanagesystem.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.MerchantRenovation;
 import com.mallmanagesystem.entity.RenovationFee;
-import com.mallmanagesystem.mapper.ContractMonthlyFeeMapper;
+import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.mapper.MerchantRenovationMapper;
 import com.mallmanagesystem.mapper.RenovationFeeMapper;
 import com.mallmanagesystem.service.IRenovationFeeService;
@@ -30,7 +30,7 @@ public class RenovationFeeServiceImpl extends ServiceImpl<RenovationFeeMapper, R
         implements IRenovationFeeService {
 
     private final RenovationFeeMapper renovationFeeMapper;
-    private final ContractMonthlyFeeMapper contractMonthlyFeeMapper;
+    private final BillMapper billMapper;
     private final MerchantRenovationMapper merchantRenovationMapper;
 
     /** 已收款的状态，不可被清理 */
@@ -73,7 +73,7 @@ public class RenovationFeeServiceImpl extends ServiceImpl<RenovationFeeMapper, R
     }
 
     /**
-     * 将装修费用同步到 contract_monthly_fee（DRAFT状态）
+     * 将装修费用同步到 bill（DRAFT状态）
      * 安全机制：已收款（PAID/PARTIAL）的月度费用不会被清理
      */
     private void syncToMonthlyFee(Long renovationId, List<RenovationFee> fees) {
@@ -86,15 +86,15 @@ public class RenovationFeeServiceImpl extends ServiceImpl<RenovationFeeMapper, R
         Long contractId = renovation.getContractId();
 
         // 2. 软删除旧的 RENOVATION 来源的月度费用（跳过已收款的）
-        LambdaQueryWrapper<ContractMonthlyFee> cmfWrapper = new LambdaQueryWrapper<>();
-        cmfWrapper.eq(ContractMonthlyFee::getRenovationId, renovationId)
-                .eq(ContractMonthlyFee::getFeeSource, "RENOVATION")
-                .eq(ContractMonthlyFee::getDeleted, 0)
-                .notIn(ContractMonthlyFee::getStatus, PAID_STATUSES);
-        List<ContractMonthlyFee> oldCmfList = contractMonthlyFeeMapper.selectList(cmfWrapper);
-        for (ContractMonthlyFee oldCmf : oldCmfList) {
+        LambdaQueryWrapper<Bill> cmfWrapper = new LambdaQueryWrapper<>();
+        cmfWrapper.eq(Bill::getRenovationId, renovationId)
+                .eq(Bill::getFeeSource, "RENOVATION")
+                .eq(Bill::getDeleted, 0)
+                .notIn(Bill::getStatus, PAID_STATUSES);
+        List<Bill> oldCmfList = billMapper.selectList(cmfWrapper);
+        for (Bill oldCmf : oldCmfList) {
             oldCmf.setDeleted(1);
-            contractMonthlyFeeMapper.updateById(oldCmf);
+            billMapper.updateById(oldCmf);
         }
         if (!oldCmfList.isEmpty()) {
             log.info("清理旧RENOVATION月度费用 {} 条 (跳过已收款), renovationId={}", oldCmfList.size(), renovationId);
@@ -105,9 +105,9 @@ public class RenovationFeeServiceImpl extends ServiceImpl<RenovationFeeMapper, R
             return;
         }
         String currentYearMonth = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM"));
-        List<ContractMonthlyFee> newCmfList = new ArrayList<>();
+        List<Bill> newCmfList = new ArrayList<>();
         for (RenovationFee fee : fees) {
-            ContractMonthlyFee cmf = new ContractMonthlyFee();
+            Bill cmf = new Bill();
             cmf.setContractId(contractId);
             cmf.setRenovationId(renovationId);
             cmf.setFeeSource("RENOVATION");
@@ -124,8 +124,8 @@ public class RenovationFeeServiceImpl extends ServiceImpl<RenovationFeeMapper, R
             newCmfList.add(cmf);
         }
 
-        for (ContractMonthlyFee cmf : newCmfList) {
-            contractMonthlyFeeMapper.insert(cmf);
+        for (Bill cmf : newCmfList) {
+            billMapper.insert(cmf);
         }
         log.info("同步装修费用到月度费用 {} 条, renovationId={}, contractId={}", newCmfList.size(), renovationId, contractId);
     }

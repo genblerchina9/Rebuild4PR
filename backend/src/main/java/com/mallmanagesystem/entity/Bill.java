@@ -20,8 +20,8 @@ import java.time.LocalDateTime;
  */
 @Data
 @EqualsAndHashCode(callSuper = false)
-@TableName("contract_monthly_fee")
-public class ContractMonthlyFee implements Serializable {
+@TableName("bill")
+public class Bill implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
@@ -64,6 +64,33 @@ public class ContractMonthlyFee implements Serializable {
      */
     @TableField("fee_type")
     private String feeType;
+
+    /**
+     * 账单方向：RECEIVABLE 应收 / PAYABLE 应付。老数据默认 RECEIVABLE。
+     */
+    @TableField("direction")
+    private String direction;
+
+    /**
+     * 账单来源：LEASE_FEE / JOINT_SETTLEMENT / SELF_PURCHASE / UNIFIED_CASHIER / OTHER。
+     * 老数据默认 LEASE_FEE。
+     */
+    @TableField("bill_source")
+    private String billSource;
+
+    /**
+     * 对手方ID（统一 merchant_info.id；联营=商户 / 自营=供应商）。
+     */
+    @TableField("partner_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long partnerId;
+
+    /**
+     * 业务管理部门ID（双线管理-业务线）。
+     */
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
 
     /**
      * 分段ID
@@ -188,6 +215,18 @@ public class ContractMonthlyFee implements Serializable {
      */
     @TableField("actual_amount")
     private BigDecimal actualAmount;
+
+    /** 含税金额 */
+    @TableField("gross_amount")
+    private BigDecimal grossAmount;
+
+    /** 税额 */
+    @TableField("tax_amount")
+    private BigDecimal taxAmount;
+
+    /** 去税金额 */
+    @TableField("net_amount")
+    private BigDecimal netAmount;
 
     /**
      * 是否免租期内
@@ -332,8 +371,8 @@ public class ContractMonthlyFee implements Serializable {
     @TableField(exist = false)
     private String invoiceGoodsName;
 
-    /** 税率（来自 base_fee_item） */
-    @TableField(exist = false)
+    /** 税率（DB 字段；新增于 Phase 0-A·Task 5；写入时若为空可由 base_fee_item 注入） */
+    @TableField("tax_rate")
     private java.math.BigDecimal taxRate;
 
     /** 费用编码（来自 base_fee_item.item_code） */

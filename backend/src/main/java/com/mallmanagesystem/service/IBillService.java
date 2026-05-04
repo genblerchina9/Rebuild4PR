@@ -5,7 +5,7 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.mallmanagesystem.dto.FeeImportResultDTO;
 import com.mallmanagesystem.dto.ManualFeeDTO;
 import com.mallmanagesystem.dto.BatchFeeDTO;
-import com.mallmanagesystem.entity.ContractMonthlyFee;
+import com.mallmanagesystem.entity.Bill;
 import com.mallmanagesystem.entity.ContractPaymentPlan;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,7 +20,7 @@ import java.util.Map;
  * @version 1.0.0
  * @since 2026-02-16
  */
-public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee> {
+public interface IBillService extends IService<Bill> {
 
     /**
      * 根据合同ID获取月度费用列表
@@ -28,7 +28,7 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @param contractId 合同ID
      * @return 月度费用列表
      */
-    List<ContractMonthlyFee> getByContractId(Long contractId);
+    List<Bill> getByContractId(Long contractId);
 
     /**
      * 根据合同ID和年月获取月度费用列表
@@ -37,7 +37,7 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @param yearMonth  年月
      * @return 月度费用列表
      */
-    List<ContractMonthlyFee> getByContractIdAndMonth(Long contractId, String yearMonth);
+    List<Bill> getByContractIdAndMonth(Long contractId, String yearMonth);
 
     /**
      * 根据合同ID和期数获取月度费用列表
@@ -46,7 +46,7 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @param periodNum  期数
      * @return 月度费用列表
      */
-    List<ContractMonthlyFee> getByContractIdAndPeriodNum(Long contractId, Integer periodNum);
+    List<Bill> getByContractIdAndPeriodNum(Long contractId, Integer periodNum);
 
     /**
      * 根据分段ID获取月度费用列表
@@ -54,7 +54,7 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @param periodId 分段ID
      * @return 月度费用列表
      */
-    List<ContractMonthlyFee> getByPeriodId(Long periodId);
+    List<Bill> getByPeriodId(Long periodId);
 
     /**
      * 生成月度费用分解表
@@ -94,7 +94,7 @@ public interface IContractMonthlyFeeService extends IService<ContractMonthlyFee>
      * @param dto 费用录入DTO
      * @return 创建的费用记录
      */
-    ContractMonthlyFee addManualFee(ManualFeeDTO dto);
+    Bill addManualFee(ManualFeeDTO dto);
 
     /**
      * 批量录入费用

@@ -27,7 +27,7 @@ public class UtilityReadingServiceImpl extends ServiceImpl<UtilityMeterReadingMa
 
     private final IUtilityMeterService meterService;
     private final IUtilityPriceConfigService priceConfigService;
-    private final IContractMonthlyFeeService monthlyFeeService;
+    private final IBillService monthlyFeeService;
     private final IBaseFeeItemService baseFeeItemService;
     private final IMerchantContractService contractService;
 
@@ -172,7 +172,7 @@ public class UtilityReadingServiceImpl extends ServiceImpl<UtilityMeterReadingMa
             if (reading.getContractId() == null) {
                 throw BusinessException.badRequest("该仪表未关联合同，无法生成费用");
             }
-            ContractMonthlyFee fee = createFeeFromReading(reading, reading.getContractId(),
+            Bill fee = createFeeFromReading(reading, reading.getContractId(),
                     reading.getFeeAmount(), "NORMAL");
             reading.setMonthlyFeeId(fee.getId());
         }
@@ -454,7 +454,7 @@ public class UtilityReadingServiceImpl extends ServiceImpl<UtilityMeterReadingMa
     /**
      * 从抄表记录创建月度费用
      */
-    private ContractMonthlyFee createFeeFromReading(UtilityMeterReading reading, Long contractId,
+    private Bill createFeeFromReading(UtilityMeterReading reading, Long contractId,
                                                       BigDecimal amount, String feeType) {
         // 根据 meterType 找到对应的 baseFeeItem
         String itemCode = mapMeterTypeToFeeItemCode(reading.getMeterType());
@@ -462,7 +462,7 @@ public class UtilityReadingServiceImpl extends ServiceImpl<UtilityMeterReadingMa
         Long feeItemId = feeItem != null ? feeItem.getId() : null;
         String feeItemName = feeItem != null ? feeItem.getItemName() : reading.getMeterType() + "费";
 
-        ContractMonthlyFee fee = new ContractMonthlyFee();
+        Bill fee = new Bill();
         fee.setContractId(contractId);
         fee.setFeeSource("METER");
         fee.setFeeType(feeType);
