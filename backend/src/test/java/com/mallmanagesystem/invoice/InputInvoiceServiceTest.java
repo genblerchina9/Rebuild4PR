@@ -1,6 +1,8 @@
 package com.mallmanagesystem.invoice;
 
+import com.baomidou.mybatisplus.core.MybatisConfiguration;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.TableInfoHelper;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.dto.InputInvoiceCreateDTO;
 import com.mallmanagesystem.dto.InputInvoiceDiscrepancyDTO;
@@ -11,25 +13,17 @@ import com.mallmanagesystem.mapper.InputInvoiceMapper;
 import com.mallmanagesystem.notification.NotificationHelper;
 import com.mallmanagesystem.service.impl.InputInvoiceServiceImpl;
 import com.mallmanagesystem.vo.InvoiceVerifyResultVO;
+import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.Before;
 import org.junit.Test;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.Collections;
-import java.util.List;
 
 import static org.junit.Assert.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
-/**
- * Unit tests for InputInvoiceServiceImpl.
- *
- * NOTE: Tests for methods using LambdaUpdateWrapper (verify, handleDiscrepancy)
- * are skipped due to MyBatis-Plus lambda cache initialization issues in mocked
- * environments. These should be tested via integration tests.
- */
 public class InputInvoiceServiceTest {
 
     private InputInvoiceServiceImpl service;
@@ -39,6 +33,12 @@ public class InputInvoiceServiceTest {
 
     @Before
     public void setUp() {
+        // Initialize MyBatis-Plus lambda cache for InputInvoice entity
+        MybatisConfiguration configuration = new MybatisConfiguration();
+        MapperBuilderAssistant assistant = new MapperBuilderAssistant(configuration, "");
+        assistant.setCurrentNamespace("com.mallmanagesystem.mapper.InputInvoiceMapper");
+        TableInfoHelper.initTableInfo(assistant, InputInvoice.class);
+
         inputInvoiceMapper = mock(InputInvoiceMapper.class);
         billMapper = mock(BillMapper.class);
         notificationHelper = mock(NotificationHelper.class);
