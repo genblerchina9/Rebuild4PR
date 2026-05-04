@@ -290,6 +290,14 @@ public class MerchantInfo implements Serializable {
     @TableField("remark")
     private String remark;
 
+    /** 付款账期（天，供应商场景） */
+    @TableField("payment_term_days")
+    private Integer paymentTermDays;
+
+    /** 信用额度金额（供应商场景） */
+    @TableField("credit_limit")
+    private java.math.BigDecimal creditLimit;
+
     /**
      * 关联品牌ID列表（非数据库字段，用于前端交互）
      */
