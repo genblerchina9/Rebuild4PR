@@ -72,6 +72,10 @@ public class VcVoucherDef implements Serializable {
     @TableField("group_field")
     private String groupField;
 
+    /** 业务事件类型（对应 VoucherEventType 枚举值） */
+    @TableField("biz_event_type")
+    private String bizEventType;
+
     /** 删除标记(0:未删除,1:已删除) */
     @TableField(value = "deleted", fill = FieldFill.INSERT)
     private Integer deleted;
