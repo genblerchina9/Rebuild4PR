@@ -1,7 +1,12 @@
 package com.mallmanagesystem.self.service;
 
+import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.self.dto.SelfStockBatchQueryDTO;
+import com.mallmanagesystem.self.dto.SelfStockRealtimeQueryDTO;
 import com.mallmanagesystem.self.vo.SelfStockBatchVO;
+import com.mallmanagesystem.self.vo.SelfStockNegativeVO;
+import com.mallmanagesystem.self.vo.SelfStockRealtimeVO;
 import com.mallmanagesystem.self.vo.SelfStockVO;
 
 import java.math.BigDecimal;
@@ -65,4 +70,37 @@ public interface ISelfStockService {
      * @return 批次VO列表
      */
     Result<List<SelfStockBatchVO>> queryBatches(Long warehouseId, Long skuId);
+
+    /**
+     * 分页查询实时库存（支持仓库、SKU、状态等筛选）
+     *
+     * @param queryDTO 查询条件
+     * @return 实时库存分页结果
+     */
+    Result<PageResult<SelfStockRealtimeVO>> queryStockPage(SelfStockRealtimeQueryDTO queryDTO);
+
+    /**
+     * 分页查询库存批次（支持仓库、SKU、批次号等筛选）
+     *
+     * @param queryDTO 查询条件
+     * @return 批次分页结果
+     */
+    Result<PageResult<SelfStockBatchVO>> queryBatchPage(SelfStockBatchQueryDTO queryDTO);
+
+    /**
+     * 查询负库存列表（库存数量 < 0）
+     *
+     * @param orgId 组织ID（可选）
+     * @return 负库存列表
+     */
+    Result<List<SelfStockNegativeVO>> queryNegativeStock(Long orgId);
+
+    /**
+     * 查询库存详情（指定仓库 + SKU）
+     *
+     * @param warehouseId 仓库ID
+     * @param skuId       SKU ID
+     * @return 实时库存详情
+     */
+    Result<SelfStockRealtimeVO> queryStockDetail(Long warehouseId, Long skuId);
 }

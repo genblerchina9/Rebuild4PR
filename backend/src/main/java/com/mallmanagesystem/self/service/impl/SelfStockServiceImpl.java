@@ -2,13 +2,19 @@ package com.mallmanagesystem.self.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.self.dto.SelfStockBatchQueryDTO;
+import com.mallmanagesystem.self.dto.SelfStockRealtimeQueryDTO;
 import com.mallmanagesystem.self.entity.SelfStock;
 import com.mallmanagesystem.self.entity.SelfStockBatch;
 import com.mallmanagesystem.self.mapper.SelfStockBatchMapper;
 import com.mallmanagesystem.self.mapper.SelfStockMapper;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.vo.SelfStockBatchVO;
+import com.mallmanagesystem.self.vo.SelfStockNegativeVO;
+import com.mallmanagesystem.self.vo.SelfStockRealtimeVO;
 import com.mallmanagesystem.self.vo.SelfStockVO;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
@@ -208,6 +214,115 @@ public class SelfStockServiceImpl implements ISelfStockService {
         return Result.success(voList);
     }
 
+    // ==================== queryStockPage ====================
+
+    @Override
+    public Result<PageResult<SelfStockRealtimeVO>> queryStockPage(SelfStockRealtimeQueryDTO queryDTO) {
+        LambdaQueryWrapper<SelfStock> wrapper = new LambdaQueryWrapper<>();
+
+        if (queryDTO.getWarehouseId() != null) {
+            wrapper.eq(SelfStock::getWarehouseId, queryDTO.getWarehouseId());
+        }
+        if (queryDTO.getSkuId() != null) {
+            wrapper.eq(SelfStock::getSkuId, queryDTO.getSkuId());
+        }
+        if (queryDTO.getOrgId() != null) {
+            wrapper.eq(SelfStock::getOrgId, queryDTO.getOrgId());
+        }
+        if (queryDTO.getStatus() != null) {
+            wrapper.eq(SelfStock::getStatus, Integer.parseInt(queryDTO.getStatus()));
+        }
+
+        wrapper.orderByDesc(SelfStock::getUpdateTime);
+
+        Page<SelfStock> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
+        Page<SelfStock> resultPage = stockMapper.selectPage(page, wrapper);
+
+        List<SelfStockRealtimeVO> voList = new ArrayList<>();
+        for (SelfStock stock : resultPage.getRecords()) {
+            voList.add(convertToRealtimeVO(stock));
+        }
+
+        PageResult<SelfStockRealtimeVO> pageResult = new PageResult<>(
+                voList, resultPage.getTotal(), resultPage.getSize(), resultPage.getCurrent()
+        );
+        return Result.success(pageResult);
+    }
+
+    // ==================== queryBatchPage ====================
+
+    @Override
+    public Result<PageResult<SelfStockBatchVO>> queryBatchPage(SelfStockBatchQueryDTO queryDTO) {
+        LambdaQueryWrapper<SelfStockBatch> wrapper = new LambdaQueryWrapper<>();
+
+        if (queryDTO.getWarehouseId() != null) {
+            wrapper.eq(SelfStockBatch::getWarehouseId, queryDTO.getWarehouseId());
+        }
+        if (queryDTO.getSkuId() != null) {
+            wrapper.eq(SelfStockBatch::getSkuId, queryDTO.getSkuId());
+        }
+        if (queryDTO.getBatchNo() != null && !queryDTO.getBatchNo().isEmpty()) {
+            wrapper.like(SelfStockBatch::getBatchNo, queryDTO.getBatchNo());
+        }
+        if (queryDTO.getStatus() != null && !queryDTO.getStatus().isEmpty()) {
+            wrapper.eq(SelfStockBatch::getStatus, queryDTO.getStatus());
+        }
+
+        wrapper.orderByDesc(SelfStockBatch::getInboundDate);
+
+        Page<SelfStockBatch> page = new Page<>(queryDTO.getPageNum(), queryDTO.getPageSize());
+        Page<SelfStockBatch> resultPage = batchMapper.selectPage(page, wrapper);
+
+        List<SelfStockBatchVO> voList = new ArrayList<>();
+        for (SelfStockBatch batch : resultPage.getRecords()) {
+            voList.add(convertToBatchVO(batch));
+        }
+
+        PageResult<SelfStockBatchVO> pageResult = new PageResult<>(
+                voList, resultPage.getTotal(), resultPage.getSize(), resultPage.getCurrent()
+        );
+        return Result.success(pageResult);
+    }
+
+    // ==================== queryNegativeStock ====================
+
+    @Override
+    public Result<List<SelfStockNegativeVO>> queryNegativeStock(Long orgId) {
+        LambdaQueryWrapper<SelfStock> wrapper = new LambdaQueryWrapper<>();
+        wrapper.lt(SelfStock::getQty, BigDecimal.ZERO);
+
+        if (orgId != null) {
+            wrapper.eq(SelfStock::getOrgId, orgId);
+        }
+
+        wrapper.orderByAsc(SelfStock::getQty);
+
+        List<SelfStock> list = stockMapper.selectList(wrapper);
+        List<SelfStockNegativeVO> voList = new ArrayList<>();
+        for (SelfStock stock : list) {
+            voList.add(convertToNegativeVO(stock));
+        }
+        return Result.success(voList);
+    }
+
+    // ==================== queryStockDetail ====================
+
+    @Override
+    public Result<SelfStockRealtimeVO> queryStockDetail(Long warehouseId, Long skuId) {
+        SelfStock stock = stockMapper.selectOne(
+                new LambdaQueryWrapper<SelfStock>()
+                        .eq(SelfStock::getWarehouseId, warehouseId)
+                        .eq(SelfStock::getSkuId, skuId)
+        );
+
+        if (stock == null) {
+            return Result.error("库存记录不存在");
+        }
+
+        SelfStockRealtimeVO vo = convertToRealtimeVO(stock);
+        return Result.success(vo);
+    }
+
     // ==================== 私有方法 ====================
 
     /**
@@ -283,6 +398,30 @@ public class SelfStockServiceImpl implements ISelfStockService {
         }
         if (batch.getCreateTime() != null) {
             vo.setCreateTime(batch.getCreateTime().format(FORMATTER));
+        }
+        return vo;
+    }
+
+    /**
+     * SelfStock 实体 → RealtimeVO
+     */
+    private SelfStockRealtimeVO convertToRealtimeVO(SelfStock stock) {
+        SelfStockRealtimeVO vo = new SelfStockRealtimeVO();
+        BeanUtils.copyProperties(stock, vo);
+        if (stock.getUpdateTime() != null) {
+            vo.setUpdateTime(stock.getUpdateTime().format(FORMATTER));
+        }
+        return vo;
+    }
+
+    /**
+     * SelfStock 实体 → NegativeVO
+     */
+    private SelfStockNegativeVO convertToNegativeVO(SelfStock stock) {
+        SelfStockNegativeVO vo = new SelfStockNegativeVO();
+        BeanUtils.copyProperties(stock, vo);
+        if (stock.getUpdateTime() != null) {
+            vo.setUpdateTime(stock.getUpdateTime().format(FORMATTER));
         }
         return vo;
     }
