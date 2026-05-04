@@ -173,7 +173,7 @@ public class SalesAnalysisServiceImpl implements ISalesAnalysisService {
     @Override
     public Result<String> getTaxMode() {
         String taxMode = resolveTaxMode(null);
-        return Result.success(taxMode);
+        return Result.success("操作成功", taxMode);
     }
 
     @Override
