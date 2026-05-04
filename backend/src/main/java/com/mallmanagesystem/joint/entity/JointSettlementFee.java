@@ -51,6 +51,22 @@ public class JointSettlementFee implements Serializable {
     @TableField("affects_payable")
     private Boolean affectsPayable;
 
+    /** 税率 */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
+
+    /** 含税金额 */
+    @TableField("gross_amount")
+    private BigDecimal grossAmount;
+
+    /** 税额 */
+    @TableField("tax_amount")
+    private BigDecimal taxAmount;
+
+    /** 去税金额 */
+    @TableField("net_amount")
+    private BigDecimal netAmount;
+
     @TableField(value = "create_time", fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 }
