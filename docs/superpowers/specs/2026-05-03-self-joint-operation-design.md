@@ -926,7 +926,7 @@ Phase 0(55天) → Phase 1(35天) → Phase 2(50天) → Phase 3(35天) → Phas
 ## 附录 B · 后续步骤
 
 1. ✅ 本 spec 写入 git
-2. ⬜ 用户审阅本 spec
-3. ⬜ 用户批准后调用 `superpowers:writing-plans` 生成实施计划
-4. ⬜ 实施计划按 Phase 0~4 拆分，每 Phase 单独 plan
+2. ✅ 用户审阅本 spec
+3. ✅ 用户批准后调用 `superpowers:writing-plans` 生成实施计划
+4. ⬜ 实施计划按 Phase 0~4 拆分。**Plan 0-A（字段层扩展）已于 2026-05-04 完成**（feature/phase-0a-field-extensions 分支，17 个 task）；接下来 Plan 0-B（销售模型迁移 X1）/ 0-C（部门双线 + 操作范围）/ 0-D（凭证草稿入口）。
 5. ⬜ 进入 Atomize 阶段，按 6A 流程执行
