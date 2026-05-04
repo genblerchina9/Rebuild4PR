@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.JointReportMapper">
+
+    <select id="selectR9Commission" resultType="com.mallmanagesystem.vo.SalesCommissionVO">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m') AS period,
+            sd.partner_id AS partnerId,
+            sd.brand_id AS brandId,
+            sd.floor_id AS floorId,
+            sd.dept_id AS deptId,
+            sd.commission_rate AS commissionRate,
+            IFNULL(SUM(sd.commission_amount), 0) AS commissionAmount,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END AS salesAmount,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.return_net), 0) ELSE IFNULL(SUM(sd.return_gross), 0) END AS returnAmount,
+            CASE WHEN #{p.taxMode} = 'NET'
+                THEN IFNULL(SUM(sd.sales_net), 0) - IFNULL(SUM(sd.return_net), 0)
+                ELSE IFNULL(SUM(sd.sales_gross), 0) - IFNULL(SUM(sd.return_gross), 0) END AS netSalesAmount,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.gross_profit_net), 0) ELSE IFNULL(SUM(sd.gross_profit_gross), 0) END AS grossProfit,
+            IFNULL(SUM(sd.order_count), 0) AS orderCount
+        FROM sales_summary_daily sd
+        WHERE sd.business_mode = 'JOINT'
+            AND sd.sale_date BETWEEN #{p.startDate} AND #{p.endDate}
+            <if test="p.orgId != null">AND sd.org_id = #{p.orgId}</if>
+            <if test="p.storeId != null">AND sd.store_id = #{p.storeId}</if>
+            <if test="p.deptId != null">AND sd.dept_id = #{p.deptId}</if>
+            <if test="p.floorId != null">AND sd.floor_id = #{p.floorId}</if>
+            <if test="p.shopId != null">AND sd.shop_id = #{p.shopId}</if>
+            <if test="p.partnerId != null">AND sd.partner_id = #{p.partnerId}</if>
+            <if test="p.brandId != null">AND sd.brand_id = #{p.brandId}</if>
+        GROUP BY DATE_FORMAT(sd.sale_date, '%Y-%m'), sd.partner_id, sd.brand_id, sd.floor_id, sd.dept_id, sd.commission_rate
+        ORDER BY commissionAmount DESC
+    </select>
+
+    <select id="selectR10Guarantee" resultType="com.mallmanagesystem.vo.GuaranteeTrackingVO">
+        SELECT
+            gm.settle_month AS yearMonth,
+            gm.contract_id AS contractId,
+            jc.merchant_id AS merchantId,
+            jc.merchant_name AS merchantName,
+            jc.main_brand AS brandName,
+            gm.guaranteed_sales AS guaranteedSales,
+            gm.actual_sales AS actualSales,
+            gm.guarantee_met AS guaranteeMet,
+            CASE WHEN gm.actual_sales IS NOT NULL AND gm.guaranteed_sales IS NOT NULL
+                AND gm.actual_sales &lt; gm.guaranteed_sales
+                THEN gm.guaranteed_sales - gm.actual_sales
+                ELSE 0 END AS shortfall,
+            gm.rate AS commissionRate,
+            gm.total_commission AS totalCommission,
+            gm.period_settled AS periodSettled,
+            gm.cumulative_settled AS cumulativeSettled
+        FROM joint_guarantee_monthly gm
+        LEFT JOIN joint_contract jc ON gm.contract_id = jc.id
+        WHERE 1=1
+            AND gm.settle_month BETWEEN #{p.startMonthCompact} AND #{p.endMonthCompact}
+            <if test="p.partnerId != null">AND jc.merchant_id = #{p.partnerId}</if>
+            <if test="p.contractId != null">AND gm.contract_id = #{p.contractId}</if>
+        ORDER BY gm.settle_month DESC
+    </select>
+
+    <select id="selectR11Settlement" resultType="com.mallmanagesystem.vo.SettlementProgressVO">
+        SELECT
+            bs.settlement_month AS settlementMonth,
+            bs.merchant_id AS merchantId,
+            bs.merchant_name AS merchantName,
+            bs.settlement_no AS settlementNo,
+            bs.contract_id AS contractId,
+            bs.total_sales AS totalSales,
+            bs.total_commission AS totalCommission,
+            bs.payable_amount AS payableAmount,
+            bs.status AS settlementStatus,
+            bs.approval_status AS approvalStatus,
+            b.status AS billStatus,
+            b.paid_amount AS paidAmount,
+            b.gross_amount AS billAmount,
+            b.due_date AS dueDate
+        FROM business_settlement bs
+        LEFT JOIN bill b ON b.partner_id = bs.merchant_id
+            AND b.contract_id = bs.contract_id
+            AND b.year_month = bs.settlement_month
+            AND b.bill_source = 'JOINT_SETTLEMENT'
+            AND b.direction = 'PAYABLE'
+            AND b.deleted = 0
+        WHERE bs.business_mode = 'JOINT'
+            AND bs.settlement_month BETWEEN #{p.startMonth} AND #{p.endMonth}
+            <if test="p.orgId != null">AND bs.org_id = #{p.orgId}</if>
+            <if test="p.deptId != null">AND bs.dept_id = #{p.deptId}</if>
+            <if test="p.partnerId != null">AND bs.merchant_id = #{p.partnerId}</if>
+            <if test="p.contractId != null">AND bs.contract_id = #{p.contractId}</if>
+        ORDER BY bs.settlement_month DESC
+    </select>
+
+    <select id="selectR12CurrentMonthSales" resultType="java.util.HashMap">
+        SELECT
+            IFNULL(SUM(sd.commission_amount), 0) AS currentMonthCommission,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END AS currentMonthSales,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.return_net), 0) ELSE IFNULL(SUM(sd.return_gross), 0) END AS currentMonthReturn,
+            IFNULL(SUM(sd.order_count), 0) AS currentMonthOrders
+        FROM sales_summary_daily sd
+        WHERE sd.business_mode = 'JOINT'
+            AND sd.partner_id = #{p.partnerId}
+            AND sd.sale_date BETWEEN #{p.monthStart} AND #{p.monthEnd}
+    </select>
+
+    <select id="selectR12YtdSales" resultType="java.util.HashMap">
+        SELECT
+            IFNULL(SUM(sd.commission_amount), 0) AS ytdCommission,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END AS ytdSales,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.gross_profit_net), 0) ELSE IFNULL(SUM(sd.gross_profit_gross), 0) END AS ytdGrossProfit
+        FROM sales_summary_daily sd
+        WHERE sd.business_mode = 'JOINT'
+            AND sd.partner_id = #{p.partnerId}
+            AND sd.sale_date BETWEEN #{p.ytdStart} AND #{p.ytdEnd}
+    </select>
+
+    <select id="selectR12LatestSettlement" resultType="java.util.HashMap">
+        SELECT
+            bs.settlement_month AS latestSettlementMonth,
+            bs.status AS latestSettlementStatus,
+            bs.payable_amount AS latestPayableAmount
+        FROM business_settlement bs
+        WHERE bs.business_mode = 'JOINT'
+            AND bs.merchant_id = #{p.partnerId}
+        ORDER BY bs.settlement_month DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectR12CurrentGuarantee" resultType="java.util.HashMap">
+        SELECT
+            gm.guarantee_met AS guaranteeMet,
+            gm.guaranteed_sales AS guaranteedSales,
+            gm.actual_sales AS actualSales,
+            CASE WHEN gm.actual_sales IS NOT NULL AND gm.guaranteed_sales IS NOT NULL
+                AND gm.actual_sales &lt; gm.guaranteed_sales
+                THEN gm.guaranteed_sales - gm.actual_sales
+                ELSE 0 END AS shortfall
+        FROM joint_guarantee_monthly gm
+        INNER JOIN joint_contract jc ON gm.contract_id = jc.id
+        WHERE jc.merchant_id = #{p.partnerId}
+            AND gm.settle_month = #{p.currentMonthCompact}
+        ORDER BY gm.create_time DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectR12SalesTrend" resultType="java.util.HashMap">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m') AS month,
+            IFNULL(SUM(sd.commission_amount), 0) AS commissionAmount,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END AS salesAmount
+        FROM sales_summary_daily sd
+        WHERE sd.business_mode = 'JOINT'
+            AND sd.partner_id = #{p.partnerId}
+            AND sd.sale_date BETWEEN #{p.trendStart} AND #{p.trendEnd}
+        GROUP BY DATE_FORMAT(sd.sale_date, '%Y-%m')
+        ORDER BY month ASC
+    </select>
+
+</mapper>
