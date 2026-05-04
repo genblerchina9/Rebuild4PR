@@ -68,6 +68,10 @@ public class BillInvoiceRecord implements Serializable {
     @TableField("invoice_amount")
     private BigDecimal invoiceAmount;
 
+    /** 税率（0.13 表示 13%）。invoice_amount 视为 gross，ex_tax_amount 视为 net，tax_amount 视为 tax。 */
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
+
     @TableField("elec_invoice_number")
     private String elecInvoiceNumber;
 
