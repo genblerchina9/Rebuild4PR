@@ -1,0 +1,278 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.mapper.SalesAnalysisMapper">
+
+    <!-- 公共 WHERE 片段 -->
+    <sql id="commonWhere">
+        WHERE sd.sale_date BETWEEN #{p.startDate} AND #{p.endDate}
+            <if test="p.orgId != null">AND sd.org_id = #{p.orgId}</if>
+            <if test="p.storeId != null">AND sd.store_id = #{p.storeId}</if>
+            <if test="p.deptId != null">AND sd.dept_id = #{p.deptId}</if>
+            <if test="p.floorId != null">AND sd.floor_id = #{p.floorId}</if>
+            <if test="p.shopId != null">AND sd.shop_id = #{p.shopId}</if>
+            <if test="p.partnerId != null">AND sd.partner_id = #{p.partnerId}</if>
+            <if test="p.brandId != null">AND sd.brand_id = #{p.brandId}</if>
+            <if test="p.categoryId != null">AND sd.category_id = #{p.categoryId}</if>
+            <if test="p.businessMode != null and p.businessMode != ''">AND sd.business_mode = #{p.businessMode}</if>
+    </sql>
+
+    <!-- 含税/去税金额列 -->
+    <sql id="salesCol">CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END</sql>
+    <sql id="salesTaxCol">IFNULL(SUM(sd.sales_tax), 0)</sql>
+    <sql id="returnCol">CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.return_net), 0) ELSE IFNULL(SUM(sd.return_gross), 0) END</sql>
+    <sql id="returnTaxCol">IFNULL(SUM(sd.return_tax), 0)</sql>
+    <sql id="returnQtyCol">IFNULL(SUM(sd.return_qty), 0)</sql>
+    <sql id="netQtyCol">IFNULL(SUM(sd.net_qty), 0)</sql>
+    <sql id="orderCountCol">IFNULL(SUM(sd.order_count), 0)</sql>
+    <sql id="commissionCol">IFNULL(SUM(sd.commission_amount), 0)</sql>
+    <sql id="grossProfitCol">CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.gross_profit_net), 0) ELSE IFNULL(SUM(sd.gross_profit_gross), 0) END</sql>
+
+    <!-- R1 销售日报 -->
+    <select id="selectR1Daily" resultType="com.mallmanagesystem.vo.SalesDailyReportVO">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m-%d') AS period,
+            sd.business_mode AS businessMode,
+            sd.partner_id AS partnerId,
+            sd.brand_id AS brandId,
+            sd.floor_id AS floorId,
+            sd.dept_id AS deptId,
+            sd.shop_id AS shopId,
+            <include refid="salesCol"/> AS salesAmount,
+            <include refid="salesTaxCol"/> AS salesTax,
+            <include refid="returnCol"/> AS returnAmount,
+            <include refid="returnTaxCol"/> AS returnTax,
+            (<include refid="salesCol"/> - <include refid="returnCol"/>) AS netSalesAmount,
+            <include refid="netQtyCol"/> AS netQty,
+            <include refid="orderCountCol"/> AS orderCount,
+            CASE WHEN <include refid="orderCountCol"/> > 0
+                THEN (<include refid="salesCol"/> - <include refid="returnCol"/>) / <include refid="orderCountCol"/>
+                ELSE 0 END AS avgUnitPrice,
+            <include refid="commissionCol"/> AS commissionAmount,
+            <include refid="grossProfitCol"/> AS grossProfit,
+            CASE WHEN (<include refid="salesCol"/> - <include refid="returnCol"/>) > 0
+                THEN <include refid="grossProfitCol"/> / (<include refid="salesCol"/> - <include refid="returnCol"/>) * 100
+                ELSE 0 END AS grossProfitMargin
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY sd.sale_date, sd.business_mode, sd.partner_id, sd.brand_id, sd.floor_id, sd.dept_id, sd.shop_id
+        ORDER BY sd.sale_date DESC
+    </select>
+
+    <!-- R2 销售月报 -->
+    <select id="selectR2Monthly" resultType="com.mallmanagesystem.vo.SalesDailyReportVO">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m') AS period,
+            sd.business_mode AS businessMode,
+            sd.partner_id AS partnerId,
+            sd.brand_id AS brandId,
+            sd.dept_id AS deptId,
+            <include refid="salesCol"/> AS salesAmount,
+            <include refid="salesTaxCol"/> AS salesTax,
+            <include refid="returnCol"/> AS returnAmount,
+            <include refid="returnTaxCol"/> AS returnTax,
+            (<include refid="salesCol"/> - <include refid="returnCol"/>) AS netSalesAmount,
+            <include refid="netQtyCol"/> AS netQty,
+            <include refid="orderCountCol"/> AS orderCount,
+            CASE WHEN <include refid="orderCountCol"/> > 0
+                THEN (<include refid="salesCol"/> - <include refid="returnCol"/>) / <include refid="orderCountCol"/>
+                ELSE 0 END AS avgUnitPrice,
+            <include refid="commissionCol"/> AS commissionAmount,
+            <include refid="grossProfitCol"/> AS grossProfit,
+            CASE WHEN (<include refid="salesCol"/> - <include refid="returnCol"/>) > 0
+                THEN <include refid="grossProfitCol"/> / (<include refid="salesCol"/> - <include refid="returnCol"/>) * 100
+                ELSE 0 END AS grossProfitMargin
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY DATE_FORMAT(sd.sale_date, '%Y-%m'), sd.business_mode, sd.partner_id, sd.brand_id, sd.dept_id
+        ORDER BY period DESC
+    </select>
+
+    <!-- R2 同比 -->
+    <select id="selectR2YoyAmount" resultType="java.math.BigDecimal">
+        SELECT CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net - sd.return_net), 0)
+                    ELSE IFNULL(SUM(sd.sales_gross - sd.return_gross), 0) END
+        FROM sales_summary_daily sd
+        WHERE sd.sale_date BETWEEN #{p.yoyStart} AND #{p.yoyEnd}
+            <if test="p.orgId != null">AND sd.org_id = #{p.orgId}</if>
+            <if test="p.storeId != null">AND sd.store_id = #{p.storeId}</if>
+            <if test="p.deptId != null">AND sd.dept_id = #{p.deptId}</if>
+            <if test="p.partnerId != null">AND sd.partner_id = #{p.partnerId}</if>
+            <if test="p.brandId != null">AND sd.brand_id = #{p.brandId}</if>
+            <if test="p.businessMode != null and p.businessMode != ''">AND sd.business_mode = #{p.businessMode}</if>
+    </select>
+
+    <!-- R2 环比 -->
+    <select id="selectR2MomAmount" resultType="java.math.BigDecimal">
+        SELECT CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net - sd.return_net), 0)
+                    ELSE IFNULL(SUM(sd.sales_gross - sd.return_gross), 0) END
+        FROM sales_summary_daily sd
+        WHERE sd.sale_date BETWEEN #{p.momStart} AND #{p.momEnd}
+            <if test="p.orgId != null">AND sd.org_id = #{p.orgId}</if>
+            <if test="p.storeId != null">AND sd.store_id = #{p.storeId}</if>
+            <if test="p.deptId != null">AND sd.dept_id = #{p.deptId}</if>
+            <if test="p.partnerId != null">AND sd.partner_id = #{p.partnerId}</if>
+            <if test="p.brandId != null">AND sd.brand_id = #{p.brandId}</if>
+            <if test="p.businessMode != null and p.businessMode != ''">AND sd.business_mode = #{p.businessMode}</if>
+    </select>
+
+    <!-- R3 销售明细（动态维度） -->
+    <select id="selectR3Detail" resultType="java.util.HashMap">
+        SELECT
+            <if test="p.dimensions != null and p.dimensions.contains('saleDate')">sd.sale_date AS sale_date,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('businessMode')">sd.business_mode AS business_mode,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('partnerId')">sd.partner_id AS partner_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('brandId')">sd.brand_id AS brand_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('categoryId')">sd.category_id AS category_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('floorId')">sd.floor_id AS floor_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('shopId')">sd.shop_id AS shop_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('deptId')">sd.dept_id AS dept_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('skuId')">sd.sku_id AS sku_id,</if>
+            <include refid="salesCol"/> AS sales_amount,
+            <include refid="salesTaxCol"/> AS sales_tax,
+            <include refid="returnCol"/> AS return_amount,
+            <include refid="returnTaxCol"/> AS return_tax,
+            (<include refid="salesCol"/> - <include refid="returnCol"/>) AS net_sales_amount,
+            <include refid="netQtyCol"/> AS net_qty,
+            <include refid="orderCountCol"/> AS order_count,
+            <include refid="grossProfitCol"/> AS gross_profit
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY
+            <if test="p.dimensions != null and p.dimensions.contains('saleDate')">sd.sale_date,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('businessMode')">sd.business_mode,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('partnerId')">sd.partner_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('brandId')">sd.brand_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('categoryId')">sd.category_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('floorId')">sd.floor_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('shopId')">sd.shop_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('deptId')">sd.dept_id,</if>
+            <if test="p.dimensions != null and p.dimensions.contains('skuId')">sd.sku_id,</if>
+            sd.id
+        ORDER BY sales_amount DESC
+    </select>
+
+    <!-- R4 销售排行 -->
+    <select id="selectR4Ranking" resultType="com.mallmanagesystem.vo.SalesRankingVO">
+        SELECT
+            #{p.dimensionType} AS dimensionType,
+            <choose>
+                <when test="p.dimensionType == 'partner'">sd.partner_id</when>
+                <when test="p.dimensionType == 'brand'">sd.brand_id</when>
+                <when test="p.dimensionType == 'floor'">sd.floor_id</when>
+                <when test="p.dimensionType == 'sku'">sd.sku_id</when>
+                <otherwise>sd.dept_id</otherwise>
+            </choose> AS dimensionId,
+            <include refid="salesCol"/> AS salesAmount,
+            (<include refid="salesCol"/> - <include refid="returnCol"/>) AS netSalesAmount,
+            <include refid="netQtyCol"/> AS salesQty,
+            CASE WHEN <include refid="orderCountCol"/> > 0
+                THEN (<include refid="salesCol"/> - <include refid="returnCol"/>) / <include refid="orderCountCol"/>
+                ELSE 0 END AS avgUnitPrice,
+            <include refid="grossProfitCol"/> AS grossProfit,
+            CASE WHEN (<include refid="salesCol"/> - <include refid="returnCol"/>) > 0
+                THEN <include refid="grossProfitCol"/> / (<include refid="salesCol"/> - <include refid="returnCol"/>) * 100
+                ELSE 0 END AS grossProfitMargin
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY
+            <choose>
+                <when test="p.dimensionType == 'partner'">sd.partner_id</when>
+                <when test="p.dimensionType == 'brand'">sd.brand_id</when>
+                <when test="p.dimensionType == 'floor'">sd.floor_id</when>
+                <when test="p.dimensionType == 'sku'">sd.sku_id</when>
+                <otherwise>sd.dept_id</otherwise>
+            </choose>
+        ORDER BY
+            <choose>
+                <when test="p.sortBy == 'qty'">salesQty</when>
+                <when test="p.sortBy == 'profit'">grossProfit</when>
+                <otherwise>salesAmount</otherwise>
+            </choose>
+            <choose><when test="p.sortDir == 'ASC'">ASC</when><otherwise>DESC</otherwise></choose>
+        LIMIT #{p.topN}
+    </select>
+
+    <!-- R4 总销售额（计算贡献度） -->
+    <select id="selectR4TotalSales" resultType="java.math.BigDecimal">
+        SELECT CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net - sd.return_net), 0)
+                    ELSE IFNULL(SUM(sd.sales_gross - sd.return_gross), 0) END
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+    </select>
+
+    <!-- R5 楼层/类目销售结构 -->
+    <select id="selectR5Structure" resultType="com.mallmanagesystem.vo.SalesStructureVO">
+        SELECT
+            sd.floor_id AS floorId,
+            sd.category_id AS categoryId,
+            <include refid="salesCol"/> AS salesAmount,
+            <include refid="orderCountCol"/> AS merchantCount
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY sd.floor_id, sd.category_id
+        ORDER BY salesAmount DESC
+    </select>
+
+    <!-- R6 客单价/连带率 -->
+    <select id="selectR6Customer" resultType="com.mallmanagesystem.vo.SalesCustomerVO">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m-%d') AS period,
+            sd.partner_id AS partnerId,
+            sd.brand_id AS brandId,
+            <include refid="orderCountCol"/> AS orderCount,
+            CASE WHEN <include refid="orderCountCol"/> > 0
+                THEN (<include refid="salesCol"/> - <include refid="returnCol"/>) / <include refid="orderCountCol"/>
+                ELSE 0 END AS avgUnitPrice,
+            CASE WHEN <include refid="orderCountCol"/> > 0
+                THEN <include refid="netQtyCol"/> / <include refid="orderCountCol"/>
+                ELSE 0 END AS unitPerCustomer,
+            (<include refid="salesCol"/> - <include refid="returnCol"/>) AS salesAmount,
+            <include refid="netQtyCol"/> AS netQty
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY sd.sale_date, sd.partner_id, sd.brand_id
+        ORDER BY sd.sale_date DESC
+    </select>
+
+    <!-- R7 退货分析 -->
+    <select id="selectR7Return" resultType="com.mallmanagesystem.vo.SalesReturnVO">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m-%d') AS period,
+            sd.partner_id AS partnerId,
+            sd.brand_id AS brandId,
+            sd.sku_id AS skuId,
+            <include refid="returnQtyCol"/> AS returnQty,
+            <include refid="returnCol"/> AS returnAmount,
+            <include refid="returnTaxCol"/> AS returnTax,
+            <include refid="salesCol"/> AS salesAmount,
+            CASE WHEN <include refid="salesCol"/> > 0
+                THEN <include refid="returnCol"/> / <include refid="salesCol"/> * 100
+                ELSE 0 END AS returnRate
+        FROM sales_summary_daily sd
+        WHERE sd.return_qty > 0
+            AND sd.sale_date BETWEEN #{p.startDate} AND #{p.endDate}
+            <if test="p.orgId != null">AND sd.org_id = #{p.orgId}</if>
+            <if test="p.storeId != null">AND sd.store_id = #{p.storeId}</if>
+            <if test="p.partnerId != null">AND sd.partner_id = #{p.partnerId}</if>
+            <if test="p.brandId != null">AND sd.brand_id = #{p.brandId}</if>
+            <if test="p.businessMode != null and p.businessMode != ''">AND sd.business_mode = #{p.businessMode}</if>
+        GROUP BY sd.sale_date, sd.partner_id, sd.brand_id, sd.sku_id
+        ORDER BY returnAmount DESC
+    </select>
+
+    <!-- R8 销售趋势 -->
+    <select id="selectR8Trend" resultType="com.mallmanagesystem.vo.SalesTrendVO">
+        SELECT
+            DATE_FORMAT(sd.sale_date, '%Y-%m-%d') AS period,
+            <include refid="salesCol"/> AS salesAmount,
+            <include refid="returnCol"/> AS returnAmount,
+            (<include refid="salesCol"/> - <include refid="returnCol"/>) AS netSalesAmount,
+            <include refid="grossProfitCol"/> AS grossProfit,
+            <include refid="orderCountCol"/> AS orderCount
+        FROM sales_summary_daily sd
+        <include refid="commonWhere"/>
+        GROUP BY sd.sale_date
+        ORDER BY sd.sale_date ASC
+    </select>
+
+</mapper>
