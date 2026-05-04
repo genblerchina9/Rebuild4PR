@@ -523,6 +523,15 @@ public class BusinessSettlementServiceImpl extends ServiceImpl<BusinessSettlemen
         }
         settlement.setStatus("CONFIRMED");
         baseMapper.updateById(settlement);
+
+        // 自动生成应付账单
+        try {
+            generatePayableBill(settlement);
+        } catch (Exception e) {
+            log.error("Failed to generate payable bill for settlement {}: {}",
+                    settlement.getSettlementNo(), e.getMessage(), e);
+            // 不回滚月结确认，仅记录错误
+        }
     }
 
     @Override
@@ -1222,5 +1231,42 @@ public class BusinessSettlementServiceImpl extends ServiceImpl<BusinessSettlemen
             fee.setStatus("PENDING");
             monthlyFeeMapper.updateById(fee);
         }
+    }
+
+    /**
+     * 月结确认后自动生成应付账单
+     */
+    private void generatePayableBill(BusinessSettlement settlement) {
+        Bill bill = new Bill();
+        bill.setContractId(settlement.getContractId());
+        bill.setPartnerId(settlement.getMerchantId());
+        bill.setDeptId(settlement.getDeptId());
+        bill.setYearMonth(settlement.getSettlementMonth());
+        bill.setDirection("PAYABLE");
+        bill.setBillSource("JOINT_SETTLEMENT");
+
+        // 设置日期字段
+        bill.setBillDate(LocalDate.now());
+        bill.setDueDate(LocalDate.now().plusMonths(1)); // 默认账期一个月
+
+        // 设置金额
+        bill.setGrossAmount(settlement.getPayableAmount());
+        bill.setNetAmount(settlement.getPayableAmount());
+        bill.setTaxAmount(java.math.BigDecimal.ZERO);
+        bill.setPaidAmount(java.math.BigDecimal.ZERO);
+
+        // 设置状态为已确认（月结已确认，账单直接确认）
+        bill.setStatus("CONFIRMED");
+
+        // 设置费用项目信息
+        bill.setFeeItemName("联营结算分成");
+        bill.setFeeItemCode("JOINT_SETTLEMENT");
+        bill.setFeeSource("MANUAL");
+        bill.setFeeType("NORMAL");
+
+        monthlyFeeMapper.insert(bill);
+
+        log.info("Generated payable bill {} for settlement {}",
+                bill.getId(), settlement.getSettlementNo());
     }
 }
