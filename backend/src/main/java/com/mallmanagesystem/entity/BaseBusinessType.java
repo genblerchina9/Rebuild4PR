@@ -75,6 +75,12 @@ public class BaseBusinessType implements Serializable {
     private String description;
 
     /**
+     * 默认核算方式
+     */
+    @TableField("default_costing_method")
+    private String defaultCostingMethod;
+
+    /**
      * 显示顺序
      */
     @TableField("sort_order")
