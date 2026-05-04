@@ -175,6 +175,24 @@ public class SalesRecord implements Serializable {
     @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
 
+    /** 主仓库ID(自营) */
+    @TableField("warehouse_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long warehouseId;
+
+    /** 总成本(自营) */
+    @TableField("cost_total_amount")
+    private BigDecimal costTotalAmount;
+
+    /** 毛利(自营) */
+    @TableField("gross_profit")
+    private BigDecimal grossProfit;
+
+    /** 退货关联原销售单ID */
+    @TableField("original_record_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long originalRecordId;
+
     // ========== 非数据库字段 ==========
 
     /** 商户名称 */

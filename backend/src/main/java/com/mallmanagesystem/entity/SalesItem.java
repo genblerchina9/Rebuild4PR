@@ -105,6 +105,27 @@ public class SalesItem implements Serializable {
     @TableField("net_amount")
     private BigDecimal netAmount;
 
+    /** 仓库ID(自营) */
+    @TableField("warehouse_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long warehouseId;
+
+    /** 单位成本(自营) */
+    @TableField("cost_amount")
+    private BigDecimal costAmount;
+
+    /** 行成本合计(自营) */
+    @TableField("total_cost")
+    private BigDecimal totalCost;
+
+    /** 核算方式:FIFO/WA(自营) */
+    @TableField("costing_method_used")
+    private String costingMethodUsed;
+
+    /** 出库批次号(自营) */
+    @TableField("batch_no")
+    private String batchNo;
+
     @TableField("create_by")
     private String createBy;
 
