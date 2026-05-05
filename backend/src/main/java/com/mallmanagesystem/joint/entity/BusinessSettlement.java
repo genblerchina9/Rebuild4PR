@@ -140,6 +140,15 @@ public class BusinessSettlement implements Serializable {
     /** 支付操作人 */
     @TableField("payment_by")
     private String paymentBy;
+    /** 供应商ID(代销模式) */
+    @TableField("supplier_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long supplierId;
+
+    /** 供应商名称(代销模式) */
+    @TableField("supplier_name")
+    private String supplierName;
+
     /** 备注 */
     @TableField("remark")
     private String remark;
