@@ -23,6 +23,10 @@ public class SelfReportController {
     private final R17PSIReportService r17Service;
     private final R18PayableSummaryService r18Service;
     private final R19SupplierReconciliationService r19Service;
+    private final R20SalesComparisonService r20Service;
+    private final R21BusinessStructureService r21Service;
+    private final R22AreaEfficiencyService r22Service;
+    private final R23ExecutiveDashboardService r23Service;
 
     @GetMapping("/r13")
     @PreAuthorize("hasAuthority('self:report:r13')")
@@ -64,5 +68,29 @@ public class SelfReportController {
     @PreAuthorize("hasAuthority('self:report:r19')")
     public Result<PageResult<R19SupplierReconciliationVO>> r19(R19QueryDTO dto) {
         return Result.success(r19Service.query(dto));
+    }
+
+    @GetMapping("/r20")
+    @PreAuthorize("hasAuthority('self:report:r20')")
+    public Result<PageResult<R20SalesComparisonVO>> r20(R20QueryDTO dto) {
+        return Result.success(r20Service.query(dto));
+    }
+
+    @GetMapping("/r21")
+    @PreAuthorize("hasAuthority('self:report:r21')")
+    public Result<PageResult<R21BusinessStructureVO>> r21(R21QueryDTO dto) {
+        return Result.success(r21Service.query(dto));
+    }
+
+    @GetMapping("/r22")
+    @PreAuthorize("hasAuthority('self:report:r22')")
+    public Result<PageResult<R22AreaEfficiencyVO>> r22(R22QueryDTO dto) {
+        return Result.success(r22Service.queryAreaEfficiency(dto));
+    }
+
+    @GetMapping("/r23")
+    @PreAuthorize("hasAuthority('self:report:r23')")
+    public Result<R23ExecutiveDashboardVO> r23(R23QueryDTO dto) {
+        return Result.success(r23Service.buildDashboard(dto));
     }
 }

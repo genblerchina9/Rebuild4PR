@@ -29,6 +29,9 @@ import com.mallmanagesystem.mapper.SalesPaymentMapper;
 import com.mallmanagesystem.mapper.SalesRecordMapper;
 import com.mallmanagesystem.mapper.SysPayInstrumentMapper;
 import com.mallmanagesystem.util.DataScopeHelper;
+import com.mallmanagesystem.voucher.core.model.VoucherDraftParams;
+import com.mallmanagesystem.voucher.core.model.VoucherEventType;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -77,6 +80,7 @@ public class BusinessSettlementServiceImpl extends ServiceImpl<BusinessSettlemen
     private final PlatformTransactionManager transactionManager;
     private final SysDeptMapper sysDeptMapper;
     private final BillMapper monthlyFeeMapper;
+    private final VoucherDraftHelper voucherDraftHelper;
 
     private static final DateTimeFormatter MONTH_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -530,8 +534,15 @@ public class BusinessSettlementServiceImpl extends ServiceImpl<BusinessSettlemen
         } catch (Exception e) {
             log.error("Failed to generate payable bill for settlement {}: {}",
                     settlement.getSettlementNo(), e.getMessage(), e);
-            // 不回滚月结确认，仅记录错误
         }
+
+        // 推送联营月结确认凭证草稿
+        voucherDraftHelper.pushDraft(VoucherEventType.JOINT_MONTHLY_SETTLE,
+                VoucherDraftParams.builder()
+                        .bizId(settlement.getId())
+                        .bizNo(settlement.getSettlementNo())
+                        .amount(settlement.getPayableAmount())
+                        .build());
     }
 
     @Override
@@ -556,9 +567,15 @@ public class BusinessSettlementServiceImpl extends ServiceImpl<BusinessSettlemen
         settlement.setPayableAmount(payable);
         settlement.setStatus("SETTLED");
         baseMapper.updateById(settlement);
-    }
 
-    @Override
+        // 推送联营销售款代收凭证草稿
+        voucherDraftHelper.pushDraft(VoucherEventType.JOINT_SALES_COLLECT,
+                VoucherDraftParams.builder()
+                        .bizId(settlement.getId())
+                        .bizNo(settlement.getSettlementNo())
+                        .amount(payable)
+                        .build());
+    }
     @Transactional(rollbackFor = Exception.class)
     public void markAsPaid(Long id, String paymentVoucher) {
         BusinessSettlement settlement = baseMapper.selectById(id);

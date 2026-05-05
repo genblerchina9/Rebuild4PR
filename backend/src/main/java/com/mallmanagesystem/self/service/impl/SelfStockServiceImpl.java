@@ -17,6 +17,9 @@ import com.mallmanagesystem.self.vo.SelfStockNegativeVO;
 import com.mallmanagesystem.self.vo.SelfStockRealtimeVO;
 import com.mallmanagesystem.self.vo.SelfStockVO;
 import com.mallmanagesystem.util.SecurityUtils;
+import com.mallmanagesystem.voucher.core.model.VoucherDraftParams;
+import com.mallmanagesystem.voucher.core.model.VoucherEventType;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -47,6 +50,7 @@ public class SelfStockServiceImpl implements ISelfStockService {
 
     private final SelfStockMapper stockMapper;
     private final SelfStockBatchMapper batchMapper;
+    private final VoucherDraftHelper voucherDraftHelper;
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -424,5 +428,30 @@ public class SelfStockServiceImpl implements ISelfStockService {
             vo.setUpdateTime(stock.getUpdateTime().format(FORMATTER));
         }
         return vo;
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void adjustStock(Long orgId, Long warehouseId, Long skuId, int adjustQty, String reason) {
+        if (adjustQty > 0) {
+            increaseStock(orgId, warehouseId, skuId, adjustQty, BigDecimal.ZERO, null, null, null, LocalDate.now());
+        } else if (adjustQty < 0) {
+            decreaseStock(orgId, warehouseId, skuId, -adjustQty, BigDecimal.ZERO, null, null, null, null);
+        }
+        voucherDraftHelper.pushDraft(VoucherEventType.STOCK_ADJUSTMENT,
+                VoucherDraftParams.builder()
+                        .bizId(warehouseId)
+                        .bizNo("ADJ-" + skuId)
+                        .amount(BigDecimal.valueOf(Math.abs(adjustQty)))
+                        .build());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public void adjustEstimatedCost(Long orgId, Long warehouseId, Long skuId, BigDecimal costDiff, String reason) {
+        voucherDraftHelper.pushDraft(VoucherEventType.ESTIMATED_COST_ADJUST,
+                VoucherDraftParams.builder()
+                        .bizId(warehouseId)
+                        .bizNo("EST-" + skuId)
+                        .amount(costDiff)
+                        .build());
     }
 }

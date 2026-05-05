@@ -10,6 +10,7 @@ import com.mallmanagesystem.self.entity.SelfStockBatch;
 import com.mallmanagesystem.self.mapper.SelfStockBatchMapper;
 import com.mallmanagesystem.self.mapper.SelfStockMapper;
 import com.mallmanagesystem.self.service.impl.SelfStockServiceImpl;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import com.mallmanagesystem.self.vo.SelfStockBatchVO;
 import com.mallmanagesystem.self.vo.SelfStockNegativeVO;
 import com.mallmanagesystem.self.vo.SelfStockRealtimeVO;
@@ -43,7 +44,7 @@ public class SelfStockQueryTest {
         stockMapper = mock(SelfStockMapper.class);
         batchMapper = mock(SelfStockBatchMapper.class);
 
-        service = new SelfStockServiceImpl(stockMapper, batchMapper);
+        service = new SelfStockServiceImpl(stockMapper, batchMapper, mock(VoucherDraftHelper.class));
 
         // SelfStockServiceImpl does NOT extend ServiceImpl, so inject fields directly
         Field stockMapperField = SelfStockServiceImpl.class.getDeclaredField("stockMapper");

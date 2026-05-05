@@ -10,6 +10,7 @@ import com.mallmanagesystem.self.mapper.SelfStockBatchMapper;
 import com.mallmanagesystem.self.mapper.SelfStockMapper;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.service.impl.SelfStockServiceImpl;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.Before;
 import org.junit.Test;
@@ -42,7 +43,7 @@ public class SelfStockServiceTest {
         stockMapper = mock(SelfStockMapper.class);
         batchMapper = mock(SelfStockBatchMapper.class);
 
-        service = new SelfStockServiceImpl(stockMapper, batchMapper);
+        service = new SelfStockServiceImpl(stockMapper, batchMapper, mock(VoucherDraftHelper.class));
 
         // Initialize TableInfoHelper cache for LambdaQueryWrapper
         MybatisConfiguration configuration = new MybatisConfiguration();

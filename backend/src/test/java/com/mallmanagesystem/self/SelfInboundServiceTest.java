@@ -16,6 +16,7 @@ import com.mallmanagesystem.self.mapper.SelfPurchaseOrderMapper;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.service.impl.SelfInboundServiceImpl;
 import com.mallmanagesystem.self.vo.SelfInboundVO;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.Before;
 import org.junit.Test;
@@ -56,8 +57,10 @@ public class SelfInboundServiceTest {
         stockService = mock(ISelfStockService.class);
         billMapper = mock(BillMapper.class);
 
+        VoucherDraftHelper voucherDraftHelper = mock(VoucherDraftHelper.class);
+
         service = new SelfInboundServiceImpl(
-                inboundItemMapper, orderItemMapper, orderMapper, stockService, billMapper);
+                inboundItemMapper, orderItemMapper, orderMapper, stockService, billMapper, voucherDraftHelper);
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");

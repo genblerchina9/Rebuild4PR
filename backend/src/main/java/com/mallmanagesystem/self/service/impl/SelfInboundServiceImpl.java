@@ -23,6 +23,9 @@ import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.vo.SelfInboundItemVO;
 import com.mallmanagesystem.self.vo.SelfInboundVO;
 import com.mallmanagesystem.util.SecurityUtils;
+import com.mallmanagesystem.voucher.core.model.VoucherDraftParams;
+import com.mallmanagesystem.voucher.core.model.VoucherEventType;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -68,6 +71,7 @@ public class SelfInboundServiceImpl extends ServiceImpl<SelfInboundMapper, SelfI
     private final SelfPurchaseOrderMapper orderMapper;
     private final ISelfStockService stockService;
     private final BillMapper billMapper;
+    private final VoucherDraftHelper voucherDraftHelper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -323,6 +327,14 @@ public class SelfInboundServiceImpl extends ServiceImpl<SelfInboundMapper, SelfI
         if (inbound.getOrderId() != null) {
             updateOrderReceivedQty(inbound.getOrderId(), items);
         }
+
+        // 推送采购入库凭证草稿
+        voucherDraftHelper.pushDraft(VoucherEventType.SELF_PURCHASE_IN,
+                VoucherDraftParams.builder()
+                        .bizId(inbound.getId())
+                        .bizNo(inbound.getInboundNo())
+                        .amount(totalGross)
+                        .build());
 
         return Result.success();
     }

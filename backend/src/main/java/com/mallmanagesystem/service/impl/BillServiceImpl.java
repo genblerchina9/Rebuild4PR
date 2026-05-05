@@ -18,6 +18,9 @@ import com.mallmanagesystem.service.IMerchantContractService;
 import com.mallmanagesystem.joint.service.IJointContractService;
 import com.mallmanagesystem.joint.entity.JointContract;
 import com.mallmanagesystem.util.DataScopeHelper;
+import com.mallmanagesystem.voucher.core.model.VoucherDraftParams;
+import com.mallmanagesystem.voucher.core.model.VoucherEventType;
+import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +58,7 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
     private final SysSignCompanyMapper sysSignCompanyMapper;
     private final DataScopeHelper dataScopeHelper;
     private final IBasePaymentMethodService basePaymentMethodService;
+    private final VoucherDraftHelper voucherDraftHelper;
     private final IJointContractService jointContractService;
 
     @Override
@@ -1536,6 +1540,18 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
 
             fee.setStatus("CONFIRMED");
             this.updateById(fee);
+
+            // 推送凭证草稿
+            VoucherEventType eventType = resolveVoucherEventType(fee);
+            if (eventType != null) {
+                voucherDraftHelper.pushDraft(eventType,
+                        VoucherDraftParams.builder()
+                                .bizId(fee.getId())
+                                .bizNo(String.valueOf(fee.getId()))
+                                .amount(fee.getGrossAmount())
+                                .build());
+            }
+
             count++;
         }
         return count;
@@ -2149,5 +2165,20 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
         m.put("feeItemName", name);
         m.put("reason", reason);
         return m;
+    }
+
+    private VoucherEventType resolveVoucherEventType(Bill fee) {
+        if ("RECEIVABLE".equals(fee.getDirection())) {
+            if ("LEASE_FEE".equals(fee.getBillSource())) {
+                return VoucherEventType.LEASE_RENT_BILL;
+            }
+            if ("UNIFIED_CASHIER".equals(fee.getBillSource())) {
+                return VoucherEventType.LEASE_SALES_COLLECT;
+            }
+        }
+        if ("PAYABLE".equals(fee.getDirection())) {
+            return VoucherEventType.PAYMENT_IN;
+        }
+        return null;
     }
 }
