@@ -52,7 +52,12 @@ public class SelfStocktakingServiceTest {
         workflowService = mock(IWorkflowService.class);
 
         service = new SelfStocktakingServiceImpl(
-                stocktakingItemMapper, stockService, inventoryLossMapper, workflowService);
+                stocktakingItemMapper, stockService, inventoryLossMapper);
+
+        // Inject workflowService via reflection (changed to @Lazy @Autowired field injection)
+        Field workflowField = SelfStocktakingServiceImpl.class.getDeclaredField("workflowService");
+        workflowField.setAccessible(true);
+        workflowField.set(service, workflowService);
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");

@@ -435,7 +435,7 @@ public class SelfStockServiceImpl implements ISelfStockService {
         if (adjustQty > 0) {
             increaseStock(orgId, warehouseId, skuId, adjustQty, BigDecimal.ZERO, null, null, null, LocalDate.now());
         } else if (adjustQty < 0) {
-            decreaseStock(orgId, warehouseId, skuId, -adjustQty, BigDecimal.ZERO, null, null, null, null);
+            decreaseStock(orgId, warehouseId, skuId, -adjustQty, BigDecimal.ZERO, null);
         }
         voucherDraftHelper.pushDraft(VoucherEventType.STOCK_ADJUSTMENT,
                 VoucherDraftParams.builder()
