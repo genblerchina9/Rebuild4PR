@@ -7,7 +7,7 @@
       </div>
       <div class="page-actions">
         <el-button @click="handleRefresh">
-          <Icon name="RefreshCw" :size="16" />
+          <RefreshCw :size="16" />
           {{ t('common.refresh') }}
         </el-button>
       </div>
@@ -92,7 +92,7 @@
           <div class="header-actions">
             <el-button @click="handleResetPermission">{{ t('systemMgmt.permMatrix.resetPerm') }}</el-button>
             <el-button type="primary" @click="handleSavePermission" :loading="saving">
-              <Icon name="Check" :size="16" />
+              <Check :size="16" />
               {{ t('systemMgmt.permMatrix.savePermConfig') }}
             </el-button>
           </div>
@@ -124,7 +124,7 @@
                 <Icon :name="scope.icon" :size="16" />
                 <span>{{ scope.label }}</span>
                 <el-tooltip :content="scope.description" placement="top">
-                  <Icon name="Info" :size="14" class="info-icon" />
+                  <Info :size="14" class="info-icon" />
                 </el-tooltip>
               </div>
             </template>
@@ -143,7 +143,7 @@
                   link
                   type="primary"
                   @click="handleCustomConfig(row, scope.value)">
-                  <Icon name="Settings" :size="14" />
+                  <Settings :size="14" />
                   {{ t('systemMgmt.permMatrix.customConfigBtn') }}
                 </el-button>
               </div>

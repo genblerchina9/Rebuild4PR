@@ -156,17 +156,17 @@
               <template v-if="scope.row.status === 'PENDING'">
                 <el-button link type="primary" size="small" @click="handleEdit(scope.row)" v-hasPermi="['operation:sales:edit']">{{ t('common.edit') }}</el-button>
                 <el-dropdown trigger="click" @command="(cmd) => handleSalesCommand(cmd, scope.row)">
-                  <el-button link type="info" size="small" class="op-more"><Icon name="MoreVertical" :size="14" /></el-button>
+                  <el-button link type="info" size="small" class="op-more"><MoreVertical :size="14" /></el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item v-if="hasBtnPermission('operation:sales:audit')" command="approve">
-                        <Icon name="CheckCircle" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />{{ t('operation.sales.approve') }}
+                        <CheckCircle :size="14" style="margin-right: 6px; color: var(--el-color-success);" />{{ t('operation.sales.approve') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="hasBtnPermission('operation:sales:audit')" command="reject">
-                        <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />{{ t('operation.sales.reject') }}
+                        <XCircle :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />{{ t('operation.sales.reject') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="hasBtnPermission('operation:sales:edit')" command="withdraw">
-                        <Icon name="Undo2" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />{{ t('operation.sales.withdraw') }}
+                        <Undo2 :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />{{ t('operation.sales.withdraw') }}
                       </el-dropdown-item>
                     </el-dropdown-menu>
                   </template>
@@ -285,7 +285,7 @@
             </el-table-column>
             <el-table-column width="50" align="center">
               <template #default="{ $index }">
-                <el-button link type="danger" size="small" @click="removeItemRow($index)" :disabled="form.items.length <= 1"><Icon name="Trash2" :size="14" /></el-button>
+                <el-button link type="danger" size="small" @click="removeItemRow($index)" :disabled="form.items.length <= 1"><Trash2 :size="14" /></el-button>
               </template>
             </el-table-column>
           </el-table>
@@ -316,7 +316,7 @@
               </el-table-column>
               <el-table-column width="50" align="center">
                 <template #default="{ $index }">
-                  <el-button link type="danger" size="small" @click="removePaymentRow($index)"><Icon name="Trash2" :size="14" /></el-button>
+                  <el-button link type="danger" size="small" @click="removePaymentRow($index)"><Trash2 :size="14" /></el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -333,7 +333,7 @@
             <!-- 销售小票上传 -->
             <el-divider content-position="left">{{ t('operation.sales.receiptLabel') }}</el-divider>
             <el-upload :action="uploadUrl" :headers="{ Authorization: 'Bearer ' + authToken }" :show-file-list="false" :limit="5" :on-success="handleFileUploadSuccess" :before-upload="beforeAttachmentUpload">
-              <el-button type="primary" plain size="small"><Icon name="Upload" :size="14" style="margin-right: 4px;" />{{ t('operation.sales.uploadReceipt') }}</el-button>
+              <el-button type="primary" plain size="small"><Upload :size="14" style="margin-right: 4px;" />{{ t('operation.sales.uploadReceipt') }}</el-button>
               <span style="margin-left: 8px; color: var(--text-muted); font-size: 12px;">{{ form.attachments.length }}/5</span>
             </el-upload>
             <div class="attachment-grid" v-if="form.attachments.length > 0">

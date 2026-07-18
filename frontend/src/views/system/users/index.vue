@@ -98,20 +98,20 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:user:edit')">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="assignRoles" v-if="hasPermission('system:user:role')">
-                      <Icon name="Users" :size="14" style="margin-right: 6px;" />
+                      <Users :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.user.roleAssign') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="resetPassword" v-if="hasPermission('system:user:resetPwd')">
-                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      <Key :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.user.resetPassword') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" v-if="hasPermission('system:user:remove')">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

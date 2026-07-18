@@ -114,7 +114,7 @@
       <div class="app-main">
         <router-view v-slot="{ Component, route }">
           <keep-alive :include="settingsStore.cachedViews">
-            <component :is="patchComponentName(Component, route)" :key="route.fullPath" />
+            <component :is="patchComponentName(Component, route)" :key="route.path" />
           </keep-alive>
         </router-view>
       </div>

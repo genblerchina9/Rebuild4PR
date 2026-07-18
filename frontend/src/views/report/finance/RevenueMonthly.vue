@@ -15,7 +15,7 @@
       <el-col :span="6">
         <div class="kpi-card receivable">
           <div class="kpi-icon">
-            <Icon name="Receipt" :size="22" />
+            <Receipt :size="22" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.revenue.receivableTotal') }}</div>
@@ -26,7 +26,7 @@
       <el-col :span="6">
         <div class="kpi-card received">
           <div class="kpi-icon">
-            <Icon name="CheckCircle" :size="22" />
+            <CheckCircle :size="22" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.revenue.receivedAmount') }}</div>
@@ -37,7 +37,7 @@
       <el-col :span="6">
         <div class="kpi-card arrears">
           <div class="kpi-icon">
-            <Icon name="AlertCircle" :size="22" />
+            <AlertCircle :size="22" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.revenue.arrearsAmount') }}</div>
@@ -48,7 +48,7 @@
       <el-col :span="6">
         <div class="kpi-card collection-rate">
           <div class="kpi-icon">
-            <Icon name="TrendingUp" :size="22" />
+            <TrendingUp :size="22" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.revenue.collectionRate') }}</div>

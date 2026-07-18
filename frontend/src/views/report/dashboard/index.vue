@@ -83,7 +83,7 @@
       <el-col :span="12">
         <div class="alert-card">
           <div class="alert-title">
-            <Icon name="AlertCircle" :size="18" />
+            <AlertCircle :size="18" />
             <span>逾期账单预警</span>
             <el-tag v-if="kpi.overdueAmount > 0" type="danger" size="small">
               {{ formatWan(kpi.overdueAmount) }}
@@ -102,7 +102,7 @@
       <el-col :span="12">
         <div class="alert-card">
           <div class="alert-title">
-            <Icon name="Clock" :size="18" />
+            <Clock :size="18" />
             <span>合同到期预警</span>
           </div>
           <div class="alert-content" v-if="expiryBuckets.length > 0">

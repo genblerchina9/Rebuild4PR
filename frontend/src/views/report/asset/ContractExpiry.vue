@@ -5,7 +5,7 @@
       <el-col :span="6">
         <div class="alert-card">
           <div class="alert-icon danger">
-            <Icon name="AlertCircle" :size="22" />
+            <AlertCircle :size="22" />
           </div>
           <div class="alert-content">
             <div class="alert-label">{{ t('report.contractExpiry.within30Days') }}</div>
@@ -16,7 +16,7 @@
       <el-col :span="6">
         <div class="alert-card">
           <div class="alert-icon warning">
-            <Icon name="AlertTriangle" :size="22" />
+            <AlertTriangle :size="22" />
           </div>
           <div class="alert-content">
             <div class="alert-label">{{ t('report.contractExpiry.within90Days') }}</div>
@@ -27,7 +27,7 @@
       <el-col :span="6">
         <div class="alert-card">
           <div class="alert-icon caution">
-            <Icon name="Clock" :size="22" />
+            <Clock :size="22" />
           </div>
           <div class="alert-content">
             <div class="alert-label">{{ t('report.contractExpiry.within180Days') }}</div>
@@ -38,7 +38,7 @@
       <el-col :span="6">
         <div class="alert-card">
           <div class="alert-icon info">
-            <Icon name="Info" :size="22" />
+            <Info :size="22" />
           </div>
           <div class="alert-content">
             <div class="alert-label">{{ t('report.contractExpiry.within1Year') }}</div>

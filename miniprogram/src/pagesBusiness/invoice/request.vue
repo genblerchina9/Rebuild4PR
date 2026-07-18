@@ -1,53 +1,61 @@
 <template>
   <view class="invoice-request-page">
+    <!-- ========== 紫色渐变标题头 ========== -->
+    <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+      <view class="decor"></view>
+      <view class="head-back" @tap="goBack">
+        <AppIcon name="arrowLeft" color="#FFFFFF" :size="40" />
+      </view>
+      <view class="g-title">申请开票</view>
+      <view class="g-sub">选择已结账账单，提交开票申请</view>
+      <view class="head-actions">
+        <view class="head-btn" @tap="goSelectBills">
+          <AppIcon name="plus" color="#FFFFFF" :size="28" />
+          <text>添加账单</text>
+        </view>
+        <view class="head-btn" @tap="goToMyRequests">
+          <text>开票记录</text>
+        </view>
+      </view>
+    </view>
+
     <scroll-view
       scroll-y
       class="page-scroll"
       :style="{ height: scrollHeight + 'px' }"
     >
-      <!-- 顶部栏：添加账单(左) + 开票记录(右) -->
-      <view class="top-bar">
-        <view class="top-left-btn" @tap="goSelectBills">
-          <text class="btn-icon">+</text>
-          <text class="btn-text">添加账单</text>
-        </view>
-        <view class="top-right-btn" @tap="goToMyRequests">
-          <text class="btn-text">开票记录</text>
-        </view>
-      </view>
 
-      <!-- 已选账单汇总 -->
-      <view class="summary-section">
-        <view class="summary-card">
+      <!-- ========== 已选账单汇总 ========== -->
+      <view class="summary-card">
+        <view class="summary-left">
           <text class="summary-label">已选账单</text>
-          <view class="summary-amount-wrap">
-            <text class="summary-amount">¥{{ formatMoney(totalAmount) }}</text>
-            <text class="summary-count">{{ selectedBills.length }}笔</text>
-          </view>
+          <text class="summary-count">{{ selectedBills.length }} 笔</text>
         </view>
+        <text class="summary-amount">¥{{ formatMoney(totalAmount) }}</text>
       </view>
 
-      <!-- 已选账单列表 -->
+      <!-- 已选账单标签 -->
       <view class="selected-bills" v-if="selectedBills.length > 0">
-        <scroll-view scroll-x class="bills-scroll">
+        <scroll-view scroll-x class="bills-scroll" :show-scrollbar="false">
           <view class="bill-tag" v-for="(bill, index) in selectedBills" :key="bill.id">
             <text class="bill-no">{{ bill.billNo }}</text>
             <text class="bill-amount">¥{{ formatMoney(bill.paidAmount || bill.planAmount) }}</text>
-            <text class="bill-remove" @tap="removeBill(index)">&#10005;</text>
+            <AppIcon name="close" color="#9AA3B2" :size="24" @tap="removeBill(index)" />
           </view>
         </scroll-view>
       </view>
 
-      <!-- 开票信息选择 -->
-      <view class="invoice-info-section">
-        <view class="section-header">
-          <text class="section-title">发票抬头</text>
-          <text class="section-action" @tap="goSelectInvoiceInfo">
-            {{ selectedInvoiceInfo ? '更换' : '选择' }} >
-          </text>
+      <!-- ========== 开票信息 ========== -->
+      <view class="card">
+        <view class="card-head">
+          <text class="card-title">发票抬头</text>
+          <view class="card-action" @tap="goSelectInvoiceInfo">
+            <text>{{ selectedInvoiceInfo ? '更换' : '选择' }}</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="24" />
+          </view>
         </view>
 
-        <view class="info-card" v-if="selectedInvoiceInfo">
+        <view v-if="selectedInvoiceInfo" class="info-card">
           <view class="info-row">
             <text class="info-label">抬头类型</text>
             <text class="info-value">
@@ -74,65 +82,72 @@
           </view>
         </view>
 
-        <view class="empty-info" v-else @tap="goSelectInvoiceInfo">
+        <view v-else class="empty-info" @tap="goSelectInvoiceInfo">
           <text class="empty-text">请选择开票信息</text>
-          <text class="empty-action">+ 新增开票信息</text>
+          <view class="empty-action">
+            <AppIcon name="plus" color="#2563EB" :size="28" />
+            <text>新增开票信息</text>
+          </view>
         </view>
       </view>
 
-      <!-- 交付方式 -->
-      <view class="deliver-section">
-        <view class="section-title">交付方式</view>
-        <view class="deliver-options">
+      <!-- ========== 交付方式 ========== -->
+      <view class="card">
+        <view class="card-title">交付方式</view>
+        <view class="grid2">
           <view
-            class="deliver-option"
-            :class="{ active: formData.deliverType === '1' }"
+            class="deliver-cell"
+            :class="{ on: formData.deliverType === '1' }"
             @tap="formData.deliverType = '1'"
           >
-            <view class="option-icon">&#128178;</view>
-            <text class="option-text">微信卡包</text>
+            <AppIcon name="weixin" :color="formData.deliverType === '1' ? '#2563EB' : '#3C3C43'" :size="40" />
+            <text class="deliver-text">微信卡包</text>
           </view>
           <view
-            class="deliver-option"
-            :class="{ active: formData.deliverType === '2' }"
+            class="deliver-cell"
+            :class="{ on: formData.deliverType === '2' }"
             @tap="formData.deliverType = '2'"
           >
-            <view class="option-icon">&#128233;</view>
-            <text class="option-text">邮箱</text>
+            <AppIcon name="email" :color="formData.deliverType === '2' ? '#2563EB' : '#3C3C43'" :size="40" />
+            <text class="deliver-text">邮箱</text>
           </view>
         </view>
-        <view class="email-input-wrap" v-if="formData.deliverType === '2'">
-          <text class="email-label">接收邮箱地址</text>
+        <view v-if="formData.deliverType === '2'" class="email-wrap">
+          <text class="form-label">接收邮箱地址</text>
           <input
-            class="email-input"
+            class="form-input"
             type="text"
             :placeholder="getEmailPlaceholder()"
+            placeholder-class="ph"
             v-model="formData.buyerEmail"
           />
         </view>
       </view>
 
-      <!-- 备注 -->
-      <view class="remark-section">
-        <view class="section-title">备注</view>
+      <!-- ========== 备注 ========== -->
+      <view class="card">
+        <view class="card-title">备注 <text class="optional">(选填)</text></view>
         <textarea
           class="remark-input"
           placeholder="请输入备注信息（选填）"
+          placeholder-class="ph"
           v-model="formData.remark"
           maxlength="200"
         />
       </view>
 
-      <!-- 底部留白 -->
       <view style="height: 200rpx;"></view>
     </scroll-view>
 
-    <!-- 提交按钮 -->
-    <view class="submit-section">
-      <button class="submit-btn" :disabled="submitting || selectedBills.length === 0" @tap="handleSubmit">
-        <text v-if="!submitting">提交申请</text>
-        <text v-else>提交中...</text>
-      </button>
+    <!-- ========== 底部提交 ========== -->
+    <view class="bottom-bar">
+      <view
+        class="submit-btn"
+        :class="{ disabled: submitting || selectedBills.length === 0 }"
+        @tap="handleSubmit"
+      >
+        <text>{{ submitting ? '提交中...' : '提交申请' }}</text>
+      </view>
     </view>
   </view>
 </template>
@@ -143,6 +158,7 @@ import { createInvoiceRequest, getDefaultInvoiceInfo } from '../api/invoice'
 export default {
   data() {
     return {
+      statusBarPx: 0,
       selectedBills: [],
       selectedInvoiceInfo: null,
       formData: {
@@ -174,6 +190,10 @@ export default {
       return (this.selectedInvoiceInfo && this.selectedInvoiceInfo.email)
         ? this.selectedInvoiceInfo.email
         : '请输入收票邮箱'
+    },
+
+    goBack() {
+      uni.navigateBack()
     },
 
     goToMyRequests() {
@@ -289,7 +309,9 @@ export default {
   },
   onReady() {
     const sysInfo = uni.getSystemInfoSync()
-    this.scrollHeight = sysInfo.windowHeight - 100
+    this.statusBarPx = sysInfo.statusBarHeight || 0
+    // 头部较高 + 底部操作栏
+    this.scrollHeight = sysInfo.windowHeight - 230
   }
 }
 </script>
@@ -297,183 +319,214 @@ export default {
 <style lang="scss" scoped>
 .invoice-request-page {
   min-height: 100vh;
-  background: #F5F6FA;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
+}
+
+/* ========== 紫色渐变标题头 ========== */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #9B8CFF 0%, #722ED1 100%);
+  padding: 16rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.head-back {
+  position: relative;
+  z-index: 2;
+  width: 64rpx; height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.back-arrow {
+  font-size: 56rpx;
+  color: #fff;
+  font-weight: 300;
+  line-height: 1;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+  margin-top: 8rpx;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
+}
+.head-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 24rpx;
+  position: relative;
+  z-index: 2;
+}
+.head-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 12rpx 26rpx;
+  background: rgba(255,255,255,0.22);
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  color: #fff;
+  font-weight: 500;
+}
+.head-btn-icon {
+  font-size: 28rpx;
+  font-weight: 600;
 }
 
 .page-scroll {
   flex: 1;
 }
 
-/* 顶部栏 */
-.top-bar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20rpx 24rpx;
-  background: #FFFFFF;
-  margin-bottom: 16rpx;
-}
-
-.top-left-btn,
-.top-right-btn {
-  display: flex;
-  align-items: center;
-  padding: 16rpx 24rpx;
-  border-radius: 32rpx;
-  font-size: 24rpx;
-  font-weight: 500;
-}
-
-.top-left-btn {
-  background: #FFFFFF;
-  border: 2rpx solid #2563EB;
-  color: #2563EB;
-
-  .btn-icon {
-    font-size: 32rpx;
-    font-weight: 600;
-    margin-right: 8rpx;
-  }
-}
-
-.top-left-btn:active {
-  background: #EFF6FF;
-}
-
-.top-right-btn {
-  background: linear-gradient(135deg, #F3F4F6, #E5E7EB);
-  color: #374151;
-}
-
-/* 已选账单汇总 */
-.summary-section {
-  padding: 0 24rpx 16rpx;
-}
-
+/* ========== 汇总卡 ========== */
 .summary-card {
-  background: linear-gradient(135deg, #2563EB, #3B82F6);
-  border-radius: 16rpx;
-  padding: 24rpx;
+  margin: 24rpx 28rpx 0;
+  background: linear-gradient(135deg, #9B8CFF, #722ED1);
+  border-radius: 28rpx;
+  padding: 32rpx;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 4rpx 12rpx rgba(37, 99, 235, 0.2);
+  box-shadow: 0 12rpx 32rpx rgba(114,46,209,0.25);
 }
-
+.summary-left {
+  display: flex;
+  flex-direction: column;
+}
 .summary-label {
   font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255,255,255,0.88);
 }
-
-.summary-amount-wrap {
-  text-align: right;
-}
-
-.summary-amount {
-  display: block;
-  font-size: 36rpx;
-  font-weight: 700;
-  color: #FFFFFF;
-}
-
 .summary-count {
-  display: block;
-  font-size: 22rpx;
-  color: rgba(255, 255, 255, 0.7);
-  margin-top: 4rpx;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.75);
+  margin-top: 6rpx;
+}
+.summary-amount {
+  font-size: 48rpx;
+  font-weight: 800;
+  color: #fff;
 }
 
-/* 已选账单列表 */
+/* ========== 已选账单标签 ========== */
 .selected-bills {
-  padding: 0 24rpx 16rpx;
+  padding: 20rpx 28rpx 0;
 }
-
 .bills-scroll {
   white-space: nowrap;
 }
-
 .bill-tag {
   display: inline-flex;
   align-items: center;
-  background: #FFFFFF;
-  border: 2rpx solid #E5E7EB;
-  border-radius: 8rpx;
-  padding: 12rpx 16rpx;
+  background: #fff;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
+  padding: 12rpx 18rpx;
   margin-right: 12rpx;
 }
-
 .bill-no {
   font-size: 22rpx;
-  color: #1F2937;
+  color: #1A1F36;
   margin-right: 12rpx;
 }
-
 .bill-amount {
   font-size: 24rpx;
   font-weight: 600;
-  color: #10B981;
+  color: #33A45E;
   margin-right: 12rpx;
 }
-
 .bill-remove {
   font-size: 24rpx;
-  color: #EF4444;
+  color: #F5483B;
   padding: 0 4rpx;
 }
 
-/* 开票信息区域 */
-.invoice-info-section {
-  padding: 16rpx 24rpx;
+/* ========== 分组卡片 ========== */
+.card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 24rpx 28rpx;
+  padding: 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-
-.section-header {
+.card-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 12rpx;
+  margin-bottom: 24rpx;
 }
-
-.section-title {
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #1F2937;
+.card-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A1F36;
+  display: flex;
+  align-items: center;
+  margin-bottom: 24rpx;
 }
-
-.section-action {
+.card-head .card-title {
+  margin-bottom: 0;
+}
+.card-title::before {
+  content: '';
+  width: 8rpx; height: 28rpx;
+  background: #722ED1;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+}
+.card-action {
   font-size: 24rpx;
-  color: #2563EB;
+  color: #722ED1;
+  font-weight: 500;
+}
+.optional {
+  color: #B8BFCC;
+  font-weight: 400;
+  font-size: 24rpx;
 }
 
+/* ========== 开票信息 ========== */
 .info-card {
-  background: #FFFFFF;
+  background: #FAFBFC;
+  border: 1.5rpx solid #E5E8EE;
   border-radius: 12rpx;
-  padding: 16rpx;
+  padding: 8rpx 24rpx;
 }
-
 .info-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 12rpx 0;
-  border-bottom: 1rpx solid #F3F4F6;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
 }
-
 .info-row:last-child {
   border-bottom: none;
 }
-
 .info-label {
-  font-size: 24rpx;
-  color: #6B7280;
+  font-size: 26rpx;
+  color: #9AA3B2;
   width: 140rpx;
   flex-shrink: 0;
 }
-
 .info-value {
-  font-size: 24rpx;
-  color: #1F2937;
+  font-size: 26rpx;
+  color: #1A1F36;
   font-weight: 500;
   text-align: right;
   flex: 1;
@@ -482,148 +535,142 @@ export default {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
 .type-tag {
-  padding: 4rpx 12rpx;
-  border-radius: 6rpx;
-  font-size: 20rpx;
-
-  &.company {
-    background: #e6f7ff;
-    color: #1890ff;
-  }
-
-  &.personal {
-    background: #f6ffed;
-    color: #52c41a;
-  }
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+.type-tag.company {
+  background: #EBF3FF;
+  color: #3B6FE0;
+}
+.type-tag.personal {
+  background: #EAFBEF;
+  color: #33A45E;
 }
 
 .empty-info {
-  background: #FFFFFF;
+  background: #FAFBFC;
+  border: 1.5rpx dashed #C5CBD6;
   border-radius: 12rpx;
-  padding: 32rpx;
+  padding: 36rpx;
   text-align: center;
-
-  .empty-text {
-    display: block;
-    font-size: 26rpx;
-    color: #9CA3AF;
-    margin-bottom: 12rpx;
-  }
-
-  .empty-action {
-    display: inline-block;
-    font-size: 24rpx;
-    color: #2563EB;
-    padding: 10rpx 24rpx;
-    border: 2rpx solid #2563EB;
-    border-radius: 32rpx;
-  }
+}
+.empty-text {
+  display: block;
+  font-size: 26rpx;
+  color: #9AA3B2;
+  margin-bottom: 16rpx;
+}
+.empty-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  font-size: 24rpx;
+  color: #722ED1;
+  padding: 12rpx 28rpx;
+  border: 1.5rpx solid #722ED1;
+  border-radius: 32rpx;
+  font-weight: 500;
 }
 
-/* 交付方式 */
-.deliver-section {
-  padding: 16rpx 24rpx;
+/* ========== 交付方式九宫格 ========== */
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
 }
-
-.deliver-options {
-  display: flex;
-  gap: 12rpx;
-}
-
-.deliver-option {
-  flex: 1;
-  background: #FFFFFF;
-  border: 2rpx solid #E5E7EB;
-  border-radius: 12rpx;
-  padding: 24rpx;
+.deliver-cell {
   display: flex;
   flex-direction: column;
   align-items: center;
-}
-
-.deliver-option.active {
-  border-color: #2563EB;
-  background: #EFF6FF;
-}
-
-.option-icon {
-  font-size: 36rpx;
-  margin-bottom: 8rpx;
-}
-
-.option-text {
-  font-size: 24rpx;
-  color: #1F2937;
-}
-
-.email-input-wrap {
-  margin-top: 16rpx;
-  padding: 16rpx;
-  background: #FFFFFF;
+  justify-content: center;
+  gap: 10rpx;
+  padding: 32rpx 12rpx;
+  border: 1.5rpx solid #E5E8EE;
   border-radius: 12rpx;
-  border: 2rpx solid #E5E7EB;
+  background: #FAFBFC;
+}
+.deliver-cell.on {
+  background: #F3EEFF;
+  border-color: #722ED1;
+}
+.deliver-emoji {
+  font-size: 44rpx;
+}
+.deliver-text {
+  font-size: 26rpx;
+  color: #5A6273;
+}
+.deliver-cell.on .deliver-text {
+  color: #722ED1;
+  font-weight: 600;
 }
 
-.email-label {
-  font-size: 24rpx;
-  color: #6B7280;
-  margin-bottom: 8rpx;
+.email-wrap {
+  margin-top: 24rpx;
+}
+.form-label {
   display: block;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #5A6273;
+  margin-bottom: 14rpx;
 }
-
-.email-input {
+.form-input {
   width: 100%;
-  background: #F9FAFB;
-  border: 2rpx solid #E5E7EB;
-  border-radius: 8rpx;
-  padding: 20rpx 16rpx;
+  height: 88rpx;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
   font-size: 28rpx;
+  color: #1A1F36;
+  background: #FAFBFC;
   box-sizing: border-box;
-  color: #1F2937;
+}
+.ph {
+  color: #B8BFCC;
+  font-size: 28rpx;
 }
 
-/* 备注 */
-.remark-section {
-  padding: 16rpx 24rpx;
-}
-
+/* ========== 备注 ========== */
 .remark-input {
   width: 100%;
-  background: #FFFFFF;
-  border: 2rpx solid #E5E7EB;
+  background: #FAFBFC;
+  border: 1.5rpx solid #E5E8EE;
   border-radius: 12rpx;
-  padding: 16rpx;
-  font-size: 24rpx;
+  padding: 20rpx 24rpx;
+  font-size: 26rpx;
+  color: #1A1F36;
   min-height: 120rpx;
   box-sizing: border-box;
 }
 
-/* 提交按钮 */
-.submit-section {
+/* ========== 底部操作栏 ========== */
+.bottom-bar {
   position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 24rpx 32rpx;
-  background: #FFFFFF;
-  box-shadow: 0 -4rpx 16rpx rgba(0, 0, 0, 0.08);
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  padding: 20rpx 36rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 16rpx rgba(0,0,0,0.06);
   z-index: 100;
 }
-
 .submit-btn {
   width: 100%;
-  height: 88rpx;
-  background: #2563EB;
-  border-radius: 12rpx;
-  color: #FFFFFF;
-  font-size: 32rpx;
+  height: 92rpx;
+  background: linear-gradient(135deg, #9B8CFF, #722ED1);
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 30rpx;
   font-weight: 600;
-  border: none;
+  box-shadow: 0 8rpx 20rpx rgba(114,46,209,0.28);
 }
-
-.submit-btn[disabled] {
-  background: #9CA3AF;
+.submit-btn.disabled {
+  opacity: 0.5;
 }
 </style>

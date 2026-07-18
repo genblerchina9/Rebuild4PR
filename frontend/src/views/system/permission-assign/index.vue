@@ -13,7 +13,7 @@
         <el-tab-pane :label="t('systemMgmt.permAssign.deptResource')" name="department">
           <div class="toolbar">
             <el-button type="primary" @click="handleAssignDepartment">
-              <Icon name="Plus" :size="16" />
+              <Plus :size="16" />
               {{ t('systemMgmt.permAssign.assignDeptPerm') }}
             </el-button>
             <div class="search-box">
@@ -44,7 +44,7 @@
                 />
               </el-select>
               <el-button type="primary" @click="loadDepartmentManagers">
-                <Icon name="Search" :size="16" />
+                <Search :size="16" />
                 {{ t('systemMgmt.permAssign.query') }}
               </el-button>
             </div>
@@ -84,12 +84,12 @@
                   <el-button link type="primary" size="small" @click="handleEditDepartment(row)">{{ t('common.edit') }}</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleDeptCommand(cmd, row)">
                     <el-button link type="info" size="small" class="op-more">
-                      <Icon name="MoreVertical" :size="14" />
+                      <MoreVertical :size="14" />
                     </el-button>
                     <template #dropdown>
                       <el-dropdown-menu>
                         <el-dropdown-item command="delete">
-                          <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                          <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                           {{ t('common.delete') }}
                         </el-dropdown-item>
                         <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">
@@ -121,7 +121,7 @@
         <el-tab-pane :label="t('systemMgmt.permAssign.userResource')" name="user">
           <div class="toolbar">
             <el-button type="primary" @click="handleAssignUser">
-              <Icon name="Plus" :size="16" />
+              <Plus :size="16" />
               {{ t('systemMgmt.permAssign.assignUserPerm') }}
             </el-button>
             <div class="search-box">
@@ -153,7 +153,7 @@
                 />
               </el-select>
               <el-button type="primary" @click="loadUserPermissions">
-                <Icon name="Search" :size="16" />
+                <Search :size="16" />
                 {{ t('systemMgmt.permAssign.query') }}
               </el-button>
             </div>
@@ -192,12 +192,12 @@
                   <el-button link type="primary" size="small" @click="handleEditUser(row)">{{ t('common.edit') }}</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleUserCommand(cmd, row)">
                     <el-button link type="info" size="small" class="op-more">
-                      <Icon name="MoreVertical" :size="14" />
+                      <MoreVertical :size="14" />
                     </el-button>
                     <template #dropdown>
                       <el-dropdown-menu>
                         <el-dropdown-item command="delete">
-                          <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                          <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                           {{ t('common.delete') }}
                         </el-dropdown-item>
                         <el-dropdown-item :command="row.status === 1 ? 'disable' : 'enable'">

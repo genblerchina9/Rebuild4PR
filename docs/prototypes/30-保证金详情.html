@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0">
+<title>保证金详情</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 0;
+  }
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: #F5F6FA;
+    border-radius: 40px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+  }
+  .notch { width: 150px; height: 30px; background: #1a1a2e; border-radius: 0 0 20px 20px; margin: 0 auto; z-index: 10; }
+  .status-bar { height: 20px; background: #F5F6FA; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 11px; color: #1A1A2E; font-weight: 600; }
+  .nav-bar { height: 48px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #E8E8F0; position: relative; }
+  .nav-bar .back { font-size: 20px; color: #1A1A2E; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .nav-bar .title { font-size: 17px; font-weight: 600; color: #1A1A2E; position: absolute; left: 50%; transform: translateX(-50%); }
+  .page-label { position: absolute; top: 100px; right: 16px; background: #2563EB; color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 8px; z-index: 5; font-weight: 600; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; background: #F5F6FA; }
+  .content::-webkit-scrollbar { display: none; }
+  .amount-card { background: linear-gradient(135deg, #10B981, #34D399); border-radius: 16px; padding: 24px; color: #fff; text-align: center; margin-bottom: 16px; box-shadow: 0 4px 16px rgba(16,185,129,0.2); }
+  .amount-card .label { font-size: 14px; opacity: 0.9; margin-bottom: 6px; }
+  .amount-card .value { font-size: 32px; font-weight: 700; }
+  .card { background: #FFFFFF; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(37,99,235,0.08); border: 1px solid #E8E8F0; }
+  .card-title { font-size: 15px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; }
+  .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F5F6FA; font-size: 13px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .label { color: #8C8CA1; }
+  .info-row .value { color: #1A1A2E; font-weight: 500; }
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before { content: ''; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: #E8E8F0; }
+  .timeline-item { position: relative; padding-bottom: 16px; }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before { content: ''; position: absolute; left: -16px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #10B981; border: 2px solid #fff; }
+  .timeline-item.pending::before { background: #E8E8F0; }
+  .timeline-item .tl-title { font-size: 13px; font-weight: 600; color: #1A1A2E; }
+  .timeline-item .tl-time { font-size: 11px; color: #8C8CA1; margin-top: 2px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge.green { background: #D1FAE5; color: #059669; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar"><span>9:41</span><span>100%</span></div>
+    <div class="nav-bar">
+      <div class="back">‹</div>
+      <div class="title">保证金详情</div>
+      <div style="width:32px;"></div>
+    </div>
+    <div class="page-label">page-label 30-保证金详情</div>
+    <div class="content">
+      <div class="amount-card">
+        <div class="label">可用余额</div>
+        <div class="value">¥52,800.00</div>
+      </div>
+      <div class="card">
+        <div class="card-title">保证金信息</div>
+        <div class="info-row"><span class="label">编号</span><span class="value">DEP-2024-0012</span></div>
+        <div class="info-row"><span class="label">类型</span><span class="value">装修押金</span></div>
+        <div class="info-row"><span class="label">状态</span><span class="value"><span class="badge green">正常</span></span></div>
+        <div class="info-row"><span class="label">关联合同</span><span class="value">HT-2024-0092</span></div>
+        <div class="info-row"><span class="label">缴纳日期</span><span class="value">2024-01-15</span></div>
+        <div class="info-row"><span class="label">到期日</span><span class="value">2025-01-15</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">变动记录</div>
+        <div class="timeline">
+          <div class="timeline-item"><div class="tl-title">缴纳 ¥52,800.00</div><div class="tl-time">2024-01-15 · 银行转账</div></div>
+          <div class="timeline-item"><div class="tl-title">冻结 ¥10,000.00</div><div class="tl-time">2024-06-15 · 装修损坏赔付</div></div>
+          <div class="timeline-item pending"><div class="tl-title">预计退还</div><div class="tl-time">2025-01-01 · 到期自动退还</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

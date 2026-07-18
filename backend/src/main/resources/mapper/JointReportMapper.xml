@@ -156,4 +156,33 @@
         ORDER BY month ASC
     </select>
 
+    <select id="selectR12MerchantList" resultType="java.util.HashMap">
+        SELECT
+            m.id AS partnerId,
+            m.merchant_name AS merchantName,
+            jc.main_brand AS brandName,
+            CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END AS totalSales,
+            IFNULL(SUM(sd.commission_amount), 0) AS totalCommission,
+            IFNULL(SUM(sd.order_count), 0) AS orderCount,
+            CASE WHEN IFNULL(SUM(sd.order_count), 0) > 0
+                THEN CASE WHEN #{p.taxMode} = 'NET' THEN IFNULL(SUM(sd.sales_net), 0) ELSE IFNULL(SUM(sd.sales_gross), 0) END / SUM(sd.order_count)
+                ELSE 0 END AS avgOrderAmount,
+            CASE
+                WHEN IFNULL(SUM(sd.sales_net), 0) = 0 AND IFNULL(SUM(sd.sales_gross), 0) = 0 THEN '停业'
+                WHEN jc.status = 'EFFECTIVE' THEN '正常'
+                ELSE '其他'
+            END AS status
+        FROM merchant_info m
+        INNER JOIN joint_contract jc ON jc.merchant_id = m.id
+            AND jc.status IN ('EFFECTIVE', 'PENDING')
+            AND jc.id = (SELECT jc2.id FROM joint_contract jc2 WHERE jc2.merchant_id = m.id AND jc2.status IN ('EFFECTIVE','PENDING') ORDER BY jc2.create_time DESC LIMIT 1)
+        LEFT JOIN sales_summary_daily sd ON sd.partner_id = m.id
+            AND sd.business_mode = 'JOINT'
+            AND sd.sale_date BETWEEN #{p.startDate} AND #{p.endDate}
+        WHERE 1=1
+            <if test="p.orgId != null">AND jc.org_id = #{p.orgId}</if>
+        GROUP BY m.id, m.merchant_name, jc.main_brand, jc.status
+        ORDER BY totalSales DESC
+    </select>
+
 </mapper>

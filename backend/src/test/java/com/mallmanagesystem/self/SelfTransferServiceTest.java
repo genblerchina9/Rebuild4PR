@@ -125,7 +125,7 @@ public class SelfTransferServiceTest {
 
         assertTrue(result.isSuccess());
         verify(stockService).decreaseStock(
-                eq(1L), eq(1L), eq(101L), eq(10),
+                eq(1L), eq(null), eq(1L), eq(101L), eq(10),
                 eq(new BigDecimal("100.00")), eq(null));
     }
 
@@ -154,7 +154,7 @@ public class SelfTransferServiceTest {
 
         assertTrue(result.isSuccess());
         verify(stockService).increaseStock(
-                eq(1L), eq(2L), eq(101L), eq(10),
+                eq(1L), eq(null), eq(2L), eq(101L), eq(10),
                 eq(new BigDecimal("100.00")), eq(null),
                 eq(1L), eq(10L), eq(java.time.LocalDate.of(2026, 5, 4)));
     }
@@ -185,7 +185,7 @@ public class SelfTransferServiceTest {
         assertTrue(result.isSuccess());
         // Verify stockService.increaseStock called (reverting source warehouse)
         verify(stockService).increaseStock(
-                eq(1L), eq(1L), eq(101L), eq(10),
+                eq(1L), eq(null), eq(1L), eq(101L), eq(10),
                 eq(new BigDecimal("100.00")), eq(null),
                 eq(1L), eq(10L), eq(java.time.LocalDate.of(2026, 5, 4)));
     }

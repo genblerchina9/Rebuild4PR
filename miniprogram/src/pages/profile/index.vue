@@ -1,25 +1,28 @@
 <template>
   <view class="profile-page">
-    <!-- 顶部标题区 -->
-    <view class="profile-header" :style="{ paddingTop: statusBarPx + 'px' }">
-      <text class="header-title">我的</text>
-    </view>
+    <!-- ========== 蓝渐变头部 ========== -->
+    <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+      <view class="decor-circle decor-circle--1"></view>
+      <view class="decor-circle decor-circle--2"></view>
 
-    <!-- 用户信息卡片 -->
-    <view class="user-card">
-      <view class="user-avatar">
-        <text class="avatar-letter">{{ avatarLetter }}</text>
-      </view>
-      <view class="user-info">
-        <text class="user-name">{{ userStore.realname || userStore.username || '未登录' }}</text>
-        <view class="user-role-tag">
-          <text class="role-tag-text">{{ roleText }}</text>
+      <view class="g-title">我的</view>
+
+      <!-- 用户信息 -->
+      <view class="user-row">
+        <view class="user-avatar">
+          <text class="avatar-letter">{{ avatarLetter }}</text>
+        </view>
+        <view class="user-info">
+          <text class="user-name">{{ userStore.realname || userStore.username || '未登录' }}</text>
+          <view class="user-role-tag">
+            <text class="role-tag-text">{{ roleText }}</text>
+          </view>
         </view>
       </view>
     </view>
 
-    <!-- 身份切换（仅双身份用户展示） -->
-    <view v-if="userStore.hasDualIdentity" class="identity-section">
+    <!-- ========== 身份切换卡 ========== -->
+    <view v-if="userStore.hasDualIdentity" class="identity-card">
       <view class="identity-header">
         <text class="identity-title">当前身份</text>
         <text class="identity-current">{{ userStore.currentIdentityLabel }}</text>
@@ -32,35 +35,31 @@
           :class="{ active: isIdentityActive(id) }"
           @tap="handleSwitchIdentity(id)"
         >
-          <text class="identity-option__icon">{{ id === 'STAFF' ? '👔' : '🏪' }}</text>
+          <AppIcon :name="id === 'STAFF' ? 'account' : 'shop'" color="#3C3C43" :size="40" />
           <text class="identity-option__label">{{ id === 'STAFF' ? '商管身份' : '商户身份' }}</text>
           <view v-if="isIdentityActive(id)" class="identity-option__check">
-            <text class="check-icon">✓</text>
+            <AppIcon name="check" color="#FFFFFF" :size="24" />
           </view>
         </view>
       </view>
     </view>
 
-    <!-- 菜单列表 -->
+    <!-- ========== 分组菜单卡 ========== -->
     <view class="menu-section">
       <!-- 账号与安全 -->
       <view class="menu-group">
         <text class="menu-group-title">账号与安全</text>
         <view class="menu-card">
           <view class="menu-item" @tap="handleNotifySetting">
-            <view class="menu-icon-wrap menu-icon--blue">
-              <text class="menu-icon">&#x1F514;</text>
-            </view>
+            <AppIcon name="bell" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">通知设置</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
           <view class="menu-divider"></view>
           <view class="menu-item" @tap="handleUnbind">
-            <view class="menu-icon-wrap menu-icon--red">
-              <text class="menu-icon">&#x1F517;</text>
-            </view>
+            <AppIcon name="weixin" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">解绑微信</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
       </view>
@@ -70,21 +69,17 @@
         <text class="menu-group-title">通用设置</text>
         <view class="menu-card">
           <view class="menu-item">
-            <view class="menu-icon-wrap menu-icon--green">
-              <text class="menu-icon">&#x1F4CD;</text>
-            </view>
+            <AppIcon name="location" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">语言设置</text>
             <text class="menu-value">简体中文</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
           <view class="menu-divider"></view>
           <view class="menu-item">
-            <view class="menu-icon-wrap menu-icon--purple">
-              <text class="menu-icon">&#x1F504;</text>
-            </view>
+            <AppIcon name="reload" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">清除缓存</text>
             <text class="menu-value">23.5MB</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
       </view>
@@ -94,47 +89,41 @@
         <text class="menu-group-title">帮助与反馈</text>
         <view class="menu-card">
           <view class="menu-item">
-            <view class="menu-icon-wrap menu-icon--orange">
-              <text class="menu-icon">&#x1F4D6;</text>
-            </view>
+            <AppIcon name="file" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">使用帮助</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
           <view class="menu-divider"></view>
           <view class="menu-item">
-            <view class="menu-icon-wrap menu-icon--cyan">
-              <text class="menu-icon">&#x1F4AC;</text>
-            </view>
+            <AppIcon name="chat" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">意见反馈</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
       </view>
 
       <!-- 关于 -->
       <view class="menu-group">
-        <text class="menu-group-title">关于物管通</text>
+        <text class="menu-group-title">关于小函云管家</text>
         <view class="menu-card">
           <view class="menu-item" @tap="handleAbout">
-            <view class="menu-icon-wrap menu-icon--dark">
-              <text class="menu-icon">&#x2139;&#xFE0F;</text>
-            </view>
+            <AppIcon name="info" color="#3C3C43" :size="36" bg="rgba(60,60,67,0.06)" :box="72" />
             <text class="menu-text">关于系统</text>
             <text class="menu-value">v1.0.0</text>
-            <text class="menu-arrow">&#x203A;</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
       </view>
     </view>
 
-    <!-- 退出登录 -->
+    <!-- ========== 退出登录 ========== -->
     <view class="logout-section">
       <view class="logout-btn" @tap="handleLogout">
         <text class="logout-btn__text">退出登录</text>
       </view>
     </view>
 
-    <!-- 底部版权 -->
+    <!-- ========== 底部版权 ========== -->
     <view class="footer">
       <text class="copyright">© 2026 小函云管家</text>
     </view>
@@ -241,299 +230,219 @@ function handleLogout() {
 <style lang="scss" scoped>
 .profile-page {
   min-height: 100vh;
-  background: #F0F2F5;
+  background: #F4F6FB;
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* ========== 顶部标题区 ========== */
-.profile-header {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 96rpx;
-  padding: 0 32rpx;
-  background: #FFFFFF;
+/* ========== 蓝渐变头部 ========== */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 16rpx 36rpx 64rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
 }
-
-.header-title {
-  font-size: 34rpx;
-  font-weight: 600;
-  color: #1D293D;
-}
-
-/* ========== 用户信息卡片 ========== */
-.user-card {
-  display: flex;
-  align-items: center;
-  background: #FFFFFF;
-  margin: 32rpx;
-  padding: 40rpx;
-  border-radius: 32rpx;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1), 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
-}
-
-.user-avatar {
-  width: 120rpx;
-  height: 120rpx;
+.decor-circle {
+  position: absolute;
   border-radius: 50%;
-  background: linear-gradient(135deg, #155DFC 0%, #193CB8 100%);
+  pointer-events: none;
+}
+.decor-circle--1 {
+  width: 320rpx; height: 320rpx;
+  top: -120rpx; right: -80rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+}
+.decor-circle--2 {
+  width: 220rpx; height: 220rpx;
+  top: 140rpx; left: -60rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
+}
+
+.g-title {
+  font-size: 36rpx;
+  font-weight: 700;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+  padding: 8rpx 0 24rpx;
+}
+
+/* 用户信息 */
+.user-row {
+  display: flex;
+  align-items: center;
+  gap: 28rpx;
+  position: relative;
+  z-index: 2;
+}
+.user-avatar {
+  width: 128rpx; height: 128rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  border: 4rpx solid rgba(255,255,255,0.4);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-
 .avatar-letter {
-  font-size: 48rpx;
-  font-weight: 700;
-  color: #FFFFFF;
+  font-size: 52rpx;
+  font-weight: 800;
+  color: #fff;
 }
-
 .user-info {
-  margin-left: 32rpx;
-  display: flex;
-  flex-direction: column;
-  gap: 12rpx;
+  flex: 1;
+  min-width: 0;
 }
-
 .user-name {
-  font-size: 36rpx;
-  font-weight: 600;
-  color: #1D293D;
+  display: block;
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fff;
 }
-
 .user-role-tag {
   display: inline-flex;
-  align-self: flex-start;
-  padding: 4rpx 16rpx;
-  background: #EFF6FF;
-  border-radius: 12rpx;
+  margin-top: 12rpx;
+  padding: 6rpx 20rpx;
+  background: rgba(255,255,255,0.22);
+  border-radius: 24rpx;
 }
-
 .role-tag-text {
   font-size: 22rpx;
-  color: #155DFC;
+  color: #fff;
   font-weight: 500;
 }
 
-/* ========== 身份切换 ========== */
-.identity-section {
-  background: #FFFFFF;
-  margin: 0 32rpx 32rpx;
+/* ========== 身份切换卡 ========== */
+.identity-card {
+  background: #fff;
+  margin: 28rpx;
   padding: 32rpx;
   border-radius: 32rpx;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1), 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-
 .identity-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 24rpx;
 }
-
 .identity-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #1D293D;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A1F36;
 }
-
 .identity-current {
   font-size: 24rpx;
-  color: #155DFC;
+  color: #3B6FE0;
   font-weight: 500;
 }
-
 .identity-options {
   display: flex;
-  gap: 24rpx;
+  gap: 20rpx;
 }
-
 .identity-option {
   flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 28rpx 0;
-  border-radius: 24rpx;
-  border: 2rpx solid #E2E8F0;
+  border-radius: 20rpx;
+  border: 1.5rpx solid #E5E8EE;
+  background: #FAFBFC;
   position: relative;
-  background: #FFFFFF;
-  transition: all 0.2s;
-
-  &.active {
-    border-color: #155DFC;
-    background: #EFF6FF;
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
 }
-
-.identity-option__icon {
-  font-size: 44rpx;
-  margin-bottom: 12rpx;
+.identity-option.active {
+  border-color: #3B6FE0;
+  background: #EBF3FF;
 }
-
 .identity-option__label {
   font-size: 26rpx;
-  color: #1D293D;
+  color: #5A6273;
   font-weight: 500;
 }
-
+.identity-option.active .identity-option__label {
+  color: #3B6FE0;
+  font-weight: 600;
+}
 .identity-option__check {
   position: absolute;
-  top: 12rpx;
-  right: 12rpx;
-  width: 36rpx;
-  height: 36rpx;
-  background: #155DFC;
+  top: 12rpx; right: 12rpx;
+  width: 36rpx; height: 36rpx;
+  background: #3B6FE0;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.check-icon {
-  font-size: 20rpx;
-  color: #FFFFFF;
-  font-weight: 700;
-}
-
 /* ========== 菜单列表 ========== */
 .menu-section {
-  padding: 0 32rpx;
+  padding: 0 28rpx;
 }
-
 .menu-group {
-  margin-bottom: 32rpx;
+  margin-bottom: 28rpx;
 }
-
 .menu-group-title {
+  display: block;
   font-size: 26rpx;
   font-weight: 600;
-  color: #62748E;
+  color: #9AA3B2;
   margin-bottom: 16rpx;
-  padding-left: 8rpx;
+  padding-left: 12rpx;
 }
-
 .menu-card {
-  background: #FFFFFF;
+  background: #fff;
   border-radius: 32rpx;
   overflow: hidden;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1), 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-
 .menu-item {
   display: flex;
   align-items: center;
-  padding: 32rpx;
-  transition: background 0.2s;
-
-  &:active {
-    background: #F8FAFC;
-  }
+  padding: 28rpx 32rpx;
+  gap: 24rpx;
 }
-
-.menu-icon-wrap {
-  width: 72rpx;
-  height: 72rpx;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 24rpx;
-  flex-shrink: 0;
+.menu-item:active {
+  background: #FAFBFC;
 }
-
-.menu-icon--blue {
-  background: #EFF6FF;
-  .menu-icon { color: #155DFC; }
-}
-
-.menu-icon--red {
-  background: #FEF2F2;
-  .menu-icon { color: #FB2C36; }
-}
-
-.menu-icon--green {
-  background: #ECFDF5;
-  .menu-icon { color: #00BC7D; }
-}
-
-.menu-icon--purple {
-  background: #FAF5FF;
-  .menu-icon { color: #9333EA; }
-}
-
-.menu-icon--orange {
-  background: #FFF7ED;
-  .menu-icon { color: #EA580C; }
-}
-
-.menu-icon--cyan {
-  background: #ECFEFF;
-  .menu-icon { color: #06B6D4; }
-}
-
-.menu-icon--dark {
-  background: #F1F5F9;
-  .menu-icon { color: #1D293D; }
-}
-
-.menu-icon {
-  font-size: 32rpx;
-}
-
 .menu-text {
   flex: 1;
   font-size: 28rpx;
-  color: #1D293D;
+  color: #1A1F36;
   font-weight: 500;
 }
-
 .menu-value {
   font-size: 26rpx;
-  color: #90A1B9;
-  margin-right: 16rpx;
+  color: #9AA3B2;
+  margin-right: 0;
 }
-
-.menu-arrow {
-  font-size: 32rpx;
-  color: #90A1B9;
-  flex-shrink: 0;
-}
-
 .menu-divider {
-  height: 2rpx;
-  background: #F0F2F5;
+  height: 1rpx;
+  background: #F2F4F8;
   margin-left: 128rpx;
 }
 
 /* ========== 退出登录 ========== */
 .logout-section {
-  padding: 32rpx 32rpx 0;
+  padding: 0 28rpx;
 }
-
 .logout-btn {
-  background: #FFFFFF;
+  background: #fff;
   border-radius: 32rpx;
   padding: 32rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1), 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
-
-  &:active {
-    transform: scale(0.98);
-  }
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-
+.logout-btn:active {
+  transform: scale(0.98);
+}
 .logout-btn__text {
   font-size: 28rpx;
-  font-weight: 500;
-  color: #FB2C36;
+  font-weight: 600;
+  color: #F5483B;
 }
 
 /* ========== 底部版权 ========== */
@@ -541,9 +450,8 @@ function handleLogout() {
   padding: 48rpx 0 32rpx;
   text-align: center;
 }
-
 .copyright {
   font-size: 22rpx;
-  color: #90A1B9;
+  color: #B8BFCC;
 }
 </style>

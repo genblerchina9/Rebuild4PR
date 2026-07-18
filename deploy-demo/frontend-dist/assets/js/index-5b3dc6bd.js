@@ -1,0 +1,1 @@
+import{_ as t,l as s,e as c,g as _,f as o,ak as a}from"./index-a9e1e51f.js";const n={},d={class:"page-container"},r={class:"empty-state"};function i(p,l){const e=a;return s(),c("div",d,[_("div",r,[o(e,{description:"收付计划功能开发中"})])])}const m=t(n,[["render",i],["__scopeId","data-v-f88064c3"]]);export{m as default};

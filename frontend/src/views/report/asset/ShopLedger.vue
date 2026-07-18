@@ -10,7 +10,7 @@
       <el-col :span="4">
         <div class="stat-card">
           <div class="stat-icon total-icon">
-            <Icon name="Building2" :size="24" />
+            <Building2 :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.totalShops') }}</div>
@@ -21,7 +21,7 @@
       <el-col :span="4">
         <div class="stat-card">
           <div class="stat-icon gla-icon">
-            <Icon name="Maximize2" :size="24" />
+            <Maximize2 :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.totalGLA') }}</div>
@@ -32,7 +32,7 @@
       <el-col :span="4">
         <div class="stat-card">
           <div class="stat-icon rented-icon">
-            <Icon name="CheckCircle" :size="24" />
+            <CheckCircle :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.rentedArea') }}</div>
@@ -43,7 +43,7 @@
       <el-col :span="4">
         <div class="stat-card">
           <div class="stat-icon vacant-icon">
-            <Icon name="AlertCircle" :size="24" />
+            <AlertCircle :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.vacantArea') }}</div>
@@ -54,7 +54,7 @@
       <el-col :span="4">
         <div class="stat-card">
           <div class="stat-icon rate-icon">
-            <Icon name="TrendingUp" :size="24" />
+            <TrendingUp :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.leaseRate') }}</div>
@@ -65,7 +65,7 @@
       <el-col :span="4">
         <div class="stat-card">
           <div class="stat-icon price-icon">
-            <Icon name="DollarSign" :size="24" />
+            <DollarSign :size="24" />
           </div>
           <div class="stat-body">
             <div class="stat-label">{{ t('report.shopLedger.avgRentPrice') }}</div>
@@ -117,7 +117,7 @@
     <vxe-toolbar ref="toolbarRef" export print custom>
       <template #buttons>
         <el-button @click="loadData">
-          <Icon name="RefreshCcw" :size="14" />
+          <RefreshCcw :size="14" />
           {{ t('common.refresh') }}
         </el-button>
       </template>

@@ -9,6 +9,7 @@ public class SelfPurchaseOrderQueryDTO {
     private String keyword;
     private Long contractId;
     private Long supplierId;
+    private Long deptId;
     private String status;
     private String orderType;
 }

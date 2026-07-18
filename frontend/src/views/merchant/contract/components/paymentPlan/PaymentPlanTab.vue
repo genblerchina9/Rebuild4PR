@@ -17,14 +17,14 @@
           :loading="generating"
           @click="handleGenerate"
         >
-          <Icon name="RefreshCw" :size="14" />
+          <RefreshCw :size="14" />
           {{ t('merchant.contract.paymentPlan.generatePlan') }}
         </el-button>
         <el-button
           :disabled="planList.length === 0"
           @click="handleExport"
         >
-          <Icon name="Download" :size="14" />
+          <Download :size="14" />
           {{ t('common.export') }}
         </el-button>
       </div>
@@ -32,7 +32,7 @@
 
     <!-- 逾期提醒 -->
     <div class="overdue-alert" v-if="overdueCount > 0">
-      <Icon name="AlertTriangle" :size="16" />
+      <AlertTriangle :size="16" />
       <span>{{ t('merchant.contract.paymentPlan.overdueAlert', { count: overdueCount }) }}</span>
       <el-button type="warning" size="small" @click="showOverdueOnly = !showOverdueOnly">
         {{ showOverdueOnly ? t('merchant.contract.paymentPlan.showAll') : t('merchant.contract.paymentPlan.showOverdue') }}

@@ -1,0 +1,1 @@
+import{a7 as r}from"./index-a9e1e51f.js";function a(t){return r({url:`/plan/quarterly/list/${t}`,method:"get"})}function u(t){return r({url:`/plan/quarterly/${t}/activate`,method:"put"})}function l(t){return r({url:`/plan/quarterly/${t}/complete`,method:"put"})}export{u as a,l as c,a as g};

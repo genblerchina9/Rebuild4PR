@@ -56,12 +56,12 @@
           accept=".jpg,.jpeg,.png,.pdf"
         >
           <el-button type="primary" plain>
-            <Icon name="Upload" :size="14" style="margin-right: 6px" />
+            <Upload :size="14" style="margin-right: 6px" />
             上传凭证
           </el-button>
           <template #tip>
             <div class="el-upload__tip" v-if="form.receiveVoucher">
-              <Icon name="File" :size="14" style="margin-right: 4px" />
+              <File :size="14" style="margin-right: 4px" />
               已上传
             </div>
           </template>

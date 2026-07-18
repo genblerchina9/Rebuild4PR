@@ -13,6 +13,10 @@ import com.mallmanagesystem.self.mapper.SelfPurchaseContractMapper;
 import com.mallmanagesystem.self.mapper.SelfPurchaseOrderItemMapper;
 import com.mallmanagesystem.self.mapper.SelfPurchaseOrderMapper;
 import com.mallmanagesystem.self.service.impl.SelfPurchaseOrderServiceImpl;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
+import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.mapper.SysOrganizationMapper;
+import com.mallmanagesystem.self.mapper.SelfWarehouseMapper;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.Before;
 import org.junit.Test;
@@ -37,6 +41,10 @@ public class SelfPurchaseOrderServiceTest {
     private SelfPurchaseOrderMapper orderMapper;
     private SelfPurchaseOrderItemMapper orderItemMapper;
     private SelfPurchaseContractMapper contractMapper;
+    private MerchantInfoMapper merchantInfoMapper;
+    private SelfWarehouseMapper warehouseMapper;
+    private SysDeptMapper deptMapper;
+    private SysOrganizationMapper orgMapper;
     private SelfPurchaseOrderServiceImpl service;
 
     @Before
@@ -44,8 +52,13 @@ public class SelfPurchaseOrderServiceTest {
         orderMapper = mock(SelfPurchaseOrderMapper.class);
         orderItemMapper = mock(SelfPurchaseOrderItemMapper.class);
         contractMapper = mock(SelfPurchaseContractMapper.class);
+        merchantInfoMapper = mock(MerchantInfoMapper.class);
+        warehouseMapper = mock(SelfWarehouseMapper.class);
+        deptMapper = mock(SysDeptMapper.class);
+        orgMapper = mock(SysOrganizationMapper.class);
 
-        service = new SelfPurchaseOrderServiceImpl(orderItemMapper, contractMapper);
+        service = new SelfPurchaseOrderServiceImpl(orderItemMapper, contractMapper,
+                merchantInfoMapper, warehouseMapper, deptMapper, orgMapper);
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");
@@ -90,8 +103,8 @@ public class SelfPurchaseOrderServiceTest {
         item1.setSkuCode("SKU001");
         item1.setSkuName("商品A");
         item1.setQty(10);
-        item1.setUnitPrice(new BigDecimal("100.00"));
-        item1.setTaxRate(new BigDecimal("0.13"));
+        item1.setTaxInclusivePrice(new BigDecimal("100.00"));
+        item1.setTaxRate(new BigDecimal("13.00"));
         items.add(item1);
         dto.setItems(items);
 

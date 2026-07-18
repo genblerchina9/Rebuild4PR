@@ -30,7 +30,7 @@
         <div class="anomaly-card">
           <div class="anomaly-title">
             <span class="anomaly-icon decline-icon">
-              <Icon name="TrendingDown" :size="16" />
+              <TrendingDown :size="16" />
             </span>
             销售下滑预警（环比下降≥20%）
             <el-tag size="small" type="danger">{{ reportData.decliningMerchants?.length || 0 }}</el-tag>
@@ -60,7 +60,7 @@
         <div class="anomaly-card">
           <div class="anomaly-title">
             <span class="anomaly-icon warning-icon">
-              <Icon name="AlertTriangle" :size="16" />
+              <AlertTriangle :size="16" />
             </span>
             坪效预警（＜500元/m²/月）
             <el-tag size="small" type="warning">{{ reportData.lowEfficiencyWarnings?.length || 0 }}</el-tag>

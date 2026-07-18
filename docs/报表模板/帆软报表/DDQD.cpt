@@ -1,0 +1,848 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WorkBook xmlVersion="20170720" releaseVersion="10.0.0">
+<TableDataMap>
+<TableData name="ds1" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="ID"/>
+<O>
+<![CDATA[32]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT * FROM 
+(SELECT DISTINCT D.ID ,D.CONT_NO,D.ACCOUNT_METHOD JYFS,
+E.DELIVERY_PLACE JHDD,
+                  E.ORDER_TYPE_SUB DDLX,
+                 
+			        
+                  	U.NAME JHBM,
+			             FW.CODE GHSDM ,FW.NAME GHSMC,
+                  CONCAT('(', D.PERID, ')', D.PERN ) MSMC,
+                 
+	CASE
+		WHEN E.ORDER_TYPE_SUB = 1 THEN
+			'普通订单'
+		WHEN E.ORDER_TYPE_SUB = 2 THEN
+			'永续订单'
+		END AS ORDER_TYPE_NAME,
+		CASE
+	WHEN D.ACCOUNT_METHOD = 0 THEN
+		'经销'
+	WHEN D.ACCOUNT_METHOD = 1 THEN
+		'代销'
+	WHEN D.ACCOUNT_METHOD = 3 THEN
+		'联营'
+	WHEN D.ACCOUNT_METHOD = 5 THEN
+		'租赁'
+	END AS ACCOUNT_METHOD_NAME,
+	 date_format(H.CONT_START, '%Y-%m-%d') CONT_START,
+ date_format(H.CONT_END, '%Y-%m-%d') CONT_END,
+date_format(E.VALID_DATE_S,'%Y-%m-%d')  RQQS,
+date_format(E.VALID_DATE_E,'%Y-%m-%d')  RQJS
+FROM
+	ADACC.ZS_STOCK_ORDER D
+LEFT JOIN adacc.ZS_STOCK_ORDER_ONE E ON D.ID = E.ID,
+ ADACC.MD_SUPPLIER_DEF FW,
+ ADACC.ZS_CONTRACT H,
+ ADPUB.T_ACL_OU U
+WHERE
+	D.CONT_NO = H.CONT_NO
+AND H.SUPPLIER_CODE = FW. CODE
+AND U.ID = D.OU_ID
+AND D.ORDER_TYPE = 1
+AND D.ID IN (${ID}) 
+
+ORDER BY
+	D.ID
+	) A
+LIMIT 0,
+ 10
+]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds2" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="ID"/>
+<O>
+<![CDATA[32]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT
+	X. CODE,
+	U.BARCODE,
+	U. NAME,
+	B. NAME AS BRAND_NAME,
+	X.ART_NO,
+	X.BARCODE,
+	X.DESIGN_COLOR,
+	U. CODE AS SKU_CODE,
+	X.QUALITY_LEVEL,
+	X.UNIT,
+	X.CLASSIFICATION,
+	X.TEXTURE_CONTENT,
+	  IFNULL(I.ZHOUZHUAN_RATE, 0) ZHOUZHUAN_RATE,
+        IFNULL(I.STOCK_NUM, 0) STOCK_NUM,
+round(I.ORDER_QTY*I.PUR_PRICE_RATE,2) JE,
+	I.*, ROUND(I.ORDER_TOTAL_QTY, 0) ORDER_TOTAL_QTY_DD,
+	IFNULL(I.TOTAL_QUANTITY, 0) PUR_QTY_DD,
+	IFNULL(I.COMMO_WK_QTY, 0) COMMO_WK_QTY_DD,
+	(
+		CASE I.RP
+		WHEN 0 THEN
+			0
+		ELSE
+			round(
+				100 * (I.RP - I.PUR_PRICE_RATE) / I.RP,
+				2
+			)
+		END
+	) JJL,
+	0.00 AS JSKL
+FROM
+	ADACC.ZS_STOCK_ORDER_ITEM I,
+	ADCHANL.MD_COMMODITY_INFO X
+LEFT JOIN ADACC.MD_BRAND_DEF B ON X.BRANDID = B.BRAND_ID
+LEFT JOIN ADACC.MD_DISTRICT R ON X.REGION_ID = R.ID,
+ ADCHANL.MD_COMMO_SKU U
+WHERE
+	I.SKU_ID = U.ID
+AND U.COMMO_ID = X.ID
+AND I.ID IN (${ID}) 
+ORDER BY
+	I.INDEX_ID
+
+]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds3" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="ID"/>
+<O>
+<![CDATA[32]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT 
+ROUND(SUM(A.PUR_PRICE_N_RATE*A.ORDER_TOTAL_QTY),2)BHS,
+ROUND(SUM(A.PUR_PRICE_RATE*A.ORDER_TOTAL_QTY)-
+SUM(A.PUR_PRICE_N_RATE*A.ORDER_TOTAL_QTY),2)SJ,
+ROUND(SUM(A.PUR_PRICE_N_RATE*A.ORDER_TOTAL_QTY)+(SUM(A.PUR_PRICE_RATE*A.ORDER_TOTAL_QTY)-
+SUM(A.PUR_PRICE_N_RATE*A.ORDER_TOTAL_QTY)),2)HS
+FROM  adacc.zs_stock_order_item A
+WHERE A.ID IN (${ID}) 
+GROUP BY A.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+</TableDataMap>
+<ElementCaseMobileAttr>
+<ElementCaseMobileAttrProvider horizontal="1" vertical="1" zoom="true" refresh="false" isUseHTML="false" isMobileCanvasSize="false" appearRefresh="false" allowFullScreen="false" allowDoubleClickOrZoom="true" functionalWhenUnactivated="false"/>
+</ElementCaseMobileAttr>
+<Report class="com.fr.report.worksheet.WorkSheet" name="sheet1">
+<ReportPageAttr>
+<HR/>
+<FR/>
+<HC/>
+<FC/>
+</ReportPageAttr>
+<ColumnPrivilegeControl/>
+<RowPrivilegeControl/>
+<RowHeight defaultValue="723900">
+<![CDATA[1524000,1036320,914400,1066800,1645920,1493520,1188720,1188720,876300,1104900,952500,990600,723900]]></RowHeight>
+<ColumnWidth defaultValue="2743200">
+<![CDATA[1981200,1562100,3124200,5486400,4297680,2933700,3581400,4495800,3124200,2933700,3169920,3596640,2933700,2933700,2743200]]></ColumnWidth>
+<CellElementList>
+<C c="0" r="0" cs="12" s="0">
+<O>
+<![CDATA[订货清单]]></O>
+<PrivilegeControl/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="0" r="1" cs="2" s="1">
+<O>
+<![CDATA[单据编号：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="1" cs="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="ID"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="6" r="1" s="1">
+<O>
+<![CDATA[订单类型：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="1" cs="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="ORDER_TYPE_NAME"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="10" r="1" s="3">
+<O>
+<![CDATA[进货部门：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="1" cs="3" s="3">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="JHBM"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="0" r="2" cs="2" s="1">
+<O>
+<![CDATA[供货商代码：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="2" cs="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="GHSDM"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="6" r="2" s="1">
+<O>
+<![CDATA[供货商名称：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="2" cs="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="GHSMC"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="10" r="2" s="3">
+<O>
+<![CDATA[打印日期：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="2" cs="3" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=NOW()]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="3" cs="2" s="1">
+<O>
+<![CDATA[合同号：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="3" cs="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="CONT_NO"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="6" r="3" s="1">
+<O>
+<![CDATA[交货地点：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="3" cs="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="JHDD"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="10" r="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="4" s="4">
+<O>
+<![CDATA[序号：]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="1" r="4" cs="2" s="4">
+<O>
+<![CDATA[商品代码]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="3" r="4" s="4">
+<O>
+<![CDATA[商品条码]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="4" r="4" s="4">
+<O>
+<![CDATA[商品名称]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="5" r="4" s="4">
+<O>
+<![CDATA[进项税率]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="6" r="4" s="4">
+<O>
+<![CDATA[含税进价]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="7" r="4" s="4">
+<O>
+<![CDATA[不含税进价]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="8" r="4" s="4">
+<O>
+<![CDATA[90天销售]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="9" r="4" s="4">
+<O>
+<![CDATA[订货件数]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="10" r="4" s="4">
+<O>
+<![CDATA[订货数量]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="11" r="4" s="4">
+<O>
+<![CDATA[进价合计金额]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="12" r="4" s="4">
+<O>
+<![CDATA[库存量]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="13" r="4" s="4">
+<O>
+<![CDATA[周转率]]></O>
+<PrivilegeControl/>
+<CellGUIAttr adjustmode="0"/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="0" r="5" s="5">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SEQ()]]></Attributes>
+</O>
+<PrivilegeControl/>
+<CellPageAttr/>
+<CellInsertPolicy/>
+<Expand leftParentDefault="false" left="C6"/>
+</C>
+<C c="1" r="5" cs="2" s="5">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="CODE"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[ID]]></CNAME>
+<Compare op="0">
+<SimpleDSColumn dsName="ds1" columnName="ID"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="3" r="5" s="5">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="BARCODE"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="4" r="5" s="6">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="NAME"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="5" r="5" s="5">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="INPUT_VAT_RATE"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="6" r="5" s="5">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="PUR_PRICE_RATE"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="7" r="5" s="5">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="PUR_PRICE_N_RATE"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="8" r="5" s="5">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="SALE_NUM"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="9" r="5" s="7">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="ORDER_QTY"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="10" r="5" s="7">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="ORDER_TOTAL_QTY_DD"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="5" s="7">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="JE"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="12" r="5" s="7">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="STOCK_NUM"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="13" r="5" s="7">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="ZHOUZHUAN_RATE"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="0" r="6" cs="9" s="8">
+<O>
+<![CDATA[本页合计]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="6" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(J6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="6" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(K6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="6" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(L6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="6" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(M6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="6" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(N6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="7" cs="9" s="8">
+<O>
+<![CDATA[至本页合计]]></O>
+<PrivilegeControl/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="9" r="7" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(J6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="10" r="7" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(K6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="11" r="7" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(L6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<CellPageAttr/>
+<Expand/>
+</C>
+<C c="12" r="7" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(M6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="7" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=sum(N6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="8" cs="2" s="3">
+<O>
+<![CDATA[采购人：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="8" cs="2" s="3">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="MSMC"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="4" r="8" s="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="8" s="3">
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="6" r="8" s="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="8" s="3">
+<O>
+<![CDATA[制单人：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="8" s="3">
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="9" r="8" s="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="8" s="3">
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="M1"/>
+</C>
+<C c="11" r="8" s="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="9" cs="12" s="3">
+<O>
+<![CDATA[注：请核对订单的品种、规格、包装含量及总金额，如有不符请先通知我方采购员。否则拒收。]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="10" cs="12" s="3">
+<O>
+<![CDATA[  收货时必须出示本订单（复印件、传真有效），否则我方予以拒收。  ]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="11" cs="12" s="3">
+<O>
+<![CDATA[  收货标准规定：商品不得存在质量问题，实际有效期不得低于产品标定值得三分之二，本订单一次性使用。  ]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="14">
+<PrivilegeControl/>
+<Expand/>
+</C>
+</CellElementList>
+<ReportAttrSet>
+<ReportSettings headerHeight="0" footerHeight="0">
+<PaperSetting>
+<PaperSize width="59040000" height="57600000"/>
+<Margin top="986400" left="2743200" bottom="986400" right="2743200"/>
+</PaperSetting>
+<Background name="ColorBackground" color="-1"/>
+</ReportSettings>
+<Header reportPageType="0">
+<Background name="NullBackground"/>
+<LeftList/>
+<CenterList/>
+<RightList/>
+</Header>
+<Footer reportPageType="0">
+<Background name="NullBackground"/>
+<LeftList/>
+<CenterList/>
+<RightList/>
+</Footer>
+</ReportAttrSet>
+<PrivilegeControl/>
+</Report>
+<ReportParameterAttr>
+<Attributes showWindow="true" delayPlaying="true" windowPosition="1" align="0" useParamsTemplate="true" currentIndex="0"/>
+<PWTitle>
+<![CDATA[参数]]></PWTitle>
+</ReportParameterAttr>
+<StyleList>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="0" size="144"/>
+<Background name="NullBackground"/>
+<Border/>
+</Style>
+<Style imageLayout="1">
+<FRFont name="宋体" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border/>
+</Style>
+<Style horizontal_alignment="2" imageLayout="1">
+<FRFont name="宋体" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border/>
+</Style>
+<Style imageLayout="1">
+<FRFont name="SimSun" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border/>
+</Style>
+<Style imageLayout="1">
+<FRFont name="宋体" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style horizontal_alignment="2" imageLayout="1">
+<FRFont name="宋体" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style horizontal_alignment="2" imageLayout="1">
+<FRFont name="宋体" style="0" size="64"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style horizontal_alignment="4" imageLayout="1">
+<FRFont name="宋体" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="宋体" style="0" size="88"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+</StyleList>
+<DesignerVersion DesignerVersion="KAA"/>
+<PreviewType PreviewType="0"/>
+<TemplateIdAttMark class="com.fr.base.iofile.attr.TemplateIdAttrMark">
+<TemplateIdAttMark TemplateId="e1b8653e-a3cb-4378-bf66-e263f58b61cd"/>
+</TemplateIdAttMark>
+</WorkBook>

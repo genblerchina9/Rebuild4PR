@@ -1,15 +1,23 @@
 <template>
-  <view class="wo-list-page">
-    <!-- 筛选标签 -->
-    <scroll-view scroll-x class="filter-tabs">
-      <view
-        v-for="tab in filterTabs"
-        :key="tab.key"
-        class="filter-tab"
-        :class="{ active: activeFilter === tab.key }"
-        @tap="switchFilter(tab.key)"
-      >
-        <text>{{ tab.label }}</text>
+  <view class="wo-page">
+    <!-- 渐变标题头 -->
+    <view class="grad-head" :style="{ paddingTop: statusBarPx + 'px' }">
+      <view class="decor"></view>
+      <view class="g-title">工单管理</view>
+      <view class="g-sub">{{ summaryText }}</view>
+    </view>
+
+    <!-- 胶囊筛选 -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view
+          v-for="tab in filterTabs"
+          :key="tab.key"
+          :class="['filter', { on: activeFilter === tab.key }]"
+          @tap="switchFilter(tab.key)"
+        >
+          <text>{{ tab.label }}</text>
+        </view>
       </view>
     </scroll-view>
 
@@ -24,53 +32,42 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">📋</text>
+      <view v-if="!loading && list.length === 0" class="empty">
+        <AppIcon name="workorder" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无工单</text>
       </view>
 
-      <!-- 工单卡片 -->
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="wo-card"
-        @tap="goDetail(item.id)"
-      >
-        <view class="wo-card-header">
-          <text class="wo-card-title">{{ item.title }}</text>
-          <view class="badge" :class="'badge-' + getStatusType(item.status)">
-            <text>{{ getStatusLabel(item.status) }}</text>
+      <!-- 工单列表（白卡） -->
+      <view class="list-card" v-if="list.length > 0">
+        <view
+          v-for="item in list"
+          :key="item.id"
+          class="li-item"
+          @tap="goDetail(item.id)"
+        >
+          <view class="li-ico" :style="{ background: iconBg(item.status, item.priority) }">
+            <AppIcon :name="getTypeIcon(item.orderType)" color="#1C1C1E" :size="36" />
           </view>
-        </view>
-        <view class="wo-card-meta">
-          <view class="meta-item">
-            <text>📍 {{ item.locationDesc || '未指定' }}</text>
+          <view class="li-txt">
+            <text class="li-t">{{ item.title }}</text>
+            <text class="li-s">{{ getTypeLabel(item.orderType) }} · {{ item.locationDesc || '未指定位置' }}</text>
           </view>
-          <view class="meta-item">
-            <text>{{ getTypeIcon(item.orderType) }} {{ getTypeLabel(item.orderType) }}</text>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getStatusType(item.status)]">
+              <text>{{ getStatusLabel(item.status) }}</text>
+            </view>
+            <text class="li-time">{{ formatRelativeTime(item.createTime) }}</text>
           </view>
-        </view>
-        <view class="wo-card-footer">
-          <view class="priority" :class="'priority-' + (item.priority || 'NORMAL').toLowerCase()">
-            <view class="priority-dot"></view>
-            <text>{{ getPriorityLabel(item.priority) }}</text>
-          </view>
-          <text class="wo-time">{{ formatRelativeTime(item.createTime) }}</text>
         </view>
       </view>
 
-      <!-- 加载更多 -->
-      <view v-if="loading" class="loading-more">
-        <text>加载中...</text>
-      </view>
-      <view v-if="!loading && noMore && list.length > 0" class="loading-more">
-        <text>没有更多了</text>
-      </view>
+      <view v-if="loading" class="loading-more"><text>加载中...</text></view>
+      <view v-if="!loading && noMore && list.length > 0" class="loading-more"><text>没有更多了</text></view>
     </scroll-view>
 
-    <!-- 浮动新建按钮 -->
-    <view class="fab-btn" @tap="goCreate">
-      <text class="fab-icon">+</text>
+    <!-- 浮动新建 -->
+    <view class="fab" @tap="goCreate">
+      <AppIcon name="plus" color="#FFFFFF" :size="52" />
     </view>
   </view>
 </template>
@@ -83,34 +80,29 @@ import { formatRelativeTime } from '@/utils/format'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
+const statusBarPx = ref(0)
 
-// 当前身份是否是商户
 const isMerchant = computed(() => userStore.isMerchant)
 
-// 动态标签：商户身份隐藏"工单池"
 const filterTabs = computed(() => {
   const tabs = [
     { key: 'todo', label: '待办' },
     { key: 'created', label: '我创建的' },
     { key: 'done', label: '已完成' }
   ]
-  // 商管身份才显示工单池
   if (!isMerchant.value) {
     tabs.splice(2, 0, { key: 'pool', label: '工单池' })
   }
   return tabs
 })
 
-// 监听身份切换，重新加载数据
 watch(() => userStore.activeIdentity, (newVal, oldVal) => {
   if (newVal !== oldVal) {
-    // 重置到待办tab并重新加载
     activeFilter.value = 'todo'
     loadData()
   }
 })
 
-// 商户身份默认显示"我创建的"，商管身份默认显示"待办"
 const activeFilter = ref(isMerchant.value ? 'created' : 'todo')
 const loading = ref(false)
 const refreshing = ref(false)
@@ -123,7 +115,14 @@ const queryParams = reactive({
   size: 20
 })
 
-// 状态映射（后端返回大写枚举值）
+const summaryText = computed(() => {
+  const n = list.value.length
+  return activeFilter.value === 'todo' ? '待处理 ' + n + ' 项'
+    : activeFilter.value === 'created' ? '我创建的 ' + n + ' 项'
+    : activeFilter.value === 'pool' ? '工单池 ' + n + ' 项可抢单'
+    : '已完成 ' + n + ' 项'
+})
+
 const statusMap = {
   PENDING: { label: '待派单', type: 'primary' },
   PENDING_APPROVAL: { label: '审批中', type: 'warning' },
@@ -140,36 +139,36 @@ const statusMap = {
 function getStatusLabel(status) {
   return (statusMap[status] || {}).label || status || '未知'
 }
-
 function getStatusType(status) {
   return (statusMap[status] || {}).type || 'info'
 }
-
 function getTypeIcon(type) {
-  const icons = { REPAIR: '🔧', INSPECTION: '🔍', OTHER: '📦' }
-  return icons[type] || '📋'
+  const icons = { REPAIR: 'workorderRepair', INSPECTION: 'workorderInspect', OTHER: 'workorderOther' }
+  return icons[type] || 'workorder'
 }
-
 function getTypeLabel(type) {
   const labels = { REPAIR: '报修', INSPECTION: '巡检', OTHER: '其他' }
   return labels[type] || type || '其他'
 }
-
-function getPriorityLabel(priority) {
-  const labels = { URGENT: '特急', HIGH: '紧急', NORMAL: '一般', LOW: '低' }
-  return labels[priority] || '一般'
+// 根据状态/优先级返回图标背景色
+function iconBg(status, priority) {
+  if (status === 'COMPLETED' || status === 'VERIFIED') return '#EAFBEF'
+  if (status === 'CLOSED' || status === 'CANCELLED') return '#F2F4F8'
+  if (priority === 'URGENT' || priority === 'HIGH') return '#FFEEEE'
+  if (status === 'PROCESSING') return '#FFF1E0'
+  return '#EBF3FF'
 }
 
-// 计算滚动区域高度
 onMounted(() => {
   const sysInfo = uni.getSystemInfoSync()
-  // filter44 + TabBar安全区域
-  const topHeight = sysInfo.statusBarHeight + 44
-  const bottomHeight = 50 + (sysInfo.safeAreaInsets ? sysInfo.safeAreaInsets.bottom : 34)
-  scrollHeight.value = sysInfo.windowHeight - topHeight - bottomHeight
+  statusBarPx.value = sysInfo.statusBarHeight || 0
+  // 头部(状态栏+标题区约88px) + 筛选(约56px) + tabbar(50+安全区)
+  const headH = statusBarPx.value + 88
+  const filterH = 56
+  const bottomH = 50 + (sysInfo.safeAreaInsets ? sysInfo.safeAreaInsets.bottom : 34)
+  scrollHeight.value = sysInfo.windowHeight - headH - filterH - bottomH
 })
 
-// 每次页面显示时刷新列表（包括创建工单返回后）
 onShow(() => {
   loadData()
 })
@@ -253,232 +252,185 @@ function goCreate() {
 </script>
 
 <style lang="scss" scoped>
-.wo-list-page {
+.wo-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-// 筛选标签
-.filter-tabs {
+/* 渐变标题头 */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 16rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
+}
+
+/* 胶囊筛选 */
+.filters {
   white-space: nowrap;
-  padding: 16rpx 32rpx;
+  padding: 24rpx 28rpx 16rpx;
   flex-shrink: 0;
 }
-
-.filter-tab {
-  display: inline-block;
-  padding: 12rpx 28rpx;
-  border-radius: 40rpx;
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  padding: 14rpx 34rpx;
+  border-radius: 36rpx;
   font-size: 26rpx;
-  font-weight: 500;
-  color: $text-secondary;
-  background: $bg-card;
-  border: 2rpx solid $border-color;
-  margin-right: 16rpx;
-
-  &.active {
-    background: $brand-primary;
-    color: #fff;
-    border-color: $brand-primary;
-  }
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
+  flex-shrink: 0;
+}
+.filter.on {
+  background: #3B6FE0;
+  color: #fff;
+  font-weight: 600;
 }
 
-// 滚动区域
+/* 滚动区 */
 .wo-scroll {
   flex: 1;
 }
 
-// 工单卡片
-.wo-card {
-  background: $bg-card;
-  border-radius: $radius-md;
-  margin: 16rpx 32rpx;
-  padding: 28rpx;
-  box-shadow: $shadow-card;
-
-  &:active {
-    transform: scale(0.985);
-  }
+/* 白卡列表 */
+.list-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx 28rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-
-.wo-card-header {
+.li-item {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16rpx;
+  gap: 22rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
 }
-
-.wo-card-title {
+.li-item:last-child {
+  border-bottom: none;
+}
+.li-ico {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-t {
+  display: block;
   font-size: 28rpx;
   font-weight: 600;
-  color: $text-primary;
-  flex: 1;
+  color: #1A1F36;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  margin-right: 16rpx;
 }
-
-// Badge
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4rpx 16rpx;
-  border-radius: 8rpx;
-  font-size: 22rpx;
-  font-weight: 600;
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
   flex-shrink: 0;
 }
-
-.badge-primary {
-  background: #E8EEFF;
-  color: $brand-primary;
+.li-time {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 8rpx;
 }
 
-.badge-success {
-  background: #E6FFF5;
-  color: $color-success;
-}
-
-.badge-warning {
-  background: #FFF8E6;
-  color: #D49800;
-}
-
-.badge-danger {
-  background: #FFE8EB;
-  color: $color-danger;
-}
-
-.badge-info {
-  background: #F0F2F5;
-  color: $color-info;
-}
-
-// Meta
-.wo-card-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24rpx;
-}
-
-.meta-item {
-  font-size: 24rpx;
-  color: $text-secondary;
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-}
-
-// Footer
-.wo-card-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 2rpx solid $bg-page;
-}
-
-.priority {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
   font-size: 22rpx;
   font-weight: 600;
 }
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
 
-.priority-dot {
-  width: 16rpx;
-  height: 16rpx;
-  border-radius: 50%;
-}
-
-.priority-urgent .priority-dot {
-  background: $color-danger;
-}
-.priority-urgent {
-  color: $color-danger;
-}
-
-.priority-high .priority-dot {
-  background: $color-danger;
-}
-.priority-high {
-  color: $color-danger;
-}
-
-.priority-normal .priority-dot {
-  background: $color-warning;
-}
-.priority-normal {
-  color: #D49800;
-}
-
-.priority-low .priority-dot {
-  background: $color-success;
-}
-.priority-low {
-  color: $color-success;
-}
-
-.wo-time {
-  font-size: 24rpx;
-  color: $text-muted;
-}
-
-// 浮动按钮
-.fab-btn {
-  position: fixed;
-  right: 40rpx;
-  bottom: 200rpx;
-  width: 104rpx;
-  height: 104rpx;
-  background: $brand-primary;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 8px 32px rgba(43, 90, 237, 0.3);
-  z-index: 48;
-
-  &:active {
-    transform: scale(0.92);
-  }
-}
-
-.fab-icon {
-  font-size: 48rpx;
-  color: #fff;
-  font-weight: 300;
-}
-
-// 空状态
-.empty-state {
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: 120rpx 0;
 }
-
-.empty-icon {
-  font-size: 80rpx;
-  margin-bottom: 16rpx;
-}
-
 .empty-text {
   font-size: 28rpx;
-  color: $text-muted;
+  color: #9AA3B2;
+  display: block;
+  margin-top: 20rpx;
 }
 
-// 加载更多
+/* 加载更多 */
 .loading-more {
   text-align: center;
-  padding: 24rpx;
+  padding: 28rpx;
   font-size: 24rpx;
-  color: $text-muted;
+  color: #B8BFCC;
+}
+
+/* 浮动新建 */
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 180rpx;
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 32rpx rgba(59,111,224,0.35);
+  z-index: 48;
 }
 </style>

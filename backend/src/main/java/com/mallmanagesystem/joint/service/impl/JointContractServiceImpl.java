@@ -13,6 +13,7 @@ import com.mallmanagesystem.mapper.AssetSharedSpaceMapper;
 import com.mallmanagesystem.mapper.MerchantBrandMapper;
 import com.mallmanagesystem.mapper.BaseBusinessTypeMapper;
 import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.mapper.SysOrganizationMapper;
 import com.mallmanagesystem.service.ICodeRuleService;
 import com.mallmanagesystem.entity.BaseBusinessType;
 import com.mallmanagesystem.entity.SysDept;
@@ -23,6 +24,7 @@ import com.mallmanagesystem.entity.AssetShop;
 import com.mallmanagesystem.entity.MerchantBrand;
 import com.mallmanagesystem.entity.BaseBusinessType;
 import com.mallmanagesystem.entity.SysDept;
+import com.mallmanagesystem.entity.SysOrganization;
 import com.mallmanagesystem.workflow.service.IWorkflowService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -72,6 +74,7 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
     private final ICodeRuleService codeRuleService;
     private final AssetSharedSpaceMapper assetSharedSpaceMapper;
     private final DataScopeHelper dataScopeHelper;
+    private final SysOrganizationMapper organizationMapper;
 
     @Lazy
     @Autowired(required = false)
@@ -685,6 +688,13 @@ public class JointContractServiceImpl extends ServiceImpl<JointContractMapper, J
     private JointContractListVO convertToListVO(JointContract contract) {
         JointContractListVO vo = new JointContractListVO();
         BeanUtils.copyProperties(contract, vo);
+        // 解析门店名称
+        if (contract.getOrgId() != null) {
+            SysOrganization org = organizationMapper.selectById(contract.getOrgId());
+            if (org != null) {
+                vo.setOrgName(org.getOrgName());
+            }
+        }
         // 解析品牌名称
         if (vo.getMainBrand() == null || vo.getMainBrand().isEmpty()) {
             vo.setMainBrand(resolveFirstBrandName(contract.getBrandIds()));

@@ -54,7 +54,7 @@
     <!-- 底部按钮 -->
     <view class="bottom-bar">
       <button class="add-btn" @click="handleAdd">
-        <text class="btn-icon">+</text>
+        <AppIcon name="plus" color="#FFFFFF" :size="32" />
         <text>添加开票信息</text>
       </button>
     </view>

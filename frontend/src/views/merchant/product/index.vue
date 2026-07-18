@@ -55,18 +55,18 @@
         <div class="toolbar">
           <div class="toolbar-left">
             <el-button type="primary" v-hasPermi="['merchant:product:add']" @click="handleAdd">
-              <Icon name="Plus" :size="14" /> {{ t('merchant.product.addProduct') }}
+              <Plus :size="14" /> {{ t('merchant.product.addProduct') }}
             </el-button>
             <el-button plain v-hasPermi="['merchant:product:import']" @click="importVisible = true">
-              <Icon name="Upload" :size="14" /> {{ t('merchant.product.excelImport') }}
+              <Upload :size="14" /> {{ t('merchant.product.excelImport') }}
             </el-button>
             <el-button type="danger" plain v-hasPermi="['merchant:product:remove']" :disabled="selectedIds.length === 0" @click="handleBatchDelete">
-              <Icon name="Trash2" :size="14" /> {{ t('merchant.product.batchDelete') }}
+              <Trash2 :size="14" /> {{ t('merchant.product.batchDelete') }}
             </el-button>
           </div>
           <div class="toolbar-right">
             <el-button plain @click="handleExport">
-              <Icon name="Download" :size="14" /> {{ t('common.export') }}
+              <Download :size="14" /> {{ t('common.export') }}
             </el-button>
           </div>
         </div>
@@ -164,13 +164,38 @@
               </template>
             </el-table-column>
 
-            <!-- 操作 -->
-            <el-table-column :label="t('common.operation')" width="120" fixed="right" align="center">
+            <!-- 审核状态 -->
+            <el-table-column :label="t('merchant.product.approvalStatus')" width="90" align="center">
               <template #default="{ row }">
-                <div class="row-actions">
-                  <el-button link type="primary" size="small" v-hasPermi="['merchant:product:edit']" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
-                  <el-button link type="danger" size="small" v-hasPermi="['merchant:product:remove']" @click="handleDelete(row)">{{ t('common.delete') }}</el-button>
-                </div>
+                <el-tag v-if="row.approvalStatus === 'APPROVED'" type="success" size="small">{{ t('merchant.product.approvalApproved') }}</el-tag>
+                <el-tag v-else type="info" size="small">{{ t('merchant.product.approvalDraft') }}</el-tag>
+              </template>
+            </el-table-column>
+
+            <!-- 操作 -->
+            <el-table-column :label="t('common.operation')" width="140" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.view') }}</el-button>
+                <el-dropdown trigger="click" @command="(cmd) => {
+                  if (cmd === 'edit') handleEditDirect(row)
+                  else if (cmd === 'delete') handleDelete(row)
+                  else if (cmd === 'approve') handleApprove(row)
+                }">
+                  <el-button link type="primary" size="small"><MoreVertical :size="14" /></el-button>
+                  <template #dropdown>
+                    <el-dropdown-menu>
+                      <el-dropdown-item v-if="checkPermi(['merchant:product:edit']) && row.approvalStatus !== 'APPROVED'" command="edit">
+                        {{ t('common.edit') }}
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="checkPermi(['merchant:product:approve']) && row.approvalStatus !== 'APPROVED'" command="approve">
+                        {{ t('merchant.product.approve') }}
+                      </el-dropdown-item>
+                      <el-dropdown-item v-if="checkPermi(['merchant:product:remove']) && row.approvalStatus !== 'APPROVED'" command="delete">
+                        <span style="color: var(--el-color-danger)">{{ t('common.delete') }}</span>
+                      </el-dropdown-item>
+                    </el-dropdown-menu>
+                  </template>
+                </el-dropdown>
               </template>
             </el-table-column>
           </el-table>
@@ -195,11 +220,13 @@
           <div class="form-header">
             <div class="header-left">
               <el-button @click="handleBack">
-                <Icon name="ArrowLeft" :size="14" />
+                <ArrowLeft :size="14" />
                 {{ t('merchant.product.backToList') }}
               </el-button>
               <div class="record-info">
                 <span class="record-code" v-if="editingId">{{ formData.productCode }}</span>
+                <el-tag v-if="editingId && formData.approvalStatus === 'APPROVED'" type="success" size="small" style="margin-left: 8px;">{{ t('merchant.product.approvalApproved') }}</el-tag>
+                <el-tag v-else-if="editingId" type="info" size="small" style="margin-left: 8px;">{{ t('merchant.product.approvalDraft') }}</el-tag>
                 <span v-if="isEditing && editingId" class="record-status editing">● {{ t('merchant.product.statusEditing') }}</span>
                 <span v-else-if="editingId && formData.status === 1" class="record-status active">● {{ t('merchant.product.enable') }}</span>
                 <span v-else-if="editingId" class="record-status draft">● {{ t('merchant.product.statusDraft') }}</span>
@@ -211,13 +238,20 @@
               <template v-if="isEditing">
                 <el-button @click="handleCancelEdit">{{ t('common.cancel') }}</el-button>
                 <el-button type="primary" @click="handleSave" :loading="saving">
-                  <Icon name="Save" :size="14" />
+                  <Save :size="14" />
                   {{ t('common.save') }}
                 </el-button>
               </template>
               <template v-else>
-                <el-button type="primary" @click="isEditing = true" v-hasPermi="['merchant:product:edit']">
-                  <Icon name="Pencil" :size="14" />
+                <el-button v-if="editingId" @click="handleCopyProduct" v-hasPermi="['merchant:product:add']">
+                  <Copy :size="14" />
+                  {{ t('merchant.product.copyProduct') }}
+                </el-button>
+                <el-button v-if="editingId && formData.approvalStatus !== 'APPROVED'" type="success" v-hasPermi="['merchant:product:approve']" @click="handleApproveFromForm">
+                  {{ t('merchant.product.approve') }}
+                </el-button>
+                <el-button type="primary" @click="isEditing = true; editingBindingIndex = -1" v-hasPermi="['merchant:product:edit']" :disabled="formData.approvalStatus === 'APPROVED'">
+                  <Pencil :size="14" />
                   {{ t('common.edit') }}
                 </el-button>
               </template>
@@ -225,7 +259,7 @@
           </div>
         </template>
 
-        <el-form :model="formData" label-width="110px">
+        <el-form ref="formRef" :model="formData" :rules="formRules" label-width="110px">
           <el-tabs v-model="activeTab">
             <!-- Tab1: 基本信息 -->
             <el-tab-pane name="basic">
@@ -237,10 +271,10 @@
                 <div class="section-title">{{ t('merchant.product.basicInfo') }}</div>
                 <div class="form-basic-grid">
                   <!-- Row 1: A编码 B名称 C全称 | 图片(跨3行) -->
-                  <el-form-item :label="t('merchant.product.productCode')" prop="productCode">
-                    <el-input v-model="formData.productCode" :placeholder="t('merchant.product.codeAutoGenerate')" clearable :disabled="!isEditing" style="font-family: 'SF Mono', 'Menlo', monospace;" />
+                  <el-form-item :label="t('merchant.product.productCode')" prop="productCode" :required="!editingId">
+                    <el-input v-model="formData.productCode" :placeholder="editingId ? t('merchant.product.codeAutoGenerate') : t('merchant.product.codeManualInput')" clearable :disabled="!isEditing || !!editingId" style="font-family: 'SF Mono', 'Menlo', monospace;" />
                   </el-form-item>
-                  <el-form-item :label="t('merchant.product.productName')" prop="productName">
+                  <el-form-item :label="t('merchant.product.productName')" prop="productName" required>
                     <el-input v-model="formData.productName" :placeholder="t('merchant.product.productNamePlaceholder')" clearable :disabled="!isEditing" />
                   </el-form-item>
                   <el-form-item :label="t('merchant.product.fullName')">
@@ -266,7 +300,7 @@
                           class="uploaded-image"
                         />
                         <div v-else class="image-placeholder">
-                          <Icon name="Upload" :size="28" />
+                          <Upload :size="28" />
                           <span>{{ t('merchant.product.clickUpload') }}</span>
                         </div>
                       </el-upload>
@@ -317,7 +351,7 @@
                 <div class="section-title" style="margin-top: 32px;">{{ t('merchant.product.identityAndSpec') }}</div>
                 <el-row :gutter="16">
                   <el-col :span="6">
-                    <el-form-item :label="t('merchant.product.barcode')">
+                    <el-form-item :label="t('merchant.product.barcode')" prop="barcode">
                       <el-input v-model="formData.barcode" :placeholder="t('merchant.product.barcodePlaceholder')" clearable :disabled="!isEditing" />
                     </el-form-item>
                   </el-col>
@@ -419,7 +453,7 @@
                       </el-form-item>
                     </el-col>
                     <el-col :span="6">
-                      <el-form-item :label="t('merchant.product.inputTaxRate')">
+                      <el-form-item :label="t('merchant.product.inputTaxRate')" prop="inputTaxRate" required>
                         <el-select v-model="formData.inputTaxRate" style="width: 100%" :teleported="false" :disabled="!isEditing">
                           <el-option :label="'13%'" :value="13" />
                           <el-option :label="'9%'" :value="9" />
@@ -430,7 +464,7 @@
                       </el-form-item>
                     </el-col>
                     <el-col :span="6">
-                      <el-form-item :label="t('merchant.product.outputTaxRate')">
+                      <el-form-item :label="t('merchant.product.outputTaxRate')" prop="outputTaxRate" required>
                         <el-select v-model="formData.outputTaxRate" style="width: 100%" :teleported="false" :disabled="!isEditing">
                           <el-option :label="'13%'" :value="13" />
                           <el-option :label="'9%'" :value="9" />
@@ -471,15 +505,15 @@
                     {{ t('merchant.product.boundCount', { count: formBindings.length }) }}
                   </div>
                   <el-button type="primary" size="small" v-hasPermi="['merchant:product:edit']" :disabled="!isEditing" @click="handleAddBinding">
-                    <Icon name="Plus" :size="14" /> {{ t('merchant.product.addBinding') }}
+                    <Plus :size="14" /> {{ t('merchant.product.addBinding') }}
                   </el-button>
                 </div>
 
                 <div class="binding-table-wrap">
                   <el-table :data="formBindings" border size="small" style="width: 100%;">
                     <el-table-column :label="t('merchant.product.contractNo')" min-width="180">
-                      <template #default="{ row }">
-                        <span v-if="!isEditing || isContractExpired(row)" class="code-col">{{ row.contractNo || '-' }}</span>
+                      <template #default="{ row, $index }">
+                        <span v-if="!isRowEditing($index) || isContractExpired(row)" class="code-col">{{ row.contractNo || '-' }}</span>
                         <el-select
                           v-else
                           v-model="row.contractId"
@@ -490,8 +524,8 @@
                         >
                           <el-option
                             v-for="c in contractOptions"
-                            :key="c.id"
-                            :label="c.contractNo"
+                            :key="(c.contractTypeLabel || '租赁') + '-' + c.id"
+                            :label="`[${c.contractTypeLabel || '租赁'}] ${c.contractNo}`"
                             :value="c.id"
                           />
                         </el-select>
@@ -502,67 +536,76 @@
                       <template #default="{ row }">{{ row.merchantName || '-' }}</template>
                     </el-table-column>
 
-                    <el-table-column :label="t('merchant.product.assetName')" width="110" show-overflow-tooltip>
-                      <template #default="{ row }">{{ row.assetName || '-' }}</template>
+                    <el-table-column label="门店" width="100" show-overflow-tooltip>
+                      <template #default="{ row }">{{ row.orgName || '-' }}</template>
                     </el-table-column>
 
-                    <el-table-column :label="t('merchant.product.salesDeptName')" width="100" show-overflow-tooltip>
-                      <template #default="{ row }">{{ row.salesDeptName || '-' }}</template>
-                    </el-table-column>
-
-                    <el-table-column :label="t('merchant.product.settlementMethod')" width="100" align="center">
-                      <template #default="{ row }">
-                        <template v-if="!isEditing || isContractExpired(row)">
-                          <span v-if="row.settlementMethod === 'COMMISSION'" class="settlement-tag rate">{{ t('merchant.product.settlementCommission') }}</span>
-                          <span v-else-if="row.settlementMethod === 'JOINT'" class="settlement-tag joint">{{ t('merchant.product.typeJoint') }}</span>
-                          <span v-else class="settlement-tag rent">{{ t('merchant.product.settlementRent') }}</span>
-                        </template>
-                        <el-select v-else v-model="row.settlementMethod" size="small" style="width: 100%"
-                          popper-class="table-inner-popper">
-                          <el-option :label="t('merchant.product.settlementRent')" value="RENT" />
-                          <el-option :label="t('merchant.product.settlementCommission')" value="COMMISSION" />
-                          <el-option :label="t('merchant.product.settlementPurchase')" value="PURCHASE" />
-                          <el-option :label="t('merchant.product.typeJoint')" value="JOINT" />
+                    <el-table-column :label="t('merchant.product.assetName')" width="120" show-overflow-tooltip>
+                      <template #default="{ row, $index }">
+                        <template v-if="!isRowEditing($index) || isContractExpired(row)">{{ formatAssetName(row.assetName) }}</template>
+                        <el-select v-else v-model="row.assetName" size="small" style="width: 100%" popper-class="table-inner-popper" :placeholder="t('common.selectPlaceholder')">
+                          <el-option v-for="a in getAssetOptions(row)" :key="a" :label="formatAssetName(a)" :value="a" />
                         </el-select>
                       </template>
                     </el-table-column>
 
-                    <el-table-column :label="t('merchant.product.commissionRate')" width="80" align="right">
-                      <template #default="{ row }">
-                        <template v-if="!isEditing || isContractExpired(row)">
-                          {{ row.commissionRate != null ? row.commissionRate + '%' : '—' }}
-                        </template>
-                        <el-input-number v-else v-model="row.commissionRate" :min="0" :max="100" :precision="2" :controls="false" size="small" style="width: 65px" />
+                    <el-table-column :label="t('merchant.product.salesDeptName')" width="110" show-overflow-tooltip>
+                      <template #default="{ row, $index }">
+                        <template v-if="!isRowEditing($index) || isContractExpired(row)">{{ row.salesDeptName || '-' }}</template>
+                        <el-select v-else v-model="row.salesDeptName" size="small" style="width: 100%" popper-class="table-inner-popper" :placeholder="t('common.selectPlaceholder')">
+                          <el-option v-for="d in getDeptOptions(row)" :key="d" :label="d" :value="d" />
+                        </el-select>
                       </template>
                     </el-table-column>
 
-                    <el-table-column :label="t('merchant.product.retailPrice')" width="90" align="right">
+                    <el-table-column label="经营方式" width="80" align="center">
                       <template #default="{ row }">
-                        <template v-if="!isEditing">
+                        <span v-if="row.contractTypeLabel === '联营'" class="settlement-tag joint">联营</span>
+                        <span v-else-if="row.contractTypeLabel === '自营采购'" class="settlement-tag self">自营</span>
+                        <span v-else class="settlement-tag rent">租赁</span>
+                      </template>
+                    </el-table-column>
+
+                    <el-table-column label="扣率" width="80" align="right">
+                      <template #default="{ row }">
+                        <template v-if="row.contractTypeLabel === '自营采购' || row.contractTypeLabel === '租赁'">—</template>
+                        <template v-else>{{ row.commissionRate != null ? row.commissionRate + '%' : '—' }}</template>
+                      </template>
+                    </el-table-column>
+
+                    <el-table-column width="90" align="right">
+                      <template #header>
+                        <span :class="{ 'required-header': formData.productType === 'SINGLE' }">{{ t('merchant.product.retailPrice') }}</span>
+                      </template>
+                      <template #default="{ row, $index }">
+                        <template v-if="!isRowEditing($index)">
                           <span class="price">{{ row.retailPrice != null ? '¥' + row.retailPrice : '-' }}</span>
                         </template>
-                        <el-input-number v-else v-model="row.retailPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row)" />
+                        <el-input-number v-else v-model="row.retailPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row) || formData.productType !== 'SINGLE'" />
                       </template>
                     </el-table-column>
 
                     <el-table-column :label="t('merchant.product.purchasePrice')" width="90" align="right">
-                      <template #default="{ row }">
-                        <template v-if="!isEditing">{{ row.costPrice != null ? '¥' + row.costPrice : '-' }}</template>
-                        <el-input-number v-else v-model="row.costPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row)" />
+                      <template #default="{ row, $index }">
+                        <template v-if="!isRowEditing($index)">{{ row.costPrice != null ? '¥' + row.costPrice : '-' }}</template>
+                        <template v-else-if="formData.productType === 'SINGLE' && row.contractTypeLabel === '自营采购'">
+                          <el-input-number v-model="row.costPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row)" />
+                        </template>
+                        <template v-else>{{ row.costPrice != null ? '¥' + row.costPrice : '-' }}</template>
                       </template>
                     </el-table-column>
 
                     <el-table-column :label="t('merchant.product.wholesalePrice')" width="90" align="right">
-                      <template #default="{ row }">
-                        <template v-if="!isEditing">{{ row.wholesalePrice != null ? '¥' + row.wholesalePrice : '-' }}</template>
-                        <el-input-number v-else v-model="row.wholesalePrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row)" />
+                      <template #default="{ row, $index }">
+                        <template v-if="!isRowEditing($index)">{{ row.wholesalePrice != null ? '¥' + row.wholesalePrice : '-' }}</template>
+                        <el-input-number v-else v-model="row.wholesalePrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row) || formData.productType !== 'SINGLE'" />
                       </template>
                     </el-table-column>
 
                     <el-table-column :label="t('merchant.product.memberPrice')" width="90" align="right">
-                      <template #default="{ row }">
-                        <template v-if="!isEditing">{{ row.memberPrice != null ? '¥' + row.memberPrice : '-' }}</template>
-                        <el-input-number v-else v-model="row.memberPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row)" />
+                      <template #default="{ row, $index }">
+                        <template v-if="!isRowEditing($index)">{{ row.memberPrice != null ? '¥' + row.memberPrice : '-' }}</template>
+                        <el-input-number v-else v-model="row.memberPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 75px" :disabled="isContractExpired(row) || formData.productType !== 'SINGLE'" />
                       </template>
                     </el-table-column>
 
@@ -577,12 +620,12 @@
                       </template>
                     </el-table-column>
 
-                    <el-table-column :label="t('common.operation')" width="100" align="center">
+                    <el-table-column :label="t('common.operation')" width="120" align="center">
                       <template #default="{ $index, row }">
-                        <div class="row-actions">
-                          <el-button link type="primary" size="small" :disabled="!isEditing || isContractExpired(row)" @click="handleEditBinding($index)">{{ t('common.edit') }}</el-button>
-                          <el-button link type="danger" size="small" :disabled="!isEditing" @click="handleRemoveBinding($index)">{{ t('merchant.product.unbind') }}</el-button>
-                        </div>
+                        <el-button link type="primary" size="small" :disabled="!isEditing || isContractExpired(row)" @click="handleEditBinding($index)">
+                          {{ editingBindingIndex === $index ? '完成' : '编辑' }}
+                        </el-button>
+                        <el-button link type="danger" size="small" :disabled="!isEditing" @click="handleRemoveBinding($index)">删除</el-button>
                       </template>
                     </el-table-column>
                   </el-table>
@@ -690,10 +733,16 @@
                         <span class="code-col">{{ row.skuCode }}</span>
                       </template>
                     </el-table-column>
-                    <el-table-column :label="t('merchant.product.skuName')" prop="skuName" min-width="160" show-overflow-tooltip />
+                    <el-table-column :label="t('merchant.product.skuName')" prop="skuName" min-width="160" show-overflow-tooltip>
+                      <template #default="{ row }">
+                        <el-input v-if="isEditing" v-model="row.skuName" size="small" />
+                        <span v-else>{{ row.skuName }}</span>
+                      </template>
+                    </el-table-column>
                     <el-table-column :label="t('merchant.product.skuBarcode')" prop="skuBarcode" width="140">
                       <template #default="{ row }">
-                        <span class="code-col">{{ row.skuBarcode }}</span>
+                        <el-input v-if="isEditing" v-model="row.skuBarcode" size="small" />
+                        <span v-else class="code-col">{{ row.skuBarcode }}</span>
                       </template>
                     </el-table-column>
                     <el-table-column :label="t('merchant.product.pluCode')" prop="pluCode" width="80">
@@ -718,14 +767,20 @@
                     </el-table-column>
                     <el-table-column :label="t('merchant.product.retailPrice')" width="90" align="right">
                       <template #default="{ row }">
-                        <el-input-number v-if="isEditing" v-model="row.retailPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 70px" />
+                        <el-input-number v-if="isEditing" v-model="row.retailPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 70px" :disabled="formData.productType !== 'SINGLE'" />
                         <span v-else>{{ row.retailPrice != null ? row.retailPrice : '-' }}</span>
                       </template>
                     </el-table-column>
-                    <el-table-column :label="t('merchant.product.costPrice')" width="90" align="right">
+                    <el-table-column :label="t('merchant.product.costPrice')" width="120" align="right">
                       <template #default="{ row }">
-                        <el-input-number v-if="isEditing" v-model="row.costPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 70px" />
+                        <el-input-number v-if="isEditing" v-model="row.costPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 90px" :disabled="formData.productType !== 'SINGLE'" />
                         <span v-else>{{ row.costPrice != null ? row.costPrice : '-' }}</span>
+                      </template>
+                    </el-table-column>
+                    <el-table-column :label="t('merchant.product.wholesalePrice')" width="120" align="right">
+                      <template #default="{ row }">
+                        <el-input-number v-if="isEditing" v-model="row.wholesalePrice" :min="0" :precision="2" :controls="false" size="small" style="width: 90px" :disabled="formData.productType !== 'SINGLE'" />
+                        <span v-else>{{ row.wholesalePrice != null ? row.wholesalePrice : '-' }}</span>
                       </template>
                     </el-table-column>
                     <el-table-column :label="t('merchant.product.isSalesReport')" width="80" align="center">
@@ -741,10 +796,13 @@
                       </template>
                     </el-table-column>
                     <el-table-column :label="t('merchant.product.sort')" prop="sort" width="60" align="center" />
-                    <el-table-column :label="t('common.operation')" width="80" align="center" v-if="isEditing">
+                    <el-table-column :label="t('common.operation')" width="120" align="center">
                       <template #default="{ row, $index }">
                         <div class="row-actions">
-                          <el-button link type="danger" size="small" @click="handleDeleteSku($index)">
+                          <el-button link type="primary" size="small" @click="handleOpenUom(row)">
+                            包装
+                          </el-button>
+                          <el-button link type="danger" size="small" @click="handleDeleteSku($index)" v-if="isEditing">
                             {{ t('common.delete') }}
                           </el-button>
                         </div>
@@ -817,6 +875,66 @@
         </el-button>
       </template>
     </el-dialog>
+
+    <!-- ========== 包装单位管理弹窗 ========== -->
+    <el-dialog v-model="uomVisible" title="包装单位管理" width="720px" destroy-on-close>
+      <div v-if="uomSkuInfo" style="margin-bottom: 12px; font-size: 13px; color: var(--el-text-color-secondary);">
+        SKU: <span style="font-weight: 600; color: var(--el-text-color-primary);">{{ uomSkuInfo.skuCode || '-' }}</span>
+        &nbsp;{{ uomSkuInfo.skuName || '' }}
+      </div>
+      <div class="uom-toolbar">
+        <el-button type="primary" size="small" @click="handleAddUomRow">
+          <Plus :size="14" /> 添加包装单位
+        </el-button>
+      </div>
+      <el-table :data="uomList" border size="small" style="width: 100%;">
+        <el-table-column label="单位名称" width="120">
+          <template #default="{ row }">
+            <el-input v-model="row.uomName" size="small" placeholder="如：箱、瓶" />
+          </template>
+        </el-table-column>
+        <el-table-column label="单位编码" width="100">
+          <template #default="{ row }">
+            <el-input v-model="row.uomCode" size="small" placeholder="如：CTN" />
+          </template>
+        </el-table-column>
+        <el-table-column label="换算率" width="110" align="right">
+          <template #header>
+            <span style="color: var(--el-color-danger);">*</span> 换算率
+          </template>
+          <template #default="{ row }">
+            <el-input-number v-model="row.conversionRate" :min="1" :precision="0" :controls="false" size="small" style="width: 80px" />
+          </template>
+        </el-table-column>
+        <el-table-column label="基本单位" width="70" align="center">
+          <template #default="{ row }">
+            <el-checkbox v-model="row.isBase" :true-value="1" :false-value="0" @change="handleUomBaseChange(row)" />
+          </template>
+        </el-table-column>
+        <el-table-column label="采购单位" width="70" align="center">
+          <template #default="{ row }">
+            <el-checkbox v-model="row.isPurchase" :true-value="1" :false-value="0" />
+          </template>
+        </el-table-column>
+        <el-table-column label="零售单位" width="70" align="center">
+          <template #default="{ row }">
+            <el-checkbox v-model="row.isRetail" :true-value="1" :false-value="0" />
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="60" align="center">
+          <template #default="{ $index }">
+            <el-button link type="danger" size="small" @click="uomList.splice($index, 1)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <div style="margin-top: 8px; font-size: 12px; color: var(--el-text-color-placeholder);">
+        换算率 = 1个该包装单位包含多少个基本单位。如：1箱=24瓶，则箱的换算率为24，瓶为基本单位(换算率=1)
+      </div>
+      <template #footer>
+        <el-button @click="uomVisible = false">取消</el-button>
+        <el-button type="primary" :loading="uomSaving" @click="handleSaveUom">保存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -826,13 +944,17 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { checkPermi } from '@/directives/hasPermi'
 import {
-  getProductPage, editProduct, saveWithBinding, batchSaveWithBinding, removeProduct,
-  getSkuList, generateSkus, saveSkuList, deleteSku
+  getProductPage, editProduct, saveWithBinding, batchSaveWithBinding, removeProduct, getProductDetail,
+  getSkuList, generateSkus, saveSkuList, deleteSku, approveProduct,
+  getUomList, saveUomList
 } from '@/api/merchant/product'
 import { getBindingsByProduct } from '@/api/merchant/productContract'
+import { getItemsByProduct } from '@/api/self/index'
 import { getBusinessTypeTree } from '@/api/system/businessType'
 import { getBrandList } from '@/api/merchant/brand'
 import { getActiveContractList } from '@/api/merchant/contract'
+import { getContractPage as getJointContractPage } from '@/api/joint/contract'
+import { getActivePurchaseContracts } from '@/api/self/index'
 import { getToken } from '@/utils/auth'
 import Icon from '@/components/Icon/index.vue'
 
@@ -896,8 +1018,22 @@ const loadBrandOptions = async () => {
 }
 const loadContractOptions = async () => {
   try {
-    const res = await getActiveContractList()
-    contractOptions.value = (res.code === 200 ? res.data : res) || []
+    const [rentalRes, jointRes, selfPurchaseRes] = await Promise.all([
+      getActiveContractList().catch(() => ({ data: [] })),
+      getJointContractPage({ pageNum: 1, pageSize: 500, status: 'EFFECTIVE' }).catch(() => ({ data: { records: [] } })),
+      getActivePurchaseContracts().catch(() => ({ data: [] }))
+    ])
+    const rentalList = (rentalRes.code === 200 ? rentalRes.data : rentalRes) || []
+    rentalList.forEach(c => { c.contractTypeLabel = '租赁' })
+    const jointList = (jointRes.code === 200 ? (jointRes.data?.records || []) : (jointRes.data?.records || [])) || []
+    jointList.forEach(c => { c.contractTypeLabel = '联营'; c.id = c.id || c.contractId })
+    const selfPurchaseList = (selfPurchaseRes.code === 200 ? selfPurchaseRes.data : selfPurchaseRes) || []
+    selfPurchaseList.forEach(c => {
+      c.contractTypeLabel = '自营采购'
+      c.merchantId = c.supplierId
+      c.merchantName = c.supplierName
+    })
+    contractOptions.value = [...rentalList, ...jointList, ...selfPurchaseList]
   } catch (e) { console.error('加载合同列表失败', e) }
 }
 
@@ -932,12 +1068,13 @@ const isContractExpired = (row) => {
 const showForm = ref(false)
 const isEditing = ref(false)
 const saving = ref(false)
+const editingBindingIndex = ref(-1)  // 当前正在编辑的绑定行索引，-1=无
 const activeTab = ref('basic')
 const editingId = ref(null)
 
 const defaultFormData = () => ({
   productName: '', productType: 'SINGLE', categoryId: null, brandId: null,
-  barcode: '', barcodeType: 'EAN13', sku: '', specification: '', unit: '件', imageUrl: '', status: 1, remark: '',
+  barcode: '', barcodeType: 'EAN13', sku: '', specification: '', unit: '件', imageUrl: '', status: 1, approvalStatus: 'DRAFT', remark: '',
   fullName: '', pinyinCode: '', origin: '', season: null,
   shelfLifeDays: null, weight: null, colorPattern: '', qualityGrade: null, materialContent: '',
   isBulk: false, isSpecialSale: false, allowDecimalQty: false, isFresh: false,
@@ -945,7 +1082,17 @@ const defaultFormData = () => ({
 })
 
 const formData = ref(defaultFormData())
+const formRef = ref(null)
 const formBindings = ref([])
+const selfPurchaseBindings = ref([])
+
+// ==================== 表单校验规则 ====================
+const formRules = computed(() => ({
+  productName: [{ required: true, message: t('merchant.product.productNameRequired') || '请输入商品名称', trigger: 'blur' }],
+  productCode: [{ required: true, message: t('merchant.product.productCodeRequired') || '请输入商品编码', trigger: 'blur' }],
+  inputTaxRate: [{ required: true, message: t('merchant.product.inputTaxRateRequired') || '请选择进项税率', trigger: 'change' }],
+  outputTaxRate: [{ required: true, message: t('merchant.product.outputTaxRateRequired') || '请选择销项税率', trigger: 'change' }],
+}))
 
 // 税务信息折叠
 const taxExpanded = ref(true)
@@ -986,6 +1133,7 @@ const handleBack = () => {
 
 const handleCancelEdit = () => {
   isEditing.value = false
+  editingBindingIndex.value = -1
   // Reload original data
   if (editingId.value) {
     handleEdit(tableData.value.find(r => r.id === editingId.value) || { id: editingId.value })
@@ -1002,6 +1150,7 @@ const handleAdd = async () => {
   skuConfig.dim2Values = []
   editingId.value = null
   isEditing.value = true
+  editingBindingIndex.value = -1
   activeTab.value = 'basic'
   showForm.value = true
   await loadDropdowns()
@@ -1013,7 +1162,7 @@ const handleEdit = async (row) => {
     productCode: row.productCode || '', productName: row.productName, productType: row.productType || 'SINGLE',
     categoryId: row.categoryId, brandId: row.brandId,
     barcode: row.barcode, barcodeType: row.barcodeType || 'EAN13', sku: row.sku, specification: row.specification,
-    unit: row.unit, imageUrl: row.imageUrl, status: row.status, remark: row.remark || '',
+    unit: row.unit, imageUrl: row.imageUrl, status: row.status, approvalStatus: row.approvalStatus || 'DRAFT', remark: row.remark || '',
     fullName: row.fullName || '', pinyinCode: row.pinyinCode || '',
     origin: row.origin || '', season: row.season || null,
     shelfLifeDays: row.shelfLifeDays || null, weight: row.weight || null,
@@ -1027,6 +1176,7 @@ const handleEdit = async (row) => {
     taxCategory: row.taxCategory || '',
   })
   isEditing.value = false
+  editingBindingIndex.value = -1
   activeTab.value = 'basic'
   showForm.value = true
   await loadDropdowns()
@@ -1040,23 +1190,40 @@ const handleEdit = async (row) => {
       merchantId: b.merchantId,
       commissionRate: b.commissionRate != null ? Number(b.commissionRate) : 0,
       retailPrice: b.retailPrice != null ? Number(b.retailPrice) : null,
-      costPrice: b.costPrice != null ? Number(b.costPrice) : null,
+      costPrice: b.purchasePrice != null ? Number(b.purchasePrice) : null,
+      wholesalePrice: b.wholesalePrice != null ? Number(b.wholesalePrice) : null,
+      memberPrice: b.memberPrice != null ? Number(b.memberPrice) : null,
       settlementMethod: b.settlementMethod || 'RENT',
       isDefault: b.isDefault,
       contractNo: b.contractNo,
       contractStatus: b.contractStatus,
-      assetName: b.assetName,
+      assetName: parseAssetOptions(b.assetName)[0] || b.assetName || '',
       assetId: b.assetId,
       contractEnd: b.contractEnd,
       merchantName: b.merchantName,
       salesDeptName: b.salesDeptName,
+      contractTypeLabel: b.contractType === 'SELF' ? '自营采购' : (b.contractType === 'JOINT' ? '联营' : '租赁'),
+      orgName: b.orgName || '',
     }))
+    formData.value._bindings = [...formBindings.value]
   } catch (e) {
     console.error('加载商品绑定失败', e)
     formBindings.value = []
   }
+  // Load self-purchase contract bindings (via binding table)
+  try {
+    await getItemsByProduct(row.id)
+  } catch (e) {
+    console.error('加载采购合同关联失败', e)
+  }
   // Load SKUs
   loadSkus(row.id)
+}
+
+// 列表页"编辑"按钮：加载详情后直接进入编辑模式
+const handleEditDirect = async (row) => {
+  await handleEdit(row)
+  isEditing.value = true
 }
 
 const loadDropdowns = async () => {
@@ -1078,10 +1245,56 @@ const loadSkus = async (productId) => {
 }
 
 const handleSave = async () => {
+  // 表单校验
+  if (formRef.value) {
+    try { await formRef.value.validate() } catch { ElMessage.warning(t('merchant.product.pleaseFillRequired') || '请填写必填项'); return }
+  }
+  // 冲突控制：绑定行正在编辑时不允许保存
+  if (editingBindingIndex.value >= 0) {
+    ElMessage.warning('请先完成第' + (editingBindingIndex.value + 1) + '行合同绑定的编辑')
+    return
+  }
+  // SKU为空时自动生成一条默认SKU
+  if (skuList.value.length === 0) {
+    const firstBinding = formBindings.value.find(b => b.contractId)
+    skuList.value.push({
+      skuCode: '',
+      skuName: formData.value.productName || '',
+      skuBarcode: formData.value.barcode || '',
+      pluCode: '',
+      dim1Value: '',
+      dim2Value: '',
+      retailPrice: firstBinding?.retailPrice ?? null,
+      costPrice: firstBinding?.costPrice ?? null,
+      wholesalePrice: firstBinding?.wholesalePrice ?? null,
+      isSalesReport: 1,
+      isInventoryManage: 1,
+      isDefault: 1,
+      sort: 1,
+    })
+  }
+  // 合同绑定校验
+  const isSingle = formData.value.productType === 'SINGLE'
+  for (let i = 0; i < formBindings.value.length; i++) {
+    const b = formBindings.value[i]
+    if (!b.contractId) { ElMessage.warning(`第${i + 1}行绑定未选择合同`); return }
+    // 单品必填零售价
+    if (isSingle && b.retailPrice == null) { ElMessage.warning(`第${i + 1}行绑定未填写零售价`); return }
+    // 单品+自营必填采购价
+    if (isSingle && b.contractTypeLabel === '自营采购' && b.costPrice == null) { ElMessage.warning(`第${i + 1}行绑定未填写采购价`); return }
+    // 联营必填扣率
+    if (b.contractTypeLabel === '联营' && (b.commissionRate == null || b.commissionRate === 0)) { ElMessage.warning(`第${i + 1}行绑定未填写扣率`); return }
+    // 品类+联营/租赁 必填扣率
+    if (!isSingle && b.contractTypeLabel !== '自营采购' && (b.commissionRate == null || b.commissionRate === 0)) { ElMessage.warning(`第${i + 1}行绑定未填写扣率`); return }
+  }
   saving.value = true
   try {
     const data = { ...formData.value }
     if (editingId.value) data.id = editingId.value
+    // 条码为空时自动生成
+    if (!data.barcode || !data.barcode.trim()) {
+      data.barcode = 'BC' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase()
+    }
     // Convert booleans to integers
     data.isBulk = data.isBulk ? 1 : 0
     data.isSpecialSale = data.isSpecialSale ? 1 : 0
@@ -1096,20 +1309,34 @@ const handleSave = async () => {
         merchantId: b.merchantId,
         commissionRate: b.commissionRate,
         retailPrice: b.retailPrice,
-        costPrice: b.costPrice,
+        purchasePrice: b.costPrice,
+        wholesalePrice: b.wholesalePrice,
+        memberPrice: b.memberPrice,
         settlementMethod: b.settlementMethod,
         isDefault: b.isDefault || 0,
       }))
-    await saveWithBinding(data)
+    const res = await saveWithBinding(data)
+    const newId = editingId.value || (res && (res.code === 200 ? res.data : res))
     // Save SKUs if product is saved
-    const savedId = editingId.value || data.id
+    const savedId = newId || data.id
     if (savedId && skuList.value.length > 0) {
       await saveSkuList(savedId, skuList.value)
     }
     ElMessage.success(t('merchant.product.saveSuccess'))
     isEditing.value = false
     editingId.value = savedId
-    handleBack()
+    // 重新加载当前商品数据，留在详情页
+    if (savedId) {
+      try {
+        const detailRes = await getProductDetail(savedId)
+        const detail = (detailRes.code === 200 ? detailRes.data : detailRes)
+        if (detail) {
+          await handleEdit(detail)
+        }
+      } catch (e) {
+        console.error('重新加载商品详情失败', e)
+      }
+    }
   } catch (e) {
     console.error('保存商品失败', e)
   } finally {
@@ -1133,38 +1360,85 @@ const handleImageUploadSuccess = (response) => {
 
 // ==================== 合同绑定 ====================
 const handleAddBinding = () => {
+  const newIndex = formBindings.value.length
   formBindings.value.push({
     bindingId: null, contractId: null, merchantId: null,
     commissionRate: 0, retailPrice: null, costPrice: null,
     wholesalePrice: null, memberPrice: null,
     settlementMethod: 'RENT', isDefault: 0,
     contractNo: '', contractStatus: '', assetName: '', assetId: null, contractEnd: '', merchantName: '',
+    salesDeptName: '', contractTypeLabel: '', orgName: '',
   })
+  editingBindingIndex.value = newIndex
 }
 
 const handleRemoveBinding = (index) => {
   formBindings.value.splice(index, 1)
 }
 
-// 编辑绑定行（暂无独立编辑弹窗，直接在表格编辑）
+// 编辑绑定行
 const handleEditBinding = (index) => {
-  // Already inline editable when isEditing=true
+  editingBindingIndex.value = editingBindingIndex.value === index ? -1 : index
+}
+
+// 判断绑定行是否处于可编辑状态
+const isRowEditing = (index) => isEditing.value && editingBindingIndex.value === index
+
+// 清洗铺位名：去掉"铺位"前缀和方括号
+const formatAssetName = (name) => {
+  if (!name) return '-'
+  return name.replace(/[\[\]【】"]/g, '').replace(/^铺位/, '').trim() || name
+}
+
+// 解析逗号分隔的铺位字符串为数组
+const parseAssetOptions = (raw) => {
+  if (!raw) return []
+  const cleaned = raw.replace(/[\[\]"]/g, '')
+  return cleaned.split(/[,，]/).map(s => s.trim()).filter(Boolean)
+}
+
+// 根据绑定行的 contractId 从 contractOptions 中查找铺位选项
+const getAssetOptions = (row) => {
+  if (!row.contractId) return []
+  const c = contractOptions.value.find(x => String(x.id) === String(row.contractId))
+  if (!c) return []
+  return parseAssetOptions(c.assetName || c.shopNames || '')
+}
+
+// 根据绑定行的 contractId 从 contractOptions 中查找销售部门选项
+const getDeptOptions = (row) => {
+  if (!row.contractId) return []
+  const c = contractOptions.value.find(x => String(x.id) === String(row.contractId))
+  if (!c) return []
+  const deptRaw = c.salesDeptName || c.saleDeptName || ''
+  return deptRaw ? [deptRaw] : []
 }
 
 const handleBindingContractChange = (row, contractId) => {
   if (!contractId) {
     row.merchantId = null; row.commissionRate = 0
-    row.assetName = ''; row.contractStatus = ''; row.merchantName = ''
+    row.assetName = ''; row.contractStatus = ''; row.merchantName = ''; row.salesDeptName = ''
     return
   }
   const c = contractOptions.value.find(x => String(x.id) === String(contractId))
   if (c) {
     row.merchantId = c.merchantId
     row.commissionRate = Number(c.commissionRate) || 0
-    row.assetName = c.assetName || ''
-    row.contractStatus = c.contractStatus || ''
+    row.contractStatus = c.contractStatus || c.status || ''
     row.merchantName = c.merchantName || ''
-    row.contractEnd = c.contractEnd || ''
+    row.contractEnd = c.contractEnd || c.endDate || ''
+    row.contractTypeLabel = c.contractTypeLabel || '租赁'
+    row.orgName = c.orgName || ''
+    // 铺位：自动选第一个
+    const assetOpts = parseAssetOptions(c.assetName || c.shopNames || '')
+    row.assetName = assetOpts.length > 0 ? assetOpts[0] : ''
+    // 销售部门：自动填入
+    const deptName = c.salesDeptName || c.saleDeptName || ''
+    row.salesDeptName = deptName
+    // 经营方式由合同类型自动决定
+    if (c.contractTypeLabel === '联营') row.settlementMethod = 'JOINT'
+    else if (c.contractTypeLabel === '自营采购') row.settlementMethod = 'SELF'
+    else row.settlementMethod = 'RENT'
   }
 }
 
@@ -1212,27 +1486,103 @@ const addDimTag = (event, field) => {
   event.target.value = ''
 }
 
-// 手动添加SKU
+// 手动添加SKU（从合同绑定带入条码、价格等信息）
 const handleAddManualSku = () => {
-  const code = formData.value.productCode ? formData.value.productCode + '-' + String(skuList.value.length + 1).padStart(2, '0') : ''
+  const code = formData.value.productCode ? formData.value.productCode + String(skuList.value.length + 1).padStart(3, '0') : ''
+  // 取第一个有效绑定作为默认值来源
+  const firstBinding = formBindings.value.find(b => b.contractId)
   skuList.value.push({
     skuCode: code,
     skuName: formData.value.productName || '',
-    skuBarcode: '',
+    skuBarcode: formData.value.barcode || '',
     pluCode: '',
     dim1Value: '',
     dim2Value: '',
-    retailPrice: null,
-    costPrice: null,
-    isSalesReport: true,
-    isInventoryManage: true,
-    isDefault: skuList.value.length === 0 ? true : false,
+    retailPrice: firstBinding?.retailPrice ?? null,
+    costPrice: firstBinding?.costPrice ?? null,
+    wholesalePrice: firstBinding?.wholesalePrice ?? null,
+    isSalesReport: 1,
+    isInventoryManage: 1,
+    isDefault: skuList.value.length === 0 ? 1 : 0,
     sort: skuList.value.length + 1,
   })
 }
 
 // ==================== 选择 & 删除 ====================
 const handleSelectionChange = (rows) => { selectedIds.value = rows.map(r => r.id) }
+
+// 复制商品：复制除编码/条码/ID外的所有信息到新商品编辑态
+const handleCopyProduct = () => {
+  const src = formData.value
+  formData.value = {
+    ...defaultFormData(),
+    productName: src.productName,
+    fullName: src.fullName || '',
+    productType: src.productType || 'SINGLE',
+    categoryId: src.categoryId,
+    brandId: src.brandId,
+    specification: src.specification || '',
+    unit: src.unit || '件',
+    origin: src.origin || '',
+    season: src.season || null,
+    pinyinCode: src.pinyinCode || '',
+    textureContent: src.textureContent || '',
+    weight: src.weight || null,
+    colorPattern: src.colorPattern || '',
+    qualityGrade: src.qualityGrade || '',
+    shelfLifeDays: src.shelfLifeDays || null,
+    customsTaxRate: src.customsTaxRate || null,
+    consumptionTaxRate: src.consumptionTaxRate || null,
+    inputTaxRate: src.inputTaxRate || null,
+    outputTaxRate: src.outputTaxRate || null,
+    taxCategory: src.taxCategory || '',
+    isBulk: src.isBulk || 0,
+    isSpecialSale: src.isSpecialSale || 0,
+    allowDecimalQty: src.allowDecimalQty || 0,
+    isFresh: src.isFresh || 0,
+    remark: src.remark || '',
+    imageUrl: src.imageUrl || '',
+  }
+  // 复制合同绑定
+  formBindings.value = src._bindings ? src._bindings.map(b => ({
+    ...b,
+    bindingId: null,
+  })) : []
+  // 复制SKU列表（编码重新生成）
+  skuList.value = []
+  editingId.value = null
+  isEditing.value = true
+  editingBindingIndex.value = -1
+  activeTab.value = 'basic'
+  ElMessage.success(t('merchant.product.copySuccess'))
+}
+
+// 审核（列表下拉菜单）
+const handleApprove = (row) => {
+  ElMessageBox.confirm(t('merchant.product.approveConfirm'), t('merchant.common.warning'), { type: 'warning' })
+    .then(async () => {
+      try {
+        await approveProduct(row.id)
+        ElMessage.success(t('merchant.product.approveSuccess'))
+        loadData()
+      } catch (e) { console.error('审核商品失败', e) }
+    }).catch(() => {})
+}
+
+// 审核（详情页按钮）
+const handleApproveFromForm = () => {
+  if (!editingId.value) return
+  ElMessageBox.confirm(t('merchant.product.approveConfirm'), t('merchant.common.warning'), { type: 'warning' })
+    .then(async () => {
+      try {
+        await approveProduct(editingId.value)
+        ElMessage.success(t('merchant.product.approveSuccess'))
+        const detailRes = await getProductDetail(editingId.value)
+        const detail = (detailRes.code === 200 ? detailRes.data : detailRes)
+        if (detail) { await handleEdit(detail) }
+      } catch (e) { console.error('审核商品失败', e) }
+    }).catch(() => {})
+}
 
 const handleDelete = (row) => {
   ElMessageBox.confirm(t('merchant.product.deleteConfirm'), t('merchant.common.warning'), { type: 'warning' })
@@ -1376,6 +1726,81 @@ const handleImportConfirm = async () => {
     importVisible.value = false; resetImport(); loadData()
   } catch (e) { console.error('导入失败', e) }
   finally { importSubmitting.value = false }
+}
+
+// ==================== 包装单位(UOM)管理 ====================
+const uomVisible = ref(false)
+const uomSaving = ref(false)
+const uomSkuInfo = ref(null)
+const uomList = ref([])
+
+const handleOpenUom = async (skuRow) => {
+  uomSkuInfo.value = { skuId: skuRow.id, skuCode: skuRow.skuCode, skuName: skuRow.skuName }
+  uomList.value = []
+  uomVisible.value = true
+  try {
+    const res = await getUomList(skuRow.id)
+    const list = (res.code === 200 ? res.data : res) || []
+    if (list.length > 0) {
+      uomList.value = list
+    }
+  } catch (e) {
+    console.error('加载包装单位失败', e)
+  }
+}
+
+const handleAddUomRow = () => {
+  uomList.value.push({
+    id: null,
+    skuId: uomSkuInfo.value.skuId,
+    uomName: '',
+    uomCode: '',
+    conversionRate: 1,
+    isBase: uomList.value.length === 0 ? 1 : 0,
+    isPurchase: 0,
+    isRetail: 0,
+    status: 1,
+  })
+}
+
+const handleUomBaseChange = (row) => {
+  if (row.isBase === 1) {
+    uomList.value.forEach(u => {
+      if (u !== row) u.isBase = 0
+    })
+    row.conversionRate = 1
+  }
+}
+
+const handleSaveUom = async () => {
+  if (uomList.value.length === 0) {
+    ElMessage.warning('请至少添加一个包装单位')
+    return
+  }
+  const hasEmpty = uomList.value.some(u => !u.uomName)
+  if (hasEmpty) {
+    ElMessage.warning('单位名称不能为空')
+    return
+  }
+  const hasBase = uomList.value.some(u => u.isBase === 1)
+  if (!hasBase) {
+    ElMessage.warning('必须设置一个基本单位')
+    return
+  }
+  uomSaving.value = true
+  try {
+    const data = uomList.value.map(u => ({
+      ...u,
+      skuId: uomSkuInfo.value.skuId,
+    }))
+    await saveUomList(data)
+    ElMessage.success('包装单位保存成功')
+    uomVisible.value = false
+  } catch (e) {
+    console.error('保存包装单位失败', e)
+  } finally {
+    uomSaving.value = false
+  }
 }
 
 // ==================== 初始化 ====================
@@ -1730,6 +2155,7 @@ onMounted(() => { loadData(); loadCategoryTree(); loadBrandOptions(); loadContra
   &.rate { background: var(--warning-alpha); color: var(--warning); }
   &.rent { background: var(--primary-alpha); color: var(--primary); }
   &.joint { background: var(--success-alpha); color: var(--success); }
+  &.self { background: var(--warning-alpha); color: var(--warning); }
 }
 .status-dot-label {
   display: inline-flex;
@@ -1908,8 +2334,16 @@ onMounted(() => { loadData(); loadCategoryTree(); loadBrandOptions(); loadContra
 .upload-section { width: 100%; }
 .result-section { width: 100%; flex-direction: column; display: flex; gap: 16px; }
 .error-list { .error-title { color: var(--el-color-danger); font-weight: bold; margin-bottom: 8px; } }
+
+// UOM包装单位
+.uom-toolbar {
+  margin-bottom: 10px;
+  display: flex;
+  justify-content: flex-start;
+}
 </style>
 
 <style lang="scss">
 .table-inner-popper { z-index: 9999 !important; }
+.required-header::before { content: '*'; color: var(--el-color-danger); margin-right: 2px; }
 </style>

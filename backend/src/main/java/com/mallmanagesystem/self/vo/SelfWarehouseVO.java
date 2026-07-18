@@ -19,8 +19,12 @@ public class SelfWarehouseVO {
     private String deptName;
     private String warehouseCode;
     private String warehouseName;
-    private String warehouseType;
-    private String warehouseTypeLabel;
+    private String locationType;
+    private String locationTypeLabel;
+    private Integer allowSales;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long shopId;
+    private String shopName;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long managerId;
     private String managerName;

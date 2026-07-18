@@ -458,7 +458,7 @@
     <div class="section-title" style="display: flex; align-items: center; justify-content: space-between;">
       <span>{{ t('merchant.contract.paymentCollectionInfo') }}</span>
       <el-button type="primary" plain size="small" @click="openProductDialog" :disabled="!formData.id">
-        <Icon name="Package" :size="14" />
+        <Package :size="14" />
         {{ t('merchant.product.viewProductList') }}
       </el-button>
     </div>

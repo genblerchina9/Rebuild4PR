@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>销售填报 - 小函云管家</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #E8E8F0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px 0; }
+  .phone { width: 375px; height: 812px; background: #F5F6FA; border-radius: 40px; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 150px; height: 30px; background: #000; border-radius: 0 0 20px 20px; z-index: 1000; }
+  .page-label { position: absolute; top: 40px; right: 12px; background: rgba(37,99,235,0.1); color: #2563EB; font-size: 10px; padding: 2px 8px; border-radius: 10px; z-index: 999; font-weight: 600; }
+  .nav { height: 88px; background: #FFFFFF; display: flex; align-items: flex-end; padding-bottom: 12px; justify-content: center; position: relative; border-bottom: 1px solid #E8E8F0; }
+  .nav-title { font-size: 17px; font-weight: 600; color: #1A1A2E; }
+  .content { height: calc(100% - 88px - 60px); overflow-y: auto; padding: 12px; padding-bottom: 20px; }
+  .content::-webkit-scrollbar { display: none; }
+  .section { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(37,99,235,0.06); }
+  .section-title { font-size: 14px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #F0F0F5; }
+  .form-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #F5F5FA; }
+  .form-row:last-child { border-bottom: none; }
+  .form-label { font-size: 13px; color: #5A5A72; }
+  .form-value { font-size: 13px; color: #1A1A2E; font-weight: 500; display: flex; align-items: center; gap: 4px; }
+  .form-value .arrow { color: #8C8CA1; font-size: 11px; }
+  .form-value.readonly { background: #F5F6FA; padding: 6px 10px; border-radius: 6px; color: #8C8CA1; }
+  .detail-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 12px; }
+  .detail-label { color: #8C8CA1; }
+  .detail-value { color: #1A1A2E; font-weight: 500; }
+  .type-select { background: #F5F6FA; border: 1px solid #E8E8F0; padding: 6px 10px; border-radius: 6px; font-size: 12px; color: #1A1A2E; min-width: 70px; }
+  .qty-input { width: 50px; text-align: center; border: 1px solid #E8E8F0; padding: 6px; border-radius: 6px; font-size: 12px; }
+  .amt-input { width: 90px; text-align: right; border: 1px solid #E8E8F0; padding: 6px; border-radius: 6px; font-size: 12px; }
+  .add-btn { width: 100%; padding: 10px; border: 1px dashed #C8C8D4; background: transparent; color: #8C8CA1; border-radius: 8px; font-size: 13px; margin-top: 8px; cursor: pointer; }
+  .total { text-align: right; font-size: 14px; font-weight: 700; color: #1A1A2E; margin-top: 10px; padding-top: 10px; border-top: 1px solid #F0F0F5; }
+  .pay-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; }
+  .pay-name { font-size: 13px; color: #1A1A2E; }
+  .pay-inputs { display: flex; align-items: center; gap: 6px; }
+  .pay-amt { width: 100px; text-align: right; border: 1px solid #E8E8F0; padding: 6px; border-radius: 6px; font-size: 12px; }
+  .pay-del { color: #8C8CA1; font-size: 16px; cursor: pointer; }
+  .img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .img-thumb { width: 100%; aspect-ratio: 1; background: #F5F6FA; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  .img-thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .img-remove { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; background: rgba(0,0,0,0.5); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; }
+  .img-add { width: 100%; aspect-ratio: 1; border: 1px dashed #C8C8D4; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8C8CA1; font-size: 20px; cursor: pointer; }
+  .img-add span { font-size: 11px; margin-top: 4px; }
+  textarea { width: 100%; border: 1px solid #E8E8F0; border-radius: 8px; padding: 10px; font-size: 13px; resize: none; font-family: inherit; }
+  textarea::placeholder { color: #8C8CA1; }
+  .submit-bar { height: 60px; background: #fff; border-top: 1px solid #E8E8F0; display: flex; align-items: center; justify-content: center; padding: 0 16px; position: relative; }
+  .btn-submit { flex: 1; background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff; border: none; padding: 12px; border-radius: 24px; font-size: 15px; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="page-label">15-销售填报</div>
+    <div class="nav">
+      <div class="nav-title">填报今日销售</div>
+    </div>
+    <div class="content">
+      <div class="section">
+        <div class="section-title">基本信息</div>
+        <div class="form-row">
+          <div class="form-label">商户</div>
+          <div class="form-value">星巴克咖啡 <span class="arrow">›</span></div>
+        </div>
+        <div class="form-row">
+          <div class="form-label">合同</div>
+          <div class="form-value">HT-2024-0086 A-102铺 <span class="arrow">›</span></div>
+        </div>
+        <div class="form-row">
+          <div class="form-label">上报日期</div>
+          <div class="form-value">2024-06-14 <span class="arrow">›</span></div>
+        </div>
+        <div class="form-row">
+          <div class="form-label">终端号</div>
+          <div class="form-value readonly">999480123</div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title">销售明细</div>
+        <div class="form-row" style="padding: 6px 0;">
+          <div class="type-select">堂食 ▼</div>
+          <div class="form-label" style="flex:1;text-align:center;">数量</div>
+          <div class="form-label" style="flex:1;text-align:right;">金额</div>
+        </div>
+        <div class="form-row" style="padding: 4px 0;">
+          <div class="type-select" style="background:#fff;">堂食 ▼</div>
+          <input class="qty-input" value="1" style="margin: 0 auto;">
+          <input class="amt-input" value="2800.00">
+        </div>
+        <div class="form-row" style="padding: 4px 0;">
+          <div class="type-select" style="background:#fff;">外卖 ▼</div>
+          <input class="qty-input" value="1" style="margin: 0 auto;">
+          <input class="amt-input" value="1200.00">
+        </div>
+        <button class="add-btn">+ 添加一行</button>
+        <div class="total">合计: ¥4,000.00</div>
+      </div>
+      <div class="section">
+        <div class="section-title">支付方式</div>
+        <div class="pay-row">
+          <div class="pay-name">微信支付</div>
+          <div class="pay-inputs">
+            <input class="pay-amt" value="2000.00">
+            <span class="pay-del">×</span>
+          </div>
+        </div>
+        <div class="pay-row">
+          <div class="pay-name">支付宝</div>
+          <div class="pay-inputs">
+            <input class="pay-amt" value="2000.00">
+            <span class="pay-del">×</span>
+          </div>
+        </div>
+        <button class="add-btn">+ 添加支付方式</button>
+        <div class="total">支付合计: ¥4,000.00</div>
+      </div>
+      <div class="section">
+        <div class="section-title">小票上传</div>
+        <div class="img-grid">
+          <div class="img-thumb">🖼️<div class="img-remove">×</div></div>
+          <div class="img-thumb">🖼️<div class="img-remove">×</div></div>
+          <div class="img-add">+<span>添加</span></div>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-title">备注</div>
+        <textarea rows="3" placeholder="选填"></textarea>
+      </div>
+    </div>
+    <div class="submit-bar">
+      <button class="btn-submit">提交填报</button>
+    </div>
+  </div>
+</body>
+</html>

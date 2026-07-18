@@ -1,36 +1,44 @@
-<template>
-  <view class="sales-page">
-    <!-- 今日填报状态卡片 -->
-    <view class="today-card" :class="{ submitted: todaySubmitted }">
-      <view class="today-left">
-        <text class="today-icon">{{ todaySubmitted ? '\u2705' : '\uD83D\uDCCA' }}</text>
-        <view class="today-text">
-          <text class="today-title">{{ todaySubmitted ? '今日已填报 ' + todayCount + ' 次' : '今日未填报' }}</text>
-          <text class="today-date">{{ todayDate }}</text>
+﻿<template>
+  <view class="sl-page">
+    <!-- 渐变标题头（蓝） -->
+    <view class="grad-head">
+      <view class="decor"></view>
+      <view class="g-title">销售上报</view>
+      <view class="g-sub">共 {{ list.length }} 条填报记录</view>
+
+      <!-- 今日填报状态条 -->
+      <view class="today-bar" :class="{ submitted: todaySubmitted }">
+        <view class="today-left">
+          <AppIcon :name="todaySubmitted ? 'check' : 'sales'" color="#FFFFFF" :size="36" />
+          <view class="today-text">
+            <text class="today-title">{{ todaySubmitted ? '今日已填报 ' + todayCount + ' 次' : '今日未填报' }}</text>
+            <text class="today-date">{{ todayDate }}</text>
+          </view>
         </view>
-      </view>
-      <view class="today-action" @tap="goSubmit">
-        <text>{{ todaySubmitted ? '再次填报' : '立即填报' }}</text>
+        <view class="today-action" @tap="goSubmit">
+          <text>{{ todaySubmitted ? '再次填报' : '立即填报' }}</text>
+        </view>
       </view>
     </view>
 
-    <!-- 状态筛选 -->
-    <scroll-view scroll-x class="filter-tabs">
-      <view
-        v-for="tab in statusTabs"
-        :key="tab.key"
-        class="filter-tab"
-        :class="{ active: activeStatus === tab.key }"
-        @tap="switchStatus(tab.key)"
-      >
-        <text>{{ tab.label }}</text>
+    <!-- 胶囊筛选 -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view
+          v-for="tab in statusTabs"
+          :key="tab.key"
+          :class="['filter', { on: activeStatus === tab.key }]"
+          @tap="switchStatus(tab.key)"
+        >
+          <text>{{ tab.label }}</text>
+        </view>
       </view>
     </scroll-view>
 
     <!-- 列表 -->
     <scroll-view
       scroll-y
-      class="list-scroll"
+      class="sl-scroll"
       :style="{ height: scrollHeight + 'px' }"
       @scrolltolower="loadMore"
       refresher-enabled
@@ -38,59 +46,48 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F4CA;</text>
+      <view v-if="!loading && list.length === 0" class="empty">
+        <AppIcon name="sales" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无填报记录</text>
       </view>
 
-      <!-- 填报卡片 -->
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="card"
-        @tap="goDetail(item.id)"
-      >
-        <view class="card-header">
-          <view class="card-title-wrap">
-            <text class="card-date">{{ item.reportDate }}</text>
-            <text class="card-month">{{ item.reportMonth }}</text>
+      <!-- 填报卡列表 -->
+      <view class="list-card" v-if="list.length > 0">
+        <view
+          v-for="item in list"
+          :key="item.id"
+          class="li-item"
+          @tap="goDetail(item.id)"
+        >
+          <view class="li-ico" :style="{ background: iconBg(item.status) }">
+            <AppIcon name="sales" color="#1C1C1E" :size="36" />
           </view>
-          <view class="status-badge" :class="'status-' + getStatusType(item.status)">
-            <text>{{ getStatusLabel(item.status) }}</text>
+          <view class="li-txt">
+            <text class="li-t">¥ {{ formatMoney(item.salesAmount) }}</text>
+            <text class="li-s">{{ item.reportDate }} · {{ item.reportMonth || '' }}</text>
+            <text v-if="item.remark" class="li-s2">{{ item.remark }}</text>
           </view>
-        </view>
-
-        <view class="card-body">
-          <view class="amount-row">
-            <text class="amount-label">销售金额</text>
-            <text class="amount-value">&#xA5; {{ formatMoney(item.salesAmount) }}</text>
-          </view>
-          <view v-if="item.remark" class="remark-row">
-            <text class="remark-text">{{ item.remark }}</text>
-          </view>
-        </view>
-
-        <view class="card-footer">
-          <text class="card-time">{{ formatRelativeTime(item.createTime) }}</text>
-          <view class="card-actions">
-            <text v-if="item.status === 'PENDING'" class="action-link action-edit" @tap.stop="goEdit(item)">
-              修改
-            </text>
-            <text v-if="item.status === 'PENDING'" class="action-link action-withdraw" @tap.stop="handleWithdraw(item)">
-              撤回
-            </text>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getStatusType(item.status)]">
+              <text>{{ getStatusLabel(item.status) }}</text>
+            </view>
+            <text class="li-time">{{ formatRelativeTime(item.createTime) }}</text>
+            <view v-if="item.status === 'PENDING'" class="li-actions">
+              <text class="act-edit" @tap.stop="goEdit(item)">修改</text>
+              <text class="act-withdraw" @tap.stop="handleWithdraw(item)">撤回</text>
+            </view>
           </view>
         </view>
       </view>
 
-      <!-- 加载更多 -->
-      <view v-if="loading" class="loading-more">
-        <text>加载中...</text>
-      </view>
-      <view v-if="!loading && noMore && list.length > 0" class="loading-more">
-        <text>没有更多了</text>
-      </view>
+      <view v-if="loading" class="loading-more"><text>加载中...</text></view>
+      <view v-if="!loading && noMore && list.length > 0" class="loading-more"><text>没有更多了</text></view>
     </scroll-view>
+
+    <!-- 浮动新建 -->
+    <view class="fab" @tap="goSubmit">
+      <AppIcon name="plus" color="#FFFFFF" :size="52" />
+    </view>
   </view>
 </template>
 
@@ -133,10 +130,17 @@ var statusMap = {
 function getStatusLabel(s) { return (statusMap[s] || {}).label || s || '未知' }
 function getStatusType(s) { return (statusMap[s] || {}).type || 'info' }
 
+// 图标软背景
+function iconBg(s) {
+  if (s === 'APPROVED') return '#EAFBEF'
+  if (s === 'REJECTED') return '#FFEEEE'
+  if (s === 'WITHDRAWN') return '#F2F4F8'
+  return '#FFF1E0'
+}
+
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  // today card(~160rpx) + filter tabs(~80rpx) = ~240rpx => approx 80px
-  scrollHeight.value = sysInfo.windowHeight - 200
+  scrollHeight.value = sysInfo.windowHeight - 320
   loadData()
   checkToday()
 })
@@ -252,87 +256,268 @@ onPullDownRefresh(async function() {
 </script>
 
 <style lang="scss" scoped>
-.sales-page {
+.sl-page {
   min-height: 100vh;
-  background: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-/* Today card */
-.today-card {
-  display: flex; align-items: center; justify-content: space-between;
-  margin: 16rpx 32rpx; padding: 24rpx; border-radius: $radius-md;
-  background: linear-gradient(135deg, #FF6B6B, #FF8E8E); color: #fff;
-  box-shadow: 0 4rpx 16rpx rgba(255, 107, 107, 0.3);
+/* 渐变标题头（蓝） */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 32rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
 }
-.today-card.submitted {
-  background: linear-gradient(135deg, #10B981, #34D399);
-  box-shadow: 0 4rpx 16rpx rgba(16, 185, 129, 0.3);
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
 }
-.today-left { display: flex; align-items: center; }
-.today-icon { font-size: 48rpx; margin-right: 16rpx; }
-.today-text {}
-.today-title { display: block; font-size: 28rpx; font-weight: 600; }
-.today-date { display: block; font-size: 22rpx; opacity: 0.85; margin-top: 2rpx; }
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
+}
+
+/* 今日状态条（嵌入头部） */
+.today-bar {
+  margin-top: 28rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255,255,255,0.22);
+  border-radius: 28rpx;
+  padding: 22rpx 24rpx;
+  position: relative;
+  z-index: 2;
+}
+.today-bar.submitted {
+  background: rgba(255,255,255,0.28);
+}
+.today-left {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+.today-icon {
+  font-size: 44rpx;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+.today-text {
+  flex: 1;
+  min-width: 0;
+}
+.today-title {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #fff;
+}
+.today-date {
+  display: block;
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 4rpx;
+}
 .today-action {
-  padding: 12rpx 28rpx; border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.25); font-size: 26rpx; font-weight: 500;
-  &:active { background: rgba(255, 255, 255, 0.35); }
+  padding: 12rpx 26rpx;
+  border-radius: 32rpx;
+  background: rgba(255,255,255,0.95);
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #3B6FE0;
+  flex-shrink: 0;
 }
 
-/* Filter tabs */
-.filter-tabs {
-  white-space: nowrap; padding: 12rpx 32rpx; background: $bg-card; flex-shrink: 0;
+/* 胶囊筛选 */
+.filters {
+  white-space: nowrap;
+  padding: 24rpx 28rpx 16rpx;
+  flex-shrink: 0;
 }
-.filter-tab {
-  display: inline-block; padding: 10rpx 24rpx; border-radius: 40rpx;
-  font-size: 26rpx; font-weight: 500; color: $text-secondary;
-  background: $bg-page; border: 2rpx solid $border-color; margin-right: 12rpx;
-  &.active { background: $brand-primary; color: #fff; border-color: $brand-primary; }
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  padding: 14rpx 34rpx;
+  border-radius: 36rpx;
+  font-size: 26rpx;
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
+  flex-shrink: 0;
+}
+.filter.on {
+  background: #3B6FE0;
+  color: #fff;
+  font-weight: 600;
 }
 
-.list-scroll { flex: 1; padding-bottom: 32rpx; }
-
-/* Card */
-.card {
-  background: $bg-card; border-radius: $radius-md;
-  margin: 12rpx 32rpx; padding: 24rpx; box-shadow: $shadow-card;
-  &:active { transform: scale(0.985); }
+.sl-scroll {
+  flex: 1;
 }
 
-.card-header {
-  display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 16rpx;
+/* 白卡列表 */
+.list-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx 28rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-.card-title-wrap {}
-.card-date { display: block; font-size: 28rpx; font-weight: 600; color: $text-primary; }
-.card-month { display: block; font-size: 22rpx; color: $text-muted; margin-top: 2rpx; }
-
-.status-badge {
-  display: inline-flex; align-items: center; padding: 6rpx 16rpx;
-  border-radius: 8rpx; font-size: 22rpx; font-weight: 600; flex-shrink: 0;
+.li-item {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
 }
-.status-success { background: #E6FFF5; color: $color-success; }
-.status-warning { background: #FFF8E6; color: #D49800; }
-.status-danger { background: #FFF0F0; color: $color-danger; }
-.status-info { background: #F0F2F5; color: $color-info; }
-
-.card-body { margin-bottom: 12rpx; }
-.amount-row { display: flex; align-items: baseline; justify-content: space-between; }
-.amount-label { font-size: 24rpx; color: $text-muted; }
-.amount-value { font-size: 32rpx; font-weight: bold; color: $text-primary; }
-.remark-row { margin-top: 8rpx; }
-.remark-text { font-size: 22rpx; color: $text-secondary; }
-
-.card-footer {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-top: 12rpx; border-top: 1rpx solid $bg-page;
+.li-item:last-child {
+  border-bottom: none;
 }
-.card-time { font-size: 22rpx; color: $text-muted; }
-.card-actions { display: flex; gap: 20rpx; }
-.action-link { font-size: 24rpx; font-weight: 500; }
-.action-edit { color: $brand-primary; }
-.action-withdraw { color: $color-danger; }
+.li-ico {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-emoji {
+  font-size: 36rpx;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-t {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s2 {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+.li-time {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 8rpx;
+}
+.li-actions {
+  display: flex;
+  gap: 16rpx;
+  margin-top: 8rpx;
+  justify-content: flex-end;
+}
+.act-edit {
+  font-size: 22rpx;
+  color: #3B6FE0;
+  font-weight: 500;
+}
+.act-withdraw {
+  font-size: 22rpx;
+  color: #F5483B;
+  font-weight: 500;
+}
 
-.loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
+}
+.empty-icon {
+  font-size: 96rpx;
+  display: block;
+}
+.empty-text {
+  font-size: 28rpx;
+  color: #9AA3B2;
+  display: block;
+  margin-top: 20rpx;
+}
+
+.loading-more {
+  text-align: center;
+  padding: 28rpx;
+  font-size: 24rpx;
+  color: #B8BFCC;
+}
+
+/* FAB */
+.fab {
+  position: fixed;
+  right: 40rpx;
+  bottom: 80rpx;
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 32rpx;
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 32rpx rgba(59,111,224,0.35);
+  z-index: 48;
+}
+.fab-icon {
+  font-size: 52rpx;
+  color: #fff;
+  font-weight: 300;
+}
 </style>

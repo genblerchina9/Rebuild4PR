@@ -7,6 +7,8 @@ import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.self.dto.SelfWarehouseDTO;
 import com.mallmanagesystem.self.dto.SelfWarehouseQueryDTO;
+import com.mallmanagesystem.entity.SysDept;
+import com.mallmanagesystem.mapper.SysDeptMapper;
 import com.mallmanagesystem.self.entity.SelfWarehouse;
 import com.mallmanagesystem.self.entity.SelfWarehouseLocation;
 import com.mallmanagesystem.self.mapper.SelfWarehouseLocationMapper;
@@ -42,15 +44,16 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
         implements ISelfWarehouseService {
 
     private final SelfWarehouseLocationMapper locationMapper;
+    private final SysDeptMapper deptMapper;
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    /** 仓库类型中文标签映射 */
-    private static final Map<String, String> WAREHOUSE_TYPE_LABELS = new HashMap<>();
+    /** 库存地点类型中文标签映射 */
+    private static final Map<String, String> LOCATION_TYPE_LABELS = new HashMap<>();
     static {
-        WAREHOUSE_TYPE_LABELS.put("CENTRAL", "中央仓");
-        WAREHOUSE_TYPE_LABELS.put("FLOOR", "楼层仓");
-        WAREHOUSE_TYPE_LABELS.put("RETURN", "退货仓");
+        LOCATION_TYPE_LABELS.put("WAREHOUSE", "仓库");
+        LOCATION_TYPE_LABELS.put("COUNTER", "柜台");
+        LOCATION_TYPE_LABELS.put("DISTRIBUTION_CENTER", "采配中心");
     }
 
     @Override
@@ -67,6 +70,7 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
 
         SelfWarehouse entity = new SelfWarehouse();
         BeanUtils.copyProperties(dto, entity);
+        entity.setOrgId(SecurityUtils.getCurrentOrgId());
         entity.setCreateBy(SecurityUtils.getCurrentUsername());
         entity.setUpdateBy(SecurityUtils.getCurrentUsername());
         baseMapper.insert(entity);
@@ -118,6 +122,45 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
             return Result.error("该仓库下存在 " + locationCount + " 个库位，请先删除库位");
         }
 
+        // 部门-库存地点绑定校验：检查删除后部门是否仍满足最低地点要求
+        if (existing.getDeptId() != null) {
+            SysDept dept = deptMapper.selectById(existing.getDeptId());
+            if (dept != null && dept.getDeptCategory() != null) {
+                String category = dept.getDeptCategory();
+                // SALES/PURCHASE/WAREHOUSE 类型的部门必须至少有一个库存地点
+                boolean requiresLocation = "SALES".equals(category)
+                        || "PURCHASE".equals(category)
+                        || "WAREHOUSE".equals(category);
+
+                if (requiresLocation) {
+                    // Count remaining active locations for this department (excluding the one being deleted)
+                    Long remainingCount = baseMapper.selectCount(
+                            new LambdaQueryWrapper<SelfWarehouse>()
+                                    .eq(SelfWarehouse::getDeptId, existing.getDeptId())
+                                    .ne(SelfWarehouse::getId, id)
+                                    .eq(SelfWarehouse::getStatus, 1)
+                    );
+                    if (remainingCount == 0) {
+                        return Result.error("该库存地点是所属部门的唯一地点，不能删除。请先为该部门创建其他库存地点。");
+                    }
+
+                    // SALES 部门额外校验：必须至少保留一个 COUNTER 类型地点
+                    if ("SALES".equals(category) && "COUNTER".equals(existing.getLocationType())) {
+                        Long counterCount = baseMapper.selectCount(
+                                new LambdaQueryWrapper<SelfWarehouse>()
+                                        .eq(SelfWarehouse::getDeptId, existing.getDeptId())
+                                        .ne(SelfWarehouse::getId, id)
+                                        .eq(SelfWarehouse::getLocationType, "COUNTER")
+                                        .eq(SelfWarehouse::getStatus, 1)
+                        );
+                        if (counterCount == 0) {
+                            return Result.error("该柜台是所属销售部门的唯一柜台，不能删除。销售部门必须至少有一个柜台。");
+                        }
+                    }
+                }
+            }
+        }
+
         baseMapper.deleteById(id);
         return Result.success();
     }
@@ -164,8 +207,8 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
                     .like(SelfWarehouse::getWarehouseName, dto.getKeyword())
             );
         }
-        if (StringUtils.hasText(dto.getWarehouseType())) {
-            wrapper.eq(SelfWarehouse::getWarehouseType, dto.getWarehouseType());
+        if (StringUtils.hasText(dto.getLocationType())) {
+            wrapper.eq(SelfWarehouse::getLocationType, dto.getLocationType());
         }
         if (dto.getOrgId() != null) {
             wrapper.eq(SelfWarehouse::getOrgId, dto.getOrgId());
@@ -218,15 +261,31 @@ public class SelfWarehouseServiceImpl extends ServiceImpl<SelfWarehouseMapper, S
         return Result.success();
     }
 
+    @Override
+    public Result<List<SelfWarehouseVO>> listByDept(Long deptId) {
+        if (deptId == null) {
+            return Result.error("部门ID不能为空");
+        }
+        List<SelfWarehouse> list = baseMapper.selectList(
+                new LambdaQueryWrapper<SelfWarehouse>()
+                        .eq(SelfWarehouse::getDeptId, deptId)
+                        .eq(SelfWarehouse::getStatus, 1)
+                        .orderByAsc(SelfWarehouse::getLocationType)
+                        .orderByAsc(SelfWarehouse::getWarehouseCode)
+        );
+        List<SelfWarehouseVO> voList = list.stream()
+                .map(this::convertToVO)
+                .collect(Collectors.toList());
+        return Result.success(voList);
+    }
+
     /**
      * 实体转 VO
      */
     private SelfWarehouseVO convertToVO(SelfWarehouse warehouse) {
         SelfWarehouseVO vo = new SelfWarehouseVO();
         BeanUtils.copyProperties(warehouse, vo);
-        // 仓库类型标签
-        vo.setWarehouseTypeLabel(WAREHOUSE_TYPE_LABELS.get(warehouse.getWarehouseType()));
-        // 格式化时间
+        vo.setLocationTypeLabel(LOCATION_TYPE_LABELS.get(warehouse.getLocationType()));
         if (warehouse.getCreateTime() != null) {
             vo.setCreateTime(warehouse.getCreateTime().format(FORMATTER));
         }

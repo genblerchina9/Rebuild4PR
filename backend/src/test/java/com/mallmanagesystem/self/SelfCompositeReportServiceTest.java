@@ -11,7 +11,9 @@ import com.mallmanagesystem.entity.SalesRecord;
 import com.mallmanagesystem.mapper.AssetShopMapper;
 import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.mapper.MerchantContractMapper;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.mapper.SalesRecordMapper;
+import com.mallmanagesystem.joint.mapper.JointContractMapper;
 import com.mallmanagesystem.self.entity.SelfStock;
 import com.mallmanagesystem.self.mapper.SelfStockMapper;
 import com.mallmanagesystem.self.report.*;
@@ -226,7 +228,7 @@ public class SelfCompositeReportServiceTest {
         when(salesRecordMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(Collections.singletonList(record));
 
-        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper);
+        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper, mock(MerchantContractMapper.class), mock(MerchantInfoMapper.class), mock(JointContractMapper.class));
         R22QueryDTO dto = new R22QueryDTO();
         dto.setStartDate("2026-05-01");
         dto.setEndDate("2026-05-31");
@@ -254,7 +256,7 @@ public class SelfCompositeReportServiceTest {
         when(salesRecordMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(Collections.<SalesRecord>emptyList());
 
-        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper);
+        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper, mock(MerchantContractMapper.class), mock(MerchantInfoMapper.class), mock(JointContractMapper.class));
         R22QueryDTO dto = new R22QueryDTO();
         dto.setStartDate("2026-05-01");
         dto.setEndDate("2026-05-31");
@@ -289,7 +291,7 @@ public class SelfCompositeReportServiceTest {
         when(salesRecordMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(Collections.<SalesRecord>emptyList());
 
-        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper);
+        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper, mock(MerchantContractMapper.class), mock(MerchantInfoMapper.class), mock(JointContractMapper.class));
         R22QueryDTO dto = new R22QueryDTO();
         dto.setFloorId(1L);
         dto.setStartDate("2026-05-01");
@@ -316,7 +318,7 @@ public class SelfCompositeReportServiceTest {
         when(salesRecordMapper.selectList(any(LambdaQueryWrapper.class)))
                 .thenReturn(Collections.<SalesRecord>emptyList());
 
-        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper);
+        R22AreaEfficiencyService service = new R22AreaEfficiencyService(assetShopMapper, salesRecordMapper, mock(MerchantContractMapper.class), mock(MerchantInfoMapper.class), mock(JointContractMapper.class));
         R22QueryDTO dto = new R22QueryDTO();
         dto.setStartDate("2026-05-01");
         dto.setEndDate("2026-05-31");

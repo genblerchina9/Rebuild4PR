@@ -75,28 +75,28 @@
             <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:task:query']">{{ t('common.detail') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, scope.row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="edit" v-if="scope.row.taskStatus !== 'COMPLETED' && scope.row.taskStatus !== 'CANCELLED' && hasAnyPermission(['merchant:task:edit'])">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="start" v-if="scope.row.taskStatus === 'PENDING'">
-                    <Icon name="Play" :size="14" style="margin-right: 6px;" />
+                    <Play :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.task.startExecution') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="complete" v-if="scope.row.taskStatus === 'IN_PROGRESS'">
-                    <Icon name="CheckCircle" :size="14" style="margin-right: 6px;" />
+                    <CheckCircle :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.task.completeTask') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="cancel" v-if="scope.row.taskStatus !== 'COMPLETED' && scope.row.taskStatus !== 'CANCELLED'" divided>
-                    <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <XCircle :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('merchant.task.cancelTask') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="hasAnyPermission(['merchant:task:remove'])" divided>
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>

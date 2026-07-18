@@ -29,12 +29,19 @@ public class SelfStockBatch implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long warehouseId;
 
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
     @TableField("sku_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long skuId;
 
     @TableField("batch_no")
     private String batchNo;
+
+    @TableField("batch_type")
+    private String batchType;
 
     @TableField("inbound_id")
     @JsonSerialize(using = ToStringSerializer.class)
@@ -47,6 +54,16 @@ public class SelfStockBatch implements Serializable {
     @TableField("inbound_date")
     private LocalDate inboundDate;
 
+    @TableField("production_date")
+    private LocalDate productionDate;
+
+    @TableField("expiry_date")
+    private LocalDate expiryDate;
+
+    @TableField("supplier_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long supplierId;
+
     @TableField("original_qty")
     private Integer originalQty;
 
@@ -55,6 +72,9 @@ public class SelfStockBatch implements Serializable {
 
     @TableField("unit_cost")
     private BigDecimal unitCost;
+
+    @TableField("tax_rate")
+    private BigDecimal taxRate;
 
     @TableField("is_estimated")
     private Integer isEstimated;

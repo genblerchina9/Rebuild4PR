@@ -8,6 +8,7 @@ import com.mallmanagesystem.self.vo.SelfStockBatchVO;
 import com.mallmanagesystem.self.vo.SelfStockNegativeVO;
 import com.mallmanagesystem.self.vo.SelfStockRealtimeVO;
 import com.mallmanagesystem.self.vo.SelfStockVO;
+import com.mallmanagesystem.self.vo.ReturnBatchVO;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -27,6 +28,7 @@ public interface ISelfStockService {
      * 增加库存（入库时调用）
      *
      * @param orgId        组织ID
+     * @param deptId       部门ID（可为null，null时从仓库自动获取）
      * @param warehouseId  仓库ID
      * @param skuId        SKU ID
      * @param qty          入库数量
@@ -36,21 +38,40 @@ public interface ISelfStockService {
      * @param inboundItemId 入库单明细ID
      * @param inboundDate  入库日期
      */
-    void increaseStock(Long orgId, Long warehouseId, Long skuId,
+    void increaseStock(Long orgId, Long deptId, Long warehouseId, Long skuId,
                        int qty, BigDecimal unitCost, String batchNo,
                        Long inboundId, Long inboundItemId, LocalDate inboundDate);
+
+    /**
+     * 增加库存（含批次类型、保质期）
+     */
+    void increaseStock(Long orgId, Long deptId, Long warehouseId, Long skuId,
+                       int qty, BigDecimal unitCost, String batchNo,
+                       Long inboundId, Long inboundItemId, LocalDate inboundDate,
+                       String batchType, LocalDate productionDate,
+                       LocalDate expiryDate, Long supplierId);
+
+    /**
+     * 增加库存（含税率）
+     */
+    void increaseStock(Long orgId, Long deptId, Long warehouseId, Long skuId,
+                       int qty, BigDecimal unitCost, String batchNo,
+                       Long inboundId, Long inboundItemId, LocalDate inboundDate,
+                       String batchType, LocalDate productionDate,
+                       LocalDate expiryDate, Long supplierId, BigDecimal taxRate);
 
     /**
      * 减少库存（退货/出库时调用）
      *
      * @param orgId       组织ID
+     * @param deptId      部门ID（可为null，null时从仓库自动获取）
      * @param warehouseId 仓库ID
      * @param skuId       SKU ID
      * @param qty         减少数量
      * @param unitCost    单位成本
      * @param batchNo     批次号（可为null，null时自动匹配最新活跃批次）
      */
-    void decreaseStock(Long orgId, Long warehouseId, Long skuId,
+    void decreaseStock(Long orgId, Long deptId, Long warehouseId, Long skuId,
                        int qty, BigDecimal unitCost, String batchNo);
 
     /**
@@ -103,4 +124,13 @@ public interface ISelfStockService {
      * @return 实时库存详情
      */
     Result<SelfStockRealtimeVO> queryStockDetail(Long warehouseId, Long skuId);
+
+    /**
+     * 根据合同+SKU查询可用于退货的批次列表
+     *
+     * @param contractId 合同ID
+     * @param skuIds     SKU ID列表（可选，为空时查询该合同下所有SKU的可用批次）
+     * @return 可用批次列表
+     */
+    List<ReturnBatchVO> getAvailableBatchesForReturn(Long contractId, List<Long> skuIds);
 }

@@ -1,135 +1,179 @@
 <template>
   <view class="home-page">
-    <!-- ========== Brand Header ========== -->
-    <view class="brand-header" :style="{ paddingTop: statusBarPx + 'px' }">
-      <!-- decorative circles -->
+    <!-- ========== 渐变头部 ========== -->
+    <view class="grad-head" :class="{ 'grad-head--merchant': userStore.isMerchant }" :style="{ paddingTop: statusBarPx + 'px' }">
       <view class="decor-circle decor-circle--1"></view>
       <view class="decor-circle decor-circle--2"></view>
-      <view class="decor-circle decor-circle--3"></view>
 
-      <!-- 商户身份显示商户信息卡片 -->
-      <view v-if="userStore.isMerchant" class="merchant-card">
-        <view class="merchant-info">
-          <view class="merchant-avatar">&#x1F3ED;</view>
-          <view class="merchant-detail">
-            <view class="merchant-name-wrap">
-              <text class="merchant-name">{{ userStore.merchantName }}</text>
-              <text class="merchant-tag">商户</text>
+      <view class="top-row">
+        <!-- 商管：问候 -->
+        <view v-if="!userStore.isMerchant" class="head-left">
+          <view class="loc">
+            <AppIcon name="location" color="#FFFFFF" :size="32" />
+            <text class="loc-text">{{ projectName }}</text>
+          </view>
+          <view class="greet">{{ greeting }}，{{ displayName }}</view>
+          <view class="greet-sub">{{ currentDate }}</view>
+        </view>
+        <!-- 商户：商户信息 -->
+        <view v-else class="head-left">
+          <view class="merchant-row">
+            <view class="m-avatar">
+              <AppIcon name="shop" color="#2563EB" :size="48" />
             </view>
-            <text class="merchant-meta">{{ userStore.shopInfo }}</text>
-          </view>
-        </view>
-        <!-- 切换商户按钮（多个商户时显示） -->
-        <view v-if="userStore.merchantCount > 1" class="merchant-switch" @click="showMerchantPicker">
-          <text>切换商户 ({{ userStore.merchantCount }})</text>
-          <text class="merchant-switch-arrow">&#x203A;</text>
-        </view>
-      </view>
-
-      <!-- 商管身份显示原有头部信息 -->
-      <view v-else>
-        <!-- greeting row -->
-        <view class="header-greeting">
-          <view class="greeting-left">
-            <text class="greeting-text">{{ greeting }}，{{ displayName }}</text>
-            <text class="greeting-date">{{ currentDate }}</text>
-          </view>
-          <view class="greeting-right" @click="goToMessages">
-            <view class="bell-wrap">
-              <text class="bell-icon">&#x1F514;</text>
-              <view v-if="appStore.unreadCount > 0" class="bell-badge">
-                <text class="bell-badge-text">{{ appStore.unreadCount > 99 ? '99+' : appStore.unreadCount }}</text>
-              </view>
+            <view class="m-detail">
+              <view class="m-name">{{ userStore.merchantName }}</view>
+              <view class="m-shop">{{ userStore.shopInfo }}</view>
             </view>
           </view>
         </view>
 
-        <!-- role selector -->
-        <scroll-view scroll-x class="role-scroll" :show-scrollbar="false">
-          <view class="role-list">
-            <view
-              v-for="role in roles"
-              :key="role.key"
-              :class="['role-capsule', { 'role-capsule--active': activeRole === role.key }]"
-              @click="switchRole(role.key)"
-            >
-              <text class="role-capsule__icon">{{ role.icon }}</text>
-              <text class="role-capsule__label">{{ role.label }}</text>
-            </view>
+        <view class="bell" @click="goToMessages">
+          <AppIcon name="bell" color="#FFFFFF" :size="44" />
+          <view v-if="appStore.unreadCount > 0" class="bell-dot"></view>
+        </view>
+      </view>
+
+      <!-- 角色切换（商管） -->
+      <scroll-view v-if="!userStore.isMerchant" scroll-x class="role-scroll" :show-scrollbar="false">
+        <view class="role-list">
+          <view
+            v-for="role in roles"
+            :key="role.key"
+            :class="['role-capsule', { 'role-capsule--active': activeRole === role.key }]"
+            @click="switchRole(role.key)"
+          >
+            <AppIcon class="role-capsule__icon" :name="role.icon" :color="activeRole === role.key ? '#2563EB' : 'rgba(255,255,255,0.85)'" :size="28" />
+            <text class="role-capsule__label">{{ role.label }}</text>
           </view>
-        </scroll-view>
-      </view>
+        </view>
+      </scroll-view>
 
-      <!-- KPI cards 2x2 grid - 与蓝色背景重叠 -->
-      <view class="kpi-grid" :class="{ 'kpi-grid--merchant': userStore.isMerchant }">
-        <KpiCard
-          v-for="(kpi, idx) in currentKpiList"
-          :key="idx"
-          :value="kpi.value"
-          :label="kpi.label"
-          :trend="kpi.trend"
-          :color="kpi.color || 'blue'"
-        />
+      <!-- 多商户切换（商户） -->
+      <view v-if="userStore.isMerchant && userStore.merchantCount > 1" class="merchant-switch" @click="showMerchantPicker">
+        <text>切换商户 ({{ userStore.merchantCount }})</text>
+        <AppIcon name="arrowRight" color="rgba(255,255,255,0.85)" :size="28" />
       </view>
-
-      <!-- wave transition -->
-      <view class="wave-transition"></view>
     </view>
 
-    <!-- ========== Content Area ========== -->
-    <view class="content-area">
-      <!-- 商户合同信息卡片 - 移到 content-area 内部避免被遮挡 -->
-      <view v-if="userStore.isMerchant" class="merchant-contract-card">
-        <view class="contract-header">
-          <text class="contract-title">当前合同</text>
-          <text class="contract-status">生效中</text>
+    <!-- ========== 双色大功能卡（浮在头部下方） ========== -->
+    <view class="feat-row">
+      <view
+        v-for="(card, idx) in featureCards"
+        :key="idx"
+        :class="['feat', 'feat--' + card.grad]"
+        @click="navigateTo(card.url)"
+      >
+        <view class="feat-top">
+          <view class="feat-icon-wrap">
+            <AppIcon :name="card.icon" color="#FFFFFF" :size="56" />
+          </view>
+          <view class="feat-text">
+            <text class="feat-title">{{ card.title }}</text>
+            <text class="feat-sub">{{ card.sub }}</text>
+          </view>
         </view>
-        <view class="contract-row">
-          <text class="contract-label">合同编号</text>
-          <text class="contract-value">{{ userStore.contractNo || '-' }}</text>
+        <view class="feat-bottom">
+          <text class="feat-num">{{ card.num }}</text>
+          <view class="feat-btn">
+            <text>{{ card.btn }}</text>
+            <AppIcon name="arrowRight" color="#FFFFFF" :size="28" />
+          </view>
         </view>
-        <view class="contract-row">
-          <text class="contract-label">铺位</text>
-          <text class="contract-value">{{ userStore.shopInfo || '-' }}</text>
-        </view>
-        <view class="contract-row">
-          <text class="contract-label">面积</text>
-          <text class="contract-value">{{ currentContractArea || '-' }}</text>
+        <view class="feat-bg">
+          <AppIcon :name="card.icon" color="rgba(255,255,255,0.35)" :size="112" />
         </view>
       </view>
-      <!-- quick actions card -->
-      <view class="section-card quick-actions">
-        <view class="section-header">
-          <view class="section-title-wrap">
-            <AppIcon name="pool" size="small" bg-color="rgba(43,90,237,0.1)" icon-color="#155DFC" />
-            <text class="section-title">常用功能</text>
+    </view>
+
+    <!-- ========== 商户合同状态卡 ========== -->
+    <view v-if="userStore.isMerchant" class="contract-card">
+      <view class="contract-top">
+        <view>
+          <text class="contract-label">当前合同</text>
+          <text class="contract-no">{{ userStore.contractNo || '-' }}</text>
+        </view>
+        <view class="contract-right">
+          <text class="contract-label">月租金</text>
+          <text class="contract-rent">¥{{ rentDisplay }}</text>
+        </view>
+      </view>
+      <view class="contract-stats">
+        <view class="cstat">
+          <text class="cstat-num cstat-blue">{{ contractDays }}</text>
+          <text class="cstat-lab">剩余天数</text>
+        </view>
+        <view class="cstat-div"></view>
+        <view class="cstat">
+          <text class="cstat-num cstat-green">{{ depositDisplay }}</text>
+          <text class="cstat-lab">保证金</text>
+        </view>
+        <view class="cstat-div"></view>
+        <view class="cstat">
+          <text class="cstat-num cstat-orange">{{ billDisplay }}</text>
+          <text class="cstat-lab">待缴账单</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ========== 单色线性图标网格 ========== -->
+    <view class="grid-card">
+      <view class="grid">
+        <view
+          v-for="action in quickActions"
+          :key="action.label"
+          class="gcell"
+          @click="navigateTo(action.url)"
+        >
+          <view class="gicon" :style="{ background: action.bg || '#F2F2F7' }">
+            <AppIcon :name="action.iconName" :color="action.iconColor || '#2563EB'" :size="52" />
+          </view>
+          <text class="glabel">{{ action.label }}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- ========== 概况 Banner ========== -->
+    <view class="banner" :class="{ 'banner--orange': userStore.isMerchant }">
+      <view class="banner-main">
+        <text class="banner-title">{{ userStore.isMerchant ? '本周营业概况' : '园区运营概况' }}</text>
+        <text class="banner-desc">{{ bannerDesc }}</text>
+        <view v-if="!userStore.isMerchant" class="banner-stats">
+          <view class="bstat">
+            <text class="bstat-num">{{ storeData.occupancy }}{{ userStore.isMerchant ? '' : '%' }}</text>
+            <text class="bstat-lab">{{ storeLabels.occupancy }}</text>
+          </view>
+          <view class="bstat">
+            <text class="bstat-num">{{ storeData.renovatingCount }}</text>
+            <text class="bstat-lab">{{ storeLabels.renovatingCount }}</text>
+          </view>
+          <view class="bstat">
+            <text class="bstat-num">{{ storeData.vacantCount }}</text>
+            <text class="bstat-lab">{{ storeLabels.vacantCount }}</text>
           </view>
         </view>
-        <view class="quick-grid">
-          <view
-            v-for="action in quickActions"
-            :key="action.label"
-            class="quick-item"
-            @click="navigateTo(action.url)"
-          >
-            <AppIcon :name="action.iconName" :bg-color="action.bg" :icon-color="action.iconColor" size="medium" />
-            <text class="quick-label">{{ action.label }}</text>
-          </view>
+      </view>
+      <view class="banner-emoji">
+        <AppIcon :name="userStore.isMerchant ? 'sales' : 'building'" color="rgba(255,255,255,0.28)" :size="112" />
+      </view>
+    </view>
+
+    <!-- ========== 待办列表 ========== -->
+    <view class="sec">
+      <view class="sec-head">
+        <view class="sec-title-wrap">
+          <view class="sec-bar"></view>
+          <text class="sec-title">{{ userStore.isMerchant ? '待办提醒' : '待办事项' }}</text>
+        </view>
+        <view class="sec-more" @click="navigateTo('/pagesApproval/approval/list')">
+          <text>全部</text>
+          <AppIcon name="arrowRight" color="#C7C7CC" :size="24" />
         </view>
       </view>
 
-      <!-- todo card（商户身份隐藏） -->
-      <view v-if="!userStore.isMerchant" class="section-card todo-section">
-        <view class="section-header">
-          <view class="section-title-wrap">
-            <AppIcon name="workorder" size="small" bg-color="rgba(43,90,237,0.1)" />
-            <text class="section-title">待办事项</text>
-          </view>
-          <text class="section-link" @click="navigateTo('/pagesApproval/approval/list')">查看全部 ></text>
-        </view>
-
-        <!-- todo tabs -->
-        <view class="todo-tabs">
+      <!-- todo tabs -->
+      <scroll-view scroll-x class="todo-tabs" :show-scrollbar="false">
+        <view class="todo-tabs-inner">
           <view
             v-for="tab in todoTabs"
             :key="tab.key"
@@ -142,95 +186,51 @@
             </view>
           </view>
         </view>
+      </scroll-view>
 
-        <!-- todo list -->
-        <view class="todo-list">
-          <TodoCard
-            v-for="(item, idx) in filteredTodos"
-            :key="idx"
-            :title="item.title"
-            :desc="item.desc"
-            :badge="item.badge"
-            :badge-type="item.badgeType"
-            :color="item.color"
-            @click="handleTodoClick(item)"
-          />
-          <view v-if="filteredTodos.length === 0" class="todo-empty">
-            <text class="todo-empty__text">暂无待办事项</text>
+      <view class="todo">
+        <view
+          v-for="(item, idx) in filteredTodos"
+          :key="idx"
+          class="titem"
+          @click="handleTodoClick(item)"
+        >
+          <view class="tici" :style="{ background: todoIconBg(item.badgeType) }">
+            <AppIcon :name="todoIconName(item)" :color="todoIconColor(item.badgeType)" :size="36" />
           </view>
+          <view class="ttxt">
+            <text class="ttitle">{{ item.title }}</text>
+            <text class="tsub">{{ item.desc }}</text>
+          </view>
+          <view :class="['tbadge', 'tbadge--' + item.badgeType]">
+            <text class="tbadge-text">{{ item.badge }}</text>
+          </view>
+        </view>
+        <view v-if="filteredTodos.length === 0" class="todo-empty">
+          <text class="todo-empty__text">暂无待办事项</text>
         </view>
       </view>
-      <!-- 商户身份时显示商户专属内容 -->
-      <view v-else class="section-card">
-        <view class="section-header">
-          <view class="section-title-wrap">
-            <AppIcon name="sales" size="small" bg-color="rgba(43,90,237,0.1)" />
-            <text class="section-title">销售趋势</text>
-          </view>
-        </view>
-        <view style="padding: 20px; text-align: center; color: #999; font-size: 13px;">
-          暂无销售数据
-        </view>
-      </view>
-
-      <!-- store overview card（商户身份隐藏） -->
-      <view v-if="!userStore.isMerchant" class="section-card store-section">
-        <view class="section-header">
-          <view class="section-title-wrap">
-            <AppIcon name="contract" size="small" bg-color="rgba(43,90,237,0.1)" />
-            <text class="section-title">门店概况</text>
-          </view>
-        </view>
-
-        <view class="store-grid">
-          <!-- occupancy ring -->
-          <view class="store-item">
-            <view class="ring-wrap">
-              <view class="ring-bg">
-                <view class="ring-fill" :style="ringStyle"></view>
-              </view>
-              <text class="ring-text">{{ storeData.occupancy }}{{ userStore.isMerchant ? '' : '%' }}</text>
-            </view>
-            <text class="store-label">{{ storeLabels.occupancy }}</text>
-          </view>
-          <!-- open count -->
-          <view class="store-item">
-            <text class="store-value store-value--success">{{ storeData.openCount }}</text>
-            <text class="store-label">{{ storeLabels.openCount }}</text>
-          </view>
-          <!-- renovating count -->
-          <view class="store-item">
-            <text class="store-value store-value--warning">{{ storeData.renovatingCount }}</text>
-            <text class="store-label">{{ storeLabels.renovatingCount }}</text>
-          </view>
-          <!-- vacant count -->
-          <view class="store-item">
-            <text class="store-value store-value--info">{{ storeData.vacantCount }}</text>
-            <text class="store-label">{{ storeLabels.vacantCount }}</text>
-          </view>
-        </view>
-      </view>
-
-      <!-- bottom spacing for tabbar -->
-      <view class="bottom-spacer"></view>
     </view>
+
+    <view class="bottom-spacer"></view>
   </view>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { onShow, onHide } from '@dcloudio/uni-app'
 import { onPullDownRefresh } from '@dcloudio/uni-app'
 import { useUserStore } from '@/stores/user'
 import { useAppStore } from '@/stores/app'
 import { getOverview, getTodos } from '@/api/dashboard'
 import { setCache, getCache, getCacheForce, isOnline, removeCache } from '@/utils/cache'
-import KpiCard from '@/components/KpiCard.vue'
-import TodoCard from '@/components/TodoCard.vue'
-import AppIcon from '@/components/AppIcon/index.vue'
+import { safeNavigate } from '@/utils/navigate'
 
 const userStore = useUserStore()
 const appStore = useAppStore()
+
+// 项目名称
+const projectName = computed(() => userStore.orgName || '新光天地购物中心')
 
 // 当前合同面积
 const currentContractArea = computed(function() {
@@ -239,6 +239,34 @@ const currentContractArea = computed(function() {
     return contract.area + '㎡'
   }
   return ''
+})
+
+// 商户合同相关展示数据
+const rentDisplay = computed(() => {
+  const c = userStore.currentContract
+  if (c && c.monthlyRent != null) return c.monthlyRent
+  return '-'
+})
+const depositDisplay = computed(() => {
+  const d = overview.value || {}
+  return d.depositBalance != null ? ('¥' + d.depositBalance) : '¥0'
+})
+const billDisplay = computed(() => {
+  const d = overview.value || {}
+  if (d.pendingPaymentAmount != null) return ('¥' + d.pendingPaymentAmount)
+  return d.pendingPayment != null ? d.pendingPayment : '-'
+})
+const contractDays = computed(() => {
+  const d = overview.value || {}
+  return d.contractRemainingDays != null ? d.contractRemainingDays : '-'
+})
+const bannerDesc = computed(() => {
+  const d = overview.value || {}
+  if (userStore.isMerchant) {
+    return '日均销售 ' + (d.salesToday || '¥0') + ' · 保持每日填报'
+  }
+  return (d.occupancyRate != null ? ('出租率 ' + d.occupancyRate + '%') : '出租率 -') +
+    ' · ' + (d.openCount != null ? (d.openCount + ' 家营业中') : '')
 })
 
 // ---- state ----
@@ -252,14 +280,13 @@ const isFirstLoad = ref(true)
 
 // ---- roles config (权限控制) ----
 const allRoles = [
-  { key: 'property', icon: '\uD83D\uDD27', label: '物业', perm: 'mobile:workbench:property' },
-  { key: 'operation', icon: '\uD83C\uDFD7', label: '营运', perm: 'mobile:workbench:operation' },
-  { key: 'finance', icon: '\uD83D\uDCB0', label: '财务', perm: 'mobile:workbench:finance' },
-  { key: 'leasing', icon: '\uD83D\uDCCB', label: '招商', perm: 'mobile:workbench:leasing' },
-  { key: 'merchant', icon: '\uD83C\uDFEA', label: '商户', perm: '__merchant__' }
+  { key: 'property', icon: 'setting', label: '物业', perm: 'mobile:workbench:property' },
+  { key: 'operation', icon: 'renovation', label: '营运', perm: 'mobile:workbench:operation' },
+  { key: 'finance', icon: 'finance', label: '财务', perm: 'mobile:workbench:finance' },
+  { key: 'leasing', icon: 'list', label: '招商', perm: 'mobile:workbench:leasing' },
+  { key: 'merchant', icon: 'shop', label: '商户', perm: '__merchant__' }
 ]
 
-// 根据用户权限过滤可见的工作台页签（admin角色看全部，商户仅看商户页签）
 const roles = computed(() => {
   if (userStore.isMerchant) {
     return allRoles.filter(function(r) { return r.key === 'merchant' })
@@ -271,102 +298,58 @@ const roles = computed(() => {
   })
 })
 
-// 商户 KPI 数据（从 overview API 获取）
-const merchantKpiList = computed(function() {
-  const d = overview.value || {}
-  return [
-    { value: d.salesToday || '-', label: '今日销售(元)', trend: '待填报', color: 'blue' },
-    { value: d.salesMonth || '-', label: '本月累计', trend: '', color: 'dark' },
-    { value: d.renovationProgress || '-', label: '装修进度', trend: '', color: 'dark' },
-    { value: d.pendingTask || '-', label: '待处理', trend: '', color: 'green' }
-  ]
-})
-
-// 物业角色 KPI：从 API overview.kpi 获取真实数据
-const propertyKpiList = computed(function() {
+// ---- 双色大功能卡（按角色，复用 KPI 数据） ----
+const featureCards = computed(function() {
   var kpi = (overview.value && overview.value.kpi) || {}
-  return [
-    { value: kpi.pendingWorkOrders != null ? String(kpi.pendingWorkOrders) : '-', label: '待处理工单', trend: '', color: 'blue' },
-    { value: kpi.urgentWorkOrders != null ? String(kpi.urgentWorkOrders) : '-', label: '紧急工单', trend: '需优先处理', color: 'red' },
-    { value: kpi.todayWorkOrders != null ? String(kpi.todayWorkOrders) : '-', label: '今日新建', trend: '', color: 'dark' },
-    { value: kpi.overdueWorkOrders != null ? String(kpi.overdueWorkOrders) : '-', label: '超时工单', trend: '', color: 'green' }
-  ]
-})
-
-// 招商角色 KPI：从 API overview.kpi 获取真实数据
-const leasingKpiList = computed(function() {
-  var kpi = (overview.value && overview.value.kpi) || {}
-  return [
-    { value: kpi.signingRate != null ? (kpi.signingRate + '%') : '-', label: '签约率', trend: '', color: 'blue' },
-    { value: kpi.activeIntentions != null ? String(kpi.activeIntentions) : '-', label: '活跃意向', trend: '', color: 'green' },
-    { value: kpi.newContractsThisMonth != null ? String(kpi.newContractsThisMonth) : '-', label: '本月新签', trend: '', color: 'dark' },
-    { value: kpi.vacantShops != null ? String(kpi.vacantShops) : '-', label: '空置铺位', trend: '', color: 'green' }
-  ]
-})
-
-// 运营角色 KPI：从 API overview.kpi 获取真实数据
-const operationKpiList = computed(function() {
-  var kpi = (overview.value && overview.value.kpi) || {}
-  return [
-    { value: kpi.operatingMerchants != null ? String(kpi.operatingMerchants) : '-', label: '在营商户', trend: '', color: 'blue' },
-    { value: kpi.renovatingCount != null ? String(kpi.renovatingCount) : '-', label: '装修中', trend: '', color: 'red' },
-    { value: kpi.monthlySales != null ? (kpi.monthlySales + '万') : '-', label: '本月销售', trend: '', color: 'dark' },
-    { value: kpi.openingRate != null ? (kpi.openingRate + '%') : '-', label: '开业率', trend: '', color: 'green' }
-  ]
-})
-
-// 财务角色 KPI：从 API overview.kpi 获取真实数据
-const financeKpiList = computed(function() {
-  var kpi = (overview.value && overview.value.kpi) || {}
-  return [
-    { value: kpi.monthlyReceivable != null ? (kpi.monthlyReceivable + '万') : '-', label: '本月应收', trend: '', color: 'blue' },
-    { value: kpi.overdueAmount != null ? (kpi.overdueAmount + '万') : '-', label: '逾期金额', trend: '', color: 'red' },
-    { value: kpi.monthlyReceived != null ? (kpi.monthlyReceived + '万') : '-', label: '已收金额', trend: '', color: 'dark' },
-    { value: kpi.collectionRate != null ? (kpi.collectionRate + '%') : '-', label: '收缴率', trend: '', color: 'green' }
-  ]
-})
-
-const currentKpiList = computed(function() {
-  // 商户身份使用动态数据
+  var d = overview.value || {}
   if (userStore.isMerchant) {
-    return merchantKpiList.value
+    return [
+      { title: '销售填报', sub: '今日 · ' + (d.salesToday ? '已填报' : '未填报'), num: d.salesToday || '未填', btn: '去填报', grad: 'blue', icon: 'sales', url: '/pagesOperation/sales/index' },
+      { title: '账单缴费', sub: '本月待缴', num: d.pendingPayment != null ? d.pendingPayment : '-', btn: '去缴费', grad: 'orange', icon: 'finance', url: '/pagesBusiness/finance/overview' }
+    ]
   }
-  // 根据角色选择对应的 KPI 数据源
-  if (activeRole.value === 'property') {
-    return propertyKpiList.value
+  var roleConfig = {
+    property: [
+      { title: '工单中心', sub: '待处理工单', num: kpi.pendingWorkOrders != null ? kpi.pendingWorkOrders : '-', btn: '去处理', grad: 'blue', icon: 'workorder', url: '/pages/workorder/list' },
+      { title: '今日动态', sub: '今日新建', num: kpi.todayWorkOrders != null ? kpi.todayWorkOrders : '-', btn: '查看', grad: 'cyan', icon: 'list', url: '/pagesWorkorder/workorder/create' }
+    ],
+    operation: [
+      { title: '在营商户', sub: '当前营业', num: kpi.operatingMerchants != null ? kpi.operatingMerchants : '-', btn: '查看', grad: 'blue', icon: 'shop', url: '/pagesOperation/sales/index' },
+      { title: '装修筹备', sub: '装修中', num: kpi.renovatingCount != null ? kpi.renovatingCount : '-', btn: '查看', grad: 'cyan', icon: 'renovation', url: '/pagesBusiness/renovation/list' }
+    ],
+    finance: [
+      { title: '本月应收', sub: '应收金额(万)', num: kpi.monthlyReceivable != null ? kpi.monthlyReceivable : '-', btn: '查看', grad: 'blue', icon: 'finance', url: '/pagesBusiness/finance/overview' },
+      { title: '逾期金额', sub: '逾期账款(万)', num: kpi.overdueAmount != null ? kpi.overdueAmount : '-', btn: '催缴', grad: 'orange', icon: 'alert-circle', url: '/pagesBusiness/finance/overview' }
+    ],
+    leasing: [
+      { title: '招商意向', sub: '活跃意向', num: kpi.activeIntentions != null ? kpi.activeIntentions : '-', btn: '跟进', grad: 'blue', icon: 'intention', url: '/pagesBusiness/intention/list' },
+      { title: '空置铺位', sub: '可招商', num: kpi.vacantShops != null ? kpi.vacantShops : '-', btn: '查看', grad: 'cyan', icon: 'map', url: '/pagesBusiness/contract/list' }
+    ]
   }
-  if (activeRole.value === 'leasing') {
-    return leasingKpiList.value
-  }
-  if (activeRole.value === 'operation') {
-    return operationKpiList.value
-  }
-  if (activeRole.value === 'finance') {
-    return financeKpiList.value
-  }
-  // 默认返回物业数据
-  return propertyKpiList.value
+  return roleConfig[activeRole.value] || roleConfig.property
 })
 
-// ---- quick actions (2 rows x 4) ----
+// ---- quick actions (图标网格) ----
 const staffQuickActions = [
-  { iconName: 'add', label: '创建工单', bg: '#EFF6FF', iconColor: '#155DFC', url: '/pagesWorkorder/workorder/create', perm: 'mobile:workbench:property' },
-  { iconName: 'approval', label: '审批任务', bg: '#FAF5FF', iconColor: '#9333EA', url: '/pagesApproval/approval/list' },
-  { iconName: 'intention', label: '招商意向', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/intention/list', perm: 'mobile:workbench:leasing' },
-  { iconName: 'contract', label: '合同管理', bg: '#ECFDF5', iconColor: '#10B981', url: '/pagesBusiness/contract/list', perm: 'mobile:workbench:leasing' },
-  { iconName: 'renovation', label: '开业筹备', bg: '#FFFBEB', iconColor: '#F59E0B', url: '/pagesBusiness/renovation/list', perm: 'mobile:workbench:operation' },
-  { iconName: 'finance', label: '收付管理', bg: '#FFF1F2', iconColor: '#EF4444', url: '/pagesBusiness/finance/overview', perm: 'mobile:workbench:finance' },
-  { iconName: 'pool', label: '工单池', bg: '#ECFEFF', iconColor: '#06B6D4', url: '/pages/workorder/list', perm: 'mobile:workbench:property' },
-  { iconName: 'message', label: '消息中心', bg: '#EEF2FF', iconColor: '#6366F1', url: '/pages/message/index' }
+  { iconName: 'workorderRepair', label: '创建工单', bg: '#FFF1E0', iconColor: '#FA8C16', url: '/pagesWorkorder/workorder/create', perm: 'mobile:workbench:property' },
+  { iconName: 'approval', label: '审批任务', bg: '#F3EEFF', iconColor: '#722ED1', url: '/pagesApproval/approval/list' },
+  { iconName: 'intention', label: '招商意向', bg: '#FFF1E0', iconColor: '#FA8C16', url: '/pagesBusiness/intention/list', perm: 'mobile:workbench:leasing' },
+  { iconName: 'contract', label: '合同管理', bg: '#EAFBEF', iconColor: '#33A45E', url: '/pagesBusiness/contract/list', perm: 'mobile:workbench:leasing' },
+  { iconName: 'renovation', label: '开业筹备', bg: '#FFF8E0', iconColor: '#FAAD14', url: '/pagesBusiness/renovation/list', perm: 'mobile:workbench:operation' },
+  { iconName: 'finance', label: '收付管理', bg: '#FFEEEE', iconColor: '#F5483B', url: '/pagesBusiness/finance/overview', perm: 'mobile:workbench:finance' },
+  { iconName: 'pool', label: '工单池', bg: '#E6FAF9', iconColor: '#13C2C2', url: '/pages/workorder/list', perm: 'mobile:workbench:property' },
+  { iconName: 'message', label: '消息中心', bg: '#EBF3FF', iconColor: '#3B6FE0', url: '/pages/message/index' }
 ]
 
 const merchantQuickActions = [
-  { iconName: 'sales', label: '销售填报', bg: '#FFF3E0', iconColor: '#F59E0B', url: '/pagesOperation/sales/index' },
-  { iconName: 'renovation', label: '装修进度', bg: '#E8F5E9', iconColor: '#10B981', url: '/pagesBusiness/renovation/list' },
-  { iconName: 'termination', label: '退场进度', bg: '#E3F2FD', iconColor: '#3B82F6', url: '/pagesOperation/termination/list' },
-  { iconName: 'payment', label: '缴费查询', bg: '#FCE4EC', iconColor: '#EF4444', url: '/pagesBusiness/finance/overview' },
-  { iconName: 'deposit', label: '我的保证金', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/deposit/list' },
-  { iconName: 'finance', label: '申请开票', bg: '#FFF7ED', iconColor: '#EA580C', url: '/pagesBusiness/invoice/request' }
+  { iconName: 'sales', label: '销售填报', bg: '#FFF1E0', iconColor: '#FA8C16', url: '/pagesOperation/sales/index' },
+  { iconName: 'finance', label: '账单缴费', bg: '#FFEEEE', iconColor: '#F5483B', url: '/pagesBusiness/finance/overview' },
+  { iconName: 'deposit', label: '保证金', bg: '#EAFBEF', iconColor: '#33A45E', url: '/pagesBusiness/deposit/list' },
+  { iconName: 'invoice', label: '申请开票', bg: '#F3EEFF', iconColor: '#722ED1', url: '/pagesBusiness/invoice/request' },
+  { iconName: 'renovation', label: '装修进度', bg: '#FFF8E0', iconColor: '#FAAD14', url: '/pagesBusiness/renovation/list' },
+  { iconName: 'termination', label: '退场进度', bg: '#E6F7FA', iconColor: '#13C2C2', url: '/pagesOperation/termination/list' },
+  { iconName: 'contract', label: '我的合同', bg: '#EBF3FF', iconColor: '#3B6FE0', url: '/pagesBusiness/contract/list' },
+  { iconName: 'workorderRepair', label: '我要报修', bg: '#FFF1E0', iconColor: '#FA8C16', url: '/pagesWorkorder/workorder/create' }
 ]
 
 const quickActions = computed(function() {
@@ -376,6 +359,48 @@ const quickActions = computed(function() {
     return userStore.hasPermission(action.perm)
   })
 })
+
+/**
+ * 待办业务语义 → Lucide 图标（按标题/类型推断，避免一律三角形告警）
+ * @param {object|string} item
+ * @returns {string}
+ */
+function todoIconName(item) {
+  if (typeof item === 'string') {
+    var byBadge = { danger: 'bell', warning: 'clipboard-check', primary: 'wrench', success: 'calendar-check', info: 'clipboard' }
+    return byBadge[item] || 'clipboard'
+  }
+  var title = String((item && item.title) || '')
+  var type = (item && item.type) || ''
+  if (/审批|合同/.test(title) || type === 'approval') {
+    if (/账单|缴费|物业费|财务/.test(title)) return 'wallet'
+    if (/意向|招商/.test(title)) return 'intention'
+    return 'clipboard-check'
+  }
+  if (/装修|筹备|验收|开业/.test(title)) return 'renovation'
+  if (/账单|缴费|物业费/.test(title)) return 'wallet'
+  if (/巡检/.test(title)) return 'workorderInspect'
+  if (/报修|维修|消防|空调|电梯|门禁|照明/.test(title)) return 'workorderRepair'
+  if (type === 'overdue') return 'bell'
+  if (type === 'task') return 'clipboard'
+  return 'clipboard'
+}
+
+/**
+ * 待办类型 → 图标色
+ * @param {string} type
+ * @returns {string}
+ */
+function todoIconColor(type) {
+  var map = { danger: '#F5483B', warning: '#FA8C16', primary: '#3B6FE0', success: '#33A45E', info: '#8E8EA0' }
+  return map[type] || '#8E8EA0'
+}
+
+// 待办图标背景
+function todoIconBg(type) {
+  var map = { danger: '#FFEEEE', warning: '#FFF1E0', primary: '#EBF3FF', success: '#EAFBEF', info: '#F2F4F8' }
+  return map[type] || '#F2F4F8'
+}
 
 // ---- greeting ----
 const displayName = computed(() => userStore.realname || userStore.username || '用户')
@@ -412,10 +437,9 @@ const filteredTodos = computed(() => {
   return todoList.value.filter(t => t.type === todoTab.value)
 })
 
-// ---- store data (static fallback) ----
+// ---- store data ----
 const storeData = computed(() => {
   const d = overview.value
-  // 商户身份显示商户相关数据（待填报、待缴费等）
   if (userStore.isMerchant) {
     return {
       occupancy: d.salesToday || '-',
@@ -424,7 +448,6 @@ const storeData = computed(() => {
       vacantCount: d.pendingTask || '-'
     }
   }
-  // 商管身份显示门店数据
   return {
     occupancy: d.occupancyRate || 78,
     openCount: d.openCount || 156,
@@ -433,7 +456,6 @@ const storeData = computed(() => {
   }
 })
 
-// 门店概况标签（根据身份显示不同）
 const storeLabels = computed(() => {
   if (userStore.isMerchant) {
     return { occupancy: '今日销售', openCount: '本月累计', renovatingCount: '待缴费', vacantCount: '待处理' }
@@ -441,47 +463,24 @@ const storeLabels = computed(() => {
   return { occupancy: '出租率', openCount: '营业中', renovatingCount: '装修中', vacantCount: '空置' }
 })
 
-const ringStyle = computed(() => {
-  const pct = storeData.value.occupancy
-  const deg = (pct / 100) * 360
-  if (deg <= 180) {
-    return {
-      background: 'conic-gradient(#2563EB ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
-    }
-  }
-  return {
-    background: 'conic-gradient(#2563EB ' + deg + 'deg, #E8E8F0 ' + deg + 'deg)'
-  }
-})
-
 // ---- lifecycle ----
 onMounted(async () => {
-  const sysInfo = uni.getSystemInfoSync()
-  statusBarPx.value = sysInfo.statusBarHeight || 0
-  appStore.setStatusBarHeight(sysInfo.statusBarHeight || 0)
+  const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : uni.getSystemInfoSync()
+  statusBarPx.value = windowInfo.statusBarHeight || 0
+  appStore.setStatusBarHeight(windowInfo.statusBarHeight || 0)
 
-  // calculate scrollable area height
-  // header height is approximately: statusBar + 44(nav) + greeting(44) + roleScroll(56) + kpiGrid(approx 220) + wave(24) = ~388
-  // We compute it dynamically after mount
-  calcScrollHeight(sysInfo)
-
-  // 默认选中第一个有权限的工作台
   if (roles.value.length > 0) {
     activeRole.value = roles.value[0].key
   }
 
-  // load data with offline cache (T27)
-  // 1. 先展示缓存实现秒开
   var cachedOverview = getCache('home_overview')
   var cachedTodos = getCache('home_todos')
   if (cachedOverview) overview.value = cachedOverview
   if (cachedTodos) todoList.value = cachedTodos
 
-  // 2. 联网则请求新数据
   var online = await isOnline()
   if (online) {
     try {
-      // 传递用户类型以获取不同的 KPI 数据
       const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
       const merchantId = userStore.isMerchant ? userStore.merchantId : null
       const [overviewRes, todosRes] = await Promise.all([
@@ -497,11 +496,9 @@ onMounted(async () => {
         setCache('home_todos', todoList.value)
       }
     } catch (e) {
-      // 请求失败，如无缓存则用静态数据
       if (!cachedTodos) todoList.value = getStaticTodos()
     }
   } else {
-    // 断网：用强制缓存（即使过期）
     if (!cachedOverview) {
       var fallbackOv = getCacheForce('home_overview')
       if (fallbackOv) overview.value = fallbackOv
@@ -517,16 +514,13 @@ onMounted(async () => {
   appStore.loadUnreadCount()
 })
 
-// 每次页面显示时刷新数据（解决切换身份后数据不更新的问题）
 let _unreadTimer = null
 onShow(async () => {
-  // 首次加载时 onMounted 已在请求数据，跳过避免重复
   if (isFirstLoad.value) {
     isFirstLoad.value = false
   } else {
     await refreshData()
   }
-  // 定期轮询未读消息数（30秒一次），在此页面存活时保持更新
   if (!_unreadTimer) {
     _unreadTimer = setInterval(function() {
       appStore.loadUnreadCount()
@@ -548,13 +542,10 @@ onUnmounted(() => {
   }
 })
 
-// 刷新工作台数据
 async function refreshData() {
-  // 同步 activeRole 与 store 中的身份
   const newRole = userStore.activeIdentity || (userStore.isMerchant ? 'merchant' : 'property')
   const roleChanged = activeRole.value !== newRole
 
-  // 如果角色变化，清除旧缓存数据
   if (roleChanged) {
     activeRole.value = newRole
     overview.value = {}
@@ -563,14 +554,11 @@ async function refreshData() {
     removeCache('home_todos')
   }
 
-  // 刷新未读数量
   appStore.loadUnreadCount()
 
-  // 联网时刷新数据
   var online = await isOnline()
   if (online) {
     try {
-      // 传递用户类型以获取不同的 KPI 数据
       const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
       const merchantId = userStore.isMerchant ? userStore.merchantId : null
       const [overviewRes, todosRes] = await Promise.all([
@@ -588,22 +576,6 @@ async function refreshData() {
     } catch (e) {
       console.error('刷新工作台数据失败', e)
     }
-  }
-}
-
-function calcScrollHeight(sysInfo) {
-  const screenH = sysInfo.screenHeight || sysInfo.windowHeight || 750
-  const tabBarH = 50 // default tabbar height
-  // brand header approximate height:
-  // statusBar + greetingRow(88rpx) + roleScroll(72rpx) + kpiGrid(260rpx) + wave(48rpx) + paddings
-  // Convert rpx to px: 1rpx = screenWidth / 750
-  const ratio = sysInfo.screenWidth / 750
-  const headerContentRpx = 88 + 72 + 260 + 48 + 64 // ~532rpx for content inside header
-  const headerPx = statusBarPx.value + (headerContentRpx * ratio)
-  scrollHeight.value = screenH - headerPx - tabBarH
-  // ensure minimum reasonable height
-  if (scrollHeight.value < 300) {
-    scrollHeight.value = screenH * 0.5
   }
 }
 
@@ -672,9 +644,7 @@ function getStaticTodos() {
 // ---- actions ----
 async function switchRole(role) {
   activeRole.value = role
-  // 切换身份时更新 store 并刷新数据
   userStore.switchIdentity(role)
-  // 刷新工作台数据
   await refreshData()
 }
 
@@ -682,21 +652,18 @@ function switchTodoTab(tab) {
   todoTab.value = tab
 }
 
+/**
+ * 页面跳转（tab / 普通页自动区分）
+ * @param {string} url
+ */
 function navigateTo(url) {
-  // check if url is a tabBar page
-  var tabPages = ['/pages/home/index', '/pages/workorder/list', '/pages/message/index', '/pages/profile/index']
-  if (tabPages.indexOf(url) >= 0) {
-    uni.switchTab({ url: url })
-  } else {
-    uni.navigateTo({ url: url })
-  }
+  safeNavigate(url)
 }
 
 function goToMessages() {
-  uni.switchTab({ url: '/pages/message/index' })
+  safeNavigate('/pages/message/index')
 }
 
-// 显示商户选择器
 function showMerchantPicker() {
   if (!userStore.merchantList || userStore.merchantList.length <= 1) {
     return
@@ -717,25 +684,18 @@ function showMerchantPicker() {
   })
 }
 
-// 将后端 link（PC 前端路由）映射为小程序页面路径
 function resolveMiniLink(link) {
   if (!link) return ''
   var idMatch = link.match(/[?&]id=([^&]+)/)
   var queryId = idMatch ? idMatch[1] : ''
-
-  // taskId 参数（工作流任务 ID）
   var taskIdMatch = link.match(/[?&]taskId=([^&]+)/)
   var taskId = taskIdMatch ? taskIdMatch[1] : ''
-
-  // RESTful 路径中的 id (如 /bill/detail/123)
   var restfulMatch = link.match(/\/(\w+)\/detail\/(\d+)/)
   var restfulId = restfulMatch ? restfulMatch[2] : ''
 
-  // 账单审批：/bill/detail/{bizId}?taskId={taskId} → 审批详情页（需要 taskId）
   if (link.includes('/bill/detail/') && taskId) {
     return '/pagesApproval/approval/detail?id=' + taskId
   }
-  // 工作流审批任务
   if (link.includes('workflow/todo') || link.includes('workflow/done')) {
     return '/pagesApproval/approval/list'
   }
@@ -769,11 +729,6 @@ function handleTodoClick(item) {
   }
 }
 
-function onScrollToLower() {
-  // reserved for future pagination
-}
-
-// pull down refresh support
 onPullDownRefresh(async () => {
   try {
     const userType = userStore.isMerchant ? 'MERCHANT' : 'STAFF'
@@ -793,567 +748,604 @@ onPullDownRefresh(async () => {
   }
   uni.stopPullDownRefresh()
 })
-
 </script>
 
 <style lang="scss" scoped>
 /* ========== Page ========== */
 .home-page {
   min-height: 100vh;
-  background: $bg-page;
+  background: #F4F6FB;
+  padding-bottom: 40rpx;
+}
+
+/* ========== 渐变头部 ========== */
+.grad-head {
   position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 8rpx 36rpx 116rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.grad-head--merchant {
+  background: linear-gradient(160deg, #34D399 0%, #10B981 60%, #059669 100%);
 }
 
-/* ========== Brand Header ========== */
-.brand-header {
-  position: relative;
-  background: linear-gradient(151.78deg, #155DFC 0%, #193CB8 100%);
-  padding-bottom: 80rpx;
-  overflow: visible;
-  z-index: 1;
-  border-radius: 0 0 48rpx 48rpx;
-  box-shadow: 0 20rpx 30rpx 0 rgba(0, 0, 0, 0.1), 0 8rpx 12rpx 0 rgba(0, 0, 0, 0.1);
-}
-
-/* 风格C - 毛玻璃装饰 */
-.brand-header::before {
-  content: '';
-  position: absolute;
-  top: -50%;
-  right: -50%;
-  width: 200%;
-  height: 200%;
-  background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 50%);
-  pointer-events: none;
-}
-
-/* decorative circles */
 .decor-circle {
   position: absolute;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.06);
   pointer-events: none;
 }
 .decor-circle--1 {
-  width: 300rpx;
-  height: 300rpx;
-  top: -80rpx;
-  right: -60rpx;
+  width: 320rpx; height: 320rpx;
+  top: -120rpx; right: -80rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
 }
 .decor-circle--2 {
-  width: 200rpx;
-  height: 200rpx;
-  top: 160rpx;
-  left: -40rpx;
-}
-.decor-circle--3 {
-  width: 120rpx;
-  height: 120rpx;
-  bottom: 60rpx;
-  right: 80rpx;
-  background: rgba(255, 255, 255, 0.04);
+  width: 200rpx; height: 200rpx;
+  top: 180rpx; left: -60rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
 }
 
-/* wave transition */
-.wave-transition {
-  position: absolute;
-  bottom: -2rpx;
-  left: 0;
-  width: 100%;
-  height: 24rpx;
-  background: $bg-page;
-  border-radius: 24rpx 24rpx 0 0;
-  z-index: 2;
-}
-
-/* greeting row */
-.header-greeting {
+.top-row {
   display: flex;
-  align-items: flex-start;
   justify-content: space-between;
-  padding: 24rpx 32rpx 16rpx;
+  align-items: flex-start;
   position: relative;
   z-index: 3;
 }
 
-.greeting-left {
-  display: flex;
-  flex-direction: column;
-}
-
-.greeting-text {
-  font-size: 34rpx;
-  font-weight: bold;
-  color: #FFFFFF;
-  line-height: 1.3;
-}
-
-.greeting-date {
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.7);
-  margin-top: 6rpx;
-  line-height: 1.4;
-}
-
-.greeting-right {
-  padding: 8rpx;
-}
-
-.bell-wrap {
-  position: relative;
-  width: 56rpx;
-  height: 56rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.bell-icon {
-  font-size: 40rpx;
-}
-
-.bell-badge {
-  position: absolute;
-  top: -4rpx;
-  right: -8rpx;
-  min-width: 32rpx;
-  height: 32rpx;
-  background: #FF4757;
-  border-radius: 16rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 8rpx;
-  border: 2rpx solid #FFFFFF;
-}
-
-.bell-badge-text {
-  font-size: 18rpx;
-  color: #FFFFFF;
-  font-weight: bold;
-  line-height: 1;
-}
-
-/* role selector */
-.role-scroll {
-  position: relative;
-  z-index: 3;
-  white-space: nowrap;
-  padding: 0 32rpx;
-  margin-bottom: 20rpx;
-}
-
-.role-list {
-  display: inline-flex;
-  gap: 16rpx;
-}
-
-.role-capsule {
-  display: inline-flex;
-  align-items: center;
-  padding: 10rpx 24rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.15);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-
-.role-capsule--active {
-  background: #FFFFFF;
-  border-color: #FFFFFF;
-  box-shadow: 0 4rpx 16rpx rgba(43, 90, 237, 0.2);
-}
-
-.role-capsule--active .role-capsule__icon {
-  filter: none;
-}
-
-.role-capsule__icon {
-  font-size: 28rpx;
-  margin-right: 6rpx;
-}
-
-.role-capsule__label {
-  font-size: 24rpx;
-  color: rgba(255, 255, 255, 0.9);
-  font-weight: 500;
-}
-
-.role-capsule--active .role-capsule__label {
-  color: #2563EB;
-}
-
-/* ========== Merchant Card ========== */
-.merchant-card {
-  background: rgba(255, 255, 255, 0.2);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 16px;
-  padding: 24rpx;
-  margin: 24rpx 24rpx 16rpx;
-}
-
-.merchant-info {
-  display: flex;
-  align-items: center;
-  gap: 20rpx;
-}
-
-.merchant-avatar {
-  width: 80rpx;
-  height: 80rpx;
-  background: rgba(255, 255, 255, 0.25);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 36rpx;
-  flex-shrink: 0;
-}
-
-.merchant-detail {
+.head-left {
   flex: 1;
   min-width: 0;
 }
 
-.merchant-name-wrap {
+.loc {
   display: flex;
   align-items: center;
-  gap: 12rpx;
-  margin-bottom: 6rpx;
+  gap: 8rpx;
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.92);
+  margin-bottom: 12rpx;
+}
+.loc-text {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.92);
 }
 
-.merchant-name {
+.greet {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.2;
+}
+
+.greet-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.82);
+  margin-top: 10rpx;
+}
+
+.bell {
+  width: 72rpx; height: 72rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   font-size: 34rpx;
-  font-weight: 700;
+  position: relative;
+  flex-shrink: 0;
+}
+.bell-dot {
+  position: absolute;
+  top: 12rpx; right: 14rpx;
+  width: 14rpx; height: 14rpx;
+  background: #FF6B6B;
+  border-radius: 50%;
+  border: 3rpx solid #5B8DEF;
+}
+.grad-head--merchant .bell-dot {
+  border-color: #34D399;
+}
+
+/* 商户头部信息 */
+.merchant-row {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+}
+.m-avatar {
+  width: 100rpx; height: 100rpx;
+  border-radius: 30rpx;
+  background: rgba(255,255,255,0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 52rpx;
+  flex-shrink: 0;
+}
+.m-detail {
+  flex: 1;
+  min-width: 0;
+}
+.m-name {
+  font-size: 36rpx;
+  font-weight: 800;
   color: #fff;
 }
-
-.merchant-tag {
-  font-size: 20rpx;
-  color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.2);
-  padding: 2rpx 10rpx;
-  border-radius: 6rpx;
-}
-
-.merchant-meta {
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.75);
-}
-
-.merchant-switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-top: 16rpx;
-  padding-top: 16rpx;
-  border-top: 1px solid rgba(255, 255, 255, 0.2);
-  font-size: 26rpx;
-  color: rgba(255, 255, 255, 0.9);
-}
-
-.merchant-switch-arrow {
-  font-size: 28rpx;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-/* KPI grid */
-.kpi-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16rpx;
-  padding: 0 32rpx;
-  margin-top: 20rpx;
-  margin-bottom: 16rpx;
-  position: relative;
-  z-index: 10;
-}
-
-/* 风格C - KPI卡片玻璃效果 */
-.kpi-grid .kpi-card {
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(20rpx);
-  -webkit-backdrop-filter: blur(20rpx);
-  border-radius: 24rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.5);
-  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.08);
-}
-
-.kpi-grid--merchant {
-  margin-top: 16rpx;
-}
-
-/* 商户合同信息卡片 - 移到 content-area 内部 */
-.merchant-contract-card {
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(20rpx);
-  -webkit-backdrop-filter: blur(20rpx);
-  margin: 0 32rpx 32rpx;
-  border-radius: 32rpx;
-  box-shadow: 0 2rpx 6rpx 0 rgba(0, 0, 0, 0.1), 0 2rpx 4rpx 0 rgba(0, 0, 0, 0.1);
-  border: 2rpx solid rgba(255, 255, 255, 0.5);
-  overflow: hidden;
-}
-
-.contract-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 24rpx 24rpx 16rpx;
-  border-bottom: 1px solid #f5f5f5;
-}
-
-.contract-title {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: #333;
-}
-
-.contract-status {
+.m-shop {
   font-size: 24rpx;
-  color: #00C853;
-  background: rgba(0,200,83,0.1);
-  padding: 4rpx 16rpx;
-  border-radius: 6rpx;
+  color: rgba(255,255,255,0.9);
+  margin-top: 6rpx;
 }
 
-.contract-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 20rpx 24rpx;
-  border-bottom: 1px solid #f9f9f9;
+/* 角色切换 */
+.role-scroll {
+  position: relative;
+  z-index: 3;
+  white-space: nowrap;
+  margin-top: 28rpx;
 }
-
-.contract-row:last-child {
-  border-bottom: none;
+.role-list {
+  display: inline-flex;
+  gap: 14rpx;
 }
-
-.contract-label {
-  color: #999;
+.role-capsule {
+  display: inline-flex;
+  align-items: center;
+  padding: 12rpx 28rpx;
+  border-radius: 32rpx;
+  background: rgba(255,255,255,0.2);
+  flex-shrink: 0;
+}
+.role-capsule--active {
+  background: #fff;
+  box-shadow: 0 6rpx 16rpx rgba(0,0,0,0.12);
+}
+.role-capsule__icon {
   font-size: 26rpx;
+  margin-right: 8rpx;
 }
-
-.contract-value {
-  color: #333;
-  font-size: 26rpx;
+.role-capsule__label {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.92);
   font-weight: 500;
 }
+.role-capsule--active .role-capsule__label {
+  color: #3B6FE0;
+  font-weight: 700;
+}
 
-/* ========== Content Area ========== */
-.content-area {
+/* 多商户切换 */
+.merchant-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8rpx;
+  margin-top: 24rpx;
+  padding: 10rpx 24rpx;
+  background: rgba(255,255,255,0.25);
+  border-radius: 32rpx;
+  font-size: 24rpx;
+  color: #fff;
+  position: relative;
+  z-index: 3;
+}
+.merchant-switch-arrow {
+  font-size: 28rpx;
+}
+
+/* ========== 双色大功能卡 ========== */
+.feat-row {
+  display: flex;
+  gap: 24rpx;
+  padding: 0 28rpx;
+  margin-top: -76rpx;
+  position: relative;
+  z-index: 5;
+}
+.feat {
+  flex: 1;
+  border-radius: 36rpx;
+  padding: 32rpx 28rpx;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
+  min-height: 210rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.feat--blue {
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  box-shadow: 0 16rpx 40rpx rgba(59,111,224,0.28);
+}
+.feat--cyan {
+  background: linear-gradient(135deg, #36CFC9, #13C2C2);
+  box-shadow: 0 16rpx 40rpx rgba(19,194,194,0.25);
+}
+.feat--orange {
+  background: linear-gradient(135deg, #34D399, #10B981);
+  box-shadow: 0 16rpx 40rpx rgba(16,185,129,0.28);
+}
+.feat-top {
   position: relative;
   z-index: 2;
-  padding-bottom: 32rpx;
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
 }
-
-/* section card */
-.section-card {
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 32rpx;
-  margin: 0 32rpx 32rpx;
-  padding: 42rpx;
-  box-shadow: 0 2rpx 6rpx 0 rgba(0, 0, 0, 0.1), 0 2rpx 4rpx 0 rgba(0, 0, 0, 0.1);
-  border: 2rpx solid rgba(255, 255, 255, 0.5);
-}
-
-.section-header {
+.feat-icon-wrap {
+  width: 84rpx;
+  height: 84rpx;
+  border-radius: 22rpx;
+  background: rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 24rpx;
+  justify-content: center;
+  flex-shrink: 0;
 }
-
-.section-title-wrap {
-  display: flex;
-  align-items: center;
+.feat-text {
+  flex: 1;
+  min-width: 0;
 }
-
-.section-title {
+.feat-title {
+  display: block;
   font-size: 30rpx;
-  font-weight: 600;
-  color: $text-primary;
+  font-weight: 700;
 }
-
-.section-link {
+.feat-sub {
+  display: block;
+  font-size: 22rpx;
+  opacity: 0.9;
+  margin-top: 6rpx;
+}
+.feat-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  position: relative;
+  z-index: 2;
+}
+.feat-num {
+  font-size: 52rpx;
+  font-weight: 800;
+  line-height: 1;
+}
+.feat-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
+  background: rgba(255,255,255,0.28);
+  padding: 8rpx 24rpx;
+  border-radius: 28rpx;
   font-size: 24rpx;
-  color: $brand-primary;
+  font-weight: 600;
+}
+.feat-bg {
+  position: absolute;
+  right: 8rpx;
+  bottom: 8rpx;
+  opacity: 1;
+  pointer-events: none;
 }
 
-/* quick actions */
-.quick-actions {
-  margin-top: 8rpx;
-  padding: 42rpx 42rpx 32rpx;
+/* ========== 商户合同状态卡 ========== */
+.contract-card {
+  margin: 28rpx 28rpx 0;
+  background: #fff;
+  border-radius: 36rpx;
+  padding: 32rpx;
+  box-shadow: 0 16rpx 40rpx rgba(5,150,105,0.16);
+}
+.contract-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.contract-label {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+}
+.contract-no {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A1F36;
+  margin-top: 6rpx;
+}
+.contract-right {
+  text-align: right;
+}
+.contract-rent {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #059669;
+  margin-top: 6rpx;
+}
+.contract-stats {
+  display: flex;
+  align-items: center;
+  margin-top: 24rpx;
+  padding-top: 24rpx;
+  border-top: 1rpx solid #F2F4F8;
+}
+.cstat {
+  flex: 1;
+  text-align: center;
+}
+.cstat-num {
+  display: block;
+  font-size: 34rpx;
+  font-weight: 800;
+}
+.cstat-blue { color: #3B6FE0; }
+.cstat-green { color: #33A45E; }
+.cstat-orange { color: #FA8C16; }
+.cstat-lab {
+  display: block;
+  font-size: 22rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+}
+.cstat-div {
+  width: 1rpx;
+  height: 56rpx;
+  background: #F2F4F8;
 }
 
-.quick-grid {
+/* ========== 单色线性图标网格 ========== */
+.grid-card {
+  background: #fff;
+  border-radius: 36rpx;
+  margin: 28rpx;
+  padding: 32rpx 16rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 16rpx 16rpx;
+  gap: 28rpx 8rpx;
 }
-
-.quick-item {
+.gcell {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0;
-  background: transparent;
-  border-radius: 0;
-  border: none;
+  gap: 14rpx;
 }
-
-.quick-label {
+.gicon {
+  width: 112rpx;
+  height: 112rpx;
+  border-radius: 30rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.glabel {
   font-size: 24rpx;
-  color: #45556C;
-  text-align: center;
-  margin-top: 16rpx;
+  color: #5A6273;
   font-weight: 500;
 }
 
-/* todo tabs */
-.todo-tabs {
-  display: flex;
-  gap: 8rpx;
-  margin-bottom: 24rpx;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-}
-
-.todo-tab {
+/* ========== 概况 Banner ========== */
+.banner {
+  margin: 0 28rpx;
+  border-radius: 36rpx;
+  padding: 32rpx 36rpx;
+  color: #fff;
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
-  padding: 8rpx 24rpx;
-  border-radius: 999rpx;
-  background: #F1F5F9;
+  justify-content: space-between;
+  background: linear-gradient(120deg, #5B8DEF, #36CFC9);
+  box-shadow: 0 12rpx 32rpx rgba(59,111,224,0.18);
+}
+.banner--orange {
+  background: linear-gradient(120deg, #34D399, #10B981);
+  box-shadow: 0 12rpx 32rpx rgba(16,185,129,0.18);
+}
+.banner-main {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+}
+.banner-title {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 700;
+}
+.banner-desc {
+  display: block;
+  font-size: 24rpx;
+  opacity: 0.92;
+  margin-top: 8rpx;
+}
+.banner-stats {
+  display: flex;
+  gap: 32rpx;
+  margin-top: 20rpx;
+}
+.bstat-num {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 800;
+}
+.bstat-lab {
+  display: block;
+  font-size: 22rpx;
+  opacity: 0.85;
+  margin-top: 2rpx;
+}
+.banner-emoji {
+  font-size: 96rpx;
+  opacity: 0.5;
   flex-shrink: 0;
 }
 
-.todo-tab--active {
-  background: #1D293D;
+/* ========== 待办列表 ========== */
+.sec {
+  margin: 36rpx 28rpx 0;
 }
-
-.todo-tab__text {
+.sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20rpx;
+}
+.sec-title-wrap {
+  display: flex;
+  align-items: center;
+}
+.sec-bar {
+  width: 8rpx; height: 30rpx;
+  background: #3B6FE0;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+}
+.sec-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1A1F36;
+}
+.sec-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4rpx;
   font-size: 24rpx;
-  color: #62748E;
+  color: #9AA3B2;
 }
 
+.todo-tabs {
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+}
+.todo-tabs-inner {
+  display: inline-flex;
+  gap: 16rpx;
+}
+.todo-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 10rpx 28rpx;
+  border-radius: 32rpx;
+  background: #fff;
+  flex-shrink: 0;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.04);
+}
+.todo-tab--active {
+  background: #3B6FE0;
+}
+.todo-tab__text {
+  font-size: 26rpx;
+  color: #6E7585;
+}
 .todo-tab--active .todo-tab__text {
-  color: #FFFFFF;
-  font-weight: 500;
+  color: #fff;
+  font-weight: 600;
 }
-
 .todo-tab__badge {
-  min-width: 28rpx;
-  height: 28rpx;
-  border-radius: 14rpx;
-  background: $brand-primary;
+  min-width: 32rpx; height: 32rpx;
+  border-radius: 16rpx;
+  background: #FFEEEE;
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-left: 8rpx;
+  margin-left: 10rpx;
   padding: 0 8rpx;
 }
-
 .todo-tab--active .todo-tab__badge {
-  background: $brand-primary;
+  background: rgba(255,255,255,0.3);
 }
-
 .todo-tab__badge-text {
-  font-size: 18rpx;
-  color: #FFFFFF;
+  font-size: 20rpx;
+  color: #F5483B;
   line-height: 1;
 }
-
-/* todo empty */
-.todo-empty {
-  text-align: center;
-  padding: 48rpx 0;
+.todo-tab--active .todo-tab__badge-text {
+  color: #fff;
 }
 
-.todo-empty__text {
-  font-size: 26rpx;
-  color: $text-muted;
-}
-
-/* ========== Store Overview ========== */
-.store-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 16rpx;
-  text-align: center;
-}
-
-.store-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.store-value {
-  font-size: 40rpx;
-  font-weight: bold;
-  line-height: 1.2;
-  margin-bottom: 8rpx;
-}
-
-.store-value--success {
-  color: $color-success;
-}
-.store-value--warning {
-  color: $color-warning;
-}
-.store-value--info {
-  color: $color-info;
-}
-
-.store-label {
-  font-size: 22rpx;
-  color: $text-secondary;
-}
-
-/* ring chart */
-.ring-wrap {
-  position: relative;
-  width: 80rpx;
-  height: 80rpx;
-  margin-bottom: 8rpx;
-}
-
-.ring-bg {
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 50%;
+.todo {
+  background: #fff;
+  border-radius: 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
   overflow: hidden;
-  position: relative;
 }
-
-.ring-fill {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
+.titem {
+  display: flex;
+  align-items: center;
+  gap: 24rpx;
+  padding: 26rpx 28rpx;
+  border-bottom: 1rpx solid #F2F4F8;
 }
-
-.ring-text {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 20rpx;
-  font-weight: bold;
-  color: $brand-primary;
-  background: #FFFFFF;
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 50%;
+.titem:last-child {
+  border-bottom: none;
+}
+.tici {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  line-height: 1;
+  flex-shrink: 0;
+}
+.tici-emoji {
+  font-size: 36rpx;
+}
+.ttxt {
+  flex: 1;
+  min-width: 0;
+}
+.ttitle {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tsub {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tbadge {
+  padding: 6rpx 18rpx;
+  border-radius: 20rpx;
+  flex-shrink: 0;
+}
+.tbadge-text {
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.tbadge--danger { background: #FFEEEE; }
+.tbadge--danger .tbadge-text { color: #F5483B; }
+.tbadge--warning { background: #FFF1E0; }
+.tbadge--warning .tbadge-text { color: #FA8C16; }
+.tbadge--primary { background: #EBF3FF; }
+.tbadge--primary .tbadge-text { color: #3B6FE0; }
+.tbadge--success { background: #EAFBEF; }
+.tbadge--success .tbadge-text { color: #33A45E; }
+.tbadge--info { background: #F2F4F8; }
+.tbadge--info .tbadge-text { color: #6E7585; }
+
+.todo-empty {
+  text-align: center;
+  padding: 64rpx 0;
+}
+.todo-empty__text {
+  font-size: 26rpx;
+  color: #9AA3B2;
 }
 
-/* bottom spacer */
 .bottom-spacer {
-  height: 32rpx;
+  height: 60rpx;
 }
 </style>

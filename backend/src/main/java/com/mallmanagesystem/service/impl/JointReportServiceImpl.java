@@ -63,10 +63,19 @@ public class JointReportServiceImpl implements IJointReportService {
     }
 
     @Override
-    public Result<PartnerDashboardVO> r12Dashboard(JointReportQueryDTO dto) {
+    public Result r12Dashboard(JointReportQueryDTO dto) {
+        // 列表模式：不传 partnerId 时返回商户汇总列表
         if (dto.getPartnerId() == null) {
-            return Result.error("商户ID不能为空");
+            Map<String, Object> params = buildR12ListParams(dto);
+            List<Map<String, Object>> list = jointReportMapper.selectR12MerchantList(params);
+            return Result.success("操作成功", paginate(list, dto.getPageNum(), dto.getPageSize()));
         }
+
+        // 详情模式：传 partnerId 时返回单个商户完整驾驶舱
+        return r12DashboardDetail(dto);
+    }
+
+    private Result<PartnerDashboardVO> r12DashboardDetail(JointReportQueryDTO dto) {
 
         PartnerDashboardVO dashboard = new PartnerDashboardVO();
         dashboard.setPartnerId(dto.getPartnerId());
@@ -161,6 +170,19 @@ public class JointReportServiceImpl implements IJointReportService {
         params.put("deptId", dto.getDeptId());
         params.put("partnerId", dto.getPartnerId());
         params.put("contractId", dto.getContractId());
+        return params;
+    }
+
+    private Map<String, Object> buildR12ListParams(JointReportQueryDTO dto) {
+        Map<String, Object> params = new HashMap<>();
+        String startDate = dto.getStartDate() != null ? dto.getStartDate() : LocalDate.now().minusMonths(1).withDayOfMonth(1).format(DF);
+        String endDate = dto.getEndDate() != null ? dto.getEndDate() : LocalDate.now().format(DF);
+        params.put("startDate", startDate);
+        params.put("endDate", endDate);
+        params.put("taxMode", resolveTaxMode(dto.getTaxMode()));
+        params.put("orgId", dto.getOrgId());
+        params.put("storeId", dto.getStoreId());
+        params.put("deptId", dto.getDeptId());
         return params;
     }
 

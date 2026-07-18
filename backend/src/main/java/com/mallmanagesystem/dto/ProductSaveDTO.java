@@ -20,6 +20,7 @@ public class ProductSaveDTO {
 
     // ========== 自然属性 ==========
 
+    private String productCode;
     private String productName;
     private String fullName;
     private String pinyinCode;
@@ -135,5 +136,8 @@ public class ProductSaveDTO {
         private Integer isInventoryManage;
         private Integer sortOrder;
         private Integer status;
+        private BigDecimal retailPrice;
+        private BigDecimal costPrice;
+        private BigDecimal wholesalePrice;
     }
 }

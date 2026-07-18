@@ -133,7 +133,7 @@
             </el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
@@ -141,11 +141,11 @@
                     v-if="row.status === 'DRAFT' && checkPermi(['merchant:termination:submit'])"
                     command="submit"
                   >
-                    <Icon name="Send" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <Send :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('merchant.termination.submitApproval') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="goContract">
-                    <Icon name="FileText" :size="14" style="margin-right: 6px;" />
+                    <FileText :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.termination.goContract') }}
                   </el-dropdown-item>
                   <el-dropdown-item
@@ -153,7 +153,7 @@
                     command="delete"
                     divided
                   >
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -271,7 +271,7 @@
 <script setup name="MerchantTermination">
 import { ref, computed, onMounted } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
 import TerminationSettlement from '@/views/merchant/contract/components/TerminationSettlement.vue'
@@ -287,6 +287,7 @@ import { checkPermi } from '@/directives/hasPermi'
 
 const { t } = useI18n()
 const router = useRouter()
+const route = useRoute()
 
 // Refs
 const queryFormRef = ref(null)
@@ -490,6 +491,10 @@ function handleGoContract(row) {
 // --- Init ---
 
 onMounted(() => {
+  const id = route.query.id
+  if (id) {
+    handleView({ id })
+  }
   getList()
   loadStatistics()
 })

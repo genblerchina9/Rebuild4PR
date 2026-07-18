@@ -23,6 +23,10 @@ public class SelfInputInvoice implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
 
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
     @TableField("invoice_no")
     private String invoiceNo;
 

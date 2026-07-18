@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>11-创建工单</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.phone-container { position: relative; }
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #F5F6FA;
+  border-radius: 40px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+
+.notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 28px;
+  background: #1a1a2e;
+  border-radius: 0 0 16px 16px;
+  z-index: 30;
+}
+
+.status-bar {
+  height: 44px;
+  padding: 12px 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1A1A2E;
+  position: relative;
+  z-index: 25;
+}
+.status-icons { display: flex; gap: 5px; font-size: 11px; }
+
+.page-label {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  background: rgba(37,99,235,0.08);
+  color: #2563EB;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  z-index: 35;
+  font-weight: 500;
+}
+
+.nav-bar {
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  position: relative;
+  z-index: 20;
+}
+.nav-title { font-size: 17px; font-weight: 600; color: #1A1A2E; }
+.nav-submit {
+  font-size: 15px;
+  color: #2563EB;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px 8px;
+}
+
+.page-content {
+  position: absolute;
+  top: 92px;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px 16px;
+}
+.page-content::-webkit-scrollbar { display: none; }
+
+/* Form Card */
+.form-card {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+}
+
+.form-item {
+  margin-bottom: 18px;
+}
+.form-item:last-child { margin-bottom: 0; }
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #1A1A2E;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.form-label .required { color: #EF4444; }
+
+/* Dropdown / Input */
+.form-dropdown {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border: 1px solid #E8E8F0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1A1A2E;
+  cursor: pointer;
+  background: white;
+}
+.form-dropdown .arrow { font-size: 12px; color: #8C8CA1; }
+
+.form-input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #E8E8F0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1A1A2E;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus { border-color: #2563EB; }
+.form-input::placeholder { color: #8C8CA1; }
+
+/* Priority Radio */
+.priority-options { display: flex; gap: 10px; }
+.priority-option {
+  flex: 1;
+  padding: 10px 6px;
+  border-radius: 8px;
+  border: 1px solid #E8E8F0;
+  text-align: center;
+  font-size: 13px;
+  color: #5A5A72;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: white;
+}
+.priority-option.selected {
+  border-width: 1.5px;
+  font-weight: 500;
+}
+.priority-option.urgent.selected { color: #EF4444; border-color: #EF4444; background: rgba(239,68,68,0.04); }
+.priority-option.high.selected { color: #F97316; border-color: #F97316; background: rgba(249,115,22,0.04); }
+.priority-option.normal.selected { color: #2563EB; border-color: #2563EB; background: rgba(37,99,235,0.04); }
+.priority-option.low.selected { color: #10B981; border-color: #10B981; background: rgba(16,185,129,0.04); }
+
+/* Textarea */
+.form-textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #E8E8F0;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1A1A2E;
+  outline: none;
+  resize: none;
+  font-family: inherit;
+  transition: border-color 0.2s;
+}
+.form-textarea:focus { border-color: #2563EB; }
+.form-textarea::placeholder { color: #8C8CA1; }
+
+/* Upload Box */
+.upload-box {
+  border: 1px dashed #E8E8F0;
+  border-radius: 8px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #8C8CA1;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.upload-box:hover { border-color: #2563EB; }
+.upload-box .icon { font-size: 28px; }
+.upload-preview {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.upload-preview .thumb {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #E8E8F0, #F5F6FA);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  position: relative;
+}
+.upload-preview .thumb .remove {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 16px;
+  height: 16px;
+  background: #EF4444;
+  color: white;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  cursor: pointer;
+}
+
+/* Submit Button */
+.submit-btn {
+  width: calc(100% - 32px);
+  margin: 16px;
+  padding: 14px;
+  border: none;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 16px rgba(37,99,235,0.3);
+  transition: transform 0.15s;
+}
+.submit-btn:active { transform: scale(0.97); }
+
+/* Tab Bar */
+.tab-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: white;
+  border-top: 1px solid #E8E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: 8px;
+  z-index: 20;
+}
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #8C8CA1;
+  cursor: pointer;
+  position: relative;
+}
+.tab-item.active { color: #2563EB; }
+.tab-item .icon { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<div class="phone-container">
+  <div class="phone-frame">
+    <div class="notch"></div>
+
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-icons">
+        <span>●●●●○</span>
+        <span>🔋</span>
+      </div>
+    </div>
+
+    <div class="page-label">11-创建工单</div>
+
+    <div class="nav-bar">
+      <div class="nav-title">创建工单</div>
+      <div class="nav-submit">提交</div>
+    </div>
+
+    <div class="page-content">
+      <div class="form-card">
+        <!-- 工单类型 -->
+        <div class="form-item">
+          <div class="form-label"><span class="required">*</span> 工单类型</div>
+          <div class="form-dropdown">
+            <span>设备维修</span>
+            <span class="arrow">▼</span>
+          </div>
+        </div>
+
+        <!-- 位置 -->
+        <div class="form-item">
+          <div class="form-label"><span class="required">*</span> 位置</div>
+          <input class="form-input" placeholder="请输入工单位置，如：A栋3层消防通道" value="A栋 3层 消防通道">
+        </div>
+
+        <!-- 优先级 -->
+        <div class="form-item">
+          <div class="form-label"><span class="required">*</span> 优先级</div>
+          <div class="priority-options">
+            <div class="priority-option urgent selected">紧急</div>
+            <div class="priority-option high">高</div>
+            <div class="priority-option normal">普通</div>
+            <div class="priority-option low">低</div>
+          </div>
+        </div>
+
+        <!-- 问题描述 -->
+        <div class="form-item">
+          <div class="form-label"><span class="required">*</span> 问题描述</div>
+          <textarea class="form-textarea" rows="3" placeholder="请详细描述工单问题和处理要求">消防通道烟感探测器故障，需要更换探测器并测试联动功能。</textarea>
+        </div>
+
+        <!-- 上传图片 -->
+        <div class="form-item">
+          <div class="form-label">上传图片</div>
+          <div class="upload-box">
+            <span class="icon">📷</span>
+            <span>添加图片(最多9张)</span>
+          </div>
+          <div class="upload-preview">
+            <div class="thumb">🖼️<span class="remove">×</span></div>
+            <div class="thumb">🖼️<span class="remove">×</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 联系信息 -->
+      <div class="form-card" style="margin-top:12px">
+        <div class="form-item">
+          <div class="form-label">联系人</div>
+          <input class="form-input" placeholder="请输入联系人姓名" value="张工">
+        </div>
+        <div class="form-item">
+          <div class="form-label">联系电话</div>
+          <input class="form-input" placeholder="请输入联系电话" value="138xxxx1234">
+        </div>
+      </div>
+    </div>
+
+    <button class="submit-btn">提交工单</button>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item">
+        <span class="icon">💼</span>
+        <span>工作台</span>
+      </div>
+      <div class="tab-item active">
+        <span class="icon">📋</span>
+        <span>工单</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">💬</span>
+        <span>消息</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">👤</span>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Priority selection
+document.querySelectorAll('.priority-option').forEach(opt => {
+  opt.addEventListener('click', () => {
+    document.querySelectorAll('.priority-option').forEach(o => o.classList.remove('selected'));
+    opt.classList.add('selected');
+  });
+});
+// Submit
+document.querySelector('.submit-btn').addEventListener('click', () => {
+  alert('工单提交成功');
+});
+// Nav submit
+document.querySelector('.nav-submit').addEventListener('click', () => {
+  document.querySelector('.submit-btn').click();
+});
+// Tab bar
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+// Remove upload
+document.querySelectorAll('.upload-preview .remove').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    btn.parentElement.remove();
+  });
+});
+</script>
+
+</body>
+</html>

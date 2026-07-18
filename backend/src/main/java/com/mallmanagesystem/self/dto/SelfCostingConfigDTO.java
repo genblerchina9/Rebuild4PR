@@ -5,6 +5,7 @@ import lombok.Data;
 @Data
 public class SelfCostingConfigDTO {
     private Long id;
+    private Long deptId;
     private String configType;
     private Long targetId;
     private String costingMethod;

@@ -7,101 +7,119 @@
     </view>
 
     <view v-else-if="!detail" class="page-empty">
-      <text class="empty-icon">&#x26A0;</text>
+      <AppIcon name="emptyData" color="#C7C7CC" :size="80" />
       <text class="empty-text">退场记录不存在</text>
     </view>
 
-    <scroll-view v-else scroll-y class="detail-scroll" :style="{ height: scrollHeight + 'px' }">
-      <!-- 状态卡片 -->
-      <view class="status-card" :class="'status-bg-' + getStatusType(detail.status)">
-        <text class="status-icon">{{ getStatusIcon(detail.status) }}</text>
-        <view class="status-text-wrap">
-          <text class="status-title">{{ getStatusLabel(detail.status) }}</text>
-          <text class="status-desc">{{ detail.terminationNo }}</text>
+    <template v-else>
+      <!-- 蓝渐变状态头 -->
+      <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+        <view class="decor"></view>
+        <view class="g-top">
+          <view class="g-back" @tap="goBack">
+            <AppIcon name="arrowLeft" color="#FFFFFF" :size="40" />
+          </view>
+          <text class="g-title">退场详情</text>
+          <view class="g-placeholder"></view>
+        </view>
+        <view class="g-body">
+          <text class="g-name">{{ detail.merchantName || '退场详情' }}</text>
+          <view class="g-meta">
+            <view :class="['badge', 'badge--' + getStatusType(detail.status)]">
+              <text>{{ getStatusLabel(detail.status) }}</text>
+            </view>
+            <text v-if="detail.terminationNo" class="g-sub">{{ detail.terminationNo }}</text>
+          </view>
         </view>
       </view>
 
-      <!-- 审批时间线 -->
-      <view v-if="timeline.length > 0" class="section-card">
-        <view class="section-header">
-          <text class="section-icon">&#x23F0;</text>
-          <text class="section-title">审批进度</text>
-        </view>
-        <view class="timeline">
-          <view
-            v-for="(node, idx) in timeline"
-            :key="idx"
-            class="timeline-item"
-            :class="{ done: node.action, current: !node.action && idx === currentNodeIdx }"
-          >
-            <view class="timeline-dot"></view>
-            <view v-if="idx < timeline.length - 1" class="timeline-line"></view>
-            <view class="timeline-content">
-              <view class="timeline-header">
-                <text class="timeline-name">{{ node.nodeName }}</text>
-                <text v-if="node.action" class="timeline-action" :class="node.action === 'approve' || node.action === 'APPROVE' ? 'action-approve' : 'action-reject'">
-                  {{ node.action === 'approve' || node.action === 'APPROVE' ? '通过' : '驳回' }}
-                </text>
-                <text v-else-if="node.status === 'PENDING'" class="timeline-action action-pending">待处理</text>
-              </view>
-              <text v-if="node.assigneeName" class="timeline-assignee">{{ node.assigneeName }}</text>
-              <text v-if="node.completeTime" class="timeline-time">{{ formatDate(node.completeTime, 'YYYY-MM-DD HH:mm') }}</text>
-              <text v-if="node.comment" class="timeline-comment">{{ node.comment }}</text>
+      <scroll-view scroll-y class="detail-scroll" :style="{ height: scrollHeight + 'px' }">
+        <!-- 基本信息 -->
+        <view class="sec">
+          <view class="sec-head">
+            <view class="sec-bar"></view>
+            <text class="sec-title">基本信息</text>
+          </view>
+          <view class="info-card">
+            <view class="info-row">
+              <text class="info-key">退场编号</text>
+              <text class="info-val">{{ detail.terminationNo || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">合同编号</text>
+              <text class="info-val">{{ detail.contractNo || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">商户名称</text>
+              <text class="info-val">{{ detail.merchantName || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">铺位</text>
+              <text class="info-val">{{ detail.shopName || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">退场类型</text>
+              <text class="info-val">{{ getTypeLabel(detail.terminationType) }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">退场日期</text>
+              <text class="info-val">{{ formatDate(detail.exitDate) }}</text>
+            </view>
+            <view class="info-row" v-if="detail.reason">
+              <text class="info-key">退场原因</text>
+              <text class="info-val">{{ detail.reason }}</text>
             </view>
           </view>
         </view>
-      </view>
 
-      <!-- 基本信息 -->
-      <view class="section-card">
-        <view class="section-header">
-          <text class="section-icon">&#x1F4CB;</text>
-          <text class="section-title">基本信息</text>
-        </view>
-        <view class="desc-list">
-          <view class="desc-item">
-            <text class="desc-label">退场编号</text>
-            <text class="desc-value">{{ detail.terminationNo || '-' }}</text>
+        <!-- 审批时间线 -->
+        <view v-if="timeline.length > 0" class="sec">
+          <view class="sec-head">
+            <view class="sec-bar"></view>
+            <text class="sec-title">审批进度</text>
           </view>
-          <view class="desc-item">
-            <text class="desc-label">合同编号</text>
-            <text class="desc-value">{{ detail.contractNo || '-' }}</text>
-          </view>
-          <view class="desc-item">
-            <text class="desc-label">商户名称</text>
-            <text class="desc-value">{{ detail.merchantName || '-' }}</text>
-          </view>
-          <view class="desc-item">
-            <text class="desc-label">铺位</text>
-            <text class="desc-value">{{ detail.shopName || '-' }}</text>
-          </view>
-          <view class="desc-item">
-            <text class="desc-label">退场类型</text>
-            <text class="desc-value">{{ getTypeLabel(detail.terminationType) }}</text>
-          </view>
-          <view class="desc-item">
-            <text class="desc-label">退场日期</text>
-            <text class="desc-value">{{ formatDate(detail.exitDate) }}</text>
-          </view>
-          <view class="desc-item" v-if="detail.reason">
-            <text class="desc-label">退场原因</text>
-            <text class="desc-value">{{ detail.reason }}</text>
+          <view class="info-card tl-card">
+            <view
+              v-for="(node, idx) in timeline"
+              :key="idx"
+              class="tl-item"
+              :class="{ done: node.action, current: !node.action && idx === currentNodeIdx }"
+            >
+              <view class="tl-left">
+                <view class="tl-dot"></view>
+                <view v-if="idx < timeline.length - 1" class="tl-line"></view>
+              </view>
+              <view class="tl-content">
+                <view class="tl-header">
+                  <text class="tl-name">{{ node.nodeName }}</text>
+                  <text v-if="node.action" :class="['tl-action', (node.action === 'approve' || node.action === 'APPROVE') ? 'act-approve' : 'act-reject']">
+                    {{ (node.action === 'approve' || node.action === 'APPROVE') ? '通过' : '驳回' }}
+                  </text>
+                  <text v-else-if="node.status === 'PENDING'" class="tl-action act-pending">待处理</text>
+                </view>
+                <text v-if="node.assigneeName" class="tl-assignee">{{ node.assigneeName }}</text>
+                <text v-if="node.completeTime" class="tl-time">{{ formatDate(node.completeTime, 'YYYY-MM-DD HH:mm') }}</text>
+                <text v-if="node.comment" class="tl-comment">{{ node.comment }}</text>
+              </view>
+            </view>
           </view>
         </view>
-      </view>
 
-      <!-- 操作按钮 -->
-      <view class="action-bar" v-if="showActions">
-        <view class="action-btn action-primary" @tap="goSettlement">
-          <text>&#x1F4B0; 费用结算</text>
+        <!-- 操作按钮 -->
+        <view v-if="showActions" class="inline-actions">
+          <view class="action-btn btn-outline" @tap="goSettlement">
+            <AppIcon name="finance" color="#2563EB" :size="32" />
+            <text>费用结算</text>
+          </view>
+          <view v-if="canHandover" class="action-btn btn-primary" @tap="goHandover">
+            <AppIcon name="shop" color="#FFFFFF" :size="32" />
+            <text>确认交还</text>
+          </view>
         </view>
-        <view v-if="canHandover" class="action-btn action-success" @tap="goHandover">
-          <text>&#x1F4E6; 确认交还</text>
-        </view>
-      </view>
 
-      <view class="bottom-spacer"></view>
-    </scroll-view>
+        <view class="bottom-spacer"></view>
+      </scroll-view>
+    </template>
   </view>
 </template>
 
@@ -117,17 +135,20 @@ var timeline = ref([])
 var scrollHeight = ref(500)
 var terminationId = ref(null)
 
+// 状态栏高度
+var statusBarPx = ref(0)
+
 var statusMap = {
-  DRAFT: { label: '草稿', type: 'info', icon: '\uD83D\uDCC4' },
-  PENDING: { label: '审批中', type: 'warning', icon: '\u23F3' },
-  TERMINATING: { label: '退场中', type: 'primary', icon: '\uD83D\uDD04' },
-  COMPLETED: { label: '已完成', type: 'success', icon: '\u2705' },
-  CANCELLED: { label: '已取消', type: 'danger', icon: '\u274C' }
+  DRAFT: { label: '草稿', type: 'info', icon: 'file' },
+  PENDING: { label: '审批中', type: 'warning', icon: 'hourglass' },
+  TERMINATING: { label: '退场中', type: 'primary', icon: 'reload' },
+  COMPLETED: { label: '已完成', type: 'success', icon: 'check' },
+  CANCELLED: { label: '已取消', type: 'danger', icon: 'close' }
 }
 
 function getStatusLabel(s) { return (statusMap[s] || {}).label || s || '未知' }
 function getStatusType(s) { return (statusMap[s] || {}).type || 'info' }
-function getStatusIcon(s) { return (statusMap[s] || {}).icon || '\uD83D\uDCC4' }
+function getStatusIcon(s) { return (statusMap[s] || {}).icon || 'file' }
 
 function getTypeLabel(type) {
   var map = { NORMAL_EXPIRY: '合同到期', EARLY_TERMINATION: '提前退场', BREACH: '违约退场' }
@@ -150,12 +171,17 @@ var canHandover = computed(function() {
   return (detail.value.status === 'PENDING' || detail.value.status === 'TERMINATING') && !detail.value.handoverConfirmed
 })
 
+function goBack() {
+  uni.navigateBack()
+}
+
 onLoad(function(options) {
   terminationId.value = options.id
 })
 
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
   scrollHeight.value = sysInfo.windowHeight
   if (terminationId.value) {
     fetchDetail()
@@ -189,95 +215,319 @@ function goHandover() {
 <style lang="scss" scoped>
 .detail-page {
   min-height: 100vh;
-  background: $bg-page;
+  background: #F4F6FB;
 }
 
-/* Status card */
-.status-card {
-  display: flex; align-items: center; padding: 32rpx;
-  margin: 16rpx 32rpx; border-radius: $radius-md;
-  background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff;
+/* 加载/空 */
+.page-loading {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
 }
-.status-bg-warning { background: linear-gradient(135deg, #F59E0B, #FBBF24); }
-.status-bg-success { background: linear-gradient(135deg, #10B981, #34D399); }
-.status-bg-danger { background: linear-gradient(135deg, #EF4444, #F87171); }
-.status-bg-info { background: linear-gradient(135deg, #6B7280, #9CA3AF); }
-.status-bg-primary { background: linear-gradient(135deg, #2563EB, #3B82F6); }
-
-.status-icon { font-size: 56rpx; margin-right: 20rpx; }
-
-.status-text-wrap { flex: 1; }
-.status-title { display: block; font-size: 32rpx; font-weight: 600; }
-.status-desc { display: block; font-size: 24rpx; opacity: 0.85; margin-top: 4rpx; }
-
-/* Section card */
-.section-card {
-  background: $bg-card; border-radius: $radius-md;
-  margin: 16rpx 32rpx; padding: 28rpx; box-shadow: $shadow-card;
+.loading-spinner {
+  width: 56rpx; height: 56rpx;
+  border: 4rpx solid #E5E8EE;
+  border-top-color: #3B6FE0;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
-
-.section-header {
-  display: flex; align-items: center; margin-bottom: 24rpx;
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  font-size: 26rpx;
+  color: #9AA3B2;
 }
-.section-icon { font-size: 28rpx; margin-right: 10rpx; }
-.section-title { font-size: 30rpx; font-weight: 600; color: $text-primary; }
-
-/* Timeline */
-.timeline { padding-left: 8rpx; }
-
-.timeline-item {
-  display: flex; position: relative; padding-bottom: 24rpx; padding-left: 36rpx;
+.page-empty {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
 }
-
-.timeline-dot {
-  position: absolute; left: 0; top: 6rpx;
-  width: 16rpx; height: 16rpx; border-radius: 50%;
-  background: $border-color; z-index: 1;
+.empty-icon {
+  font-size: 80rpx;
+  color: #FA8C16;
+}
+.empty-text {
+  font-size: 28rpx;
+  color: #9AA3B2;
 }
 
-.timeline-item.done .timeline-dot { background: $color-success; }
-.timeline-item.current .timeline-dot { background: $brand-primary; width: 20rpx; height: 20rpx; top: 4rpx; left: -2rpx; }
-
-.timeline-line {
-  position: absolute; left: 7rpx; top: 24rpx; bottom: 0;
-  width: 2rpx; background: $border-color;
+/* 蓝渐变状态头 */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding-bottom: 48rpx;
+  border-radius: 0 0 44rpx 44rpx;
+  overflow: hidden;
 }
-.timeline-item.done .timeline-line { background: $color-success; }
-
-.timeline-content { flex: 1; }
-.timeline-header { display: flex; align-items: center; gap: 12rpx; margin-bottom: 4rpx; }
-.timeline-name { font-size: 26rpx; font-weight: 500; color: $text-primary; }
-
-.timeline-action { font-size: 22rpx; padding: 2rpx 12rpx; border-radius: 4rpx; }
-.action-approve { background: #E6FFF5; color: $color-success; }
-.action-reject { background: #FFF0F0; color: $color-danger; }
-.action-pending { background: #FFF8E6; color: #D49800; }
-
-.timeline-assignee { display: block; font-size: 22rpx; color: $text-secondary; }
-.timeline-time { display: block; font-size: 20rpx; color: $text-muted; margin-top: 2rpx; }
-.timeline-comment { display: block; font-size: 22rpx; color: $text-secondary; margin-top: 4rpx; font-style: italic; }
-
-/* Description list */
-.desc-list {}
-.desc-item {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  padding: 12rpx 0; border-bottom: 1rpx solid $bg-page;
-  &:last-child { border-bottom: none; }
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
 }
-.desc-label { font-size: 26rpx; color: $text-muted; flex-shrink: 0; width: 160rpx; }
-.desc-value { font-size: 26rpx; color: $text-primary; flex: 1; text-align: right; }
+.g-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24rpx 28rpx;
+  position: relative;
+  z-index: 2;
+}
+.g-back {
+  width: 64rpx; height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.g-back-icon {
+  font-size: 44rpx;
+  color: #fff;
+  font-weight: 300;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+.g-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fff;
+}
+.g-placeholder {
+  width: 64rpx;
+}
+.g-body {
+  padding: 0 36rpx;
+  position: relative;
+  z-index: 2;
+}
+.g-name {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.3;
+}
+.g-meta {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+}
 
-/* Action bar */
-.action-bar {
-  display: flex; gap: 16rpx; padding: 16rpx 32rpx;
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: rgba(255,255,255,0.28); color: #fff; }
+.badge--primary { background: rgba(255,255,255,0.28); color: #fff; }
+
+/* 滚动 */
+.detail-scroll {
+  flex: 1;
+}
+
+/* 区块 */
+.sec {
+  margin: 28rpx 28rpx 0;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+.sec-bar {
+  width: 8rpx; height: 30rpx;
+  background: #3B6FE0;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+}
+.sec-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1A1F36;
+}
+
+/* 信息卡 */
+.info-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 24rpx 0;
+  font-size: 28rpx;
+}
+.info-row:not(:last-child) {
+  border-bottom: 1rpx solid #F6F7F9;
+}
+.info-key {
+  color: #9AA3B2;
+  width: 168rpx;
+  flex-shrink: 0;
+  font-size: 28rpx;
+}
+.info-val {
+  color: #1A1F36;
+  flex: 1;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* 时间线卡 */
+.tl-card {
+  padding: 28rpx;
+}
+.tl-item {
+  display: flex;
+  position: relative;
+  padding-bottom: 32rpx;
+  padding-left: 36rpx;
+}
+.tl-item:last-child {
+  padding-bottom: 0;
+}
+.tl-left {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 36rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tl-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #E5E8EE;
+  margin-top: 6rpx;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.tl-item.done .tl-dot {
+  background: #33A45E;
+}
+.tl-item.current .tl-dot {
+  background: #3B6FE0;
+  width: 22rpx;
+  height: 22rpx;
+  margin-top: 3rpx;
+}
+.tl-line {
+  width: 2rpx;
+  flex: 1;
+  background: #E5E8EE;
+  margin-top: 6rpx;
+  min-height: 20rpx;
+}
+.tl-item.done .tl-line {
+  background: #C6E7D2;
+}
+.tl-content {
+  flex: 1;
+  min-width: 0;
+}
+.tl-header {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 4rpx;
+}
+.tl-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1F36;
+}
+.tl-action {
+  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 12rpx;
+}
+.act-approve { background: #EAFBEF; color: #33A45E; }
+.act-reject { background: #FFEEEE; color: #F5483B; }
+.act-pending { background: #FFF1E0; color: #FA8C16; }
+.tl-assignee {
+  display: block;
+  font-size: 24rpx;
+  color: #5A6273;
+  margin-top: 6rpx;
+}
+.tl-time {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 4rpx;
+}
+.tl-comment {
+  display: block;
+  font-size: 24rpx;
+  color: #5A6273;
+  margin-top: 8rpx;
+  padding: 12rpx 16rpx;
+  background: #F6F7F9;
+  border-radius: 12rpx;
+  line-height: 1.5;
+}
+
+/* 内联操作（滚动区内） */
+.inline-actions {
+  display: flex;
+  gap: 18rpx;
+  padding: 28rpx 28rpx 0;
 }
 .action-btn {
-  flex: 1; display: flex; align-items: center; justify-content: center;
-  padding: 20rpx; border-radius: $radius-md; font-size: 28rpx; font-weight: 500;
-  &:active { opacity: 0.8; }
+  flex: 1;
+  height: 92rpx;
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  font-size: 28rpx;
+  font-weight: 600;
 }
-.action-primary { background: $brand-primary; color: #fff; }
-.action-success { background: $color-success; color: #fff; }
+.action-btn:active {
+  opacity: 0.85;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  color: #fff;
+  flex: 2;
+  box-shadow: 0 8rpx 20rpx rgba(59,111,224,0.28);
+}
+.btn-outline {
+  background: #fff;
+  color: #3B6FE0;
+  border: 2rpx solid #3B6FE0;
+  box-sizing: border-box;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
 
-.bottom-spacer { height: 32rpx; }
+/* 底部间距 */
+.bottom-spacer {
+  height: 48rpx;
+}
 </style>

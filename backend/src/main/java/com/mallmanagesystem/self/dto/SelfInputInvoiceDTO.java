@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 @Data
 public class SelfInputInvoiceDTO {
     private Long id;
+    private Long deptId;
     private String invoiceNo;
     private String invoiceCode;
     private String invoiceCategory;

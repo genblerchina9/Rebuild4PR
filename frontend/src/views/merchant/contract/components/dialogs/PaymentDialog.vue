@@ -49,7 +49,7 @@
       <!-- 付款凭证区域 -->
       <div v-if="voucherList.length > 0" class="voucher-section">
         <div class="section-title">
-          <Icon name="FileImage" :size="16" />
+          <FileImage :size="16" />
           <span>商户提交的付款凭证</span>
         </div>
 
@@ -71,7 +71,7 @@
             >
               <template #error>
                 <div class="image-error">
-                  <Icon name="ImageOff" :size="24" />
+                  <ImageOff :size="24" />
                 </div>
               </template>
             </el-image>
@@ -91,7 +91,7 @@
 
             <!-- 选中标记 -->
             <div v-if="selectedVoucherId === voucher.id" class="voucher-check">
-              <Icon name="CheckCircle" :size="20" />
+              <CheckCircle :size="20" />
             </div>
           </div>
         </div>
@@ -104,7 +104,7 @@
           @click="fillFromVoucher"
           style="margin-top: 12px"
         >
-          <Icon name="Download" :size="14" />
+          <Download :size="14" />
           使用此凭证信息
         </el-button>
       </div>

@@ -23,11 +23,11 @@
             @click="showBillSelector = true"
           >
             <div class="empty-icon">
-              <Icon name="FilePlus" :size="24" />
+              <FilePlus :size="24" />
             </div>
             <div class="empty-text">{{ t('merchant.invoice.selectBillsPlaceholder') || '点击选择需要开票的账单' }}</div>
             <el-button type="primary" size="small">
-              <Icon name="Search" :size="14" />
+              <Search :size="14" />
               {{ t('merchant.invoice.selectBills') }}
             </el-button>
           </div>
@@ -37,12 +37,12 @@
             <div class="selection-header">
               <div class="selection-info">
                 <el-tag type="success" size="small">
-                  <Icon name="Check" :size="12" />
+                  <Check :size="12" />
                   {{ t('merchant.invoice.selected') }}: {{ requestForm.billIds.length }} {{ t('merchant.invoice.billsUnit') || '笔' }}
                 </el-tag>
               </div>
               <el-button type="primary" size="small" @click="showBillSelector = true">
-                <Icon name="Plus" :size="14" />
+                <Plus :size="14" />
                 {{ t('merchant.invoice.addMore') || '添加更多' }}
               </el-button>
             </div>
@@ -73,7 +73,7 @@
                 <vxe-column :title="t('common.operation')" width="60" align="center">
                   <template #default="{ row }">
                     <el-button link type="danger" size="small" @click="removeBill(row.id)">
-                      <Icon name="X" :size="14" />
+                      <X :size="14" />
                     </el-button>
                   </template>
                 </vxe-column>
@@ -223,7 +223,7 @@
     <template #footer>
       <el-button @click="handleClose">{{ t('common.cancel') }}</el-button>
       <el-button type="primary" :loading="submitting" @click="handleSubmit">
-        <Icon name="Send" :size="14" />
+        <Send :size="14" />
         {{ t('common.confirm') }}
       </el-button>
     </template>

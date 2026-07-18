@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0">
+<title>工单评论</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 0;
+  }
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: #F5F6FA;
+    border-radius: 40px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+  }
+  .notch { width: 150px; height: 30px; background: #1a1a2e; border-radius: 0 0 20px 20px; margin: 0 auto; z-index: 10; }
+  .status-bar { height: 20px; background: #F5F6FA; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 11px; color: #1A1A2E; font-weight: 600; }
+  .nav-bar { height: 48px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #E8E8F0; position: relative; }
+  .nav-bar .back { font-size: 20px; color: #1A1A2E; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .nav-bar .title { font-size: 17px; font-weight: 600; color: #1A1A2E; position: absolute; left: 50%; transform: translateX(-50%); }
+  .page-label { position: absolute; top: 100px; right: 16px; background: #2563EB; color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 8px; z-index: 5; font-weight: 600; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; background: #F5F6FA; }
+  .content::-webkit-scrollbar { display: none; }
+  .section-title { font-size: 15px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+  .comment { background: #fff; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 2px 12px rgba(37,99,235,0.08); border: 1px solid #E8E8F0; }
+  .comment-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .comment-author { font-size: 13px; font-weight: 600; color: #1A1A2E; display: flex; align-items: center; gap: 6px; }
+  .comment-avatar { width: 26px; height: 26px; border-radius: 50%; background: #E0E7FF; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; color: #2563EB; }
+  .comment-time { font-size: 11px; color: #8C8CA1; }
+  .comment-body { font-size: 13px; color: #5A5A72; line-height: 1.5; }
+  .comment-input-bar { position: absolute; bottom: 0; left: 0; right: 0; background: #fff; border-top: 1px solid #E8E8F0; padding: 10px 12px; display: flex; gap: 8px; align-items: center; z-index: 5; }
+  .comment-input-bar input { flex: 1; padding: 10px 13px; border: 1px solid #E8E8F0; border-radius: 20px; font-size: 14px; outline: none; background: #F5F6FA; }
+  .comment-input-bar button { padding: 8px 16px; background: #2563EB; color: #fff; border: none; border-radius: 16px; font-size: 13px; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar"><span>9:41</span><span>100%</span></div>
+    <div class="nav-bar">
+      <div class="back">‹</div>
+      <div class="title">工单详情</div>
+      <div style="width:32px;"></div>
+    </div>
+    <div class="page-label">page-label 38-工单评论</div>
+    <div class="content">
+      <div class="section-title">💬 评论 (3)</div>
+      <div class="comment">
+        <div class="comment-header"><div class="comment-author"><span class="comment-avatar">张</span>张工(物业)</div><span class="comment-time">10:30</span></div>
+        <div class="comment-body">已现场查看，需要更换烟感探测器，预计明天安排维修。</div>
+      </div>
+      <div class="comment">
+        <div class="comment-header"><div class="comment-author"><span class="comment-avatar">李</span>李经理(商户)</div><span class="comment-time">11:00</span></div>
+        <div class="comment-body">好的，麻烦尽快处理，商户这边有客人会比较担心。</div>
+      </div>
+      <div class="comment">
+        <div class="comment-header"><div class="comment-author"><span class="comment-avatar">张</span>张工(物业)</div><span class="comment-time">14:00</span></div>
+        <div class="comment-body">已下单配件，预计明天上午安装完成，安装后会自动通知您。</div>
+      </div>
+    </div>
+    <div class="comment-input-bar"><input placeholder="输入评论..."><button>发送</button></div>
+  </div>
+</body>
+</html>

@@ -9,10 +9,13 @@ import com.mallmanagesystem.mapper.BillMapper;
 import com.mallmanagesystem.self.dto.SelfInboundDTO;
 import com.mallmanagesystem.self.dto.SelfInboundItemDTO;
 import com.mallmanagesystem.self.entity.*;
+import com.mallmanagesystem.mapper.SysDeptMapper;
+import com.mallmanagesystem.mapper.SysOrganizationMapper;
 import com.mallmanagesystem.self.mapper.SelfInboundItemMapper;
 import com.mallmanagesystem.self.mapper.SelfInboundMapper;
 import com.mallmanagesystem.self.mapper.SelfPurchaseOrderItemMapper;
 import com.mallmanagesystem.self.mapper.SelfPurchaseOrderMapper;
+import com.mallmanagesystem.self.mapper.SelfWarehouseMapper;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.service.impl.SelfInboundServiceImpl;
 import com.mallmanagesystem.self.vo.SelfInboundVO;
@@ -57,10 +60,15 @@ public class SelfInboundServiceTest {
         stockService = mock(ISelfStockService.class);
         billMapper = mock(BillMapper.class);
 
+        SelfWarehouseMapper warehouseMapper = mock(SelfWarehouseMapper.class);
+        SysDeptMapper deptMapper = mock(SysDeptMapper.class);
+        SysOrganizationMapper orgMapper = mock(SysOrganizationMapper.class);
         VoucherDraftHelper voucherDraftHelper = mock(VoucherDraftHelper.class);
 
         service = new SelfInboundServiceImpl(
-                inboundItemMapper, orderItemMapper, orderMapper, stockService, billMapper, voucherDraftHelper);
+                inboundItemMapper, orderItemMapper, orderMapper, warehouseMapper,
+                mock(com.mallmanagesystem.self.mapper.SelfStockBatchMapper.class),
+                deptMapper, orgMapper, stockService, billMapper, voucherDraftHelper);
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");
@@ -153,7 +161,7 @@ public class SelfInboundServiceTest {
 
         assertTrue(result.isSuccess());
         verify(stockService).increaseStock(
-                eq(1L), eq(1L), eq(101L), eq(10),
+                eq(1L), eq(null), eq(1L), eq(101L), eq(10),
                 eq(new BigDecimal("100.00")), any(String.class),
                 eq(1L), eq(10L), eq(LocalDate.of(2026, 5, 4)));
     }

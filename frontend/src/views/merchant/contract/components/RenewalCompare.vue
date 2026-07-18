@@ -39,7 +39,7 @@
             <span class="period-label">{{ t('merchant.contract.renewalOriginalValue') }}</span>
             <span class="period-value">{{ formatPeriod(compareData.original) }}</span>
           </div>
-          <Icon name="ArrowRight" :size="18" class="period-arrow" />
+          <ArrowRight :size="18" class="period-arrow" />
           <div class="period-item">
             <span class="period-label">{{ t('merchant.contract.renewalNewValue') }}</span>
             <span class="period-value highlight">{{ formatPeriod(compareData.current) }}</span>
@@ -54,7 +54,7 @@
         <!-- 区域1：费用影响分析 -->
         <div v-if="hasFeeChanges" class="section fee-section">
           <div class="section-title">
-            <Icon name="TrendingUp" :size="16" />
+            <TrendingUp :size="16" />
             <span>{{ t('merchant.contract.feeImpactTitle') }}</span>
           </div>
           <div class="fee-cards">
@@ -69,7 +69,7 @@
               <div class="fee-card-row">
                 <span class="row-label">{{ t('merchant.contract.perUnit') }}</span>
                 <span class="old-val">{{ formatMoneyValue(item.oldValue) }}</span>
-                <Icon name="ArrowRight" :size="14" class="arrow-icon" />
+                <ArrowRight :size="14" class="arrow-icon" />
                 <span class="new-val" :class="valueChangeClass(item.oldValue, item.newValue)">
                   {{ formatMoneyValue(item.newValue) }}
                 </span>
@@ -78,7 +78,7 @@
               <div v-if="item.oldTotal != null" class="fee-card-row">
                 <span class="row-label">{{ t('merchant.contract.contractTotal') }}</span>
                 <span class="old-val">{{ formatMoney(item.oldTotal) }}</span>
-                <Icon name="ArrowRight" :size="14" class="arrow-icon" />
+                <ArrowRight :size="14" class="arrow-icon" />
                 <span class="new-val" :class="valueChangeClass(item.oldTotal, item.newTotal)">
                   {{ formatMoney(item.newTotal) }}
                 </span>
@@ -90,7 +90,7 @@
         <!-- 区域2：合同条款变化（排除合同期限，已在顶部展示） -->
         <div v-if="filteredTermChanges.length > 0" class="section term-section">
           <div class="section-title">
-            <Icon name="FileText" :size="16" />
+            <FileText :size="16" />
             <span>{{ t('merchant.contract.termChangesTitle') }}</span>
           </div>
           <el-table :data="filteredTermChanges" border stripe size="small">
@@ -116,7 +116,7 @@
                 <span class="other-label">{{ item.label }}</span>
                 <div class="other-values">
                   <div class="other-old">{{ item.oldValue || '-' }}</div>
-                  <Icon name="ArrowRight" :size="14" class="arrow-icon" />
+                  <ArrowRight :size="14" class="arrow-icon" />
                   <div class="other-new">{{ item.newValue || '-' }}</div>
                 </div>
               </div>

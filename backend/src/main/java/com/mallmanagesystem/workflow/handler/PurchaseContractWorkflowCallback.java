@@ -140,6 +140,6 @@ public class PurchaseContractWorkflowCallback implements WorkflowBusinessCallbac
 
     @Override
     public String getBusinessUrl(Long businessId) {
-        return "/self/purchase-contract?id=" + businessId;
+        return "/purchase-contract/detail/" + businessId;
     }
 }

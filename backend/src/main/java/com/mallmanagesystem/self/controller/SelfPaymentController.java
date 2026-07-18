@@ -1,9 +1,12 @@
 package com.mallmanagesystem.self.controller;
 
 import com.mallmanagesystem.annotation.Log;
+import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
+import com.mallmanagesystem.self.dto.SelfPaymentQueryDTO;
 import com.mallmanagesystem.self.dto.SelfPaymentSubmitDTO;
 import com.mallmanagesystem.self.service.ISelfPaymentService;
+import com.mallmanagesystem.self.vo.SelfPaymentVO;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -14,6 +17,12 @@ import org.springframework.web.bind.annotation.*;
 public class SelfPaymentController {
 
     private final ISelfPaymentService selfPaymentService;
+
+    @GetMapping("/page")
+    @PreAuthorize("hasAuthority('self:payment:list')")
+    public Result<PageResult<SelfPaymentVO>> page(SelfPaymentQueryDTO dto) {
+        return selfPaymentService.page(dto);
+    }
 
     @PostMapping("/submit")
     @PreAuthorize("hasAuthority('self:payment:create')")

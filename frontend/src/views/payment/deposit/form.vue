@@ -6,7 +6,7 @@
         <div class="card-header">
           <div class="left">
             <el-button link @click="goBack">
-              <Icon name="ArrowLeft" :size="16" style="margin-right: 4px" />
+              <ArrowLeft :size="16" style="margin-right: 4px" />
               返回
             </el-button>
             <span class="title">{{ pageTitle }}</span>
@@ -148,7 +148,7 @@
                   style="width: 100px; height: 100px"
                 />
                 <el-link v-else :href="resolveImageUrl(form.receiveVoucher)" target="_blank">
-                  <Icon name="File" :size="14" style="margin-right: 4px" />
+                  <File :size="14" style="margin-right: 4px" />
                   查看凭证
                 </el-link>
               </el-form-item>
@@ -161,23 +161,23 @@
 
         <div class="action-buttons" v-if="showActionButtons">
           <el-button v-if="form.status === 'PENDING'" type="success" @click="handleReceive">
-            <Icon name="Check" :size="14" style="margin-right: 6px" />
+            <Check :size="14" style="margin-right: 6px" />
             {{ $t('deposit.action.receive') }}
           </el-button>
           <el-button v-if="form.status === 'COLLECTED'" type="warning" @click="handleDeduct">
-            <Icon name="Minus" :size="14" style="margin-right: 6px" />
+            <Minus :size="14" style="margin-right: 6px" />
             {{ $t('deposit.action.deduct') }}
           </el-button>
           <el-button v-if="form.status === 'COLLECTED'" type="info" @click="handleRefund">
-            <Icon name="ArrowLeft" :size="14" style="margin-right: 6px" />
+            <ArrowLeft :size="14" style="margin-right: 6px" />
             {{ $t('deposit.action.refund') }}
           </el-button>
           <el-button v-if="form.isIntention === 1 && form.convertedToContract !== 1" type="primary" @click="handleConvert">
-            <Icon name="ArrowRight" :size="14" style="margin-right: 6px" />
+            <ArrowRight :size="14" style="margin-right: 6px" />
             {{ $t('deposit.action.convert') }}
           </el-button>
           <el-button @click="handlePrint">
-            <Icon name="Printer" :size="14" style="margin-right: 6px" />
+            <Printer :size="14" style="margin-right: 6px" />
             {{ $t('deposit.action.printReceipt') }}
           </el-button>
         </div>

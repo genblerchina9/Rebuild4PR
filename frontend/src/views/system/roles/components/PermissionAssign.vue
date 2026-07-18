@@ -25,19 +25,19 @@
           <h4>{{ t('systemMgmt.role.permissionConfig') }}</h4>
           <div class="tree-actions">
             <el-button size="small" @click="handleExpandAll">
-              <Icon name="ChevronsDown" :size="14" />
+              <ChevronsDown :size="14" />
               {{ t('systemMgmt.role.expandAll') }}
             </el-button>
             <el-button size="small" @click="handleCollapseAll">
-              <Icon name="ChevronsUp" :size="14" />
+              <ChevronsUp :size="14" />
               {{ t('systemMgmt.role.collapseAll') }}
             </el-button>
             <el-button size="small" @click="handleCheckAll">
-              <Icon name="CheckSquare" :size="14" />
+              <CheckSquare :size="14" />
               {{ t('systemMgmt.role.checkAll') }}
             </el-button>
             <el-button size="small" @click="handleUncheckAll">
-              <Icon name="Square" :size="14" />
+              <Square :size="14" />
               {{ t('systemMgmt.role.uncheckAll') }}
             </el-button>
           </div>

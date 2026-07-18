@@ -14,6 +14,7 @@ public class SelfPurchaseReturnVO {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
     private String orgName;
+    private String storeName;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long deptId;
     private String deptName;
@@ -22,6 +23,7 @@ public class SelfPurchaseReturnVO {
     private Long inboundId;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long contractId;
+    private String contractNo;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long supplierId;
     private String supplierName;
@@ -30,6 +32,8 @@ public class SelfPurchaseReturnVO {
     private String warehouseName;
     private String returnDate;
     private BigDecimal totalAmount;
+    private BigDecimal totalTaxAmount;
+    private BigDecimal totalNetAmount;
     private Integer totalQty;
     private String returnReason;
     private String status;

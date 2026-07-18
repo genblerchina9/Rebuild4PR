@@ -1,12 +1,16 @@
 <template>
   <view class="page-container">
-    <!-- 导航栏右侧操作 -->
-    <view class="nav-actions">
-      <text
-        class="read-all-btn"
-        :class="{ 'read-all-btn--disabled': !hasUnread }"
-        @tap="handleReadAll"
-      >全部已读</text>
+    <!-- ========== 蓝渐变头部 ========== -->
+    <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+      <view class="decor"></view>
+      <view class="head-row">
+        <view class="g-title">消息中心</view>
+        <text
+          class="read-all-btn"
+          :class="{ 'read-all-btn--disabled': !hasUnread }"
+          @tap="handleReadAll"
+        >全部已读</text>
+      </view>
     </view>
 
     <!-- 加载状态 -->
@@ -32,26 +36,26 @@
           <text class="group-title__text">{{ groupKey }}</text>
         </view>
 
-        <!-- 消息项 -->
+        <!-- 消息卡列表 -->
         <view class="message-card">
           <view
             v-for="(item, idx) in items"
             :key="item.id"
             class="message-item"
-            :class="{ 'message-item--unread': item.readStatus === 0 }"
             @tap="handleRead(item)"
           >
-            <!-- 未读红点 -->
-            <view v-if="item.readStatus === 0" class="unread-dot"></view>
-
             <!-- 类型图标 -->
-            <view class="message-icon" :style="{ backgroundColor: getTypeStyle(item.type).bgColor }">
-              <text class="message-icon__emoji">{{ getTypeStyle(item.type).icon }}</text>
+            <view class="message-icon" :style="{ background: getTypeStyle(item.type).bgColor }">
+              <AppIcon :name="getTypeStyle(item.type).icon" color="#1C1C1E" :size="36" />
             </view>
 
             <!-- 内容 -->
             <view class="message-content">
-              <text class="message-title">{{ item.title }}</text>
+              <view class="title-row">
+                <text class="message-title">{{ item.title }}</text>
+                <!-- 未读红点 -->
+                <view v-if="item.readStatus === 0" class="unread-dot"></view>
+              </view>
               <text class="message-desc">{{ item.content }}</text>
             </view>
 
@@ -59,17 +63,16 @@
             <view class="message-time">
               <text class="message-time__text">{{ formatMessageTime(item.createTime) }}</text>
             </view>
-
-            <!-- 分隔线 -->
-            <view v-if="idx < items.length - 1" class="message-divider"></view>
           </view>
         </view>
       </view>
+
+      <view class="bottom-spacer"></view>
     </scroll-view>
 
     <!-- 空状态 -->
     <view v-else class="page-empty">
-      <text class="empty-icon">&#x1F4ED;</text>
+      <AppIcon name="emptyNews" color="#C7C7CC" :size="80" />
       <text class="empty-text">暂无消息</text>
     </view>
   </view>
@@ -83,6 +86,7 @@ import { useUserStore } from '../../stores/user'
 import { getNotifications, markAsRead, markAllRead } from '../../api/notification'
 import { getTodoTaskIdByBusiness } from '../../api/task'
 import { formatDate } from '../../utils/format'
+import { safeNavigate } from '../../utils/navigate'
 
 const appStore = useAppStore()
 const userStore = useUserStore()
@@ -90,6 +94,7 @@ const userStore = useUserStore()
 // 商户角色允许查看的通知类型
 const MERCHANT_ALLOWED_BIZ_TYPES = ['WORK_ORDER', 'BILLING', 'RENOVATION']
 
+const statusBarPx = ref(0)
 const notifications = ref([])
 const loading = ref(false)
 const scrollHeight = ref(0)
@@ -99,10 +104,13 @@ function onWsNotification() {
 }
 
 onMounted(() => {
-  // 计算可滚动区域高度
-  const sysInfo = uni.getSystemInfoSync()
-  // 消息页使用默认导航栏, 额外扣减 nav-actions 高度(36px)
-  scrollHeight.value = sysInfo.windowHeight - 36
+  const windowInfo = uni.getWindowInfo ? uni.getWindowInfo() : uni.getSystemInfoSync()
+  statusBarPx.value = windowInfo.statusBarHeight || 0
+  // 头部(状态栏+标题区约96px) + tabBar(50+安全区)
+  const headH = statusBarPx.value + 96
+  const bottomH = 50 + (windowInfo.safeAreaInsets ? windowInfo.safeAreaInsets.bottom : 34)
+  scrollHeight.value = windowInfo.windowHeight - headH - bottomH
+
   loadNotifications()
   // 监听 WebSocket 推送，自动刷新列表
   uni.$on('ws:notification', onWsNotification)
@@ -163,9 +171,9 @@ const groupedNotifications = computed(() => {
 // 根据通知类型返回图标和背景色
 function getTypeStyle(type) {
   const map = {
-    'APPROVAL': { icon: '\u2705', bgColor: '#E6FFF5' },
-    'BUSINESS': { icon: '\uD83D\uDCCB', bgColor: '#E8EEFF' },
-    'SYSTEM': { icon: '\u26A0\uFE0F', bgColor: '#FFE8EB' },
+    'APPROVAL': { icon: 'approval', iconColor: '#34C759', bgColor: '#EAFBEF' },
+    'BUSINESS': { icon: 'message', iconColor: '#2563EB', bgColor: '#EBF3FF' },
+    'SYSTEM': { icon: 'alert-circle', iconColor: '#F5483B', bgColor: '#FFEEEE' },
   }
   // 按关键字匹配
   if (!type) return map['BUSINESS']
@@ -173,7 +181,7 @@ function getTypeStyle(type) {
   if (upper.includes('APPROV') || upper.includes('TASK')) return map['APPROVAL']
   if (upper.includes('OVERDUE') || upper.includes('EXPIR')) return map['SYSTEM']
   if (upper.includes('RENOVATION') || upper.includes('OPEN')) {
-    return { icon: '\uD83C\uDFD7\uFE0F', bgColor: '#FFF8E6' }
+    return { icon: 'renovation', iconColor: '#FA8C16', bgColor: '#FFF1E0' }
   }
   return map['BUSINESS']
 }
@@ -287,13 +295,7 @@ async function handleRead(item) {
   // 根据链接跳转（映射为小程序路径）
   const miniLink = resolveMiniLink(item)
   if (miniLink) {
-    uni.navigateTo({
-      url: miniLink,
-      fail: () => {
-        // TabBar页面需要用switchTab
-        uni.switchTab({ url: miniLink })
-      }
-    })
+    safeNavigate(miniLink)
   }
 }
 
@@ -321,137 +323,182 @@ onPullDownRefresh(async () => {
 <style lang="scss" scoped>
 .page-container {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
 }
 
-/* ========== 导航栏操作 ========== */
-.nav-actions {
+/* ========== 蓝渐变头部 ========== */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 16rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.head-row {
   display: flex;
-  justify-content: flex-end;
-  padding: 8rpx 32rpx;
-  background-color: $bg-card;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  z-index: 2;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+}
+.read-all-btn {
+  font-size: 26rpx;
+  color: #fff;
+  padding: 10rpx 24rpx;
+  background: rgba(255,255,255,0.22);
+  border-radius: 32rpx;
+  font-weight: 500;
+}
+.read-all-btn--disabled {
+  opacity: 0.5;
 }
 
-.read-all-btn {
-  font-size: 24rpx;
-  color: $brand-primary;
-  padding: 8rpx 16rpx;
+/* ========== 加载/空状态 ========== */
+.page-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+}
+.loading-spinner {
+  width: 56rpx; height: 56rpx;
+  border: 4rpx solid #E5E8EE;
+  border-top-color: #3B6FE0;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+.loading-text {
+  font-size: 26rpx;
+  color: #9AA3B2;
+  margin-top: 20rpx;
+}
 
-  &--disabled {
-    color: $text-muted;
-  }
+.page-empty {
+  text-align: center;
+  padding: 160rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-text {
+  display: block;
+  font-size: 28rpx;
+  color: #9AA3B2;
+  margin-top: 20rpx;
 }
 
 /* ========== 消息列表 ========== */
 .message-list {
-  padding-bottom: 32rpx;
+  padding: 8rpx 0 32rpx;
 }
-
 .message-group {
   margin-bottom: 8rpx;
 }
 
 /* 分组标题 */
 .group-title {
-  padding: 16rpx 32rpx 8rpx;
+  padding: 24rpx 36rpx 12rpx;
 }
-
 .group-title__text {
   font-size: 24rpx;
-  color: $text-secondary;
+  color: #9AA3B2;
+  font-weight: 500;
 }
 
 /* 消息卡片 */
 .message-card {
-  background-color: $bg-card;
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx;
+  padding: 8rpx 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
 
 /* 消息项 */
 .message-item {
   display: flex;
-  align-items: center;
-  padding: 24rpx 32rpx;
-  position: relative;
+  align-items: flex-start;
+  gap: 20rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
 }
-
-.message-item--unread {
-  background-color: rgba(43, 90, 237, 0.02);
-}
-
-/* 未读红点 */
-.unread-dot {
-  position: absolute;
-  left: 12rpx;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 12rpx;
-  height: 12rpx;
-  border-radius: 50%;
-  background-color: $color-danger;
+.message-item:last-child {
+  border-bottom: none;
 }
 
 /* 类型图标 */
 .message-icon {
-  width: 80rpx;
-  height: 80rpx;
-  border-radius: 20rpx;
+  width: 80rpx; height: 80rpx;
+  border-radius: 22rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-
-.message-icon__emoji {
-  font-size: 36rpx;
-}
-
 /* 消息内容 */
 .message-content {
   flex: 1;
-  margin-left: 20rpx;
-  margin-right: 16rpx;
-  overflow: hidden;
+  min-width: 0;
 }
-
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
 .message-title {
-  display: block;
   font-size: 28rpx;
-  font-weight: 500;
-  color: $text-primary;
+  font-weight: 600;
+  color: #1A1F36;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  flex: 1;
 }
-
 .message-desc {
   display: block;
   font-size: 24rpx;
-  color: $text-secondary;
-  margin-top: 6rpx;
+  color: #9AA3B2;
+  margin-top: 8rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* 未读红点 */
+.unread-dot {
+  width: 14rpx; height: 14rpx;
+  border-radius: 50%;
+  background: #F5483B;
+  flex-shrink: 0;
 }
 
 /* 消息时间 */
 .message-time {
   flex-shrink: 0;
-  align-self: flex-start;
   padding-top: 4rpx;
 }
-
 .message-time__text {
   font-size: 22rpx;
-  color: $text-muted;
+  color: #B8BFCC;
 }
 
-/* 分隔线 */
-.message-divider {
-  position: absolute;
-  bottom: 0;
-  left: 132rpx;
-  right: 32rpx;
-  height: 1px;
-  background-color: $bg-page;
+.bottom-spacer {
+  height: 40rpx;
 }
 </style>

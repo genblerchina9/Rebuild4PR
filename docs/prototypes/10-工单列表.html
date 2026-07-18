@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>10-工单列表</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Phone Frame */
+.phone-container { position: relative; }
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #F5F6FA;
+  border-radius: 40px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+
+/* Notch */
+.notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 28px;
+  background: #1a1a2e;
+  border-radius: 0 0 16px 16px;
+  z-index: 30;
+}
+
+/* Status Bar */
+.status-bar {
+  height: 44px;
+  padding: 12px 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1A1A2E;
+  position: relative;
+  z-index: 25;
+}
+.status-icons { display: flex; gap: 5px; font-size: 11px; }
+
+/* Page Label */
+.page-label {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  background: rgba(37,99,235,0.08);
+  color: #2563EB;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  z-index: 35;
+  font-weight: 500;
+}
+
+/* Nav Bar */
+.nav-bar {
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  position: relative;
+  z-index: 20;
+}
+.nav-title { font-size: 17px; font-weight: 600; color: #1A1A2E; }
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  color: #5A5A72;
+  cursor: pointer;
+}
+.nav-right .icon { font-size: 18px; }
+
+/* Filter Tabs */
+.filter-tabs {
+  display: flex;
+  overflow-x: auto;
+  gap: 8px;
+  padding: 10px 16px;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  scrollbar-width: none;
+}
+.filter-tabs::-webkit-scrollbar { display: none; }
+.filter-tab {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  border-radius: 16px;
+  font-size: 13px;
+  background: #F5F6FA;
+  color: #5A5A72;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+.filter-tab.active {
+  background: #2563EB;
+  color: white;
+  font-weight: 500;
+}
+
+/* Page Content */
+.page-content {
+  position: absolute;
+  top: 140px;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+.page-content::-webkit-scrollbar { display: none; }
+
+/* Work Order Card */
+.wo-card {
+  background: white;
+  border-radius: 12px;
+  padding: 14px;
+  margin: 0 16px 12px;
+  box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.wo-card:active { transform: scale(0.98); }
+.wo-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.priority-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.priority-dot.urgent { background: #EF4444; }
+.priority-dot.high { background: #F97316; }
+.priority-dot.normal { background: #2563EB; }
+.priority-dot.low { background: #10B981; }
+.wo-title {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1A1A2E;
+  line-height: 1.3;
+}
+.wo-status {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.wo-status.pending { background: rgba(245,158,11,0.08); color: #F59E0B; }
+.wo-status.processing { background: rgba(6,182,212,0.08); color: #06B6D4; }
+.wo-status.assigned { background: rgba(139,92,246,0.08); color: #8B5CF6; }
+.wo-status.completed { background: rgba(16,185,129,0.08); color: #10B981; }
+
+.wo-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: #8C8CA1;
+  margin-bottom: 10px;
+}
+.wo-meta .icon { font-size: 12px; }
+.wo-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid #F5F6FA;
+}
+.avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+}
+.creator-name { font-size: 12px; color: #5A5A72; }
+.create-time { margin-left: auto; font-size: 12px; color: #8C8CA1; }
+
+/* FAB */
+.fab {
+  position: absolute;
+  right: 20px;
+  bottom: 78px;
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 4px 16px rgba(37,99,235,0.3);
+  z-index: 20;
+  cursor: pointer;
+  border: none;
+  transition: transform 0.15s;
+}
+.fab:active { transform: scale(0.92); }
+
+/* Tab Bar */
+.tab-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: white;
+  border-top: 1px solid #E8E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: 8px;
+  z-index: 20;
+}
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #8C8CA1;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+}
+.tab-item.active { color: #2563EB; }
+.tab-item .icon { font-size: 20px; }
+.tab-item .badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  background: #EF4444;
+  color: white;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 8px;
+  min-width: 14px;
+  text-align: center;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<div class="phone-container">
+  <div class="phone-frame">
+    <!-- Notch -->
+    <div class="notch"></div>
+
+    <!-- Status Bar -->
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-icons">
+        <span>●●●●○</span>
+        <span>🔋</span>
+      </div>
+    </div>
+
+    <!-- Page Label -->
+    <div class="page-label">10-工单列表</div>
+
+    <!-- Nav Bar -->
+    <div class="nav-bar">
+      <div class="nav-title">工单</div>
+      <div class="nav-right">
+        <span class="icon">🔍</span>
+        <span class="icon">⚙️</span>
+      </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs">
+      <div class="filter-tab active">待处理(12)</div>
+      <div class="filter-tab">我创建的(8)</div>
+      <div class="filter-tab">已完成(45)</div>
+      <div class="filter-tab">工单池(5)</div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="page-content">
+      <!-- Card 1: Urgent, Pending -->
+      <div class="wo-card">
+        <div class="wo-header">
+          <div class="priority-dot urgent"></div>
+          <div class="wo-title">A栋3层消防设施报修</div>
+          <div class="wo-status pending">待处理</div>
+        </div>
+        <div class="wo-meta">
+          <span>📍 物业-设备维修</span>
+          <span>🔖 紧急</span>
+        </div>
+        <div class="wo-footer">
+          <div class="avatar">张</div>
+          <span class="creator-name">张工</span>
+          <span class="create-time">10分钟前</span>
+        </div>
+      </div>
+
+      <!-- Card 2: High, Processing -->
+      <div class="wo-card">
+        <div class="wo-header">
+          <div class="priority-dot high"></div>
+          <div class="wo-title">B栋2层空调漏水</div>
+          <div class="wo-status processing">处理中</div>
+        </div>
+        <div class="wo-meta">
+          <span>📍 物业-设备维修</span>
+          <span>🔖 高</span>
+        </div>
+        <div class="wo-footer">
+          <div class="avatar">李</div>
+          <span class="creator-name">李工</span>
+          <span class="create-time">1小时前</span>
+        </div>
+      </div>
+
+      <!-- Card 3: Normal, Assigned -->
+      <div class="wo-card">
+        <div class="wo-header">
+          <div class="priority-dot normal"></div>
+          <div class="wo-title">L1中庭灯光维修</div>
+          <div class="wo-status assigned">待分配</div>
+        </div>
+        <div class="wo-meta">
+          <span>📍 物业-公共设施</span>
+          <span>🔖 普通</span>
+        </div>
+        <div class="wo-footer">
+          <div class="avatar" style="background:linear-gradient(135deg,#8B5CF6,#A78BFA)">系</div>
+          <span class="creator-name">系统</span>
+          <span class="create-time">3小时前</span>
+        </div>
+      </div>
+
+      <!-- Card 4: Normal, Pending -->
+      <div class="wo-card">
+        <div class="wo-header">
+          <div class="priority-dot normal"></div>
+          <div class="wo-title">C栋电梯异响</div>
+          <div class="wo-status pending">待处理</div>
+        </div>
+        <div class="wo-meta">
+          <span>📍 物业-设备维修</span>
+          <span>🔖 普通</span>
+        </div>
+        <div class="wo-footer">
+          <div class="avatar" style="background:linear-gradient(135deg,#F97316,#FBBF24)">王</div>
+          <span class="creator-name">王工</span>
+          <span class="create-time">昨天</span>
+        </div>
+      </div>
+
+      <!-- Card 5: High, Pending -->
+      <div class="wo-card">
+        <div class="wo-header">
+          <div class="priority-dot high"></div>
+          <div class="wo-title">D栋配电房温控故障</div>
+          <div class="wo-status pending">待处理</div>
+        </div>
+        <div class="wo-meta">
+          <span>📍 物业-能源管理</span>
+          <span>🔖 高</span>
+        </div>
+        <div class="wo-footer">
+          <div class="avatar" style="background:linear-gradient(135deg,#06B6D4,#67E8F9)">陈</div>
+          <span class="creator-name">陈工</span>
+          <span class="create-time">昨天</span>
+        </div>
+      </div>
+
+      <!-- Card 6: Low, Assigned -->
+      <div class="wo-card">
+        <div class="wo-header">
+          <div class="priority-dot low"></div>
+          <div class="wo-title">L2男卫洗手液余量不足</div>
+          <div class="wo-status assigned">待分配</div>
+        </div>
+        <div class="wo-meta">
+          <span>📍 物业-保洁绿化</span>
+          <span>🔖 低</span>
+        </div>
+        <div class="wo-footer">
+          <div class="avatar" style="background:linear-gradient(135deg,#10B981,#6EE7B7)">刘</div>
+          <span class="creator-name">刘工</span>
+          <span class="create-time">2天前</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FAB -->
+    <div class="fab">+</div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item">
+        <span class="icon">💼</span>
+        <span>工作台</span>
+      </div>
+      <div class="tab-item active">
+        <span class="icon">📋</span>
+        <span>工单</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">💬</span>
+        <span class="badge">3</span>
+        <span>消息</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">👤</span>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tab switching
+document.querySelectorAll('.filter-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+// Tab bar navigation
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.addEventListener('click', () => {
+    const label = tab.querySelector('span:not(.badge):not(.icon)').textContent;
+    if (label !== '工单') {
+      alert('跳转到: ' + label);
+    }
+  });
+});
+// FAB click
+document.querySelector('.fab').addEventListener('click', () => {
+  alert('创建工单');
+});
+</script>
+
+</body>
+</html>

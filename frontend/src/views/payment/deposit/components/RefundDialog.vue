@@ -71,12 +71,12 @@
             multiple
           >
             <el-button type="primary" plain>
-              <Icon name="Upload" :size="14" style="margin-right: 6px" />
+              <Upload :size="14" style="margin-right: 6px" />
               上传凭证
             </el-button>
           </el-upload>
           <div class="voucher-tip">
-            <Icon name="Info" :size="14" />
+            <Info :size="14" />
             可上传：退场验收单、合同终止协议等
           </div>
         </div>

@@ -28,6 +28,10 @@ public class SelfStock implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long warehouseId;
 
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
     @TableField("sku_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long skuId;

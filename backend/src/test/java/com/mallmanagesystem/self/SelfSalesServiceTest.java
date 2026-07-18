@@ -187,7 +187,7 @@ public class SelfSalesServiceTest {
         assertEquals(0, BigDecimal.valueOf(120.0000).compareTo(record.getGrossProfit()));
         assertEquals("CONFIRMED", record.getStatus());
         // Verify stock decreased
-        verify(stockService).decreaseStock(anyLong(), eq(1L), eq(100L), eq(2),
+        verify(stockService).decreaseStock(anyLong(), eq(null), eq(1L), eq(100L), eq(2),
                 eq(BigDecimal.valueOf(40.00)), eq("B001"));
         // Verify voucher drafts pushed
         verify(voucherDraftHelper, times(2)).pushDraft(any(VoucherEventType.class), any());
@@ -291,7 +291,7 @@ public class SelfSalesServiceTest {
 
         // Verify stock restored
         verify(stockService).increaseStock(
-                eq(1L), eq(1L), eq(500L), eq(1),
+                eq(1L), eq(null), eq(1L), eq(500L), eq(1),
                 eq(BigDecimal.valueOf(40.00)), eq("B001"),
                 any(), any(), any());
 

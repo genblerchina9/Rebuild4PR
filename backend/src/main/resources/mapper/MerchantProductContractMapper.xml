@@ -2,22 +2,36 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.mallmanagesystem.mapper.MerchantProductContractMapper">
 
-    <!-- 查询合同下的商品绑定列表 -->
+    <!-- 查询合同下的商品绑定列表（兼容租赁合同和联营合同） -->
     <select id="selectByContractId" resultType="com.mallmanagesystem.entity.MerchantProductContract">
         SELECT pc.*,
                p.product_name AS productName,
                p.product_code AS productCode,
-               mc.contract_no AS contractNo,
-               mc.contract_status AS contractStatus,
-               mc.contract_end AS contractEnd,
-               mc.asset_id AS assetId,
-               a.shop_name AS assetName,
-               mi.merchant_name AS merchantName
+               COALESCE(mc.contract_no, jc.contract_no) AS contractNo,
+               COALESCE(mc.contract_status,
+                   CASE WHEN jc.status = 'EFFECTIVE' THEN 'ACTIVE'
+                        WHEN jc.status IN ('EXPIRED','TERMINATED') THEN 'EXPIRED'
+                        WHEN jc.status = 'PENDING' THEN 'PENDING'
+                        WHEN jc.status = 'DRAFT' THEN 'DRAFT'
+                        ELSE jc.status END) AS contractStatus,
+               COALESCE(mc.contract_end, jc.end_date) AS contractEnd,
+               COALESCE(mc.asset_id, s.shop_id) AS assetId,
+               COALESCE(a.shop_name, s.shop_names) AS assetName,
+               COALESCE(mi.merchant_name, jc.merchant_name) AS merchantName,
+               jc.sales_dept_name AS salesDeptName
         FROM merchant_product_contract pc
         LEFT JOIN merchant_product p ON p.id = pc.product_id AND p.deleted = 0
         LEFT JOIN merchant_contract mc ON mc.id = pc.contract_id AND mc.deleted = 0
-        LEFT JOIN asset_shop a ON a.id = mc.asset_id AND a.deleted = 0
+        LEFT JOIN joint_contract jc ON jc.id = pc.contract_id
         LEFT JOIN merchant_info mi ON mi.id = pc.merchant_id AND mi.deleted = 0
+        LEFT JOIN asset_shop a ON a.id = mc.asset_id AND a.deleted = 0
+        LEFT JOIN (
+            SELECT jcs.contract_id, jcs.shop_id AS shop_id,
+                   GROUP_CONCAT(DISTINCT ash.shop_name SEPARATOR ',') AS shop_names
+            FROM joint_contract_shop jcs
+            LEFT JOIN asset_shop ash ON ash.id = jcs.shop_id
+            GROUP BY jcs.contract_id
+        ) s ON s.contract_id = jc.id
         WHERE pc.contract_id = #{contractId} AND pc.deleted = 0
         ORDER BY pc.is_default DESC, pc.sort_order ASC, pc.create_time ASC
     </select>
@@ -40,23 +54,36 @@
         SELECT pc.*,
                p.product_name AS productName,
                p.product_code AS productCode,
-               COALESCE(mc.contract_no, jc.contract_no) AS contractNo,
-               COALESCE(mc.contract_status,
+               COALESCE(mc.contract_no, jc.contract_no, spc.contract_no) AS contractNo,
+               COALESCE(
+                   mc.contract_status,
                    CASE WHEN jc.status = 'EFFECTIVE' THEN 'ACTIVE'
                         WHEN jc.status IN ('EXPIRED','TERMINATED') THEN 'EXPIRED'
                         WHEN jc.status = 'PENDING' THEN 'PENDING'
                         WHEN jc.status = 'DRAFT' THEN 'DRAFT'
-                        ELSE jc.status END) AS contractStatus,
-               COALESCE(mc.contract_end, jc.end_date) AS contractEnd,
+                        ELSE jc.status END,
+                   spc.status
+               ) AS contractStatus,
+               COALESCE(mc.contract_end, jc.end_date, spc.end_date) AS contractEnd,
                COALESCE(mc.asset_id, s.shop_id) AS assetId,
-               COALESCE(a.shop_name, s.shop_names) AS assetName,
-               COALESCE(mi.merchant_name, jc.merchant_name) AS merchantName,
-               jc.sales_dept_name AS salesDeptName
+               COALESCE(a.shop_name, s.shop_names, spc.shop_names) AS assetName,
+               COALESCE(mi.merchant_name, jc.merchant_name, spc.supplier_name) AS merchantName,
+               COALESCE(mc.sales_dept_name, jc.sales_dept_name, spc.sale_dept_name) AS salesDeptName,
+               COALESCE(so1.org_name, so2.org_name, so3.org_name) AS orgName,
+               CASE WHEN mc.id IS NOT NULL THEN 'RENT'
+                    WHEN spc.id IS NOT NULL THEN 'SELF'
+                    WHEN jc.id IS NOT NULL THEN 'JOINT'
+                    ELSE COALESCE(pc.contract_type, 'JOINT') END
+               AS contractType
         FROM merchant_product_contract pc
         LEFT JOIN merchant_product p ON p.id = pc.product_id AND p.deleted = 0
         LEFT JOIN merchant_contract mc ON mc.id = pc.contract_id AND mc.deleted = 0
         LEFT JOIN joint_contract jc ON jc.id = pc.contract_id
+        LEFT JOIN self_purchase_contract spc ON spc.id = pc.contract_id
         LEFT JOIN merchant_info mi ON mi.id = pc.merchant_id AND mi.deleted = 0
+        LEFT JOIN sys_organization so1 ON so1.id = mc.org_id
+        LEFT JOIN sys_organization so2 ON so2.id = jc.org_id
+        LEFT JOIN sys_organization so3 ON so3.id = spc.org_id
         LEFT JOIN asset_shop a ON a.id = mc.asset_id AND a.deleted = 0
         LEFT JOIN (
             SELECT jcs.contract_id, jcs.shop_id AS shop_id,

@@ -15,7 +15,7 @@
       <el-col :span="5">
         <div class="kpi-card sales">
           <div class="kpi-icon">
-            <Icon name="Banknote" :size="20" />
+            <Banknote :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">总销售额</div>
@@ -26,7 +26,7 @@
       <el-col :span="5">
         <div class="kpi-card area">
           <div class="kpi-icon">
-            <Icon name="Maximize" :size="20" />
+            <Maximize :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">已租面积 (m²)</div>
@@ -37,7 +37,7 @@
       <el-col :span="5">
         <div class="kpi-card efficiency">
           <div class="kpi-icon">
-            <Icon name="TrendingUp" :size="20" />
+            <TrendingUp :size="20" />
           </div>
           <div class="kpi-content">
             <div class="kpi-label">整体坪效 (元/m²)</div>

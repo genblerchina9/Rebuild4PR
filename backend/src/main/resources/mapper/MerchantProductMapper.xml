@@ -20,6 +20,9 @@
             <if test="status != null">
                 AND p.status = #{status}
             </if>
+            <if test="businessMode != null and businessMode != ''">
+                AND p.business_mode = #{businessMode}
+            </if>
         </where>
     </sql>
 
@@ -28,7 +31,7 @@
         SELECT p.id, p.product_code, p.product_name, p.full_name, p.pinyin_code,
                p.brand_id, p.category_id,
                p.barcode, p.barcode_type, p.sku, p.specification, p.unit, p.image_url,
-               p.product_type, p.status, p.remark,
+               p.product_type, p.status, p.approval_status, p.remark,
                p.origin, p.season, p.shelf_life_days, p.weight, p.color_pattern, p.quality_grade, p.texture_content,
                p.customs_tax_rate, p.consumption_tax_rate, p.input_tax_rate, p.output_tax_rate, p.tax_category,
                p.is_bulk, p.is_special_sale, p.allow_decimal_qty, p.is_fresh,

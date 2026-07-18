@@ -193,9 +193,9 @@ public class ContractTerminationCallback implements WorkflowBusinessCallback {
     public String getBusinessUrl(Long businessId) {
         ContractTermination termination = terminationService.getById(businessId);
         if (termination != null) {
-            return "/contract/rent?id=" + termination.getContractId() + "&tab=termination";
+            return "/contract/detail/" + termination.getContractId() + "?tab=termination";
         }
-        return "/contract/rent";
+        return "/contract/detail/" + businessId;
     }
 
     /**

@@ -1,4 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.mallmanagesystem.self.mapper.SelfStockBatchMapper">
+
+    <!-- 根据合同+SKU查询可用于退货的批次列表 -->
+    <select id="selectAvailableBatchesForReturn" resultType="com.mallmanagesystem.self.vo.ReturnBatchVO">
+        SELECT
+            b.id AS batchId,
+            b.batch_no AS batchNo,
+            b.sku_id AS skuId,
+            ii.sku_code AS skuCode,
+            ii.sku_name AS skuName,
+            ii.spec_values AS specValues,
+            ii.sku_barcode AS skuBarcode,
+            b.inbound_id AS inboundId,
+            ib.inbound_no AS inboundNo,
+            DATE_FORMAT(b.inbound_date, '%Y-%m-%d') AS inboundDate,
+            b.remaining_qty AS remainingQty,
+            b.unit_cost AS unitCost,
+            ii.tax_inclusive_price AS taxInclusivePrice,
+            b.tax_rate AS taxRate,
+            s.retail_price AS retailPrice,
+            st.qty AS stockQty,
+            st.avg_cost AS avgCost,
+            st.total_cost AS stockAmount,
+            b.dept_id AS deptId,
+            d.dept_name AS deptName,
+            b.warehouse_id AS warehouseId,
+            w.warehouse_name AS warehouseName
+        FROM self_stock_batch b
+        INNER JOIN self_inbound ib ON b.inbound_id = ib.id
+        INNER JOIN self_inbound_item ii ON b.inbound_item_id = ii.id
+        LEFT JOIN merchant_product_sku s ON s.product_id = b.sku_id AND s.is_default = 1
+        LEFT JOIN self_stock st ON st.sku_id = b.sku_id AND st.warehouse_id = b.warehouse_id
+        LEFT JOIN sys_dept d ON d.id = b.dept_id
+        LEFT JOIN self_warehouse w ON w.id = b.warehouse_id
+        WHERE ib.contract_id = #{contractId}
+          AND b.status = 'ACTIVE'
+          AND b.remaining_qty &gt; 0
+          <if test="skuIds != null and skuIds.size() > 0">
+            AND b.sku_id IN
+            <foreach collection="skuIds" item="skuId" open="(" separator="," close=")">
+              #{skuId}
+            </foreach>
+          </if>
+        ORDER BY b.sku_id, b.inbound_date ASC
+    </select>
+
 </mapper>

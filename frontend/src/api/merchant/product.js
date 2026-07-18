@@ -125,3 +125,67 @@ export function deleteSku(skuId) {
     method: 'delete'
   })
 }
+
+// SKU分页查询（关联商品信息，用于采购订单选择商品）
+export function getSkuPage(params) {
+  return request({
+    url: '/merchant-product/sku/page',
+    method: 'get',
+    params
+  })
+}
+
+// 审核商品
+export function approveProduct(id) {
+  return request({
+    url: `/merchant-product/${id}/approve`,
+    method: 'put'
+  })
+}
+
+// ==================== 包装单位(UOM) ====================
+
+// 查询指定SKU的包装单位列表
+export function getUomList(skuId) {
+  return request({
+    url: '/product-uom/list',
+    method: 'get',
+    params: { skuId }
+  })
+}
+
+// 批量保存（覆盖）指定SKU的包装单位
+export function saveUomList(data) {
+  return request({
+    url: '/product-uom/save',
+    method: 'post',
+    data
+  })
+}
+
+// 查询指定SKU的默认采购单位
+export function getPurchaseUnit(skuId) {
+  return request({
+    url: '/product-uom/purchase-unit',
+    method: 'get',
+    params: { skuId }
+  })
+}
+
+// 按商品ID查询包装单位列表（合同明细场景）
+export function getUomListByProduct(productId) {
+  return request({
+    url: '/product-uom/list-by-product',
+    method: 'get',
+    params: { productId }
+  })
+}
+
+// 按商品ID查询默认采购单位
+export function getPurchaseUnitByProduct(productId) {
+  return request({
+    url: '/product-uom/purchase-unit-by-product',
+    method: 'get',
+    params: { productId }
+  })
+}

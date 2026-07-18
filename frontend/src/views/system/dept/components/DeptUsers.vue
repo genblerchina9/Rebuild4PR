@@ -33,11 +33,11 @@
             style="width: 200px;"
           >
             <template #prefix>
-              <Icon name="Search" :size="16" />
+              <Search :size="16" />
             </template>
           </el-input>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
         </div>

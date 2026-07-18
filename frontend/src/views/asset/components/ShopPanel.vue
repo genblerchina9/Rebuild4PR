@@ -103,12 +103,12 @@
                 <el-button link type="primary" size="small" @click="handleEdit(row)" v-hasPermi="['asset:shop:update']">{{ t('common.edit') }}</el-button>
                 <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                   <el-button link type="info" size="small" class="op-more">
-                    <Icon name="MoreVertical" :size="14" />
+                    <MoreVertical :size="14" />
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="delete" v-if="hasAnyPermission(['asset:shop:delete'])">
-                        <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                        <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                         {{ t('common.delete') }}
                       </el-dropdown-item>
                     </el-dropdown-menu>

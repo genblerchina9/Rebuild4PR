@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0">
+<title>开票信息编辑</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 0;
+  }
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: #F5F6FA;
+    border-radius: 40px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+  }
+  .notch { width: 150px; height: 30px; background: #1a1a2e; border-radius: 0 0 20px 20px; margin: 0 auto; z-index: 10; }
+  .status-bar { height: 20px; background: #F5F6FA; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 11px; color: #1A1A2E; font-weight: 600; }
+  .nav-bar { height: 48px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #E8E8F0; position: relative; }
+  .nav-bar .back { font-size: 20px; color: #1A1A2E; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .nav-bar .title { font-size: 17px; font-weight: 600; color: #1A1A2E; position: absolute; left: 50%; transform: translateX(-50%); }
+  .page-label { position: absolute; top: 100px; right: 16px; background: #2563EB; color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 8px; z-index: 5; font-weight: 600; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; background: #F5F6FA; }
+  .content::-webkit-scrollbar { display: none; }
+  .form-card { background: #FFFFFF; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(37,99,235,0.08); border: 1px solid #E8E8F0; }
+  .form-item { margin-bottom: 14px; }
+  .form-item:last-child { margin-bottom: 0; }
+  .form-label { font-size: 13px; font-weight: 600; color: #1A1A2E; margin-bottom: 6px; }
+  .form-input { width: 100%; padding: 11px 13px; border: 1px solid #E8E8F0; border-radius: 10px; font-size: 14px; color: #1A1A2E; background: #F5F6FA; outline: none; }
+  .form-input:focus { border-color: #2563EB; }
+  .toggle-row { display: flex; justify-content: space-between; align-items: center; }
+  .toggle-label { font-size: 14px; font-weight: 600; color: #1A1A2E; }
+  .toggle { width: 48px; height: 28px; background: #2563EB; border-radius: 14px; position: relative; cursor: pointer; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 24px; width: 22px; height: 22px; background: #fff; border-radius: 50%; transition: 0.2s; }
+  .bottom-btn { position: absolute; bottom: 24px; left: 16px; right: 16px; background: #2563EB; color: #fff; text-align: center; padding: 14px; border-radius: 12px; font-size: 16px; font-weight: 600; border: none; cursor: pointer; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar"><span>9:41</span><span>100%</span></div>
+    <div class="nav-bar">
+      <div class="back">‹</div>
+      <div class="title">新增开票信息</div>
+      <div style="width:32px;"></div>
+    </div>
+    <div class="page-label">page-label 36-开票信息编辑</div>
+    <div class="content">
+      <div class="form-card">
+        <div class="form-item"><div class="form-label">发票抬头</div><input class="form-input" value="星巴克咖啡"></div>
+        <div class="form-item"><div class="form-label">纳税人识别号</div><input class="form-input" value="9133***********"></div>
+        <div class="form-item"><div class="form-label">注册地址</div><input class="form-input" value="杭州市西湖区文三路 168 号"></div>
+        <div class="form-item"><div class="form-label">注册电话</div><input class="form-input" value="0571-88888888"></div>
+        <div class="form-item"><div class="form-label">开户银行</div><input class="form-input" value="中国工商银行杭州西湖支行"></div>
+        <div class="form-item"><div class="form-label">银行账号</div><input class="form-input" value="4402 ********** 8888"></div>
+        <div class="form-item toggle-row"><div class="toggle-label">设为默认</div><div class="toggle"></div></div>
+      </div>
+    </div>
+    <button class="bottom-btn">保存</button>
+  </div>
+</body>
+</html>

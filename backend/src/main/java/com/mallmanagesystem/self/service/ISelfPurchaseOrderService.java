@@ -25,4 +25,8 @@ public interface ISelfPurchaseOrderService {
     Result<PageResult<SelfPurchaseOrderVO>> page(SelfPurchaseOrderQueryDTO dto);
 
     Result<Void> submit(Long id);
+
+    Result<Void> approve(Long id);
+
+    Result<Void> reject(Long id);
 }

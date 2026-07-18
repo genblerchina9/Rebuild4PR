@@ -7,6 +7,11 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.self.dto.SelfPurchaseContractDTO;
 import com.mallmanagesystem.self.entity.SelfPurchaseContract;
 import com.mallmanagesystem.self.mapper.SelfPurchaseContractMapper;
+import com.mallmanagesystem.self.mapper.SelfPurchaseContractItemMapper;
+import com.mallmanagesystem.self.mapper.SelfPurchaseContractFeeMapper;
+import com.mallmanagesystem.workflow.service.IWorkflowService;
+import com.mallmanagesystem.mapper.SysOrganizationMapper;
+import com.mallmanagesystem.mapper.MerchantProductMapper;
 import com.mallmanagesystem.self.service.impl.SelfPurchaseContractServiceImpl;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.Before;
@@ -34,7 +39,14 @@ public class SelfPurchaseContractServiceTest {
     public void setUp() throws Exception {
         contractMapper = mock(SelfPurchaseContractMapper.class);
 
-        service = new SelfPurchaseContractServiceImpl();
+        service = new SelfPurchaseContractServiceImpl(
+                mock(SelfPurchaseContractItemMapper.class),
+                mock(SelfPurchaseContractFeeMapper.class),
+                mock(IWorkflowService.class),
+                mock(SysOrganizationMapper.class),
+                mock(MerchantProductMapper.class),
+                mock(com.mallmanagesystem.mapper.MerchantProductSkuMapper.class)
+        );
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");

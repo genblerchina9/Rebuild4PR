@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小函云管家 · 服务聚合入口风格（参照参考图）</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;
+    background:#EEF1F6; padding:32px 16px; color:#1A1F36;
+  }
+  .wrap { max-width:1300px; margin:0 auto; }
+  .hd { text-align:center; margin-bottom:28px; }
+  .hd h1 { font-size:24px; font-weight:800; color:#1A1F36; }
+  .hd .sub { font-size:14px; color:#6B7280; margin-top:8px; }
+  .hd .tag { display:inline-block; margin-top:10px; padding:4px 14px; background:#E8F1FF; color:#3B6FE0; border-radius:20px; font-size:12px; font-weight:600; }
+
+  .gallery { display:flex; flex-wrap:wrap; gap:36px; justify-content:center; }
+  .item { display:flex; flex-direction:column; align-items:center; }
+  .item-label { font-size:14px; font-weight:700; color:#1A1F36; margin-bottom:12px; }
+  .item-desc { font-size:12px; color:#9AA3B2; margin-top:10px; max-width:340px; text-align:center; line-height:1.6; }
+
+  /* ===== Phone frame ===== */
+  .phone {
+    width:360px; height:760px; background:#F4F6FB;
+    border-radius:42px; border:9px solid #1C2230;
+    overflow:hidden; position:relative;
+    box-shadow:0 24px 60px rgba(28,34,48,0.22);
+  }
+  .screen { width:100%; height:100%; overflow-y:auto; overflow-x:hidden; position:relative; }
+  .screen::-webkit-scrollbar{ display:none; }
+  .notch { position:absolute; top:0; left:50%; transform:translateX(-50%); width:118px; height:26px; background:#1C2230; border-radius:0 0 18px 18px; z-index:50; }
+
+  /* ===== Status bar ===== */
+  .status { height:44px; display:flex; align-items:center; justify-content:space-between; padding:0 22px; font-size:14px; font-weight:600; }
+
+  /* ===== Gradient header ===== */
+  .grad-head {
+    background:linear-gradient(160deg,#5B8DEF 0%,#3B6FE0 55%,#2F5BC9 100%);
+    padding:8px 18px 58px; color:#fff; position:relative;
+    border-radius:0 0 26px 26px;
+  }
+  .grad-head::after{
+    content:''; position:absolute; right:-30px; top:-30px; width:160px; height:160px;
+    background:radial-gradient(circle,rgba(255,255,255,0.18),transparent 70%); border-radius:50%;
+  }
+  .top-row { display:flex; justify-content:space-between; align-items:center; position:relative; z-index:2; }
+  .loc { display:flex; align-items:center; gap:5px; font-size:13px; opacity:0.95; }
+  .greet { font-size:20px; font-weight:800; margin-top:10px; position:relative; z-index:2; }
+  .greet-sub { font-size:12px; opacity:0.85; margin-top:3px; position:relative; z-index:2; }
+  .bell { width:36px; height:36px; border-radius:50%; background:rgba(255,255,255,0.22); display:flex; align-items:center; justify-content:center; font-size:17px; position:relative; }
+  .bell .dot{ position:absolute; top:6px; right:7px; width:7px; height:7px; background:#FF6B6B; border-radius:50%; border:1.5px solid #5B8DEF; }
+
+  /* role switch */
+  .roles { display:flex; gap:6px; margin-top:14px; position:relative; z-index:2; }
+  .role { padding:5px 14px; border-radius:16px; font-size:12px; background:rgba(255,255,255,0.2); color:#fff; white-space:nowrap; }
+  .role.on { background:#fff; color:#3B6FE0; font-weight:700; box-shadow:0 3px 8px rgba(0,0,0,0.12); }
+
+  /* ===== Big feature cards ===== */
+  .feat-row { display:flex; gap:12px; padding:0 14px; margin-top:-38px; position:relative; z-index:3; }
+  .feat { flex:1; border-radius:18px; padding:16px 14px; color:#fff; position:relative; overflow:hidden; min-height:104px; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 8px 20px rgba(59,111,224,0.22); }
+  .feat.blue { background:linear-gradient(135deg,#5B8DEF,#3B6FE0); box-shadow:0 8px 20px rgba(59,111,224,0.28); }
+  .feat.cyan { background:linear-gradient(135deg,#36CFC9,#13C2C2); box-shadow:0 8px 20px rgba(19,194,194,0.25); }
+  .feat .ft { font-size:15px; font-weight:700; }
+  .feat .fd { font-size:11px; opacity:0.9; margin-top:3px; }
+  .feat .fnum { font-size:26px; font-weight:800; line-height:1; }
+  .feat .fnum small { font-size:12px; font-weight:500; opacity:0.9; }
+  .feat .fbtn { display:inline-flex; align-items:center; gap:3px; background:rgba(255,255,255,0.28); padding:4px 12px; border-radius:14px; font-size:12px; font-weight:600; align-self:flex-start; }
+  .feat .fbg { position:absolute; right:-8px; bottom:-8px; font-size:64px; opacity:0.16; }
+
+  /* ===== Icon grid ===== */
+  .grid-card { background:#fff; border-radius:18px; margin:14px; padding:16px 8px; box-shadow:0 4px 14px rgba(28,34,48,0.05); }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px 4px; }
+  .gcell { display:flex; flex-direction:column; align-items:center; gap:7px; }
+  .gicon { width:46px; height:46px; border-radius:15px; display:flex; align-items:center; justify-content:center; font-size:22px; }
+  .glabel { font-size:12px; color:#5A6273; font-weight:500; }
+  .bg-blue{ background:#EBF3FF; } .bg-cyan{ background:#E6FAF9; } .bg-orange{ background:#FFF1E0; }
+  .bg-green{ background:#EAFBEF; } .bg-purple{ background:#F3EEFF; } .bg-red{ background:#FFEEEE; }
+  .bg-teal{ background:#E6F7FA; } .bg-yellow{ background:#FFF8E0; }
+
+  /* ===== Banner ===== */
+  .banner { margin:0 14px; border-radius:18px; padding:16px 18px; color:#fff; position:relative; overflow:hidden; display:flex; align-items:center; justify-content:space-between; box-shadow:0 6px 16px rgba(59,111,224,0.18); }
+  .banner.blue { background:linear-gradient(120deg,#5B8DEF,#36CFC9); }
+  .banner.orange { background:linear-gradient(120deg,#FF9F6B,#FF7A45); }
+  .banner .bt { font-size:15px; font-weight:700; }
+  .banner .bd { font-size:12px; opacity:0.92; margin-top:4px; }
+  .banner .bstats { display:flex; gap:16px; margin-top:10px; }
+  .banner .bs-num { font-size:18px; font-weight:800; }
+  .banner .bs-lab { font-size:11px; opacity:0.85; }
+  .banner .bemoji { font-size:48px; opacity:0.5; }
+
+  /* ===== Section ===== */
+  .sec { margin:18px 14px 0; }
+  .sec-h { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sec-h .t { font-size:16px; font-weight:700; color:#1A1F36; }
+  .sec-h .t b{ display:inline-block; width:4px; height:15px; background:#3B6FE0; border-radius:3px; margin-right:7px; vertical-align:-2px; }
+  .sec-h .more { font-size:12px; color:#9AA3B2; }
+
+  /* todo list */
+  .todo { background:#fff; border-radius:16px; box-shadow:0 4px 14px rgba(28,34,48,0.05); overflow:hidden; }
+  .titem { display:flex; align-items:center; gap:12px; padding:13px 14px; border-bottom:1px solid #F2F4F8; }
+  .titem:last-child{ border-bottom:none; }
+  .tici { width:38px; height:38px; border-radius:11px; display:flex; align-items:center; justify-content:center; font-size:18px; flex-shrink:0; }
+  .ttxt { flex:1; min-width:0; }
+  .ttitle { font-size:14px; font-weight:600; color:#1A1F36; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tsub { font-size:12px; color:#9AA3B2; margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tbadge { font-size:11px; padding:3px 9px; border-radius:10px; font-weight:600; flex-shrink:0; }
+  .tb-red{ background:#FFEEEE; color:#F5483B; } .tb-orange{ background:#FFF1E0; color:#FA8C16; }
+  .tb-blue{ background:#EBF3FF; color:#3B6FE0; } .tb-green{ background:#EAFBEF; color:#33A45E; }
+
+  /* ===== Tab bar ===== */
+  .tabbar { position:absolute; bottom:0; left:0; right:0; height:62px; background:#fff; display:flex; border-top:1px solid #EFF2F7; padding-bottom:6px; box-shadow:0 -2px 12px rgba(28,34,48,0.05); }
+  .tab { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; }
+  .tab .ti{ font-size:21px; }
+  .tab .tl{ font-size:10px; color:#9AA3B2; }
+  .tab.on .tl{ color:#3B6FE0; font-weight:700; }
+  .tab .tbadge2{ position:relative; }
+  .tab .tbadge2::after{ content:''; position:absolute; top:-2px; right:-6px; width:7px; height:7px; background:#FF6B6B; border-radius:50%; }
+
+  .spacer{ height:80px; }
+
+  /* merchant header variants */
+  .merchant-info { display:flex; align-items:center; gap:12px; margin-top:8px; position:relative; z-index:2; }
+  .m-avatar { width:50px; height:50px; border-radius:16px; background:rgba(255,255,255,0.25); display:flex; align-items:center; justify-content:center; font-size:26px; }
+  .m-name { font-size:17px; font-weight:800; }
+  .m-shop { font-size:12px; opacity:0.9; margin-top:2px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hd">
+    <h1>服务聚合入口风格 · 参照参考图重做</h1>
+    <div class="sub">明快渐变 · 彩色图标网格 · 入口聚合 · 先锁定工作台视觉语言</div>
+    <div class="tag">基于参考图 d:\download\6b2a3ac1...jpeg</div>
+  </div>
+
+  <div class="gallery">
+
+    <!-- ============ 商管·物业 工作台 ============ -->
+    <div class="item">
+      <div class="item-label">商管 · 物业工作台</div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="grad-head">
+            <div class="status" style="color:#fff;">
+              <span>9:41</span>
+              <span style="font-size:13px;">📶 🔋</span>
+            </div>
+            <div class="top-row">
+              <div>
+                <div class="loc">📍 新光天地购物中心 · A栋</div>
+                <div class="greet">早上好，张经理</div>
+                <div class="greet-sub">今日有 3 项逾期工单待处理</div>
+              </div>
+              <div class="bell">🔔<span class="dot"></span></div>
+            </div>
+            <div class="roles">
+              <div class="role on">🏢 物业</div>
+              <div class="role">📊 营运</div>
+              <div class="role">💰 财务</div>
+              <div class="role">🤝 招商</div>
+            </div>
+          </div>
+
+          <!-- Big feature cards -->
+          <div class="feat-row">
+            <div class="feat blue">
+              <div>
+                <div class="ft">工单中心</div>
+                <div class="fd">待处理 · 今日动态</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                <div class="fnum">12<small> 单</small></div>
+                <div class="fbtn">去处理 ›</div>
+              </div>
+              <div class="fbg">🔧</div>
+            </div>
+            <div class="feat cyan">
+              <div>
+                <div class="ft">巡检任务</div>
+                <div class="fd">今日 · 设备/消防</div>
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:flex-end;">
+                <div class="fnum">8<small> 项</small></div>
+                <div class="fbtn">去巡检 ›</div>
+              </div>
+              <div class="fbg">📋</div>
+            </div>
+          </div>
+
+          <!-- Icon grid -->
+          <div class="grid-card">
+            <div class="grid">
+              <div class="gcell"><div class="gicon bg-orange">🛠️</div><div class="glabel">报修</div></div>
+              <div class="gcell"><div class="gicon bg-blue">⚙️</div><div class="glabel">设备</div></div>
+              <div class="gcell"><div class="gicon bg-teal">⚡</div><div class="glabel">能耗</div></div>
+              <div class="gcell"><div class="gicon bg-green">👤</div><div class="glabel">访客</div></div>
+              <div class="gcell"><div class="gicon bg-purple">🅿️</div><div class="glabel">停车</div></div>
+              <div class="gcell"><div class="gicon bg-red">📢</div><div class="glabel">公告</div></div>
+              <div class="gcell"><div class="gicon bg-yellow">📊</div><div class="glabel">统计</div></div>
+              <div class="gcell"><div class="gicon bg-cyan">⋯</div><div class="glabel">更多</div></div>
+            </div>
+          </div>
+
+          <!-- Banner -->
+          <div class="banner blue">
+            <div style="z-index:2;">
+              <div class="bt">园区运营概况</div>
+              <div class="bd">出租率 92% · 86 家营业中</div>
+              <div class="bstats">
+                <div><div class="bs-num">92%</div><div class="bs-lab">出租率</div></div>
+                <div><div class="bs-num">7</div><div class="bs-lab">装修中</div></div>
+                <div><div class="bs-num">5</div><div class="bs-lab">空置</div></div>
+              </div>
+            </div>
+            <div class="bemoji">🏙️</div>
+          </div>
+
+          <!-- Todo -->
+          <div class="sec">
+            <div class="sec-h"><div class="t"><b></b>待办工单</div><div class="more">全部 ›</div></div>
+            <div class="todo">
+              <div class="titem">
+                <div class="tici bg-red">⚠️</div>
+                <div class="ttxt"><div class="ttitle">A栋3层消防设施报修</div><div class="tsub">星巴克 · 张工 · 2小时前</div></div>
+                <div class="tbadge tb-red">逾期</div>
+              </div>
+              <div class="titem">
+                <div class="tici bg-orange">🔧</div>
+                <div class="ttxt"><div class="ttitle">L1中庭空调漏水维修</div><div class="tsub">公共区域 · 处理中 · 1小时前</div></div>
+                <div class="tbadge tb-orange">处理中</div>
+              </div>
+              <div class="titem">
+                <div class="tici bg-blue">🚪</div>
+                <div class="ttxt"><div class="ttitle">A栋1层门禁维修</div><div class="tsub">耐克 · 待分配 · 今天</div></div>
+                <div class="tbadge tb-blue">待处理</div>
+              </div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><div class="ti">🏠</div><div class="tl">工作台</div></div>
+          <div class="tab"><div class="ti tbadge2">📋</div><div class="tl">工单</div></div>
+          <div class="tab"><div class="ti tbadge2">💬</div><div class="tl">消息</div></div>
+          <div class="tab"><div class="ti">👤</div><div class="tl">我的</div></div>
+        </div>
+      </div>
+      <div class="item-desc">渐变头部 + 双色大功能卡（工单/巡检）+ 彩色图标网格 + 概况Banner + 待办列表，与参考图同构</div>
+    </div>
+
+    <!-- ============ 商户 工作台 ============ -->
+    <div class="item">
+      <div class="item-label">商户 · 我的工作台</div>
+      <div class="phone">
+        <div class="notch"></div>
+        <div class="screen">
+          <div class="grad-head" style="background:linear-gradient(160deg,#FF9F6B 0%,#FF7A45 60%,#F5633E 100%);">
+            <div class="status" style="color:#fff;">
+              <span>9:41</span>
+              <span style="font-size:13px;">📶 🔋</span>
+            </div>
+            <div class="merchant-info">
+              <div class="m-avatar">🏪</div>
+              <div style="flex:1;">
+                <div class="m-name">星巴克咖啡</div>
+                <div class="m-shop">A栋1层 102铺 · 120㎡ · 生效中</div>
+              </div>
+              <div class="bell" style="background:rgba(255,255,255,0.28);">🔔<span class="dot" style="border-color:#FF9F6B;"></span></div>
+            </div>
+          </div>
+
+          <!-- contract strip card -->
+          <div style="margin:0 14px; margin-top:-34px; position:relative; z-index:3; background:#fff; border-radius:18px; padding:16px; box-shadow:0 8px 20px rgba(245,99,62,0.18);">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <div style="font-size:12px; color:#9AA3B2;">当前合同</div>
+                <div style="font-size:15px; font-weight:700; color:#1A1F36; margin-top:3px;">HT-2024-0086</div>
+              </div>
+              <div style="text-align:right;">
+                <div style="font-size:12px; color:#9AA3B2;">月租金</div>
+                <div style="font-size:18px; font-weight:800; color:#F5633E;">¥86,400</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:0; margin-top:12px; padding-top:12px; border-top:1px solid #F2F4F8;">
+              <div style="flex:1; text-align:center;">
+                <div style="font-size:17px; font-weight:800; color:#3B6FE0;">167</div>
+                <div style="font-size:11px; color:#9AA3B2;">剩余天数</div>
+              </div>
+              <div style="width:1px; background:#F2F4F8;"></div>
+              <div style="flex:1; text-align:center;">
+                <div style="font-size:17px; font-weight:800; color:#33A45E;">¥52,800</div>
+                <div style="font-size:11px; color:#9AA3B2;">保证金</div>
+              </div>
+              <div style="width:1px; background:#F2F4F8;"></div>
+              <div style="flex:1; text-align:center;">
+                <div style="font-size:17px; font-weight:800; color:#FA8C16;">¥86,400</div>
+                <div style="font-size:11px; color:#9AA3B2;">待缴账单</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Big feature cards -->
+          <div class="feat-row" style="margin-top:14px;">
+            <div class="feat blue" style="min-height:92px;">
+              <div><div class="ft">销售填报</div><div class="fd">今日 · 未填报</div></div>
+              <div class="fbtn">去填报 ›</div>
+              <div class="fbg">📊</div>
+            </div>
+            <div class="feat cyan" style="min-height:92px;">
+              <div><div class="ft">账单缴费</div><div class="fd">7月 · ¥86,400</div></div>
+              <div class="fbtn">去缴费 ›</div>
+              <div class="fbg">💳</div>
+            </div>
+          </div>
+
+          <!-- Icon grid -->
+          <div class="grid-card">
+            <div class="grid">
+              <div class="gcell"><div class="gicon bg-green">💰</div><div class="glabel">保证金</div></div>
+              <div class="gcell"><div class="gicon bg-purple">🧾</div><div class="glabel">申请开票</div></div>
+              <div class="gcell"><div class="gicon bg-orange">🏗️</div><div class="glabel">装修进度</div></div>
+              <div class="gcell"><div class="gicon bg-teal">📤</div><div class="glabel">退场</div></div>
+              <div class="gcell"><div class="gicon bg-blue">📄</div><div class="glabel">我的合同</div></div>
+              <div class="gcell"><div class="gicon bg-red">🛠️</div><div class="glabel">报修</div></div>
+              <div class="gcell"><div class="gicon bg-yellow">🎟️</div><div class="glabel">活动</div></div>
+              <div class="gcell"><div class="gicon bg-cyan">⋯</div><div class="glabel">更多</div></div>
+            </div>
+          </div>
+
+          <!-- Banner -->
+          <div class="banner orange">
+            <div style="z-index:2;">
+              <div class="bt">本周营业概况</div>
+              <div class="bd">日均销售 ¥12.8万 · 环比 ↑12%</div>
+            </div>
+            <div class="bemoji">📈</div>
+          </div>
+
+          <!-- todo -->
+          <div class="sec">
+            <div class="sec-h"><div class="t"><b></b>待办提醒</div><div class="more">全部 ›</div></div>
+            <div class="todo">
+              <div class="titem">
+                <div class="tici bg-orange">📊</div>
+                <div class="ttxt"><div class="ttitle">填报今日销售数据</div><div class="tsub">每日需在 22:00 前完成</div></div>
+                <div class="tbadge tb-orange">待办</div>
+              </div>
+              <div class="titem">
+                <div class="tici bg-red">💳</div>
+                <div class="ttxt"><div class="ttitle">缴纳 7 月账单 ¥86,400</div><div class="tsub">到期日：7月31日</div></div>
+                <div class="tbadge tb-red">待支付</div>
+              </div>
+              <div class="titem">
+                <div class="tici bg-green">🧾</div>
+                <div class="ttxt"><div class="ttitle">6月账单可申请开票</div><div class="tsub">¥86,400 · 点击申请</div></div>
+                <div class="tbadge tb-blue">可操作</div>
+              </div>
+            </div>
+          </div>
+          <div class="spacer"></div>
+        </div>
+        <div class="tabbar">
+          <div class="tab on"><div class="ti">🏠</div><div class="tl">工作台</div></div>
+          <div class="tab"><div class="ti">📋</div><div class="tl">工单</div></div>
+          <div class="tab"><div class="ti tbadge2">💬</div><div class="tl">消息</div></div>
+          <div class="tab"><div class="ti">👤</div><div class="tl">我的</div></div>
+        </div>
+      </div>
+      <div class="item-desc">商户用暖橙渐变区分身份；合同状态卡 + 销售/缴费双色卡 + 服务图标网格 + 营业Banner + 待办</div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

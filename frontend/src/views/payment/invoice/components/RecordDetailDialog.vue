@@ -178,7 +178,7 @@
           plain
           @click="handleViewPdf"
         >
-          <Icon name="FileText" :size="14" style="margin-right:4px;" />
+          <FileText :size="14" style="margin-right:4px;" />
           PDF
         </el-button>
         <el-button
@@ -187,7 +187,7 @@
           plain
           @click="handleViewOfd"
         >
-          <Icon name="FileText" :size="14" style="margin-right:4px;" />
+          <FileText :size="14" style="margin-right:4px;" />
           OFD
         </el-button>
         <el-button
@@ -196,7 +196,7 @@
           plain
           @click="handleViewXml"
         >
-          <Icon name="FileCode" :size="14" style="margin-right:4px;" />
+          <FileCode :size="14" style="margin-right:4px;" />
           XML
         </el-button>
         <el-button @click="$emit('update:visible', false)">{{ t('common.close') }}</el-button>

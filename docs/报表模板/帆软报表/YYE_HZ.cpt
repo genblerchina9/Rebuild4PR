@@ -1,0 +1,3364 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WorkBook xmlVersion="20170720" releaseVersion="10.0.0">
+<TableDataMap>
+<TableData name="ds1" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_group_def B
+WHERE A.`month`=${NY}
+AND A.project_id=${XM}
+AND B.GROUP_TYPE=5
+AND A.belongarch=B.ID
+GROUP BY A.belongarch,B.NAME
+having sum(A.sale_amt)>0
+ORDER BY B.LEVEL_NO]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds2" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,SUM(A.RPX) YPX FROM 
+(SELECT P.daily_date,P.belongarch,SUM(P.sale_amt/Q.total_area) RPX FROM 
+(SELECT X.daily_date,X.belongarch,SUM(X.sale_amt) sale_amt
+FROM adacc.am_cont_operation_day X
+WHERE X.`month`=${NY} AND X.project_id=${XM}
+GROUP BY X.daily_date,X.belongarch) P,
+(SELECT DATE_P,belongarch,SUM(total_area) total_area
+FROM adacc.am_unit_report_day WHERE DATE_FORMAT(DATE_P,'%Y%m')=${NY} AND rent_status=2
+GROUP BY DATE_P,belongarch ) Q
+WHERE P.daily_date=Q.DATE_P AND P.belongarch=Q.belongarch
+GROUP BY P.daily_date,P.belongarch) A
+GROUP BY A.belongarch]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds3" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_group_def B
+WHERE A.`month`=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4),'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m')
+AND A.project_id=${XM}
+AND B.GROUP_TYPE=5
+AND A.belongarch=B.ID
+GROUP BY A.belongarch,B.NAME
+ORDER BY B.LEVEL_NO]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds4" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_group_def B
+WHERE A.`month`=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND A.project_id=${XM}
+AND B.GROUP_TYPE=5
+AND A.belongarch=B.ID
+GROUP BY A.belongarch,B.NAME
+ORDER BY B.LEVEL_NO]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds5" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,SUM(A.RPX) YPX FROM 
+(SELECT P.daily_date,P.belongarch,SUM(P.sale_amt/Q.total_area) RPX FROM 
+(SELECT X.daily_date,X.belongarch,SUM(X.sale_amt) sale_amt
+FROM adacc.am_cont_operation_day X
+WHERE X.`month`=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4),'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m') AND X.project_id=${XM}
+GROUP BY X.daily_date,X.belongarch) P,
+(SELECT DATE_P,belongarch,SUM(total_area) total_area
+FROM adacc.am_unit_report_day WHERE DATE_FORMAT(DATE_P,'%Y%m')=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4),'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m')
+AND rent_status=2
+GROUP BY DATE_P,belongarch ) Q
+WHERE P.daily_date=Q.DATE_P AND P.belongarch=Q.belongarch
+GROUP BY P.daily_date,P.belongarch) A
+GROUP BY A.belongarch]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds6" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,SUM(A.RPX) YPX FROM 
+(SELECT P.daily_date,P.belongarch,SUM(P.sale_amt/Q.total_area) RPX FROM 
+(SELECT X.daily_date,X.belongarch,SUM(X.sale_amt) sale_amt
+FROM adacc.am_cont_operation_day X
+WHERE X.`month`=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m') AND X.project_id=${XM}
+GROUP BY X.daily_date,X.belongarch) P,
+(SELECT DATE_P,belongarch,SUM(total_area) total_area
+FROM adacc.am_unit_report_day 
+WHERE DATE_FORMAT(DATE_P,'%Y%m')=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND rent_status=2
+GROUP BY DATE_P,belongarch ) Q
+WHERE P.daily_date=Q.DATE_P AND P.belongarch=Q.belongarch
+GROUP BY P.daily_date,P.belongarch) A
+GROUP BY A.belongarch]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds7" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_group_def B
+WHERE A.`month`<=${NY}
+AND A.`month`>=concat(substr(${NY},1,4),'01')
+AND A.project_id=${XM}
+AND B.GROUP_TYPE=5
+AND A.belongarch=B.ID
+GROUP BY A.belongarch,B.NAME
+having sum(A.sale_amt)>0
+ORDER BY B.LEVEL_NO]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds8" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,SUM(A.RPX) YPX FROM 
+(SELECT P.daily_date,P.belongarch,SUM(P.sale_amt/Q.total_area) RPX FROM 
+(SELECT X.daily_date,X.belongarch,SUM(X.sale_amt) sale_amt
+FROM adacc.am_cont_operation_day X
+WHERE X.`month`<=${NY} AND X.`month`>=concat(substr(${NY},1,4),'01')
+AND X.project_id=${XM}
+GROUP BY X.daily_date,X.belongarch) P,
+(SELECT DATE_P,belongarch,SUM(total_area) total_area
+FROM adacc.am_unit_report_day 
+WHERE DATE_FORMAT(DATE_P,'%Y%m')<=${NY} AND DATE_FORMAT(DATE_P,'%Y%m')>=concat(substr(${NY},1,4),'01')
+AND rent_status=2
+GROUP BY DATE_P,belongarch ) Q
+WHERE P.daily_date=Q.DATE_P AND P.belongarch=Q.belongarch
+GROUP BY P.daily_date,P.belongarch) A
+GROUP BY A.belongarch]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds9" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_group_def B
+WHERE A.`month`<=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND A.`month`>=concat(substr(${NY},1,4)-1,'01')
+AND A.project_id=${XM}
+AND B.GROUP_TYPE=5
+AND A.belongarch=B.ID
+GROUP BY A.belongarch,B.NAME
+ORDER BY B.LEVEL_NO]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds10" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT A.belongarch,SUM(A.RPX) YPX FROM 
+(SELECT P.daily_date,P.belongarch,SUM(P.sale_amt/Q.total_area) RPX FROM 
+(SELECT X.daily_date,X.belongarch,SUM(X.sale_amt) sale_amt
+FROM adacc.am_cont_operation_day X
+WHERE X.`month`<=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m') 
+AND X.`month`>=concat(substr(${NY},1,4)-1,'01')
+AND X.project_id=${XM}
+GROUP BY X.daily_date,X.belongarch) P,
+(SELECT DATE_P,belongarch,SUM(total_area) total_area
+FROM adacc.am_unit_report_day 
+WHERE DATE_FORMAT(DATE_P,'%Y%m')<=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND DATE_FORMAT(DATE_P,'%Y%m')>=concat(substr(${NY},1,4)-1,'01')
+GROUP BY DATE_P,belongarch ) Q
+WHERE P.daily_date=Q.DATE_P AND P.belongarch=Q.belongarch
+GROUP BY P.daily_date,P.belongarch) A
+GROUP BY A.belongarch]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds11" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT substr(A.category,1,4) category,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_format_def B
+WHERE A.`month`=${NY}
+AND A.project_id=${XM}
+AND SUBSTR(A.category,1,4)=B.CODE
+and SUBSTR(A.category,1,2)<>'02'
+GROUP BY substr(A.category,1,4),B.NAME
+ORDER BY B.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds12" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT substr(A.category,1,4) category,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_format_def B
+WHERE A.`month`=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4),'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m')
+AND A.project_id=${XM}
+AND SUBSTR(A.category,1,4)=B.CODE
+and SUBSTR(A.category,1,2)<>'02'
+GROUP BY substr(A.category,1,4),B.NAME
+ORDER BY B.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds13" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[2]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT substr(A.category,1,4) category,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_format_def B
+WHERE A.`month`=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND A.project_id=${XM}
+AND SUBSTR(A.category,1,4)=B.CODE
+and SUBSTR(A.category,1,2)<>'02'
+GROUP BY substr(A.category,1,4),B.NAME
+ORDER BY B.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds14" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT X.`month`,substr(X.category,1,4) category,Y.`NAME`,SUM(X.sale_amt/X.unit_area) PX
+FROM adacc.am_cont_operation_day X,adacc.am_format_def Y
+WHERE X.`month`=${NY} AND X.project_id=${XM}
+AND SUBSTR(X.category,1,4)=Y.`CODE`
+and SUBSTR(X.category,1,2)<>'02'
+GROUP BY X.`month`,substr(X.category,1,4),Y.`NAME`]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds15" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT X.`month`,substr(X.category,1,4) category,Y.`NAME`,SUM(X.sale_amt/X.unit_area) PX
+FROM adacc.am_cont_operation_day X,adacc.am_format_def Y
+WHERE X.`month`=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4),'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m') AND X.project_id=${XM}
+AND X.project_id=${XM}
+AND SUBSTR(X.category,1,4)=Y.`CODE`
+and SUBSTR(X.category,1,2)<>'02'
+GROUP BY X.`month`,substr(X.category,1,4),Y.`NAME`]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds16" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT X.`month`,substr(X.category,1,4) category,Y.`NAME`,SUM(X.sale_amt/X.unit_area) PX
+FROM adacc.am_cont_operation_day X,adacc.am_format_def Y
+WHERE X.`month`=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m') AND X.project_id=${XM}
+AND X.project_id=${XM}
+AND SUBSTR(X.category,1,4)=Y.`CODE`
+and SUBSTR(X.category,1,2)<>'02'
+GROUP BY X.`month`,substr(X.category,1,4),Y.`NAME`]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds17" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT SUBSTR(A.category,1,4) category,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_format_def B
+WHERE A.`month`<=${NY}
+AND A.`month`>=concat(substr(${NY},1,4),'01')
+AND A.project_id=${XM}
+AND SUBSTR(A.category,1,4)=B.CODE
+and SUBSTR(A.category,1,2)<>'02'
+GROUP BY SUBSTR(A.category,1,4),B.NAME
+ORDER BY B.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds18" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT SUBSTR(A.category,1,4) category,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_format_def B
+WHERE A.`month`<=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND A.`month`>=concat(substr(${NY},1,4)-1,'01')
+AND A.project_id=${XM}
+AND SUBSTR(A.category,1,4)=B.CODE
+and SUBSTR(A.category,1,2)<>'02'
+GROUP BY SUBSTR(A.category,1,4),B.NAME
+ORDER BY B.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds19" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT SUBSTR(X.category,1,4) category,Y.`NAME`,SUM(X.sale_amt/X.unit_area) PX
+FROM adacc.am_cont_operation_day X,adacc.am_format_def Y
+WHERE X.`month`<=${NY} 
+AND X.`month`>=concat(substr(${NY} ,1,4),'01')
+AND X.project_id=${XM}
+AND SUBSTR(X.category,1,4)=Y.`CODE`
+and SUBSTR(X.category,1,2)<>'02'
+GROUP BY SUBSTR(X.category,1,4),Y.`NAME`]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds20" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT SUBSTR(A.category,1,4) category,B.NAME,SUM(A.sale_amt) sale_amt,
+IFNULL(SUM(A.sale_amt)/SUM(A.rent_amt),0) ZSB
+FROM adacc.am_cont_operation_day A,adacc.am_format_def B
+WHERE A.`month`<=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m') 
+AND A.`month`>=concat(substr(${NY},1,4)-1,'01')
+AND A.project_id=${XM}
+AND SUBSTR(A.category,1,4)=B.CODE
+AND SUBSTR(A.category,1,2)<>'02'
+GROUP BY SUBSTR(A.category,1,4),B.NAME
+ORDER BY B.ID]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds21" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END) JYFS,
+SUM(sale_amt) sale_amt,SUM(sale_amt/unit_area) PX,SUM(rent_amt/sale_amt) ZSB
+FROM adacc.am_cont_operation_day A,adacc.zs_contract B
+WHERE A.cont_no=B.cont_no
+AND B.account_meth IN (3,5)
+AND A.`month`=${NY}
+AND A.project_id=${XM}
+group by B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END)]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds22" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END) JYFS,
+SUM(sale_amt) sale_amt,SUM(sale_amt/unit_area) PX,SUM(rent_amt/sale_amt) ZSB
+FROM adacc.am_cont_operation_day A,adacc.zs_contract B
+WHERE A.cont_no=B.cont_no
+AND B.account_meth IN (3,5)
+AND A.`month`=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4),'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m')
+AND A.project_id=${XM}
+group by B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END)]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds23" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END) JYFS,
+SUM(sale_amt) sale_amt,SUM(sale_amt/unit_area) PX,SUM(rent_amt/sale_amt) ZSB
+FROM adacc.am_cont_operation_day A,adacc.zs_contract B
+WHERE A.cont_no=B.cont_no
+AND B.account_meth IN (3,5)
+AND A.`month`=DATE_FORMAT(DATE_SUB(concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01'), INTERVAL 1 DAY),'%Y%m')
+AND A.project_id=${XM}
+group by B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END)]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds24" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END) JYFS,
+SUM(sale_amt) sale_amt,SUM(sale_amt/unit_area) PX,SUM(rent_amt/sale_amt) ZSB
+FROM adacc.am_cont_operation_day A,adacc.zs_contract B
+WHERE A.cont_no=B.cont_no
+AND B.account_meth IN (3,5)
+AND A.`month`<=${NY}
+AND A.`month`>=concat(substr(${NY},1,4),'01')
+AND A.project_id=${XM}
+group by B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END)]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds25" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="XM"/>
+<O>
+<![CDATA[3]]></O>
+</Parameter>
+<Parameter>
+<Attributes name="NY"/>
+<O>
+<![CDATA[202009]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[PJ]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END) JYFS,
+SUM(sale_amt) sale_amt,SUM(sale_amt/unit_area) PX,SUM(rent_amt/sale_amt) ZSB
+FROM adacc.am_cont_operation_day A,adacc.zs_contract B
+WHERE A.cont_no=B.cont_no
+AND B.account_meth IN (3,5)
+AND A.`month`<=DATE_FORMAT((concat(substr(${NY},1,4)-1,'-',substr(${NY},5,2),'-','01')),'%Y%m')
+AND A.`month`>=concat(substr(${NY},1,4)-1,'01')
+AND A.project_id=${XM}
+group by B.account_meth,
+(CASE B.account_meth WHEN 3 THEN '联营' WHEN 5 THEN '租赁' END)]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+</TableDataMap>
+<ElementCaseMobileAttr>
+<ElementCaseMobileAttrProvider horizontal="1" vertical="1" zoom="true" refresh="false" isUseHTML="false" isMobileCanvasSize="false" appearRefresh="false" allowFullScreen="false" allowDoubleClickOrZoom="true" functionalWhenUnactivated="false"/>
+</ElementCaseMobileAttr>
+<Report class="com.fr.report.worksheet.WorkSheet" name="sheet1">
+<ReportPageAttr>
+<HR/>
+<FR/>
+<HC/>
+<FC/>
+</ReportPageAttr>
+<ColumnPrivilegeControl/>
+<RowPrivilegeControl/>
+<RowHeight defaultValue="723900">
+<![CDATA[723900,723900,723900,723900,723900,723900,723900,723900,723900,722880,723900,723900,723900,723900,723900,723900,723900,723900,723900,723900,723900,722880,723900,723900,723900,723900,723900,723900,723900,723900,723900,723900,723900,722880,723900]]></RowHeight>
+<ColumnWidth defaultValue="2743200">
+<![CDATA[1162050,2743200,4095750,3467100,1428750,2743200,1447800,2743200,2743200,2743200,1447800,2743200,1276350,2743200]]></ColumnWidth>
+<CellElementList>
+<C c="0" r="0">
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[A1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="1" r="0" cs="13" rs="2" s="0">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+IF(2,'磐基中心','磐基莲花里')+'商场营业额、坪效总览']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="0" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="1">
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[A1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="14" r="1" s="1">
+<O>
+<![CDATA[单位：元]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="2">
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[A1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="1" r="2" rs="2" s="2">
+<O>
+<![CDATA[楼层]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="2" cs="13" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+'年'+mid($NY,5,2)+'月']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="3">
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[A1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="2" r="3" s="2">
+<O>
+<![CDATA[营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="3" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="3" s="2">
+<O>
+<![CDATA[环比销售]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="5" r="3" s="2">
+<O>
+<![CDATA[环比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="3" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="7" r="3" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="3" s="2">
+<O>
+<![CDATA[坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="3" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="3" s="2">
+<O>
+<![CDATA[环比坪效]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="11" r="3" s="2">
+<O>
+<![CDATA[环比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="3" s="2">
+<O>
+<![CDATA[同比坪效]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="13" r="3" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="3" s="2">
+<O>
+<![CDATA[租售比]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="4">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="belongarch"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper">
+<Attr divideMode="1"/>
+</RG>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[A1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand dir="0"/>
+</C>
+<C c="1" r="4" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="NAME"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper">
+<Attr divideMode="1"/>
+</RG>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="4" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper">
+<Attr divideMode="1"/>
+</RG>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="3" r="4" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="4" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand dir="0"/>
+</C>
+<C c="5" r="4" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C5 - E5) / E5, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="4" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds4" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand dir="0"/>
+</C>
+<C c="7" r="4" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C5 - G5) / G5, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="4" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="YPX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="A5"/>
+</C>
+<C c="9" r="4" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="4" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds5" columnName="YPX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand dir="0" leftParentDefault="false" left="A5"/>
+</C>
+<C c="11" r="4" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I5 - K5) / K5, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="4" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds6" columnName="YPX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand dir="0" leftParentDefault="false" left="A5"/>
+</C>
+<C c="13" r="4" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I5 - M5) / M5, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="4" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="ZSB"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper">
+<Attr divideMode="1"/>
+</RG>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="5" s="5">
+<O>
+<![CDATA[合计：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="5" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(C5)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="5" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="5" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(E5)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="5" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C6 - E6) / E6, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="5" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(G5)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="5" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C6 - G6) / G6, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="5" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(I5)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="5" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="5" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(K5)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="5" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I6 - K6) / K6, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="5" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(M5)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="5" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I6 - M6) / M6, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<CellGUIAttr showAsHTML="true"/>
+<Expand/>
+</C>
+<C c="14" r="5" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="8" rs="2" s="2">
+<O>
+<![CDATA[楼层]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="8" cs="13" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+'年'+'1月~'+mid($NY,5,2)+'月']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="9" s="2">
+<O>
+<![CDATA[累计营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="9" s="2">
+<O>
+<![CDATA[月均营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="9" s="2">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="9" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="9" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="9" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="9" s="2">
+<O>
+<![CDATA[累计坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="9" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="9" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="9" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="9" s="2">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="9" cs="2" s="2">
+<O>
+<![CDATA[租售比]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="10">
+<O t="DSColumn">
+<Attributes dsName="ds7" columnName="belongarch"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="10" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds7" columnName="NAME"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="10" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds7" columnName="sale_amt"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="3" r="10" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND(C11/mid($NY,5,2),2)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="10" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="10" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="10" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds9" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="10"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="7" r="10" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C11 - G11) / G11, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="10" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds8" columnName="YPX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="10"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="A11"/>
+</C>
+<C c="9" r="10" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="10" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds10" columnName="YPX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[belongarch]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="10"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="10" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I11 - K11) / K11, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="10" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="10" cs="2" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds7" columnName="ZSB"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="11" s="5">
+<O>
+<![CDATA[合计：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="11" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(C11)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="11" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(D11)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="11" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="11" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="11" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(G11)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="11" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C12 - G12) / G12, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="11" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(I11)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="11" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="11" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(K11)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="11" s="6">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I12 - K12) / K12, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="11" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="11" cs="2" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="12">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="14" rs="2" s="2">
+<O>
+<![CDATA[业态]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="14" cs="13" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+'年'+mid($NY,5,2)+'月']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="15" s="2">
+<O>
+<![CDATA[营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="15" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="15" s="2">
+<O>
+<![CDATA[环比销售]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="5" r="15" s="2">
+<O>
+<![CDATA[环比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="15" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="7" r="15" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="15" s="2">
+<O>
+<![CDATA[坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="15" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="15" s="2">
+<O>
+<![CDATA[环比坪效]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="11" r="15" s="2">
+<O>
+<![CDATA[环比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="15" s="2">
+<O>
+<![CDATA[同比坪效]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="13" r="15" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="15" s="2">
+<O>
+<![CDATA[租售比]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="16">
+<O t="DSColumn">
+<Attributes dsName="ds11" columnName="category"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="16" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds11" columnName="NAME"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="16" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds11" columnName="sale_amt"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="3" r="16" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="16" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds12" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="16"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="5" r="16" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C17 - E17) / E17, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="16" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds13" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="16"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="7" r="16" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C17 - G17) / G17, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="16" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds14" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="16"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="9" r="16" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="16" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds15" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="16"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="16" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I17 - K17) / K17, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="16" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds16" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="16"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="13" r="16" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I17 - M17) / M17, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="16" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds11" columnName="ZSB"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="17" s="5">
+<O>
+<![CDATA[合计：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="17" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(C17)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="17" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="17" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(E17)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="17" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C18 - E18) / E18, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="17" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(G17)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="17" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C18 - G18) / G18, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="17" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(I17)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="17" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="17" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(K17)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="17" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I18 - K18) / K18, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="17" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(M17)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="17" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I18 - M18) / M18, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="17" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="20" rs="2" s="2">
+<O>
+<![CDATA[业态]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="20" cs="13" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+'年'+'1月~'+mid($NY,5,2)+'月']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="21" s="2">
+<O>
+<![CDATA[累计营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="21" s="2">
+<O>
+<![CDATA[月均营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="21" s="2">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="21" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="21" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="21" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="21" s="2">
+<O>
+<![CDATA[累计坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="21" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="21" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="21" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="21" s="2">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="21" cs="2" s="2">
+<O>
+<![CDATA[租售比]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="22">
+<O t="DSColumn">
+<Attributes dsName="ds17" columnName="category"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="22" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds17" columnName="NAME"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="22" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds17" columnName="sale_amt"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="3" r="22" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND(C23/mid($NY,5,2),2)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="22" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="22" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="22" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds18" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="22"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="7" r="22" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C23 - G23) / G23, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="22" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds19" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="22"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="9" r="22" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="22" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds20" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[category]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="22"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="22" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I23 - K23) / K23, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="22" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="22" cs="2" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds17" columnName="ZSB"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="23" s="5">
+<O>
+<![CDATA[合计：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="23" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(C23)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="23" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(D23)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="23" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="23" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="23" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(G23)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="23" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C24 - G24) / G24, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="23" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(I23)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="23" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="23" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(K23)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="23" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I24 - K24) / K24, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="23" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="23" cs="2" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="26" rs="2" s="2">
+<O>
+<![CDATA[合作方式]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="26" cs="13" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+'年'+mid($NY,5,2)+'月']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="27" s="2">
+<O>
+<![CDATA[营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="27" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="27" s="2">
+<O>
+<![CDATA[环比销售]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="5" r="27" s="2">
+<O>
+<![CDATA[环比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="27" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="7" r="27" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="27" s="2">
+<O>
+<![CDATA[坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="27" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="27" s="2">
+<O>
+<![CDATA[环比坪效]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="11" r="27" s="2">
+<O>
+<![CDATA[环比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="27" s="2">
+<O>
+<![CDATA[同比坪效]]></O>
+<PrivilegeControl/>
+<HighlightList>
+<Highlight class="com.fr.report.cell.cellattr.highlight.DefaultHighlight">
+<Name>
+<![CDATA[条件属性1]]></Name>
+<Condition class="com.fr.data.condition.FormulaCondition">
+<Formula>
+<![CDATA[B1 <> 0]]></Formula>
+</Condition>
+<HighlightAction class="com.fr.report.cell.cellattr.highlight.ColWidthHighlightAction"/>
+</Highlight>
+</HighlightList>
+<Expand/>
+</C>
+<C c="13" r="27" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="27" s="2">
+<O>
+<![CDATA[租售比]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="28">
+<O t="DSColumn">
+<Attributes dsName="ds21" columnName="account_meth"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="28" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds21" columnName="JYFS"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="28" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds21" columnName="sale_amt"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="3" r="28" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="28" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds22" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="28"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="5" r="28" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C29 - E29) / E29, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="28" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds23" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="28"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="7" r="28" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C29 - G29) / G29, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="28" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds21" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="28"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="9" r="28" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="28" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds22" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="28"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="28" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I29 - K29) / K29, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="28" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds23" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="28"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="13" r="28" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I29 - M29) / M29, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="28" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds21" columnName="ZSB"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="29" s="5">
+<O>
+<![CDATA[合计：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="29" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(C29)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="29" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="29" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(E29)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="29" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C30 - E30) / E30, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="29" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(G29)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="29" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C30 - G30) / G30, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="29" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(I29)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="29" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="29" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(K29)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="29" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I30 - K30) / K30, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="29" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(M29)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="29" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I30 - M30) / M30, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="14" r="29" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="32" rs="2" s="2">
+<O>
+<![CDATA[合作方式]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="32" cs="13" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=LEFT($NY,4)+'年'+'1月~'+mid($NY,5,2)+'月']]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="33" s="2">
+<O>
+<![CDATA[累计营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="33" s="2">
+<O>
+<![CDATA[月均营业额]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="33" s="2">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="33" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="33" s="2">
+<O>
+<![CDATA[同比销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="33" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="33" s="2">
+<O>
+<![CDATA[累计坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="33" s="2">
+<O>
+<![CDATA[预算达成率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="33" s="2">
+<O>
+<![CDATA[同比坪效]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="33" s="2">
+<O>
+<![CDATA[同比增长率]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="33" s="2">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="33" cs="2" s="2">
+<O>
+<![CDATA[租售比]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="34">
+<O t="DSColumn">
+<Attributes dsName="ds24" columnName="account_meth"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="34" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds24" columnName="JYFS"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="34" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds24" columnName="sale_amt"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="3" r="34" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND(C35/mid($NY,5,2),2)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="34" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="34" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="34" s="1">
+<O t="DSColumn">
+<Attributes dsName="ds25" columnName="sale_amt"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="34"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="7" r="34" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C35 - G35) / G35, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="34" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds24" columnName="PX"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="9" r="34" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="34" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds25" columnName="PX"/>
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[account_meth]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="34"/>
+</Compare>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="34" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C35 - G35) / G35, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="34" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="34" cs="2" s="4">
+<O t="DSColumn">
+<Attributes dsName="ds24" columnName="ZSB"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="1" r="35" s="5">
+<O>
+<![CDATA[合计：]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="35" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(C35)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="35" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="35" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="35" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="35" s="1">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(G35)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="35" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((C36 - G36) / G36, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="35" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(I35)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="35" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="35" s="4">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=SUM(K35)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="35" s="3">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=ROUND((I36 - K36) / K36, 6)]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="35" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="13" r="35" cs="2" s="1">
+<PrivilegeControl/>
+<Expand/>
+</C>
+</CellElementList>
+<ReportAttrSet>
+<ReportSettings headerHeight="0" footerHeight="0">
+<PaperSetting>
+<PaperSize width="43200000" height="42768000"/>
+<Margin top="986400" left="2743200" bottom="986400" right="2743200"/>
+</PaperSetting>
+<Background name="ColorBackground" color="-1"/>
+</ReportSettings>
+<Header reportPageType="0">
+<Background name="NullBackground"/>
+<LeftList/>
+<CenterList/>
+<RightList/>
+</Header>
+<Footer reportPageType="0">
+<Background name="NullBackground"/>
+<LeftList/>
+<CenterList/>
+<RightList/>
+</Footer>
+</ReportAttrSet>
+<PrivilegeControl/>
+</Report>
+<ReportParameterAttr>
+<Attributes showWindow="true" delayPlaying="true" windowPosition="1" align="0" useParamsTemplate="true"/>
+<PWTitle>
+<![CDATA[参数]]></PWTitle>
+<ParameterUI class="com.fr.form.main.parameter.FormParameterUI">
+<Parameters/>
+<Layout class="com.fr.form.ui.container.WParameterLayout">
+<WidgetName name="para"/>
+<WidgetAttr description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<Margin top="0" left="0" bottom="0" right="0"/>
+<Border>
+<border style="0" color="-723724" borderRadius="0" type="0" borderStyle="0"/>
+<WidgetTitle>
+<O>
+<![CDATA[新建标题]]></O>
+<FRFont name="SimSun" style="0" size="72"/>
+<Position pos="0"/>
+</WidgetTitle>
+<Alpha alpha="1.0"/>
+</Border>
+<Background name="ColorBackground" color="-526086"/>
+<LCAttr vgap="0" hgap="0" compInterval="0"/>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.parameter.FormSubmitButton">
+<WidgetName name="Search"/>
+<LabelName name="NY:"/>
+<WidgetAttr description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<Text>
+<![CDATA[查询]]></Text>
+<Hotkeys>
+<![CDATA[enter]]></Hotkeys>
+</InnerWidget>
+<BoundsAttr x="816" y="27" width="94" height="29"/>
+</Widget>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.ui.TextEditor">
+<WidgetName name="NY"/>
+<WidgetAttr description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<TextAttr/>
+<Reg class="com.fr.form.ui.reg.NoneReg"/>
+<widgetValue>
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=CONCATENATE(mid(NOW(),1,4),mid(NOW(),6,2))]]></Attributes>
+</O>
+</widgetValue>
+<MobileScanCodeAttr scanCode="true" textInputMode="0"/>
+</InnerWidget>
+<BoundsAttr x="591" y="25" width="150" height="31"/>
+</Widget>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.ui.Label">
+<WidgetName name="LabelNY"/>
+<LabelName name="项目："/>
+<WidgetAttr description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<widgetValue>
+<O>
+<![CDATA[年月：]]></O>
+</widgetValue>
+<LabelAttr verticalcenter="true" textalign="0" autoline="true"/>
+<FRFont name="SimSun" style="0" size="72"/>
+<border style="0" color="-723724"/>
+</InnerWidget>
+<BoundsAttr x="515" y="25" width="77" height="31"/>
+</Widget>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.ui.ComboBox">
+<WidgetName name="XM"/>
+<WidgetAttr description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<Dictionary class="com.fr.data.impl.CustomDictionary">
+<CustomDictAttr>
+<Dict key="2" value="磐基中心"/>
+<Dict key="3" value="磐基莲花里"/>
+</CustomDictAttr>
+</Dictionary>
+<widgetValue>
+<O>
+<![CDATA[2]]></O>
+</widgetValue>
+</InnerWidget>
+<BoundsAttr x="137" y="25" width="214" height="31"/>
+</Widget>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.ui.Label">
+<WidgetName name="LabelXM"/>
+<WidgetAttr description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<widgetValue>
+<O>
+<![CDATA[项目：]]></O>
+</widgetValue>
+<LabelAttr verticalcenter="true" textalign="0" autoline="true"/>
+<FRFont name="SimSun" style="0" size="72"/>
+<border style="0" color="-723724"/>
+</InnerWidget>
+<BoundsAttr x="62" y="25" width="75" height="31"/>
+</Widget>
+<ShowBookmarks showBookmarks="false"/>
+<Sorted sorted="false"/>
+<MobileWidgetList>
+<Widget widgetName="XM"/>
+<Widget widgetName="NY"/>
+<Widget widgetName="Search"/>
+</MobileWidgetList>
+<FrozenWidgets/>
+<MobileBookMarkStyle class="com.fr.form.ui.mobile.impl.DefaultMobileBookMarkStyle"/>
+<Display display="true"/>
+<DelayDisplayContent delay="true"/>
+<UseParamsTemplate use="true"/>
+<Position position="0"/>
+<Design_Width design_width="975"/>
+<NameTagModified>
+<TagModified tag="XM" modified="true"/>
+<TagModified tag="Search" modified="true"/>
+<TagModified tag="NY" modified="true"/>
+</NameTagModified>
+<WidgetNameTagMap>
+<NameTag name="XM" tag="项目："/>
+<NameTag name="Search" tag="NY:"/>
+<NameTag name="NY" tag="NY:"/>
+</WidgetNameTagMap>
+<ParamAttr class="com.fr.report.mobile.DefaultMobileParamStyle"/>
+</Layout>
+<DesignAttr width="975" height="63"/>
+</ParameterUI>
+</ReportParameterAttr>
+<StyleList>
+<Style imageLayout="1">
+<FRFont name="SimSun" style="1" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style imageLayout="1">
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="1" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style imageLayout="1">
+<Format class="com.fr.base.CoreDecimalFormat">
+<![CDATA[#0.00%]]></Format>
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+<Style imageLayout="1">
+<Format class="com.fr.base.CoreDecimalFormat">
+<![CDATA[#0.00]]></Format>
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+<Style imageLayout="1">
+<Format class="com.fr.base.CoreDecimalFormat">
+<![CDATA[#0%]]></Format>
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+</StyleList>
+<DesignerVersion DesignerVersion="KAA"/>
+<PreviewType PreviewType="0"/>
+<TemplateIdAttMark class="com.fr.base.iofile.attr.TemplateIdAttrMark">
+<TemplateIdAttMark TemplateId="c9622670-c0ce-44d9-8368-9da983e4008e"/>
+</TemplateIdAttMark>
+</WorkBook>

@@ -1,5 +1,8 @@
 package com.mallmanagesystem.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.mallmanagesystem.annotation.Log;
 import com.mallmanagesystem.common.PageResult;
 import com.mallmanagesystem.common.Result;
@@ -7,6 +10,7 @@ import com.mallmanagesystem.dto.ProductSaveDTO;
 import com.mallmanagesystem.entity.MerchantProduct;
 import com.mallmanagesystem.entity.MerchantProductContract;
 import com.mallmanagesystem.entity.MerchantProductSku;
+import com.mallmanagesystem.mapper.MerchantProductMapper;
 import com.mallmanagesystem.mapper.MerchantProductSkuMapper;
 import com.mallmanagesystem.service.IMerchantProductContractService;
 import com.mallmanagesystem.service.IMerchantProductService;
@@ -16,6 +20,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -31,6 +36,7 @@ public class MerchantProductController {
     private final IMerchantProductService merchantProductService;
     private final IMerchantProductContractService productContractService;
     private final MerchantProductSkuMapper productSkuMapper;
+    private final MerchantProductMapper productMapper;
 
     /**
      * 分页查询商品主数据列表
@@ -43,10 +49,11 @@ public class MerchantProductController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long categoryId,
             @RequestParam(required = false) String productType,
-            @RequestParam(required = false) Integer status) {
+            @RequestParam(required = false) Integer status,
+            @RequestParam(required = false) String businessMode) {
         try {
             PageResult<MerchantProduct> result = merchantProductService.pageList(
-                    page, size, keyword, categoryId, productType, status);
+                    page, size, keyword, categoryId, productType, status, businessMode);
             return Result.success(result);
         } catch (Exception e) {
             log.error("查询商品分页失败", e);
@@ -124,10 +131,10 @@ public class MerchantProductController {
     @PreAuthorize("hasAuthority('merchant:product:add')")
     @Log(module = "商品管理", function = "保存商品", description = "统一保存商品及合同绑定",
          businessType = Log.BusinessType.INSERT, operationType = "ADD")
-    public Result<String> saveWithBinding(@RequestBody ProductSaveDTO dto) {
+    public Result<Long> saveWithBinding(@RequestBody ProductSaveDTO dto) {
         try {
-            merchantProductService.saveWithBinding(dto);
-            return Result.success("保存成功");
+            MerchantProduct product = merchantProductService.saveWithBinding(dto);
+            return Result.success(product.getId());
         } catch (Exception e) {
             log.error("保存商品失败", e);
             return Result.error(e.getMessage());
@@ -186,6 +193,23 @@ public class MerchantProductController {
             return Result.success("删除成功");
         } catch (Exception e) {
             log.error("删除商品失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * 审核商品
+     */
+    @PutMapping("/{id}/approve")
+    @PreAuthorize("hasAuthority('merchant:product:approve')")
+    @Log(module = "商品管理", function = "审核商品", description = "审核通过商品",
+         businessType = Log.BusinessType.UPDATE, operationType = "APPROVE")
+    public Result<String> approve(@PathVariable Long id) {
+        try {
+            merchantProductService.approveProduct(id);
+            return Result.success("审核成功");
+        } catch (Exception e) {
+            log.error("审核商品失败, id={}", id, e);
             return Result.error(e.getMessage());
         }
     }
@@ -281,6 +305,75 @@ public class MerchantProductController {
             return Result.success(list);
         } catch (Exception e) {
             log.error("查询合同商品列表失败", e);
+            return Result.error(e.getMessage());
+        }
+    }
+
+    /**
+     * SKU分页查询（关联商品信息，用于采购订单选择商品）
+     */
+    @GetMapping("/sku/page")
+    @PreAuthorize("hasAuthority('merchant:product:list')")
+    public Result<PageResult<Map<String, Object>>> skuPage(
+            @RequestParam(defaultValue = "1") Integer pageNum,
+            @RequestParam(defaultValue = "20") Integer pageSize,
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String productCode,
+            @RequestParam(required = false) String skuCode) {
+        try {
+            LambdaQueryWrapper<MerchantProductSku> wrapper = new LambdaQueryWrapper<MerchantProductSku>();
+            wrapper.eq(MerchantProductSku::getStatus, 1);
+            if (skuCode != null && !skuCode.isEmpty()) {
+                wrapper.like(MerchantProductSku::getSkuCode, skuCode);
+            }
+            if (keyword != null && !keyword.isEmpty()) {
+                wrapper.and(w -> w.like(MerchantProductSku::getSkuName, keyword)
+                        .or().like(MerchantProductSku::getSkuBarcode, keyword)
+                        .or().like(MerchantProductSku::getSkuCode, keyword));
+            }
+            wrapper.orderByDesc(MerchantProductSku::getCreateTime);
+
+            IPage<MerchantProductSku> page = productSkuMapper.selectPage(
+                    new Page<>(pageNum, pageSize), wrapper);
+
+            List<Map<String, Object>> records = new ArrayList<>();
+            for (MerchantProductSku sku : page.getRecords()) {
+                Map<String, Object> item = new HashMap<>();
+                item.put("skuId", sku.getId());
+                item.put("skuCode", sku.getSkuCode());
+                item.put("skuName", sku.getSkuName());
+                item.put("skuBarcode", sku.getSkuBarcode());
+                item.put("specValues", (sku.getDim1Value() != null ? sku.getDim1Value() : "")
+                        + (sku.getDim2Value() != null ? "/" + sku.getDim2Value() : ""));
+                item.put("retailPrice", sku.getRetailPrice());
+                item.put("costPrice", sku.getCostPrice());
+                item.put("taxRate", sku.getTaxRate());
+                item.put("productId", sku.getProductId());
+
+                // 关联商品信息
+                if (sku.getProductId() != null) {
+                    MerchantProduct product = productMapper.selectById(sku.getProductId());
+                    if (product != null) {
+                        item.put("productCode", product.getProductCode());
+                        item.put("productName", product.getProductName());
+                        item.put("specification", product.getSpecification());
+                        // 如果 productCode 有筛选条件，跳过不匹配的
+                        if (productCode != null && !productCode.isEmpty()
+                                && (product.getProductCode() == null
+                                || !product.getProductCode().contains(productCode))) {
+                            continue;
+                        }
+                    }
+                }
+                records.add(item);
+            }
+
+            PageResult<Map<String, Object>> result = new PageResult<>();
+            result.setRecords(records);
+            result.setTotal((int) page.getTotal());
+            return Result.success(result);
+        } catch (Exception e) {
+            log.error("SKU分页查询失败", e);
             return Result.error(e.getMessage());
         }
     }

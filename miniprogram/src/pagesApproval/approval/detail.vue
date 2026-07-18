@@ -7,116 +7,146 @@
     </view>
 
     <!-- 内容 -->
-    <scroll-view v-else scroll-y class="detail-scroll">
-      <!-- 状态头部 -->
-      <view class="status-header" :class="'status-bg-' + headerType">
-        <text class="status-icon">{{ headerIcon }}</text>
-        <text class="status-text">{{ headerText }}</text>
-      </view>
-
-      <!-- 业务信息 -->
-      <view class="section-title">
-        <text>业务信息</text>
-      </view>
-      <view class="info-card">
-        <view class="info-row">
-          <text class="info-key">流程编号</text>
-          <text class="info-val info-val--id">{{ task.processInstanceId || '-' }}</text>
+    <template v-else>
+      <!-- 紫渐变状态头 -->
+      <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+        <view class="decor"></view>
+        <view class="g-top">
+          <view class="g-back" @tap="goBack">
+            <AppIcon name="arrowLeft" color="#FFFFFF" :size="40" />
+          </view>
+          <text class="g-title">审批详情</text>
+          <view class="g-placeholder"></view>
         </view>
-        <view class="info-row">
-          <text class="info-key">业务类型</text>
-          <text class="info-val">{{ getBizTypeLabel(task.businessType) }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-key">标题</text>
-          <text class="info-val">{{ task.businessTitle || '-' }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-key">任务名称</text>
-          <text class="info-val">{{ task.taskName || '-' }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-key">接收时间</text>
-          <text class="info-val">{{ formatDate(task.receiveTime, 'YYYY-MM-DD HH:mm') }}</text>
-        </view>
-        <view v-if="task.dueDate" class="info-row">
-          <text class="info-key">截止时间</text>
-          <text class="info-val" :class="{ 'text-danger': isOverdue }">{{ formatDate(task.dueDate, 'YYYY-MM-DD HH:mm') }}</text>
-        </view>
-        <view v-if="task.completeTime" class="info-row">
-          <text class="info-key">处理时间</text>
-          <text class="info-val">{{ formatDate(task.completeTime, 'YYYY-MM-DD HH:mm') }}</text>
-        </view>
-        <view v-if="task.comment" class="info-row">
-          <text class="info-key">审批意见</text>
-          <text class="info-val">{{ task.comment }}</text>
-        </view>
-      </view>
-
-      <!-- 审批历史 -->
-      <view class="section-title">
-        <text>审批历史</text>
-      </view>
-      <view class="timeline" v-if="history.length > 0">
-        <view
-          v-for="(record, idx) in history"
-          :key="idx"
-          class="timeline-item"
-        >
-          <view class="timeline-left">
-            <view
-              class="timeline-dot"
-              :class="getTimelineDotClass(record)"
-            >
-              <text>{{ getTimelineIcon(record) }}</text>
+        <view class="g-body">
+          <text class="g-name">{{ task.businessTitle || getBizTypeLabel(task.businessType) || '审批详情' }}</text>
+          <view class="g-meta">
+            <view :class="['badge', 'badge--' + headerBadgeType]">
+              <text>{{ headerText }}</text>
             </view>
-            <view v-if="idx < history.length - 1" class="timeline-line"></view>
-          </view>
-          <view class="timeline-content">
-            <text class="timeline-title">{{ record.taskName || '审批节点' }}</text>
-            <text class="timeline-operator">{{ record.assigneeName || '-' }} &middot; {{ getActionLabel(record) }}</text>
-            <text class="timeline-time">{{ formatDate(record.completeTime || record.receiveTime, 'YYYY-MM-DD HH:mm') }}</text>
-            <text v-if="record.comment" class="timeline-comment">{{ record.comment }}</text>
+            <text v-if="task.dueDate" class="g-due" :class="{ 'overdue': isOverdue }">截止 {{ formatDate(task.dueDate, 'MM-DD HH:mm') }}</text>
           </view>
         </view>
       </view>
-      <view v-else class="empty-timeline">
-        <text>暂无审批记录</text>
-      </view>
 
-      <view class="bottom-spacer"></view>
-    </scroll-view>
-
-    <!-- 底部操作栏(仅待办) -->
-    <view v-if="isPending" class="bottom-actions">
-      <view class="action-btn btn-reject" @tap="handleReject">
-        <text>驳回</text>
-      </view>
-      <view class="action-btn btn-approve" @tap="handleApprove">
-        <text>通过</text>
-      </view>
-    </view>
-
-    <!-- 意见输入弹窗 -->
-    <view v-if="showCommentModal" class="modal-mask" @tap="showCommentModal = false">
-      <view class="modal-content" @tap.stop>
-        <text class="modal-title">{{ commentAction === 'APPROVE' ? '审批通过' : '驳回原因' }}</text>
-        <textarea
-          class="modal-textarea"
-          v-model="commentText"
-          :placeholder="commentAction === 'APPROVE' ? '请输入审批意见（选填）' : '请输入驳回原因'"
-          :maxlength="200"
-        ></textarea>
-        <view class="modal-actions">
-          <view class="modal-btn modal-cancel" @tap="showCommentModal = false">
-            <text>取消</text>
+      <scroll-view scroll-y class="detail-scroll">
+        <!-- 业务信息 -->
+        <view class="sec">
+          <view class="sec-head">
+            <view class="sec-bar"></view>
+            <text class="sec-title">业务信息</text>
           </view>
-          <view class="modal-btn modal-confirm" @tap="submitAction">
-            <text>确认</text>
+          <view class="info-card">
+            <view class="info-row">
+              <text class="info-key">流程编号</text>
+              <text class="info-val info-val--id">{{ task.processInstanceId || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">业务类型</text>
+              <text class="info-val">{{ getBizTypeLabel(task.businessType) }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">标题</text>
+              <text class="info-val">{{ task.businessTitle || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">任务名称</text>
+              <text class="info-val">{{ task.taskName || '-' }}</text>
+            </view>
+            <view class="info-row">
+              <text class="info-key">接收时间</text>
+              <text class="info-val">{{ formatDate(task.receiveTime, 'YYYY-MM-DD HH:mm') }}</text>
+            </view>
+            <view v-if="task.dueDate" class="info-row">
+              <text class="info-key">截止时间</text>
+              <text class="info-val" :class="{ 'text-danger': isOverdue }">{{ formatDate(task.dueDate, 'YYYY-MM-DD HH:mm') }}</text>
+            </view>
+            <view v-if="task.completeTime" class="info-row">
+              <text class="info-key">处理时间</text>
+              <text class="info-val">{{ formatDate(task.completeTime, 'YYYY-MM-DD HH:mm') }}</text>
+            </view>
+            <view v-if="task.comment" class="info-row">
+              <text class="info-key">审批意见</text>
+              <text class="info-val">{{ task.comment }}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 审批历史 -->
+        <view class="sec">
+          <view class="sec-head">
+            <view class="sec-bar"></view>
+            <text class="sec-title">审批历史</text>
+          </view>
+          <view v-if="history.length > 0" class="info-card tl-card">
+            <view
+              v-for="(record, idx) in history"
+              :key="idx"
+              class="tl-item"
+            >
+              <view class="tl-left">
+                <view class="tl-dot" :class="getTimelineDotClass(record)">
+                  <AppIcon
+                    v-if="getTimelineIcon(record)"
+                    :name="getTimelineIcon(record)"
+                    :color="getTimelineIconColor(record)"
+                    :size="24"
+                  />
+                </view>
+                <view v-if="idx < history.length - 1" class="tl-line"></view>
+              </view>
+              <view class="tl-content">
+                <view class="tl-header">
+                  <text class="tl-title">{{ record.taskName || '审批节点' }}</text>
+                  <view v-if="record.action" :class="['tl-action', 'act-' + getActionPlain(record.action)]">
+                    <text>{{ getActionLabel(record) }}</text>
+                  </view>
+                </view>
+                <text class="tl-operator">{{ record.assigneeName || '-' }}</text>
+                <text class="tl-time">{{ formatDate(record.completeTime || record.receiveTime, 'YYYY-MM-DD HH:mm') }}</text>
+                <text v-if="record.comment" class="tl-comment">{{ record.comment }}</text>
+              </view>
+            </view>
+          </view>
+          <view v-else class="empty-card">
+            <text>暂无审批记录</text>
+          </view>
+        </view>
+
+        <view class="bottom-spacer"></view>
+      </scroll-view>
+
+      <!-- 底部操作栏(仅待办) -->
+      <view v-if="isPending" class="bottom-actions">
+        <view class="action-btn btn-reject" @tap="handleReject">
+          <text>驳回</text>
+        </view>
+        <view class="action-btn btn-approve" @tap="handleApprove">
+          <text>通过</text>
+        </view>
+      </view>
+
+      <!-- 意见输入弹窗 -->
+      <view v-if="showCommentModal" class="modal-mask" @tap="showCommentModal = false">
+        <view class="modal-content" @tap.stop>
+          <text class="modal-title">{{ commentAction === 'APPROVE' ? '审批通过' : '驳回原因' }}</text>
+          <textarea
+            class="modal-textarea"
+            v-model="commentText"
+            :placeholder="commentAction === 'APPROVE' ? '请输入审批意见（选填）' : '请输入驳回原因'"
+            :maxlength="200"
+          ></textarea>
+          <view class="modal-actions">
+            <view class="modal-btn modal-cancel" @tap="showCommentModal = false">
+              <text>取消</text>
+            </view>
+            <view class="modal-btn modal-confirm" @tap="submitAction">
+              <text>确认</text>
+            </view>
           </view>
         </view>
       </view>
-    </view>
+    </template>
   </view>
 </template>
 
@@ -134,6 +164,9 @@ var submitting = ref(false)
 var showCommentModal = ref(false)
 var commentAction = ref('')
 var commentText = ref('')
+
+// 状态栏高度
+var statusBarPx = ref(0)
 
 // 业务类型映射
 var bizTypeMap = {
@@ -165,11 +198,15 @@ var headerType = computed(function() {
   return 'info'
 })
 
+var headerBadgeType = computed(function() {
+  return headerType.value
+})
+
 var headerIcon = computed(function() {
-  if (task.value.taskStatus === 'PENDING') return '\u23F3'
-  if (task.value.action === 'APPROVE') return '\u2705'
-  if (task.value.action === 'REJECT') return '\u274C'
-  return '\u2139\uFE0F'
+  if (task.value.taskStatus === 'PENDING') return 'hourglass'
+  if (task.value.action === 'APPROVE') return 'check'
+  if (task.value.action === 'REJECT') return 'close'
+  return 'info'
 })
 
 var headerText = computed(function() {
@@ -188,6 +225,14 @@ function getActionLabel(record) {
   return '已处理'
 }
 
+function getActionPlain(action) {
+  var a = (action || '').toLowerCase()
+  if (a === 'approve') return 'approve'
+  if (a === 'reject') return 'reject'
+  if (a === 'transfer') return 'transfer'
+  return 'done'
+}
+
 function getTimelineDotClass(record) {
   if (record.action === 'APPROVE') return 'dot-success'
   if (record.action === 'REJECT') return 'dot-danger'
@@ -195,12 +240,38 @@ function getTimelineDotClass(record) {
   return ''
 }
 
+/**
+ * 审批时间线节点图标语义名
+ * @param {object} record
+ * @returns {string}
+ */
 function getTimelineIcon(record) {
-  if (record.action === 'APPROVE') return '\u2713'
-  if (record.action === 'REJECT') return '\u2717'
-  if (record.taskStatus === 'PENDING') return '\u2022'
-  return '\u2022'
+  if (record.action === 'APPROVE') return 'check'
+  if (record.action === 'REJECT') return 'close'
+  if (record.taskStatus === 'PENDING') return 'clock'
+  return 'info'
 }
+
+/**
+ * 按节点背景选择可读的图标色（浅底用深色，深底用白色）
+ * @param {object} record
+ * @returns {string}
+ */
+function getTimelineIconColor(record) {
+  if (record.action === 'APPROVE') return '#33A45E'
+  if (record.action === 'REJECT') return '#F5483B'
+  if (record.taskStatus === 'PENDING') return '#FFFFFF'
+  return '#722ED1'
+}
+
+function goBack() {
+  uni.navigateBack()
+}
+
+onMounted(function() {
+  var sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
+})
 
 onLoad(function(options) {
   taskId.value = options.id
@@ -288,312 +359,398 @@ async function submitAction() {
 <style lang="scss" scoped>
 .detail-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-// 滚动内容
+/* 加载 */
+.page-loading {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+}
+.loading-spinner {
+  width: 56rpx; height: 56rpx;
+  border: 4rpx solid #E5E8EE;
+  border-top-color: #722ED1;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text {
+  font-size: 26rpx;
+  color: #9AA3B2;
+}
+
+/* 紫渐变状态头 */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #9B8CFF 0%, #722ED1 100%);
+  padding-bottom: 48rpx;
+  border-radius: 0 0 44rpx 44rpx;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24rpx 24rpx;
+  position: relative;
+  z-index: 2;
+}
+.g-back {
+  width: 64rpx; height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.g-back-icon {
+  font-size: 44rpx;
+  color: #fff;
+  font-weight: 300;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+.g-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fff;
+}
+.g-placeholder {
+  width: 64rpx;
+}
+.g-body {
+  padding: 8rpx 36rpx 0;
+  position: relative;
+  z-index: 2;
+}
+.g-name {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.3;
+}
+.g-meta {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 18rpx;
+}
+.g-due {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+}
+.g-due.overdue {
+  color: #FFD9D4;
+}
+
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: rgba(255,255,255,0.28); color: #fff; }
+
+/* 滚动内容 */
 .detail-scroll {
   flex: 1;
 }
 
-// 状态头部
-.status-header {
+/* 区块 */
+.sec {
+  margin: 28rpx 28rpx 0;
+}
+.sec-head {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 16rpx;
-  padding: 40rpx 32rpx;
-  margin: 16rpx 32rpx;
-  border-radius: $radius-md;
+  margin-bottom: 16rpx;
 }
-
-.status-bg-warning {
-  background: linear-gradient(135deg, #FFF8E6, #FFECB3);
+.sec-bar {
+  width: 8rpx; height: 30rpx;
+  background: #722ED1;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
 }
-
-.status-bg-success {
-  background: linear-gradient(135deg, #E6FFF5, #B2F5EA);
-}
-
-.status-bg-danger {
-  background: linear-gradient(135deg, #FFE8EB, #FFC3CC);
-}
-
-.status-bg-info {
-  background: linear-gradient(135deg, #F0F2F5, #E0E4EA);
-}
-
-.status-icon {
-  font-size: 48rpx;
-}
-
-.status-text {
+.sec-title {
   font-size: 32rpx;
-  font-weight: 600;
-  color: $text-primary;
+  font-weight: 700;
+  color: #1A1F36;
 }
 
-// Section标题
-.section-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: $text-primary;
-  padding: 32rpx 32rpx 16rpx;
-}
-
-// 信息卡片
+/* 信息卡 */
 .info-card {
-  background: $bg-card;
-  margin: 0 32rpx;
-  border-radius: $radius-md;
-  padding: 4rpx 0;
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
-
 .info-row {
   display: flex;
-  padding: 20rpx 28rpx;
-  font-size: 26rpx;
-
-  &:not(:last-child) {
-    border-bottom: 2rpx solid $bg-page;
-  }
+  padding: 24rpx 0;
+  font-size: 28rpx;
 }
-
+.info-row:not(:last-child) {
+  border-bottom: 1rpx solid #F6F7F9;
+}
 .info-key {
-  color: $text-secondary;
-  width: 160rpx;
+  color: #9AA3B2;
+  width: 168rpx;
   flex-shrink: 0;
+  font-size: 28rpx;
 }
-
 .info-val {
-  color: $text-primary;
+  color: #1A1F36;
   flex: 1;
   text-align: right;
   font-weight: 500;
-
-  &--id {
-    font-family: monospace;
-    font-size: 22rpx;
-    color: $text-secondary;
-  }
 }
-
+.info-val--id {
+  font-family: monospace;
+  font-size: 24rpx;
+  color: #9AA3B2;
+}
 .text-danger {
-  color: $color-danger !important;
+  color: #F5483B !important;
 }
 
-// 时间线
-.timeline {
-  padding: 0 32rpx;
+/* 时间线卡 */
+.tl-card {
+  padding: 28rpx;
 }
-
-.timeline-item {
+.tl-item {
   display: flex;
   gap: 24rpx;
   position: relative;
-  padding-bottom: 40rpx;
+  padding-bottom: 36rpx;
 }
-
-.timeline-left {
+.tl-item:last-child {
+  padding-bottom: 0;
+}
+.tl-left {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-
-.timeline-dot {
-  width: 48rpx;
-  height: 48rpx;
+.tl-dot {
+  width: 40rpx;
+  height: 40rpx;
   border-radius: 50%;
-  background: #E8EEFF;
+  background: #F3EEFF;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 24rpx;
-  color: $brand-primary;
-
-  &.dot-active {
-    background: $brand-primary;
-    color: #fff;
-  }
-
-  &.dot-success {
-    background: #E6FFF5;
-    color: $color-success;
-  }
-
-  &.dot-danger {
-    background: #FFE8EB;
-    color: $color-danger;
-  }
 }
-
-.timeline-line {
-  width: 4rpx;
+.tl-dot.dot-success {
+  background: #EAFBEF;
+}
+.tl-dot.dot-danger {
+  background: #FFEEEE;
+}
+.tl-dot.dot-active {
+  background: #722ED1;
+}
+.tl-dot-text {
+  font-size: 22rpx;
+  color: #722ED1;
+}
+.tl-dot.dot-success .tl-dot-text { color: #33A45E; }
+.tl-dot.dot-danger .tl-dot-text { color: #F5483B; }
+.tl-dot.dot-active .tl-dot-text { color: #fff; }
+.tl-line {
+  width: 2rpx;
   flex: 1;
-  background: $border-color;
+  background: #E5E8EE;
   margin-top: 8rpx;
+  min-height: 20rpx;
 }
-
-.timeline-content {
+.tl-content {
   flex: 1;
   min-width: 0;
-  padding-top: 4rpx;
+  padding-top: 2rpx;
 }
-
-.timeline-title {
-  display: block;
+.tl-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.tl-title {
   font-size: 28rpx;
-  font-weight: 500;
-  color: $text-primary;
+  font-weight: 600;
+  color: #1A1F36;
+  flex: 1;
 }
-
-.timeline-operator {
+.tl-action {
+  font-size: 20rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 12rpx;
+  flex-shrink: 0;
+}
+.act-approve { background: #EAFBEF; color: #33A45E; }
+.act-reject { background: #FFEEEE; color: #F5483B; }
+.act-transfer { background: #EBF3FF; color: #3B6FE0; }
+.act-done { background: #F2F4F8; color: #6E7585; }
+.tl-operator {
   display: block;
   font-size: 24rpx;
-  color: $text-secondary;
-  margin-top: 4rpx;
+  color: #5A6273;
+  margin-top: 6rpx;
 }
-
-.timeline-time {
+.tl-time {
   display: block;
   font-size: 22rpx;
-  color: $text-muted;
+  color: #B8BFCC;
   margin-top: 4rpx;
 }
-
-.timeline-comment {
+.tl-comment {
   display: block;
   font-size: 24rpx;
-  color: $text-secondary;
-  margin-top: 8rpx;
-  padding: 12rpx 16rpx;
-  background: $bg-page;
-  border-radius: 8rpx;
+  color: #5A6273;
+  margin-top: 10rpx;
+  padding: 14rpx 18rpx;
+  background: #F6F7F9;
+  border-radius: 14rpx;
   line-height: 1.5;
 }
 
-.empty-timeline {
+/* 空卡 */
+.empty-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 48rpx 0;
   text-align: center;
-  padding: 40rpx;
   font-size: 26rpx;
-  color: $text-muted;
+  color: #9AA3B2;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
 
-// 底部间距
+/* 底部间距 */
 .bottom-spacer {
-  height: 240rpx;
+  height: 200rpx;
 }
 
-// 底部操作栏
+/* 底部操作栏 */
 .bottom-actions {
   position: fixed;
   bottom: 0;
   left: 0;
   right: 0;
-  background: $bg-card;
-  padding: 24rpx 32rpx;
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+  background: #fff;
+  padding: 18rpx 28rpx;
+  padding-bottom: calc(18rpx + env(safe-area-inset-bottom));
   display: flex;
-  gap: 20rpx;
-  box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.06);
+  gap: 18rpx;
+  box-shadow: 0 -4rpx 24rpx rgba(28,34,48,0.06);
+  border-top: 1rpx solid #F2F4F8;
   z-index: 49;
 }
-
 .action-btn {
   flex: 1;
-  height: 80rpx;
-  border-radius: $radius-sm;
+  height: 92rpx;
+  border-radius: 14rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
   font-weight: 600;
-
-  &:active {
-    opacity: 0.85;
-  }
 }
-
+.action-btn:active {
+  opacity: 0.85;
+}
 .btn-approve {
-  background: $color-success;
+  background: linear-gradient(135deg, #9B8CFF, #722ED1);
   color: #fff;
   flex: 2;
+  box-shadow: 0 8rpx 20rpx rgba(114,46,209,0.28);
 }
-
 .btn-reject {
-  background: $bg-card;
-  color: $color-danger;
-  border: 2rpx solid $color-danger;
+  background: #FFEEEE;
+  color: #F5483B;
+  border: 2rpx solid #F5483B;
+  box-sizing: border-box;
 }
 
-// 意见弹窗
+/* 意见弹窗 */
 .modal-mask {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
   z-index: 999;
 }
-
 .modal-content {
   width: 600rpx;
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: #fff;
+  border-radius: 28rpx;
   padding: 40rpx;
 }
-
 .modal-title {
   display: block;
   font-size: 32rpx;
-  font-weight: 600;
-  color: $text-primary;
+  font-weight: 700;
+  color: #1A1F36;
   text-align: center;
   margin-bottom: 24rpx;
 }
-
 .modal-textarea {
   width: 100%;
   height: 200rpx;
-  border: 2rpx solid $border-color;
-  border-radius: 12rpx;
-  padding: 16rpx;
-  font-size: 26rpx;
-  color: $text-primary;
+  border: 2rpx solid #E5E8EE;
+  border-radius: 16rpx;
+  padding: 18rpx;
+  font-size: 28rpx;
+  color: #1A1F36;
   box-sizing: border-box;
+  background: #F9FAFB;
 }
-
 .modal-actions {
   display: flex;
   gap: 20rpx;
-  margin-top: 32rpx;
+  margin-top: 28rpx;
 }
-
 .modal-btn {
   flex: 1;
-  height: 72rpx;
-  border-radius: $radius-sm;
+  height: 84rpx;
+  border-radius: 14rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 28rpx;
   font-weight: 600;
 }
-
 .modal-cancel {
-  background: $bg-page;
-  color: $text-secondary;
+  background: #F4F6FB;
+  color: #5A6273;
 }
-
 .modal-confirm {
-  background: $brand-primary;
+  background: linear-gradient(135deg, #9B8CFF, #722ED1);
   color: #fff;
 }
 </style>

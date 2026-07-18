@@ -69,6 +69,50 @@ public class SelfInbound implements Serializable {
     @TableField("remark")
     private String remark;
 
+    @TableField("order_type")
+    private String orderType;
+
+    @TableField("contract_no")
+    private String contractNo;
+
+    @TableField("store_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long storeId;
+
+    @TableField("store_name")
+    private String storeName;
+
+    @TableField("biz_mode")
+    private String bizMode;
+
+    @TableField("original_no")
+    private String originalNo;
+
+    @TableField("valid_date_start")
+    private LocalDate validDateStart;
+
+    @TableField("valid_date_end")
+    private LocalDate validDateEnd;
+
+    @TableField("buyer_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long buyerId;
+
+    @TableField("buyer_name")
+    private String buyerName;
+
+    @TableField("total_retail_amount")
+    private BigDecimal totalRetailAmount;
+
+    @TableField("total_tax_amount")
+    private BigDecimal totalTaxAmount;
+
+    @TableField("total_net_amount")
+    private BigDecimal totalNetAmount;
+
+    @TableField("dept_name")
+    private String deptName;
+
     @TableField(value = "create_by", fill = FieldFill.INSERT)
     private String createBy;
 
@@ -80,4 +124,17 @@ public class SelfInbound implements Serializable {
 
     @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    @TableField("approve_by")
+    private String approveBy;
+
+    @TableField("approve_time")
+    private LocalDateTime approveTime;
+
+    @TableField("inbound_type")
+    private String inboundType;
+
+    @TableField("reversal_of")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long reversalOf;
 }

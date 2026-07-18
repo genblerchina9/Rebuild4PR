@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>退场交还 - 小函云管家</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; background: #E8E8F0; display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px 0; }
+  .phone { width: 375px; height: 812px; background: #F5F6FA; border-radius: 40px; overflow: hidden; position: relative; box-shadow: 0 20px 60px rgba(0,0,0,0.15); }
+  .notch { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 150px; height: 30px; background: #000; border-radius: 0 0 20px 20px; z-index: 1000; }
+  .page-label { position: absolute; top: 40px; right: 12px; background: rgba(37,99,235,0.1); color: #2563EB; font-size: 10px; padding: 2px 8px; border-radius: 10px; z-index: 999; font-weight: 600; }
+  .nav { height: 88px; background: #FFFFFF; display: flex; align-items: flex-end; padding-bottom: 12px; justify-content: center; position: relative; border-bottom: 1px solid #E8E8F0; }
+  .nav-title { font-size: 17px; font-weight: 600; color: #1A1A2E; }
+  .content { height: calc(100% - 88px - 64px); overflow-y: auto; padding: 12px; padding-bottom: 20px; }
+  .content::-webkit-scrollbar { display: none; }
+  .checklist { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .checklist-title { font-size: 14px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; }
+  .check-item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid #F5F5FA; font-size: 13px; }
+  .check-item:last-child { border-bottom: none; }
+  .check-box { width: 20px; height: 20px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .check-box.checked { background: #D1FAE5; color: #059669; }
+  .check-box.unchecked { background: #F5F6FA; color: #8C8CA1; border: 1px solid #D1D5DB; }
+  .check-text { color: #1A1A2E; }
+  .photo-section { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .photo-title { font-size: 14px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; }
+  .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .photo-thumb { aspect-ratio: 1; background: #F5F6FA; border-radius: 8px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; font-size: 28px; }
+  .photo-thumb .photo-remove { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; background: rgba(0,0,0,0.5); color: #fff; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 10px; cursor: pointer; }
+  .photo-add { aspect-ratio: 1; border: 1px dashed #C8C8D4; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8C8CA1; font-size: 20px; cursor: pointer; }
+  .photo-add span { font-size: 11px; margin-top: 4px; }
+  .remark-section { background: #fff; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .remark-title { font-size: 14px; font-weight: 600; color: #1A1A2E; margin-bottom: 10px; }
+  textarea { width: 100%; border: 1px solid #E8E8F0; border-radius: 8px; padding: 10px; font-size: 13px; resize: none; font-family: inherit; }
+  textarea::placeholder { color: #8C8CA1; }
+  .action-bar { height: 64px; background: #fff; border-top: 1px solid #E8E8F0; display: flex; align-items: center; justify-content: center; padding: 0 16px; }
+  .btn-submit { flex: 1; background: linear-gradient(135deg, #2563EB, #3B82F6); color: #fff; border: none; padding: 12px; border-radius: 24px; font-size: 15px; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="page-label">20-退场交还</div>
+    <div class="nav">
+      <div class="nav-title">交还确认</div>
+    </div>
+    <div class="content">
+      <div class="checklist">
+        <div class="checklist-title">交还清单</div>
+        <div class="check-item">
+          <div class="check-box checked">✓</div>
+          <div class="check-text">铺位钥匙已归还</div>
+        </div>
+        <div class="check-item">
+          <div class="check-box checked">✓</div>
+          <div class="check-text">装修拆除已完成</div>
+        </div>
+        <div class="check-item">
+          <div class="check-box unchecked">○</div>
+          <div class="check-text">水电费已结清</div>
+        </div>
+        <div class="check-item">
+          <div class="check-box unchecked">○</div>
+          <div class="check-text">营业执照已注销/迁移</div>
+        </div>
+      </div>
+      <div class="photo-section">
+        <div class="photo-title">现场照片</div>
+        <div class="photo-grid">
+          <div class="photo-thumb">🏪<div class="photo-remove">×</div></div>
+          <div class="photo-thumb">🔑<div class="photo-remove">×</div></div>
+          <div class="photo-add">+<span>添加照片</span></div>
+        </div>
+      </div>
+      <div class="remark-section">
+        <div class="remark-title">备注</div>
+        <textarea rows="3" placeholder="请输入备注信息（选填）"></textarea>
+      </div>
+    </div>
+    <div class="action-bar">
+      <button class="btn-submit">确认交还</button>
+    </div>
+  </div>
+</body>
+</html>

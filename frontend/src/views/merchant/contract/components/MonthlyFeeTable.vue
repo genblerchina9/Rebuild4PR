@@ -2,7 +2,7 @@
   <div class="monthly-fee-table">
     <!-- 操作提示 -->
     <div class="info-tip">
-      <Icon name="Info" :size="16" />
+      <Info :size="16" />
       <div>
         <strong>{{ t('merchant.contract.monthlyFee.tipTitle') }}</strong>
         {{ t('merchant.contract.monthlyFee.tipContent') }}
@@ -14,7 +14,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon total">
-            <Icon name="Receipt" :size="20" />
+            <Receipt :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.contract.monthlyFee.totalOriginal') }}</div>
@@ -25,7 +25,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon free">
-            <Icon name="Tag" :size="20" />
+            <Tag :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.contract.monthlyFee.freeLegend') }}</div>
@@ -36,7 +36,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon actual">
-            <Icon name="Wallet" :size="20" />
+            <Wallet :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.contract.monthlyFee.actualAmount') }}</div>
@@ -47,7 +47,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon increase">
-            <Icon name="TrendingUp" :size="20" />
+            <TrendingUp :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.contract.monthlyFee.increaseLegend') }}</div>
@@ -72,14 +72,14 @@
           :disabled="!isEditing || !canGenerate"
           @click="handleGenerate"
         >
-          <Icon name="RefreshCw" :size="14" />
+          <RefreshCw :size="14" />
           {{ hasData ? t('merchant.contract.monthlyFee.regenerate') : t('merchant.contract.monthlyFee.generate') }}
         </el-button>
         <el-button
           :disabled="!hasData"
           @click="handleExport"
         >
-          <Icon name="Download" :size="14" />
+          <Download :size="14" />
           {{ t('merchant.contract.monthlyFee.exportExcel') }}
         </el-button>
         <el-button

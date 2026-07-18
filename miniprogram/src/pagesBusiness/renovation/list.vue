@@ -1,22 +1,30 @@
-<template>
-  <view class="renovation-page">
-    <!-- 状态筛选 -->
-    <scroll-view scroll-x class="filter-tabs">
-      <view
-        v-for="tab in statusTabs"
-        :key="tab.key"
-        class="filter-tab"
-        :class="{ active: activeStatus === tab.key }"
-        @tap="switchStatus(tab.key)"
-      >
-        <text>{{ tab.label }}</text>
+﻿<template>
+  <view class="rn-page">
+    <!-- 渐变标题头（青） -->
+    <view class="grad-head">
+      <view class="decor"></view>
+      <view class="g-title">开业筹备</view>
+      <view class="g-sub">共 {{ list.length }} 条筹备记录</view>
+    </view>
+
+    <!-- 胶囊筛选 -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view
+          v-for="tab in statusTabs"
+          :key="tab.key"
+          :class="['filter', { on: activeStatus === tab.key }]"
+          @tap="switchStatus(tab.key)"
+        >
+          <text>{{ tab.label }}</text>
+        </view>
       </view>
     </scroll-view>
 
     <!-- 列表 -->
     <scroll-view
       scroll-y
-      class="renovation-scroll"
+      class="rn-scroll"
       :style="{ height: scrollHeight + 'px' }"
       @scrolltolower="loadMore"
       refresher-enabled
@@ -24,87 +32,48 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F3D7;</text>
+      <view v-if="!loading && list.length === 0" class="empty">
+        <AppIcon name="renovation" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无筹备记录</text>
       </view>
 
-      <!-- 筹备卡片 -->
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="renovation-card"
-        @tap="goDetail(item.id)"
-      >
-        <!-- 头部: 商户 + 状态 -->
-        <view class="card-header">
-          <view class="shop-info">
-            <view class="shop-avatar">
-              <text>{{ (item.shopName || item.merchantName || '?').charAt(0) }}</text>
-            </view>
-            <view class="shop-text">
-              <text class="shop-name">{{ item.merchantName || '-' }}</text>
-              <text class="shop-location">{{ item.shopName || '-' }}</text>
-            </view>
+      <!-- 筹备卡列表（白卡） -->
+      <view class="rn-card" v-for="item in list" :key="item.id" @tap="goDetail(item.id)">
+        <view class="li-item">
+          <view class="li-ico" :style="{ background: iconBg(item.status) }">
+            <AppIcon name="renovation" color="#1C1C1E" :size="36" />
           </view>
-          <view class="status-badge" :class="'status-' + getStatusType(item.status)">
-            <text>{{ getStatusLabel(item.status) }}</text>
+          <view class="li-txt">
+            <text class="li-t">{{ item.merchantName || '-' }}</text>
+            <text class="li-s">{{ item.shopName || '-' }} · {{ getRenovationTypeLabel(item.renovationType) }}</text>
+          </view>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getStatusType(item.status)]">
+              <text>{{ getStatusLabel(item.status) }}</text>
+            </view>
+            <text class="li-time">{{ getProgressPercent(item.status) }}%</text>
           </view>
         </view>
 
         <!-- 进度条 -->
-        <view class="progress-section">
-          <view class="progress-header">
-            <text class="progress-label">筹备进度</text>
-            <text class="progress-percent">{{ getProgressPercent(item.status) }}%</text>
+        <view class="prog-wrap">
+          <view class="prog-bar-bg">
+            <view class="prog-bar-fill" :style="{ width: getProgressPercent(item.status) + '%' }"></view>
           </view>
-          <view class="progress-bar-bg">
-            <view class="progress-bar-fill" :style="{ width: getProgressPercent(item.status) + '%' }"></view>
-          </view>
-        </view>
-
-        <!-- 信息行 -->
-        <view class="card-body">
-          <view class="info-row">
-            <view class="info-item">
-              <text class="info-label">合同编号</text>
-              <text class="info-value">{{ item.contractNo || '-' }}</text>
-            </view>
-            <view class="info-item">
-              <text class="info-label">装修类型</text>
-              <text class="info-value">{{ getRenovationTypeLabel(item.renovationType) }}</text>
-            </view>
-          </view>
-          <view class="info-row">
-            <view class="info-item">
-              <text class="info-label">申请日期</text>
-              <text class="info-value">{{ formatDate(item.applyDate) }}</text>
-            </view>
-            <view class="info-item">
-              <text class="info-label">计划完工</text>
-              <text class="info-value">{{ formatDate(item.plannedEndDate) }}</text>
+          <view class="prog-meta">
+            <text class="prog-sub">{{ item.contractNo || '无合同' }} · {{ formatDate(item.applyDate) }}~{{ formatDate(item.plannedEndDate) }}</text>
+            <view class="step-dots">
+              <view v-for="(step, idx) in steps" :key="idx"
+                class="step-dot"
+                :class="{ done: idx < getStepIndex(item.status), current: idx === getStepIndex(item.status) }">
+              </view>
             </view>
           </view>
         </view>
-
-        <!-- 底部 -->
-        <view class="card-footer">
-          <view class="step-dots">
-            <view v-for="(step, idx) in steps" :key="idx"
-              class="step-dot" :class="{ done: idx < getStepIndex(item.status), current: idx === getStepIndex(item.status) }">
-            </view>
-          </view>
-          <text class="card-arrow">&#x203A;</text>
-        </view>
       </view>
 
-      <!-- 加载更多 -->
-      <view v-if="loading" class="loading-more">
-        <text>加载中...</text>
-      </view>
-      <view v-if="!loading && noMore && list.length > 0" class="loading-more">
-        <text>没有更多了</text>
-      </view>
+      <view v-if="loading" class="loading-more"><text>加载中...</text></view>
+      <view v-if="!loading && noMore && list.length > 0" class="loading-more"><text>没有更多了</text></view>
     </scroll-view>
   </view>
 </template>
@@ -169,9 +138,17 @@ function getStepIndex(status) {
   return map[status] != null ? map[status] : -1
 }
 
+// 图标软背景（按状态）
+function iconBg(s) {
+  if (s === 'OPENED' || s === 'PENDING_OPENING') return '#EAFBEF'
+  if (s === 'REVIEW_REJECTED') return '#FFEEEE'
+  if (s === 'RENOVATING' || s === 'REVIEW_APPROVED') return '#EBF3FF'
+  return '#FFF1E0'
+}
+
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  scrollHeight.value = sysInfo.windowHeight - 88
+  scrollHeight.value = sysInfo.windowHeight - 200
   loadData()
 })
 
@@ -244,107 +221,217 @@ function goDetail(id) {
 </script>
 
 <style lang="scss" scoped>
-.renovation-page {
+.rn-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-.filter-tabs {
-  white-space: nowrap; padding: 16rpx 32rpx; background: $bg-card; flex-shrink: 0;
+/* 渐变标题头（青） */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #36CFC9 0%, #13C2C2 100%);
+  padding: 32rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
 }
 
-.filter-tab {
-  display: inline-block; padding: 12rpx 28rpx; border-radius: 40rpx;
-  font-size: 26rpx; font-weight: 500; color: $text-secondary;
-  background: $bg-page; border: 2rpx solid $border-color; margin-right: 16rpx;
-  &.active { background: $brand-primary; color: #fff; border-color: $brand-primary; }
+/* 胶囊筛选 */
+.filters {
+  white-space: nowrap;
+  padding: 24rpx 28rpx 16rpx;
+  flex-shrink: 0;
+}
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  padding: 14rpx 34rpx;
+  border-radius: 36rpx;
+  font-size: 26rpx;
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
+  flex-shrink: 0;
+}
+.filter.on {
+  background: #13C2C2;
+  color: #fff;
+  font-weight: 600;
 }
 
-.renovation-scroll { flex: 1; padding-bottom: 32rpx; }
-
-.renovation-card {
-  background: $bg-card; border-radius: $radius-md;
-  margin: 16rpx 32rpx; padding: 28rpx; box-shadow: $shadow-card;
-  &:active { transform: scale(0.985); }
+.rn-scroll {
+  flex: 1;
 }
 
-.card-header {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx;
+/* 筹备白卡 */
+.rn-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx 24rpx;
+  padding: 8rpx 28rpx 24rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.li-item {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 26rpx 0 20rpx;
+}
+.li-ico {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-emoji {
+  font-size: 36rpx;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-t {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+.li-time {
+  display: block;
+  font-size: 22rpx;
+  color: #13C2C2;
+  margin-top: 8rpx;
+  font-weight: 600;
 }
 
-.shop-info { display: flex; align-items: center; gap: 16rpx; flex: 1; min-width: 0; }
-
-.shop-avatar {
-  width: 72rpx; height: 72rpx; border-radius: 18rpx;
-  background: linear-gradient(135deg, #00C48C, #00E6A0);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; font-size: 32rpx; font-weight: 600; color: #fff;
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
 }
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
 
-.shop-text { flex: 1; min-width: 0; }
-
-.shop-name {
-  display: block; font-size: 28rpx; font-weight: 600; color: $text-primary;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* 进度条 */
+.prog-wrap {
+  padding-top: 4rpx;
 }
-
-.shop-location { display: block; font-size: 22rpx; color: $text-muted; margin-top: 4rpx; }
-
-.status-badge {
-  display: inline-flex; align-items: center; padding: 6rpx 16rpx;
-  border-radius: 8rpx; font-size: 22rpx; font-weight: 600; flex-shrink: 0;
+.prog-bar-bg {
+  height: 12rpx;
+  background: #F2F4F8;
+  border-radius: 6rpx;
+  overflow: hidden;
 }
-
-.status-success { background: #E6FFF5; color: $color-success; }
-.status-primary { background: #E8EEFF; color: $brand-primary; }
-.status-warning { background: #FFF8E6; color: #D49800; }
-.status-info { background: #F0F2F5; color: $color-info; }
-
-.progress-section { margin-bottom: 16rpx; }
-
-.progress-header {
-  display: flex; justify-content: space-between; margin-bottom: 8rpx;
+.prog-bar-fill {
+  height: 100%;
+  border-radius: 6rpx;
+  background: linear-gradient(90deg, #36CFC9, #13C2C2);
 }
-
-.progress-label { font-size: 22rpx; color: $text-muted; }
-.progress-percent { font-size: 22rpx; color: $brand-primary; font-weight: 600; }
-
-.progress-bar-bg {
-  height: 12rpx; background: $bg-page; border-radius: 6rpx; overflow: hidden;
+.prog-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14rpx;
 }
-
-.progress-bar-fill {
-  height: 100%; border-radius: 6rpx;
-  background: linear-gradient(90deg, $brand-primary, $brand-primary-light);
-  transition: width 0.3s;
+.prog-sub {
+  font-size: 22rpx;
+  color: #B8BFCC;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: 16rpx;
 }
-
-.card-body { margin-bottom: 16rpx; }
-
-.info-row { display: flex; gap: 24rpx; margin-bottom: 8rpx; }
-
-.info-item { flex: 1; }
-
-.info-label { font-size: 22rpx; color: $text-muted; display: block; }
-.info-value { font-size: 24rpx; color: $text-primary; font-weight: 500; display: block; margin-top: 4rpx; }
-
-.card-footer {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-top: 16rpx; border-top: 2rpx solid $bg-page;
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  flex-shrink: 0;
 }
-
-.step-dots { display: flex; align-items: center; gap: 12rpx; }
-
 .step-dot {
-  width: 16rpx; height: 16rpx; border-radius: 50%;
-  background: $border-color;
-  &.done { background: $color-success; }
-  &.current { background: $brand-primary; width: 24rpx; border-radius: 8rpx; }
+  width: 14rpx; height: 14rpx;
+  border-radius: 50%;
+  background: #E4E8F0;
+}
+.step-dot.done {
+  background: #33A45E;
+}
+.step-dot.current {
+  background: #13C2C2;
+  width: 24rpx;
+  border-radius: 8rpx;
 }
 
-.card-arrow { font-size: 32rpx; color: $text-muted; }
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
+}
+.empty-icon {
+  font-size: 96rpx;
+  display: block;
+}
+.empty-text {
+  font-size: 28rpx;
+  color: #9AA3B2;
+  display: block;
+  margin-top: 20rpx;
+}
 
-.loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
+.loading-more {
+  text-align: center;
+  padding: 28rpx;
+  font-size: 24rpx;
+  color: #B8BFCC;
+}
 </style>

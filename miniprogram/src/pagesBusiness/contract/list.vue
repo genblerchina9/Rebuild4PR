@@ -1,38 +1,45 @@
-<template>
-  <view class="contract-page">
-    <!-- 搜索栏 -->
-    <view class="search-bar">
-      <view class="search-input-wrap">
-        <text class="search-icon">&#x1F50D;</text>
+﻿<template>
+  <view class="ct-page">
+    <!-- 渐变标题头 -->
+    <view class="grad-head">
+      <view class="decor"></view>
+      <view class="g-title">合同管理</view>
+      <view class="g-sub">共 {{ list.length }} 份合同 · 点击查看详情</view>
+
+      <!-- 搜索栏（嵌入头部） -->
+      <view class="head-search">
+        <AppIcon name="search" color="#9AA3B2" :size="32" />
         <input
-          class="search-input"
+          class="hs-input"
           type="text"
           placeholder="搜索合同号/商户/品牌"
+          placeholder-class="hs-ph"
           v-model="keyword"
           @confirm="doSearch"
           @input="onSearchInput"
         />
-        <text v-if="keyword" class="search-clear" @tap="clearSearch">&#x2715;</text>
+        <AppIcon v-if="keyword" name="close" color="#9AA3B2" :size="28" @tap="clearSearch" />
       </view>
     </view>
 
-    <!-- 状态筛选 -->
-    <scroll-view scroll-x class="filter-tabs">
-      <view
-        v-for="tab in statusTabs"
-        :key="tab.key"
-        class="filter-tab"
-        :class="{ active: activeStatus === tab.key }"
-        @tap="switchStatus(tab.key)"
-      >
-        <text>{{ tab.label }}</text>
+    <!-- 胶囊筛选 -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view
+          v-for="tab in statusTabs"
+          :key="tab.key"
+          :class="['filter', { on: activeStatus === tab.key }]"
+          @tap="switchStatus(tab.key)"
+        >
+          <text>{{ tab.label }}</text>
+        </view>
       </view>
     </scroll-view>
 
     <!-- 列表 -->
     <scroll-view
       scroll-y
-      class="contract-scroll"
+      class="ct-scroll"
       :style="{ height: scrollHeight + 'px' }"
       @scrolltolower="loadMore"
       refresher-enabled
@@ -40,86 +47,38 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F4C4;</text>
+      <view v-if="!loading && list.length === 0" class="empty">
+        <AppIcon name="contract" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无合同记录</text>
       </view>
 
-      <!-- 合同卡片 -->
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="contract-card"
-        @tap="showContractInfo(item)"
-      >
-        <!-- 头部: 合同号 + 状态 -->
-        <view class="card-header">
-          <text class="contract-no">{{ item.contractNo || '-' }}</text>
-          <view class="status-badge" :class="'status-' + getStatusType(item.contractStatus)">
-            <text>{{ getStatusLabel(item.contractStatus) }}</text>
+      <!-- 合同卡列表 -->
+      <view class="list-card" v-if="list.length > 0">
+        <view
+          v-for="item in list"
+          :key="item.id"
+          class="li-item"
+          @tap="showContractInfo(item)"
+        >
+          <view class="li-ico" :style="{ background: iconBg(item.status) }">
+            <AppIcon name="contract" color="#1C1C1E" :size="36" />
           </view>
-        </view>
-
-        <!-- 商户信息 -->
-        <view class="merchant-row">
-          <view class="merchant-avatar">
-            <text>{{ (item.brandName || item.merchantName || '?').charAt(0) }}</text>
+          <view class="li-txt">
+            <text class="li-t">{{ item.merchantName || '-' }}</text>
+            <text class="li-s">{{ item.contractNo || '-' }} · {{ item.brandName || '无品牌' }}</text>
+            <text class="li-s2">¥{{ item.standardRent ? formatMoney(item.standardRent) : '-' }}/月 · {{ formatDate(item.contractStart) }}~{{ formatDate(item.contractEnd) }}</text>
           </view>
-          <view class="merchant-info">
-            <text class="merchant-name">{{ item.merchantName || '-' }}</text>
-            <text class="brand-name">{{ item.brandName || '' }}</text>
-          </view>
-        </view>
-
-        <!-- 合同信息 -->
-        <view class="card-body">
-          <view class="info-grid">
-            <view class="grid-item">
-              <text class="grid-label">铺位</text>
-              <text class="grid-value">{{ item.assetName || '-' }}</text>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getStatusType(item.contractStatus)]">
+              <text>{{ getStatusLabel(item.contractStatus) }}</text>
             </view>
-            <view class="grid-item">
-              <text class="grid-label">面积</text>
-              <text class="grid-value">{{ item.leaseArea ? item.leaseArea + '㎡' : '-' }}</text>
-            </view>
-            <view class="grid-item">
-              <text class="grid-label">基础租金</text>
-              <text class="grid-value">{{ item.standardRent ? formatMoney(item.standardRent) : '-' }}</text>
-            </view>
-            <view class="grid-item">
-              <text class="grid-label">类型</text>
-              <text class="grid-value">{{ getContractTypeLabel(item.contractType) }}</text>
-            </view>
-            <view class="grid-item">
-              <text class="grid-label">物业费</text>
-              <text class="grid-value">{{ item.managementFee ? formatMoney(item.managementFee) : '-' }}</text>
-            </view>
-            <view class="grid-item">
-              <text class="grid-label">保证金</text>
-              <text class="grid-value">{{ item.depositAmount ? formatMoney(item.depositAmount) : '-' }}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 底部: 合同期限 -->
-        <view class="card-footer">
-          <view class="date-range">
-            <text class="date-label">合同期</text>
-            <text class="date-value">{{ formatDate(item.contractStart) }} ~ {{ formatDate(item.contractEnd) }}</text>
-          </view>
-          <view v-if="isExpiringSoon(item.contractEnd)" class="expiring-tag">
-            <text>即将到期</text>
+            <text v-if="isExpiringSoon(item.contractEnd)" class="li-tag">即将到期</text>
           </view>
         </view>
       </view>
 
-      <!-- 加载更多 -->
-      <view v-if="loading" class="loading-more">
-        <text>加载中...</text>
-      </view>
-      <view v-if="!loading && noMore && list.length > 0" class="loading-more">
-        <text>没有更多了</text>
-      </view>
+      <view v-if="loading" class="loading-more"><text>加载中...</text></view>
+      <view v-if="!loading && noMore && list.length > 0" class="loading-more"><text>没有更多了</text></view>
     </scroll-view>
 
     <!-- 合同信息弹窗(简要展示) -->
@@ -263,9 +222,17 @@ function isExpiringSoon(contractEnd) {
   return diff > 0 && diff < 90 * 24 * 60 * 60 * 1000
 }
 
+// 图标软背景（按状态）
+function iconBg(s) {
+  if (s === 'ACTIVE') return '#EAFBEF'
+  if (s === 'TERMINATED') return '#FFEEEE'
+  if (s === 'EXPIRED' || s === 'PENDING' || s === 'PENDING_EFFECTIVE') return '#FFF1E0'
+  return '#F3EEFF'
+}
+
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  scrollHeight.value = sysInfo.windowHeight - 132
+  scrollHeight.value = sysInfo.windowHeight - 260
   loadData()
 })
 
@@ -333,169 +300,248 @@ function showContractInfo(item) {
 </script>
 
 <style lang="scss" scoped>
-.contract-page {
+.ct-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-.search-bar {
-  padding: 16rpx 32rpx;
-  background: $bg-card;
+/* 渐变标题头（紫） */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #9B8CFF 0%, #722ED1 100%);
+  padding: 32rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
 }
 
-.search-input-wrap {
+/* 搜索栏（嵌入头部） */
+.head-search {
+  margin-top: 24rpx;
   display: flex;
   align-items: center;
-  background: $bg-page;
-  border-radius: 40rpx;
-  padding: 16rpx 24rpx;
+  background: rgba(255,255,255,0.96);
+  border-radius: 36rpx;
+  padding: 14rpx 26rpx;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 6rpx 18rpx rgba(114,45,209,0.12);
 }
-
-.search-icon {
-  font-size: 32rpx;
-  margin-right: 12rpx;
-  color: $text-muted;
+.hs-icon {
+  font-size: 28rpx;
+  margin-right: 14rpx;
+  color: #9AA3B2;
 }
-
-.search-input {
+.hs-input {
   flex: 1;
+  font-size: 26rpx;
+  color: #1A1F36;
+}
+.hs-ph {
+  color: #B8BFCC;
+}
+.hs-clear {
+  font-size: 26rpx;
+  color: #9AA3B2;
+  padding: 6rpx;
+}
+
+/* 胶囊筛选 */
+.filters {
+  white-space: nowrap;
+  padding: 24rpx 28rpx 16rpx;
+  flex-shrink: 0;
+}
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  padding: 14rpx 34rpx;
+  border-radius: 36rpx;
+  font-size: 26rpx;
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
+  flex-shrink: 0;
+}
+.filter.on {
+  background: #722ED1;
+  color: #fff;
+  font-weight: 600;
+}
+
+.ct-scroll {
+  flex: 1;
+}
+
+/* 白卡列表 */
+.list-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx 28rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.li-item {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
+}
+.li-item:last-child {
+  border-bottom: none;
+}
+.li-ico {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-emoji {
+  font-size: 36rpx;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-t {
+  display: block;
   font-size: 28rpx;
-  color: $text-primary;
+  font-weight: 600;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s2 {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+.li-tag {
+  font-size: 20rpx;
+  color: #F5483B;
+  background: #FFEEEE;
+  padding: 3rpx 12rpx;
+  border-radius: 14rpx;
 }
 
-.search-clear {
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
+}
+.empty-icon {
+  font-size: 96rpx;
+  display: block;
+}
+.empty-text {
   font-size: 28rpx;
-  color: $text-muted;
-  padding: 8rpx;
+  color: #9AA3B2;
+  display: block;
+  margin-top: 20rpx;
 }
 
-.filter-tabs {
-  white-space: nowrap; padding: 16rpx 32rpx; background: $bg-card; flex-shrink: 0;
+.loading-more {
+  text-align: center;
+  padding: 28rpx;
+  font-size: 24rpx;
+  color: #B8BFCC;
 }
 
-.filter-tab {
-  display: inline-block; padding: 12rpx 28rpx; border-radius: 40rpx;
-  font-size: 26rpx; font-weight: 500; color: $text-secondary;
-  background: $bg-page; border: 2rpx solid $border-color; margin-right: 16rpx;
-  &.active { background: $brand-primary; color: #fff; border-color: $brand-primary; }
-}
-
-.contract-scroll { flex: 1; padding-bottom: 32rpx; }
-
-.contract-card {
-  background: $bg-card; border-radius: $radius-md;
-  margin: 16rpx 32rpx; padding: 28rpx; box-shadow: $shadow-card;
-  &:active { transform: scale(0.985); }
-}
-
-.card-header {
-  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16rpx;
-}
-
-.contract-no {
-  font-size: 26rpx; font-weight: 600; color: $brand-primary;
-  font-family: 'Courier New', monospace;
-}
-
-.status-badge {
-  display: inline-flex; align-items: center; padding: 4rpx 16rpx;
-  border-radius: 8rpx; font-size: 22rpx; font-weight: 600; flex-shrink: 0;
-}
-
-.status-success { background: #E6FFF5; color: $color-success; }
-.status-primary { background: #E8EEFF; color: $brand-primary; }
-.status-danger { background: #FFE8EB; color: $color-danger; }
-.status-info { background: #F0F2F5; color: $color-info; }
-
-.merchant-row {
-  display: flex; align-items: center; gap: 16rpx; margin-bottom: 16rpx;
-}
-
-.merchant-avatar {
-  width: 64rpx; height: 64rpx; border-radius: 16rpx;
-  background: linear-gradient(135deg, #4facfe, #00f2fe);
-  display: flex; align-items: center; justify-content: center;
-  flex-shrink: 0; font-size: 28rpx; font-weight: 600; color: #fff;
-}
-
-.merchant-info { flex: 1; min-width: 0; }
-
-.merchant-name {
-  display: block; font-size: 28rpx; font-weight: 600; color: $text-primary;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
-
-.brand-name {
-  display: block; font-size: 22rpx; color: $text-muted; margin-top: 2rpx;
-}
-
-.card-body { margin-bottom: 16rpx; }
-
-.info-grid {
-  display: flex; flex-wrap: wrap; gap: 0;
-}
-
-.grid-item {
-  width: 50%; display: flex; flex-direction: column;
-  padding: 8rpx 0; box-sizing: border-box;
-}
-
-.grid-label { font-size: 22rpx; color: $text-muted; }
-.grid-value { font-size: 24rpx; color: $text-primary; font-weight: 500; margin-top: 4rpx; }
-
-.card-footer {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-top: 16rpx; border-top: 2rpx solid $bg-page;
-}
-
-.date-range { display: flex; align-items: center; gap: 8rpx; }
-.date-label { font-size: 22rpx; color: $text-muted; }
-.date-value { font-size: 22rpx; color: $text-secondary; }
-
-.expiring-tag {
-  padding: 4rpx 12rpx; border-radius: 8rpx;
-  background: #FFE8EB; font-size: 20rpx; font-weight: 600; color: $color-danger;
-}
-
-.loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
-
-// 弹窗
+/* 弹窗 */
 .modal-mask {
   position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: #000; display: flex;
-  align-items: flex-end; justify-content: center; z-index: 100;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: flex-end; justify-content: center;
+  z-index: 100;
 }
-
 .modal-content {
-  width: 100%; background: $bg-card;
+  width: 100%; background: #fff;
   border-radius: 32rpx 32rpx 0 0; padding: 40rpx 32rpx;
   max-height: 80vh;
 }
-
 .modal-title {
-  display: block; font-size: 32rpx; font-weight: 600; color: $text-primary;
+  display: block; font-size: 32rpx; font-weight: 600; color: #1A1F36;
   text-align: center; margin-bottom: 32rpx;
 }
-
 .modal-body {
   max-height: 60vh; overflow-y: auto;
 }
-
 .modal-row {
   display: flex; padding: 16rpx 0; font-size: 26rpx;
-  &:not(:last-child) { border-bottom: 2rpx solid $bg-page; }
 }
-
-.modal-key { color: $text-secondary; width: 160rpx; flex-shrink: 0; }
-.modal-val { color: $text-primary; flex: 1; text-align: right; font-weight: 500; }
-
+.modal-row:not(:last-child) { border-bottom: 1rpx solid #F2F4F8; }
+.modal-key { color: #9AA3B2; width: 160rpx; flex-shrink: 0; }
+.modal-val { color: #1A1F36; flex: 1; text-align: right; font-weight: 500; }
 .modal-footer {
-  margin-top: 32rpx; height: 80rpx; border-radius: $radius-sm;
-  background: $brand-primary; color: #fff;
+  margin-top: 32rpx; height: 80rpx; border-radius: 40rpx;
+  background: #722ED1; color: #fff;
   display: flex; align-items: center; justify-content: center;
   font-size: 28rpx; font-weight: 600;
-  &:active { opacity: 0.85; }
 }
 </style>

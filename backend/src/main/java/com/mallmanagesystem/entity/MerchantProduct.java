@@ -110,6 +110,18 @@ public class MerchantProduct implements Serializable {
     @TableField("status")
     private Integer status;
 
+    /** 审核状态：DRAFT=草稿 APPROVED=已审核 */
+    @TableField("approval_status")
+    private String approvalStatus;
+
+    /** 审核人 */
+    @TableField("approve_by")
+    private String approveBy;
+
+    /** 审核时间 */
+    @TableField("approve_time")
+    private java.time.LocalDateTime approveTime;
+
     /** 备注 */
     @TableField("remark")
     private String remark;

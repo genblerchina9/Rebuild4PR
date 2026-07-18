@@ -45,7 +45,12 @@ public interface ISelfInboundService {
     Result<Void> confirm(Long id);
 
     /**
-     * 取消入库
+     * 提交审核（DRAFT → APPROVED）
+     */
+    Result<Void> submit(Long id);
+
+    /**
+     * 取消入库（APPROVED → CANCELLED）
      */
     Result<Void> cancel(Long id);
 }

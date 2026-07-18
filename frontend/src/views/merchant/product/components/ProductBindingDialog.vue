@@ -26,16 +26,26 @@
             v-model="addForm.contractId"
             :placeholder="t('merchant.product.selectContractPlaceholder')"
             filterable
-            style="width: 220px"
+            style="width: 280px"
             :teleported="false"
             @change="handleContractSelect"
           >
-            <el-option
-              v-for="c in availableContracts"
-              :key="c.id"
-              :label="c.contractNo + ' - ' + (c.merchantName || '')"
-              :value="c.id"
-            />
+            <el-option-group label="联营合同">
+              <el-option
+                v-for="c in availableJointContracts"
+                :key="'J-' + c.id"
+                :label="c.contractNo + ' - ' + (c.merchantName || '')"
+                :value="'JOINT_' + c.id"
+              />
+            </el-option-group>
+            <el-option-group label="自营采购合同">
+              <el-option
+                v-for="c in availableSelfContracts"
+                :key="'S-' + c.id"
+                :label="(c.contractNo || c.manualNo || '') + ' - ' + (c.supplierName || '')"
+                :value="'SELF_' + c.id"
+              />
+            </el-option-group>
           </el-select>
         </el-form-item>
         <el-form-item :label="t('merchant.product.commissionRate')">
@@ -57,6 +67,14 @@
         <el-form-item :label="t('merchant.product.costPrice')">
           <el-input-number
             v-model="addForm.costPrice"
+            :min="0" :precision="2"
+            controls-position="right"
+            style="width: 120px"
+          />
+        </el-form-item>
+        <el-form-item :label="t('merchant.product.wholesalePrice')">
+          <el-input-number
+            v-model="addForm.wholesalePrice"
             :min="0" :precision="2"
             controls-position="right"
             style="width: 120px"
@@ -86,7 +104,12 @@
       size="small"
       style="width: 100%; margin-top: 12px"
     >
-      <el-table-column :label="t('merchant.product.contractNo')" prop="contractNo" min-width="140" show-overflow-tooltip />
+      <el-table-column :label="t('merchant.product.contractNo')" prop="contractNo" min-width="140" show-overflow-tooltip>
+        <template #default="{ row }">
+          {{ row.contractNo }}
+          <el-tag v-if="row.contractType === 'SELF'" type="success" size="small" style="margin-left:4px">自营</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column :label="t('merchant.product.merchantName')" prop="merchantName" min-width="120" show-overflow-tooltip />
       <el-table-column :label="t('merchant.product.commissionRate')" width="100" align="right">
         <template #default="{ row }">
@@ -104,12 +127,20 @@
           <template v-else>{{ row.retailPrice != null ? '¥' + row.retailPrice : '-' }}</template>
         </template>
       </el-table-column>
-      <el-table-column :label="t('merchant.product.costPrice')" width="100" align="right">
+      <el-table-column :label="t('merchant.product.costPrice')" width="120" align="right">
         <template #default="{ row }">
           <template v-if="row._editing">
-            <el-input-number v-model="row.costPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 80px" />
+            <el-input-number v-model="row.costPrice" :min="0" :precision="2" :controls="false" size="small" style="width: 90px" />
           </template>
           <template v-else>{{ row.costPrice != null ? '¥' + row.costPrice : '-' }}</template>
+        </template>
+      </el-table-column>
+      <el-table-column :label="t('merchant.product.wholesalePrice')" width="120" align="right">
+        <template #default="{ row }">
+          <template v-if="row._editing">
+            <el-input-number v-model="row.wholesalePrice" :min="0" :precision="2" :controls="false" size="small" style="width: 90px" />
+          </template>
+          <template v-else>{{ row.wholesalePrice != null ? '¥' + row.wholesalePrice : '-' }}</template>
         </template>
       </el-table-column>
       <el-table-column :label="t('merchant.product.settlementMethod')" width="100" align="center">
@@ -175,6 +206,7 @@ import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { getBindingsByProduct, bindProduct, updateBinding, unbindProduct } from '@/api/merchant/productContract'
 import { getActiveContractList } from '@/api/merchant/contract'
+import { getActivePurchaseContracts } from '@/api/self'
 
 const { t } = useI18n()
 
@@ -190,18 +222,23 @@ const visible = ref(false)
 const loading = ref(false)
 const bindingList = ref([])
 
-// 合同下拉选项
-const contractOptions = ref([])
+// 合同下拉选项（分两个源）
+const jointContracts = ref([])
+const selfContracts = ref([])
+const availableJointContracts = ref([])
+const availableSelfContracts = ref([])
 
 // 新增绑定
 const showAddForm = ref(false)
 const addLoading = ref(false)
 const addForm = ref({
   contractId: null,
+  contractType: null,
   merchantId: null,
   commissionRate: 0,
   retailPrice: null,
   costPrice: null,
+  wholesalePrice: null,
   settlementMethod: 'RENT'
 })
 
@@ -241,8 +278,12 @@ const loadBindings = async () => {
 
 const loadContracts = async () => {
   try {
-    const res = await getActiveContractList()
-    contractOptions.value = (res.code === 200 ? res.data : res) || []
+    const [jointRes, selfRes] = await Promise.all([
+      getActiveContractList(),
+      getActivePurchaseContracts()
+    ])
+    jointContracts.value = (jointRes.code === 200 ? jointRes.data : jointRes) || []
+    selfContracts.value = (selfRes.code === 200 ? selfRes.data : selfRes) || []
     updateAvailableContracts()
   } catch (e) {
     console.error('加载合同列表失败', e)
@@ -251,18 +292,29 @@ const loadContracts = async () => {
 
 const updateAvailableContracts = () => {
   const boundIds = new Set(bindingList.value.map(b => String(b.contractId)))
-  availableContracts.value = contractOptions.value.filter(c => !boundIds.has(String(c.id)))
+  availableJointContracts.value = jointContracts.value.filter(c => !boundIds.has(String(c.id)))
+  availableSelfContracts.value = selfContracts.value.filter(c => !boundIds.has(String(c.id)))
 }
 
-const handleContractSelect = (contractId) => {
-  // 自动填充商户ID
-  const contract = contractOptions.value.find(c => String(c.id) === String(contractId))
-  if (contract) {
-    addForm.value.merchantId = contract.merchantId
-    // 继承合同扣率
-    if (contract.commissionRate != null) {
-      addForm.value.commissionRate = Number(contract.commissionRate) || 0
+const handleContractSelect = (val) => {
+  if (!val) return
+  const [type, idStr] = val.split('_')
+  const id = Number(idStr)
+  if (type === 'JOINT') {
+    addForm.value.contractType = 'JOINT'
+    addForm.value.contractId = id
+    const contract = jointContracts.value.find(c => String(c.id) === String(id))
+    if (contract) {
+      addForm.value.merchantId = contract.merchantId
+      if (contract.commissionRate != null) {
+        addForm.value.commissionRate = Number(contract.commissionRate) || 0
+      }
     }
+  } else {
+    addForm.value.contractType = 'SELF'
+    addForm.value.contractId = id
+    addForm.value.merchantId = null
+    addForm.value.settlementMethod = 'PURCHASE'
   }
 }
 
@@ -276,10 +328,12 @@ const handleAddBinding = async () => {
     await bindProduct({
       productId: props.productId,
       contractId: addForm.value.contractId,
+      contractType: addForm.value.contractType,
       merchantId: addForm.value.merchantId,
       commissionRate: addForm.value.commissionRate,
       retailPrice: addForm.value.retailPrice,
-      costPrice: addForm.value.costPrice,
+      purchasePrice: addForm.value.costPrice,
+      wholesalePrice: addForm.value.wholesalePrice,
       settlementMethod: addForm.value.settlementMethod
     })
     ElMessage.success(t('merchant.product.bindSuccess'))
@@ -301,6 +355,7 @@ const resetAddForm = () => {
     commissionRate: 0,
     retailPrice: null,
     costPrice: null,
+    wholesalePrice: null,
     settlementMethod: 'RENT'
   }
 }

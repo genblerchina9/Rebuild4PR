@@ -30,7 +30,8 @@ public interface IMerchantProductService extends IService<MerchantProduct> {
      * 分页查询商品主数据列表
      */
     PageResult<MerchantProduct> pageList(Integer page, Integer size, String keyword,
-                                          Long categoryId, String productType, Integer status);
+                                          Long categoryId, String productType, Integer status,
+                                          String businessMode);
 
     /**
      * 手动新增商品（仅自然属性）
@@ -95,4 +96,9 @@ public interface IMerchantProductService extends IService<MerchantProduct> {
      */
     List<MerchantProductSku> generateSkus(Long productId, String dim1Name, List<String> dim1Values,
                                                   String dim2Name, List<String> dim2Values);
+
+    /**
+     * 审核商品
+     */
+    void approveProduct(Long id);
 }

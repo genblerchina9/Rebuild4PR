@@ -7,7 +7,7 @@
       </div>
       <div class="page-header-right">
         <el-button type="primary" @click="handleAdd">
-          <Icon name="Plus" :size="16" style="margin-right: 4px" />
+          <Plus :size="16" style="margin-right: 4px" />
           新增字段
         </el-button>
       </div>
@@ -33,7 +33,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             查询
           </el-button>
           <el-button @click="resetFilters">重置</el-button>

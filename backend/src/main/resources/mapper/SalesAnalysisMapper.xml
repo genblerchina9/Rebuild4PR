@@ -118,15 +118,13 @@
     <!-- R3 销售明细（动态维度） -->
     <select id="selectR3Detail" resultType="java.util.HashMap">
         SELECT
-            <if test="p.dimensions != null and p.dimensions.contains('saleDate')">sd.sale_date AS sale_date,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('businessMode')">sd.business_mode AS business_mode,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('partnerId')">sd.partner_id AS partner_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('brandId')">sd.brand_id AS brand_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('categoryId')">sd.category_id AS category_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('floorId')">sd.floor_id AS floor_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('shopId')">sd.shop_id AS shop_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('deptId')">sd.dept_id AS dept_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('skuId')">sd.sku_id AS sku_id,</if>
+            sd.sale_date AS sale_date,
+            sd.business_mode AS business_mode,
+            sd.partner_id AS partner_id,
+            mi.merchant_name AS partner_name,
+            sd.brand_id AS brand_id,
+            mb.brand_name AS brand_name,
+            sd.category_id AS category_id,
             <include refid="salesCol"/> AS sales_amount,
             <include refid="salesTaxCol"/> AS sales_tax,
             <include refid="returnCol"/> AS return_amount,
@@ -136,18 +134,11 @@
             <include refid="orderCountCol"/> AS order_count,
             <include refid="grossProfitCol"/> AS gross_profit
         FROM sales_summary_daily sd
+        LEFT JOIN merchant_info mi ON mi.id = sd.partner_id
+        LEFT JOIN merchant_brand mb ON mb.id = sd.brand_id
         <include refid="commonWhere"/>
-        GROUP BY
-            <if test="p.dimensions != null and p.dimensions.contains('saleDate')">sd.sale_date,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('businessMode')">sd.business_mode,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('partnerId')">sd.partner_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('brandId')">sd.brand_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('categoryId')">sd.category_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('floorId')">sd.floor_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('shopId')">sd.shop_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('deptId')">sd.dept_id,</if>
-            <if test="p.dimensions != null and p.dimensions.contains('skuId')">sd.sku_id,</if>
-            sd.id
+        GROUP BY sd.id, sd.sale_date, sd.business_mode, sd.partner_id, mi.merchant_name,
+                 sd.brand_id, mb.brand_name, sd.category_id
         ORDER BY sales_amount DESC
     </select>
 
@@ -162,6 +153,13 @@
                 <when test="p.dimensionType == 'sku'">sd.sku_id</when>
                 <otherwise>sd.dept_id</otherwise>
             </choose> AS dimensionId,
+            <choose>
+                <when test="p.dimensionType == 'partner'">mi.merchant_name</when>
+                <when test="p.dimensionType == 'brand'">mb.brand_name</when>
+                <when test="p.dimensionType == 'floor'">af.floor_name</when>
+                <when test="p.dimensionType == 'sku'">mp.product_name</when>
+                <otherwise>d.dept_name</otherwise>
+            </choose> AS dimensionName,
             <include refid="salesCol"/> AS salesAmount,
             (<include refid="salesCol"/> - <include refid="returnCol"/>) AS netSalesAmount,
             <include refid="netQtyCol"/> AS salesQty,
@@ -173,14 +171,19 @@
                 THEN <include refid="grossProfitCol"/> / (<include refid="salesCol"/> - <include refid="returnCol"/>) * 100
                 ELSE 0 END AS grossProfitMargin
         FROM sales_summary_daily sd
+        <if test="p.dimensionType == 'partner'">LEFT JOIN merchant_info mi ON mi.id = sd.partner_id</if>
+        <if test="p.dimensionType == 'brand'">LEFT JOIN merchant_brand mb ON mb.id = sd.brand_id</if>
+        <if test="p.dimensionType == 'floor'">LEFT JOIN asset_floor af ON af.id = sd.floor_id</if>
+        <if test="p.dimensionType == 'sku'">LEFT JOIN merchant_product mp ON mp.id = sd.sku_id</if>
+        <if test="p.dimensionType != 'partner' and p.dimensionType != 'brand' and p.dimensionType != 'floor' and p.dimensionType != 'sku'">LEFT JOIN sys_dept d ON d.dept_id = sd.dept_id</if>
         <include refid="commonWhere"/>
         GROUP BY
             <choose>
-                <when test="p.dimensionType == 'partner'">sd.partner_id</when>
-                <when test="p.dimensionType == 'brand'">sd.brand_id</when>
-                <when test="p.dimensionType == 'floor'">sd.floor_id</when>
-                <when test="p.dimensionType == 'sku'">sd.sku_id</when>
-                <otherwise>sd.dept_id</otherwise>
+                <when test="p.dimensionType == 'partner'">sd.partner_id, mi.merchant_name</when>
+                <when test="p.dimensionType == 'brand'">sd.brand_id, mb.brand_name</when>
+                <when test="p.dimensionType == 'floor'">sd.floor_id, af.floor_name</when>
+                <when test="p.dimensionType == 'sku'">sd.sku_id, mp.product_name</when>
+                <otherwise>sd.dept_id, d.dept_name</otherwise>
             </choose>
         ORDER BY
             <choose>
@@ -204,12 +207,21 @@
     <select id="selectR5Structure" resultType="com.mallmanagesystem.vo.SalesStructureVO">
         SELECT
             sd.floor_id AS floorId,
+            af.floor_name AS floorName,
             sd.category_id AS categoryId,
+            cat.category_name AS categoryName,
             <include refid="salesCol"/> AS salesAmount,
-            <include refid="orderCountCol"/> AS merchantCount
+            COUNT(DISTINCT sd.partner_id) AS merchantCount
         FROM sales_summary_daily sd
+        LEFT JOIN asset_floor af ON af.id = sd.floor_id
+        LEFT JOIN (
+            SELECT category_id, MIN(product_name) AS category_name
+            FROM merchant_product
+            WHERE category_id IS NOT NULL
+            GROUP BY category_id
+        ) cat ON cat.category_id = sd.category_id
         <include refid="commonWhere"/>
-        GROUP BY sd.floor_id, sd.category_id
+        GROUP BY sd.floor_id, af.floor_name, sd.category_id, cat.category_name
         ORDER BY salesAmount DESC
     </select>
 

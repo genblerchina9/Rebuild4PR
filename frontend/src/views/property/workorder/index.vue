@@ -156,7 +156,7 @@
             </el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
@@ -165,21 +165,21 @@
                     v-if="row.status === 'PENDING' && checkPermi(['wo:assign'])"
                     command="assign"
                   >
-                    <Icon name="UserPlus" :size="14" style="margin-right: 6px;" />
+                    <UserPlus :size="14" style="margin-right: 6px;" />
                     {{ t('property.workorder.assign') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="row.status === 'PENDING' && checkPermi(['wo:assign'])"
                     command="autoAssign"
                   >
-                    <Icon name="Zap" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <Zap :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('property.workorder.autoAssign') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="row.status === 'PENDING' && checkPermi(['wo:assign'])"
                     command="putToPool"
                   >
-                    <Icon name="Users" :size="14" style="margin-right: 6px;" />
+                    <Users :size="14" style="margin-right: 6px;" />
                     {{ t('property.workorder.putToPool') }}
                   </el-dropdown-item>
                   <!-- 处理相关 -->
@@ -187,21 +187,21 @@
                     v-if="row.status === 'ASSIGNED' && checkPermi(['wo:process'])"
                     command="accept"
                   >
-                    <Icon name="CheckSquare" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <CheckSquare :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('property.workorder.accept') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="(row.status === 'ACCEPTED' || row.status === 'PROCESSING') && checkPermi(['wo:process'])"
                     command="addLog"
                   >
-                    <Icon name="FileText" :size="14" style="margin-right: 6px;" />
+                    <FileText :size="14" style="margin-right: 6px;" />
                     {{ t('property.workorder.addLog') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="(row.status === 'ACCEPTED' || row.status === 'PROCESSING') && checkPermi(['wo:process'])"
                     command="complete"
                   >
-                    <Icon name="CheckCircle" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                    <CheckCircle :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                     {{ t('property.workorder.complete') }}
                   </el-dropdown-item>
                   <!-- 验收/关闭 -->
@@ -209,21 +209,21 @@
                     v-if="row.status === 'COMPLETED' && checkPermi(['wo:verify'])"
                     command="verify"
                   >
-                    <Icon name="ClipboardCheck" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                    <ClipboardCheck :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                     {{ t('property.workorder.verify') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="row.status === 'VERIFIED' && checkPermi(['wo:close'])"
                     command="close"
                   >
-                    <Icon name="Archive" :size="14" style="margin-right: 6px;" />
+                    <Archive :size="14" style="margin-right: 6px;" />
                     {{ t('property.workorder.closeOrder') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="!['VERIFIED', 'CLOSED', 'CANCELLED'].includes(row.status) && checkPermi(['wo:close'])"
                     command="forceClose"
                   >
-                    <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <XCircle :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('property.workorder.closeOrder') }}
                   </el-dropdown-item>
                   <!-- 其他操作 -->
@@ -231,35 +231,35 @@
                     v-if="['ASSIGNED', 'ACCEPTED', 'PROCESSING'].includes(row.status) && checkPermi(['wo:assign'])"
                     command="transfer"
                   >
-                    <Icon name="ArrowRightLeft" :size="14" style="margin-right: 6px;" />
+                    <ArrowRightLeft :size="14" style="margin-right: 6px;" />
                     {{ t('property.workorder.transfer') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="['ACCEPTED', 'PROCESSING'].includes(row.status) && checkPermi(['wo:process'])"
                     command="suspend"
                   >
-                    <Icon name="Pause" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <Pause :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('property.workorder.suspend') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="row.status === 'SUSPENDED' && checkPermi(['wo:process'])"
                     command="resume"
                   >
-                    <Icon name="Play" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <Play :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('property.workorder.resume') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="['ASSIGNED', 'ACCEPTED', 'PROCESSING'].includes(row.status) && checkPermi(['wo:urge'])"
                     command="urge"
                   >
-                    <Icon name="Bell" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Bell :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('property.workorder.urge') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="row.status === 'POOL' && checkPermi(['wo:process'])"
                     command="claim"
                   >
-                    <Icon name="Hand" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <Hand :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('property.workorder.claim') }}
                   </el-dropdown-item>
                   <!-- 编辑 -->
@@ -267,7 +267,7 @@
                     v-if="row.status === 'PENDING' && checkPermi(['wo:edit'])"
                     command="edit"
                   >
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>

@@ -115,32 +115,32 @@
             <el-button link type="primary" size="small" @click.stop="emit('view', row)">{{ t('common.view') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more" @click.stop>
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="edit" v-if="canEdit(row)">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="renew" v-if="canRenew(row)" divided>
-                    <Icon name="RefreshCw" :size="14" style="margin-right: 6px;" />
+                    <RefreshCw :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.contract.renew') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="amend" v-if="canAmend(row)">
-                    <Icon name="FileEdit" :size="14" style="margin-right: 6px;" />
+                    <FileEdit :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.contract.amend') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="history" v-if="canViewHistory(row)">
-                    <Icon name="Clock" :size="14" style="margin-right: 6px;" />
+                    <Clock :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.contract.history') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="terminate" v-if="canTerminate(row) && hasAnyPermission(['merchant:contract:terminate'])">
-                    <Icon name="CircleSlash" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <CircleSlash :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('merchant.termination.initTermination') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="canDelete(row)" divided>
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>

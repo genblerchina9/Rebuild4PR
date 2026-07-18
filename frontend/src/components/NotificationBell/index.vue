@@ -130,31 +130,29 @@ async function handleItemClick(item) {
     }
   }
   if (item.link) {
-    // 兼容旧通知中已废弃或已变更的链接路径（前缀匹配）
-    const pathRewriteMap = {
-      '/property/workorder': '/tenant/workorder',
-      '/workflow/task': '/workflow/todo'
-    }
     let targetLink = item.link
 
-    // 特殊处理：/payment/billing?id={id} 和 /payment/bill?id={id} → /bill/detail/{id}
-    if (targetLink.startsWith('/payment/billing?id=') || targetLink.startsWith('/payment/bill?id=')) {
-      const id = targetLink.split('?id=')[1]
-      if (id) {
-        targetLink = '/bill/detail/' + id
-      }
-    } else {
-      for (const [oldPath, newPath] of Object.entries(pathRewriteMap)) {
-        if (targetLink.startsWith(oldPath)) {
-          targetLink = newPath + targetLink.slice(oldPath.length)
-          break
-        }
-      }
-    }
+    // 统一跳转：工作流通知使用 /{业务}/detail/{id} 稳定路径，
+    // 由 router/index.js 中的静态 redirect 路由映射到实际动态路由。
+    // 不再对任何业务做特殊路径重写。
+
     // 截取路径部分（去掉查询参数）用于路由匹配检查
     const pathOnly = targetLink.split('?')[0]
-    // 静态路由白名单 - 这些路由是静态配置的，不需要权限检查
-    const staticRoutePrefixes = ['/bill/detail/', '/merchant/policy/', '/redirect/', '/contract/amend/', '/system/printTemplate/designer']
+    // 静态路由白名单 - 这些路由在 router/index.js 中有静态配置（redirect），不需要权限检查
+    const staticRoutePrefixes = [
+      '/contract/detail/',       // 租赁合同
+      '/joint-contract/detail/', // 联营合同
+      '/bill/detail/',           // 账单
+      '/settlement/detail/',     // 联营结算
+      '/purchase-contract/detail/', // 采购合同
+      '/intention/detail/',      // 意向
+      '/renovation/detail/',     // 装修
+      '/termination/detail/',    // 退出
+      '/merchant/policy/',       // 商户政策
+      '/redirect/',              // 重定向
+      '/contract/amend/',        // 合同变更
+      '/system/printTemplate/designer' // 打印模板设计器
+    ]
     const isStaticRoute = staticRoutePrefixes.some(prefix => pathOnly.startsWith(prefix))
     if (isStaticRoute) {
       router.push(targetLink)

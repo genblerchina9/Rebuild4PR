@@ -1,0 +1,2259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<WorkBook xmlVersion="20170720" releaseVersion="10.0.0">
+<TableDataMap>
+<TableData name="ds1" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="RQ"/>
+<O>
+<![CDATA[2025-03]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[ZHCZS]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT count(*) amt,'CC卡' type,'本期' tag FROM adchanl.cm_card_info 
+WHERE DATE_FORMAT(INPUT_DATE,'%Y-%m') = '${RQ}' 
+union
+select count(*) amt,'乐城卡' type,'本期' tag from adchanl.upordecard_execute_cards where exeid in 
+(select id from adchanl.upordecard_execute where  ToCardType='103' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') = '${RQ}' )
+UNION
+select count(*) amt,'金城卡' type,'本期' tag from adchanl.upordecard_execute_cards where exeid in 
+(select id from adchanl.upordecard_execute where  ToCardType='104' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') = '${RQ}' )
+UNION
+SELECT count(*) amt,'CC卡' type,'上期' tag FROM adchanl.cm_card_info 
+WHERE DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m')
+union
+select count(*) amt,'乐城卡' type,'上期' tag from adchanl.upordecard_execute_cards where exeid in 
+(select id from adchanl.upordecard_execute where  ToCardType='103' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m'))
+UNION
+select count(*) amt,'金城卡' type,'上期' tag from adchanl.upordecard_execute_cards where exeid in 
+(select id from adchanl.upordecard_execute where  ToCardType='104' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m'))
+UNION
+SELECT count(*) amt,'CC卡' type,'同期' tag FROM adchanl.cm_card_info 
+WHERE DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m')
+union
+select count(*) amt,'乐城卡' type,'同期' tag from adchanl.upordecard_execute_cards where exeid in 
+(select id from adchanl.upordecard_execute where  ToCardType='103' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m'))
+UNION
+select count(*) amt,'金城卡' type,'同期' tag from adchanl.upordecard_execute_cards where exeid in 
+(select id from adchanl.upordecard_execute where  ToCardType='104' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m'))]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds2" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="RQ"/>
+<O>
+<![CDATA[2025-03]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[ZHCZS]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'乐城卡' type,'本期' tag
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') ='${RQ}'   and CARD_ID in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType='103' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') ='${RQ}' )
+) and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE  DATE_FORMAT(INPUT_DATE,'%Y-%m') ='${RQ}'
+)
+UNION
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'金城卡' type,'本期' tag
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') ='${RQ}'  and CARD_ID in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType='104' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') ='${RQ}')
+)
+and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE  DATE_FORMAT(INPUT_DATE,'%Y-%m') ='${RQ}'
+)
+UNION
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'CC卡' type,'本期' tag
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') ='${RQ}' and CARD_TYPE='105' and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE  DATE_FORMAT(INPUT_DATE,'%Y-%m') ='${RQ}' )
+and CARD_ID not in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType in ('104','103')
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') ='${RQ}' )
+)
+UNION 
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'乐城卡' type,'上期' tag
+from adchanl.cm_consume_record_his  
+WHERE DATE_FORMAT(consume_date,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m')  and CARD_ID in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType='103' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m')= DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m') )
+)
+and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE   DATE_FORMAT(INPUT_DATE,'%Y-%m')= DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m')
+)
+UNION
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'金城卡' type,'上期' tag
+from adchanl.cm_consume_record_his  
+WHERE DATE_FORMAT(consume_date,'%Y-%m')=DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m')  and CARD_ID in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType='104' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m')= DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m') )
+)
+and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE  DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m')
+)
+UNION
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'CC卡' type,'上期' tag
+from adchanl.cm_consume_record_his  
+WHERE DATE_FORMAT(consume_date,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m') and CARD_TYPE='105' and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE  DATE_FORMAT(INPUT_DATE,'%Y-%m')= DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m'))
+and CARD_ID not in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType in ('104','103')
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m'))
+)
+
+UNION 
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'乐城卡' type,'同期' tag
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') and CARD_ID in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType='103' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m'))
+)
+and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE   DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m')
+)
+UNION
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'金城卡' type,'同期' tag
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') and CARD_ID in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType='104' 
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') )
+)
+and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE   DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m')
+)
+UNION
+SELECT sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'CC卡' type,'同期' tag
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m')=DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') and CARD_TYPE='105' and CARD_ID in
+(
+SELECT CARD_ID FROM adchanl.cm_card_info 
+WHERE  DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') )
+and CARD_ID not in
+( 
+select CARD_ID from adchanl.upordecard_execute_cards where   exeid IN
+(select ID from adchanl.upordecard_execute where  ToCardType in ('104','103')
+and DATE_FORMAT(INPUT_DATE,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') )
+)
+]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+<TableData name="ds3" class="com.fr.data.impl.DBTableData">
+<Parameters>
+<Parameter>
+<Attributes name="RQ"/>
+<O>
+<![CDATA[2025-03]]></O>
+</Parameter>
+</Parameters>
+<Attributes maxMemRowCount="-1"/>
+<Connection class="com.fr.data.impl.NameDatabaseConnection">
+<DatabaseName>
+<![CDATA[ZHCZS]]></DatabaseName>
+</Connection>
+<Query>
+<![CDATA[SELECT card_TYPE VIPcard_TYPE,sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'本期' tag,count(*) num
+from adchanl.cm_consume_record_his  WHERE DATE_FORMAT(consume_date,'%Y-%m')  = '${RQ}'  and card_id <>0 
+GROUP BY card_TYPE
+union
+SELECT card_TYPE,sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'上期' tag,count(*) num
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 month),'%Y-%m')  and card_id <>0 
+GROUP BY card_TYPE
+union
+SELECT card_TYPE,sum(amount) _sales_amt,count(DISTINCT CARD_ID) person_num,'同期' tag,count(*) num
+from adchanl.cm_consume_record_his WHERE DATE_FORMAT(consume_date,'%Y-%m') =DATE_FORMAT(DATE_ADD(DATE_FORMAT(CONCAT('${RQ}' ,'-01'),'%Y-%m-%d'),INTERVAL -1 YEAR),'%Y-%m') and 
+card_id <>0 
+GROUP BY card_TYPE]]></Query>
+<PageQuery>
+<![CDATA[]]></PageQuery>
+</TableData>
+</TableDataMap>
+<ElementCaseMobileAttr>
+<ElementCaseMobileAttrProvider horizontal="1" vertical="1" zoom="true" refresh="false" isUseHTML="false" isMobileCanvasSize="false" appearRefresh="false" allowFullScreen="false" allowDoubleClickOrZoom="true" functionalWhenUnactivated="false"/>
+</ElementCaseMobileAttr>
+<Report class="com.fr.report.worksheet.WorkSheet" name="sheet1">
+<ReportPageAttr>
+<HR/>
+<FR/>
+<HC/>
+<FC/>
+</ReportPageAttr>
+<ColumnPrivilegeControl/>
+<RowPrivilegeControl/>
+<RowHeight defaultValue="723900">
+<![CDATA[1333500,1143000,1181100,1143000,1104900,1143000,1181100,1143000,1181100,1143000,1104900,1143000,1143000,723900]]></RowHeight>
+<ColumnWidth defaultValue="2743200">
+<![CDATA[2743200,3657600,3657600,3657600,3657600,3657600,3657600,3200400,3200400,3048000,3429000,3695700,3695700,2743200]]></ColumnWidth>
+<CellElementList>
+<C c="0" r="0" cs="13" s="0">
+<O>
+<![CDATA[会员分析月表]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="1" rs="2" s="1">
+<O>
+<![CDATA[卡别]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="1" cs="3" s="1">
+<O>
+<![CDATA[新客增量]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="1" cs="3" s="1">
+<O>
+<![CDATA[新客销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="1" cs="3" s="1">
+<O>
+<![CDATA[新客消费人数]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="1" cs="3" s="1">
+<O>
+<![CDATA[老客增量]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="2" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="2" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="2" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="2" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="2" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="2" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="2" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="2" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="2" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="2" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="2" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="2" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="3" s="2">
+<O>
+<![CDATA[CC卡]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="3" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=K10-H5-H6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="3" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=L10-I5-I6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="3" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=M10-J5-J6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[CC卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="5" r="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[CC卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="6" r="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[CC卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="7" r="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="E4"/>
+</C>
+<C c="8" r="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="F4"/>
+</C>
+<C c="9" r="3" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="G4"/>
+</C>
+<C c="10" r="3" s="2">
+<O>
+<![CDATA[-]]></O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="3" s="2">
+<O>
+<![CDATA[-]]></O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="12" r="3" s="2">
+<O>
+<![CDATA[-]]></O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="0" r="4" s="2">
+<O>
+<![CDATA[乐城卡]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="4" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=H5]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="4" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=I5]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="4" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=J5]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[乐城卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="5" r="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[乐城卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="6" r="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[乐城卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="7" r="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="E5"/>
+</C>
+<C c="8" r="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="F5"/>
+</C>
+<C c="9" r="4" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="G5"/>
+</C>
+<C c="10" r="4" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=K11-H5]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="4" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=L11-I5]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="4" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=L11-I5]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="5" s="2">
+<O>
+<![CDATA[金城卡]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="5" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=H6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="5" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=I6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="5" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=J6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="5" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[金城卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="5" r="5" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[金城卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="6" r="5" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[金城卡]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="7" r="5" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="E6"/>
+</C>
+<C c="8" r="5" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="F6"/>
+</C>
+<C c="9" r="5" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds2" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="G6"/>
+</C>
+<C c="10" r="5" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=K12-H6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="5" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=L12-I6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="5" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=M12-J6]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="6" cs="13" s="3">
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="7" rs="2" s="1">
+<O>
+<![CDATA[卡别]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="7" cs="3" s="1">
+<O>
+<![CDATA[会员总销售]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="7" cs="3" s="1">
+<O>
+<![CDATA[总笔数]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="7" cs="3" s="1">
+<O>
+<![CDATA[总人数]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="7" cs="3" s="1">
+<O>
+<![CDATA[ 总的增量]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="8" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="8" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="8" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="8" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="8" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="8" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="8" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="8" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="8" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="8" s="1">
+<O>
+<![CDATA[（本期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="11" r="8" s="1">
+<O>
+<![CDATA[（上期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="12" r="8" s="1">
+<O>
+<![CDATA[（同期）]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="0" r="9" s="2">
+<O>
+<![CDATA[CC卡]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[105]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[105]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="3" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[105]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="4" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="B10"/>
+</C>
+<C c="5" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="C10"/>
+</C>
+<C c="6" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="D10"/>
+</C>
+<C c="7" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="B10"/>
+</C>
+<C c="8" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="C10"/>
+</C>
+<C c="9" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="D10"/>
+</C>
+<C c="10" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="3"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="3"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="12" r="9" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="3"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="0" r="10" s="2">
+<O>
+<![CDATA[乐城卡]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[103]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[103]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="3" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[103]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="4" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="B11"/>
+</C>
+<C c="5" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="C11"/>
+</C>
+<C c="6" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="D11"/>
+</C>
+<C c="7" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="B11"/>
+</C>
+<C c="8" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="C11"/>
+</C>
+<C c="9" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="D11"/>
+</C>
+<C c="10" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="12" r="10" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="4"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="0" r="11" s="2">
+<O>
+<![CDATA[金城卡]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[104]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="2" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[104]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="3" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="_sales_amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[VIPcard_TYPE]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[104]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="4" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="B12"/>
+</C>
+<C c="5" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="C12"/>
+</C>
+<C c="6" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="D12"/>
+</C>
+<C c="7" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="B12"/>
+</C>
+<C c="8" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="C12"/>
+</C>
+<C c="9" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds3" columnName="person_num"/>
+<Condition class="com.fr.data.condition.ListCondition"/>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false" left="D12"/>
+</C>
+<C c="10" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="5"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[本期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0"/>
+</C>
+<C c="11" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[上期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="5"/>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="12" r="11" s="2">
+<O t="DSColumn">
+<Attributes dsName="ds1" columnName="amt"/>
+<Condition class="com.fr.data.condition.ListCondition">
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[type]]></CNAME>
+<Compare op="0">
+<ColumnRow column="0" row="5"/>
+</Compare>
+</Condition>
+</JoinCondition>
+<JoinCondition join="0">
+<Condition class="com.fr.data.condition.CommonCondition">
+<CNUMBER>
+<![CDATA[0]]></CNUMBER>
+<CNAME>
+<![CDATA[tag]]></CNAME>
+<Compare op="0">
+<O>
+<![CDATA[同期]]></O>
+</Compare>
+</Condition>
+</JoinCondition>
+</Condition>
+<Complex/>
+<RG class="com.fr.report.cell.cellattr.core.group.FunctionGrouper"/>
+<Result>
+<![CDATA[$$$]]></Result>
+<Parameters/>
+</O>
+<PrivilegeControl/>
+<Expand dir="0" leftParentDefault="false"/>
+</C>
+<C c="0" r="12" s="2">
+<O>
+<![CDATA[合计]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="1" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=B10 + B11 + B12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="2" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=C10 + C11 + C12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="3" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=D10 + D11 + D12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="4" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=E10 + E11 + E12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="5" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=F10 + F11 + F12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="6" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=G10 + G11 + G12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="7" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=H10 + H11 + H12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="8" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=I10 + I11 + I12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="9" r="12" s="2">
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=J10 + J11 + J12]]></Attributes>
+</O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+<C c="10" r="12" cs="3" s="4">
+<O>
+<![CDATA[注意：CC卡为注册总数，乐城、金城卡为升级数量。]]></O>
+<PrivilegeControl/>
+<Expand/>
+</C>
+</CellElementList>
+<ReportAttrSet>
+<ReportSettings headerHeight="0" footerHeight="0">
+<PaperSetting orientation="1">
+<PaperSize width="17280000" height="51840000"/>
+<Margin top="986400" left="2743200" bottom="986400" right="2743200"/>
+</PaperSetting>
+<Background name="ColorBackground" color="-1"/>
+</ReportSettings>
+<Header reportPageType="0">
+<Background name="NullBackground"/>
+<LeftList/>
+<CenterList/>
+<RightList/>
+</Header>
+<Footer reportPageType="0">
+<Background name="NullBackground"/>
+<LeftList/>
+<CenterList/>
+<RightList/>
+</Footer>
+</ReportAttrSet>
+<PrivilegeControl/>
+</Report>
+<ReportParameterAttr>
+<Attributes showWindow="true" delayPlaying="true" windowPosition="1" align="0" useParamsTemplate="true" currentIndex="1"/>
+<PWTitle>
+<![CDATA[参数]]></PWTitle>
+<ParameterUI class="com.fr.form.main.parameter.FormParameterUI">
+<Parameters/>
+<Layout class="com.fr.form.ui.container.WParameterLayout">
+<WidgetName name="para"/>
+<WidgetAttr aspectRatioLocked="false" aspectRatioBackup="-1.0" description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<Margin top="0" left="0" bottom="0" right="0"/>
+<Border>
+<border style="0" color="-723724" borderRadius="0" type="0" borderStyle="0"/>
+<WidgetTitle>
+<O>
+<![CDATA[新建标题]]></O>
+<FRFont name="SimSun" style="0" size="72"/>
+<Position pos="0"/>
+</WidgetTitle>
+<Alpha alpha="1.0"/>
+</Border>
+<Background name="ColorBackground" color="-526086"/>
+<LCAttr vgap="0" hgap="0" compInterval="0"/>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.ui.DateEditor">
+<WidgetName name="RQ"/>
+<LabelName name="RQ:"/>
+<WidgetAttr aspectRatioLocked="false" aspectRatioBackup="-1.0" description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<DateAttr format="yyyy-MM"/>
+<widgetValue>
+<O t="XMLable" class="com.fr.base.Formula">
+<Attributes>
+<![CDATA[=NOW()-20]]></Attributes>
+</O>
+</widgetValue>
+</InnerWidget>
+<BoundsAttr x="213" y="28" width="80" height="21"/>
+</Widget>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.parameter.FormSubmitButton">
+<WidgetName name="Search"/>
+<WidgetAttr aspectRatioLocked="false" aspectRatioBackup="-1.0" description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<Text>
+<![CDATA[查询]]></Text>
+<Hotkeys>
+<![CDATA[enter]]></Hotkeys>
+</InnerWidget>
+<BoundsAttr x="624" y="28" width="80" height="21"/>
+</Widget>
+<Widget class="com.fr.form.ui.container.WAbsoluteLayout$BoundsWidget">
+<InnerWidget class="com.fr.form.ui.Label">
+<WidgetName name="LabeldateFrom"/>
+<WidgetAttr aspectRatioLocked="false" aspectRatioBackup="-1.0" description="">
+<MobileBookMark useBookMark="false" bookMarkName="" frozen="false"/>
+<PrivilegeControl/>
+</WidgetAttr>
+<widgetValue>
+<O>
+<![CDATA[所属年月]]></O>
+</widgetValue>
+<LabelAttr verticalcenter="true" textalign="0" autoline="true"/>
+<FRFont name="SimSun" style="0" size="96"/>
+<border style="0" color="-723724"/>
+</InnerWidget>
+<BoundsAttr x="129" y="27" width="80" height="21"/>
+</Widget>
+<ShowBookmarks showBookmarks="false"/>
+<Sorted sorted="false"/>
+<MobileWidgetList>
+<Widget widgetName="RQ"/>
+<Widget widgetName="Search"/>
+</MobileWidgetList>
+<FrozenWidgets/>
+<MobileBookMarkStyle class="com.fr.form.ui.mobile.impl.DefaultMobileBookMarkStyle"/>
+<Display display="true"/>
+<DelayDisplayContent delay="true"/>
+<UseParamsTemplate use="true"/>
+<Position position="0"/>
+<Design_Width design_width="960"/>
+<NameTagModified>
+<TagModified tag="Search" modified="true"/>
+<TagModified tag="RQ" modified="true"/>
+</NameTagModified>
+<WidgetNameTagMap>
+<NameTag name="Search" tag="dateTo:"/>
+<NameTag name="RQ" tag="RQ:"/>
+</WidgetNameTagMap>
+<ParamAttr class="com.fr.report.mobile.DefaultMobileParamStyle"/>
+<ParamStyle class="com.fr.form.ui.mobile.impl.DefaultMobileParameterStyle"/>
+</Layout>
+<DesignAttr width="960" height="80"/>
+</ParameterUI>
+</ReportParameterAttr>
+<StyleList>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="1" size="128"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="0" size="96"/>
+<Background name="ColorBackground" color="-14701083"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="0" size="96"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+<Style horizontal_alignment="0" imageLayout="1">
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1" color="-16777216"/>
+<Bottom style="1" color="-16777216"/>
+<Left style="1" color="-16777216"/>
+<Right style="1" color="-16777216"/>
+</Border>
+</Style>
+<Style imageLayout="1">
+<FRFont name="SimSun" style="0" size="72"/>
+<Background name="NullBackground"/>
+<Border>
+<Top style="1"/>
+<Bottom style="1"/>
+<Left style="1"/>
+<Right style="1"/>
+</Border>
+</Style>
+</StyleList>
+<DesignerVersion DesignerVersion="KAA"/>
+<PreviewType PreviewType="0"/>
+<FileAttrErrorMarker class="com.fr.base.io.FileAttrErrorMarker" plugin-version="2.14.0.20230222" oriClass="com.fr.plugin.cloud.analytics.attr.TemplateInfoAttrMark" pluginID="com.fr.plugin.cloud.analytics.v10">
+<TemplateCloudInfoAttrMark createTime="1653354383400"/>
+</FileAttrErrorMarker>
+<TemplateIdAttMark class="com.fr.base.iofile.attr.TemplateIdAttrMark">
+<TemplateIdAttMark TemplateId="300bd20c-5eb9-4b47-8846-9235399aa3fd"/>
+</TemplateIdAttMark>
+</WorkBook>

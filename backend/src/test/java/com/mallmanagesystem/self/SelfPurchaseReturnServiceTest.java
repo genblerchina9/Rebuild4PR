@@ -11,6 +11,7 @@ import com.mallmanagesystem.self.dto.SelfPurchaseReturnItemDTO;
 import com.mallmanagesystem.self.entity.SelfPurchaseReturn;
 import com.mallmanagesystem.self.entity.SelfPurchaseReturnItem;
 import com.mallmanagesystem.self.mapper.SelfPurchaseReturnItemMapper;
+import com.mallmanagesystem.self.mapper.SelfStockBatchMapper;
 import com.mallmanagesystem.self.mapper.SelfPurchaseReturnMapper;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.service.impl.SelfPurchaseReturnServiceImpl;
@@ -50,7 +51,15 @@ public class SelfPurchaseReturnServiceTest {
         stockService = mock(ISelfStockService.class);
         billMapper = mock(BillMapper.class);
 
-        service = new SelfPurchaseReturnServiceImpl(returnItemMapper, stockService, billMapper);
+        service = new SelfPurchaseReturnServiceImpl(
+                returnItemMapper, mock(SelfStockBatchMapper.class), stockService, billMapper,
+                mock(com.mallmanagesystem.self.mapper.SelfPurchaseContractMapper.class),
+                mock(com.mallmanagesystem.mapper.MerchantProductSkuMapper.class),
+                mock(com.mallmanagesystem.self.mapper.SelfInboundItemMapper.class),
+                mock(com.mallmanagesystem.self.mapper.SelfInboundMapper.class),
+                mock(com.mallmanagesystem.mapper.SysOrganizationMapper.class),
+                mock(com.mallmanagesystem.mapper.SysDeptMapper.class),
+                mock(com.mallmanagesystem.self.mapper.SelfWarehouseMapper.class));
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");
@@ -96,8 +105,8 @@ public class SelfPurchaseReturnServiceTest {
         SelfPurchaseReturnItemDTO item = new SelfPurchaseReturnItemDTO();
         item.setSkuId(101L);
         item.setQty(5);
-        item.setUnitPrice(new BigDecimal("100.00"));
-        item.setTaxRate(new BigDecimal("0.13"));
+        item.setTaxInclusivePrice(new BigDecimal("100.00"));
+        item.setTaxRate(new BigDecimal("13.00"));
         item.setBatchNo("INB202605040001");
         items.add(item);
         dto.setItems(items);
@@ -129,7 +138,7 @@ public class SelfPurchaseReturnServiceTest {
         item.setId(10L);
         item.setSkuId(101L);
         item.setQty(5);
-        item.setUnitPrice(new BigDecimal("100.00"));
+        item.setTaxInclusivePrice(new BigDecimal("100.00"));
         item.setGrossAmount(new BigDecimal("500.00"));
         item.setTaxAmount(new BigDecimal("65.00"));
         item.setNetAmount(new BigDecimal("435.00"));
@@ -143,7 +152,7 @@ public class SelfPurchaseReturnServiceTest {
 
         assertTrue(result.isSuccess());
         verify(stockService).decreaseStock(
-                eq(1L), eq(1L), eq(101L), eq(5),
+                eq(1L), eq(1L), eq(1L), eq(101L), eq(5),
                 eq(new BigDecimal("100.00")), eq("INB202605040001"));
     }
 
@@ -166,7 +175,7 @@ public class SelfPurchaseReturnServiceTest {
         item.setId(10L);
         item.setSkuId(101L);
         item.setQty(5);
-        item.setUnitPrice(new BigDecimal("100.00"));
+        item.setTaxInclusivePrice(new BigDecimal("100.00"));
         item.setGrossAmount(new BigDecimal("500.00"));
         item.setTaxAmount(new BigDecimal("65.00"));
         item.setNetAmount(new BigDecimal("435.00"));

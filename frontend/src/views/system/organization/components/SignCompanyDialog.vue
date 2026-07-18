@@ -11,7 +11,7 @@
     <!-- 工具栏 -->
     <div class="toolbar">
       <el-button type="primary" size="small" @click="handleAdd" v-if="hasPermission('system:org:add')">
-        <Icon name="Plus" :size="14" />
+        <Plus :size="14" />
         {{ t('common.add') }}
       </el-button>
     </div>
@@ -39,12 +39,12 @@
             </el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleRowCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="delete" v-if="hasPermission('system:org:remove')">
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>

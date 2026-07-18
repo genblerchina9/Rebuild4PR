@@ -172,6 +172,9 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
             throw BusinessException.badRequest("请设置变更生效日期");
         }
 
+        // 源头把关：校验生效日期对齐周期边界且晚于已锁定区间
+        validateEffectiveDate(amendment.getContractId(), amendment.getEffectiveDate());
+
         amendment.setStatus("PENDING");
         return this.updateById(amendment);
     }
@@ -199,6 +202,13 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
 
         MerchantContract contract = getAndValidateContract(amendment.getContractId());
         LocalDate effectiveDate = amendment.getEffectiveDate();
+        // 源头把关：应用前再次校验生效日期（防止审批期间账单状态变化导致生效日落入锁定区间）
+        validateEffectiveDate(amendment.getContractId(), effectiveDate);
+        // 禁止通过变更修改签约公司/收费主体（应走合同终止+重新签约）
+        if (amendment.getChangeFields() != null
+                && amendment.getChangeFields().toLowerCase().contains("signcompan")) {
+            throw BusinessException.badRequest("不允许通过变更修改签约公司/收费主体，请走合同终止+重新签约流程");
+        }
         int currentVersion = contract.getVersion() != null ? contract.getVersion() : 1;
 
         // 1. 保存历史快照（包含完整的分段和账单数据）
@@ -230,14 +240,10 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
         contract.setVersion(currentVersion + 1);
         merchantContractMapper.updateById(contract);
 
-        // TODO: 变更应用后需要删除生效日期后未支付的账单并重新生成
-        // 5. 删除生效日期后未支付的账单
-        // int deletedPlans = paymentPlanService.deleteUnpaidPlansAfterDate(contract.getId(), effectiveDate);
-        // log.info("变更应用：删除未支付账单 {} 条, contractId={}, effectiveDate={}", deletedPlans, contract.getId(), effectiveDate);
-
-        // 6. 从生效日期重新生成账单
-        // boolean regenerated = paymentPlanService.regeneratePlansFromDate(contract.getId(), effectiveDate);
-        // log.info("变更应用：重新生成账单 {}, contractId={}, effectiveDate={}", regenerated ? "成功" : "失败", contract.getId(), effectiveDate);
+        // 5. 联动重算生效日后的账单（源头校验已保证该区间无 CONFIRMED/PAID/PARTIAL 账单）
+        //    流程：删除生效日后未支付计划 → 重算月度费用 → 按期数+收费主体重新汇总生成计划
+        paymentPlanService.regeneratePlansFromDate(contract.getId(), effectiveDate);
+        log.info("合同变更账单重算完成: contractId={}, effectiveDate={}", contract.getId(), effectiveDate);
 
         // 7. 更新变更申请状态
         amendment.setStatus("APPROVED");
@@ -419,6 +425,58 @@ public class ContractAmendmentServiceImpl extends ServiceImpl<ContractAmendmentM
         labels.put("HALF_YEARLY", "半年付");
         labels.put("YEARLY", "年付");
         return labels.getOrDefault(paymentCycle, paymentCycle);
+    }
+
+    /**
+     * 校验变更生效日期（源头把关）
+     * <p>规则：
+     * <ul>
+     *   <li>生效日期必须对齐某分段起始日（账单周期边界），避免周期中间生效导致账单切割</li>
+     *   <li>生效日期必须晚于所有已锁定分段的结束日，保证变更只作用于未确认/未收款的未来区间</li>
+     * </ul>
+     * 这样从源头保证：变更区间内不存在 CONFIRMED/PAID/PARTIAL 账单，
+     * 后续账单重算只需处理未支付账单，无需面对"已收款账单如何冲抵"的难题。
+     * </p>
+     */
+    private void validateEffectiveDate(Long contractId, LocalDate effectiveDate) {
+        if (effectiveDate == null) {
+            throw BusinessException.badRequest("变更生效日期不能为空");
+        }
+        List<ContractPeriod> periods = periodService.getPeriodsByContractId(contractId);
+        if (periods == null || periods.isEmpty()) {
+            throw BusinessException.badRequest("合同无分段配置，无法发起变更");
+        }
+
+        // 1. 生效日期必须对齐某分段起始日（账单周期边界）
+        boolean aligned = false;
+        for (ContractPeriod period : periods) {
+            if (effectiveDate.equals(period.getStartDate())) {
+                aligned = true;
+                break;
+            }
+        }
+        if (!aligned) {
+            throw BusinessException.badRequest("变更生效日期必须对齐账单周期起始日（某分段的开始日期）");
+        }
+
+        // 2. 生效日期必须晚于已锁定区间（已确认/已收款账单所在分段）的结束日
+        List<Long> lockedPeriodIds = paymentPlanService.getLockedPeriodIds(contractId);
+        if (lockedPeriodIds != null && !lockedPeriodIds.isEmpty()) {
+            LocalDate maxLockedEnd = null;
+            for (ContractPeriod period : periods) {
+                if (period.getId() != null && lockedPeriodIds.contains(period.getId())) {
+                    if (period.getEndDate() != null
+                            && (maxLockedEnd == null || period.getEndDate().isAfter(maxLockedEnd))) {
+                        maxLockedEnd = period.getEndDate();
+                    }
+                }
+            }
+            if (maxLockedEnd != null && !effectiveDate.isAfter(maxLockedEnd)) {
+                throw BusinessException.badRequest(
+                        "变更生效日期必须晚于已确认/已收款的账单周期结束日（" + maxLockedEnd
+                                + "），不允许变更已生成账单的区间");
+            }
+        }
     }
 
     private MerchantContract getAndValidateContract(Long contractId) {

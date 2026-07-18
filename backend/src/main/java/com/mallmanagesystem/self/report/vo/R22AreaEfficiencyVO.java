@@ -14,6 +14,7 @@ public class R22AreaEfficiencyVO {
     private String shopName;
     private BigDecimal area;            // 铺位面积
     private String businessType;        // 当前经营模式
+    private String businessTypeName;    // 经营模式中文名
     private String merchantName;        // 商户名称
     private BigDecimal monthlySales;    // 月销售额
     private BigDecimal monthlyRent;     // 月租金收入

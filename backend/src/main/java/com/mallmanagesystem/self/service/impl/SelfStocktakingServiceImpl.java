@@ -81,6 +81,7 @@ public class SelfStocktakingServiceImpl extends ServiceImpl<SelfStocktakingMappe
         // 生成盘点单号: STK + yyyyMMdd + 4位序号
         entity.setStocktakingNo(generateStocktakingNo());
         entity.setStatus("DRAFT");
+        entity.setOrgId(SecurityUtils.getCurrentOrgId());
         entity.setCreateBy(SecurityUtils.getCurrentUsername());
         entity.setUpdateBy(SecurityUtils.getCurrentUsername());
 
@@ -339,6 +340,7 @@ public class SelfStocktakingServiceImpl extends ServiceImpl<SelfStocktakingMappe
                     // 盘盈：增加库存
                     stockService.increaseStock(
                             stocktaking.getOrgId(),
+                            stocktaking.getDeptId(),
                             stocktaking.getWarehouseId(),
                             item.getSkuId(),
                             item.getDiffQty(),
@@ -352,6 +354,7 @@ public class SelfStocktakingServiceImpl extends ServiceImpl<SelfStocktakingMappe
                     // 盘亏：减少库存（取绝对值）
                     stockService.decreaseStock(
                             stocktaking.getOrgId(),
+                            stocktaking.getDeptId(),
                             stocktaking.getWarehouseId(),
                             item.getSkuId(),
                             Math.abs(item.getDiffQty()),

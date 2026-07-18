@@ -22,11 +22,17 @@ import com.mallmanagesystem.service.IMerchantProductService;
 import com.mallmanagesystem.joint.entity.JointCommissionRate;
 import com.mallmanagesystem.joint.entity.JointContract;
 import com.mallmanagesystem.joint.mapper.JointCommissionRateMapper;
+import com.mallmanagesystem.self.entity.SelfPurchaseContractItem;
+import com.mallmanagesystem.self.mapper.SelfPurchaseContractItemMapper;
+import com.mallmanagesystem.self.entity.ProductUom;
+import com.mallmanagesystem.self.mapper.ProductUomMapper;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import javax.annotation.PostConstruct;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -49,7 +55,29 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
     private final ContractPeriodCommissionMapper contractPeriodCommissionMapper;
     private final JointCommissionRateMapper jointCommissionRateMapper;
     private final MerchantProductSkuMapper productSkuMapper;
+    private final ProductUomMapper productUomMapper;
     private final ICodeRuleService codeRuleService;
+    private final SelfPurchaseContractItemMapper selfPurchaseItemMapper;
+
+    @PostConstruct
+    public void fixMissingSkus() {
+        try {
+            List<MerchantProduct> products = lambdaQuery()
+                    .isNull(MerchantProduct::getSku)
+                    .or()
+                    .eq(MerchantProduct::getSku, "")
+                    .list();
+            if (!products.isEmpty()) {
+                for (MerchantProduct p : products) {
+                    p.setSku(p.getProductCode());
+                }
+                updateBatchById(products);
+                log.info("已自动补填 {} 条商品的SKU编码", products.size());
+            }
+        } catch (Exception e) {
+            log.warn("SKU补填失败（非致命）: {}", e.getMessage());
+        }
+    }
 
     @Override
     @Transactional
@@ -192,14 +220,15 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
 
     @Override
     public PageResult<MerchantProduct> pageList(Integer page, Integer size, String keyword,
-                                                 Long categoryId, String productType, Integer status) {
+                                                 Long categoryId, String productType, Integer status,
+                                                 String businessMode) {
         int currentPage = (page == null || page < 1) ? 1 : page;
         int pageSize = (size == null || size < 1) ? 10 : size;
         long offset = (long) (currentPage - 1) * pageSize;
 
         List<MerchantProduct> records = merchantProductMapper.selectProductPage(
-                keyword, categoryId, productType, status, offset, pageSize);
-        long total = merchantProductMapper.selectProductCount(keyword, categoryId, productType, status);
+                keyword, categoryId, productType, status, businessMode, offset, pageSize);
+        long total = merchantProductMapper.selectProductCount(keyword, categoryId, productType, status, businessMode);
 
         return PageResult.of(records, total, pageSize, currentPage);
     }
@@ -211,6 +240,9 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         product.setProductCode(productCode);
         if (product.getStatus() == null) {
             product.setStatus(1);
+        }
+        if (product.getApprovalStatus() == null) {
+            product.setApprovalStatus("DRAFT");
         }
         if (product.getProductType() == null) {
             product.setProductType("LEASE");
@@ -263,6 +295,10 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         if (product.getId() == null) {
             throw new RuntimeException("商品ID不能为空");
         }
+        MerchantProduct existing = getById(product.getId());
+        if (existing != null && "APPROVED".equals(existing.getApprovalStatus())) {
+            throw new RuntimeException("商品已审核，不可编辑");
+        }
         // 不允许修改编码
         product.setProductCode(null);
         try {
@@ -283,11 +319,14 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
             if (product == null) {
                 continue;
             }
-            // 校验是否有绑定关系
-            int bindingCount = productContractMapper.countByProductId(id);
-            if (bindingCount > 0) {
-                throw new RuntimeException("商品已绑定合同，请先解绑: " + product.getProductCode());
+            if ("APPROVED".equals(product.getApprovalStatus())) {
+                throw new RuntimeException("商品已审核，不可删除: " + product.getProductCode());
             }
+            // 未审核商品：级联删除绑定和采购明细
+            productContractMapper.delete(new LambdaQueryWrapper<MerchantProductContract>()
+                    .eq(MerchantProductContract::getProductId, id));
+            selfPurchaseItemMapper.delete(new LambdaQueryWrapper<SelfPurchaseContractItem>()
+                    .eq(SelfPurchaseContractItem::getProductId, id));
             // 校验是否已关联销售上报
             int salesCount = merchantProductMapper.countSalesReportByProductId(id);
             if (salesCount > 0) {
@@ -325,6 +364,9 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
             if (product == null) {
                 throw new RuntimeException("商品不存在");
             }
+            if ("APPROVED".equals(product.getApprovalStatus())) {
+                throw new RuntimeException("商品已审核，不可编辑");
+            }
             product.setProductName(dto.getProductName());
             product.setFullName(dto.getFullName());
             product.setPinyinCode(dto.getPinyinCode());
@@ -357,12 +399,24 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
                 product.setStatus(dto.getStatus());
             }
             product.setRemark(dto.getRemark());
+            // SKU编码为空时自动补齐（与商品编码一致）
+            if ((product.getSku() == null || product.getSku().trim().isEmpty()) && product.getProductCode() != null) {
+                product.setSku(product.getProductCode());
+            }
             product.setUpdateBy(username);
             updateById(product);
         } else {
             // 新增：创建商品主数据
             product = new MerchantProduct();
-            product.setProductCode(generateProductCode());
+            String code = dto.getProductCode();
+            if (code != null && !code.trim().isEmpty()) {
+                if (lambdaQuery().eq(MerchantProduct::getProductCode, code.trim()).count() > 0) {
+                    throw new RuntimeException("商品编码已存在: " + code.trim());
+                }
+                product.setProductCode(code.trim());
+            } else {
+                throw new RuntimeException("请填写商品编码");
+            }
             product.setProductName(dto.getProductName());
             product.setFullName(dto.getFullName());
             product.setPinyinCode(dto.getPinyinCode());
@@ -394,6 +448,10 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
             product.setAllowDecimalQty(dto.getAllowDecimalQty());
             product.setIsFresh(dto.getIsFresh());
             product.setCreateBy(username);
+            // SKU编码为空时自动生成（与商品编码一一对应）
+            if (product.getSku() == null || product.getSku().trim().isEmpty()) {
+                product.setSku(product.getProductCode());
+            }
             save(product);
         }
 
@@ -413,6 +471,10 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
                 for (MerchantProductContract existing : existingBindings) {
                     if (!submittedBindingIds.contains(existing.getId())) {
                         productContractMapper.deleteById(existing.getId());
+                        // 同步删除自营采购明细
+                        selfPurchaseItemMapper.delete(new LambdaQueryWrapper<SelfPurchaseContractItem>()
+                                .eq(SelfPurchaseContractItem::getContractId, existing.getContractId())
+                                .eq(SelfPurchaseContractItem::getProductId, existing.getProductId()));
                     }
                 }
             }
@@ -435,8 +497,19 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
                         binding.setMemberPrice(item.getMemberPrice());
                         binding.setSettlementMethod(item.getSettlementMethod());
                         binding.setIsDefault(item.getIsDefault() != null ? item.getIsDefault() : 0);
+                        if ("SELF".equals(item.getSettlementMethod())) {
+                            binding.setContractType("SELF");
+                        } else if ("JOINT".equals(item.getSettlementMethod())) {
+                            binding.setContractType("JOINT");
+                        } else {
+                            binding.setContractType("RENT");
+                        }
                         binding.setUpdateBy(username);
                         productContractMapper.updateById(binding);
+                        // 自营合同：同步更新采购明细
+                        if ("SELF".equals(binding.getContractType())) {
+                            syncSelfPurchaseItem(product, binding, username);
+                        }
                     }
                 } else {
                     // 检查是否已绑定同一合同
@@ -454,9 +527,20 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
                         existing.setWholesalePrice(item.getWholesalePrice());
                         existing.setMemberPrice(item.getMemberPrice());
                         existing.setSettlementMethod(item.getSettlementMethod());
+                        if ("SELF".equals(item.getSettlementMethod())) {
+                            existing.setContractType("SELF");
+                        } else if ("JOINT".equals(item.getSettlementMethod())) {
+                            existing.setContractType("JOINT");
+                        } else {
+                            existing.setContractType("RENT");
+                        }
                         existing.setIsDefault(item.getIsDefault() != null ? item.getIsDefault() : 0);
                         existing.setUpdateBy(username);
                         productContractMapper.updateById(existing);
+                        // 自营合同：同步更新采购明细
+                        if ("SELF".equals(existing.getContractType())) {
+                            syncSelfPurchaseItem(product, existing, username);
+                        }
                     } else {
                         // 新建绑定
                         MerchantProductContract binding = new MerchantProductContract();
@@ -468,12 +552,25 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
                         binding.setPurchasePrice(item.getPurchasePrice());
                         binding.setWholesalePrice(item.getWholesalePrice());
                         binding.setMemberPrice(item.getMemberPrice());
-                        binding.setSettlementMethod(item.getSettlementMethod() != null ? item.getSettlementMethod() : "RENT");
+                        String settleMethod = item.getSettlementMethod() != null ? item.getSettlementMethod() : "RENT";
+                        binding.setSettlementMethod(settleMethod);
+                        // 根据结算方式推断合同类型
+                        if ("SELF".equals(settleMethod)) {
+                            binding.setContractType("SELF");
+                        } else if ("JOINT".equals(settleMethod)) {
+                            binding.setContractType("JOINT");
+                        } else {
+                            binding.setContractType("RENT");
+                        }
                         binding.setIsDefault(item.getIsDefault() != null ? item.getIsDefault() : 0);
                         binding.setStatus(1);
                         binding.setSortOrder(0);
                         binding.setCreateBy(username);
                         productContractMapper.insert(binding);
+                        // 自营合同：同步创建采购明细
+                        if ("SELF".equals(binding.getContractType())) {
+                            syncSelfPurchaseItem(product, binding, username);
+                        }
                     }
                 }
             }
@@ -482,7 +579,51 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         return product;
     }
 
-    @Override
+    /**
+     * 自营合同绑定时同步创建/更新采购明细
+     */
+    private void syncSelfPurchaseItem(MerchantProduct product, MerchantProductContract binding, String username) {
+        // 未审核商品不写入采购明细
+        if (!"APPROVED".equals(product.getApprovalStatus())) {
+            return;
+        }
+        // 检查是否已存在
+        SelfPurchaseContractItem existing = selfPurchaseItemMapper.selectOne(
+                new LambdaQueryWrapper<SelfPurchaseContractItem>()
+                        .eq(SelfPurchaseContractItem::getContractId, binding.getContractId())
+                        .eq(SelfPurchaseContractItem::getProductId, product.getId()));
+        SelfPurchaseContractItem item = existing != null ? existing : new SelfPurchaseContractItem();
+        item.setContractId(binding.getContractId());
+        item.setProductId(product.getId());
+        item.setProductCode(product.getProductCode());
+        item.setProductName(product.getProductName());
+        item.setSkuCode(product.getSku());
+        item.setSpecification(product.getSpecification());
+        item.setUnit(product.getUnit());
+        item.setRetailPrice(binding.getRetailPrice());
+        item.setWholesalePrice(binding.getWholesalePrice());
+        item.setTaxRate(product.getOutputTaxRate());
+        // 含税单价 = 采购价（即绑定上的 purchasePrice）
+        if (binding.getPurchasePrice() != null) {
+            item.setTaxInclusivePrice(binding.getPurchasePrice());
+            // 去税单价 = 含税单价 / (1 + 税率/100)
+            if (product.getOutputTaxRate() != null && product.getOutputTaxRate().compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal divisor = BigDecimal.ONE.add(product.getOutputTaxRate().divide(new BigDecimal("100"), 4, BigDecimal.ROUND_HALF_UP));
+                item.setTaxExclusivePrice(binding.getPurchasePrice().divide(divisor, 4, BigDecimal.ROUND_HALF_UP));
+            } else {
+                item.setTaxExclusivePrice(binding.getPurchasePrice());
+            }
+        }
+        item.setAmount(BigDecimal.ZERO);
+        item.setUpdateBy(username);
+        if (existing != null) {
+            selfPurchaseItemMapper.updateById(item);
+        } else {
+            item.setSortOrder(0);
+            item.setCreateBy(username);
+            selfPurchaseItemMapper.insert(item);
+        }
+    }
     @Transactional
     public int batchSaveWithBinding(List<ProductSaveDTO> dtoList) {
         if (dtoList == null || dtoList.isEmpty()) {
@@ -587,6 +728,7 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         String productCode = generateProductCode();
         MerchantProduct product = new MerchantProduct();
         product.setProductCode(productCode);
+        product.setSku(productCode);
         product.setProductName(productName);
         product.setBrandId(brandId);
         product.setCategoryId(categoryId);
@@ -633,6 +775,11 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         if (skuItems == null || skuItems.isEmpty()) {
             return;
         }
+        MerchantProduct p = getById(productId);
+        if (p != null && "APPROVED".equals(p.getApprovalStatus())) {
+            throw new RuntimeException("商品已审核，不可修改SKU");
+        }
+        String productCode = (p != null && p.getProductCode() != null) ? p.getProductCode() : "";
         // 删除旧SKU
         LambdaQueryWrapper<MerchantProductSku> deleteWrapper = new LambdaQueryWrapper<MerchantProductSku>();
         deleteWrapper.eq(MerchantProductSku::getProductId, productId);
@@ -650,7 +797,12 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
             MerchantProductSku sku = new MerchantProductSku();
             sku.setId(item.getId());
             sku.setProductId(productId);
-            sku.setSkuCode(item.getSkuCode());
+            // skuCode为空时自动生成：商品编码 + 3位序号
+            String skuCode = item.getSkuCode();
+            if (skuCode == null || skuCode.trim().isEmpty()) {
+                skuCode = productCode + String.format("%03d", sortOrder + 1);
+            }
+            sku.setSkuCode(skuCode);
             sku.setSkuName(item.getSkuName());
             sku.setSkuBarcode(item.getSkuBarcode());
             sku.setPluCode(item.getPluCode());
@@ -661,10 +813,29 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
             sku.setIsDefault(item.getIsDefault());
             sku.setIsSalesReport(item.getIsSalesReport());
             sku.setIsInventoryManage(item.getIsInventoryManage());
+            sku.setRetailPrice(item.getRetailPrice());
+            sku.setCostPrice(item.getCostPrice());
+            sku.setWholesalePrice(item.getWholesalePrice());
             sku.setSortOrder(sortOrder++);
             sku.setStatus(item.getStatus() != null ? item.getStatus() : 1);
             sku.setCreateBy(username);
             productSkuMapper.insert(sku);
+
+            // 自动创建默认包装单位：以商品的计量单位作为基本单位
+            Long count = productUomMapper.selectCount(new LambdaQueryWrapper<ProductUom>()
+                    .eq(ProductUom::getSkuId, sku.getId()));
+            if (count == null || count == 0) {
+                String unit = (p != null && p.getUnit() != null) ? p.getUnit() : "件";
+                ProductUom defaultUom = new ProductUom();
+                defaultUom.setSkuId(sku.getId());
+                defaultUom.setUomName(unit);
+                defaultUom.setConversionRate(new BigDecimal("1"));
+                defaultUom.setIsBase(1);
+                defaultUom.setIsPurchase(1);
+                defaultUom.setIsRetail(1);
+                defaultUom.setStatus(1);
+                productUomMapper.insert(defaultUom);
+            }
         }
     }
 
@@ -674,6 +845,9 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
                                                   String dim2Name, List<String> dim2Values) {
         // 获取商品信息用于SKU名称
         MerchantProduct product = getById(productId);
+        if (product != null && "APPROVED".equals(product.getApprovalStatus())) {
+            throw new RuntimeException("商品已审核，不可生成SKU");
+        }
         String productName = product != null ? product.getProductName() : "";
         String productCode = product != null ? product.getProductCode() : "";
 
@@ -713,8 +887,19 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         }
 
         // 批量插入
+        String unit = (product != null && product.getUnit() != null) ? product.getUnit() : "件";
         for (MerchantProductSku sku : result) {
             productSkuMapper.insert(sku);
+            // 自动创建默认包装单位
+            ProductUom defaultUom = new ProductUom();
+            defaultUom.setSkuId(sku.getId());
+            defaultUom.setUomName(unit);
+            defaultUom.setConversionRate(new BigDecimal("1"));
+            defaultUom.setIsBase(1);
+            defaultUom.setIsPurchase(1);
+            defaultUom.setIsRetail(1);
+            defaultUom.setStatus(1);
+            productUomMapper.insert(defaultUom);
         }
 
         return result;
@@ -742,5 +927,40 @@ public class MerchantProductServiceImpl extends ServiceImpl<MerchantProductMappe
         sku.setStatus(1);
         sku.setCreateBy(username);
         return sku;
+    }
+
+    @Override
+    @Transactional
+    public void approveProduct(Long id) {
+        if (id == null) {
+            throw new RuntimeException("商品ID不能为空");
+        }
+        MerchantProduct product = getById(id);
+        if (product == null) {
+            throw new RuntimeException("商品不存在");
+        }
+        if ("APPROVED".equals(product.getApprovalStatus())) {
+            throw new RuntimeException("商品已审核，请勿重复操作");
+        }
+        product.setApprovalStatus("APPROVED");
+        try {
+            product.setApproveBy(SecurityUtils.getCurrentUsername());
+        } catch (Exception e) {
+            product.setApproveBy("system");
+        }
+        product.setApproveTime(java.time.LocalDateTime.now());
+        product.setUpdateBy(product.getApproveBy());
+        updateById(product);
+
+        // 审核通过后，同步自营合同绑定到采购明细
+        List<MerchantProductContract> bindings = productContractMapper.selectList(
+                new LambdaQueryWrapper<MerchantProductContract>()
+                        .eq(MerchantProductContract::getProductId, id));
+        String username = product.getApproveBy();
+        for (MerchantProductContract binding : bindings) {
+            if ("SELF".equals(binding.getContractType())) {
+                syncSelfPurchaseItem(product, binding, username);
+            }
+        }
     }
 }

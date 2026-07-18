@@ -47,6 +47,16 @@ public interface ISelfPurchaseReturnService {
     Result<Void> confirm(Long id);
 
     /**
+     * 提交审核（DRAFT → APPROVED）
+     */
+    Result<Void> submit(Long id);
+
+    /**
+     * 取消退货单（APPROVED → CANCELLED）
+     */
+    Result<Void> cancel(Long id);
+
+    /**
      * 删除退货单（仅草稿状态）
      *
      * @param id 退货单ID

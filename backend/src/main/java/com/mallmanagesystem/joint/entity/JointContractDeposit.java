@@ -43,6 +43,15 @@ public class JointContractDeposit implements Serializable {
     @TableField("received")
     private Integer received;
 
+    /** 收费主体ID */
+    @TableField("sign_company_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signCompanyId;
+
+    /** 收费主体名称 */
+    @TableField("sign_company_name")
+    private String signCompanyName;
+
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 

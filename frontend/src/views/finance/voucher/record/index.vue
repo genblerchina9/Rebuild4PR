@@ -41,7 +41,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             查询
           </el-button>
           <el-button @click="resetFilters">重置</el-button>

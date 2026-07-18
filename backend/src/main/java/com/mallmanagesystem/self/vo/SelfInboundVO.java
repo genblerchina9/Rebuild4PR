@@ -35,7 +35,31 @@ public class SelfInboundVO {
     private String status;
     private String statusLabel;
     private String remark;
+    private String orderType;
+    private String contractNo;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long storeId;
+    private String storeName;
+    private String bizMode;
+    private String originalNo;
+    private String validDateStart;
+    private String validDateEnd;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long buyerId;
+    private String buyerName;
+    private BigDecimal totalRetailAmount;
+    private BigDecimal totalTaxAmount;
+    private BigDecimal totalNetAmount;
     private String createBy;
     private String createTime;
+    private String approveBy;
+    private String approveTime;
+    private String inboundType;
+    private String inboundTypeLabel;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long reversalOf;
+    private String reversalOfNo;
+    private Boolean hasReversal;
+    private Boolean canReverse;
     private List<SelfInboundItemVO> items;
 }

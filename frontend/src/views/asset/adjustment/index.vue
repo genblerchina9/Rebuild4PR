@@ -40,11 +40,11 @@
 
           <el-form-item>
             <el-button type="primary" @click="handleSearch">
-              <Icon name="Search" :size="14" />
+              <Search :size="14" />
               {{ t('asset.adjustment.search') }}
             </el-button>
             <el-button @click="handleReset">
-              <Icon name="RefreshCcw" :size="14" />
+              <RefreshCcw :size="14" />
               {{ t('asset.adjustment.reset') }}
             </el-button>
           </el-form-item>
@@ -54,11 +54,11 @@
       <!-- 工具栏 -->
       <div class="toolbar-section">
         <el-button type="primary" @click="handleAdd('split')">
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('asset.adjustment.addSplit') }}
         </el-button>
         <el-button type="success" @click="handleAdd('merge')">
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('asset.adjustment.addMerge') }}
         </el-button>
         <el-button
@@ -66,7 +66,7 @@
           :disabled="selectedRows.length === 0"
           @click="handleBatchDelete"
         >
-          <Icon name="Trash2" :size="14" />
+          <Trash2 :size="14" />
           {{ t('asset.adjustment.batchDelete') }}
         </el-button>
       </div>
@@ -108,7 +108,7 @@
           <div class="form-header">
             <div class="header-left">
               <el-button @click="handleBack">
-                <Icon name="ArrowLeft" :size="14" />
+                <ArrowLeft :size="14" />
                 {{ t('asset.adjustment.backToList') }}
               </el-button>
               <span v-if="formData.orderNo" class="order-no">{{ formData.orderNo }}</span>
@@ -130,7 +130,7 @@
                   type="primary"
                   @click="switchToEdit"
                 >
-                  <Icon name="Edit" :size="14" />
+                  <Edit :size="14" />
                   {{ t('asset.adjustment.edit') }}
                 </el-button>
                 <el-button
@@ -138,7 +138,7 @@
                   type="success"
                   @click="handleApproveCurrentOrder"
                 >
-                  <Icon name="CheckCircle" :size="14" />
+                  <CheckCircle :size="14" />
                   {{ t('asset.adjustment.approve') }}
                 </el-button>
                 <el-button
@@ -146,7 +146,7 @@
                   type="danger"
                   @click="handleRejectCurrentOrder"
                 >
-                  <Icon name="XCircle" :size="14" />
+                  <XCircle :size="14" />
                   {{ t('asset.adjustment.reject') }}
                 </el-button>
                 <el-button
@@ -154,7 +154,7 @@
                   type="info"
                   @click="handleCancelCurrentOrder"
                 >
-                  <Icon name="X" :size="14" />
+                  <X :size="14" />
                   {{ t('asset.adjustment.cancel') }}
                 </el-button>
               </template>
@@ -162,7 +162,7 @@
               <template v-else>
                 <el-button @click="handleBack">{{ t('common.cancel') }}</el-button>
                 <el-button type="primary" @click="handleSave" :loading="saving">
-                  <Icon name="Save" :size="14" />
+                  <Save :size="14" />
                   {{ t('asset.adjustment.save') }}
                 </el-button>
               </template>

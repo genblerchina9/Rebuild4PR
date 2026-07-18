@@ -34,6 +34,15 @@ public class JointPaymentFee implements Serializable {
     @TableField("payment_method")
     private String paymentMethod;
 
+    /** 收费主体ID */
+    @TableField("sign_company_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signCompanyId;
+
+    /** 收费主体名称 */
+    @TableField("sign_company_name")
+    private String signCompanyName;
+
     /** 手续费率（%） */
     @TableField("fee_rate")
     private BigDecimal feeRate;

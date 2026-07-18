@@ -1,163 +1,201 @@
 <template>
   <view class="detail-page">
-    <!-- 步骤条 -->
-    <view class="steps-bar">
-      <view
-        v-for="(step, idx) in steps"
-        :key="idx"
-        class="step"
-        :class="{ done: idx < currentStep, current: idx === currentStep }"
-      >
-        <view class="step-dot">
-          <text v-if="idx < currentStep">✓</text>
-          <text v-else>{{ idx + 1 }}</text>
+    <!-- 渐变状态头 -->
+    <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+      <view class="decor"></view>
+      <view class="g-top">
+        <view class="g-back" @tap="goBack">
+          <AppIcon name="arrowLeft" color="#FFFFFF" :size="40" />
         </view>
-        <text class="step-label">{{ step }}</text>
-        <view v-if="idx < steps.length - 1" class="step-line"></view>
+        <text class="g-title">工单详情</text>
+        <view class="g-placeholder"></view>
+      </view>
+      <view class="g-body">
+        <text class="g-name">{{ detail.title || detail.orderNo || '工单详情' }}</text>
+        <view class="g-meta">
+          <text class="g-no">{{ detail.orderNo || '-' }}</text>
+          <view :class="['badge', 'badge--' + getStatusBadgeType(detail.status)]">
+            <text>{{ getStatusLabel(detail.status) }}</text>
+          </view>
+        </view>
       </view>
     </view>
 
     <!-- 内容滚动 -->
     <scroll-view scroll-y class="detail-scroll">
-      <!-- 基本信息 -->
-      <view class="info-section">
-        <view class="info-row">
-          <text class="info-key">工单编号</text>
-          <text class="info-val">{{ detail.orderNo || '-' }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-key">类型</text>
-          <text class="info-val">{{ getTypeIcon(detail.type) }} {{ getTypeLabel(detail.type) }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-key">优先级</text>
-          <view class="info-val">
-            <view class="priority" :class="'priority-' + (detail.priority || 'medium')">
-              <view class="priority-dot"></view>
-              <text>{{ getPriorityLabel(detail.priority) }}</text>
+      <!-- 步骤条 -->
+      <view class="steps-card">
+        <view class="steps">
+          <view
+            v-for="(step, idx) in steps"
+            :key="idx"
+            class="step"
+            :class="{ done: idx < currentStep, current: idx === currentStep }"
+          >
+            <view class="step-dot">
+              <AppIcon v-if="idx < currentStep" name="check" color="#FFFFFF" :size="24" />
+              <text v-else class="step-num">{{ idx + 1 }}</text>
             </view>
+            <text class="step-label">{{ step }}</text>
+            <view v-if="idx < steps.length - 1" class="step-line"></view>
           </view>
         </view>
-        <view class="info-row">
-          <text class="info-key">位置</text>
-          <text class="info-val">{{ detail.location || '-' }}</text>
+      </view>
+
+      <!-- 基本信息 -->
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">基本信息</text>
         </view>
-        <view class="info-row">
-          <text class="info-key">处理人</text>
-          <text class="info-val">{{ detail.handler || '-' }}</text>
-        </view>
-        <view class="info-row">
-          <text class="info-key">创建时间</text>
-          <text class="info-val">{{ formatDate(detail.createTime) }}</text>
+        <view class="info-card">
+          <view class="info-row">
+            <text class="info-key">工单编号</text>
+            <text class="info-val">{{ detail.orderNo || '-' }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">类型</text>
+            <view class="info-val info-val--inline">
+              <AppIcon :name="getTypeIcon(detail.type)" color="#3C3C43" :size="32" />
+              <text>{{ getTypeLabel(detail.type) }}</text>
+            </view>
+          </view>
+          <view class="info-row">
+            <text class="info-key">优先级</text>
+            <view class="info-val">
+              <view class="priority" :class="'priority-' + (detail.priority || 'medium')">
+                <view class="priority-dot"></view>
+                <text>{{ getPriorityLabel(detail.priority) }}</text>
+              </view>
+            </view>
+          </view>
+          <view class="info-row">
+            <text class="info-key">位置</text>
+            <text class="info-val">{{ detail.location || '-' }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">处理人</text>
+            <text class="info-val">{{ detail.handler || '-' }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">创建时间</text>
+            <text class="info-val">{{ formatDate(detail.createTime) }}</text>
+          </view>
         </view>
       </view>
 
       <!-- 问题描述 -->
-      <view class="section-title">
-        <text>问题描述</text>
-      </view>
-      <view class="desc-card">
-        <text class="desc-text">{{ detail.description || '暂无描述' }}</text>
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">问题描述</text>
+        </view>
+        <view class="info-card">
+          <text class="desc-text">{{ detail.description || '暂无描述' }}</text>
+        </view>
       </view>
 
       <!-- 现场照片 -->
-      <view v-if="detail.images && detail.images.length > 0" class="section-title">
-        <text>现场照片</text>
-      </view>
-      <view v-if="detail.images && detail.images.length > 0" class="photo-row">
-        <image
-          v-for="(img, idx) in detail.images"
-          :key="idx"
-          :src="resolveImageUrl(img)"
-          mode="aspectFill"
-          class="photo-thumb"
-          @tap="previewImage(img)"
-        />
+      <view v-if="detail.images && detail.images.length > 0" class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">现场照片</text>
+        </view>
+        <view class="photo-row">
+          <image
+            v-for="(img, idx) in detail.images"
+            :key="idx"
+            :src="resolveImageUrl(img)"
+            mode="aspectFill"
+            class="photo-thumb"
+            @tap="previewImage(img)"
+          />
+        </view>
       </view>
 
       <!-- 处理记录 -->
-      <view class="section-title">
-        <text>处理记录</text>
-      </view>
-      <view class="timeline">
-        <view
-          v-for="(record, idx) in timeline"
-          :key="idx"
-          class="timeline-item"
-        >
-          <view class="timeline-left">
-            <view
-              class="timeline-dot"
-              :class="idx === 0 ? 'active' : (record.type === 'done' ? 'success' : '')"
-            >
-              <text>{{ record.icon || '📝' }}</text>
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">处理记录</text>
+        </view>
+        <view class="info-card tl-card" v-if="timeline.length > 0">
+          <view
+            v-for="(record, idx) in timeline"
+            :key="idx"
+            class="tl-item"
+          >
+            <view class="tl-left">
+              <view class="tl-dot" :class="idx === 0 ? 'active' : (record.type === 'done' ? 'success' : '')">
+                <AppIcon
+                  :name="record.icon || 'edit'"
+                  :color="idx === 0 ? '#FFFFFF' : (record.type === 'done' ? '#33A45E' : '#3B6FE0')"
+                  :size="28"
+                />
+              </view>
+              <view v-if="idx < timeline.length - 1" class="tl-line"></view>
             </view>
-            <view v-if="idx < timeline.length - 1" class="timeline-line"></view>
-          </view>
-          <view class="timeline-content">
-            <text class="timeline-title">{{ record.title }}</text>
-            <text class="timeline-time">{{ record.time }} · {{ record.operator }}</text>
-            <text v-if="record.desc" class="timeline-desc">{{ record.desc }}</text>
-            <view v-if="record.photos && record.photos.length > 0" class="timeline-photos">
-              <image
-                v-for="(p, pIdx) in record.photos"
-                :key="pIdx"
-                :src="resolveImageUrl(p)"
-                mode="aspectFill"
-                class="timeline-photo"
-                @tap="previewImage(p)"
-              />
+            <view class="tl-content">
+              <text class="tl-title">{{ record.title }}</text>
+              <text class="tl-time">{{ record.time }} · {{ record.operator }}</text>
+              <text v-if="record.desc" class="tl-desc">{{ record.desc }}</text>
+              <view v-if="record.photos && record.photos.length > 0" class="tl-photos">
+                <image
+                  v-for="(p, pIdx) in record.photos"
+                  :key="pIdx"
+                  :src="resolveImageUrl(p)"
+                  mode="aspectFill"
+                  class="tl-photo"
+                  @tap="previewImage(p)"
+                />
+              </view>
             </view>
           </view>
         </view>
-
-        <!-- 空时间线 -->
-        <view v-if="timeline.length === 0" class="empty-timeline">
+        <view v-else class="empty-card">
           <text>暂无处理记录</text>
         </view>
       </view>
 
-      <!-- 评论区 -->
-      <view class="section-title">
-        <text>评论交流</text>
-        <text class="comment-count" v-if="comments.length > 0">({{ comments.length }})</text>
-      </view>
-      <view class="comment-section">
-        <!-- 评论列表 -->
-        <view v-if="comments.length > 0" class="comment-list">
-          <view v-for="(c, idx) in comments" :key="c.id || idx" class="comment-item">
-            <view class="comment-avatar">
+      <!-- 评论交流 -->
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">评论交流<text v-if="comments.length > 0" class="count">({{ comments.length }})</text></text>
+          <view class="sec-add" @tap="showCommentInput = true">
+            <AppIcon name="plus" color="#2563EB" :size="28" />
+            <text>发表</text>
+          </view>
+        </view>
+        <view class="info-card" v-if="comments.length > 0">
+          <view v-for="(c, idx) in comments" :key="c.id || idx" class="cm-item">
+            <view class="cm-avatar">
               <text>{{ (c.userName || '?').charAt(0) }}</text>
             </view>
-            <view class="comment-body">
-              <view class="comment-header">
-                <text class="comment-user">{{ c.userName || '用户' }}</text>
-                <text class="comment-type" :class="'type-' + (c.userType || 'STAFF').toLowerCase()">
+            <view class="cm-body">
+              <view class="cm-header">
+                <text class="cm-user">{{ c.userName || '用户' }}</text>
+                <text class="cm-type" :class="'type-' + (c.userType || 'STAFF').toLowerCase()">
                   {{ c.userType === 'MERCHANT' ? '商户' : '员工' }}
                 </text>
-                <text class="comment-time">{{ formatRelativeTime(c.createTime) }}</text>
+                <text class="cm-time">{{ formatRelativeTime(c.createTime) }}</text>
               </view>
-              <text class="comment-content">{{ c.content }}</text>
-              <view v-if="c.images" class="comment-images">
+              <text class="cm-content">{{ c.content }}</text>
+              <view v-if="c.images" class="cm-images">
                 <image
                   v-for="(img, imgIdx) in parseImages(c.images)"
                   :key="imgIdx"
                   :src="resolveImageUrl(img)"
                   mode="aspectFill"
-                  class="comment-img"
+                  class="cm-img"
                   @tap="previewImage(img)"
                 />
               </view>
             </view>
           </view>
         </view>
-        <view v-else class="empty-comments">
-          <text>暂无评论</text>
-        </view>
-
-        <!-- 添加评论按钮 -->
-        <view class="add-comment-btn" @tap="showCommentInput = true">
-          <text>+ 发表评论</text>
+        <view v-else class="empty-card" @tap="showCommentInput = true">
+          <text>暂无评论，点击发表</text>
         </view>
       </view>
 
@@ -182,7 +220,7 @@
       </view>
       <view
         v-if="canComplete"
-        class="action-btn btn-success"
+        class="action-btn btn-primary"
         @tap="handleComplete"
       >
         <text>完成</text>
@@ -240,7 +278,9 @@
               <text class="load-num">{{ h.processingCount || 0 }}</text>
               <text class="load-label">进行中</text>
             </view>
-            <view v-if="selectedHandlerId === (h.userId || h.id)" class="handler-check">✓</view>
+            <view v-if="selectedHandlerId === (h.userId || h.id)" class="handler-check">
+              <AppIcon name="check" color="#3B6FE0" :size="24" />
+            </view>
           </view>
         </scroll-view>
         <textarea
@@ -365,29 +405,29 @@ const currentStep = computed(() => {
 })
 
 const ACTION_META = {
-  'CREATE':         { title: '创建工单',   icon: '📋', type: 'create' },
-  'ASSIGN':         { title: '派单',       icon: '👤', type: 'assign' },
-  'POOL':           { title: '进入抢单池', icon: '📥', type: 'assign' },
-  'CLAIM':          { title: '认领工单',   icon: '🙋', type: 'accept' },
-  'ACCEPT':         { title: '接单处理',   icon: '✅', type: 'accept' },
-  'PROCESS':        { title: '处理进展',   icon: '🔧', type: 'process' },
-  'COMPLETE':       { title: '处理完成',   icon: '🎉', type: 'done' },
-  'VERIFY':         { title: '验收通过',   icon: '✓',  type: 'done' },
-  'REJECT':         { title: '验收不通过', icon: '❌', type: 'reject' },
-  'CLOSE':          { title: '归档关闭',   icon: '🔒', type: 'close' },
-  'FORCE_CLOSE':    { title: '强制关闭',   icon: '🔒', type: 'close' },
-  'CANCEL':         { title: '撤回工单',   icon: '↩',  type: 'cancel' },
-  'TRANSFER':       { title: '转单',       icon: '🔄', type: 'transfer' },
-  'SUSPEND':        { title: '挂起',       icon: '⏸',  type: 'suspend' },
-  'RESUME':         { title: '恢复处理',   icon: '▶',  type: 'process' },
-  'URGE':           { title: '催办',       icon: '⚡', type: 'urge' },
-  'SUBMIT_APPROVAL':{ title: '提交审批',   icon: '📤', type: 'create' },
+  'CREATE':         { title: '创建工单',   icon: 'list', type: 'create' },
+  'ASSIGN':         { title: '派单',       icon: 'account', type: 'assign' },
+  'POOL':           { title: '进入抢单池', icon: 'pool', type: 'assign' },
+  'CLAIM':          { title: '认领工单',   icon: 'account', type: 'accept' },
+  'ACCEPT':         { title: '接单处理',   icon: 'check', type: 'accept' },
+  'PROCESS':        { title: '处理进展',   icon: 'workorderRepair', type: 'process' },
+  'COMPLETE':       { title: '处理完成',   icon: 'checkCircle', type: 'done' },
+  'VERIFY':         { title: '验收通过',   icon: 'check',  type: 'done' },
+  'REJECT':         { title: '验收不通过', icon: 'close', type: 'reject' },
+  'CLOSE':          { title: '归档关闭',   icon: 'lock', type: 'close' },
+  'FORCE_CLOSE':    { title: '强制关闭',   icon: 'lock', type: 'close' },
+  'CANCEL':         { title: '撤回工单',   icon: 'arrowLeft',  type: 'cancel' },
+  'TRANSFER':       { title: '转单',       icon: 'reload', type: 'transfer' },
+  'SUSPEND':        { title: '挂起',       icon: 'pause',  type: 'suspend' },
+  'RESUME':         { title: '恢复处理',   icon: 'play',  type: 'process' },
+  'URGE':           { title: '催办',       icon: 'bell', type: 'urge' },
+  'SUBMIT_APPROVAL':{ title: '提交审批',   icon: 'approval', type: 'create' },
 }
 
 const timeline = computed(() => {
   var logs = detail.value.logs || []
   return logs.map(function(log) {
-    var meta = ACTION_META[log.action] || { title: log.action || '操作', icon: '📝', type: 'default' }
+    var meta = ACTION_META[log.action] || { title: log.action || '操作', icon: 'edit', type: 'default' }
     var photos = []
     if (log.images) {
       try {
@@ -446,9 +486,32 @@ const canForceClose = computed(() => {
   return isCreator || isHandler
 })
 
+// 状态栏高度
+const statusBarPx = ref(0)
+
+// 状态徽章类型映射
+function getStatusBadgeType(status) {
+  const s = (status || '').toUpperCase()
+  if (s === 'COMPLETED' || s === 'VERIFIED') return 'success'
+  if (s === 'PROCESSING' || s === 'ASSIGNED') return 'warning'
+  if (s === 'CANCELLED') return 'info'
+  if (s === 'CLOSED') return 'info'
+  if (s === 'PENDING' || s === 'POOL') return 'primary'
+  return 'primary'
+}
+function getStatusLabel(status) {
+  const s = (status || '').toUpperCase()
+  const map = {
+    CREATED: '已创建', PENDING: '待派单', POOL: '工单池',
+    ASSIGNED: '待处理', PROCESSING: '处理中', SUSPENDED: '已挂起',
+    COMPLETED: '已完成', VERIFIED: '已验收', CLOSED: '已关闭', CANCELLED: '已取消'
+  }
+  return map[s] || status || '未知'
+}
+
 function getTypeIcon(type) {
-  const icons = { repair: '🔧', inspection: '🔍', other: '📦' }
-  return icons[type] || '📋'
+  const icons = { repair: 'workorderRepair', inspection: 'workorderInspect', other: 'workorderOther' }
+  return icons[type] || 'workorder'
 }
 
 function getTypeLabel(type) {
@@ -470,9 +533,18 @@ function previewImage(url) {
   uni.previewImage({ current: resolveImageUrl(url), urls: urls })
 }
 
+function goBack() {
+  uni.navigateBack()
+}
+
 onLoad((options) => {
   orderId.value = options.id
   loadDetail()
+})
+
+onMounted(() => {
+  const sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
 })
 
 async function loadDetail() {
@@ -701,20 +773,112 @@ async function submitComment() {
 <style lang="scss" scoped>
 .detail-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-// 步骤条
-.steps-bar {
-  display: flex;
-  align-items: flex-start;
-  padding: 32rpx 24rpx;
-  background: $bg-card;
+/* 渐变状态头 */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding-bottom: 48rpx;
+  border-radius: 0 0 44rpx 44rpx;
+  overflow: hidden;
   flex-shrink: 0;
 }
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24rpx 24rpx;
+  position: relative;
+  z-index: 2;
+}
+.g-back {
+  width: 64rpx; height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.g-back-icon {
+  font-size: 44rpx;
+  color: #fff;
+  font-weight: 300;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+.g-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fff;
+}
+.g-placeholder {
+  width: 64rpx;
+}
+.g-body {
+  padding: 8rpx 36rpx 0;
+  position: relative;
+  z-index: 2;
+}
+.g-name {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.3;
+}
+.g-meta {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+.g-no {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+}
 
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.badge--primary { background: rgba(255,255,255,0.28); color: #fff; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: rgba(255,255,255,0.22); color: #fff; }
+
+/* 滚动内容 */
+.detail-scroll {
+  flex: 1;
+}
+
+/* 步骤条卡 */
+.steps-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 24rpx 28rpx 0;
+  padding: 28rpx 16rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.steps {
+  display: flex;
+  align-items: flex-start;
+}
 .step {
   display: flex;
   flex-direction: column;
@@ -723,12 +887,11 @@ async function submitComment() {
   flex: 1;
   position: relative;
 }
-
 .step-dot {
-  width: 48rpx;
-  height: 48rpx;
+  width: 44rpx;
+  height: 44rpx;
   border-radius: 50%;
-  background: $border-color;
+  background: #E5E8EE;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -737,79 +900,114 @@ async function submitComment() {
   color: #fff;
   z-index: 1;
 }
-
 .step.done .step-dot {
-  background: $color-success;
+  background: #3B6FE0;
 }
-
 .step.current .step-dot {
-  background: $brand-primary;
-  box-shadow: 0 0 0 8rpx rgba(43, 90, 237, 0.2);
+  background: #FA8C16;
+  box-shadow: 0 0 0 8rpx rgba(250,140,22,0.18);
 }
-
+.step-check {
+  font-size: 22rpx;
+  color: #fff;
+  font-weight: 700;
+}
+.step-num {
+  font-size: 22rpx;
+  color: #9AA3B2;
+}
+.step.done .step-num,
+.step.current .step-num {
+  color: #fff;
+}
 .step-label {
   font-size: 20rpx;
-  color: $text-muted;
+  color: #9AA3B2;
   text-align: center;
 }
-
 .step.done .step-label {
-  color: $color-success;
+  color: #3B6FE0;
 }
-
 .step.current .step-label {
-  color: $brand-primary;
+  color: #FA8C16;
   font-weight: 600;
 }
-
 .step-line {
   position: absolute;
-  top: 24rpx;
+  top: 22rpx;
   left: 55%;
   right: -45%;
-  height: 4rpx;
-  background: $border-color;
+  height: 2rpx;
+  background: #E5E8EE;
 }
-
 .step.done .step-line {
-  background: $color-success;
+  background: #3B6FE0;
 }
 
-.step.current .step-line {
-  background: linear-gradient(90deg, $brand-primary, $border-color);
+/* 区块 */
+.sec {
+  margin: 28rpx 28rpx 0;
 }
-
-// 滚动内容
-.detail-scroll {
+.sec-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+.sec-bar {
+  width: 8rpx; height: 30rpx;
+  background: #3B6FE0;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+}
+.sec-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1A1F36;
   flex: 1;
 }
-
-// 信息Section
-.info-section {
-  background: $bg-card;
-  margin: 16rpx 32rpx;
-  border-radius: $radius-md;
-  padding: 4rpx 0;
+.info-val--inline {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+.sec-add {
+  font-size: 24rpx;
+  color: #3B6FE0;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+}
+.count {
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-left: 6rpx;
+  font-weight: 400;
 }
 
+/* 信息卡 */
+.info-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
 .info-row {
   display: flex;
-  padding: 20rpx 28rpx;
-  font-size: 26rpx;
-
-  &:not(:last-child) {
-    border-bottom: 2rpx solid $bg-page;
-  }
+  padding: 24rpx 0;
+  font-size: 28rpx;
 }
-
+.info-row:not(:last-child) {
+  border-bottom: 1rpx solid #F6F7F9;
+}
 .info-key {
-  color: $text-secondary;
-  width: 160rpx;
+  color: #9AA3B2;
+  width: 168rpx;
   flex-shrink: 0;
+  font-size: 28rpx;
 }
-
 .info-val {
-  color: $text-primary;
+  color: #1A1F36;
   flex: 1;
   text-align: right;
   font-weight: 500;
@@ -818,516 +1016,265 @@ async function submitComment() {
   justify-content: flex-end;
 }
 
-// 优先级
+/* 优先级 */
 .priority {
   display: flex;
   align-items: center;
   gap: 8rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 600;
 }
-
 .priority-dot {
-  width: 16rpx;
-  height: 16rpx;
+  width: 14rpx;
+  height: 14rpx;
   border-radius: 50%;
 }
+.priority-high .priority-dot { background: #F5483B; }
+.priority-high { color: #F5483B; }
+.priority-medium .priority-dot { background: #FA8C16; }
+.priority-medium { color: #FA8C16; }
+.priority-low .priority-dot { background: #33A45E; }
+.priority-low { color: #33A45E; }
 
-.priority-high .priority-dot { background: $color-danger; }
-.priority-high { color: $color-danger; }
-.priority-medium .priority-dot { background: $color-warning; }
-.priority-medium { color: #D49800; }
-.priority-low .priority-dot { background: $color-success; }
-.priority-low { color: $color-success; }
-
-// Section标题
-.section-title {
-  font-size: 30rpx;
-  font-weight: 600;
-  color: $text-primary;
-  padding: 32rpx 32rpx 16rpx;
-}
-
-// 描述卡片
-.desc-card {
-  margin: 0 32rpx;
-  background: $bg-card;
-  border-radius: $radius-md;
-  padding: 24rpx 28rpx;
-}
-
+/* 描述文本 */
 .desc-text {
-  font-size: 26rpx;
-  color: $text-secondary;
-  line-height: 1.6;
+  display: block;
+  font-size: 28rpx;
+  color: #5A6273;
+  line-height: 1.7;
+  padding: 20rpx 0;
 }
 
-// 照片行
+/* 照片行 */
 .photo-row {
   display: flex;
-  gap: 12rpx;
-  padding: 0 32rpx;
+  gap: 16rpx;
   flex-wrap: wrap;
 }
-
 .photo-thumb {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 12rpx;
-  background: #F0F2F5;
+  width: 156rpx;
+  height: 156rpx;
+  border-radius: 20rpx;
+  background: #F2F4F8;
 }
 
-// 时间线
-.timeline {
-  padding: 0 32rpx;
+/* 时间线卡 */
+.tl-card {
+  padding: 28rpx;
 }
-
-.timeline-item {
+.tl-item {
   display: flex;
   gap: 24rpx;
   position: relative;
-  padding-bottom: 40rpx;
+  padding-bottom: 36rpx;
 }
-
-.timeline-left {
+.tl-item:last-child {
+  padding-bottom: 0;
+}
+.tl-left {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-
-.timeline-dot {
-  width: 48rpx;
-  height: 48rpx;
+.tl-dot {
+  width: 44rpx;
+  height: 44rpx;
   border-radius: 50%;
-  background: #E8EEFF;
+  background: #EBF3FF;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  font-size: 24rpx;
-  color: $brand-primary;
-
-  &.active {
-    background: $brand-primary;
-    color: #fff;
-  }
-
-  &.success {
-    background: #E6FFF5;
-    color: $color-success;
-  }
+  font-size: 22rpx;
 }
-
-.timeline-line {
-  width: 4rpx;
+.tl-dot.active {
+  background: #3B6FE0;
+}
+.tl-dot.success {
+  background: #EAFBEF;
+}
+.tl-line {
+  width: 2rpx;
   flex: 1;
-  background: $border-color;
+  background: #E5E8EE;
   margin-top: 8rpx;
+  min-height: 20rpx;
 }
-
-.timeline-content {
+.tl-content {
   flex: 1;
   min-width: 0;
-  padding-top: 4rpx;
+  padding-top: 2rpx;
 }
-
-.timeline-title {
+.tl-title {
   display: block;
   font-size: 28rpx;
-  font-weight: 500;
-  color: $text-primary;
+  font-weight: 600;
+  color: #1A1F36;
 }
-
-.timeline-time {
+.tl-time {
   display: block;
-  font-size: 24rpx;
-  color: $text-muted;
-  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
 }
-
-.timeline-desc {
+.tl-desc {
   display: block;
   font-size: 26rpx;
-  color: $text-secondary;
-  margin-top: 8rpx;
-  line-height: 1.5;
+  color: #5A6273;
+  margin-top: 10rpx;
+  line-height: 1.6;
 }
-
-.timeline-photos {
+.tl-photos {
   display: flex;
   gap: 12rpx;
-  margin-top: 16rpx;
+  margin-top: 14rpx;
+}
+.tl-photo {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 16rpx;
+  background: #F2F4F8;
 }
 
-.timeline-photo {
-  width: 128rpx;
-  height: 128rpx;
-  border-radius: 12rpx;
-  background: #F0F2F5;
-}
-
-.empty-timeline {
+/* 空卡 */
+.empty-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 48rpx 0;
   text-align: center;
-  padding: 40rpx;
   font-size: 26rpx;
-  color: $text-muted;
+  color: #9AA3B2;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
 }
 
-// 底部间距
-.bottom-spacer {
-  height: 240rpx;
-}
-
-// 底部操作
-.bottom-actions {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background: $bg-card;
-  padding: 24rpx 32rpx;
-  padding-bottom: calc(24rpx + env(safe-area-inset-bottom));
+/* 评论 */
+.cm-item {
   display: flex;
-  gap: 20rpx;
-  box-shadow: 0 -4rpx 24rpx rgba(0, 0, 0, 0.06);
-  z-index: 49;
+  padding: 22rpx 0;
+  gap: 18rpx;
 }
-
-.action-btn {
-  flex: 1;
-  height: 80rpx;
-  border-radius: $radius-sm;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28rpx;
-  font-weight: 600;
-
-  &:active {
-    opacity: 0.85;
-  }
+.cm-item:not(:last-child) {
+  border-bottom: 1rpx solid #F6F7F9;
 }
-
-.btn-primary {
-  background: $brand-primary;
-  color: #fff;
-  flex: 2;
-}
-
-.btn-success {
-  background: $color-success;
-  color: #fff;
-}
-
-.btn-outline {
-  background: $bg-card;
-  color: $brand-primary;
-  border: 2rpx solid $brand-primary;
-  box-sizing: border-box;
-}
-
-.btn-warning {
-  background: $color-warning;
-  color: #fff;
-}
-
-.btn-danger {
-  background: $color-danger;
-  color: #fff;
-}
-
-// 评论区样式
-.comment-section {
-  background: $bg-card;
-  margin: 16rpx 32rpx;
-  border-radius: $radius-md;
-  padding: 24rpx;
-}
-
-.comment-count {
-  font-size: 24rpx;
-  color: $text-muted;
-  margin-left: 8rpx;
-}
-
-.comment-list {
-  margin-bottom: 20rpx;
-}
-
-.comment-item {
-  display: flex;
-  padding: 16rpx 0;
-  border-bottom: 2rpx solid $bg-page;
-
-  &:last-child {
-    border-bottom: none;
-  }
-}
-
-.comment-avatar {
-  width: 64rpx;
-  height: 64rpx;
+.cm-avatar {
+  width: 64rpx; height: 64rpx;
   border-radius: 50%;
-  background: linear-gradient(135deg, $brand-primary, $brand-primary-light);
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-size: 28rpx;
+  font-size: 26rpx;
   font-weight: 600;
   flex-shrink: 0;
-  margin-right: 16rpx;
 }
-
-.comment-body {
+.cm-body {
   flex: 1;
   min-width: 0;
 }
-
-.comment-header {
+.cm-header {
   display: flex;
   align-items: center;
   margin-bottom: 8rpx;
 }
-
-.comment-user {
+.cm-user {
   font-size: 26rpx;
   font-weight: 600;
-  color: $text-primary;
+  color: #1A1F36;
   margin-right: 12rpx;
 }
-
-.comment-type {
+.cm-type {
   font-size: 20rpx;
   padding: 2rpx 12rpx;
-  border-radius: 6rpx;
+  border-radius: 8rpx;
   margin-right: 12rpx;
-
-  &.type-merchant {
-    background: #E8F4FF;
-    color: $brand-primary;
-  }
-
-  &.type-staff {
-    background: #FFF8E6;
-    color: #D49800;
-  }
 }
-
-.comment-time {
+.cm-type.type-merchant { background: #EBF3FF; color: #3B6FE0; }
+.cm-type.type-staff { background: #FFF1E0; color: #FA8C16; }
+.cm-time {
   font-size: 22rpx;
-  color: $text-muted;
+  color: #B8BFCC;
 }
-
-.comment-content {
-  font-size: 26rpx;
-  color: $text-secondary;
+.cm-content {
+  font-size: 28rpx;
+  color: #5A6273;
   line-height: 1.6;
 }
-
-.comment-images {
+.cm-images {
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
   margin-top: 12rpx;
 }
-
-.comment-img {
+.cm-img {
   width: 120rpx;
   height: 120rpx;
-  border-radius: 12rpx;
+  border-radius: 16rpx;
 }
 
-.empty-comments {
-  text-align: center;
-  padding: 40rpx 0;
-  color: $text-muted;
-  font-size: 26rpx;
-}
-
-.add-comment-btn {
-  text-align: center;
-  padding: 20rpx;
-  color: $brand-primary;
-  font-size: 26rpx;
-  font-weight: 500;
-  border-top: 2rpx solid $bg-page;
-
-  &:active {
-    opacity: 0.7;
-  }
-}
-
-// 转单弹窗
-.transfer-modal {
-  padding: 32rpx;
-  max-height: 80vh;
-  display: flex;
-  flex-direction: column;
-}
-
-.handler-list {
-  max-height: 480rpx;
-  margin: 16rpx 0;
-}
-
-.handler-item {
-  display: flex;
-  align-items: center;
-  padding: 20rpx 16rpx;
-  border-radius: $radius-md;
-  margin-bottom: 8rpx;
-  background: $bg-page;
-  position: relative;
-
-  &.selected {
-    background: #E8F0FF;
-    border: 2rpx solid $brand-primary;
-  }
-}
-
-.handler-avatar {
-  width: 64rpx;
-  height: 64rpx;
-  border-radius: 50%;
-  background: linear-gradient(135deg, $brand-primary, $brand-primary-light);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-size: 28rpx;
-  font-weight: 600;
-  flex-shrink: 0;
-  margin-right: 20rpx;
-}
-
-.handler-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.handler-name {
-  display: block;
-  font-size: 28rpx;
-  font-weight: 500;
-  color: $text-primary;
-}
-
-.handler-dept {
-  display: block;
-  font-size: 22rpx;
-  color: $text-muted;
-  margin-top: 4rpx;
-}
-
-.handler-load {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-right: 16rpx;
-}
-
-.load-num {
-  font-size: 28rpx;
-  font-weight: 600;
-  color: $color-warning;
-}
-
-.load-label {
-  font-size: 20rpx;
-  color: $text-muted;
-}
-
-.handler-check {
-  color: $brand-primary;
-  font-size: 32rpx;
-  font-weight: 700;
-}
-
-.transfer-remark {
-  width: 100%;
-  height: 120rpx;
-  padding: 16rpx 20rpx;
-  font-size: 26rpx;
-  background: $bg-page;
-  border-radius: $radius-md;
-  margin-bottom: 24rpx;
-}
-
-// 评论输入弹窗
-.comment-modal {
-  padding: 32rpx;
-}
-
-.comment-textarea {
-  width: 100%;
+/* 底部间距 */
+.bottom-spacer {
   height: 200rpx;
-  padding: 20rpx;
-  font-size: 28rpx;
-  background: $bg-page;
-  border-radius: $radius-md;
-  margin-bottom: 24rpx;
 }
 
-.modal-actions {
+/* 底部操作 */
+.bottom-actions {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: #fff;
+  padding: 18rpx 28rpx;
+  padding-bottom: calc(18rpx + env(safe-area-inset-bottom));
   display: flex;
-  gap: 20rpx;
+  gap: 18rpx;
+  box-shadow: 0 -4rpx 24rpx rgba(28,34,48,0.06);
+  z-index: 49;
+  border-top: 1rpx solid #F2F4F8;
 }
-
-.modal-btn {
+.action-btn {
   flex: 1;
-  height: 80rpx;
+  height: 92rpx;
+  border-radius: 14rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: $radius-md;
   font-size: 28rpx;
-  font-weight: 500;
-
-  &.btn-cancel {
-    background: $bg-page;
-    color: $text-secondary;
-  }
-
-  &.btn-confirm {
-    background: $brand-primary;
-    color: #fff;
-
-    &.disabled {
-    opacity: 0.5;
-  }
-  }
-
-  &.btn-danger-confirm {
-    background: #ff4d4f;
-    color: #fff;
-  }
+  font-weight: 600;
 }
-
-// 关闭工单弹窗
-.close-modal {
-  padding: 32rpx;
+.action-btn:active {
+  opacity: 0.85;
 }
-
-.modal-desc {
-  font-size: 26rpx;
-  color: $text-secondary;
-  margin-bottom: 24rpx;
-  line-height: 1.6;
+.btn-primary {
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  color: #fff;
+  flex: 2;
+  box-shadow: 0 8rpx 20rpx rgba(59,111,224,0.28);
 }
-
-.close-reason-textarea {
-  width: 100%;
-  height: 160rpx;
-  padding: 20rpx;
-  font-size: 28rpx;
-  background: $bg-page;
-  border-radius: $radius-md;
-  margin-bottom: 24rpx;
+.btn-success {
+  background: linear-gradient(135deg, #4CC38A, #33A45E);
+  color: #fff;
+}
+.btn-outline {
+  background: #fff;
+  color: #3B6FE0;
+  border: 2rpx solid #3B6FE0;
+  box-sizing: border-box;
+}
+.btn-warning {
+  background: #FFF1E0;
+  color: #FA8C16;
+  border: 2rpx solid #FA8C16;
+  box-sizing: border-box;
+}
+.btn-danger {
+  background: #FFEEEE;
+  color: #F5483B;
+  border: 2rpx solid #F5483B;
   box-sizing: border-box;
 }
 
-// 弹窗遮罩（fixed全屏）
+/* 弹窗遮罩 */
 .modal-mask {
   position: fixed;
   top: 0;
@@ -1340,20 +1287,168 @@ async function submitComment() {
   justify-content: center;
   z-index: 200;
 }
-
 .modal-content {
   width: 640rpx;
-  background: $bg-card;
-  border-radius: 24rpx;
+  background: #fff;
+  border-radius: 28rpx;
   overflow: hidden;
 }
-
 .modal-title {
   display: block;
   font-size: 32rpx;
-  font-weight: 600;
-  color: $text-primary;
+  font-weight: 700;
+  color: #1A1F36;
   text-align: center;
   margin-bottom: 24rpx;
+}
+
+/* 转单弹窗 */
+.transfer-modal {
+  padding: 36rpx;
+  max-height: 80vh;
+  display: flex;
+  flex-direction: column;
+}
+.handler-list {
+  max-height: 480rpx;
+  margin: 16rpx 0;
+}
+.handler-item {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 16rpx;
+  border-radius: 20rpx;
+  margin-bottom: 10rpx;
+  background: #F4F6FB;
+}
+.handler-item.selected {
+  background: #EBF3FF;
+  border: 2rpx solid #3B6FE0;
+}
+.handler-avatar {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 28rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+  margin-right: 20rpx;
+}
+.handler-info {
+  flex: 1;
+  min-width: 0;
+}
+.handler-name {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1F36;
+}
+.handler-dept {
+  display: block;
+  font-size: 22rpx;
+  color: #9AA3B2;
+  margin-top: 4rpx;
+}
+.handler-load {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 16rpx;
+}
+.load-num {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #FA8C16;
+}
+.load-label {
+  font-size: 20rpx;
+  color: #9AA3B2;
+}
+.handler-check {
+  color: #3B6FE0;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+.transfer-remark {
+  width: 100%;
+  height: 120rpx;
+  padding: 16rpx 20rpx;
+  font-size: 26rpx;
+  background: #F4F6FB;
+  border-radius: 20rpx;
+  margin-bottom: 24rpx;
+  box-sizing: border-box;
+}
+
+/* 评论输入弹窗 */
+.comment-modal {
+  padding: 36rpx;
+}
+.comment-textarea {
+  width: 100%;
+  height: 200rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  background: #F4F6FB;
+  border-radius: 20rpx;
+  margin-bottom: 24rpx;
+  box-sizing: border-box;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 20rpx;
+}
+.modal-btn {
+  flex: 1;
+  height: 84rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+}
+.modal-btn.btn-cancel {
+  background: #F4F6FB;
+  color: #5A6273;
+}
+.modal-btn.btn-confirm {
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  color: #fff;
+}
+.modal-btn.btn-confirm.disabled {
+  opacity: 0.5;
+}
+.modal-btn.btn-danger-confirm {
+  background: #FFEEEE;
+  color: #F5483B;
+}
+
+/* 关闭工单弹窗 */
+.close-modal {
+  padding: 36rpx;
+}
+.modal-desc {
+  font-size: 26rpx;
+  color: #5A6273;
+  margin-bottom: 24rpx;
+  line-height: 1.6;
+}
+.close-reason-textarea {
+  width: 100%;
+  height: 160rpx;
+  padding: 20rpx;
+  font-size: 28rpx;
+  background: #F4F6FB;
+  border-radius: 20rpx;
+  margin-bottom: 24rpx;
+  box-sizing: border-box;
 }
 </style>

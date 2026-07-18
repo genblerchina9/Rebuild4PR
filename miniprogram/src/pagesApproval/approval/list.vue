@@ -1,30 +1,31 @@
 <template>
-  <view class="approval-page">
-    <!-- Tab 切换 -->
-    <view class="tab-bar">
-      <view
-        class="tab-item"
-        :class="{ active: activeTab === 'todo' }"
-        @tap="switchTab('todo')"
-      >
-        <text>待审批</text>
-        <view v-if="todoCount > 0" class="tab-badge">
-          <text>{{ todoCount > 99 ? '99+' : todoCount }}</text>
+  <view class="ap-page">
+    <!-- 渐变标题头（紫） -->
+    <view class="grad-head">
+      <view class="decor"></view>
+      <view class="g-title">审批中心</view>
+      <view class="g-sub">{{ activeTab === 'todo' ? '待审批 ' + todoCount + ' 项' : '已审批 ' + list.length + ' 项' }}</view>
+    </view>
+
+    <!-- 胶囊筛选（待审批/已审批） -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view :class="['filter', { on: activeTab === 'todo' }]" @tap="switchTab('todo')">
+          <text>待审批</text>
+          <view v-if="todoCount > 0" class="filter-badge">
+            <text>{{ todoCount > 99 ? '99+' : todoCount }}</text>
+          </view>
+        </view>
+        <view :class="['filter', { on: activeTab === 'done' }]" @tap="switchTab('done')">
+          <text>已审批</text>
         </view>
       </view>
-      <view
-        class="tab-item"
-        :class="{ active: activeTab === 'done' }"
-        @tap="switchTab('done')"
-      >
-        <text>已审批</text>
-      </view>
-    </view>
+    </scroll-view>
 
     <!-- 列表 -->
     <scroll-view
       scroll-y
-      class="approval-scroll"
+      class="ap-scroll"
       :style="{ height: scrollHeight + 'px' }"
       @scrolltolower="loadMore"
       refresher-enabled
@@ -32,61 +33,46 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F4CB;</text>
+      <view v-if="!loading && list.length === 0" class="empty">
+        <AppIcon name="approval" color="#C7C7CC" :size="80" />
         <text class="empty-text">{{ activeTab === 'todo' ? '暂无待审批事项' : '暂无审批记录' }}</text>
       </view>
 
-      <!-- 审批卡片列表 -->
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="approval-card"
-        @tap="goDetail(item.id)"
-      >
-        <!-- 业务类型标签 + 状态 -->
-        <view class="card-header">
-          <view class="biz-type-tag" :style="{ backgroundColor: getBizTypeColor(item.businessType) }">
-            <text>{{ getBizTypeLabel(item.businessType) }}</text>
+      <!-- 审批卡列表 -->
+      <view class="list-card" v-if="list.length > 0">
+        <view
+          v-for="item in list"
+          :key="item.id"
+          class="li-item"
+          @tap="goDetail(item.id)"
+        >
+          <view class="li-ico" :style="{ background: getBizTypeIconBg(item.businessType) }">
+            <AppIcon :name="getBizTypeIcon(item.businessType)" color="#1C1C1E" :size="36" />
           </view>
-          <view class="status-badge" :class="'status-' + getActionType(item)">
-            <text>{{ getActionLabel(item) }}</text>
+          <view class="li-txt">
+            <view class="li-top">
+              <view class="biz-tag" :style="{ background: getBizTypeColor(item.businessType) }">
+                <text>{{ getBizTypeLabel(item.businessType) }}</text>
+              </view>
+              <text class="li-t">{{ item.businessTitle || item.taskName || '审批任务' }}</text>
+            </view>
+            <text class="li-s">申请人：{{ item.assigneeName || '-' }}</text>
+            <text class="li-s2">编号 {{ item.processInstanceId || '-' }} · {{ formatRelativeTime(activeTab === 'todo' ? item.receiveTime : item.completeTime) }}</text>
           </view>
-        </view>
-
-        <!-- 标题 -->
-        <text class="card-title">{{ item.businessTitle || item.taskName || '审批任务' }}</text>
-
-        <!-- 信息行 -->
-        <view class="card-meta">
-          <view class="meta-row">
-            <text class="meta-label">流程编号</text>
-            <text class="meta-value meta-value--id">{{ item.processInstanceId || '-' }}</text>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getActionType(item)]">
+              <text>{{ getActionLabel(item) }}</text>
+            </view>
+            <view v-if="activeTab === 'todo'" class="li-hint">
+              <text>去处理 </text>
+              <AppIcon name="arrowRight" color="#C7C7CC" :size="24" />
+            </view>
           </view>
-          <view class="meta-row">
-            <text class="meta-label">申请人</text>
-            <text class="meta-value">{{ item.assigneeName || '-' }}</text>
-          </view>
-          <view class="meta-row">
-            <text class="meta-label">{{ activeTab === 'todo' ? '接收时间' : '处理时间' }}</text>
-            <text class="meta-value">{{ formatRelativeTime(activeTab === 'todo' ? item.receiveTime : item.completeTime) }}</text>
-          </view>
-        </view>
-
-        <!-- 底部操作提示 -->
-        <view v-if="activeTab === 'todo'" class="card-footer">
-          <text class="card-footer-hint">点击查看详情并处理</text>
-          <text class="card-arrow">&#x203A;</text>
         </view>
       </view>
 
-      <!-- 加载更多 -->
-      <view v-if="loading" class="loading-more">
-        <text>加载中...</text>
-      </view>
-      <view v-if="!loading && noMore && list.length > 0" class="loading-more">
-        <text>没有更多了</text>
-      </view>
+      <view v-if="loading" class="loading-more"><text>加载中...</text></view>
+      <view v-if="!loading && noMore && list.length > 0" class="loading-more"><text>没有更多了</text></view>
     </scroll-view>
   </view>
 </template>
@@ -111,12 +97,12 @@ const queryParams = reactive({
 
 // 业务类型映射
 var bizTypeMap = {
-  CONTRACT: { label: '合同', color: '#E8EEFF' },
-  BILLING: { label: '账单', color: '#FFF8E6' },
-  RENOVATION: { label: '筹备', color: '#E6FFF5' },
-  INTENTION: { label: '意向', color: '#FFE8EB' },
-  TERMINATION: { label: '终止', color: '#F0F2F5' },
-  WORK_ORDER: { label: '工单', color: '#E8F4FF' }
+  CONTRACT: { label: '合同', color: '#E8EEFF', iconBg: '#F3EEFF', icon: 'contract' },
+  BILLING: { label: '账单', color: '#FFF8E6', iconBg: '#FFF1E0', icon: 'finance' },
+  RENOVATION: { label: '筹备', color: '#E6FFF5', iconBg: '#EAFBEF', icon: 'renovation' },
+  INTENTION: { label: '意向', color: '#FFE8EB', iconBg: '#FFEEEE', icon: 'intention' },
+  TERMINATION: { label: '终止', color: '#F0F2F5', iconBg: '#F2F4F8', icon: 'termination' },
+  WORK_ORDER: { label: '工单', color: '#E8F4FF', iconBg: '#EBF3FF', icon: 'workorder' }
 }
 
 function getBizTypeLabel(type) {
@@ -125,6 +111,19 @@ function getBizTypeLabel(type) {
 
 function getBizTypeColor(type) {
   return (bizTypeMap[type] || {}).color || '#F0F2F5'
+}
+
+function getBizTypeIconBg(type) {
+  return (bizTypeMap[type] || {}).iconBg || '#F2F4F8'
+}
+
+/**
+ * 获取业务类型图标语义名
+ * @param {string} type
+ * @returns {string}
+ */
+function getBizTypeIcon(type) {
+  return (bizTypeMap[type] || {}).icon || 'list'
 }
 
 function getActionLabel(item) {
@@ -146,8 +145,8 @@ function getActionType(item) {
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
   var statusBarH = sysInfo.statusBarHeight || 0
-  // 导航栏88rpx≈44px + tab栏88rpx≈44px + TabBar(如果来自TabBar页面)
-  scrollHeight.value = sysInfo.windowHeight - 44
+  // 渐变头部(~180rpx) + 筛选(~80rpx) = ~260rpx => approx 130px
+  scrollHeight.value = sysInfo.windowHeight - 180
   loadData()
 })
 
@@ -218,193 +217,221 @@ function goDetail(id) {
 </script>
 
 <style lang="scss" scoped>
-.approval-page {
+.ap-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-// Tab切换
-.tab-bar {
-  display: flex;
-  background: $bg-card;
-  border-bottom: 2rpx solid $bg-page;
+/* 渐变标题头（紫） */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #9B8CFF 0%, #722ED1 100%);
+  padding: 32rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
+}
+
+/* 胶囊筛选 */
+.filters {
+  white-space: nowrap;
+  padding: 24rpx 28rpx 16rpx;
   flex-shrink: 0;
 }
-
-.tab-item {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24rpx 0;
-  font-size: 28rpx;
-  font-weight: 500;
-  color: $text-secondary;
-  position: relative;
-
-  &.active {
-    color: $brand-primary;
-    font-weight: 600;
-
-    &::after {
-      content: '';
-      position: absolute;
-      bottom: 0;
-      left: 30%;
-      right: 30%;
-      height: 6rpx;
-      background: $brand-primary;
-      border-radius: 3rpx;
-    }
-  }
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
 }
-
-.tab-badge {
-  position: absolute;
-  top: 12rpx;
-  right: 25%;
-  min-width: 32rpx;
-  height: 32rpx;
-  padding: 0 8rpx;
-  border-radius: 16rpx;
-  background: $color-danger;
-  display: flex;
+.filter {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: 20rpx;
+  gap: 8rpx;
+  padding: 14rpx 34rpx;
+  border-radius: 36rpx;
+  font-size: 26rpx;
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
+  flex-shrink: 0;
+}
+.filter.on {
+  background: #722ED1;
   color: #fff;
   font-weight: 600;
 }
-
-// 滚动区域
-.approval-scroll {
-  flex: 1;
-  padding-bottom: 32rpx;
-}
-
-// 审批卡片
-.approval-card {
-  background: $bg-card;
-  border-radius: $radius-md;
-  margin: 16rpx 32rpx;
-  padding: 28rpx;
-  box-shadow: $shadow-card;
-
-  &:active {
-    transform: scale(0.985);
-  }
-}
-
-.card-header {
+.filter-badge {
+  min-width: 32rpx;
+  height: 32rpx;
+  border-radius: 16rpx;
+  background: #FFEEEE;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 16rpx;
+  justify-content: center;
+  padding: 0 8rpx;
+}
+.filter-badge text {
+  font-size: 20rpx;
+  color: #F5483B;
+  line-height: 1;
+}
+.filter.on .filter-badge {
+  background: rgba(255,255,255,0.3);
+}
+.filter.on .filter-badge text {
+  color: #fff;
 }
 
-.biz-type-tag {
+.ap-scroll {
+  flex: 1;
+}
+
+/* 白卡列表 */
+.list-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx 28rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.li-item {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
+}
+.li-item:last-child {
+  border-bottom: none;
+}
+.li-ico {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-top {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.biz-tag {
   display: inline-flex;
   align-items: center;
-  padding: 6rpx 16rpx;
-  border-radius: 8rpx;
-  font-size: 22rpx;
+  padding: 4rpx 14rpx;
+  border-radius: 10rpx;
+  flex-shrink: 0;
+}
+.biz-tag text {
+  font-size: 20rpx;
   font-weight: 600;
-  color: $text-primary;
+  color: #1A1F36;
 }
-
-.status-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 4rpx 16rpx;
-  border-radius: 8rpx;
-  font-size: 22rpx;
-  font-weight: 600;
-}
-
-.status-warning {
-  background: #FFF8E6;
-  color: #D49800;
-}
-
-.status-success {
-  background: #E6FFF5;
-  color: $color-success;
-}
-
-.status-danger {
-  background: #FFE8EB;
-  color: $color-danger;
-}
-
-.status-info {
-  background: #F0F2F5;
-  color: $color-info;
-}
-
-.card-title {
-  display: block;
+.li-t {
   font-size: 28rpx;
   font-weight: 600;
-  color: $text-primary;
-  margin-bottom: 16rpx;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 8rpx;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-.card-meta {
+.li-s2 {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
+  flex-shrink: 0;
   display: flex;
-  flex-wrap: wrap;
-  gap: 16rpx;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10rpx;
 }
-
-.meta-row {
-  display: flex;
-  align-items: center;
-  gap: 8rpx;
-  font-size: 24rpx;
-}
-
-.meta-label {
-  color: $text-muted;
-}
-
-.meta-value {
-  color: $text-secondary;
-
-  &--id {
-    font-family: monospace;
-    font-size: 20rpx;
-    color: $text-muted;
-  }
-}
-
-.card-footer {
+.li-hint {
+  font-size: 22rpx;
+  color: #722ED1;
+  font-weight: 500;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 4rpx;
+}
+
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-text {
+  font-size: 28rpx;
+  color: #9AA3B2;
+  display: block;
   margin-top: 20rpx;
-  padding-top: 20rpx;
-  border-top: 2rpx solid $bg-page;
 }
 
-.card-footer-hint {
-  font-size: 24rpx;
-  color: $brand-primary;
-}
-
-.card-arrow {
-  font-size: 32rpx;
-  color: $text-muted;
-}
-
-// 加载更多
 .loading-more {
   text-align: center;
-  padding: 24rpx;
+  padding: 28rpx;
   font-size: 24rpx;
-  color: $text-muted;
+  color: #B8BFCC;
 }
 </style>

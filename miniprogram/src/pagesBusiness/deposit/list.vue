@@ -1,75 +1,74 @@
-<template>
-  <view class="deposit-page">
-    <!-- KPI 卡片 -->
-    <view class="kpi-cards">
-      <view class="kpi-card kpi-card--balance">
-        <view class="kpi-label">可用余额</view>
-        <view class="kpi-value">¥{{ formatMoney(summary.totalBalance) }}</view>
-      </view>
-      <view class="kpi-right">
+﻿<template>
+  <view class="dp-page">
+    <!-- 渐变标题头（橙）+ KPI -->
+    <view class="grad-head">
+      <view class="decor"></view>
+      <view class="g-title">保证金</view>
+      <view class="g-sub">余额 ¥{{ formatMoney(summary.totalBalance) }}</view>
+
+      <!-- KPI 卡片 -->
+      <view class="kpi-row">
+        <view class="kpi-main">
+          <text class="kpi-label">可用余额</text>
+          <text class="kpi-value">¥{{ formatMoney(summary.totalBalance) }}</text>
+        </view>
+        <view class="kpi-divider"></view>
         <view class="kpi-mini">
-          <view class="kpi-mini__value">¥{{ formatMoney(summary.totalAmount) }}</view>
-          <view class="kpi-mini__label">保证金总额</view>
+          <text class="km-value">¥{{ formatMoney(summary.totalAmount) }}</text>
+          <text class="km-label">保证金总额</text>
         </view>
         <view class="kpi-mini">
-          <view class="kpi-mini__value">{{ summary.totalCount || 0 }}</view>
-          <view class="kpi-mini__label">笔</view>
+          <text class="km-value">{{ summary.totalCount || 0 }}</text>
+          <text class="km-label">笔</text>
         </view>
       </view>
     </view>
 
-    <!-- Tab 筛选 -->
-    <view class="filter-tabs">
-      <view
-        v-for="tab in tabs"
-        :key="tab.key"
-        :class="['filter-tab', { 'filter-tab--active': currentTab === tab.key }]"
-        @click="switchTab(tab.key)"
-      >
-        <text>{{ tab.label }}</text>
-        <view v-if="tab.count > 0" class="filter-tab__badge">
-          <text>{{ tab.count }}</text>
+    <!-- 胶囊筛选 -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view
+          v-for="tab in tabs"
+          :key="tab.key"
+          :class="['filter', { on: currentTab === tab.key }]"
+          @click="switchTab(tab.key)"
+        >
+          <text>{{ tab.label }}</text>
+          <view v-if="tab.count > 0" class="filter-badge">
+            <text>{{ tab.count }}</text>
+          </view>
         </view>
       </view>
-    </view>
+    </scroll-view>
 
     <!-- 列表 -->
-    <view class="list-area">
-      <view v-if="loading" class="loading-wrap">
-        <text class="loading-text">加载中...</text>
-      </view>
-      <view v-else-if="list.length === 0" class="empty-wrap">
+    <view class="dp-list">
+      <view v-if="loading" class="empty"><text class="empty-text">加载中...</text></view>
+      <view v-else-if="filteredList.length === 0" class="empty">
+        <AppIcon name="deposit" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无保证金记录</text>
       </view>
-      <view v-else>
+
+      <view class="list-card" v-if="filteredList.length > 0">
         <view
-          v-for="item in list"
+          v-for="item in filteredList"
           :key="item.id"
-          class="deposit-card"
+          class="li-item"
           @click="goDetail(item)"
         >
-          <view class="deposit-card__header">
-            <view class="deposit-card__title">
-              <text>{{ item.feeItemName || item.depositType || '保证金' }}</text>
-            </view>
-            <StatusTag :status="getStatusTag(item.status)" :text="getStatusText(item.status)" />
+          <view class="li-ico" :style="{ background: iconBg(item.status) }">
+            <AppIcon name="deposit" color="#1C1C1E" :size="36" />
           </view>
-          <view class="deposit-card__info">
-            <view class="deposit-card__row">
-              <text class="label">编号：</text>
-              <text>{{ item.depositNo }}</text>
-            </view>
-            <view class="deposit-card__row" v-if="item.contractNo">
-              <text class="label">关联合同：</text>
-              <text>{{ item.contractNo }}</text>
-            </view>
+          <view class="li-txt">
+            <text class="li-t">{{ item.feeItemName || item.depositType || '保证金' }}</text>
+            <text class="li-s">{{ item.depositNo }}{{ item.contractNo ? ' · ' + item.contractNo : '' }}</text>
+            <text class="li-s2">余额 ¥{{ formatMoney(item.balance) }} · 总额 ¥{{ formatMoney(item.totalAmount) }}</text>
           </view>
-          <view class="deposit-card__footer">
-            <view class="deposit-card__amount">
-              <text class="deposit-card__balance">¥{{ formatMoney(item.balance) }}</text>
-              <text class="deposit-card__total">总额 ¥{{ formatMoney(item.totalAmount) }}</text>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getStatusType(item.status)]">
+              <text>{{ getStatusText(item.status) }}</text>
             </view>
-            <view class="deposit-card__arrow">></view>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
       </view>
@@ -82,7 +81,7 @@ import { ref, computed, onMounted } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { getMyDeposits, getDepositSummary } from '@/api/deposit'
 import { useUserStore } from '@/stores/user'
-import StatusTag from '@/components/StatusTag/index.vue'
+// StatusTag 已用内置 badge 替代
 
 const userStore = useUserStore()
 
@@ -135,6 +134,26 @@ function getStatusText(status) {
     CLOSED: '已结清'
   }
   return map[status] || status
+}
+
+// 状态 → 徽章类型
+function getStatusType(status) {
+  const map = {
+    PENDING: 'warning',
+    COLLECTED: 'success',
+    DEDUCTING: 'warning',
+    REFUNDING: 'warning',
+    REFUNDED: 'info',
+    CLOSED: 'info'
+  }
+  return map[status] || 'info'
+}
+
+// 图标软背景
+function iconBg(status) {
+  if (status === 'COLLECTED') return '#FFF1E0'
+  if (status === 'REFUNDED' || status === 'CLOSED') return '#F2F4F8'
+  return '#FFF1E0'
 }
 
 async function loadSummary() {
@@ -201,180 +220,243 @@ onShow(() => {
 </script>
 
 <style lang="scss" scoped>
-.deposit-page {
+.dp-page {
   min-height: 100vh;
-  background: $bg-page;
-  padding: 0 24rpx 32rpx;
+  background: #F4F6FB;
 }
 
-.kpi-cards {
+/* 渐变标题头（橙） */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #34D399 0%, #10B981 100%);
+  padding: 32rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.9);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
+}
+
+/* KPI 区（嵌入头部） */
+.kpi-row {
+  margin-top: 28rpx;
+  background: rgba(255,255,255,0.22);
+  border-radius: 28rpx;
+  padding: 28rpx 24rpx;
   display: flex;
   align-items: center;
-  background: linear-gradient(135deg, #155DFC 0%, #193CB8 100%);
-  border-radius: 24rpx;
-  padding: 32rpx;
-  margin-bottom: 24rpx;
-  box-shadow: 0 4rpx 16rpx rgba(21, 93, 252, 0.3);
+  position: relative;
+  z-index: 2;
 }
-
-.kpi-card--balance {
-  flex: 1;
-  .kpi-label {
-    font-size: 24rpx;
-    color: rgba(255, 255, 255, 0.75);
-    margin-bottom: 8rpx;
-  }
-  .kpi-value {
-    font-size: 44rpx;
-    font-weight: bold;
-    color: #FFFFFF;
-  }
+.kpi-main {
+  flex: 1.2;
 }
-
-.kpi-right {
-  display: flex;
-  flex-direction: column;
-  gap: 16rpx;
-  border-left: 1rpx solid rgba(255, 255, 255, 0.2);
-  padding-left: 24rpx;
-  margin-left: 24rpx;
+.kpi-label {
+  display: block;
+  font-size: 22rpx;
+  color: rgba(255,255,255,0.85);
 }
-
+.kpi-value {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 6rpx;
+}
+.kpi-divider {
+  width: 1rpx;
+  height: 64rpx;
+  background: rgba(255,255,255,0.3);
+  margin: 0 20rpx;
+}
 .kpi-mini {
-  text-align: right;
-  &__value {
-    font-size: 28rpx;
-    font-weight: 600;
-    color: #FFFFFF;
-  }
-  &__label {
-    font-size: 20rpx;
-    color: rgba(255, 255, 255, 0.65);
-    margin-top: 2rpx;
-  }
+  flex: 1;
+  text-align: center;
+}
+.km-value {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #fff;
+}
+.km-label {
+  display: block;
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.8);
+  margin-top: 4rpx;
 }
 
-.filter-tabs {
-  display: flex;
-  gap: 12rpx;
-  padding: 16rpx 0;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
+/* 胶囊筛选 */
+.filters {
+  white-space: nowrap;
+  padding: 24rpx 28rpx 16rpx;
+  flex-shrink: 0;
 }
-
-.filter-tab {
-  display: flex;
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
+}
+.filter {
+  display: inline-flex;
   align-items: center;
   gap: 8rpx;
-  padding: 12rpx 24rpx;
-  border-radius: 999rpx;
-  background: #F1F5F9;
-  white-space: nowrap;
+  padding: 14rpx 30rpx;
+  border-radius: 36rpx;
   font-size: 26rpx;
-  color: $text-secondary;
-  transition: all 0.2s;
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
   flex-shrink: 0;
-
-  &--active {
-    background: #1D293D;
-    color: #FFFFFF;
-  }
-
-  &__badge {
-    background: $brand-primary;
-    border-radius: 999rpx;
-    padding: 2rpx 10rpx;
-    font-size: 18rpx;
-    color: #FFFFFF;
-  }
-
-  &--active &__badge {
-    background: rgba(255, 255, 255, 0.25);
-  }
 }
-
-.list-area {
-  flex: 1;
+.filter.on {
+  background: #10B981;
+  color: #fff;
+  font-weight: 600;
 }
-
-.loading-wrap,
-.empty-wrap {
+.filter-badge {
+  min-width: 30rpx;
+  height: 30rpx;
+  border-radius: 16rpx;
+  background: #FFEEEE;
   display: flex;
-  justify-content: center;
   align-items: center;
-  padding: 80rpx 0;
-
-  .loading-text,
-  .empty-text {
-    font-size: 26rpx;
-    color: $text-muted;
-  }
+  justify-content: center;
+  padding: 0 8rpx;
+}
+.filter-badge text {
+  font-size: 20rpx;
+  color: #F5483B;
+  line-height: 1;
+}
+.filter.on .filter-badge {
+  background: rgba(255,255,255,0.3);
+}
+.filter.on .filter-badge text {
+  color: #fff;
 }
 
-.deposit-card {
-  background: #FFFFFF;
+/* 列表区 */
+.dp-list {
+  padding: 0 28rpx 28rpx;
+}
+
+.list-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.li-item {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
+}
+.li-item:last-child {
+  border-bottom: none;
+}
+.li-ico {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-emoji {
+  font-size: 36rpx;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-t {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s2 {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10rpx;
+}
+.li-arrow {
+  font-size: 32rpx;
+  color: #B8BFCC;
+  line-height: 1;
+}
+
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
   border-radius: 20rpx;
-  padding: 28rpx;
-  margin-bottom: 20rpx;
-  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.06);
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
 
-  &__header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 16rpx;
-  }
-
-  &__title {
-    font-size: 30rpx;
-    font-weight: 600;
-    color: $text-primary;
-  }
-
-  &__info {
-    margin-bottom: 16rpx;
-  }
-
-  &__row {
-    display: flex;
-    font-size: 24rpx;
-    color: $text-secondary;
-    margin-bottom: 6rpx;
-
-    .label {
-      color: $text-muted;
-      margin-right: 4rpx;
-    }
-  }
-
-  &__footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-top: 16rpx;
-    border-top: 1rpx solid #F1F5F9;
-  }
-
-  &__amount {
-    display: flex;
-    flex-direction: column;
-    gap: 4rpx;
-  }
-
-  &__balance {
-    font-size: 34rpx;
-    font-weight: bold;
-    color: $color-success;
-  }
-
-  &__total {
-    font-size: 22rpx;
-    color: $text-muted;
-  }
-
-  &__arrow {
-    font-size: 28rpx;
-    color: $text-muted;
-  }
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
+}
+.empty-icon {
+  font-size: 96rpx;
+  display: block;
+}
+.empty-text {
+  font-size: 28rpx;
+  color: #9AA3B2;
+  display: block;
+  margin-top: 20rpx;
 }
 </style>

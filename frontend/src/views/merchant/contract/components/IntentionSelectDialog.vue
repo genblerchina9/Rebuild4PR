@@ -19,7 +19,7 @@
       @input="handleSearch"
     >
       <template #prefix>
-        <Icon name="Search" :size="16" />
+        <Search :size="16" />
       </template>
     </el-input>
 

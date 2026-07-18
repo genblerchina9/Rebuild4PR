@@ -52,7 +52,7 @@
             </el-option>
           </el-select>
           <div class="form-tip">
-            <Icon name="Info" :size="16" />
+            <Info :size="16" />
             {{ t('systemMgmt.dept.leaderPermTip') }}
           </div>
         </el-form-item>
@@ -83,7 +83,7 @@
             style="width: 100%"
           />
           <div class="form-tip">
-            <Icon name="Info" :size="16" />
+            <Info :size="16" />
             {{ t('systemMgmt.dept.effectiveTimeTip') }}
           </div>
         </el-form-item>

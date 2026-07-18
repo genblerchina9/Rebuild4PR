@@ -25,4 +25,6 @@ public interface JointReportMapper {
     Map<String, Object> selectR12CurrentGuarantee(@Param("p") Map<String, Object> params);
 
     List<Map<String, Object>> selectR12SalesTrend(@Param("p") Map<String, Object> params);
+
+    List<Map<String, Object>> selectR12MerchantList(@Param("p") Map<String, Object> params);
 }

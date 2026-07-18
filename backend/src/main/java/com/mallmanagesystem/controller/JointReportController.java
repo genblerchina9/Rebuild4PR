@@ -36,7 +36,7 @@ public class JointReportController {
 
     @GetMapping("/r12-dashboard")
     @PreAuthorize("hasAuthority('report:r12')")
-    public Result<PartnerDashboardVO> r12Dashboard(JointReportQueryDTO dto) {
+    public Result<?> r12Dashboard(JointReportQueryDTO dto) {
         return jointReportService.r12Dashboard(dto);
     }
 }

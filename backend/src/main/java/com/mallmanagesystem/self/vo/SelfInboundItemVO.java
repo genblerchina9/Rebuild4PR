@@ -26,4 +26,14 @@ public class SelfInboundItemVO {
     private BigDecimal taxAmount;
     private BigDecimal netAmount;
     private String batchNo;
+    private String skuBarcode;
+    private Integer orderQty;
+    private Integer orderSubQty;
+    private Integer receivedSubQty;
+    private BigDecimal taxInclusivePrice;
+    private BigDecimal taxExclusivePrice;
+    private BigDecimal retailPrice;
+    private String purchaseUom;
+    private BigDecimal conversionRate;
+    private Integer isGift;
 }

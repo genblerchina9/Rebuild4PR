@@ -97,7 +97,7 @@ public class SelfInventoryLossServiceTest {
         assertTrue(result.isSuccess());
         // Verify decreaseStock called with Math.abs(-5) = 5
         verify(stockService).decreaseStock(
-                eq(1L), eq(1L), eq(101L), eq(5),
+                eq(1L), eq(null), eq(1L), eq(101L), eq(5),
                 eq(new BigDecimal("100.00")), eq(null));
     }
 
@@ -119,7 +119,7 @@ public class SelfInventoryLossServiceTest {
         assertTrue(result.isSuccess());
         // Verify increaseStock called with qty=3
         verify(stockService).increaseStock(
-                eq(1L), eq(1L), eq(101L), eq(3),
+                eq(1L), eq(null), eq(1L), eq(101L), eq(3),
                 eq(new BigDecimal("100.00")), eq(null),
                 eq(null), eq(null), any(LocalDate.class));
     }

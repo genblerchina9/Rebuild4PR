@@ -25,11 +25,11 @@
       </el-select>
 
       <el-dropdown trigger="click" @command="handleCommand" v-if="activeFloorId">
-        <el-button link class="floor-action-btn"><Icon name="MoreVertical" :size="14" /></el-button>
+        <el-button link class="floor-action-btn"><MoreVertical :size="14" /></el-button>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item command="edit"><Icon name="Pencil" :size="14" style="margin-right:6px" />{{ t('common.edit') }}</el-dropdown-item>
-            <el-dropdown-item command="delete"><Icon name="Trash2" :size="14" style="margin-right:6px;color:var(--danger)" />{{ t('common.delete') }}</el-dropdown-item>
+            <el-dropdown-item command="edit"><Pencil :size="14" style="margin-right:6px" />{{ t('common.edit') }}</el-dropdown-item>
+            <el-dropdown-item command="delete"><Trash2 :size="14" style="margin-right:6px;color:var(--danger)" />{{ t('common.delete') }}</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>

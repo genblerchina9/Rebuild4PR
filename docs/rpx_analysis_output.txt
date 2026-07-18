@@ -1,0 +1,799 @@
+================================================================================
+FILE: BHSXSBB.rpx
+CHINESE: ['微软雅黑', '序号', '门店', '部门代码', '部门名称', '销售金额', '含税含券', '含税不含券', '销售成本', '含税', '不含税不含券', '销售金额16%', '不含税', '销售金额10%', '销售金额其他%', '税金合计', '税金16%', '税金10%', '税金其他', '经销成本', '代销成本', '联营成本', '成本合计', '优惠金额', '折扣分摊金额']
+COLUMNS: ['ds1.CHAN_NAME', 'ds1.COST_AMO3', 'ds1.COST_TAX_AMO', 'ds1.DISC_ALLO_AMO', 'ds1.GIVE_AMO', 'ds1.OUCODE', 'ds1.OUNAME', 'ds1.SALE_AMO', 'ds1.SALE_TAX_AMO', 'ds1.SALE_TOTAL', 'ds1.TAX']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adacc.dc_sku_daydata']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: SELECT U.ID OU_ID,C.`name` CHAN_NAME,U.CODE OUCODE,U.NAME OUNAME,SUM(A.SALE_TAX_AMO) SALE_TAX_AMO, SUM(A.SALE_TAX_AMO+A.`GIVE_AMO`) SALE_TOTAL, SUM(A.SALE_TAX_AMO-A.SALE_AMO) TAX, SUM(A.COST_TAX_AMO) COST_TAX_AMO, SUM(A.SALE_AMO) SALE_AMO,SUM(A.GIVE_AMO) GIVE_AMO,SUM(A.DISC_ALLO_AMO) DISC_ALLO_AMO,SUM(COST_AMO) COST_AMO, SUM(SALE_AMO-COST_AMO) ML FROM adacc.dc_sku_daydata A,adpub.T_ACL_OU B,adacc.
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE -- ) GROUP BY U.ID,U.CODE ,U.NA
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE -- ) GROUP BY U.ID,U.CODE ,U.NAME ,C.`name` if(@OU==null,@OU,@OU+'%') if(@OU==
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE -- ) GROUP BY U.ID,U.CODE ,U.NAME ,C.`name` if(@OU==null,@OU,@OU+'%') if(@OU==null,@OU,@OU+'%') DATE_START DATE_END JC @USER_ID @USER_ID -com.raqsoft.report.usermodel.SQLDataSetConfig | ds2 YZJ SELECT U.ID 
+
+================================================================================
+FILE: BMFKLXS.rpx
+CHINESE: ['序号', '微软雅黑', '日期', '门店', '部门代码', '部门名称', '商品代码', '商品名', '合同扣率', '实际扣率', '销售数量', '销售金额', '含券', '优惠金额', '销售成本', '不含税', '折扣金额', '合同号', '商户代码', '商户名', '合计', '部门', '商户', '日期start', '日期end']
+COLUMNS: ['ds1.BMDM', 'ds1.BMMC', 'ds1.HTH', 'ds1.HTKL', 'ds1.JSKL', 'ds1.MD', 'ds1.SHDM', 'ds1.SHMC', 'ds1.SPDM', 'ds1.SPMC', 'ds1.XSCB_BHS', 'ds1.XSJE', 'ds1.XSSL', 'ds1.YHJE', 'ds1.ZKJE']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adacc']
+ARGS: ['arg1', 'arg9']
+SQL[0]: SELECT ${LX1} RQ,b.`code` BMDM,b.`name` BMMC,d.`code` SPDM,e.`NAME` SPMC,a.`SETTLE_RATE_CONT` htkl,a.`SETTLE_RATE` jskl,c.`CODE` SHDM,c.`NAME` SHMC,g.name md,a.cont_no HTH, SUM(a.`SALE_NUM`) xssl,SUM(a.`SALE_AMOUNT`+a.`GIVE_AMOUNT`) xsje,SUM(a.`GIVE_AMOUNT`) yhje, SUM(a.`DISC_AMOUNT`) zkje,SUM(a.`SALE_COST`) xscb_bhs,SUM(a.`SALE_COST_TAX`) xscb_hs FROM adacc.`dc_joint_sku_settle_day` a,adacc.`t_ac
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},b.`code`,b.`na
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},b.`code`,b.`name`,d.`code`,e.`NAME`,a.`SETTLE_RATE_CONT`,a.`S
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},b.`code`,b.`name`,d.`code`,e.`NAME`,a.`SETTLE_RATE_CONT`,a.`SETTLE_RATE`,c.`CODE`,c.`NAME`,g.name,a.cont_no ORDER BY ${LX1},b.`code`,d.`code`; HTKL HTKL SJKL SJKL BMDM BMDM KSRQ JSRQ CONT_N
+
+================================================================================
+FILE: BMFSDXS.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '合计', '部门销售占比', '实时销售趋势', '同比销售趋势', '对比日期', '部门销售趋势', '新宋体', '宋体', '部门', '部门级别', '日期1', '日期2', '日期start', '日期end']
+COLUMNS: ['ds1.CODE', 'ds1.NAME', 'ds1.XSJE10', 'ds1.XSJE11', 'ds1.XSJE12', 'ds1.XSJE13', 'ds1.XSJE14', 'ds1.XSJE15', 'ds1.XSJE16', 'ds1.XSJE17', 'ds1.XSJE18', 'ds1.XSJE19', 'ds1.XSJE20', 'ds1.XSJE21', 'ds1.XSJE22', 'ds1.XSJE23', 'ds1.XSJE9']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7']
+SQL[0]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND A.ACCOUNTING_DATE>=? AND A
+SQL[1]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND A.ACCOUNTING_DATE>=? AND A.ACCOUNTING_DATE<=? GROUP BY A.ACCOUNTING_DATE,
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND A.ACCOUNTING_DATE>=? AND A.ACCOUNTING_DATE<=? GROUP BY A.ACCOUNTING_DATE,C.CODE,C.NAME if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') @USER_ID @USER_ID @arg3 @arg4 -com.raqsoft.report.
+SQL[3]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND A.ACCOUNTING_DATE>=? AND A.ACCOUNTING_DATE<=? GROUP BY A.ACCOUNTING_DATE,C.CODE,C.NAME if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') @USER_ID @USER_ID @arg3 @arg4 -com.raqsoft.report.usermodel.SQLDataSetConfig ds2 YZJ 7SELECT C.COD
+
+================================================================================
+FILE: BMRQFSDQS.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '合计', '部门销售占比', '销售金额', '销售对比', '新宋体', '宋体', '部门', '部门级别', '日期1', '日期2', '时段1', '时段2', '日期3', '日期4', '时段3', '时段4']
+COLUMNS: ['ds1.CODE', 'ds1.NAME', 'ds1.XSJE10', 'ds1.XSJE11', 'ds1.XSJE12', 'ds1.XSJE13', 'ds1.XSJE14', 'ds1.XSJE15', 'ds1.XSJE16', 'ds1.XSJE17', 'ds1.XSJE18', 'ds1.XSJE19', 'ds1.XSJE20', 'ds1.XSJE21', 'ds1.XSJE22', 'ds1.XSJE23', 'ds1.XSJE9', 'ds1.ZJE']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT DATE_FORMAT(A.ACCOUNTING_DATE,'%Y-%m-%d')RQ,C.CODE,C.NAME,SUM(SALE_AMOUNT)ZJE, SUM(CASE (SUBSTR(A.TIME_INTERVAL1,1)) WHEN '90' THEN (1*A.SALE_AMOUNT)ELSE(0*A.SALE_AMOUNT) END )AS XSJE9, SUM(CASE (SUBSTR(A.TIME_INTERVAL1,1,2)) WHEN '10' THEN (1*A.SALE_AMOUNT)ELSE(0*A.SALE_AMOUNT) END )AS XSJE10, SUM(CASE (SUBSTR(A.TIME_INTERVAL1,1,2)) WHEN '11' THEN (1*A.SALE_AMOUNT)ELSE(0*A.SALE_AMOUNT) END
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (C.CODE LIKE ? OR ? IS NUL
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (C.CODE LIKE ? OR ? IS NULL) AND A.ACCOUNTING_DATE>=? AND A.ACCOUNTING_DA
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (C.CODE LIKE ? OR ? IS NULL) AND A.ACCOUNTING_DATE>=? AND A.ACCOUNTING_DATE<=? AND (SUBSTR(A.TIME_INTERVAL1,1,2)>=? OR ? IS NULL) AND (SUBSTR(A.TIME_INTERVAL2,1,2)<=? OR ? IS NULL) GROUP BY A.ACCOUNTIN
+
+================================================================================
+FILE: BMSFQHZ.rpx
+CHINESE: ['序号', '门店', '优惠券名称', '部门代码', '部门名称', '发券金额', '用券金额', '合计', '优惠券', '促销活动', '部门', '部门级次', '开始日期', '结束日期']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adchanl.cm_benefit_prom_ou_sum']
+ARGS: ['arg1']
+SQL[0]: select(MD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CODE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(YQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ 
+SQL[1]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CODE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(YQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum
+SQL[2]: select(CODE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(YQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) 
+SQL[3]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(YQJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq C dCR C A A A A c # MD ' = YHQ + CXHD # = BM + 
+
+================================================================================
+FILE: BMSKFS.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '收款方式', '销售金额', '合计']
+COLUMNS: []
+TABLES: ['ADACC.DC_SUPPLIER_PAYMETHOD_SALE', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: select(DAILY_DATE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKFS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog ?@ S?@ ?@ ?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 D
+SQL[1]: select(BMDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKFS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog ?@ S?@ ?@ ?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp 
+SQL[2]: select(BMMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKFS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog ?@ S?@ ?@ ?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq C dD
+SQL[3]: select(SKFS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog ?@ S?@ ?@ ?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq C dDH C A A A A ! LX arg1 @ LX1 arg1 if(@LX==2,'2','A.DAI
+
+================================================================================
+FILE: BMXSBS.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '销售金额', '变化', '销售笔数', '销售件数', '折扣金额', '优惠金额', '客单价', '件单价', '连带率', '宋体', '合计', '部门', '同比']
+COLUMNS: []
+TABLES: ['AD', 'ADACC.DC', 'ADACC.DC_ONLY_OU_SALE_DAY', 'ADPUB.T', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: SELECT ${HZ1} RQ,C.CODE,C.NAME, SUM(A.SALE_AMOUNT) XSJE, SUM(A.DEAL_TIME)XSBS, SUM(A.SALE_NUM)XSSL, SUM(A.DISC_AMOUNT)ZKJE, SUM(GIVE_AMOUNT)YHJE FROM ADACC.DC_ONLY_OU_SALE_DAY A, ADACC.T_ACL_OU B,ADACC.`t_acl_ou` C WHERE A.OU_ID=B.ID AND (B.CODE LIKE ? OR ? IS NULL) AND DATE_FORMAT(A.ACCOUNTING_DATE,'%Y-%m-%d')>= ? AND DATE_FORMAT(A.ACCOUNTING_DATE,'%Y-%m-%d')<= ? AND B.CODE LIKE CONCAT(C.CODE,'%'
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${HZ1},C.CODE,C.NAME i
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${HZ1},C.CODE,C.NAME if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${HZ1},C.CODE,C.NAME if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') @YearMonth1 @YearMonth2 JC @USER_ID @USER_ID -com.raqsoft.report.usermodel.SQLDataSetConfig P ds2 YZJ SELECT ${H
+
+================================================================================
+FILE: BMXSHZ.rpx
+CHINESE: ['序号', '微软雅黑', '日期', '部门代码', '部门名称', '核算方式', '经营面积', '销售金额', '含税含券', '销项金额', '含税不含券', '优惠金额', '含税', '折扣金额', '销售成本', '不含税', '税金', '调账成本', '毛利', '部门号', '营业额含税', '销项税额', '销售金额含税', '销售成本不含税', '销售成本含税']
+COLUMNS: []
+TABLES: ['ADACC.DC_SUPP_PURSALESTOCK_DAY', 'ADACC.MD_SUPPLIER_DEF', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT NAME FROM ADACC.MD_SUPPLIER_DEF WHERE CODE=G.SUPPLIER_CODE) AS aName, SUM(G.SALE_TAX_AMO+G.GIVE_AMO) , SUM(G.SALE_AMO+G.GIVE_AMO) , SUM(G.SALE_TAX_AMO-G.SALE_AMO) , SUM(G.SALE_TAX_AMO) , SUM(G.SALE_AMO) , SUM(G.DISC_AMO) , SUM(G.COST_AMO) , SUM(G.COST_TAX_AMO) , SUM(G.SALE_TAX_AMO-G.SALE_AMO) , SUM(G.ADJUST_COST) , SUM(G.GIVE_AMO) FROM ADACC.DC_SUPP_PURSALESTOCK_DAY G, ADPUB.T_ACL_OU B, ADA
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND DATE_FORMAT(G.DAILY_DATE,'
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND DATE_FORMAT(G.DAILY_DATE,'%Y-%m-%d')>=? AND DATE_FORMAT(G.DAILY_DATE,'%Y-
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND DATE_FORMAT(G.DAILY_DATE,'%Y-%m-%d')>=? AND DATE_FORMAT(G.DAILY_DATE,'%Y-%m-%d')<=? AND (G.CHANL_ID IN (?) OR '!EOF' IN (?)) AND (H.CONT_NO = ? OR ? IS NULL) GROUP BY ${LX1}, B.CODE ,B.NAME, (CASE G.AC
+
+================================================================================
+FILE: Brand_Sale_Hzbb.rpx
+CHINESE: ['序号', '微软雅黑', '日期', '品牌', '部门', '商户', '合同号', '销售数量', '品牌级次', '销售金额', '含税', '优惠金额', '折扣金额', '合计', '日期start', '日期end', '级次']
+COLUMNS: ['ds1.BNAME', 'ds1.CONT_NO', 'ds1.DISC_AMOUNT', 'ds1.GIVE_AMOUNT', 'ds1.GYSDM', 'ds1.JC', 'ds1.NAME', 'ds1.SALE_AMOUNT', 'ds1.SALE_NUM']
+TABLES: ['ADACC.DC_SKU_DAYDATA', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: SELECT DATE_FORMAT(A.DAILY_DATE,'%Y-%m-%d') RQ, CONCAT('(',E.CODE,')',' ',E.NAME) GYSDM, A.CONT_NO, C.NAME BNAME, B.CODE,B.NAME, C.LEVEL JC, SUM(A.SALE_NUM) AS SALE_NUM, SUM(A.SALE_TAX_AMO+A.GIVE_AMO) SALE_AMOUNT, SUM(A.DISC_AMO) DISC_AMOUNT, SUM(A.GIVE_AMO) GIVE_AMOUNT FROM ADACC.DC_SKU_DAYDATA A, ADPUB.T_ACL_OU B, ADACC.MD_BRAND_DEF C, ADACC.ZS_CONTRACT D, ADACC.MD_SUPPLIER_DEF E WHERE A.OU_ID=B
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (C.LEVEL= ? OR ? IS NULL) 
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (C.LEVEL= ? OR ? IS NULL) GROUP BY DATE_FORMAT(A.DAILY_DATE,'%Y-%m-%d'),C
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (C.LEVEL= ? OR ? IS NULL) GROUP BY DATE_FORMAT(A.DAILY_DATE,'%Y-%m-%d'),C.NAME,B.CODE,B.NAME,CONCAT('(',E.CODE,')',' ',E.NAME),A.CONT_NO HAVING SUM(A.SALE_TAX_AMO+A.GIVE_AMO) <>0 ORDER BY DATE_FORMAT(A
+
+================================================================================
+FILE: CFGM.rpx
+CHINESE: ['序号', '等线 Light', '会员卡', '门店', '卡类型', '购买次数', '金额', '手机号', '购买次数, SUM(A.amount) as 金额,E.MOBILEPHONE']
+COLUMNS: ['ds1.KLX', 'ds1.MDMC', 'ds1.MOBILEPHONE']
+TABLES: ['adchanl.CM_CONSUME_RECORD_HI', 'adchanl.CM_CONSUME_RECORD_HIS']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(CARD_NO) pp aq ? "0 Light S?@ S?@ S?@ S?@ ( ds1.MDMC pp aq ? "0 Light S?@ S?@ S?@ S?@ ( ds1.KLX pp aq ? "0 Light S?@ S?@ S?@ S?@ ( ds1. pp aq ? "0 Light S?@ S?@ S?@ S?@ ( ds1. pp aq ? "0 Light S?@ S?@ S?@ S?@ ( ds1.MOBILEPHONE pp aq C dCR C A A A A " RQ1 arg1 " RQ2 arg2 ( channelid arg1 ( = CARD_TYPE arg2 -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ SELECT B.CARD_NO,C.NAME MDMC,D.
+SQL[1]: SELECT B.CARD_NO,C.NAME MDMC,D.NAME KLX,COUNT(DISTINCT A.ID) as , SUM(A.amount) as ,E.MOBILEPHONE FROM adchanl.CM_CONSUME_RECORD_HIS A,adchanl.cm_card_info B,adacc.bd_channel_def C, adchanl.card_type_def D,adchanl.MEMBER_PERSONINFO E WHERE DATE_FORMAT(A.ACCOUNT_DATE, '%Y-%m-%d')>=? AND DATE_FORMAT(A.ACCOUNT_DATE, '%Y-%m-%d')<=? AND (A.channelid in (?) or '!EOF' IN (?)) AND A.CARD_ID=B.CARD_ID AND 
+
+================================================================================
+FILE: COUPON_Day_Summary.rpx
+CHINESE: ['序号', '日期', '卡类型', '优惠券名称', '上期金额', '存款金额', '取款金额', '并卡金额', '消费金额', '调整金额', '前台返券金额', '后台返利金额', '停车场消费金额', '预存增值金额', '期末金额', '合计']
+COLUMNS: []
+TABLES: ['adacc.cm_benefit_dailysheet']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: select B.DAILY_DATE,sum(B.INIT_AMOUNT) SQYE,sum(B.DEPOSIT_AMOUNT) CKJE, sum(B.WITHDRAW_AMOUNT) QKJE, sum(B.DUMP_AMOUNT) BKJE,sum(B.SALE_AMOUNT) XFJE,sum(B.ADJUST_AMOUNT) TZJE , sum(B.END_AMOUNT) QMYE,SUM(RETURN_AMOUNT) QTFQ,SUM(REBATE_AMOUNT) HTFL,SUM(PARK_AMOUNT) PARK_SALE, SUM(B.PRESAVE_AMOUNT) YCZZ, X.NAME HYKNAME,Y.NAME YHQMC from adacc.cm_benefit_dailysheet B,adchanl.card_type_def X,adchanl.M
+
+================================================================================
+FILE: COUPON_Month_Summary.rpx
+CHINESE: ['序号', '卡类型', '优惠券名称', '上期余额', '存款金额', '取款金额', '并卡金额', '消费金额', '调整金额', '前台返券金额', '后台返利金额', '停车场收费金额', '预存增值金额', '期末余额', '合计']
+COLUMNS: []
+TABLES: ['ada', 'adacc.cm_benefit_dailysheet']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: SELECT A.CARD_TYPE,A.benefit_id,SUM(B.INIT_AMOUNT) INIT_AMOUNT FROM (select card_type,benefit_id,min(daily_date) daily_date from adacc.cm_benefit_dailysheet D,ADPUB.AD_SALE_INTERVAL E where D.daily_date >=E.START_DATE AND E.YEARMONTH=?*100+? group by card_type,benefit_id) A,adacc.cm_benefit_dailysheet B WHERE A.CARD_TYPE =B.CARD_TYPE AND A.daily_date=B.daily_date AND A.benefit_id=B.benefit_id grou
+SQL[1]: select card_type,benefit_id,min(daily_date) daily_date from adacc.cm_benefit_dailysheet D,ADPUB.AD_SALE_INTERVAL E where D.daily_date >=E.START_DATE AND E.YEARMONTH=?*100+? group by card_type,benefit_id) A,adacc.cm_benefit_dailysheet B WHERE A.CARD_TYPE =B.CARD_TYPE AND A.daily_date=B.daily_date AND A.benefit_id=B.benefit_id group by A.CARD_TYPE ,A.benefit_id ) QC, (SELECT A.CARD_TYPE ,A.benefit_i
+SQL[2]: SELECT A.CARD_TYPE ,A.benefit_id,SUM(B.END_AMOUNT) END_AMOUNT FROM (select card_type,benefit_id,MAX(daily_date) daily_date from adacc.cm_benefit_dailysheet D,ADPUB.AD_SALE_INTERVAL E where D.daily_date <=E.END_DATE AND E.YEARMONTH=?*100+? group by card_type,benefit_id) A,adacc.cm_benefit_dailysheet B WHERE A.CARD_TYPE =B.CARD_TYPE AND A.daily_date=B.daily_date AND A.benefit_id=B.benefit_id group b
+SQL[3]: select card_type,benefit_id,MAX(daily_date) daily_date from adacc.cm_benefit_dailysheet D,ADPUB.AD_SALE_INTERVAL E where D.daily_date <=E.END_DATE AND E.YEARMONTH=?*100+? group by card_type,benefit_id) A,adacc.cm_benefit_dailysheet B WHERE A.CARD_TYPE =B.CARD_TYPE AND A.daily_date=B.daily_date AND A.benefit_id=B.benefit_id group by A.CARD_TYPE ,A.benefit_id) QM where B.benefit_id=Y.ID AND Y.BENE_T
+
+================================================================================
+FILE: COUPON_Year_Summary.rpx
+CHINESE: ['序号', '卡类型', '优惠券名称', '上期余额', '存款金额', '取款金额', '并卡金额', '消费金额', '调整金额', '前台返券金额', '后台返利金额', '停车场收费金额', '预存增值金额', '期末余额', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.AD_SALE_INTERVAL', 'adacc.cm_benefit_dailysheet']
+ARGS: ['arg1', 'arg2']
+SQL[0]: SELECT ROUND(YEARMONTH/100) YEAR,MIN(START_DATE) START_DATE,MAX(END_DATE) END_DATE fROM ADPUB.AD_SALE_INTERVAL WHERE ROUND(YEARMONTH/100)=? GROUP BY ROUND(YEARMONTH/100) ) Z, (SELECT A.CARD_TYPE,A.BENEFIT_ID,SUM(B.INIT_AMOUNT) INIT_AMOUNT FROM (select card_type,BENEFIT_ID,min(daily_date) daily_date from adacc.cm_benefit_dailysheet D,(SELECT ROUND(YEARMONTH/100) YEAR,MIN(START_DATE) START_DATE,MAX(
+SQL[1]: SELECT A.CARD_TYPE,A.BENEFIT_ID,SUM(B.INIT_AMOUNT) INIT_AMOUNT FROM (select card_type,BENEFIT_ID,min(daily_date) daily_date from adacc.cm_benefit_dailysheet D,(SELECT ROUND(YEARMONTH/100) YEAR,MIN(START_DATE) START_DATE,MAX(END_DATE) END_DATE fROM ADPUB.AD_SALE_INTERVAL WHERE ROUND(YEARMONTH/100)=? GROUP BY ROUND(YEARMONTH/100)) E where D.daily_date >=E.START_DATE group by card_type,BENEFIT_ID) A,
+SQL[2]: select card_type,BENEFIT_ID,min(daily_date) daily_date from adacc.cm_benefit_dailysheet D,(SELECT ROUND(YEARMONTH/100) YEAR,MIN(START_DATE) START_DATE,MAX(END_DATE) END_DATE fROM ADPUB.AD_SALE_INTERVAL WHERE ROUND(YEARMONTH/100)=? GROUP BY ROUND(YEARMONTH/100)) E where D.daily_date >=E.START_DATE group by card_type,BENEFIT_ID) A,adacc.cm_benefit_dailysheet B WHERE A.CARD_TYPE =B.CARD_TYPE AND A.da
+SQL[3]: SELECT ROUND(YEARMONTH/100) YEAR,MIN(START_DATE) START_DATE,MAX(END_DATE) END_DATE fROM ADPUB.AD_SALE_INTERVAL WHERE ROUND(YEARMONTH/100)=? GROUP BY ROUND(YEARMONTH/100)) E where D.daily_date >=E.START_DATE group by card_type,BENEFIT_ID) A,adacc.cm_benefit_dailysheet B WHERE A.CARD_TYPE =B.CARD_TYPE AND A.daily_date=B.daily_date AND A.BENEFIT_ID=B.BENEFIT_ID group by A.CARD_TYPE ,A.BENEFIT_ID) QC,
+
+================================================================================
+FILE: CashierTimeReport.rpx
+CHINESE: ['收款台分时段销售报表', '收款台', '宋体', '日期', '收款员', '时段', '收款额', '交易笔数', '退货笔数', '收款额占比(%)', '交易笔数占比(%)', '合计', '门店']
+COLUMNS: []
+TABLES: ['ADCHANL.PM_CASHDESK', 'ADMOB.OM_PA', 'ADMOB.OM_PAST_SALESRECORD_H', 'ADPUB.T_ACL_ROLEDATA', 'adacc.BD_CHANNEL_DEF']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+SQL[0]: SELECT SKT,XSJE,RY,NAME, CONCAT(SUBSTR((SJ1+100000),3,2),':',SUBSTR((SJ1+100000),5,2),'-',SUBSTR((SJ2+100000),3,2),':',SUBSTR((SJ2+100000),5,2))SJD,M, COUNT FROM (SELECT C.CASHDESK_NO AS SKT,B.ID AS RY,B.NAME AS NAME,IFNULL(SUM(A.PAID_AMOUNT),0)XSJE,(CASE FLOOR(MINUTE(A.SALE_TIME)/30) WHEN '0'THEN DATE_FORMAT(A.SALE_TIME,'%H')*100 ELSE DATE_FORMAT(A.SALE_TIME,'%H')*100+30 END)SJ1, (CASE FLOOR(MINU
+SQL[1]: SELECT C.CASHDESK_NO AS SKT,B.ID AS RY,B.NAME AS NAME,IFNULL(SUM(A.PAID_AMOUNT),0)XSJE,(CASE FLOOR(MINUTE(A.SALE_TIME)/30) WHEN '0'THEN DATE_FORMAT(A.SALE_TIME,'%H')*100 ELSE DATE_FORMAT(A.SALE_TIME,'%H')*100+30 END)SJ1, (CASE FLOOR(MINUTE(A.SALE_TIME)/30) WHEN '0'THEN DATE_FORMAT(A.SALE_TIME,'%H')*100+30 ELSE DATE_FORMAT(A.SALE_TIME,'%H')*100+100 END) AS SJ2, FLOOR(MINUTE(A.SALE_TIME)/30) as M,CO
+SQL[2]: SELECT o.id FROM adacc.BD_CHANNEL_DEF O WHERE exists(select 1 from adacc.BD_CHANNEL_DEF B ,adacc.BD_CHANNEL_DEF B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM adacc.BD_CHANNEL_DEF O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP 
+SQL[3]: select 1 from adacc.BD_CHANNEL_DEF B ,adacc.BD_CHANNEL_DEF B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM adacc.BD_CHANNEL_DEF O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY FLOOR(MINUTE(A.SALE_TIME)/30),HOUR(A.SALE_TIME) OR
+
+================================================================================
+FILE: CashierTimeReportTrend.rpx
+CHINESE: ['收款台分时段销售趋势报表(营业额)', '宋体', '收款台', '日期', '部门', "收款台:',CASHDESK_NO) AS SKT FROM ADCHANL.PM_CASHDESK", "日期:',ACCOUNTING_DATE)AS RQ FROM ADMOB.OM_SALESRECORD_H A"]
+COLUMNS: []
+TABLES: ['ADCHANL.PM_CASHDESK', 'ADMOB.OM_PAST_SALESRECORD_H', 'ADMOB.OM_SALESRECORD_H', 'ADPUB.T_ACL_ROLEDATA', 'adacc.BD_CHANNEL_DEF']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+SQL[0]: select(SKT) pp aq ? "0 Dialog ? ? S?@ S?@ ( ds5.group(RQ;RQ:1) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SJD) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.group(SKT;SKT:1) pp aq ? A4 B3"0 Dialog S?@ S?@ S?@ S?@ * ( $ds3.select(XSJE,SKT==A4 AND SJD==B3) pp aq C dD C A A A A % arg1 % arg2 ( arg3 & USER_ID arg4 -com.raqsoft.report.usermodel.SQLDataSetConfig E ds1 YZJ
+SQL[1]: select(SJD) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.group(SKT;SKT:1) pp aq ? A4 B3"0 Dialog S?@ S?@ S?@ S?@ * ( $ds3.select(XSJE,SKT==A4 AND SJD==B3) pp aq C dD C A A A A % arg1 % arg2 ( arg3 & USER_ID arg4 -com.raqsoft.report.usermodel.SQLDataSetConfig E ds1 YZJ [SELECT SKT,XSJE,CONCAT(SUBSTR((SJ1+100000),3,2),':',SUBSTR((SJ1+100000),5,2),'-',SUBSTR((SJ2+100000),3,2),':',SUBSTR((SJ2+100000),5,2))
+SQL[2]: select(XSJE,SKT==A4 AND SJD==B3) pp aq C dD C A A A A % arg1 % arg2 ( arg3 & USER_ID arg4 -com.raqsoft.report.usermodel.SQLDataSetConfig E ds1 YZJ [SELECT SKT,XSJE,CONCAT(SUBSTR((SJ1+100000),3,2),':',SUBSTR((SJ1+100000),5,2),'-',SUBSTR((SJ2+100000),3,2),':',SUBSTR((SJ2+100000),5,2))SJD FROM (SELECT C.CASHDESK_NO AS SKT,IFNULL(SUM(A.PAID_AMOUNT),0)XSJE,(CASE FLOOR(MINUTE(A.SALE_TIME)/30) WHEN '0'TH
+SQL[3]: SELECT SKT,XSJE,CONCAT(SUBSTR((SJ1+100000),3,2),':',SUBSTR((SJ1+100000),5,2),'-',SUBSTR((SJ2+100000),3,2),':',SUBSTR((SJ2+100000),5,2))SJD FROM (SELECT C.CASHDESK_NO AS SKT,IFNULL(SUM(A.PAID_AMOUNT),0)XSJE,(CASE FLOOR(MINUTE(A.SALE_TIME)/30) WHEN '0'THEN DATE_FORMAT(A.SALE_TIME,'%H')*100 ELSE DATE_FORMAT(A.SALE_TIME,'%H')*100+30 END)SJ1, (CASE FLOOR(MINUTE(A.SALE_TIME)/30) WHEN '0'THEN DATE_FORMAT
+
+================================================================================
+FILE: CashierTimeReportTrend_Dealcount.rpx
+CHINESE: ['收款台号', '收款台', '部门', '日期']
+COLUMNS: []
+TABLES: ['ADMOB.OM_PAST_SALESRECORD_H', 'ADMOB.om_past_salesrecord_h', 'ADPUB.T_ACL_ROLEDATA', 'adacc.BD_CHANNEL_D', 'adacc.BD_CHANNEL_DEF']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6']
+SQL[0]: select(CASHDESK_NO) pp aq ? "0 Dialog ? ? ? S?@ ! ( ds4.select(ACCOUNTING_DATE) pp aq ? "0 Dialog ? ? ? ? pp aq ? "0 Dialog ? ?@ S?@ S?@ pp aq ? "0 Dialog ?@ ?@ S?@ S?@ pp aq ? "0 Dialog ? S?@ ? ? pp aq ? "0 Dialog S?@ S?@ S?@ S?@ pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.group(Hour;Hour:1) pp aq ? "0 Dialog ? S?@ ? ? pp aq ? "0 Dialog S?@ S?@ S?@ S?@ * ( $ds1.group(CASHDESK_NO;CASHDESK_NO:1) pp aq 
+SQL[1]: select(ACCOUNTING_DATE) pp aq ? "0 Dialog ? ? ? ? pp aq ? "0 Dialog ? ?@ S?@ S?@ pp aq ? "0 Dialog ?@ ?@ S?@ S?@ pp aq ? "0 Dialog ? S?@ ? ? pp aq ? "0 Dialog S?@ S?@ S?@ S?@ pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.group(Hour;Hour:1) pp aq ? "0 Dialog ? S?@ ? ? pp aq ? "0 Dialog S?@ S?@ S?@ S?@ * ( $ds1.group(CASHDESK_NO;CASHDESK_NO:1) pp aq ? B4 C3"0 Dialog S?@ S?@ S?@ S?@ 4 ( .ds3.select(Count,C
+SQL[2]: select(Count,CASHDESK_NO==B4 AND Hour==C3) pp aq C dDH C A A A A . % arg1 % arg2 ( arg4 ! LX arg5 [ LX1 arg6 9case(@LX,1,"AND A.SALE_RE =0",2,"AND A.SALE_RE =1") & USER_ID arg3 -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ 'SELECT B.CASHDESK_NO,HOUR(A.SALE_TIME) as Hour,count(*) as Count FROM ADMOB.OM_PAST_SALESRECORD_H A, ADCHANL.PM_CASHDESK B, ADACC.BD_CHANNEL_DEF C WHERE A.CASHDESK_ID=
+SQL[3]: SELECT B.CASHDESK_NO,HOUR(A.SALE_TIME) as Hour,count(*) as Count FROM ADMOB.OM_PAST_SALESRECORD_H A, ADCHANL.PM_CASHDESK B, ADACC.BD_CHANNEL_DEF C WHERE A.CASHDESK_ID=B.ID AND A.PAY_CHANNEL=C.ID AND (C.CODE LIKE ? OR ? IS NULL) AND A.ACCOUNTING_DATE =? AND (B.CASHDESK_NO LIKE ? OR ? IS NULL) AND C.ID IN (SELECT o.id FROM adacc.BD_CHANNEL_DEF O WHERE exists(select 1 from adacc.BD_CHANNEL_DEF B ,ada
+
+================================================================================
+FILE: CouponAccount_DealRecord.rpx
+CHINESE: ['序号', '会员卡号', '优惠券', '有效期截止', '处理时间', '处理类型', '摘要', '门店', '单据号', '权益变动额', '余额', '原会员卡号', '合计']
+COLUMNS: []
+TABLES: ['ADACC.BD_CHANNEL_DEF', 'adacc.cm_benefit_account_record']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7']
+SQL[0]: select(CHANNEL_NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(record_id) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ $ ( ds1.select(benefit_change_amo) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(benefit_remain) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CARD_NO_OLD) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum
+SQL[1]: select(record_id) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ $ ( ds1.select(benefit_change_amo) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(benefit_remain) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CARD_NO_OLD) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(K2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?
+SQL[2]: select(benefit_change_amo) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(benefit_remain) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CARD_NO_OLD) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(K2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ ? ? ? pp aq C dDH C A A 
+SQL[3]: select(benefit_remain) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CARD_NO_OLD) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(K2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ ? ? ? pp aq C dDH C A A A A Z $ = CNAME arg1 & CARD_NO arg1 ( = PROC_TYPE arg1 , BORROW_AMO
+
+================================================================================
+FILE: ErrorRateCashierStatement.rpx
+CHINESE: ['差错率收银员报表', '收款员名称', '日期', '收款方式', '应收', '实收', '差额', '合计', "日期: ' ,date_format ( str_to_DATE ( ?, 'yyyy.mm.dd' ), 'yyyy.mm.dd' ), ' 至 ' ,date_format ( str_to_DATE ( ?, 'yyyy.mm.dd' ), 'yyyy.mm.dd' )) ZY", "打印人: ',('CODE'),FULLNAME)  PRINT_NAME"]
+COLUMNS: ['ds1.DAILY_DATE', 'ds1.JE', 'ds1.JKCE', 'ds1.JKJE', 'ds1.SKFSNAME']
+TABLES: ['ADACC.BD_CHANNEL_DEF', 'ADACC.DC_PAYMETHOD_DAY', 'ADCHANL.PM_CONSTRIBUTION_INFO', 'ADPUB.T_ACL_USER']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(PRINT_NAME) pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq C dD @ D A A A A " RQ1 arg1 " RQ2 arg2 & USER_ID arg1 ) CHANNEL_ID arg1 J -com.raqsoft.report.usermodel.SQLDataSetConfig ds2 YZJ SELECT conca
+SQL[1]: select NAME,ID,PID from ADACC.BD_CHANNEL_DEF -com.raqsoft.report.usermodel.SQLDataSetConfig ds3 YZJ ~select ID, concat(' : ',('CODE'),FULLNAME) PRINT_NAME from ADPUB.T_ACL_USER WHERE ID =? OR ? IS NULL AND ID =1537 USER_ID USER_ID -com.raqsoft.report.usermodel.SQLDataSetConfig E ds1 YZJ SELECT DATE_FORMAT( S.DAILY_DATE, 'yyyy.mm.dd' ) DAILY_DATE, S.CASH_PERID, R.CODE RYDM, R.FULLNAME PERSON_NAME, 
+SQL[2]: select ID, concat(' : ',('CODE'),FULLNAME) PRINT_NAME from ADPUB.T_ACL_USER WHERE ID =? OR ? IS NULL AND ID =1537 USER_ID USER_ID -com.raqsoft.report.usermodel.SQLDataSetConfig E ds1 YZJ SELECT DATE_FORMAT( S.DAILY_DATE, 'yyyy.mm.dd' ) DAILY_DATE, S.CASH_PERID, R.CODE RYDM, R.FULLNAME PERSON_NAME, CONCAT(('R.CODE') , R.FULLNAME) CASH_NAME, S.Cash_Way, F.NAME SKFSNAME, IFNULL( SUM( S.AMOUNT ), 0 ) 
+SQL[3]: SELECT IFNULL ( SUM( I.AMOUNT ), 0 ) FROM ADCHANL.PM_CONSTRIBUTION_INFO I, ADCHANL.PM_CONSTRIBUTION_BILL D WHERE I.ID = D.ID AND I.PAYMETHOD_ID = S.CASH_WAY AND D.ACCOUNTING_DATE = S.DAILY_DATE AND S.CASH_PERID = D.SUBMITTER_ID ) JKJE, ( SELECT IFNULL ( SUM( I.AMOUNT ), 0 ) FROM ADCHANL.PM_CONSTRIBUTION_INFO I, ADCHANL.PM_CONSTRIBUTION_BILL D WHERE I.ID = D.ID AND I.PAYMETHOD_ID = S.CASH_WAY AND D
+
+================================================================================
+FILE: FKDCB.rpx
+CHINESE: ['应收应付_付款单', '单据编号', '单据日期(yyyy-mm-dd)', '付款类型', '付款方式', '币别', '汇率', '付款账户', '付款银行', '付款科目', '对方科目', '结算方式', '结算号', '往来户类型', '往来户编码', '对方收款银行', '对方收款账户', '部门', '人员', '摘要', '应付金额', '应付本位币金额', '现金折扣', '折扣本位币金额', '实付金额']
+COLUMNS: []
+TABLES: ['ADACC.SM_SETTLE_PAY_RECORD']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: SELECT A.ID + 500000 AS ID, char ( A.EXEC_DATE, 'yyyy-mm-dd' ) RQ, B.SUBJECT_CODE, E.CONT_NO, ( CASE D.TYPE WHEN 1 THEN - D.HAVE_PAY_AMO ELSE D.HAVE_PAY_AMO END ) AS JE FROM ADACC.SM_SETTLE_PAY_RECORD A, ADACC.MD_SUPPLIER_DEF B, ADACC.BD_PAYMENT_METHOD C, ADACC.SM_SETTLE_PAY_REC_ITEM D, ADACC.SM_SETTLEBILL E WHERE A.SUPPLIER_CODE = B.CODE AND A.PAY_METHOD = C.ID AND A.PAY_AMO >= 0 AND A.ID = D.ID 
+
+================================================================================
+FILE: FKDFY.rpx
+CHINESE: ['应收应付_付款单', '单据编号', '单据日期(yyyy-mm-dd)', '付款类型', '付款方式', '币别', '汇率', '付款账户', '付款银行', '付款科目', '对方科目', '结算方式', '结算号', '往来户类型', '往来户编码', '对方收款银行', '对方收款账户', '部门', '人员', '摘要', '应付金额', '应付本位币金额', '现金折扣', '折扣本位币金额', '实付金额']
+COLUMNS: []
+TABLES: []
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+NO SQL FOUND
+
+================================================================================
+FILE: GYSJHHZ.rpx
+CHINESE: ['序号', '科目代码', '商户代码', '商户名称', '部门代码', '部门名称', '进货金额', '含税', '不含税', '税金', '合计']
+COLUMNS: []
+TABLES: ['ADACC.DC_SUPP_PURSALESTOCK_DAY', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: SELECT A.SUPPLIER_CODE, B.NAME, substring( C.CODE, 1, ( ?* 2 ) ) AS CODE, OU.NAME OUNAME, B.SUBJECT_CODE, SUM( A.PURCHASE_AMO - A.RETURN_AMO + A.CHANGE_AMO ) AS JHJE_BHS, SUM( A.PURCHASE_TAX - A.RETURN_TAX + A.CHANGE_TAX ) AS JHJE_HS FROM ADACC.DC_SUPP_PURSALESTOCK_DAY A, ADACC.MD_SUPPLIER_DEF B, ADPUB.T_ACL_OU C, ADPUB.T_ACL_OU OU WHERE A.SUPPLIER_CODE = B.CODE AND A.OU_ID = C.ID AND substring( C
+SQL[1]: SELECT 1 FROM ADPUB.T_ACL_OU XO WHERE XO.ID = C.ID AND EXISTS ( SELECT 1 FROM ADPUB.T_ACL_OU XB, ADPUB.T_ACL_OU XB1 WHERE XB.CODE = XO.CODE AND XB.CODE LIKE trim( XB1.CODE ) || '%' AND XB1.ID IN ( SELECT ID FROM ADPUB.T_ACL_OU WHERE ID IN ( SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (C.CODE 
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU XB, ADPUB.T_ACL_OU XB1 WHERE XB.CODE = XO.CODE AND XB.CODE LIKE trim( XB1.CODE ) || '%' AND XB1.ID IN ( SELECT ID FROM ADPUB.T_ACL_OU WHERE ID IN ( SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (C.CODE LIKE ? OR ? IS NULL) AND (B.CODE =? OR ? IS NULL) AND (A.DAILY_D
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU WHERE ID IN ( SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (C.CODE LIKE ? OR ? IS NULL) AND (B.CODE =? OR ? IS NULL) AND (A.DAILY_DATE>=STR_TO_DATE(?,'yyyy.mm.dd') OR ? IS NULL) AND (A.DAILY_DATE<=STR_TO_DATE(?,'yyyy.mm.dd') OR ? IS NULL) AND B.ID IN (SELECT o.id 
+
+================================================================================
+FILE: GYSJXC.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '商户代码', '科目代码', '商户名称', '结存金额_不含税', '结存金额', '销售金额', '进货金额', '不含税', '退货金额', '拨入金额', '变价转入金额', '报损金额_不含税', '报损金额', '销售成本_不含税', '销售成本', '调整成本_不含税', '调整成本', '厂家分摊金额_不含税', '厂家分摊金额', '合计', "其他' END"]
+COLUMNS: []
+TABLES: ['ADACC.DC_', 'ADACC.DC_SUPP_PURSALESTOCK_DAY', 'ADPUB', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg11', 'arg12', 'arg2', 'arg3', 'arg4', 'arg6', 'arg7', 'arg8']
+SQL[0]: SELECT (case when ?=0 then "A.DAILY_DATE" when ?=1 then "''" else ' ' END )DAILY_DATE, A.OU_ID, C.CODE BMCODE, C.NAME BMNAME, A.SUPPLIER_CODE, B.NAME, B.SUBJECT_CODE, SUM( A.PURCHASE_AMO ) AS BHSJHJE, SUM( A.PURCHASE_TAX ) AS HSJHJE, SUM( A.RETURN_AMO ) AS BHSTHJE, SUM( A.RETURN_TAX ) AS HSTHJE, SUM( A.ALLOT_AMO ) AS BHSBRJE, SUM( A.ALLOT_TAX ) AS HSBRJE, SUM( A.CHANGE_AMO ) AS BHSBJZR, SUM( A.CHA
+SQL[1]: SELECT SUM(AA.SETTLE_AMO) FROM ADACC.DC_SUPP_PURSALESTOCK_DAY AA,(select MAX(DAILY_DATE) DAILY_DATE FROM ADACC.DC_SUPP_PURSALESTOCK_DAY ) BB WHERE AA.OU_ID =A.OU_ID AND AA.DAILY_DATE=BB.DAILY_DATE AND AA.SUPPLIER_CODE=A.SUPPLIER_CODE") as BHSJCJE, IF(?=1,"SUM(A.SETTLE_AMO)","SELECT SUM(AA.SETTLE_AMO) FROM ADACC.DC_SUPP_PURSALESTOCK_DAY AA,(select MAX(DAILY_DATE) DAILY_DATE FROM ADACC.DC_SUPP_PURSA
+SQL[2]: select MAX(DAILY_DATE) DAILY_DATE FROM ADACC.DC_SUPP_PURSALESTOCK_DAY ) BB WHERE AA.OU_ID =A.OU_ID AND AA.DAILY_DATE=BB.DAILY_DATE AND AA.SUPPLIER_CODE=A.SUPPLIER_CODE") as BHSJCJE, IF(?=1,"SUM(A.SETTLE_AMO)","SELECT SUM(AA.SETTLE_AMO) FROM ADACC.DC_SUPP_PURSALESTOCK_DAY AA,(select MAX(DAILY_DATE) DAILY_DATE FROM ADACC.DC_SUPP_PURSALESTOCK_DAY ) BB WHERE AA.OU_ID =A.OU_ID AND AA.DAILY_DATE=BB.DAIL
+SQL[3]: SELECT SUM(AA.SETTLE_AMO) FROM ADACC.DC_SUPP_PURSALESTOCK_DAY AA,(select MAX(DAILY_DATE) DAILY_DATE FROM ADACC.DC_SUPP_PURSALESTOCK_DAY ) BB WHERE AA.OU_ID =A.OU_ID AND AA.DAILY_DATE=BB.DAILY_DATE AND AA.SUPPLIER_CODE=A.SUPPLIER_CODE") as HSJCJE, SUM(A.DISC_ALLO_AMO) BHSFTJE FROM ADACC.DC_SUPP_PURSALESTOCK_DAY A,ADACC.MD_SUPPLIER_DEF B,ADPUB.T_ACL_OU C WHERE A.SUPPLIER_CODE=B.CODE AND A.OU_ID=C.ID
+
+================================================================================
+FILE: HTSKFS.rpx
+CHINESE: ['序号', '日期', '合同号', '商户代码', '商户名称', '合计']
+COLUMNS: []
+TABLES: ['ADACC.DC_SUPPLIER_PAYMETHOD_SALE', 'ADCHANL.PM_PAYMETHOD']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7']
+SQL[0]: select(DAILY_DATE)3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(HTH) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(CODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ _ ( Yds3.select(SALE_AMOUNT,DAILY_DATE==C2 AND HTH==D2 AND CODE==E2 AND NAME==F2 AND ZFFS==H1) pp aq ? "1 
+SQL[1]: select(HTH) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(CODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ _ ( Yds3.select(SALE_AMOUNT,DAILY_DATE==C2 AND HTH==D2 AND CODE==E2 AND NAME==F2 AND ZFFS==H1) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp 
+SQL[2]: select(CODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ _ ( Yds3.select(SALE_AMOUNT,DAILY_DATE==C2 AND HTH==D2 AND CODE==E2 AND NAME==F2 AND ZFFS==H1) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "
+SQL[3]: select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ _ ( Yds3.select(SALE_AMOUNT,DAILY_DATE==C2 AND HTH==D2 AND CODE==E2 AND NAME==F2 AND ZFFS==H1) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialo
+
+================================================================================
+FILE: HTXX.rpx
+CHINESE: ['合同号', '微软雅黑 Light', '商户代码', '商户名', '部门代码', '合同有效期', '楼层代码', '楼层', '销售地点代码', '销售地点', '品牌', '业种', '业种代码', '品牌代码', '商品分类', '是否特卖', '合同', '核算方式', '状态', "经销'   WHEN 1 THEN '代销'  WHEN 3 THEN '联营' WHEN 5  THEN '租赁'  END) AS ACCOUNT_METH,", "特卖' ELSE ' ' END) TMBJ,", "未审核' WHEN 3 THEN '正常' ELSE '其他'  END) AS  STATUS,B.CODE SHDM,B.NAME SHMC"]
+COLUMNS: ['ds1.BMDM', 'ds1.CONT_END', 'ds1.CONT_START', 'ds1.FLDM', 'ds1.FLMC', 'ds1.LCDM', 'ds1.LCMC', 'ds1.PPDM', 'ds1.PPMC', 'ds1.SHDM', 'ds1.SHMC', 'ds1.TMBJ', 'ds1.XSDD', 'ds1.ddcode']
+TABLES: []
+ARGS: ['arg1', 'arg4']
+SQL[0]: SELECT A.CONT_NO,A.OU_ID_SELL,C.`code` BMDM,C.NAME BMMC,right(D.CODE,2) LCDM,D.NAME LCMC,s.code ddcode,s.`NAME` xsdd,LPAD(f.code,6,0) ppdm,f.`name` ppmc,r.`CODE` fldm,r.`NAME` flmc, DATE_FORMAT(A.CONT_START,'%Y-%m-%d')CONT_START, DATE_FORMAT(A.CONT_END,'%Y-%m-%d')CONT_END, (CASE A.ACCOUNT_METH WHEN 0 THEN ' ' WHEN 1 THEN ' ' WHEN 3 THEN ' ' WHEN 5 THEN ' ' END) AS ACCOUNT_METH, (CASE a.MARK_SPECIA
+
+================================================================================
+FILE: HYFMDJFHZ.rpx
+CHINESE: ['序号', '门店', '积分汇总', '合计', '处理类型', '日期start', '日期end']
+COLUMNS: ['ds1.JFHZ']
+TABLES: ['ADACC.BD_CHANNEL_DEF', 'ADPUB.T_ACL_ROLEDATA', 'adacc.BD_CHANNEL_DEF', 'adacc.cm_benefit_account_record']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: select(MDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.JFHZ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq C dCR C A A A A % arg1 + = arg2 * arg3 start ( arg4 end & USER_ID arg5 -com.raqsoft.report.usermodel.SQLDataSetConfig X ds1 YZJ jSELECT A.NAME MDMC,SUM(C.benefit_change_amo)JFHZ FROM ADACC.BD_CHANNEL_DEF A,adchanl.member_personinfo B,adacc.cm_benefit_accou
+SQL[1]: SELECT o.id FROM adacc.BD_CHANNEL_DEF O WHERE exists(select 1 from adacc.BD_CHANNEL_DEF B ,adacc.BD_CHANNEL_DEF B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM adacc.BD_CHANNEL_DEF O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE ) GROUP
+SQL[2]: select 1 from adacc.BD_CHANNEL_DEF B ,adacc.BD_CHANNEL_DEF B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM adacc.BD_CHANNEL_DEF O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE ) GROUP BY A.NAME if(@arg1==null,@arg1,@arg1+'%') if(@arg1==
+SQL[3]: SELECT ID FROM adacc.BD_CHANNEL_DEF O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE ) GROUP BY A.NAME if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') if(@arg2==null,"!EOF",@arg2) if(@arg2==null,"!EOF",@arg2) @arg3 @arg4 @USER_ID @USER_ID -com.raqsoft.report.usermodel.
+
+================================================================================
+FILE: HYFX1.rpx
+CHINESE: ['序号', '微软雅黑', '门店', '会员新增', '当月累计新增', '当月累计', '同期', '会员数量同比', '当日会员消费', '当月会员消费', '累计会员消费', '本年度', '会员消费月同比', '会员消费累计同比', '合计']
+COLUMNS: []
+TABLES: ['ADACC.BD_CHANNEL_DEF', 'adchanl']
+ARGS: ['arg1', 'arg2']
+SQL[0]: SELECT C.ID,C.NAME MD,COUNT(*) rxzsl FROM adchanl.`card_type_def` a,adchanl.`cm_card_info` b,adacc.`bd_channel_def` c WHERE a.`CARD_TYPE`=b.`CARD_TYPE` AND b.`CHANL_ID`=c.`id` AND (c.id=? or ? is null) AND DATE_FORMAT(b.`CREATEDATE`,'%Y-%m-%d')>=? AND DATE_FORMAT(b.`CREATEDATE`,'%Y-%m-%d')<=? GROUP BY C.ID,C.NAME ORDER BY DATE_FORMAT(b.`CREATEDATE`,'%Y-%m-%d') MD MD KSRQ JSRQ -com.raqsoft.report.u
+SQL[1]: SELECT C.ID,C.NAME MD,COUNT(*) rxzsl FROM adchanl.`card_type_def` a,adchanl.`cm_card_info` b,adacc.`bd_channel_def` c WHERE a.`CARD_TYPE`=b.`CARD_TYPE` AND b.`CHANL_ID`=c.`id` AND (c.id=? or ? is null) AND DATE_FORMAT(b.`CREATEDATE`,'%Y-%m-%d')>=? AND DATE_FORMAT(b.`CREATEDATE`,'%Y-%m-%d')<=? GROUP BY C.ID,C.NAME ORDER BY DATE_FORMAT(b.`CREATEDATE`,'%Y-%m-%d') MD MD KSRQ_TQ JSRQ_TQ -com.raqsoft.re
+SQL[2]: SELECT d.id,d.name MD,a.`NAME`,SUM(c.`amount`) XFJE FROM adchanl.`card_type_def` a,adchanl.`cm_card_info` b,adchanl.`cm_consume_record_his` c,adacc.`bd_channel_def` d WHERE a.`CARD_TYPE`=b.`CARD_TYPE` AND b.`CARD_ID`=c.`card_id` AND c.`channelid`=d.`id` AND (d.id=? or ? is null) AND DATE_FORMAT(c.`account_date`,'%Y-%m-%d')>=? AND DATE_FORMAT(c.`account_date`,'%Y-%m-%d')<=? GROUP BY d.id,d.name MD 
+SQL[3]: SELECT d.id,d.name MD,a.`NAME`,SUM(c.`amount`) XFJE FROM adchanl.`card_type_def` a,adchanl.`cm_card_info` b,adchanl.`cm_consume_record_his` c,adacc.`bd_channel_def` d WHERE a.`CARD_TYPE`=b.`CARD_TYPE` AND b.`CARD_ID`=c.`card_id` AND c.`channelid`=d.`id` AND (d.id=? or ? is null) AND DATE_FORMAT(c.`account_date`,'%Y-%m-%d')>=? AND DATE_FORMAT(c.`account_date`,'%Y-%m-%d')<=? GROUP BY d.id,d.name MD 
+
+================================================================================
+FILE: HYKBKCX.rpx
+CHINESE: ['序号', '会员卡号', '会员名称', '会员生日', '性别', '手机号', '建卡日期', '发行门店', '卡类型', '地址']
+COLUMNS: []
+TABLES: ['adchanl.Cm_C', 'adchanl.Cm_Card_Info']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(CARD_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MEMBER_NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BIRTHDAY) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAM
+SQL[1]: select(MEMBER_NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BIRTHDAY) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(CONT
+SQL[2]: select(BIRTHDAY) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(CONTACT_ADDRESS) pp aq C dCR C A A A A ! KH arg2 # HYMC arg1 $ J
+SQL[3]: select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(CONTACT_ADDRESS) pp aq C dCR C A A A A ! KH arg2 # HYMC arg1 $ JKRQ1 arg1 $ JKRQ2 arg2 ! MD arg1 i -com.raqsoft.report.us
+
+================================================================================
+FILE: HYKJFCX.rpx
+CHINESE: ['序号', '会员卡号', '姓名', '联系电话', '当前剩余积分', '合计']
+COLUMNS: []
+TABLES: ['adchanl']
+ARGS: ['arg1']
+SQL[0]: select(KH) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(HYMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SJHM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(wcljf) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq C dCR C A A A A ! MD arg1 # SJHM arg1 ! K
+SQL[1]: select(HYMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SJHM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(wcljf) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq C dCR C A A A A ! MD arg1 # SJHM arg1 ! KH arg1 # HYMC arg1 % JF_MIN arg1 % JF_MAX arg1 -com
+SQL[2]: select(SJHM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(wcljf) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq C dCR C A A A A ! MD arg1 # SJHM arg1 ! KH arg1 # HYMC arg1 % JF_MIN arg1 % JF_MAX arg1 -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ SE
+SQL[3]: select(wcljf) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq C dCR C A A A A ! MD arg1 # SJHM arg1 ! KH arg1 # HYMC arg1 % JF_MIN arg1 % JF_MAX arg1 -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ SELECT a.`CARD_NO` KH,b.benefit_amo WCLJF,c.`MEMBER_NAM
+
+================================================================================
+FILE: HYKSJJCX.rpx
+CHINESE: ['序号', '单据号', '会员卡号', '会员名', '会员生日', '性别', '手机号', '建卡日期', '发行门店', '地址', '老卡类型', '新卡类型', '处理时间', '处理人']
+COLUMNS: []
+TABLES: ['adc']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(CARD_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MEMBER_NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BIRTHDAY) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(C
+SQL[1]: select(MEMBER_NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BIRTHDAY) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(CONTACT_ADDRESS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.
+SQL[2]: select(BIRTHDAY) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(CONTACT_ADDRESS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(OLD_CARD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.sel
+SQL[3]: select(XB) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(MOBILEPHONE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JKRQ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(FXMD) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(CONTACT_ADDRESS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(OLD_CARD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NEW_CARD) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.sel
+
+================================================================================
+FILE: HYKZK.rpx
+CHINESE: ['序号', '单号', '部门代码', '部门名称', '商品代码', '商品名称', '卡类型', '折扣率', '开始日期', '结束日期', '门店', '处理精度', '规则方式', '规则号', "其他' END", "按规则'", "按商品码'"]
+COLUMNS: ['ds1.BMDM', 'ds1.BMMC', 'ds1.CLJD', 'ds1.DATE_END', 'ds1.DATE_START', 'ds1.GZFS', 'ds1.HYKMC', 'ds1.MDMC', 'ds1.PROM_RATE', 'ds1.RULEID', 'ds1.SPDM', 'ds1.SPMC']
+TABLES: ['ADCHANL.mm_ben_grant_main', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8']
+SQL[0]: SELECT t2.ou_id, N.sku_id, P.VIPTYPE FROM ADCHANL.mm_ben_grant_main T2, ADCHANL.cm_consume_record M, ADACC.dc_sale_summary_list_tbak P, ADCHANL.cm_consume_record_sku N WHERE t2.DATE_START <= cast(SYSDATE() as date) AND cast(SYSDATE() as date) <= t2.DATE_END AND T2.CHANNEL_ID=M.channelid AND M.ID=N.SKU_ID AND T2.prom_id=P.prom_id GROUP BY t2.ou_id, N.sku_id, P.VIPTYPE ) B WHERE T.CHANNEL_ID=M.chann
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE ZKID ZK
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE ZKID ZKID CARDTYPE CARDTYPE SPNAME SPNAME GZFS GZFS BJ
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE ZKID ZKID CARDTYPE CARDTYPE SPNAME SPNAME GZFS GZFS BJ_ZK USER_ID USER_ID < d RQQRRQQR
+
+================================================================================
+FILE: HYQYMX.rpx
+CHINESE: ['序号', '处理门店', '卡号', '类型', '权益', '变动值', '结余值', '处理日期']
+COLUMNS: ['ds1.account_date', 'ds1.benefit_change_amo', 'ds1.benefit_remain', 'ds1.card_no', 'ds1.digest', 'ds1.name']
+TABLES: []
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: select(channel_id) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.card_no pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.digest pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.name pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.benefit_change_amo pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.benefit_remain pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.account_date pp aq C dCR C A A A A " hyk arg1 " sjh arg3 ! pd arg1 ! qy arg1 " sj1 arg2
+
+================================================================================
+FILE: JGDFX.rpx
+CHINESE: ['序号', '微软雅黑', '价格带', '销售金额', '交易次数', '销售数量', '优惠金额', '折扣金额', '销售金额占比', '交易次数占比', '销售数量占比', '合计', '宋体', '日期start', '日期end', '门店']
+COLUMNS: ['ds1.jycs', 'ds1.xsje', 'ds1.xssl', 'ds1.yhje', 'ds1.zkje']
+TABLES: []
+ARGS: ['arg9']
+NO SQL FOUND
+
+================================================================================
+FILE: JLBMCX.rpx
+CHINESE: ['部门', '笔数"', '金额"', '当日笔数', '当日销售', '同比', '销售排名', '门店', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adacc.DC_COMMO_CURRENT_SALE_DAY']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(JYBS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( if(C2>E2,"C:\\Program Files\\Apache Software Foundation\\Tomcat 8.5\\webapps\\demo\\WEB-INF\\reportFiles\\image\\down.png","C:\\Program Files\\Apache Software Foundation\\Tomcat 8.5\\webapps\\demo\\WEB-INF\\reportFiles\\image\\up.png") pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( count(E2[`0]{B2>$B2})+1 pp
+SQL[1]: select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( if(C2>E2,"C:\\Program Files\\Apache Software Foundation\\Tomcat 8.5\\webapps\\demo\\WEB-INF\\reportFiles\\image\\down.png","C:\\Program Files\\Apache Software Foundation\\Tomcat 8.5\\webapps\\demo\\WEB-INF\\reportFiles\\image\\up.png") pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( count(E2[`0]{B2>$B2})+1 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp
+SQL[2]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(B2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq C dDH C A A A A # BMDM arg1 # MDDM arg2 # TBRQ arg1 & user_id
+SQL[3]: SELECT MAX(E.TIME_INTERVAL2) TIME FROM adacc.DC_COMMO_CURRENT_SALE_DAY E WHERE E.ACCOUNTING_DATE=?) G WHERE A.OU_ID=B.ID AND SUBSTR(B.CODE,1,4)=C.CODE AND C.CHANL_ID=F.ID AND A.ACCOUNTING_DATE=? AND A.TIME_INTERVAL2<=G.TIME GROUP BY C.ID,concat('(',C.CODE,')',C.NAME),F.NAME ORDER BY C.ID TBRQ TBRQ -com.raqsoft.report.usermodel.SQLDataSetConfig ds3 YZJ SELECT o.code,o.id,o.pid,o.code||' '||o.name b
+
+================================================================================
+FILE: KFLHY.rpx
+CHINESE: ['记录号', '门店', '会员卡号', '卡类型', '姓名', '手机号码', '可返利积分']
+COLUMNS: ['ds1.CARD_NO', 'ds1.HYKNAME', 'ds1.MEMBER_NAME', 'ds1.MOBILEPHONE', 'ds1.WCLJF_OLD']
+TABLES: []
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+SQL[0]: select(MDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.CARD_NO pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.HYKNAME pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.MEMBER_NAME pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.MOBILEPHONE pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.WCLJF_OLD pp aq C dCR C A A A A ( CARD_TYPE arg1 ) CHANNEL_ID arg2 , account_date1 arg3 . benefit_remain1 arg4 . benefit_remain2 arg1 , account_dat
+
+================================================================================
+FILE: LSHYXFMXCX.rpx
+CHINESE: ['序号', '会员ID', '会员姓名', '卡号', '消费门店', '消费时间', '终端号', '支付单号', '部门代码', '部门名称', '商品代码', '商品名称', '销售数量', '销售金额', '折扣金额', '会员折扣', '退货金额']
+COLUMNS: ['ds1.CESHDESKNO', 'ds1.ID', 'ds1.MEMBER_NAME', 'ds1.OUCODE', 'ds1.OUNAME', 'ds1.SALE_AMOUNT', 'ds1.SALE_NUM', 'ds1.SALE_TIME', 'ds1.SKUCODE', 'ds1.SKUNAME', 'ds1.card_no', 'ds1.discount_amo_member', 'ds1.discount_amount', 'ds1.name', 'ds1.resku_amount']
+TABLES: []
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+NO SQL FOUND
+
+================================================================================
+FILE: Member_Consume_Detail.rpx
+CHINESE: ['序号', '会员姓名', '会员卡号', '卡类型', '销售金额', '会员折扣金额', '积分', '建卡日期', '通讯地址', '邮政编码', '手机号码', '区域', '刷卡次数', '身份证编号', '出生日期', '性别', '年龄', '会员ID', '合计']
+COLUMNS: ['ds1.AGE', 'ds1.AMOUNT', 'ds1.BIRTHDAY', 'ds1.CARD_NO', 'ds1.CONTACT_ADDRESS', 'ds1.CREATEDATE', 'ds1.CREDIT_NUM', 'ds1.DISCOUNT', 'ds1.IDENTITY_ID', 'ds1.INTEGRAL', 'ds1.MEMBER_ID', 'ds1.MOBILEPHONE', 'ds1.REGION_NAME', 'ds1.SEX', 'ds1.TYPE_NAME', 'ds1.ZIP_CODE']
+TABLES: ['adchanl.CARD_CONSU_DET', 'adchanl.CM_INTEGRAL_ACCOUNT']
+ARGS: ['arg1', 'arg10', 'arg11', 'arg12', 'arg13', 'arg14', 'arg15', 'arg16', 'arg17', 'arg18', 'arg19', 'arg2', 'arg20', 'arg21', 'arg22', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT * FROM ( SELECT DISTINCT C.MEMBER_NAME, B.CARD_NO, D.NAME TYPE_NAME, date_format(NOW(),'%Y')-date_format(C.BIRTHDAY,'%Y') AGE, SUM(A.SALE_AMO) AMOUNT, SUM( A.DISC_AMO ) DISCOUNT, SUM( A.RESKU_AMO ) INTEGRAL, C.CONTACT_ADDRESS, E.ZIP_CODE, C.MOBILEPHONE, E.NAME REGION_NAME, COUNT( * ) CREDIT_NUM, ( CASE C.SEX WHEN 0 THEN ' ' WHEN 1 THEN ' ' END ) SEX, B.CREATEDATE, C.IDENTITY_ID, C.BIRTHDAY,
+SQL[1]: SELECT DISTINCT C.MEMBER_NAME, B.CARD_NO, D.NAME TYPE_NAME, date_format(NOW(),'%Y')-date_format(C.BIRTHDAY,'%Y') AGE, SUM(A.SALE_AMO) AMOUNT, SUM( A.DISC_AMO ) DISCOUNT, SUM( A.RESKU_AMO ) INTEGRAL, C.CONTACT_ADDRESS, E.ZIP_CODE, C.MOBILEPHONE, E.NAME REGION_NAME, COUNT( * ) CREDIT_NUM, ( CASE C.SEX WHEN 0 THEN ' ' WHEN 1 THEN ' ' END ) SEX, B.CREATEDATE, C.IDENTITY_ID, C.BIRTHDAY, B.MEMBER_ID FRO
+
+================================================================================
+FILE: Member_Information_Inquiry.rpx
+CHINESE: ['序号', '卡类型', '会员ID号', '会员卡号', '会员姓名', '性别', '年龄', '出生日期', '身份证', '家庭住址', '手机', '建卡日期', '今年消费积分', '累计消费积分', '今年消费金额', '累计消费金额', '可用积分', '可用消费金额']
+COLUMNS: ['ds1.BIRTHDAY', 'ds1.BNJE', 'ds1.BNJF', 'ds1.CARD_ID', 'ds1.CARD_NO', 'ds1.CONTACT_ADDRESS', 'ds1.CREATECDATE', 'ds1.HY_NAME', 'ds1.KYJF', 'ds1.KYXFJE', 'ds1.LJJF', 'ds1.LJXFJE', 'ds1.MOBILEPHONE', 'ds1.NL', 'ds1.SEX', 'ds1.SFZBH']
+TABLES: []
+ARGS: ['arg1', 'arg2']
+NO SQL FOUND
+
+================================================================================
+FILE: Merchandising_Record.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '商品代码', '商品名称', '销售数量', '销售金额', '含税含券', '不含税', '优惠金额', '折扣金额', '销售成本', '含税', '商户代码', '商户名称', '商品分类', '品牌', '核算方式', '合计', '日期start', '日期end', '销售代码', '销售条码', '销售代码名称']
+COLUMNS: ['ds1.BMDM', 'ds1.BMMC', 'ds1.CODE', 'ds1.COST_AMO_TOTAL', 'ds1.COST_TAX_AMO_TOTAL', 'ds1.DISC_AMO_TOTAL', 'ds1.GIVE_AMO_TOTAL', 'ds1.HSFS', 'ds1.NAME', 'ds1.SALE_AMO_TOTAL', 'ds1.SALE_NUM_TOTAL', 'ds1.SALE_TAX_AMO_TOTAL', 'ds1.SHDM', 'ds1.SHMC', 'ds1.SPFL', 'ds1.SPSB']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg11', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},a.`OU_ID`,g.`c
+SQL[1]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},a.`OU_ID`,g.`code`,G.`name`,D.`CODE`,D.BARCODE,D.NAME,D.SPECI
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},a.`OU_ID`,g.`code`,G.`name`,D.`CODE`,D.BARCODE,D.NAME,D.SPECIFICATION,D.ART_NO,A.`SKU_ID`,C.`CODE`,C.`NAME`,E.NAME,F.CODE,F.NAME, (CASE b.ACCOUNT_METH WHEN'0'THEN ' 'WHEN'1'THEN' 'WHEN'3'TH
+SQL[3]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},a.`OU_ID`,g.`code`,G.`name`,D.`CODE`,D.BARCODE,D.NAME,D.SPECIFICATION,D.ART_NO,A.`SKU_ID`,C.`CODE`,C.`NAME`,E.NAME,F.CODE,F.NAME, (CASE b.ACCOUNT_METH WHEN'0'THEN ' 'WHEN'1'THEN' 'WHEN'3'THEN' 'WHEN'5'THEN' 'END),a.`INPUT_VAT_RATE`, a.`S
+
+================================================================================
+FILE: OUSKFS.rpx
+CHINESE: ['序号', '日期', '部门', '合计']
+COLUMNS: []
+TABLES: ['AD', 'ADACC.DC_SUPPLIER_PAYMETHOD_SALE', 'ADCHANL.PM_PAYMETHOD']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: select(NAME) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? C2 "1 Dialog S?@ S?@ S?@ S?@ ( seq(C2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 5 3 if(@LX==2,true,false)( ds2.select(DAILY_DATE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(CODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ F ( @ds4.select(SALE_AMOUNT,NAME==F1 AND DAILY_DATE==
+SQL[1]: select(DAILY_DATE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(CODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ F ( @ds4.select(SALE_AMOUNT,NAME==F1 AND DAILY_DATE==C2 AND CODE==D2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp a
+SQL[2]: select(CODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds2.select(SALE_AMOUNT) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ F ( @ds4.select(SALE_AMOUNT,NAME==F1 AND DAILY_DATE==C2 AND CODE==D2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog
+SQL[3]: select(SALE_AMOUNT) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ F ( @ds4.select(SALE_AMOUNT,NAME==F1 AND DAILY_DATE==C2 AND CODE==D2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ ? ? ? pp aq C dCR C A A A A ! LX arg1 @ LX1 arg1
+
+================================================================================
+FILE: Ou_Sale_Report.rpx
+CHINESE: ['日期', '部门代码', '部门名称', '经销已核销售', '代销已核销售', '联营已核销售', '租赁已核销售', '物扣已核销售', '销售合计', '折扣金额', '经销销售成本', '代销销售成本', '联营销售成本', '租赁销售成本', '销售成本合计', '含税销售成本合计', '调账成本', '已核优惠券金额', '折扣分摊', '不含券含税毛利率', '零售累计销售', '零售本日销售', '销售坪效', '去券含税销售', '合计']
+COLUMNS: []
+TABLES: ['ADACC.DC_SUPP_PURSALESTOCK_DAY', 'ADPUB.T_A', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT 1 FROM ADPUB.T_ACL_OU XO WHERE XO.ID = B.ID AND EXISTS ( SELECT 1 FROM ADPUB.T_ACL_OU XB, ADPUB.T_ACL_OU XB1 WHERE XB.CODE = XO.CODE AND XB.CODE LIKE trim( XB1.CODE ) || '%' AND XB1.ID IN ( SELECT ID FROM ADPUB.T_ACL_OU WHERE ID IN ( SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (A.ACCOU
+SQL[1]: SELECT 1 FROM ADPUB.T_ACL_OU XB, ADPUB.T_ACL_OU XB1 WHERE XB.CODE = XO.CODE AND XB.CODE LIKE trim( XB1.CODE ) || '%' AND XB1.ID IN ( SELECT ID FROM ADPUB.T_ACL_OU WHERE ID IN ( SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (A.ACCOUNT_METHOD IN (?) OR ? IS NULL) AND (B.CODE LIKE ? OR ? IS NULL) 
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU WHERE ID IN ( SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (A.ACCOUNT_METHOD IN (?) OR ? IS NULL) AND (B.CODE LIKE ? OR ? IS NULL) AND (OU1.ID=A.OU_ID_PUR OR ? IS NULL) AND (OU1.CODE LIKE ? OR ? IS NULL) AND (A.DAILY_DATE>=str_to_date(?,'yyyy.mm.dd') OR ? IS NULL)
+SQL[3]: SELECT YA.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA YA, ADPUB.T_ACL_USER_ROLE YB WHERE YA.ROLE_ID = YB.ROLE_ID AND YB.USER_ID = ? OR ? IS NULL ) ) ) ) AND (A.ACCOUNT_METHOD IN (?) OR ? IS NULL) AND (B.CODE LIKE ? OR ? IS NULL) AND (OU1.ID=A.OU_ID_PUR OR ? IS NULL) AND (OU1.CODE LIKE ? OR ? IS NULL) AND (A.DAILY_DATE>=str_to_date(?,'yyyy.mm.dd') OR ? IS NULL) AND (A.DAILY_DATE<=str_to_date(?,'yyyy.mm.d
+
+================================================================================
+FILE: PPXF_VIP_AGE.rpx
+CHINESE: ['部门', '年龄段', '消费金额', '占比', '消费人数', '合计', "无定义' AS AGE_GROUP_NAME,"]
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adchanl.CARD_TYPE_DEF', 'adchanl.CM_CONSUME_RECORD_HIS']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+SQL[0]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like trim(B1.CODE)||'%' AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID ))) ORDER BY CODE -com.raqsoft.report.usermodel.SQLDataSetConfig card YZJ [SELECT CARD_TYPE,NAME FROM adchanl.CARD_TYPE_DEF where MA
+SQL[1]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID ))) ORDER BY CODE -com.raqsoft.report.usermodel.SQLDataSetConfig card YZJ [SELECT CARD_TYPE,NAME FROM adchanl.CARD_TYPE_DEF where MARK_PHYSICAL =0 order by CARD_TYPE -com.raqsoft.report.usermodel.SQLDataSetConfig C ds1 YZJ OSELECT G. CODE OUCODE, G. NAM
+SQL[2]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID ))) ORDER BY CODE -com.raqsoft.report.usermodel.SQLDataSetConfig card YZJ [SELECT CARD_TYPE,NAME FROM adchanl.CARD_TYPE_DEF where MARK_PHYSICAL =0 order by CARD_TYPE -com.raqsoft.report.usermodel.SQLDataSetConfig C ds1 YZJ OSELECT G. CODE OUCODE, G. NAME OUNAME, F.ID, F. NAME AGE_GROUP_NAME, SUM(B.SA
+SQL[3]: SELECT CARD_TYPE,NAME FROM adchanl.CARD_TYPE_DEF where MARK_PHYSICAL =0 order by CARD_TYPE -com.raqsoft.report.usermodel.SQLDataSetConfig C ds1 YZJ OSELECT G. CODE OUCODE, G. NAME OUNAME, F.ID, F. NAME AGE_GROUP_NAME, SUM(B.SALE_AMOUNT) SALE_AMOUNT, count(DISTINCT D.member_id) AS RS FROM adchanl.CM_CONSUME_RECORD_HIS A, adchanl.CM_CONSUME_RECORD_SKU_HIS B, adchanl.CM_CARD_INFO C, adchanl.MEMBER_PE
+
+================================================================================
+FILE: PPXX.rpx
+CHINESE: ['品牌ID', '品牌名称', '拼音码']
+COLUMNS: ['ds1.NAME6', 'ds1.PY_CODE']
+TABLES: ['ADACC.MD_BRAND_DEF']
+ARGS: ['arg1', 'arg3']
+SQL[0]: select(BRAND_ID) pp aq ? "1 Dialog , S?@ S?@ S?@ S?@ K ( ds1.NAME6 9"reportJsp/showReport.jsp?rpx=Brand_Sale_Hzbb.rpx&PP="+B2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.PY_CODE pp aq C dCR C A A A A q ! arg1 ID ! PP name ! arg3 PY -com.raqsoft.report.usermodel.SQLDataSetConfig i ds1 YZJ SELECT BRAND_ID,NAME,PY_CODE FROM ADACC.MD_BRAND_DEF WHERE (BRAND_ID = ? OR ? IS NULL) AND (NAME LIKE ? OR ? IS NUL
+SQL[1]: SELECT BRAND_ID,NAME,PY_CODE FROM ADACC.MD_BRAND_DEF WHERE (BRAND_ID = ? OR ? IS NULL) AND (NAME LIKE ? OR ? IS NULL) AND (PY_CODE LIKE ? OR ? IS NULL) @arg1 @arg1 if(@PP==null,@PP,@PP+'%') if(@PP==null,@PP,@PP+'%') if(@arg3==null,@arg3,@arg3+'%') if(@arg3==null,@arg3,@arg3+'%') < d RQQRRQQR
+
+================================================================================
+FILE: PayCentre_Pay_Record.rpx
+CHINESE: ['序号', '日期', '门店', '人员代码', '人员名称', '合计']
+COLUMNS: []
+TABLES: ['ADCHANL.PM_COLLECTION_RECORD']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: select(ACCOUNT_DATE)3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(MDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(RYDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(FULLNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp a
+SQL[1]: select(MDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(RYDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(FULLNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?
+SQL[2]: select(RYDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(FULLNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum
+SQL[3]: select(FULLNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) 
+
+================================================================================
+FILE: Receipt_Error_Summary.rpx
+CHINESE: ['序号', '门店', '收款员代码', '收款员', '收款台', '收银中心', '定金金额', '长短款', '合计']
+COLUMNS: []
+TABLES: ['ADACC.DC_PAYMETHOD_DAY', 'ADCHANL.PM_COLLECTION', 'ADCHANL.PM_COLLECTION_RECORD']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(FULLNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(Receipt_Amount) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(RECEIVE_SUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ORDER_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( F2-E2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@
+SQL[1]: select(Receipt_Amount) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds2.select(RECEIVE_SUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ORDER_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( F2-E2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?
+SQL[2]: select(RECEIVE_SUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ORDER_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( F2-E2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp 
+SQL[3]: select(ORDER_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( F2-E2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq C dCR C A A
+
+================================================================================
+FILE: SHXX.rpx
+CHINESE: ['商户代码', '商户名称', '拼音码', '商户拼音']
+COLUMNS: ['ds1.PY_CODE']
+TABLES: ['adacc.md_supplier_def']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(CODE) pp aq ? "0 Dialog , S?@ S?@ S?@ S?@ K ( ds1.select(NAME)6 1"reportJsp/showReport.jsp?rpx=ZKJECX.rpx&CLJ="+B2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.PY_CODE pp aq C dC C A A A A + arg1 * CLJ + arg2 -com.raqsoft.report.usermodel.SQLDataSetConfig w ds1 YZJ SELECT CODE,NAME ,PY_CODE FROM adacc.md_supplier_def WHERE (CODE = ? OR ? IS NULL) AND (ID LIKE ? OR ? IS NULL) AND (PY_CODE LIKE ? 
+SQL[1]: select(NAME)6 1"reportJsp/showReport.jsp?rpx=ZKJECX.rpx&CLJ="+B2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.PY_CODE pp aq C dC C A A A A + arg1 * CLJ + arg2 -com.raqsoft.report.usermodel.SQLDataSetConfig w ds1 YZJ SELECT CODE,NAME ,PY_CODE FROM adacc.md_supplier_def WHERE (CODE = ? OR ? IS NULL) AND (ID LIKE ? OR ? IS NULL) AND (PY_CODE LIKE ? OR ? IS NULL) ORDER BY CODE @arg1 @arg1 if(@CLJ==null,@CL
+SQL[2]: SELECT CODE,NAME ,PY_CODE FROM adacc.md_supplier_def WHERE (CODE = ? OR ? IS NULL) AND (ID LIKE ? OR ? IS NULL) AND (PY_CODE LIKE ? OR ? IS NULL) ORDER BY CODE @arg1 @arg1 if(@CLJ==null,@CLJ,@CLJ+'%') if(@CLJ==null,@CLJ,@CLJ+'%') if(@arg2==null,@arg2,@arg2+'%') if(@arg2==null,@arg2,@arg2+'%') < d RQQRRQQR
+
+================================================================================
+FILE: SKD.rpx
+CHINESE: ['收款单', '摘要', '实收金额', '单据日期(yyyy-mm-dd)', '实收本位币金额', '收款账户编码', '汇率', '收款科目编码', '收款类型编码', '币别编码', '单据编号', '付款账户账号', '对方科目编码', '往来户类型编码', '往来户', '项目', '收付类别', '业务种类', '收款金额', '分录收款金额', '分录备注', '计划项目', '分录计划项目', '分录对方科目', '结算方式编码']
+COLUMNS: []
+TABLES: []
+ARGS: ['arg1', 'arg2']
+NO SQL FOUND
+
+================================================================================
+FILE: SKFS_COMMO_SALE.rpx
+CHINESE: ['序号', '日期', '终端号', '交易号', '商品代码', '商品名称', '品牌', '销售金额', '合计']
+COLUMNS: []
+TABLES: ['ADMOB.OM_PAST_SALESRECORD_H', 'ADMOB.OM_SALESRECORD_H']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: select(ACCOUNTING_DATE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKTNO) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NO) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ } ( wds2.select(JE,
+SQL[1]: select(SKTNO) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NO) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ } ( wds2.select(JE,NAME==I1 AND ACCOUNTING_DATE==B2 AND SKTNO==C2 AND SALE_NO==D2 A
+SQL[2]: select(SALE_NO) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ } ( wds2.select(JE,NAME==I1 AND ACCOUNTING_DATE==B2 AND SKTNO==C2 AND SALE_NO==D2 AND SPCODE==E2 AND SKUNAME==F2 AND PP==G2) pp aq ? "1 D
+SQL[3]: select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ } ( wds2.select(JE,NAME==I1 AND ACCOUNTING_DATE==B2 AND SKTNO==C2 AND SALE_NO==D2 AND SPCODE==E2 AND SKUNAME==F2 AND PP==G2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 
+
+================================================================================
+FILE: SKTXSBS.rpx
+CHINESE: ['序号', '日期', '终端号', '销售金额', '销售笔数', '折扣金额', '优惠金额', '客单价', '销售门店', '合计', '收款台', '销售地点', '日期1', '日期2']
+COLUMNS: []
+TABLES: []
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: select(ZKJE) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( ds1.select(YHJE) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( D2/E2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(E2{
+SQL[1]: select(YHJE) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( D2/E2 pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(F2{}) pp a
+SQL[2]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog #0.00 S?@ S?@ S?@ S?@ ( if(D3==0,0,
+
+================================================================================
+FILE: SKT_SKFS_HZBB.rpx
+CHINESE: ['序号', '日期', '终端号', '部门', '收款员代码', '收款员', '金额合计', '笔数合计', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_USER']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: select(PERSON_NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 0 3 if(@BS_BJ==2,true,false)( ds1.select(BS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ y ( sds3.select(XSJE,NAME==J1 AND ACCOUNTING_DATE==C2 AND CASHDESK_NO==D2 AND RYDM==F2 AND PERSON_NAME==G2 AND BMMC==E2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp 
+SQL[1]: select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ 0 3 if(@BS_BJ==2,true,false)( ds1.select(BS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ y ( sds3.select(XSJE,NAME==J1 AND ACCOUNTING_DATE==C2 AND CASHDESK_NO==D2 AND RYDM==F2 AND PERSON_NAME==G2 AND BMMC==E2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog
+SQL[2]: select(BS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ y ( sds3.select(XSJE,NAME==J1 AND ACCOUNTING_DATE==C2 AND CASHDESK_NO==D2 AND RYDM==F2 AND PERSON_NAME==G2 AND BMMC==E2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ + ( sum(I2{})3 if(@BS_BJ==2,true,false) pp aq ? "1 Dialog S?@ S?
+SQL[3]: select(XSJE,NAME==J1 AND ACCOUNTING_DATE==C2 AND CASHDESK_NO==D2 AND RYDM==F2 AND PERSON_NAME==G2 AND BMMC==E2) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ + ( sum(I2{})3 if(@BS_BJ==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(J2{}) pp aq ? "1 Dialog S?@ ? ? ? pp a
+
+================================================================================
+FILE: SKT_XSDD_HZBB.rpx
+CHINESE: ['序号', '销售地点ID', '销售地点代码', '销售地点', '收款台', '交易笔数', '销售金额', '销售数量', '合计']
+COLUMNS: []
+TABLES: ['ADMOB.OM_PAST_SALESRECORD_H', 'ADMOB.OM_SALESRECORD_H', 'adacc.bd_sale_area']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: select(XSDDID) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSDDDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSDDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CASHDESK_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JYBS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSSL) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ 
+SQL[1]: select(XSDDDM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSDDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CASHDESK_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JYBS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSSL) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S
+SQL[2]: select(XSDDMC) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CASHDESK_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JYBS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSSL) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(
+SQL[3]: select(CASHDESK_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JYBS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(XSSL) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq C dCR C A A A A ) CHANNEL_ID arg1 " RQ1 arg
+
+================================================================================
+FILE: SKYYJBB.rpx
+CHINESE: ['序号', '日期', '门店', '部门', '收款员代码', '收款员', '收款金额', '折扣金额', '交易次数', '退货次数', '退货金额', '合计']
+COLUMNS: []
+TABLES: ['ADACC.Cashier_day', 'ADMOB.OM_SALESRECORD_H']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: select(PAID_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(DISC_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JYCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ (
+SQL[1]: select(DISC_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JYCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(I2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(J2{}) pp 
+SQL[2]: select(JYCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(I2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(J2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(K2{}) pp aq C dD @ D A 
+SQL[3]: select(THCS) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(THJE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(I2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(J2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(K2{}) pp aq C dD @ D A A A A " RQ1 arg1 " RQ2 arg2 $ PCODE arg3 ) CHANNEL_ID
+
+================================================================================
+FILE: SPFKLXS.rpx
+CHINESE: ['序号', '微软雅黑', '商品代码', '商品名', '楼层', '专柜', '品牌', '业种', '商户代码', '商户名', '扣率', '销售地点', '销售金额', '含券', '部门', '商户', '日期start', '日期end']
+COLUMNS: ['ds1.BMMC', 'ds1.FLMC', 'ds1.JSKL', 'ds1.LCMC', 'ds1.PPMC', 'ds1.SHDM', 'ds1.SHMC', 'ds1.SPMC', 'ds1.XSDD', 'ds1.XSJE']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg9']
+SQL[0]: select(SPDM) pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.SPMC pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.LCMC pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.BMMC pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.PPMC pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.FLMC pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.SHDM pp aq ? "0 #0.00 S?@ S?@ S?@ S?@ ( ds1.SHMC pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.JSKL pp aq ? "0 #0.00 S?@ S?@ S?@ S?@ ( ds1.XSDD pp aq ? "0 #0.00 S?@ S?@ S?@ S?@ 
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY b.code,b.name,h.`code
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY b.code,b.name,h.`code`,h.`name`,d.`code`,e.`NAME`,a.`SETTLE_RATE_CON
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY b.code,b.name,h.`code`,h.`name`,d.`code`,e.`NAME`,a.`SETTLE_RATE_CONT`,a.`SETTLE_RATE`,c.`CODE`,c.`NAME`,g.name,a.cont_no,i.`brand_id`,i.`name`,j.code,j.`NAME`,k.name ORDER BY b.`code`,d.`code` BM
+
+================================================================================
+FILE: SPFLXSHZ.rpx
+CHINESE: ['序号', '日期', '分类代码', '分类名称', '部门代码', '部门名称', '销售数量', '销售金额', '优惠金额', '合计', '部门', '日期start', '日期end', '分类']
+COLUMNS: ['ds1.BMDM', 'ds1.BMMC', 'ds1.CODE', 'ds1.NAME', 'ds1.XSJE', 'ds1.XSSL', 'ds1.YHJE']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},C2.NAME,B.CODE
+SQL[1]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},C2.NAME,B.CODE,B.NAME HAVING SUM(A.SALE_TAX_AMO+A.GIVE_AMO)<>
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},C2.NAME,B.CODE,B.NAME HAVING SUM(A.SALE_TAX_AMO+A.GIVE_AMO)<>0 ORDER BY ${LX1} @arg2 @arg3 if(@arg4==null,"!EOF",@arg4) if(@arg4==null,"!EOF",@arg4) if(@arg1==null,@arg1,@arg1+'%') if(@arg1
+SQL[3]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY ${LX1},C2.NAME,B.CODE,B.NAME HAVING SUM(A.SALE_TAX_AMO+A.GIVE_AMO)<>0 ORDER BY ${LX1} @arg2 @arg3 if(@arg4==null,"!EOF",@arg4) if(@arg4==null,"!EOF",@arg4) if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') @USER_ID @USER_ID < d RQ
+
+================================================================================
+FILE: SPKCBGZ.rpx
+CHINESE: ['序号', '部门', '商品代码', '商品条码', '商品名称', '零售单价', '库存总数', '库存金额_售价', '柜台数量', '仓库数量', '商户', '商品品牌', '商品分类', '合计']
+COLUMNS: []
+TABLES: ['ADACC.ST_STOCK_QTY_COMMO', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8']
+SQL[0]: SELECT CONCAT(U.CODE,U.NAME) BM, B.CODE SPCODE, B.BARCODE, B.NAME SPMC, A.OU_ID, A.SKU_ID, F.NAME PPMC, G.NAME SPFL, IFNULL( C.RP, 0 ) RP, CONCAT(H.CODE,H.NAME) SH, SUM((CASE WHEN A.STOCK_LOC='01' THEN 1 ELSE 0 END)* A.TOTAL_QTY) GTSL, SUM((CASE WHEN A.STOCK_LOC='01' THEN 0 ELSE 1 END)* A.TOTAL_QTY) CKSL FROM ADACC.ST_STOCK_QTY_COMMO A, ADCHANL.MD_COMMO_SKU B, ADCHANL.MD_COMMO_INFO_CHANL C, ADCHAN
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY CONCAT(U.CODE,U.NAME),
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY CONCAT(U.CODE,U.NAME), B.CODE, B.BARCODE, B.NAME, A.OU_ID, A.SKU_ID, 
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY CONCAT(U.CODE,U.NAME), B.CODE, B.BARCODE, B.NAME, A.OU_ID, A.SKU_ID, F.NAME, G.NAME, IFNULL( C.RP, 0 ), CONCAT(H.CODE,H.NAME) ORDER BY A.OU_ID, B.CODE CODE SPDM SPDM SPMC SPMC SCODE SCODE BJ BARCOD
+
+================================================================================
+FILE: SPSKFS.rpx
+CHINESE: ['序号', '日期', '商品代码', '商品名称', '品牌', '消费金额', '合计']
+COLUMNS: []
+TABLES: ['ADMOB.OM_PAST_SALESRECORD_H', 'ADMOB.OM_SALESRECORD_H']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: select(NAME) pp aq ? B2 "1 Dialog S?@ S?@ S?@ S?@ 1 1( seq(B2) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(ACCOUNTING_DATE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ e ( _ds2.select(JE,SKFSN
+SQL[1]: select(ACCOUNTING_DATE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ e ( _ds2.select(JE,SKFSNAME==G1 AND ACCOUNTING_DATE==B2 AND SPCODE==C2 AND PP==E2 AND SKUNAME==D2) pp aq ? "1 Dialog S?@ S?@ S?@ 
+SQL[2]: select(SPCODE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ e ( _ds2.select(JE,SKFSNAME==G1 AND ACCOUNTING_DATE==B2 AND SPCODE==C2 AND PP==E2 AND SKUNAME==D2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dia
+SQL[3]: select(SKUNAME) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PP) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ ( ds1.select(JE) pp aq ? "0 Dialog S?@ S?@ S?@ S?@ e ( _ds2.select(JE,SKFSNAME==G1 AND ACCOUNTING_DATE==B2 AND SPCODE==C2 AND PP==E2 AND SKUNAME==D2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(F2{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G2{}) pp aq C dC D A A A A ' 
+
+================================================================================
+FILE: SPXFMX_SKFS.rpx
+CHINESE: ['序号', '款台', '交易号', '商品代码', '商品名称', '收款方式代码', '收款方式', '消费金额', '合计']
+COLUMNS: []
+TABLES: ['ADMOB.OM_SALESRECORD_D_P', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7']
+SQL[0]: select(SKUNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PAYMODE_ID) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PAID_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? 
+SQL[1]: select(PAYMODE_ID) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PAID_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ 
+SQL[2]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(PAID_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq C dCR C A A A A Y " RQ1 arg1 " RQ2 ar
+SQL[3]: select(PAID_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq C dCR C A A A A Y " RQ1 arg1 " RQ2 arg2 $ CODE1 arg3 % SPCODE arg4 & SKTCODE arg5 " JYH ar
+
+================================================================================
+FILE: SPXSMX.rpx
+CHINESE: ['微软雅黑', '序号', '部门代码', '部门名称', '商品代码', '商品名称', '品牌', '当日交易次数', '当日销售', '当期交易次数', '当期销售', '合计', '日期start', '部门', '日期end']
+COLUMNS: ['ds1.BMMC', 'ds1.SALE_NUM', 'ds1.SALE_TOTAL', 'ds1.SPDM', 'ds1.SPMC', 'ds1.SPSB']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg11']
+SQL[0]: select(SALE_TOTAL,BMDM==C2 AND BMMC==D2 AND SPDM==E2 AND SPMC==F2 AND SPSB==G2) pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.SALE_NUM pp aq ? "0 S?@ ?@ S?@ S?@ ( ds1.SALE_TOTAL pp aq ? "1 ?@ ?@ ? ? pp aq ? "1 ?@ ?@ ?@ ?@ pp aq ? "0 ?@ S?@ ?@ ?@ pp aq ? "0 S?@ S?@ S?@ S?@ pp aq ? "0 S?@ S?@ S?@ S?@ ( sum(H2{}) pp aq ? "0 S?@ S?@ S?@ S?@ ( sum(I2{}) pp aq ? "0 S?@ S?@ S?@ S?@ ( sum(J2{}) pp aq ? "0 S?@ ?@ S?@ S
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY g.`code`,G.`name`,D.`
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY g.`code`,G.`name`,D.`CODE`,D.NAME,E.NAME ORDER BY g.`code`,d.`CODE` 
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) GROUP BY g.`code`,G.`name`,D.`CODE`,D.NAME,E.NAME ORDER BY g.`code`,d.`CODE` SPDM SPDM KSRQ JSRQ if(@BM==null,@BM,@BM+'%') if(@BM==null,@BM,@BM+'%') @USER_ID @USER_ID -com.raqsoft.report.usermodel.SQLDataS
+
+================================================================================
+FILE: STOCK_SEARCH.rpx
+CHINESE: ['序号', '部门代码', '部门名称', '代码', '条码', '名称', '库存数量', '零售单价', '库存金额_售价', '含税)', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE
+SQL[1]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE, G.BARCODE, G.NAME, H.CODE, H.NAME, L.RP, L.FI
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE, G.BARCODE, G.NAME, H.CODE, H.NAME, L.RP, L.FINAL_PUR_P, CONCAT(F.CODE,F.NAME), E.NAME, A.OU_ID, A.SKU_ID CODE SL1 SL1 SL2 SL2 SPDM SPDM SPMC SPMC SCODE SCODE BJ RP1 RP1 RP2 
+SQL[3]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE, G.BARCODE, G.NAME, H.CODE, H.NAME, L.RP, L.FINAL_PUR_P, CONCAT(F.CODE,F.NAME), E.NAME, A.OU_ID, A.SKU_ID CODE SL1 SL1 SL2 SL2 SPDM SPDM SPMC SPMC SCODE SCODE BJ RP1 RP1 RP2 RP2 BARCODE BARCODE BRAND_ID BRAND_ID SPCODE USE
+
+================================================================================
+FILE: STOCK_SEARCH2.rpx
+CHINESE: ['序号', '部门代码', '部门名称', '代码', '条码', '名称', '库存数量', '零售单价', '库存金额_售价', '含税)', '库存金额', '含税', '商户代码', '商户名称', '商品分类', '品牌', '最后进价', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE
+SQL[1]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE, G.BARCODE, G.NAME, H.CODE, H.NAME, L.RP, L.FI
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE, G.BARCODE, G.NAME, H.CODE, H.NAME, L.RP, L.FINAL_PUR_P, concat( F.CODE, F.NAME ), E.NAME, A.OU_ID, A.SKU_ID CODE SL1 SL1 SL2 SL2 SPDM SPDM SPMC SPMC SCODE SCODE BJ RP1 RP1 R
+SQL[3]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY C.CODE, C.NAME, G.CODE, G.BARCODE, G.NAME, H.CODE, H.NAME, L.RP, L.FINAL_PUR_P, concat( F.CODE, F.NAME ), E.NAME, A.OU_ID, A.SKU_ID CODE SL1 SL1 SL2 SL2 SPDM SPDM SPMC SPMC SCODE SCODE BJ RP1 RP1 RP2 RP2 BARCODE BARCODE BRAND_ID BRAND_ID SPCODE 
+
+================================================================================
+FILE: SaleSummary_For_LastSupplier.rpx
+CHINESE: ['序号', '商户代码', '商户名恒', '商品代码', '商品名称', '零售单价', '销售数量', '已核销售额', '折扣金额', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+SQL[0]: select(SKU_NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(RP) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(DISCOUNT_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Di
+SQL[1]: select(RP) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(DISCOUNT_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp
+SQL[2]: select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(DISCOUNT_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G3{}) pp aq ?
+SQL[3]: select(SALE_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ! ( ds1.select(DISCOUNT_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(G3{}) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(H3{}) pp aq ? "1 Dialog 
+
+================================================================================
+FILE: SupplierSaleSummary.rpx
+CHINESE: ['序号', '日期', '部门代码', '部门名称', '商户代码', '商户名称', '核算方式', '经营面积', '营业额', '含税', '不含税', '销项金额', '销售金额', '折扣金额', '销售成本', '税金', '调账成本', '优惠金额', '部门号', '供货商代码', '营业额含税', '营业额不含税', '销项税额', '销售金额含税', '销售金额不含税']
+COLUMNS: ['ds1.aName']
+TABLES: ['ADACC.DC_SUPP_PURSALESTOCK_DAY', 'ADACC.MD_SUPPLIER_DEF', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT ${LX1} RQ, B.CODE ,B.NAME , G.SUPPLIER_CODE , (case G.ACCOUNT_METHOD when 0 then ' ' when 1 then ' ' when 3 then ' ' when 5 then ' ' end) as , H.OPERATING_AREA as , (select NAME from ADACC.MD_SUPPLIER_DEF where CODE=G.SUPPLIER_CODE) as aName, sum(G.SALE_TAX_AMO+G.GIVE_AMO) , sum(G.SALE_AMO+G.GIVE_AMO) , sum(G.SALE_TAX_AMO-G.SALE_AMO) , sum(G.SALE_TAX_AMO) , sum(G.SALE_AMO) , sum(G.DISC_AMO)
+SQL[1]: select NAME from ADACC.MD_SUPPLIER_DEF where CODE=G.SUPPLIER_CODE) as aName, sum(G.SALE_TAX_AMO+G.GIVE_AMO) , sum(G.SALE_AMO+G.GIVE_AMO) , sum(G.SALE_TAX_AMO-G.SALE_AMO) , sum(G.SALE_TAX_AMO) , sum(G.SALE_AMO) , sum(G.DISC_AMO) , sum(G.COST_AMO) , sum(G.COST_TAX_AMO) , sum(G.SALE_TAX_AMO-G.SALE_AMO) , sum(G.ADJUST_COST) , sum(G.GIVE_AMO) from ADACC.DC_SUPP_PURSALESTOCK_DAY G, ADPUB.T_ACL_OU B, ADA
+SQL[2]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (GB.CODE in (?) or '!EOF' 
+SQL[3]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) AND (GB.CODE in (?) or '!EOF' IN (?)) AND DATE_FORMAT(G.DAILY_DATE,'%Y-%m-%d'
+
+================================================================================
+FILE: Userquery.rpx
+CHINESE: ['人员代码', '姓名', '部门代码', '部门名称', '人员类型', '人员状态', '类型)', "正常' when 1 then '非正常' end) ryzt,", "营业员' WHEN 2 THEN '收款员' WHEN 3 THEN '财务人员' WHEN 4 THEN '合同员' WHEN 5 THEN '采购员' WHEN 6 THEN '其他' END) 类型"]
+COLUMNS: []
+TABLES: ['adpub']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg5']
+SQL[0]: select(code1) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(name1) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(code2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(name2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select( ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ryzt) pp aq C dCR C A A A A , $ code1 arg1 $ code2 arg2 $ name1 arg3 # = type arg5 # ryzt arg1 ` RYZT arg2 =case(@ryzt,null,nul
+SQL[1]: select(name1) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(code2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(name2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select( ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ryzt) pp aq C dCR C A A A A , $ code1 arg1 $ code2 arg2 $ name1 arg3 # = type arg5 # ryzt arg1 ` RYZT arg2 =case(@ryzt,null,null,1,"AND a.deleted=1",0,"AND a.deleted=0") # -com.raqs
+SQL[2]: select(code2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(name2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select( ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ryzt) pp aq C dCR C A A A A , $ code1 arg1 $ code2 arg2 $ name1 arg3 # = type arg5 # ryzt arg1 ` RYZT arg2 =case(@ryzt,null,null,1,"AND a.deleted=1",0,"AND a.deleted=0") # -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ SELECT a
+SQL[3]: select(name2) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select( ) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(ryzt) pp aq C dCR C A A A A , $ code1 arg1 $ code2 arg2 $ name1 arg3 # = type arg5 # ryzt arg1 ` RYZT arg2 =case(@ryzt,null,null,1,"AND a.deleted=1",0,"AND a.deleted=0") # -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ SELECT a.code code1,a.name name1,b.`code` code2,b.`name` name2
+
+================================================================================
+FILE: VIPSKL.rpx
+CHINESE: ['序号', '收款员', '收款员代码', '交易数', '刷卡率', '门店']
+COLUMNS: ['ds1.A', 'ds1.CODE', 'ds1.MD', 'ds1.QUAN', 'ds1.VIP']
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2']
+SQL[0]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.CODE pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.VIP pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.QUAN pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.A pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.MD pp aq C dCR C A A A A " RQ1 arg1 " RQ2 arg2 # BMDM arg1 & user_id arg1 -com.raqsoft.report.usermodel.SQLDataSetConfig ds1 YZJ SELECT b.id,B.NAME,B.CODE,c.`name` MD, SUM
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE EXISTS(SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY b.id,B.NAME,B.CODE,C.`
+SQL[2]: SELECT 1 FROM ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 WHERE B.CODE = O.CODE AND B.CODE LIKE CONCAT(TRIM(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY b.id,B.NAME,B.CODE,C.`name` ORDER BY QUAN DESC if(@BMDM==null,@BMDM,@
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) GROUP BY b.id,B.NAME,B.CODE,C.`name` ORDER BY QUAN DESC if(@BMDM==null,@BMDM,@BMDM+'%') if(@BMDM==null,@BMDM,@BMDM+'%') RQ1 RQ2 user_id user_id < d RQQRRQQR
+
+================================================================================
+FILE: VIP_XFQKTJB.rpx
+CHINESE: ['部门名称', '微软雅黑', '商品大类', '总销售额', '消费金额', '折扣金额', '消费额占总销售额比', '折扣额占总销售额比', '合计']
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1']
+SQL[0]: select(NAME ) pp aq ? "1 S?@ S?@ S?@ S?@ ( ds1.select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?
+SQL[1]: select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(
+SQL[2]: select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( if(C3==0,0
+SQL[3]: select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( if(C3==0,0,D3/C3) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( if(C3==0,0,E3/C3) pp aq C dCR C A A
+
+================================================================================
+FILE: VIP_XFQKTJB000.rpx
+CHINESE: ['部门名称', '微软雅黑', '商品大类', '总销售额', '消费金额', '折扣金额', '消费额占总销售额比', '折扣额占总销售额比', '合计', '修改主sql']
+COLUMNS: []
+TABLES: ['ADPUB.T_', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adchanl.CM_CONSUME_RECORD_HIS']
+ARGS: ['arg1']
+SQL[0]: select(BMMC ) pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.select(NAME ) pp aq ? "1 S?@ S?@ S?@ S?@ ( ds1.select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?
+SQL[1]: select(NAME ) pp aq ? "1 S?@ S?@ S?@ S?@ ( ds1.select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?
+SQL[2]: select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(
+SQL[3]: select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( if(C3==0,0
+
+================================================================================
+FILE: VIP_XFQKTJB111.rpx
+CHINESE: ['部门名称', '微软雅黑', '商品大类', '总销售额', '消费金额', '折扣金额', '消费额占总销售额比', '折扣额占总销售额比', '合计', '修改主sql']
+COLUMNS: []
+TABLES: ['ADPUB.T_', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA', 'adchanl.CM_CONSUME_RECORD_HIS']
+ARGS: ['arg1']
+SQL[0]: select(BMMC ) pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.select(NAME ) pp aq ? "1 S?@ S?@ S?@ S?@ ( ds1.select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?
+SQL[1]: select(NAME ) pp aq ? "1 S?@ S?@ S?@ S?@ ( ds1.select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?
+SQL[2]: select(SALEAMO) pp aq ? "1 S?@ S?@ S?@ S?@ 4 ( .ds2.select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(
+SQL[3]: select(SALE_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 S?@ S?@ S?@ S?@ 8 ( 2ds2.select(DISCOUNT_AMOUNT,BMMC==A2 AND NAME==B2 ) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( D2/C2 pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( E2/C2 pp aq ? "1 S?@ S?@ S?@ S?@ pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(C2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(D2{}) pp aq ? "1 S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 #0.00% S?@ S?@ S?@ S?@ ( if(C3==0,0
+
+================================================================================
+FILE: WBSHXFHZ.rpx
+CHINESE: ['序号', '消费时间', '商户', '消费金额', '合计', "唐宫海鲜坊'", "金海华'", "松鹤楼小馆'", "新梅华'", "新石器'", "豌豆豆'", "普拉达' ELSE ' 其他'"]
+COLUMNS: []
+TABLES: ['adchanl.vc_process_record']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: select(CREDIT) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? S?@ ? ? pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( sum(E2{}) pp aq ? "1 Dialog S?@ ? ? ? pp aq ? "1 Dialog ? ? ? ? pp aq ? "1 Dialog ? ? S?@ ? pp aq ? "1 Dialog ? ? S?@ ? pp aq ? "1 Dialog ? ? S?@ ? pp aq ? "1 Dialog ? ? S?@ ? pp aq ? "1 Dial
+SQL[1]: SELECT cast( A.PROCESS_DATE AS DATE ) PROCESS_DATE, ( CASE WHEN A.CASHDESKNO = '8001' THEN ' ' WHEN A.CASHDESKNO = '8002' THEN ' ' WHEN A.CASHDESKNO = '8003' THEN ' ' WHEN A.CASHDESKNO = '8004' THEN ' ' WHEN A.CASHDESKNO = '8005' THEN ' ' WHEN A.CASHDESKNO = '8006' THEN ' ' WHEN A.CASHDESKNO = '3852' THEN ' ' ELSE ' ' END ) SHMC, sum( A.SETTLE_AMO ) CREDIT FROM adchanl.vc_process_record A WHERE A.
+
+================================================================================
+FILE: WBSHXFMX.rpx
+CHINESE: ['序号', '消费时间', '商户', '收款台号', '支付单号', '卡类型', '卡号', '消费金额', '合计', "唐宫海鲜坊'  when A.CASHDESKNO='8002'  then '金海华'", "松鹤楼小馆'", "新梅华'", "新石器'", "豌豆豆'", "普拉达'", "其他' END"]
+COLUMNS: []
+TABLES: ['adchanl.vc_process_record']
+ARGS: ['arg1', 'arg2', 'arg3']
+SQL[0]: SELECT A.ID,A.PROCESS_DATE, (case when A.CASHDESKNO='8001' then ' ' when A.CASHDESKNO='8002' then ' ' when A.CASHDESKNO='8003' then ' ' when A.CASHDESKNO='8004' then ' ' when A.CASHDESKNO='8005' then ' ' when A.CASHDESKNO='8006' then ' ' when A.CASHDESKNO='3852' then ' ' else ' ' END ) SHMC, A.CASHDESKNO,A.RECORD_ID,B.NAME,C.CARD_NO,A.SETTLE_AMO FROM adchanl.vc_process_record A, adchanl.CARD_TYPE_
+
+================================================================================
+FILE: YFD.rpx
+CHINESE: ['应付单', '单据编码', '单据日期', '单据类型', '付款方式', '业务日期', '往来户类型', '往来户编码', '部门', '采购组织', '采购组', '采购员', '币别', '汇率', '摘要', '现金折扣', '结算方式', '是否业务应付', '行号', '物料', '辅助属性', '费用项目', '计量单位', '数量', '辅助单位']
+COLUMNS: []
+TABLES: ['ADACC.SM_SETTLEBILL']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5']
+SQL[0]: SELECT A.ID+500000 AS ID,char(A.INPUT_DATE,'yyyy-mm-dd') RQ,B.SUBJECT_CODE,A.CONT_NO, C.INPUT_VAT_RATE*100 SL, round(sum((C.BE_SETTLE_AMOUNT+C.TAX_AMOUNT)/(1+C.INPUT_VAT_RATE)),6) DJ, sum(C.BE_SETTLE_AMOUNT) JSJE,sum(C.TAX_AMOUNT) ZZSJE, sum(C.BE_SETTLE_AMOUNT+C.TAX_AMOUNT) HSJSJE FROM ADACC.SM_SETTLEBILL A,ADACC.MD_SUPPLIER_DEF B,ADACC.SM_SETTLEBILL_COMMO_DEAL C WHERE A.SUPPLIER_CODE=B.CODE AND A
+
+================================================================================
+FILE: YHQFF.rpx
+CHINESE: ['序号', '单号', '部门代码', '部门名称', '商品代码', '商品名称', '优惠券', '活动主题', '发券规则ID', '发券规则', '参加活动', '开始日期', '结束日期', '门店', '规则方式', '规则号', "不参加'", "参加'", "其他' END", "按规则'", "按商品码'"]
+COLUMNS: []
+TABLES: ['ADCHANL.mm_ben_grant_main', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1']
+SQL[0]: SELECT t2.ou_id, t2.ben_id, MAX(ID)ID FROM ADCHANL.mm_ben_grant_main T2 WHERE t2.DATE_START <= cast(SYSDATE() as date) AND cast(SYSDATE() as date) <= t2.DATE_END GROUP BY t2.ou_id, t2.ben_id ) B WHERE T.OU_ID = O.ID AND T.CHANNEL_ID = G.ID AND T.PROM_ID = Y.ID AND T.BEN_ID = A.ID AND O.MARK_CANCLE = 0 AND L.cal_rul_id = T.cal_rul_id AND t.ou_id = b.ou_id AND t.BEN_id = b.BEN_id AND t.id = b.ID AND
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE SPNAME 
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE SPNAME SPNAME FQDH FQDH GZFS GZFS CID CID USER_ID USER
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE SPNAME SPNAME FQDH FQDH GZFS GZFS CID CID USER_ID USER_ID & Dialog ( < d RQQRRQQR
+
+================================================================================
+FILE: YHQSY.rpx
+CHINESE: ['序号', '单号', '部门代码', '部门名称', '商品代码', '商品名称', '优惠券', '活动主题', '用券规则ID', '用券规则', '参加活动', '开始日期', '结束日期', '门店', '规则方式', '规则号', "不参加'", "参加'", "其他' END", "按规则'", "按商品码'"]
+COLUMNS: []
+TABLES: ['ADCHANL.mm_ben_use_main', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1']
+SQL[0]: SELECT t2.ou_id, t2.BEN_id, MAX(ID) ID FROM ADCHANL.mm_ben_use_main T2 WHERE t2.DATE_START <= cast(SYSDATE() as date) AND cast(SYSDATE() as date) <= t2.DATE_END GROUP BY t2.ou_id, t2.BEN_id ) B WHERE T.OU_ID = O.ID AND T.CHANNEL_ID = G.ID AND T.PROM_ID = Y.ID AND T.BEN_ID = A.ID AND O.MARK_CANCLE = 0 AND L.cal_rul_id = T.cal_rul_id AND t.ou_id = b.ou_id AND t.BEN_id = b.BEN_id AND t.id = b.ID AND 
+SQL[1]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE SPNAME 
+SQL[2]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE SPNAME SPNAME YQDH YQDH GZFS GZFS CID CID USER_ID USER
+SQL[3]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID=? OR ? IS NULL))) ORDER BY CODE) BMDM BMDM SPCODE SPCODE SPNAME SPNAME YQDH YQDH GZFS GZFS CID CID USER_ID USER_ID & Dialog ( < d RQQRRQQR
+
+================================================================================
+FILE: YHQXFHZ.rpx
+CHINESE: ['序号', '卡号', '卡类型', '会员名称', '手机号码', '优惠券名称', '金额', '门店', '合计']
+COLUMNS: []
+TABLES: []
+ARGS: ['arg1', 'arg2', 'arg4', 'arg5', 'arg6', 'arg7']
+NO SQL FOUND
+
+================================================================================
+FILE: YHQYECX.rpx
+CHINESE: ['序号', '卡号', '卡类型', '会员名称', '手机号码', '优惠券名称', '促销活动名称', '当前余额', '有效期', '合计']
+COLUMNS: []
+TABLES: ['adchanl.cm_benefit_prom_summary']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8']
+SQL[0]: SELECT B.CARD_NO, G.NAME KLX, C.MEMBER_NAME, C.MOBILEPHONE, E.NAME COUPON_NAME, F.THEME, m.ben_end_date, p.BENE_AMOUNT FROM adchanl.cm_benefit_prom_summary A, adchanl.CM_CARD_INFO B, adchanl.MEMBER_PERSONINFO C, ADCHANL.mm_benefit E, ADCHANL.MM_PROM_ACTIVITY F, ADCHANL.cm_autobene_give_bene P, ADCHANL.cm_consume_record_usebenefit M, adchanl.CARD_TYPE_DEF G WHERE m.ID = B.CARD_ID AND A.BENEFIT_id =
+
+================================================================================
+FILE: ZKJECX.rpx
+CHINESE: ['序号', '微软雅黑', '记账日期', '交易号', '部门代码', '部门名称', '商品代码', '商品名称', '销售金额', '实付金额', '折扣金额', '折扣率', '折扣类型', '合计', '部门', '商品条码', '交易单号', '日期start', '日期end', '折扣率1', '折扣率2', '商户名称', "前台折扣' WHEN '2' THEN 'VIP折扣' END) AS ZKLX,"]
+COLUMNS: []
+TABLES: ['ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg10', 'arg11', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7', 'arg8', 'arg9']
+SQL[0]: SELECT o.id FROM ADPUB.T_ACL_OU O WHERE exists(select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) ORDER BY A.ACCOUNTING_DATE,F.C
+SQL[1]: select 1 from ADPUB.T_ACL_OU B ,ADPUB.T_ACL_OU B1 where B.CODE = O.CODE and B.CODE like CONCAT(trim(B1.CODE),'%') AND B1.ID IN (SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) ORDER BY A.ACCOUNTING_DATE,F.CODE if(@arg1==null,@arg1,@arg1+'%') if(@arg1==n
+SQL[2]: SELECT ID FROM ADPUB.T_ACL_OU O WHERE O.ID IN ( SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) ORDER BY A.ACCOUNTING_DATE,F.CODE if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') @arg2 @arg2 @arg3 @arg3 @arg4 @arg4 #if(@arg5==null,@arg5,'%'+@arg5+'%') #if(@arg5==null,@arg5,'%'+@arg5+'%
+SQL[3]: SELECT A.BELONGDEPTS FROM ADPUB.T_ACL_ROLEDATA A,ADPUB.T_ACL_USER_ROLE B WHERE A.ROLE_ID=B.ROLE_ID AND B.USER_ID= ? OR ? IS NULL))) ORDER BY CODE) ORDER BY A.ACCOUNTING_DATE,F.CODE if(@arg1==null,@arg1,@arg1+'%') if(@arg1==null,@arg1,@arg1+'%') @arg2 @arg2 @arg3 @arg3 @arg4 @arg4 #if(@arg5==null,@arg5,'%'+@arg5+'%') #if(@arg5==null,@arg5,'%'+@arg5+'%') @arg6 @arg7 @arg8 @arg8 @arg9 @arg9 @arg10 @a
+
+================================================================================
+FILE: jf.rpx
+CHINESE: ['序号', '微软雅黑', '门店代码', '门店名称', '积分余额']
+COLUMNS: ['ds1.JF', 'ds1.NAME']
+TABLES: ['ADACC.GYJ_JF']
+ARGS: []
+SQL[0]: select(MD) pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.NAME pp aq ? "0 S?@ S?@ S?@ S?@ ( ds1.JF pp aq ? "0 S?@ ? S?@ S?@ pp aq C dDz C A A A A -com.raqsoft.report.usermodel.SQLDataSetConfig Y ds1 YZJ #select md,name,jf from ADACC.GYJ_JF < d RQQRRQQR
+SQL[1]: select md,name,jf from ADACC.GYJ_JF < d RQQRRQQR
+
+================================================================================
+FILE: sshyxfmxcx.rpx
+CHINESE: ['序号', '会员ID', '会员姓名', '卡号', '消费门店', '消费时间', '终端号', '支付单号', '部门代码', '部门名称', '商品代码', '商品名称', '销售数量', '销售金额', '用券金额', '消费积分', '折扣金额', '会员折扣', '退货金额']
+COLUMNS: ['ds1.CESHDESKNO', 'ds1.COUPON_AMT', 'ds1.ID', 'ds1.JF', 'ds1.MEMBER_NAME', 'ds1.OUCODE', 'ds1.OUNAME', 'ds1.SALE_AMOUNT', 'ds1.SALE_NUM', 'ds1.SALE_TIME', 'ds1.SKUCODE', 'ds1.SKUNAME', 'ds1.card_no', 'ds1.discount_amo_member', 'ds1.discount_amount', 'ds1.name', 'ds1.resku_amount']
+TABLES: ['ADMOB.OM_SALESRECORD_D', 'ADPU', 'adchanl.CM_CONSUME_RECORD']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4']
+SQL[0]: SELECT A.CARD_ID,h.name,C.MEMBER_NAME,b.card_no,A.CONSUME_DATE SALE_TIME,A.CESHDESKNO,A.ID,D.OU_ID,E.CODE OUCODE,E.NAME OUNAME,D.SKU_ID,F.CODE SKUCODE,F.NAME SKUNAME,D.SALE_NUM,D.SALE_AMOUNT,D.discount_amount, D.discount_amo_member,D.resku_amount, (SELECT IFNULL(SUM(P.PAID_AMOUNT),0) FROM ADMOB.OM_SALESRECORD_D O,ADMOB.OM_SALESRECORD_d_p P, ADCHANL.PM_PAYMETHOD Q WHERE a.pay_no=O.SALE_NO AND O.SAL
+SQL[1]: SELECT IFNULL(SUM(P.PAID_AMOUNT),0) FROM ADMOB.OM_SALESRECORD_D O,ADMOB.OM_SALESRECORD_d_p P, ADCHANL.PM_PAYMETHOD Q WHERE a.pay_no=O.SALE_NO AND O.SALE_NO=P.SALE_NO AND O.ROW_NO=P.ROW_NO AND O.ROW_NO=D.INX AND P.PAYMODE_ID=Q.ID AND Q.PAYTYPE_ID IN (7,8) AND D.SKU_ID=O.SKU_ID AND D.OU_ID=O.OU_ID AND D.SALE_ORDER_NO=O.SALE_ORDER_NO) COUPON_AMT,g.`rebenefit_amount` JF FROM adchanl.CM_CONSUME_RECORD 
+
+================================================================================
+FILE: xsmlb.rpx
+CHINESE: ['销售毛利状况分析表', '微软雅黑', '业种', '品牌', '面积', '销售对比', '毛利对比', '销售数量', '件单价', '交易笔数', '客单价', '日期1', '日期2', '日期3', '小计:', '总计']
+COLUMNS: []
+TABLES: ['ADACC.RF_AREA_DAY_CONT']
+ARGS: ['arg1', 'arg2']
+SQL[0]: SELECT b.`OPERATING_AREA` FROM ADACC.RF_AREA_DAY_CONT b WHERE a.`CONT_NO`=b.`CONT_NO` AND a.`DAILY_DATE`=b.`DATE_CONT`)) mj, SUM(a.`SALE_TAX_AMO`+a.`GIVE_AMO`+a.`N_SALE_TAX_AMO`+a.`N_GIVE_AMO`) xsje, SUM(a.`SALE_TAX_AMO`+a.`GIVE_AMO`+a.`N_SALE_TAX_AMO`+a.`N_GIVE_AMO`-a.`COST_TAX_AMO`-a.`N_COST_TAX_AMO`) ml, SUM(a.`SALE_NUM`+a.`N_SALE_NUM`) xssl, ROUND(SUM(a.`SALE_TAX_AMO`+a.`GIVE_AMO`+a.`N_SALE_TA
+
+================================================================================
+FILE: zlspxscx.rpx
+CHINESE: ['序号', '日期', '商品代码', '商品名称', '合同号', '商户', '销售部门', '销售数量', '销售金额', '折扣金额', '优惠金额', '代码', '日期start', '日期end']
+COLUMNS: ['ds1.SALE_AMOUNT']
+TABLES: ['ADACC.DC_SKU_DAYDATA', 'ADPUB.T_ACL_OU', 'ADPUB.T_ACL_ROLEDATA']
+ARGS: ['arg1', 'arg2', 'arg3', 'arg4', 'arg5', 'arg6', 'arg7']
+SQL[0]: select(RQ)3 if(@LX==2,true,false) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CODE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CONT_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds
+SQL[1]: select(CODE) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CONT_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.SALE_AMOUNT pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(DISC_AMOUNT) 
+SQL[2]: select(NAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(CONT_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.SALE_AMOUNT pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(DISC_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(GIVE_A
+SQL[3]: select(CONT_NO) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(BMNAME) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(SALE_NUM) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.SALE_AMOUNT pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(DISC_AMOUNT) pp aq ? "1 Dialog S?@ S?@ S?@ S?@ ( ds1.select(GIVE_AMOUNT) pp aq C dC C A A A A + arg1 ( arg2 SUK * arg3 
+

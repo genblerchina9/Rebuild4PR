@@ -19,4 +19,8 @@ public class JointContractDepositDTO implements Serializable {
     private BigDecimal amount;
     /** 是否已收 */
     private Boolean received;
+    /** 收费主体ID */
+    private Long signCompanyId;
+    /** 收费主体名称 */
+    private String signCompanyName;
 }

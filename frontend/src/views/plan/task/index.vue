@@ -47,16 +47,16 @@
               <el-button v-if="row.taskStatus === 'IN_PROGRESS'" v-hasPermi="['plan:task:update']" link type="primary" size="small" @click="handleProgress(row)">{{ $t('plan.task.updateProgress') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="row.taskStatus === 'IN_PROGRESS'" command="complete">
-                      <Icon name="CheckCircle" :size="14" style="margin-right: 6px; color: var(--success);" />
+                      <CheckCircle :size="14" style="margin-right: 6px; color: var(--success);" />
                       {{ $t('plan.task.complete') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.taskStatus === 'PENDING' || row.taskStatus === 'IN_PROGRESS'" command="cancel" divided>
-                      <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--warning);" />
+                      <XCircle :size="14" style="margin-right: 6px; color: var(--warning);" />
                       {{ $t('plan.task.cancel') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

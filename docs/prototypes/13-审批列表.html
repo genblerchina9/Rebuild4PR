@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>13-审批列表</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.phone-container { position: relative; }
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #F5F6FA;
+  border-radius: 40px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+
+.notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 28px;
+  background: #1a1a2e;
+  border-radius: 0 0 16px 16px;
+  z-index: 30;
+}
+
+.status-bar {
+  height: 44px;
+  padding: 12px 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1A1A2E;
+  position: relative;
+  z-index: 25;
+}
+.status-icons { display: flex; gap: 5px; font-size: 11px; }
+
+.page-label {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  background: rgba(37,99,235,0.08);
+  color: #2563EB;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  z-index: 35;
+  font-weight: 500;
+}
+
+.nav-bar {
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  position: relative;
+  z-index: 20;
+}
+.nav-title { font-size: 17px; font-weight: 600; color: #1A1A2E; }
+
+/* Top Tabs */
+.top-tabs {
+  display: flex;
+  background: white;
+  padding: 0 16px;
+  border-bottom: 1px solid #E8E8F0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.top-tab {
+  flex: 1;
+  padding: 14px 0;
+  text-align: center;
+  font-size: 15px;
+  color: #8C8CA1;
+  cursor: pointer;
+  position: relative;
+  transition: color 0.2s;
+}
+.top-tab.active { color: #2563EB; font-weight: 600; }
+.top-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  background: #2563EB;
+  border-radius: 2px;
+}
+
+/* Page Content */
+.page-content {
+  position: absolute;
+  top: 140px;
+  left: 0;
+  right: 0;
+  bottom: 64px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 12px 16px;
+}
+.page-content::-webkit-scrollbar { display: none; }
+
+/* Approval Card */
+.approval-card {
+  background: white;
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.approval-card:active { transform: scale(0.98); }
+.approval-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Business Type Badge */
+.biz-badge {
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.biz-badge.contract { background: rgba(37,99,235,0.08); color: #2563EB; }
+.biz-badge.fee { background: rgba(16,185,129,0.08); color: #10B981; }
+.biz-badge.preparation { background: rgba(245,158,11,0.08); color: #F59E0B; }
+.biz-badge.exit { background: rgba(239,68,68,0.08); color: #EF4444; }
+
+.approval-title {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 500;
+  color: #1A1A2E;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.approval-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #8C8CA1;
+  margin-bottom: 8px;
+}
+.approval-meta .submitter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.approval-meta .avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.approval-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid #F5F6FA;
+}
+
+/* Status Badge */
+.status-badge {
+  padding: 3px 10px;
+  border-radius: 10px;
+  font-size: 11px;
+  font-weight: 500;
+}
+.status-badge.pending { background: rgba(245,158,11,0.08); color: #F59E0B; }
+.status-badge.approved { background: rgba(16,185,129,0.08); color: #10B981; }
+.status-badge.rejected { background: rgba(239,68,68,0.08); color: #EF4444; }
+
+.approval-actions {
+  display: flex;
+  gap: 8px;
+}
+.action-sm {
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  border: none;
+  transition: opacity 0.15s;
+}
+.action-sm:active { opacity: 0.7; }
+.action-sm.approve { background: #2563EB; color: white; }
+.action-sm.reject { background: white; color: #EF4444; border: 1px solid #EF4444; }
+
+/* Empty state hint */
+.empty-hint {
+  text-align: center;
+  padding: 40px 20px;
+  color: #8C8CA1;
+  font-size: 14px;
+}
+
+/* Tab Bar */
+.tab-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: white;
+  border-top: 1px solid #E8E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: 8px;
+  z-index: 20;
+}
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #8C8CA1;
+  cursor: pointer;
+  position: relative;
+}
+.tab-item.active { color: #2563EB; }
+.tab-item .icon { font-size: 20px; }
+.tab-item .badge {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+  background: #EF4444;
+  color: white;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 8px;
+  min-width: 14px;
+  text-align: center;
+  font-weight: 600;
+}
+</style>
+</head>
+<body>
+
+<div class="phone-container">
+  <div class="phone-frame">
+    <div class="notch"></div>
+
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-icons">
+        <span>●●●●○</span>
+        <span>🔋</span>
+      </div>
+    </div>
+
+    <div class="page-label">13-审批列表</div>
+
+    <div class="nav-bar">
+      <div class="nav-title">审批中心</div>
+    </div>
+
+    <!-- Top Tabs -->
+    <div class="top-tabs">
+      <div class="top-tab active">待审批(5)</div>
+      <div class="top-tab">已审批(12)</div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="page-content">
+      <!-- Card 1: Contract, Pending -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <span class="biz-badge contract">合同</span>
+          <div class="approval-title">耐克续约申请</div>
+        </div>
+        <div class="approval-meta">
+          <div class="submitter">
+            <div class="avatar">李</div>
+            <span>李招商</span>
+          </div>
+          <span>今天 14:30</span>
+        </div>
+        <div class="approval-footer">
+          <span class="status-badge pending">⏳ 待审批</span>
+          <div class="approval-actions">
+            <button class="action-sm reject" onclick="event.stopPropagation();alert('已驳回')">驳回</button>
+            <button class="action-sm approve" onclick="event.stopPropagation();alert('已通过')">通过</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2: Fee, Pending -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <span class="biz-badge fee">费用</span>
+          <div class="approval-title">ZARA 5月租金凭证</div>
+        </div>
+        <div class="approval-meta">
+          <div class="submitter">
+            <div class="avatar" style="background:linear-gradient(135deg,#10B981,#34D399)">商</div>
+            <span>商户</span>
+          </div>
+          <span>今天 11:20</span>
+        </div>
+        <div class="approval-footer">
+          <span class="status-badge pending">⏳ 待审批</span>
+          <div class="approval-actions">
+            <button class="action-sm reject" onclick="event.stopPropagation();alert('已驳回')">驳回</button>
+            <button class="action-sm approve" onclick="event.stopPropagation();alert('已通过')">通过</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3: Preparation, Pending -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <span class="biz-badge preparation">筹备</span>
+          <div class="approval-title">优衣库进场验收</div>
+        </div>
+        <div class="approval-meta">
+          <div class="submitter">
+            <div class="avatar" style="background:linear-gradient(135deg,#F59E0B,#FBBF24)">王</div>
+            <span>王营运</span>
+          </div>
+          <span>昨天 16:00</span>
+        </div>
+        <div class="approval-footer">
+          <span class="status-badge pending">⏳ 待审批</span>
+          <div class="approval-actions">
+            <button class="action-sm reject" onclick="event.stopPropagation();alert('已驳回')">驳回</button>
+            <button class="action-sm approve" onclick="event.stopPropagation();alert('已通过')">通过</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 4: Contract, Approved -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <span class="biz-badge contract">合同</span>
+          <div class="approval-title">星巴克续约申请</div>
+        </div>
+        <div class="approval-meta">
+          <div class="submitter">
+            <div class="avatar">李</div>
+            <span>李招商</span>
+          </div>
+          <span>昨天</span>
+        </div>
+        <div class="approval-footer">
+          <span class="status-badge approved">✅ 已通过</span>
+        </div>
+      </div>
+
+      <!-- Card 5: Fee, Rejected -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <span class="biz-badge fee">费用</span>
+          <div class="approval-title">H&M 4月账单</div>
+        </div>
+        <div class="approval-meta">
+          <div class="submitter">
+            <div class="avatar" style="background:linear-gradient(135deg,#8B5CF6,#A78BFA)">系</div>
+            <span>系统</span>
+          </div>
+          <span>3天前</span>
+        </div>
+        <div class="approval-footer">
+          <span class="status-badge rejected">❌ 已驳回</span>
+        </div>
+      </div>
+
+      <!-- Card 6: Contract, Pending -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <span class="biz-badge contract">合同</span>
+          <div class="approval-title">Adidas 品牌升级申请</div>
+        </div>
+        <div class="approval-meta">
+          <div class="submitter">
+            <div class="avatar" style="background:linear-gradient(135deg,#06B6D4,#67E8F9)">周</div>
+            <span>周招商</span>
+          </div>
+          <span>3天前</span>
+        </div>
+        <div class="approval-footer">
+          <span class="status-badge pending">⏳ 待审批</span>
+          <div class="approval-actions">
+            <button class="action-sm reject" onclick="event.stopPropagation();alert('已驳回')">驳回</button>
+            <button class="action-sm approve" onclick="event.stopPropagation();alert('已通过')">通过</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item">
+        <span class="icon">💼</span>
+        <span>工作台</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">📋</span>
+        <span>工单</span>
+        <span class="badge">3</span>
+      </div>
+      <div class="tab-item active">
+        <span class="icon">✅</span>
+        <span>审批</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">👤</span>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Top tab switching
+document.querySelectorAll('.top-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.top-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+// Tab bar
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+// Card click
+document.querySelectorAll('.approval-card').forEach(card => {
+  card.addEventListener('click', () => {
+    alert('查看审批详情');
+  });
+});
+</script>
+
+</body>
+</html>

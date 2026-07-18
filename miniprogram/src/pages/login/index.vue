@@ -1,48 +1,62 @@
 <template>
   <view class="login-page">
-    <!-- 右上角设置按钮 -->
-    <view class="top-actions" :style="{ top: (statusBarPx + 24) + 'px' }">
-      <view class="action-btn-group">
-        <view class="action-btn">
-          <text class="action-icon">&#x1F4DE;</text>
-        </view>
-        <view class="action-divider"></view>
-        <view class="action-btn">
-          <text class="action-icon">&#x2699;</text>
-        </view>
-      </view>
-    </view>
+    <!-- ========== 蓝渐变全屏背景 ========== -->
+    <view class="bg-gradient" :style="{ paddingTop: statusBarPx + 'px' }">
+      <view class="decor-circle decor-circle--1"></view>
+      <view class="decor-circle decor-circle--2"></view>
 
-    <!-- Logo 区域 -->
-    <view class="logo-section">
-      <view class="logo-box">
-        <view class="logo-icon">
-          <view class="icon-grid">
-            <view class="icon-dot icon-dot--tl"></view>
-            <view class="icon-dot icon-dot--br"></view>
+      <!-- 右上角设置按钮 -->
+      <view class="top-actions">
+        <view class="action-btn-group">
+          <view class="action-btn">
+            <AppIcon name="phone" color="#FFFFFF" :size="32" />
+          </view>
+          <view class="action-divider"></view>
+          <view class="action-btn">
+            <AppIcon name="setting" color="#FFFFFF" :size="32" />
           </view>
         </view>
       </view>
-      <text class="app-name">小函云管家</text>
-      <text class="app-desc">智慧商业资产管理平台</text>
+
+      <!-- Logo 区域 -->
+      <view class="logo-section">
+        <view class="logo-box">
+          <AppIcon name="building" color="#FFFFFF" :size="68" />
+        </view>
+        <text class="app-name">小函云管家</text>
+        <text class="app-desc">智慧商业资产管理平台</text>
+      </view>
     </view>
 
-    <!-- 登录按钮 -->
-    <view class="login-section">
-      <button
-        class="login-btn"
-        :loading="loading"
-        :disabled="loading"
-        @tap="handleWxLogin"
-      >
-        <text class="login-btn__text">{{ loading ? '登录中...' : '微信一键登录' }}</text>
-      </button>
-      <text class="login-hint">首次登录需绑定系统账号</text>
-    </view>
+    <!-- ========== 底部白卡 ========== -->
+    <view class="bottom-card">
+      <!-- 登录按钮 -->
+      <view class="login-section">
+        <view
+          class="login-btn"
+          :class="{ disabled: loading }"
+          @tap="handleWxLogin"
+        >
+          <AppIcon name="weixin" color="#FFFFFF" :size="32" />
+          <text class="login-btn__text">{{ loading ? '登录中...' : '微信一键登录' }}</text>
+        </view>
+        <text class="login-hint">首次登录需绑定系统账号</text>
+      </view>
 
-    <!-- 底部版权 -->
-    <view class="footer">
-      <text class="copyright">© 2026 小函云管家</text>
+      <!-- 协议文字 -->
+      <view class="agreement">
+        <text class="agreement-text">登录即代表您已阅读并同意</text>
+        <view class="agreement-links">
+          <text class="agreement-link">《用户协议》</text>
+          <text class="agreement-text">和</text>
+          <text class="agreement-link">《隐私政策》</text>
+        </view>
+      </view>
+
+      <!-- 底部版权 -->
+      <view class="footer">
+        <text class="copyright">© 2026 小函云管家</text>
+      </view>
     </view>
   </view>
 </template>
@@ -90,173 +104,164 @@ async function handleWxLogin() {
   background: #F4F6FB;
   display: flex;
   flex-direction: column;
-  align-items: center;
+}
+
+/* ========== 蓝渐变背景 ========== */
+.bg-gradient {
   position: relative;
-  padding: 0 64rpx;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 0 48rpx 140rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
 }
 
-/* 右上角操作按钮 */
-.top-actions {
+.decor-circle {
   position: absolute;
-  right: 32rpx;
-  z-index: 10;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.decor-circle--1 {
+  width: 360rpx; height: 360rpx;
+  top: -120rpx; right: -100rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+}
+.decor-circle--2 {
+  width: 240rpx; height: 240rpx;
+  top: 200rpx; left: -80rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.08), transparent 70%);
 }
 
+/* ========== 右上角按钮 ========== */
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding: 16rpx 0;
+  position: relative;
+  z-index: 2;
+}
 .action-btn-group {
   display: flex;
   align-items: center;
   gap: 16rpx;
-  background: #FFFFFF;
-  border: 2rpx solid #E2E8F0;
+  background: rgba(255,255,255,0.22);
   border-radius: 64rpx;
-  padding: 8rpx 16rpx 8rpx 26rpx;
-  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.1), 0 2rpx 4rpx rgba(0, 0, 0, 0.1);
+  padding: 10rpx 20rpx 10rpx 28rpx;
 }
-
 .action-btn {
   display: flex;
   align-items: center;
   justify-content: center;
 }
-
-.action-icon {
-  font-size: 36rpx;
-}
-
 .action-divider {
   width: 2rpx;
-  height: 32rpx;
-  background: #E2E8F0;
+  height: 28rpx;
+  background: rgba(255,255,255,0.4);
 }
 
-/* Logo 区域 */
+/* ========== Logo 区域 ========== */
 .logo-section {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 400rpx;
-}
-
-.logo-box {
-  width: 192rpx;
-  height: 192rpx;
-  background: #FFFFFF;
-  border-radius: 48rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 16rpx 60rpx rgba(0, 0, 0, 0.04);
-  margin-bottom: 40rpx;
-}
-
-.logo-icon {
-  width: 96rpx;
-  height: 96rpx;
-  background: #2B68FF;
-  border-radius: 20rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-}
-
-.icon-grid {
-  position: relative;
-  width: 56rpx;
-  height: 72rpx;
-}
-
-.icon-dot {
-  position: absolute;
-  width: 28rpx;
-  height: 28rpx;
-  background: #FFFFFF;
-  border-radius: 12rpx;
-
-  &--tl {
-    top: 0;
-    left: 0;
-  }
-
-  &--br {
-    bottom: 0;
-    right: 0;
-    width: 40rpx;
-    height: 40rpx;
-  }
-}
-
-.app-name {
-  font-size: 48rpx;
-  font-weight: 700;
-  color: #1D293D;
-  letter-spacing: 2.4rpx;
-  margin-bottom: 12rpx;
-}
-
-.app-desc {
-  font-size: 28rpx;
-  color: #90A1B9;
-}
-
-/* 登录区域 */
-.login-section {
-  width: 100%;
   margin-top: 120rpx;
+  position: relative;
+  z-index: 2;
+}
+.logo-box {
+  width: 168rpx;
+  height: 168rpx;
+  background: rgba(255,255,255,0.22);
+  border-radius: 44rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 36rpx;
+  box-shadow: 0 16rpx 40rpx rgba(0,0,0,0.12);
+}
+.app-name {
+  font-size: 52rpx;
+  font-weight: 800;
+  color: #fff;
+  letter-spacing: 4rpx;
+  margin-bottom: 14rpx;
+}
+.app-desc {
+  font-size: 26rpx;
+  color: rgba(255,255,255,0.85);
 }
 
+/* ========== 底部白卡 ========== */
+.bottom-card {
+  flex: 1;
+  background: #F4F6FB;
+  margin-top: -64rpx;
+  border-radius: 52rpx 52rpx 0 0;
+  padding: 56rpx 48rpx 32rpx;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ========== 登录区域 ========== */
+.login-section {
+  margin-bottom: 48rpx;
+}
 .login-btn {
   width: 100%;
   height: 104rpx;
-  background: #2B68FF;
-  border: none;
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
   border-radius: 999rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 20rpx 30rpx rgba(43, 127, 255, 0.3), 0 8rpx 12rpx rgba(43, 127, 255, 0.3);
-  transition: all 0.2s;
-
-  &::after {
-    border: none;
-  }
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  &[disabled] {
-    opacity: 0.7;
-  }
+  gap: 12rpx;
+  box-shadow: 0 16rpx 32rpx rgba(59,111,224,0.35);
 }
-
+.login-btn.disabled {
+  opacity: 0.7;
+}
+.login-btn:active {
+  transform: scale(0.98);
+}
 .login-btn__text {
   font-size: 32rpx;
-  font-weight: 500;
-  color: #FFFFFF;
-  line-height: 48rpx;
+  font-weight: 600;
+  color: #fff;
 }
-
 .login-hint {
   display: block;
   text-align: center;
-  margin-top: 32rpx;
+  margin-top: 28rpx;
   font-size: 24rpx;
-  color: #90A1B9;
+  color: #9AA3B2;
 }
 
-/* 底部版权 */
+/* ========== 协议文字 ========== */
+.agreement {
+  text-align: center;
+  margin-top: 16rpx;
+}
+.agreement-text {
+  font-size: 22rpx;
+  color: #9AA3B2;
+}
+.agreement-links {
+  margin-top: 6rpx;
+}
+.agreement-link {
+  font-size: 22rpx;
+  color: #3B6FE0;
+}
+
+/* ========== 底部版权 ========== */
 .footer {
-  position: absolute;
-  bottom: 64rpx;
-  left: 0;
-  right: 0;
+  margin-top: auto;
+  padding: 32rpx 0 16rpx;
   text-align: center;
 }
-
 .copyright {
   font-size: 22rpx;
-  color: #90A1B9;
-  line-height: 33rpx;
+  color: #B8BFCC;
 }
 </style>

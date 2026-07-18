@@ -12,7 +12,7 @@
           @click="handleAdd"
           v-if="hasPermission('plan:indicator:create')"
         >
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('plan.indicator.create') }}
         </el-button>
       </div>
@@ -61,7 +61,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
@@ -135,12 +135,12 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('plan:indicator:update')">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="delete" v-if="hasPermission('plan:indicator:delete')">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

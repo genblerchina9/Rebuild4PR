@@ -4,7 +4,7 @@
     <div class="page-header">
       <div class="page-title-wrapper">
         <div class="page-title-icon">
-          <Icon name="FileText" :size="18" />
+          <FileText :size="18" />
         </div>
         <h3 class="page-title">{{ t('merchant.invoice.requestTitle') }}</h3>
       </div>
@@ -15,7 +15,7 @@
       <el-col :xs="12" :sm="6">
         <div class="summary-card" @click="handleStatClick('PENDING')">
           <div class="summary-icon pending">
-            <Icon name="Clock" :size="18" />
+            <Clock :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.statusPending') }}</div>
@@ -26,7 +26,7 @@
       <el-col :xs="12" :sm="6">
         <div class="summary-card" @click="handleStatClick('PROCESSING')">
           <div class="summary-icon processing">
-            <Icon name="Loader" :size="18" />
+            <Loader :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.statusProcessing') }}</div>
@@ -37,7 +37,7 @@
       <el-col :xs="12" :sm="6">
         <div class="summary-card" @click="handleStatClick('DONE')">
           <div class="summary-icon done">
-            <Icon name="CheckCircle" :size="18" />
+            <CheckCircle :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.statusDone') }}</div>
@@ -48,7 +48,7 @@
       <el-col :xs="12" :sm="6">
         <div class="summary-card">
           <div class="summary-icon amount">
-            <Icon name="Receipt" :size="18" />
+            <Receipt :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.monthlyTotal') }}</div>
@@ -63,7 +63,7 @@
       <template #header>
         <div class="card-header">
           <div class="card-title-wrapper">
-            <Icon name="List" :size="16" class="card-icon" />
+            <List :size="16" class="card-icon" />
             <span>{{ t('merchant.invoice.myRequests') }}</span>
           </div>
         </div>
@@ -101,11 +101,11 @@
       <vxe-toolbar ref="toolbarRef" export custom>
         <template #buttons>
           <el-button type="primary" @click="handleCreate">
-            <Icon name="Plus" :size="14" />
+            <Plus :size="14" />
             {{ t('merchant.invoice.createRequest') }}
           </el-button>
           <el-button @click="loadMyRequests">
-            <Icon name="RefreshCcw" :size="14" />
+            <RefreshCcw :size="14" />
             {{ t('common.refresh') }}
           </el-button>
         </template>

@@ -72,6 +72,7 @@ public class SelfCostAdjustmentServiceImpl extends ServiceImpl<SelfCostAdjustmen
         entity.setTotalAdjustment(totalAdjustment);
 
         entity.setStatus("DRAFT");
+        entity.setOrgId(SecurityUtils.getCurrentOrgId());
 
         String currentUsername = SecurityUtils.getCurrentUsername();
         entity.setCreateBy(currentUsername);

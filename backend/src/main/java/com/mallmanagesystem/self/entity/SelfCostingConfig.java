@@ -23,6 +23,10 @@ public class SelfCostingConfig implements Serializable {
     @TableField("config_type")
     private String configType;
 
+    @TableField("dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+
     @TableField("target_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long targetId;

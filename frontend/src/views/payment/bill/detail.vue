@@ -4,7 +4,7 @@
     <div class="page-header">
       <div class="header-left">
         <button class="back-btn" @click="handleBack">
-          <Icon name="ArrowLeft" :size="16" />
+          <ArrowLeft :size="16" />
           返回
         </button>
         <span class="bill-no">{{ bill?.billNo || '加载中...' }}</span>
@@ -14,15 +14,15 @@
       </div>
       <div class="header-actions">
         <el-button @click="handlePrint">
-          <Icon name="Printer" :size="14" />
+          <Printer :size="14" />
           打印
         </el-button>
         <el-button v-if="showApprovalBtn" type="primary" @click="showApprovalDialog">
-          <Icon name="CheckCircle" :size="14" />
+          <CheckCircle :size="14" />
           审批
         </el-button>
         <el-button v-if="showResubmitBtn" type="primary" @click="handleResubmitApproval">
-          <Icon name="RefreshCw" :size="14" />
+          <RefreshCw :size="14" />
           提交审批
         </el-button>
       </div>
@@ -32,7 +32,7 @@
     <div class="info-card card">
       <div class="card-header">
         <span class="card-title">
-          <Icon name="FileText" :size="16" />
+          <FileText :size="16" />
           基本信息
         </span>
         <!-- 审批状态按钮 -->
@@ -40,7 +40,7 @@
           <button class="approval-status-btn" :class="{ expanded: showApprovalPopover }" @click="toggleApprovalPopover">
             <span class="dot" :class="{ pending: bill?.approvalStatus === 'APPROVING' }"></span>
             <span>{{ approvalStatusText }}</span>
-            <Icon name="ChevronDown" :size="14" class="arrow" />
+            <ChevronDown :size="14" class="arrow" />
           </button>
           <!-- 审批详情浮层 -->
           <div v-show="showApprovalPopover" class="approval-detail-popover">
@@ -142,7 +142,7 @@
     <div class="fee-section card">
       <div class="card-header">
         <span class="card-title">
-          <Icon name="List" :size="16" />
+          <List :size="16" />
           费用明细
         </span>
         <span class="fee-count">共 {{ feeList.length }} 项 · 滚动查看 ↓</span>
@@ -215,15 +215,15 @@
     <div class="page-footer">
       <div class="footer-info">
         <span>
-          <Icon name="Clock" :size="14" />
+          <Clock :size="14" />
           创建于 {{ bill?.createTime || '-' }}
         </span>
         <span>
-          <Icon name="User" :size="14" />
+          <User :size="14" />
           创建人：{{ bill?.createBy || '-' }}
         </span>
         <span>
-          <Icon name="Edit3" :size="14" />
+          <Edit :size="14" />
           最后更新：{{ bill?.updateTime || '-' }}
         </span>
       </div>

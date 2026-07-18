@@ -108,28 +108,28 @@
             <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:policy:query']">{{ t('common.detail') }}</el-button>
             <el-dropdown trigger="click">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item v-if="hasAnyPermission(['merchant:policy:edit'])" @click="handleUpdate(scope.row)">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                   <el-dropdown-item v-if="hasAnyPermission(['merchant:policy:list'])" @click="handleAssetPricing(scope.row)">
-                    <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
+                    <DollarSign :size="14" style="margin-right: 6px;" />
                     {{ t('merchant.policy.resourcePolicy') }}
                   </el-dropdown-item>
                   <el-dropdown-item v-if="scope.row.status === 0" divided @click="handleStatusChange(scope.row, 1)">
-                    <Icon name="ToggleRight" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                    <ToggleRight :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                     {{ t('common.enable') }}
                   </el-dropdown-item>
                   <el-dropdown-item v-if="scope.row.status === 1" divided @click="handleStatusChange(scope.row, 0)">
-                    <Icon name="ToggleLeft" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <ToggleLeft :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('common.disable') }}
                   </el-dropdown-item>
                   <el-dropdown-item divided @click="handleDelete(scope.row)">
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>

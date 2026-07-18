@@ -25,12 +25,19 @@ public class SelfPurchaseOrderVO {
     private Long supplierId;
     private String supplierName;
     private String orderType;
+    private String bizMode;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long warehouseId;
     private String warehouseName;
     private String expectedArrivalDate;
+    private String orderValidStart;
+    private String orderValidEnd;
     private BigDecimal totalAmount;
+    private BigDecimal totalTaxAmount;
+    private BigDecimal totalNetAmount;
+    private BigDecimal totalRetailAmount;
     private Integer totalQty;
+    private Integer totalReceivedQty;
     private String status;
     private String statusLabel;
     @JsonSerialize(using = ToStringSerializer.class)
@@ -38,5 +45,7 @@ public class SelfPurchaseOrderVO {
     private String remark;
     private String createBy;
     private String createTime;
+    private String approveBy;
+    private String approveTime;
     private List<SelfPurchaseOrderItemVO> items;
 }

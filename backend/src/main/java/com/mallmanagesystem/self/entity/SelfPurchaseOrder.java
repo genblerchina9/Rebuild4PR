@@ -49,6 +49,9 @@ public class SelfPurchaseOrder implements Serializable {
     @TableField("order_type")
     private String orderType;
 
+    @TableField("biz_mode")
+    private String bizMode;
+
     @TableField("warehouse_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long warehouseId;
@@ -56,8 +59,23 @@ public class SelfPurchaseOrder implements Serializable {
     @TableField("expected_arrival_date")
     private LocalDate expectedArrivalDate;
 
+    @TableField("order_valid_start")
+    private LocalDate orderValidStart;
+
+    @TableField("order_valid_end")
+    private LocalDate orderValidEnd;
+
     @TableField("total_amount")
     private BigDecimal totalAmount;
+
+    @TableField("total_tax_amount")
+    private BigDecimal totalTaxAmount;
+
+    @TableField("total_net_amount")
+    private BigDecimal totalNetAmount;
+
+    @TableField("total_retail_amount")
+    private BigDecimal totalRetailAmount;
 
     @TableField("total_qty")
     private Integer totalQty;
@@ -83,4 +101,10 @@ public class SelfPurchaseOrder implements Serializable {
 
     @TableField(value = "update_time", fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime updateTime;
+
+    @TableField("approve_by")
+    private String approveBy;
+
+    @TableField("approve_time")
+    private LocalDateTime approveTime;
 }

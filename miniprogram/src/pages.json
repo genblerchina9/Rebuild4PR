@@ -216,8 +216,12 @@
     ]
   },
   "easycom": {
-    "^GlassCard": "@/components/GlassCard/index.vue",
-    "^StatusTag": "@/components/StatusTag/index.vue"
+    "autoscan": true,
+    "custom": {
+      "^GlassCard$": "@/components/GlassCard/GlassCard.vue",
+      "^AppIcon$": "@/components/AppIcon/AppIcon.vue",
+      "^u-(.*)": "uview-plus/components/u-$1/u-$1.vue"
+    }
   },
   "globalStyle": {
     "navigationBarTextStyle": "black",

@@ -35,7 +35,8 @@ public class MerchantProductContractServiceImpl
         if (binding.getContractId() == null) {
             throw new RuntimeException("合同ID不能为空");
         }
-        if (binding.getMerchantId() == null) {
+        // 自营采购合同无商户，允许 merchantId 为空
+        if (binding.getMerchantId() == null && !"SELF".equals(binding.getContractType())) {
             throw new RuntimeException("商户ID不能为空");
         }
 

@@ -15,7 +15,7 @@
         <div class="card">
           <div class="card-header">
             <span class="card-title">
-              <Icon name="FileText" :size="14" />
+              <FileText :size="14" />
               基本信息
             </span>
           </div>
@@ -67,7 +67,7 @@
         <div class="card" style="height: 100%; display: flex; flex-direction: column;">
           <div class="card-header">
             <span class="card-title">
-              <Icon name="DollarSign" :size="14" />
+              <DollarSign :size="14" />
               金额明细
             </span>
           </div>
@@ -98,7 +98,7 @@
 
             <!-- 费用明细表格 -->
             <div class="fee-table-title">
-              <Icon name="List" :size="12" />
+              <List :size="12" />
               费用明细
             </div>
             <div class="fee-table-wrapper">
@@ -144,7 +144,7 @@
         <div class="card" style="height: 100%;">
           <div class="card-header">
             <span class="card-title">
-              <Icon name="Calendar" :size="14" />
+              <Calendar :size="14" />
               周期信息
             </span>
           </div>
@@ -152,7 +152,7 @@
             <div class="period-info">
               <div class="period-item">
                 <div class="icon-box">
-                  <Icon name="CalendarDays" :size="14" />
+                  <CalendarDays :size="14" />
                 </div>
                 <div class="content">
                   <div class="label">账单日期</div>
@@ -161,7 +161,7 @@
               </div>
               <div class="period-item">
                 <div class="icon-box">
-                  <Icon name="Clock" :size="14" />
+                  <Clock :size="14" />
                 </div>
                 <div class="content">
                   <div class="label">到期日期</div>
@@ -174,7 +174,7 @@
               </div>
               <div class="period-item">
                 <div class="icon-box">
-                  <Icon name="ArrowRight" :size="14" />
+                  <ArrowRight :size="14" />
                 </div>
                 <div class="content">
                   <div class="label">账单周期</div>
@@ -198,7 +198,7 @@
       <div class="dialog-footer">
         <div class="footer-info">
           <span v-if="bill?.createTime">
-            <Icon name="Clock" :size="12" />
+            <Clock :size="12" />
             创建于 {{ bill.createTime }}
           </span>
         </div>
@@ -206,14 +206,14 @@
           <!-- 审批模式：显示审批按钮 -->
           <template v-if="isApprovalMode">
             <el-button type="primary" @click="handleOpenApproval">
-              <Icon name="CheckCircle" :size="14" />
+              <CheckCircle :size="14" />
               审批
             </el-button>
           </template>
           <!-- 普通模式：显示打印和关闭按钮 -->
           <template v-else>
             <el-button @click="handlePrint">
-              <Icon name="Printer" :size="14" />
+              <Printer :size="14" />
               {{ t('merchant.billing.printSingle') }}
             </el-button>
           </template>

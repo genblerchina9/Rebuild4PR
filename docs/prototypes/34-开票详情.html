@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0">
+<title>开票详情</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px 0;
+  }
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: #F5F6FA;
+    border-radius: 40px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    display: flex;
+    flex-direction: column;
+  }
+  .notch { width: 150px; height: 30px; background: #1a1a2e; border-radius: 0 0 20px 20px; margin: 0 auto; z-index: 10; }
+  .status-bar { height: 20px; background: #F5F6FA; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-size: 11px; color: #1A1A2E; font-weight: 600; }
+  .nav-bar { height: 48px; background: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; border-bottom: 1px solid #E8E8F0; position: relative; }
+  .nav-bar .back { font-size: 20px; color: #1A1A2E; cursor: pointer; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
+  .nav-bar .title { font-size: 17px; font-weight: 600; color: #1A1A2E; position: absolute; left: 50%; transform: translateX(-50%); }
+  .page-label { position: absolute; top: 100px; right: 16px; background: #2563EB; color: #fff; font-size: 10px; padding: 2px 8px; border-radius: 8px; z-index: 5; font-weight: 600; }
+  .content { flex: 1; overflow-y: auto; padding: 16px; background: #F5F6FA; }
+  .content::-webkit-scrollbar { display: none; }
+  .status-hero { text-align: center; padding: 24px 0; }
+  .status-hero .badge { font-size: 14px; padding: 6px 18px; }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+  .badge.blue { background: #DBEAFE; color: #2563EB; }
+  .card { background: #FFFFFF; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 12px rgba(37,99,235,0.08); border: 1px solid #E8E8F0; }
+  .card-title { font-size: 15px; font-weight: 600; color: #1A1A2E; margin-bottom: 12px; }
+  .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #F5F6FA; font-size: 13px; }
+  .info-row:last-child { border-bottom: none; }
+  .info-row .label { color: #8C8CA1; }
+  .info-row .value { color: #1A1A2E; font-weight: 500; }
+  .timeline { position: relative; padding-left: 20px; }
+  .timeline::before { content: ''; position: absolute; left: 6px; top: 4px; bottom: 4px; width: 2px; background: #E8E8F0; }
+  .timeline-item { position: relative; padding-bottom: 16px; }
+  .timeline-item:last-child { padding-bottom: 0; }
+  .timeline-item::before { content: ''; position: absolute; left: -16px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #2563EB; border: 2px solid #fff; }
+  .timeline-item.done::before { background: #10B981; }
+  .timeline-item.pending::before { background: #E8E8F0; }
+  .timeline-item .tl-title { font-size: 13px; font-weight: 600; color: #1A1A2E; }
+  .timeline-item .tl-time { font-size: 11px; color: #8C8CA1; margin-top: 2px; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status-bar"><span>9:41</span><span>100%</span></div>
+    <div class="nav-bar">
+      <div class="back">‹</div>
+      <div class="title">开票详情</div>
+      <div style="width:32px;"></div>
+    </div>
+    <div class="page-label">page-label 34-开票详情</div>
+    <div class="content">
+      <div class="status-hero"><span class="badge blue">处理中</span></div>
+      <div class="card">
+        <div class="card-title">开票信息</div>
+        <div class="info-row"><span class="label">申请编号</span><span class="value">INV-2024-0086</span></div>
+        <div class="info-row"><span class="label">商户</span><span class="value">星巴克</span></div>
+        <div class="info-row"><span class="label">发票类型</span><span class="value">增值税专用发票</span></div>
+        <div class="info-row"><span class="label">金额</span><span class="value" style="font-weight:700;">¥86,400.00</span></div>
+        <div class="info-row"><span class="label">开票内容</span><span class="value">餐饮服务费</span></div>
+        <div class="info-row"><span class="label">申请日期</span><span class="value">2024-06-14</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">交付方式</div>
+        <div class="info-row"><span class="label">方式</span><span class="value">邮箱</span></div>
+        <div class="info-row"><span class="label">邮箱地址</span><span class="value">****@starbucks.com</span></div>
+      </div>
+      <div class="card">
+        <div class="card-title">处理进度</div>
+        <div class="timeline">
+          <div class="timeline-item done"><div class="tl-title">提交申请</div><div class="tl-time">2024-06-14 09:30</div></div>
+          <div class="timeline-item done"><div class="tl-title">审核中</div><div class="tl-time">2024-06-14 14:00</div></div>
+          <div class="timeline-item"><div class="tl-title">开票中</div><div class="tl-time">预计 1-2 个工作日</div></div>
+          <div class="timeline-item pending"><div class="tl-title">已发送</div><div class="tl-time">等待完成</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

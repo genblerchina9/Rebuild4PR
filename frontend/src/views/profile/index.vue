@@ -7,10 +7,10 @@
           <div class="avatar-wrapper" @click="triggerUpload">
             <img v-if="userStore.avatar" :src="avatarUrl" class="avatar-img" />
             <div v-else class="avatar-placeholder">
-              <Icon name="User" :size="40" />
+              <User :size="40" />
             </div>
             <div class="avatar-overlay">
-              <Icon name="Camera" :size="18" />
+              <Camera :size="18" />
               <span>{{ t('profile.changeAvatar') }}</span>
             </div>
           </div>
@@ -28,11 +28,11 @@
         </div>
         <div class="user-meta">
           <div class="meta-item">
-            <Icon name="Building" :size="14" />
+            <Building :size="14" />
             <span>{{ userStore.orgName || '-' }}</span>
           </div>
           <div class="meta-item">
-            <Icon name="AtSign" :size="14" />
+            <AtSign :size="14" />
             <span>{{ userStore.username }}</span>
           </div>
         </div>
@@ -83,7 +83,7 @@
           <!-- 修改密码 -->
           <el-tab-pane :label="t('profile.changePassword')" name="password" :disabled="isAdmin">
             <div v-if="isAdmin" class="admin-password-tip">
-              <Icon name="Info" :size="16" />
+              <Info :size="16" />
               <span>{{ t('profile.adminCannotChangePassword') }}</span>
             </div>
             <template v-else>

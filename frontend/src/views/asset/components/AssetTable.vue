@@ -124,20 +124,20 @@
               </el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more" @click.stop>
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="SPLITABLE_TYPES.includes(row.assetType)" command="split">
-                      <Icon name="Copy" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                      <Copy :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                       {{ t('asset.splitMerge.actions.split') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="lineage" v-if="SPLITABLE_TYPES.includes(row.assetType)">
-                      <Icon name="GitBranch" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                      <GitBranch :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                       {{ t('asset.splitMerge.actions.lineage') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

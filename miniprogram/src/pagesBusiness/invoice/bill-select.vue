@@ -39,7 +39,7 @@
             </view>
           </view>
           <view class="bill-check" :class="{ checked: isItemSelected(item.id) }">
-            <text v-if="isItemSelected(item.id)" class="check-icon">&#10003;</text>
+            <AppIcon v-if="isItemSelected(item.id)" name="check" color="#FFFFFF" :size="28" />
           </view>
         </view>
 

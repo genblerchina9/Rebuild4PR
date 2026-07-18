@@ -89,6 +89,18 @@ public class MerchantProductSku implements Serializable {
     @TableField("tax_rate")
     private BigDecimal taxRate;
 
+    /** 零售价 */
+    @TableField("retail_price")
+    private BigDecimal retailPrice;
+
+    /** 成本价/采购价 */
+    @TableField("cost_price")
+    private BigDecimal costPrice;
+
+    /** 批发价 */
+    @TableField("wholesale_price")
+    private BigDecimal wholesalePrice;
+
     @TableField("create_by")
     private String createBy;
 

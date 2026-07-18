@@ -67,14 +67,16 @@
               class="upload-item"
             >
               <image :src="img" mode="aspectFill" class="upload-img" />
-              <view class="upload-delete" @tap="deleteImage(idx)">×</view>
+              <view class="upload-delete" @tap="deleteImage(idx)">
+                <AppIcon name="close" color="#FFFFFF" :size="28" />
+              </view>
             </view>
             <view
               v-if="form.images.length < 3"
               class="upload-btn"
               @tap="chooseImage"
             >
-              <text class="upload-icon">+</text>
+              <AppIcon name="plus" color="#9AA3B2" :size="56" />
               <text class="upload-text">上传凭证</text>
               <text class="upload-hint">最多3张</text>
             </view>

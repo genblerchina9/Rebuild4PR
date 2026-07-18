@@ -1,0 +1,1 @@
+import{a7 as r}from"./index-a9e1e51f.js";function p(a){return r({url:"/plan/kpi/capture",method:"post",params:{annualPlanId:a}})}function o(a){return r({url:`/plan/kpi/dashboard/${a}`,method:"get"})}function e(a){return r({url:"/plan/kpi/comparison",method:"get",params:a})}export{e as a,p as c,o as g};

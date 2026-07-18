@@ -34,7 +34,7 @@
       <!-- 搜索栏 + 月份筛选 -->
       <view class="search-bar">
         <view class="search-input-wrap">
-          <text class="search-icon">&#x1F50D;</text>
+          <AppIcon name="search" color="#9AA3B2" :size="32" />
           <input
             class="search-input"
             type="text"
@@ -43,12 +43,12 @@
             @confirm="doSearch"
             @input="onSearchInput"
           />
-          <text v-if="keyword" class="search-clear" @tap="clearSearch">&#x2715;</text>
+          <AppIcon v-if="keyword" name="close" color="#9AA3B2" :size="28" @tap="clearSearch" />
         </view>
         <picker mode="date" fields="month" :value="selectedMonth" @change="onMonthChange" class="month-picker">
           <view class="month-picker-btn">
             <text>{{ formatPickerMonth(selectedMonth) }}</text>
-            <text class="picker-arrow">&#x25BC;</text>
+            <AppIcon name="arrowDown" color="#9AA3B2" :size="24" />
           </view>
         </picker>
       </view>
@@ -71,7 +71,7 @@
 
       <!-- 账单列表 -->
       <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F4B0;</text>
+        <AppIcon name="finance" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无账单记录</text>
       </view>
 

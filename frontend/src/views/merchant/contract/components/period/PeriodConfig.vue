@@ -2,7 +2,7 @@
   <div class="period-config">
     <!-- 操作提示 -->
     <div class="info-tip">
-      <Icon name="Info" :size="16" />
+      <Info :size="16" />
       <div>
         <strong>{{ t('merchant.contract.period.tipTitle') }}</strong>
         {{ t('merchant.contract.period.tipContent') }}
@@ -24,14 +24,14 @@
             :disabled="!isEditing || !canSplit"
             @click="handleSplitByNaturalYear"
           >
-            <Icon name="Calendar" :size="14" />
+            <Calendar :size="14" />
             {{ t('merchant.contract.period.splitNaturalYear') }}
           </el-button>
           <el-button
             :disabled="!isEditing || !canSplit"
             @click="handleSplitByContractYear"
           >
-            <Icon name="CalendarDays" :size="14" />
+            <CalendarDays :size="14" />
             {{ t('merchant.contract.period.splitContractYear') }}
           </el-button>
         </el-button-group>
@@ -39,7 +39,7 @@
           :disabled="!isEditing || periods.length < 2"
           @click="handleSyncFirstPeriod"
         >
-          <Icon name="CopyCheck" :size="14" />
+          <CopyCheck :size="14" />
           {{ t('merchant.contract.period.syncFirstPeriod') }}
         </el-button>
         <el-button
@@ -48,7 +48,7 @@
           :disabled="!isEditing"
           @click="handleAddPeriod"
         >
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('merchant.contract.period.addPeriod') }}
         </el-button>
       </div>

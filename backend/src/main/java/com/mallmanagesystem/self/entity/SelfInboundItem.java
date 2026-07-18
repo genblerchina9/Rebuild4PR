@@ -8,6 +8,7 @@ import lombok.EqualsAndHashCode;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 @Data
 @EqualsAndHashCode(callSuper = false)
@@ -60,4 +61,40 @@ public class SelfInboundItem implements Serializable {
 
     @TableField("batch_no")
     private String batchNo;
+
+    @TableField("sku_barcode")
+    private String skuBarcode;
+
+    @TableField("order_qty")
+    private Integer orderQty;
+
+    @TableField("order_sub_qty")
+    private Integer orderSubQty;
+
+    @TableField("received_sub_qty")
+    private Integer receivedSubQty;
+
+    @TableField("tax_inclusive_price")
+    private BigDecimal taxInclusivePrice;
+
+    @TableField("tax_exclusive_price")
+    private BigDecimal taxExclusivePrice;
+
+    @TableField("retail_price")
+    private BigDecimal retailPrice;
+
+    @TableField("purchase_uom")
+    private String purchaseUom;
+
+    @TableField("conversion_rate")
+    private BigDecimal conversionRate;
+
+    @TableField("is_gift")
+    private Integer isGift;
+
+    @TableField("production_date")
+    private LocalDate productionDate;
+
+    @TableField("expiry_date")
+    private LocalDate expiryDate;
 }

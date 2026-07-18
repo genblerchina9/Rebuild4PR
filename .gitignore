@@ -112,3 +112,5 @@ deploy/*.jar
 # Git worktrees
 .worktrees/
 worktrees/
+
+bash.exe.stackdump

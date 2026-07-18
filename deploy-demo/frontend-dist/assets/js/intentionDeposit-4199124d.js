@@ -1,0 +1,1 @@
+import{a7 as t}from"./index-a9e1e51f.js";function r(e){return t({url:`/merchant/intention-deposit/fee-list/${e}`,method:"get"})}function s(e,n){return t({url:`/merchant/intention-deposit/fee-save/${e}`,method:"post",data:n})}export{r as g,s};

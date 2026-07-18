@@ -15,6 +15,7 @@ export default {
     search: '搜索',
     searchPlaceholder: '请输入关键词搜索',
     select: '请选择',
+    selectProduct: '选择商品',
     available: '可开票',
     reset: '重置',
     clear: '清除',

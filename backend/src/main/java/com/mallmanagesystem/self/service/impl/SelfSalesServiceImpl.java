@@ -481,6 +481,7 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
             for (CostingResult.CostingLine line : costingResult.getLines()) {
                 stockService.decreaseStock(
                         record.getOrgId(),
+                        record.getDeptId(),
                         record.getWarehouseId(),
                         item.getSkuId(),
                         line.getQty(),
@@ -638,6 +639,7 @@ public class SelfSalesServiceImpl extends ServiceImpl<SalesRecordMapper, SalesRe
             // 恢复库存
             stockService.increaseStock(
                     returnRecord.getOrgId(),
+                    returnRecord.getDeptId(),
                     returnRecord.getWarehouseId(),
                     returnItem.getSkuId(),
                     returnItemDto.getQuantity(),

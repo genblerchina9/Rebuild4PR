@@ -9,7 +9,7 @@
           @click="emit('add')"
           v-hasPermi="['joint:contract:add']"
         >
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('joint.contract.addContract') }}
         </el-button>
       </el-col>
@@ -43,7 +43,7 @@
           {{ row.mainBrand || '-' }}
         </template>
       </el-table-column>
-      <el-table-column :label="t('joint.contract.shopName')" min-width="120" show-overflow-tooltip>
+      <el-table-column label="资产" min-width="120" show-overflow-tooltip>
         <template #default="{ row }">
           <template v-if="row.shopNames">
             {{ row.shopNames }}
@@ -53,6 +53,9 @@
           </template>
           <template v-else>-</template>
         </template>
+      </el-table-column>
+      <el-table-column label="销售部门" prop="salesDeptName" min-width="110" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.salesDeptName || '-' }}</template>
       </el-table-column>
       <el-table-column :label="t('joint.contract.settlementMode')" prop="settlementMode" width="110" align="center">
         <template #default="{ row }">
@@ -87,36 +90,36 @@
             <el-button link type="primary" size="small" @click.stop="emit('view', row)">{{ t('common.view') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more" @click.stop>
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="edit" v-if="canEdit(row) && checkPermi(['joint:contract:edit'])">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="submit" v-if="canSubmit(row) && checkPermi(['joint:contract:submit'])" divided>
-                    <Icon name="Send" :size="14" style="margin-right: 6px;" />
+                    <Send :size="14" style="margin-right: 6px;" />
                     {{ t('joint.contract.submitApproval') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="withdraw" v-if="canWithdraw(row)">
-                    <Icon name="Undo2" :size="14" style="margin-right: 6px;" />
+                    <Undo2 :size="14" style="margin-right: 6px;" />
                     {{ t('joint.contract.withdrawApproval') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="renew" v-if="canRenew(row) && checkPermi(['joint:contract:renew'])" divided>
-                    <Icon name="RefreshCw" :size="14" style="margin-right: 6px;" />
+                    <RefreshCw :size="14" style="margin-right: 6px;" />
                     {{ t('joint.contract.renew') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="change" v-if="canChange(row) && checkPermi(['joint:contract:change'])">
-                    <Icon name="FileEdit" :size="14" style="margin-right: 6px;" />
+                    <FileEdit :size="14" style="margin-right: 6px;" />
                     {{ t('joint.contract.change') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="terminate" v-if="canTerminate(row) && checkPermi(['joint:contract:terminate'])">
-                    <Icon name="CircleSlash" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <CircleSlash :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('merchant.termination.initTermination') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="canDelete(row) && checkPermi(['joint:contract:delete'])" divided>
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -147,6 +150,9 @@ import { ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { hasAnyPermission } from '@/utils/auth'
 import { checkPermi } from '@/directives/hasPermi'
+import { useUserStore } from '@/stores/user'
+
+const userStore = useUserStore()
 
 const { t } = useI18n()
 
@@ -228,7 +234,7 @@ const canSubmit = (row) => {
 }
 
 const canWithdraw = (row) => {
-  return row.status === 'PENDING' && hasAnyPermission(['joint:contract:withdraw'])
+  return row.status === 'PENDING' && hasAnyPermission(['joint:contract:withdraw']) && row.createBy === userStore.username
 }
 
 const canRenew = (row) => {

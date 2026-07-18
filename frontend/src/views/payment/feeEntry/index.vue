@@ -67,11 +67,11 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="14" />
+            <Search :size="14" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">
-            <Icon name="RefreshCcw" :size="14" />
+            <RefreshCcw :size="14" />
             {{ t('common.reset') }}
           </el-button>
         </el-form-item>
@@ -81,11 +81,11 @@
     <!-- 工具栏 -->
     <div class="toolbar-section">
       <el-button type="primary" @click="handleAddFee">
-        <Icon name="Plus" :size="14" />
+        <Plus :size="14" />
         {{ t('merchant.feeEntry.addFee') }}
       </el-button>
       <el-button @click="handleExcelImport">
-        <Icon name="Upload" :size="14" />
+        <Upload :size="14" />
         {{ t('merchant.feeEntry.excelImport') }}
       </el-button>
       <el-button
@@ -93,21 +93,21 @@
         :disabled="!hasDraftSelection"
         @click="handleConfirmFees"
       >
-        <Icon name="CheckCircle" :size="14" />
+        <CheckCircle :size="14" />
         {{ t('merchant.feeEntry.confirmFee') }}
       </el-button>
       <el-button
         :disabled="!hasConfirmedUnlinkedSelection"
         @click="handleAutoLink"
       >
-        <Icon name="Link" :size="14" />
+        <Link :size="14" />
         导入结算
       </el-button>
       <el-button
         :disabled="!hasConfirmedUnlinkedSelection"
         @click="handleGenerateBill"
       >
-        <Icon name="FileText" :size="14" />
+        <FileText :size="14" />
         生成新账单
       </el-button>
       <el-button
@@ -115,7 +115,7 @@
         :disabled="!hasDraftUnlinkedSelection"
         @click="handleBatchDelete"
       >
-        <Icon name="Trash2" :size="14" />
+        <Trash2 :size="14" />
         {{ t('merchant.feeEntry.batchDelete') }}
       </el-button>
     </div>
@@ -209,7 +209,7 @@
               </el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleFeeCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
@@ -217,14 +217,14 @@
                       v-if="row.status === 'DRAFT' && !row.paymentPlanId"
                       command="delete"
                     >
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                     <el-dropdown-item
                       v-if="row.isRefundable === 1 && row.status === 'PAID' && (!row.refundStatus || row.refundStatus === 'NONE')"
                       command="refund"
                     >
-                      <Icon name="RotateCcw" :size="14" style="margin-right: 6px; color: var(--warning);" />
+                      <RotateCcw :size="14" style="margin-right: 6px; color: var(--warning);" />
                       {{ t('merchant.feeEntry.refundFee') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

@@ -46,11 +46,11 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleQuery">
-            <Icon name="Search" :size="14" />
+            <Search :size="14" />
             {{ $t('common.search') }}
           </el-button>
           <el-button @click="resetQuery">
-            <Icon name="RefreshCcw" :size="14" />
+            <RefreshCcw :size="14" />
             {{ $t('common.reset') }}
           </el-button>
         </el-form-item>
@@ -62,7 +62,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon pending">
-            <Icon name="Clock" :size="20" />
+            <Clock :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ $t('deposit.summary.pending') }}</div>
@@ -74,7 +74,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon collected">
-            <Icon name="CheckCircle" :size="20" />
+            <CheckCircle :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ $t('deposit.summary.collected') }}</div>
@@ -86,7 +86,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon processing">
-            <Icon name="RefreshCw" :size="20" />
+            <RefreshCw :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ $t('deposit.summary.processing') }}</div>
@@ -98,7 +98,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon total">
-            <Icon name="Wallet" :size="20" />
+            <Wallet :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ $t('deposit.summary.total') }}</div>
@@ -113,7 +113,7 @@
     <div class="toolbar-section">
       <div class="toolbar-left">
         <el-button type="primary" @click="handleAdd">
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ $t('common.add') }}
         </el-button>
       </div>
@@ -156,32 +156,32 @@
               <el-button v-else type="info" size="small" link @click="handleDetail(row)">{{ $t('common.view') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button type="info" size="small" link class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="row.status === 'PENDING'" command="receive">
-                      <Icon name="Check" :size="14" style="margin-right: 6px" />
+                      <Check :size="14" style="margin-right: 6px" />
                       {{ $t('deposit.action.receive') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.status === 'COLLECTED'" command="deduct">
-                      <Icon name="Minus" :size="14" style="margin-right: 6px" />
+                      <Minus :size="14" style="margin-right: 6px" />
                       {{ $t('deposit.action.deduct') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.status === 'COLLECTED'" command="refund">
-                      <Icon name="ArrowLeft" :size="14" style="margin-right: 6px" />
+                      <ArrowLeft :size="14" style="margin-right: 6px" />
                       {{ $t('deposit.action.refund') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.isIntention === 1 && row.convertedToContract !== 1" command="convert">
-                      <Icon name="ArrowRight" :size="14" style="margin-right: 6px" />
+                      <ArrowRight :size="14" style="margin-right: 6px" />
                       {{ $t('deposit.action.convert') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="detail">
-                      <Icon name="Eye" :size="14" style="margin-right: 6px" />
+                      <Eye :size="14" style="margin-right: 6px" />
                       {{ $t('common.detail') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.status === 'PENDING'" command="delete" divided>
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px" />
+                      <Trash2 :size="14" style="margin-right: 6px" />
                       <span style="color: var(--el-color-danger)">{{ $t('common.delete') }}</span>
                     </el-dropdown-item>
                   </el-dropdown-menu>

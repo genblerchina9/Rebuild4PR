@@ -6,7 +6,7 @@
     </view>
 
     <view v-else-if="!report" class="page-empty">
-      <text class="empty-icon">&#x26A0;</text>
+      <AppIcon name="emptyData" color="#C7C7CC" :size="80" />
       <text class="empty-text">记录不存在</text>
     </view>
 
@@ -54,7 +54,7 @@
       <!-- 详细信息 -->
       <view class="section-card">
         <view class="section-header">
-          <text class="section-icon">&#x1F4CB;</text>
+          <AppIcon name="list" color="#2563EB" :size="32" />
           <text class="section-title">填报信息</text>
         </view>
         <view class="desc-list">
@@ -92,7 +92,7 @@
       <!-- 审核信息 -->
       <view v-if="report.status === 'APPROVED' || report.status === 'REJECTED'" class="section-card">
         <view class="section-header">
-          <text class="section-icon">&#x2705;</text>
+          <AppIcon name="check" color="#2563EB" :size="32" />
           <text class="section-title">审核信息</text>
         </view>
         <view class="desc-list">
@@ -120,7 +120,7 @@
       <!-- 小票附件 -->
       <view v-if="attachmentList.length > 0" class="section-card">
         <view class="section-header">
-          <text class="section-icon">&#x1F4F7;</text>
+          <AppIcon name="camera" color="#2563EB" :size="32" />
           <text class="section-title">小票附件</text>
         </view>
         <view class="att-area">
@@ -259,8 +259,7 @@ async function fetchDetail() {
   background: $bg-card; border-radius: $radius-md;
   margin: 16rpx 32rpx; padding: 28rpx; box-shadow: $shadow-card;
 }
-.section-header { display: flex; align-items: center; margin-bottom: 20rpx; }
-.section-icon { font-size: 28rpx; margin-right: 10rpx; }
+.section-header { display: flex; align-items: center; gap: 10rpx; margin-bottom: 20rpx; }
 .section-title { font-size: 28rpx; font-weight: 600; color: $text-primary; }
 
 /* Sales items */

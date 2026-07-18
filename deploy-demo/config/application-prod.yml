@@ -1,0 +1,50 @@
+# ============================================================
+# 独立 Demo 环境 - 外部覆盖配置
+# 位置: /opt/mall-demo/config/application-prod.yml
+# 激活: systemd 启动参数 --spring.profiles.active=prod
+#       + -Dspring.config.additional-location=file:/opt/mall-demo/config/
+# 作用: 覆盖 jar 内同名配置，所有环境相关项走 ${VAR}，由 .env 注入
+# ============================================================
+
+server:
+  port: 9092
+
+spring:
+  datasource:
+    druid:
+      # 连接本机独立 MySQL（默认 127.0.0.1:3306/mall_demo）
+      url: jdbc:mysql://${DB_HOST:127.0.0.1}:${DB_PORT:3306}/${DB_NAME:mall_demo}?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true&rewriteBatchedStatements=true
+      username: ${DB_USERNAME}
+      password: ${DB_PASSWORD}
+      # 演示环境保留 Druid 监控（如需关闭，改为 enabled: false）
+      stat-view-servlet:
+        allow: ""
+
+  # 连接本机独立 Redis
+  redis:
+    host: ${REDIS_HOST:127.0.0.1}
+    port: ${REDIS_PORT:6379}
+    password: ${REDIS_PASSWORD:}
+    database: ${REDIS_DATABASE:0}
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 50MB
+
+# JWT - 强制从环境变量读取
+jwt:
+  secret: ${JWT_SECRET}
+
+# 文件上传路径（容器/主机内路径）
+system:
+  upload-path: ${UPLOAD_PATH:/opt/mall-demo/uploads/}
+
+# 日志 - 写入主机目录
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:info}
+    com.mallmanagesystem: ${LOG_LEVEL_APP:info}
+    org.springframework.security: warn
+  file:
+    name: /var/log/mall-demo/mall-manage-system.log

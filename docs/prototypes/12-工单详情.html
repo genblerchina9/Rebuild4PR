@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>12-工单详情</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  background: #1a1a2e;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.phone-container { position: relative; }
+.phone-frame {
+  width: 375px;
+  height: 812px;
+  background: #F5F6FA;
+  border-radius: 40px;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.4);
+}
+
+.notch {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 120px;
+  height: 28px;
+  background: #1a1a2e;
+  border-radius: 0 0 16px 16px;
+  z-index: 30;
+}
+
+.status-bar {
+  height: 44px;
+  padding: 12px 24px 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1A1A2E;
+  position: relative;
+  z-index: 25;
+}
+.status-icons { display: flex; gap: 5px; font-size: 11px; }
+
+.page-label {
+  position: absolute;
+  top: 42px;
+  right: 6px;
+  background: rgba(37,99,235,0.08);
+  color: #2563EB;
+  font-size: 9px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  z-index: 35;
+  font-weight: 500;
+}
+
+.nav-bar {
+  height: 48px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: white;
+  position: relative;
+  z-index: 20;
+}
+.nav-title { font-size: 17px; font-weight: 600; color: #1A1A2E; }
+.nav-more {
+  font-size: 18px;
+  color: #5A5A72;
+  cursor: pointer;
+  letter-spacing: 2px;
+  font-weight: 300;
+}
+
+/* Timeline */
+.timeline-section {
+  background: white;
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.timeline-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1A1A2E;
+  margin-bottom: 16px;
+}
+.timeline {
+  display: flex;
+  align-items: flex-start;
+}
+.timeline-step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+}
+.timeline-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #E8E8F0;
+  z-index: 2;
+}
+.timeline-dot.done { background: #10B981; }
+.timeline-dot.active {
+  background: #2563EB;
+  box-shadow: 0 0 0 4px rgba(37,99,235,0.15);
+}
+.timeline-label {
+  font-size: 11px;
+  color: #8C8CA1;
+  text-align: center;
+  white-space: nowrap;
+}
+.timeline-label.active { color: #2563EB; font-weight: 500; }
+.timeline-label.done { color: #10B981; }
+.timeline-line {
+  position: absolute;
+  top: 6px;
+  left: calc(50% + 8px);
+  right: calc(-50% + 8px);
+  height: 2px;
+  background: #E8E8F0;
+}
+.timeline-line.done { background: #10B981; }
+
+/* Info Card */
+.info-card {
+  background: white;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 0 16px 12px;
+  box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+}
+.info-row {
+  display: flex;
+  padding: 8px 0;
+  border-bottom: 1px solid #F5F6FA;
+}
+.info-row:last-child { border-bottom: none; }
+.info-label {
+  width: 80px;
+  font-size: 13px;
+  color: #8C8CA1;
+  flex-shrink: 0;
+}
+.info-value {
+  flex: 1;
+  font-size: 13px;
+  color: #1A1A2E;
+  line-height: 1.5;
+}
+.info-value .desc {
+  margin-top: 4px;
+  color: #5A5A72;
+}
+.info-images {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+.info-images .thumb {
+  width: 72px;
+  height: 72px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #E8E8F0, #F5F6FA);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+}
+
+/* Handler Card */
+.handler-card {
+  background: white;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin: 0 16px 12px;
+  box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.handler-avatar {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 18px;
+  font-weight: 600;
+}
+.handler-info { flex: 1; }
+.handler-name {
+  font-size: 15px;
+  font-weight: 600;
+  color: #1A1A2E;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.handler-badge {
+  display: inline-flex;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 500;
+  background: rgba(37,99,235,0.08);
+  color: #2563EB;
+}
+.handler-phone {
+  font-size: 12px;
+  color: #8C8CA1;
+  margin-top: 2px;
+}
+
+/* Action Buttons */
+.action-buttons {
+  position: absolute;
+  bottom: 72px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  gap: 10px;
+}
+.action-btn {
+  flex: 1;
+  padding: 12px;
+  border: none;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s;
+  text-align: center;
+}
+.action-btn:active { transform: scale(0.96); }
+.action-btn.primary {
+  background: linear-gradient(135deg, #2563EB, #3B82F6);
+  color: white;
+  box-shadow: 0 4px 16px rgba(37,99,235,0.3);
+}
+.action-btn.success {
+  background: linear-gradient(135deg, #10B981, #34D399);
+  color: white;
+  box-shadow: 0 4px 16px rgba(16,185,129,0.3);
+}
+.action-btn.outline {
+  background: white;
+  color: #5A5A72;
+  border: 1px solid #E8E8F0;
+}
+
+/* Tab Bar */
+.tab-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  background: white;
+  border-top: 1px solid #E8E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  padding-bottom: 8px;
+  z-index: 20;
+}
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 10px;
+  color: #8C8CA1;
+  cursor: pointer;
+}
+.tab-item.active { color: #2563EB; }
+.tab-item .icon { font-size: 20px; }
+</style>
+</head>
+<body>
+
+<div class="phone-container">
+  <div class="phone-frame">
+    <div class="notch"></div>
+
+    <div class="status-bar">
+      <span>9:41</span>
+      <div class="status-icons">
+        <span>●●●●○</span>
+        <span>🔋</span>
+      </div>
+    </div>
+
+    <div class="page-label">12-工单详情</div>
+
+    <div class="nav-bar">
+      <div class="nav-title">工单详情</div>
+      <div class="nav-more">···</div>
+    </div>
+
+    <!-- Page Content -->
+    <div class="page-content" style="top:92px;bottom:64px">
+      <!-- Timeline -->
+      <div class="timeline-section">
+        <div class="timeline-title">处理进度</div>
+        <div class="timeline">
+          <div class="timeline-step">
+            <div class="timeline-dot done"></div>
+            <div class="timeline-label done">已提交</div>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-dot done"></div>
+            <div class="timeline-line done"></div>
+            <div class="timeline-label done">已分配</div>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-dot active"></div>
+            <div class="timeline-line"></div>
+            <div class="timeline-label active">处理中</div>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-dot"></div>
+            <div class="timeline-label">已完成</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Info Card -->
+      <div class="info-card">
+        <div class="info-row">
+          <div class="info-label">工单编号</div>
+          <div class="info-value">WO20240601001</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">类型</div>
+          <div class="info-value">设备维修</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">优先级</div>
+          <div class="info-value" style="color:#EF4444;font-weight:500">🔴 紧急</div>
+        </div>
+        <div class="info-row">
+          <div class="info-label">位置</div>
+          <div class="info-value">📍 A栋 3层 消防通道</div>
+        </div>
+        <div class="info-row" style="flex-direction:column">
+          <div class="info-label">问题描述</div>
+          <div class="info-value">
+            <div class="desc">消防通道烟感探测器故障，需要更换探测器并测试联动功能。目前探测器持续告警，影响商场正常运营。</div>
+            <div class="info-images">
+              <div class="thumb">📸</div>
+              <div class="thumb">📸</div>
+              <div class="thumb">📸</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Handler Card -->
+      <div class="handler-card">
+        <div class="handler-avatar">张</div>
+        <div class="handler-info">
+          <div class="handler-name">
+            张工
+            <span class="handler-badge">处理人</span>
+          </div>
+          <div class="handler-phone">📞 138xxxx1234</div>
+        </div>
+        <span style="color:#8C8CA1;font-size:18px">›</span>
+      </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="action-buttons">
+      <button class="action-btn primary" onclick="alert('已接单')">📥 接单</button>
+      <button class="action-btn primary" onclick="alert('处理中')">⚙️ 处理</button>
+      <button class="action-btn success" onclick="alert('已完成')">✅ 完成</button>
+    </div>
+
+    <!-- Tab Bar -->
+    <div class="tab-bar">
+      <div class="tab-item">
+        <span class="icon">💼</span>
+        <span>工作台</span>
+      </div>
+      <div class="tab-item active">
+        <span class="icon">📋</span>
+        <span>工单</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">💬</span>
+        <span>消息</span>
+      </div>
+      <div class="tab-item">
+        <span class="icon">👤</span>
+        <span>我的</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.tab-item').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+  });
+});
+</script>
+
+</body>
+</html>

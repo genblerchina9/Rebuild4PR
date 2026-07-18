@@ -2,7 +2,7 @@
  * 图片 URL 处理工具
  */
 
-const BASE_URL = 'http://localhost:9092/api'
+import { BASE_URL } from '@/utils/request'
 
 /**
  * 解析图片 URL

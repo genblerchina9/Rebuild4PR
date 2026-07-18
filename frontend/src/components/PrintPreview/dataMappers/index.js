@@ -8,6 +8,7 @@ import { mapMonthlyFeeData } from './monthlyFeeMapper'
 import { mapRenovationData } from './renovationMapper'
 import { mapCollectionData } from './collectionMapper'
 import { mapIntentionData } from './intentionMapper'
+import { mapPurchaseOrderData } from './purchaseOrderMapper'
 
 /**
  * templateKey → mapper 函数映射
@@ -20,6 +21,7 @@ var MAPPER_MAP = {
   RENOVATION_NOTICE: mapRenovationData,
   COLLECTION_NOTICE: mapCollectionData,
   INTENTION: mapIntentionData,
+  PURCHASE_ORDER: mapPurchaseOrderData,
 }
 
 /**

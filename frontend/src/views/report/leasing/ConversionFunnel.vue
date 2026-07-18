@@ -65,7 +65,7 @@
     <!-- 说明 -->
     <div class="description-section">
       <div class="desc-title">
-        <Icon name="Info" :size="16" />
+        <Info :size="16" />
         <span>{{ t('report.collection.descTitle') }}</span>
       </div>
       <ul class="desc-list">

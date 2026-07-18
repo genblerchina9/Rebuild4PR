@@ -1,99 +1,141 @@
 <template>
   <view class="detail-page">
-    <scroll-view scroll-y class="detail-scroll" :style="{ height: scrollHeight + 'px' }">
-      <!-- 状态头部 -->
-      <view class="status-header" :class="'header-' + getStatusType(info.status)">
-        <text class="status-title">{{ getStatusLabel(info.status) }}</text>
-        <text class="status-desc">{{ info.merchantName || '-' }} · {{ info.shopName || '-' }}</text>
+    <!-- 青渐变状态头 -->
+    <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+      <view class="decor"></view>
+      <view class="g-top">
+        <view class="g-back" @tap="goBack">
+          <AppIcon name="arrowLeft" color="#FFFFFF" :size="40" />
+        </view>
+        <text class="g-title">筹备详情</text>
+        <view class="g-placeholder"></view>
+      </view>
+      <view class="g-body">
+        <text class="g-name">{{ info.merchantName || '筹备详情' }}</text>
+        <view class="g-meta">
+          <view :class="['badge', 'badge--' + getStatusType(info.status)]">
+            <text>{{ getStatusLabel(info.status) }}</text>
+          </view>
+          <text v-if="info.shopName" class="g-sub">{{ info.shopName }}</text>
+        </view>
+      </view>
 
-        <!-- 步骤条 -->
-        <view class="header-progress">
-          <view v-for="(step, idx) in steps" :key="idx" class="step-item">
-            <view class="step-circle" :class="{ done: idx < stepIndex, current: idx === stepIndex }">
-              <text v-if="idx < stepIndex" class="step-check">&#x2713;</text>
-              <text v-else class="step-num">{{ idx + 1 }}</text>
+      <!-- 进度条 -->
+      <view class="g-progress">
+        <view class="gp-track">
+          <view class="gp-fill" :style="{ width: ((stepIndex + 1) / steps.length * 100) + '%' }"></view>
+        </view>
+        <view class="gp-steps">
+          <view
+            v-for="(step, idx) in steps"
+            :key="idx"
+            class="gp-step"
+            :class="{ done: idx <= stepIndex }"
+          >
+            <view class="gp-dot">
+              <AppIcon v-if="idx <= stepIndex" name="check" color="#13C2C2" :size="24" />
             </view>
-            <text class="step-label" :class="{ active: idx <= stepIndex }">{{ step }}</text>
-            <view v-if="idx < steps.length - 1" class="step-line" :class="{ done: idx < stepIndex }"></view>
+            <text class="gp-label">{{ step }}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 内容滚动 -->
+    <scroll-view scroll-y class="detail-scroll" :style="{ height: scrollHeight + 'px' }">
+      <!-- 基本信息 -->
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">基本信息</text>
+        </view>
+        <view class="info-card">
+          <view class="info-row">
+            <text class="info-key">合同编号</text>
+            <text class="info-val">{{ info.contractNo || '-' }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">装修类型</text>
+            <text class="info-val">{{ getRenovationTypeLabel(info.renovationType) }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">申请日期</text>
+            <text class="info-val">{{ formatDate(info.applyDate) }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">计划完工</text>
+            <text class="info-val">{{ formatDate(info.plannedEndDate) }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">实际开业</text>
+            <text class="info-val">{{ formatDate(info.openingDate) || '待定' }}</text>
+          </view>
+          <view class="info-row">
+            <text class="info-key">装修负责人</text>
+            <text class="info-val">{{ info.renovationManager || '-' }}</text>
           </view>
         </view>
       </view>
 
-      <!-- 基本信息 -->
-      <view class="section-card">
-        <text class="section-title">基本信息</text>
-        <view class="info-grid">
-          <view class="info-cell">
-            <text class="cell-label">合同编号</text>
-            <text class="cell-value">{{ info.contractNo || '-' }}</text>
-          </view>
-          <view class="info-cell">
-            <text class="cell-label">装修类型</text>
-            <text class="cell-value">{{ getRenovationTypeLabel(info.renovationType) }}</text>
-          </view>
-          <view class="info-cell">
-            <text class="cell-label">申请日期</text>
-            <text class="cell-value">{{ formatDate(info.applyDate) }}</text>
-          </view>
-          <view class="info-cell">
-            <text class="cell-label">计划完工</text>
-            <text class="cell-value">{{ formatDate(info.plannedEndDate) }}</text>
-          </view>
-          <view class="info-cell">
-            <text class="cell-label">实际开业</text>
-            <text class="cell-value">{{ formatDate(info.openingDate) || '待定' }}</text>
-          </view>
-          <view class="info-cell">
-            <text class="cell-label">装修负责人</text>
-            <text class="cell-value">{{ info.renovationManager || '-' }}</text>
-          </view>
+      <!-- 备注 -->
+      <view v-if="info.remark" class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">备注</text>
         </view>
-        <view v-if="info.remark" class="remark-section">
-          <text class="cell-label">备注</text>
-          <text class="remark-text">{{ info.remark }}</text>
+        <view class="info-card">
+          <text class="desc-text">{{ info.remark }}</text>
         </view>
       </view>
 
       <!-- 装修费用 -->
-      <view class="section-card">
-        <view class="section-header-row">
-          <text class="section-title-inline">装修费用</text>
-          <text class="fee-total" v-if="fees.length > 0">合计 ¥{{ getTotalFee() }}</text>
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">装修费用</text>
+          <text class="sec-total" v-if="fees.length > 0">合计 ¥{{ getTotalFee() }}</text>
         </view>
-        <view v-if="fees.length === 0" class="empty-hint">
+        <view v-if="fees.length === 0" class="empty-card">
           <text>暂无费用记录</text>
         </view>
-        <view v-for="fee in fees" :key="fee.id" class="fee-item">
-          <view class="fee-left">
-            <text class="fee-name">{{ fee.feeItemName || '-' }}</text>
-            <text class="fee-time">{{ formatDate(fee.createTime) }}</text>
+        <view v-else class="info-card fee-card">
+          <view v-for="fee in fees" :key="fee.id" class="fee-item">
+            <view class="fee-left">
+              <text class="fee-name">{{ fee.feeItemName || '-' }}</text>
+              <text class="fee-time">{{ formatDate(fee.createTime) }}</text>
+            </view>
+            <text class="fee-amount">¥{{ formatMoney(fee.amount) }}</text>
           </view>
-          <text class="fee-amount">¥{{ formatMoney(fee.amount) }}</text>
         </view>
       </view>
 
-      <!-- 施工进度 -->
-      <view class="section-card">
-        <text class="section-title">施工进度</text>
-        <view v-if="progress.length === 0" class="empty-hint">
+      <!-- 施工进度时间线 -->
+      <view class="sec">
+        <view class="sec-head">
+          <view class="sec-bar"></view>
+          <text class="sec-title">施工进度</text>
+        </view>
+        <view v-if="progress.length === 0" class="empty-card">
           <text>暂无进度记录</text>
         </view>
-        <view class="timeline">
-          <view v-for="(item, idx) in progress" :key="item.id || idx" class="timeline-item">
-            <view class="timeline-dot" :class="{ first: idx === 0 }"></view>
-            <view v-if="idx < progress.length - 1" class="timeline-line"></view>
-            <view class="timeline-content">
-              <view class="timeline-top">
-                <text class="timeline-type">{{ item.progressType || '进度更新' }}</text>
-                <text class="timeline-time">{{ formatDate(item.createTime) }}</text>
+        <view v-else class="info-card tl-card">
+          <view v-for="(item, idx) in progress" :key="item.id || idx" class="tl-item">
+            <view class="tl-left">
+              <view class="tl-dot" :class="{ first: idx === 0 }"></view>
+              <view v-if="idx < progress.length - 1" class="tl-line"></view>
+            </view>
+            <view class="tl-content">
+              <view class="tl-header">
+                <text class="tl-type">{{ item.progressType || '进度更新' }}</text>
+                <text class="tl-time">{{ formatDate(item.createTime) }}</text>
               </view>
-              <text class="timeline-desc">{{ item.description || '-' }}</text>
-              <view v-if="item.attachments && item.attachments.length > 0" class="timeline-photos">
+              <text class="tl-desc">{{ item.description || '-' }}</text>
+              <view v-if="item.attachments && item.attachments.length > 0" class="tl-photos">
                 <image
                   v-for="(photo, pIdx) in item.attachments"
                   :key="pIdx"
                   :src="resolveImageUrl(photo)"
-                  class="timeline-photo"
+                  class="tl-photo"
                   mode="aspectFill"
                   @tap="previewImage(photo, item.attachments)"
                 />
@@ -103,7 +145,7 @@
         </view>
       </view>
 
-      <view style="height: 48rpx;"></view>
+      <view class="bottom-spacer"></view>
     </scroll-view>
   </view>
 </template>
@@ -120,6 +162,9 @@ var info = ref({})
 var fees = ref([])
 var progress = ref([])
 var scrollHeight = ref(500)
+
+// 状态栏高度
+var statusBarPx = ref(0)
 
 var steps = ['待进场', '审图', '装修中', '待开业', '已开业']
 
@@ -160,6 +205,10 @@ function previewImage(current, list) {
   uni.previewImage({ current: resolveImageUrl(current), urls: urls })
 }
 
+function goBack() {
+  uni.navigateBack()
+}
+
 onLoad(function(query) {
   id.value = query.id
   loadDetail()
@@ -167,6 +216,7 @@ onLoad(function(query) {
 
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
+  statusBarPx.value = sysInfo.statusBarHeight || 0
   scrollHeight.value = sysInfo.windowHeight
 })
 
@@ -199,86 +249,351 @@ async function loadProgress() {
 </script>
 
 <style lang="scss" scoped>
-.detail-page { min-height: 100vh; background-color: $bg-page; display: flex; flex-direction: column; }
-
-.detail-scroll { flex: 1; }
-
-// 状态头部
-.status-header {
-  padding: 40rpx 32rpx 32rpx; color: #fff;
-  &.header-warning { background: linear-gradient(135deg, #F59E0B, #FB923C); }
-  &.header-primary { background: linear-gradient(135deg, #2563EB, #3B82F6); }
-  &.header-info { background: linear-gradient(135deg, #64748B, #94A3B8); }
-  &.header-success { background: linear-gradient(135deg, #10B981, #34D399); }
-}
-.status-title { display: block; font-size: 36rpx; font-weight: 700; }
-.status-desc { display: block; font-size: 24rpx; opacity: 0.85; margin-top: 8rpx; }
-
-.header-progress {
-  display: flex; align-items: flex-start; justify-content: space-between; margin-top: 32rpx;
-}
-.step-item { display: flex; flex-direction: column; align-items: center; flex: 1; position: relative; }
-.step-circle {
-  width: 44rpx; height: 44rpx; border-radius: 50%; background: rgba(255,255,255,0.3);
-  display: flex; align-items: center; justify-content: center; z-index: 1;
-  &.done { background: rgba(255,255,255,0.9); }
-  &.current { background: #fff; box-shadow: 0 0 0 4rpx rgba(255,255,255,0.5); }
-}
-.step-check { font-size: 24rpx; color: $color-success; font-weight: 700; }
-.step-num { font-size: 20rpx; color: rgba(255,255,255,0.6); }
-.step-circle.done .step-num { color: $brand-primary; }
-.step-circle.current .step-num { color: $brand-primary; font-weight: 700; }
-.step-label { font-size: 20rpx; color: rgba(255,255,255,0.5); margin-top: 8rpx; &.active { color: #fff; } }
-.step-line {
-  position: absolute; top: 22rpx; left: 55%; right: -45%;
-  height: 4rpx; background: rgba(255,255,255,0.2); z-index: 0;
-  &.done { background: rgba(255,255,255,0.7); }
+.detail-page {
+  min-height: 100vh;
+  background: #F4F6FB;
+  display: flex;
+  flex-direction: column;
 }
 
-// 卡片
-.section-card {
-  background: $bg-card; margin: 16rpx 32rpx; border-radius: $radius-md;
-  padding: 28rpx; box-shadow: $shadow-card;
+/* 青渐变状态头 */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #36CFC9 0%, #13C2C2 100%);
+  padding-bottom: 40rpx;
+  border-radius: 0 0 44rpx 44rpx;
+  overflow: hidden;
+  flex-shrink: 0;
 }
-.section-title { font-size: 28rpx; font-weight: 600; color: $text-primary; display: block; margin-bottom: 16rpx; }
-.section-header-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
-.section-title-inline { font-size: 28rpx; font-weight: 600; color: $text-primary; }
-.fee-total { font-size: 28rpx; color: $color-danger; font-weight: 600; }
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.18), transparent 70%);
+  border-radius: 50%;
+}
+.g-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24rpx 28rpx;
+  position: relative;
+  z-index: 2;
+}
+.g-back {
+  width: 64rpx; height: 64rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.28);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.g-back-icon {
+  font-size: 44rpx;
+  color: #fff;
+  font-weight: 300;
+  line-height: 1;
+  margin-top: -4rpx;
+}
+.g-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #fff;
+}
+.g-placeholder {
+  width: 64rpx;
+}
+.g-body {
+  padding: 0 36rpx;
+  position: relative;
+  z-index: 2;
+}
+.g-name {
+  display: block;
+  font-size: 40rpx;
+  font-weight: 800;
+  color: #fff;
+  line-height: 1.3;
+}
+.g-meta {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.9);
+}
 
-.info-grid { display: flex; flex-wrap: wrap; }
-.info-cell { width: 50%; padding: 8rpx 0; }
-.cell-label { font-size: 22rpx; color: $text-muted; display: block; }
-.cell-value { font-size: 24rpx; color: $text-primary; font-weight: 500; display: block; margin-top: 4rpx; }
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 6rpx 20rpx;
+  border-radius: 20rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--primary { background: rgba(255,255,255,0.92); color: #13C2C2; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--info { background: rgba(255,255,255,0.28); color: #fff; }
 
-.remark-section { margin-top: 16rpx; padding-top: 16rpx; border-top: 2rpx solid $bg-page; }
-.remark-text { font-size: 24rpx; color: $text-secondary; display: block; margin-top: 8rpx; line-height: 1.6; }
+/* 进度条 */
+.g-progress {
+  margin: 28rpx 36rpx 0;
+  position: relative;
+  z-index: 2;
+}
+.gp-track {
+  height: 8rpx;
+  background: rgba(255,255,255,0.3);
+  border-radius: 4rpx;
+  overflow: hidden;
+}
+.gp-fill {
+  height: 100%;
+  background: #fff;
+  border-radius: 4rpx;
+  transition: width 0.3s;
+}
+.gp-steps {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16rpx;
+}
+.gp-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+.gp-dot {
+  width: 32rpx; height: 32rpx;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.3);
+  border: 2rpx solid rgba(255,255,255,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.gp-step.done .gp-dot {
+  background: #fff;
+  border-color: #fff;
+}
+.gp-check {
+  font-size: 20rpx;
+  color: #13C2C2;
+  font-weight: 700;
+}
+.gp-label {
+  font-size: 20rpx;
+  color: rgba(255,255,255,0.75);
+  margin-top: 6rpx;
+}
+.gp-step.done .gp-label {
+  color: #fff;
+  font-weight: 600;
+}
 
-.empty-hint { padding: 32rpx 0; text-align: center; font-size: 24rpx; color: $text-muted; }
+/* 滚动 */
+.detail-scroll {
+  flex: 1;
+}
 
-// 费用
+/* 区块 */
+.sec {
+  margin: 28rpx 28rpx 0;
+}
+.sec-head {
+  display: flex;
+  align-items: center;
+  margin-bottom: 16rpx;
+}
+.sec-bar {
+  width: 8rpx; height: 30rpx;
+  background: #13C2C2;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+}
+.sec-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1A1F36;
+  flex: 1;
+}
+.sec-total {
+  font-size: 28rpx;
+  color: #F5483B;
+  font-weight: 700;
+}
+
+/* 信息卡 */
+.info-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.info-row {
+  display: flex;
+  padding: 24rpx 0;
+  font-size: 28rpx;
+}
+.info-row:not(:last-child) {
+  border-bottom: 1rpx solid #F6F7F9;
+}
+.info-key {
+  color: #9AA3B2;
+  width: 168rpx;
+  flex-shrink: 0;
+  font-size: 28rpx;
+}
+.info-val {
+  color: #1A1F36;
+  flex: 1;
+  text-align: right;
+  font-weight: 500;
+}
+
+/* 描述 */
+.desc-text {
+  display: block;
+  font-size: 28rpx;
+  color: #5A6273;
+  line-height: 1.7;
+  padding: 20rpx 0;
+}
+
+/* 空卡 */
+.empty-card {
+  background: #fff;
+  border-radius: 32rpx;
+  padding: 48rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: #9AA3B2;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+
+/* 费用卡 */
+.fee-card {
+  padding: 8rpx 28rpx;
+}
 .fee-item {
-  display: flex; align-items: center; justify-content: space-between; padding: 16rpx 0;
-  &:not(:last-child) { border-bottom: 2rpx solid $bg-page; }
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22rpx 0;
 }
-.fee-left { flex: 1; min-width: 0; }
-.fee-name { font-size: 26rpx; color: $text-primary; display: block; }
-.fee-time { font-size: 22rpx; color: $text-muted; display: block; margin-top: 4rpx; }
-.fee-amount { font-size: 28rpx; color: $color-danger; font-weight: 600; flex-shrink: 0; }
+.fee-item:not(:last-child) {
+  border-bottom: 1rpx solid #F6F7F9;
+}
+.fee-left {
+  flex: 1;
+  min-width: 0;
+}
+.fee-name {
+  font-size: 28rpx;
+  color: #1A1F36;
+  display: block;
+  font-weight: 500;
+}
+.fee-time {
+  font-size: 22rpx;
+  color: #B8BFCC;
+  display: block;
+  margin-top: 6rpx;
+}
+.fee-amount {
+  font-size: 30rpx;
+  color: #F5483B;
+  font-weight: 700;
+  flex-shrink: 0;
+}
 
-// 时间线
-.timeline { padding-left: 16rpx; }
-.timeline-item { display: flex; position: relative; padding-bottom: 24rpx; padding-left: 28rpx; }
-.timeline-dot {
-  position: absolute; left: 0; top: 8rpx; width: 16rpx; height: 16rpx;
-  border-radius: 50%; background: $border-color; z-index: 1;
-  &.first { background: $brand-primary; }
+/* 时间线卡 */
+.tl-card {
+  padding: 28rpx;
 }
-.timeline-line { position: absolute; left: 7rpx; top: 28rpx; bottom: 0; width: 2rpx; background: $border-color; }
-.timeline-content { flex: 1; min-width: 0; }
-.timeline-top { display: flex; justify-content: space-between; margin-bottom: 8rpx; }
-.timeline-type { font-size: 26rpx; color: $text-primary; font-weight: 500; }
-.timeline-time { font-size: 22rpx; color: $text-muted; }
-.timeline-desc { font-size: 24rpx; color: $text-secondary; line-height: 1.5; }
-.timeline-photos { display: flex; gap: 12rpx; margin-top: 12rpx; flex-wrap: wrap; }
-.timeline-photo { width: 120rpx; height: 120rpx; border-radius: 8rpx; }
+.tl-item {
+  display: flex;
+  position: relative;
+  padding-bottom: 32rpx;
+  padding-left: 32rpx;
+}
+.tl-item:last-child {
+  padding-bottom: 0;
+}
+.tl-left {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 32rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.tl-dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  background: #E5E8EE;
+  margin-top: 8rpx;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.tl-dot.first {
+  background: #13C2C2;
+}
+.tl-line {
+  width: 2rpx;
+  flex: 1;
+  background: #E5E8EE;
+  margin-top: 6rpx;
+  min-height: 20rpx;
+}
+.tl-content {
+  flex: 1;
+  min-width: 0;
+}
+.tl-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+.tl-type {
+  font-size: 28rpx;
+  color: #1A1F36;
+  font-weight: 600;
+}
+.tl-time {
+  font-size: 22rpx;
+  color: #B8BFCC;
+}
+.tl-desc {
+  font-size: 26rpx;
+  color: #5A6273;
+  line-height: 1.6;
+}
+.tl-photos {
+  display: flex;
+  gap: 12rpx;
+  margin-top: 14rpx;
+  flex-wrap: wrap;
+}
+.tl-photo {
+  width: 120rpx;
+  height: 120rpx;
+  border-radius: 16rpx;
+  background: #F2F4F8;
+}
+
+/* 底部间距 */
+.bottom-spacer {
+  height: 48rpx;
+}
 </style>

@@ -12,7 +12,7 @@
           @click="handleAdd"
           v-if="hasPermission('base:businessType:add')"
         >
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.businessType.addType') }}
         </el-button>
       </div>
@@ -37,7 +37,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
@@ -51,11 +51,11 @@
         <h3 class="table-title">{{ t('systemMgmt.businessType.typeList') }}</h3>
         <div class="table-actions">
           <el-button type="success" plain @click="handleExpandAll">
-            <Icon name="ChevronsDown" :size="14" />
+            <ChevronsDown :size="14" />
             {{ t('systemMgmt.role.expandAll') }}
           </el-button>
           <el-button type="info" plain @click="handleCollapseAll">
-            <Icon name="ChevronsUp" :size="14" />
+            <ChevronsUp :size="14" />
             {{ t('systemMgmt.role.collapseAll') }}
           </el-button>
         </div>
@@ -129,16 +129,16 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('base:businessType:edit')">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="addChild" v-if="hasPermission('base:businessType:add')">
-                      <Icon name="Plus" :size="14" style="margin-right: 6px;" />
+                      <Plus :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.businessType.addChildBtn') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" v-if="hasPermission('base:businessType:delete')">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

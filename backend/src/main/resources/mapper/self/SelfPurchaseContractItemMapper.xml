@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.mallmanagesystem.self.mapper.SelfPurchaseContractItemMapper">
+
+    <!-- 按商品ID查询关联的采购合同明细 -->
+    <select id="selectByProductId" resultType="com.mallmanagesystem.self.vo.SelfPurchaseContractItemVO">
+        SELECT i.id, i.product_id AS productId, i.product_code AS productCode,
+               i.sku_code AS skuCode, i.product_name AS productName,
+               i.specification, i.unit, i.retail_price AS retailPrice,
+               i.tax_inclusive_price AS taxInclusivePrice,
+               i.tax_exclusive_price AS taxExclusivePrice,
+               i.wholesale_price AS wholesalePrice,
+               i.tax_rate AS taxRate, i.amount, i.remark, i.sort_order AS sortOrder,
+               i.contract_id AS contractId,
+               c.contract_no AS contractNo,
+               c.status AS contractStatus
+        FROM self_purchase_contract_item i
+        LEFT JOIN self_purchase_contract c ON c.id = i.contract_id
+        WHERE i.product_id = #{productId}
+        ORDER BY i.create_time DESC
+    </select>
+
+</mapper>

@@ -11,8 +11,13 @@ import java.math.BigDecimal;
 @Data
 public class JointContractFeeItemDTO implements Serializable {
     private static final long serialVersionUID = 1L;
+    private Long id;
     /** 费用名称 */
     private String feeName;
+    /** 收费主体ID */
+    private Long signCompanyId;
+    /** 收费主体名称 */
+    private String signCompanyName;
     /** 收费方式: FIXED_MONTHLY/FIXED_DAILY/FIXED_ONE_TIME/SALES_RATIO */
     private String chargeMethod;
     /** 金额/比例 */

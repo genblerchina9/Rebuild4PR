@@ -158,6 +158,6 @@ public class JointContractWorkflowCallback implements WorkflowBusinessCallback {
 
     @Override
     public String getBusinessUrl(Long businessId) {
-        return "/contract/joint-contract?id=" + businessId;
+        return "/joint-contract/detail/" + businessId;
     }
 }

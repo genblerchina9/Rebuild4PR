@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 
@@ -15,6 +16,7 @@ import java.time.LocalDateTime;
  * 临时菜单更新控制器
  * 用于更新资产管理菜单配置
  */
+@Slf4j
 @RestController
 @RequestMapping("/admin/temp")
 public class MenuUpdateController {
@@ -73,7 +75,7 @@ public class MenuUpdateController {
 
             return Result.success("资产管理菜单更新成功！已添加/更新菜单 ID 1104 (asset/index)，请退出重新登录。");
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("异常堆栈", e);
             return Result.error("更新失败: " + e.getMessage());
         }
     }

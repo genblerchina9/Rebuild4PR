@@ -34,6 +34,9 @@ public class SelfPurchaseReturnItem implements Serializable {
     @TableField("sku_code")
     private String skuCode;
 
+    @TableField("sku_barcode")
+    private String skuBarcode;
+
     @TableField("sku_name")
     private String skuName;
 
@@ -43,8 +46,11 @@ public class SelfPurchaseReturnItem implements Serializable {
     @TableField("qty")
     private Integer qty;
 
-    @TableField("unit_price")
-    private BigDecimal unitPrice;
+    @TableField("tax_inclusive_price")
+    private BigDecimal taxInclusivePrice;
+
+    @TableField("tax_exclusive_price")
+    private BigDecimal taxExclusivePrice;
 
     @TableField("tax_rate")
     private BigDecimal taxRate;
@@ -60,4 +66,13 @@ public class SelfPurchaseReturnItem implements Serializable {
 
     @TableField("batch_no")
     private String batchNo;
+
+    @TableField("inbound_date")
+    private String inboundDate;
+
+    @TableField("dept_name")
+    private String deptName;
+
+    @TableField("warehouse_name")
+    private String warehouseName;
 }

@@ -31,4 +31,8 @@ public class JointPaymentFeeDTO implements Serializable {
     private String feeBearer;
     /** 承担比例(%) */
     private BigDecimal bearerRatio;
+    /** 收费主体ID */
+    private Long signCompanyId;
+    /** 收费主体名称 */
+    private String signCompanyName;
 }

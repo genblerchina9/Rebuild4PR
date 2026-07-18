@@ -10,5 +10,6 @@ public class SelfStockRealtimeQueryDTO {
     private Long warehouseId;
     private Long skuId;
     private Long orgId;
+    private Long deptId;
     private String status;
 }

@@ -13,5 +13,5 @@ public interface IJointReportService {
 
     Result<PageResult<SettlementProgressVO>> r11Settlement(JointReportQueryDTO dto);
 
-    Result<PartnerDashboardVO> r12Dashboard(JointReportQueryDTO dto);
+    Result<?> r12Dashboard(JointReportQueryDTO dto);
 }

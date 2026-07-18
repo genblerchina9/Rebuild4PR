@@ -8,7 +8,7 @@
       </div>
       <div class="page-actions">
         <el-button type="primary" @click="handleAdd">
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.menu.addMenu') }}
         </el-button>
         <el-button @click="handleExpandAll">
@@ -16,7 +16,7 @@
           {{ isExpandAll ? t('systemMgmt.menu.collapseAll') : t('systemMgmt.menu.expandAll') }}
         </el-button>
         <el-button @click="handleRefresh">
-          <Icon name="RefreshCw" :size="14" />
+          <RefreshCw :size="14" />
           {{ t('common.refresh') }}
         </el-button>
       </div>
@@ -34,7 +34,7 @@
             size="default"
           >
             <template #prefix>
-              <Icon name="Search" :size="16" />
+              <Search :size="16" />
             </template>
           </el-input>
         </div>
@@ -58,7 +58,7 @@
           >
             <template #default="{ data }">
               <div class="tree-node" :class="{ 'is-disabled': data.status === 0 || data.menuType === 'F' }">
-                <Icon name="GripVertical" :size="12" class="tree-node-drag-handle" />
+                <GripVertical :size="12" class="tree-node-drag-handle" />
                 <Icon v-if="data.icon" :name="getIconName(data.icon)" :size="15" class="tree-node-icon" />
                 <span class="tree-node-label">{{ data.menuName }}</span>
                 <el-tag v-if="data.menuType === 'M'" size="small" type="info" effect="plain" class="tree-node-type">目录</el-tag>
@@ -70,11 +70,11 @@
         </div>
         <div class="tree-footer">
           <el-button text size="small" @click="handleExpandAll">
-            <Icon name="ChevronsDown" :size="14" />
+            <ChevronsDown :size="14" />
             {{ t('systemMgmt.menu.expandAll') }}
           </el-button>
           <el-button text size="small" @click="handleCollapseAll">
-            <Icon name="ChevronsUp" :size="14" />
+            <ChevronsUp :size="14" />
             {{ t('systemMgmt.menu.collapseAll') }}
           </el-button>
         </div>
@@ -85,7 +85,7 @@
         <!-- 空状态 -->
         <el-card v-if="!selectedMenu" key="empty" class="empty-state">
           <div class="empty-content">
-            <Icon name="Menu" :size="48" class="empty-icon" />
+            <Menu :size="48" class="empty-icon" />
             <p class="empty-text">请从左侧选择一个菜单节点</p>
           </div>
         </el-card>
@@ -105,15 +105,15 @@
                 </div>
                 <div class="detail-actions">
                   <el-button size="small" @click="handleAddChild(selectedMenu)" v-if="selectedMenu.menuType !== 'F'">
-                    <Icon name="Plus" :size="14" />
+                    <Plus :size="14" />
                     添加子菜单
                   </el-button>
                   <el-button size="small" type="primary" @click="handleEdit(selectedMenu)">
-                    <Icon name="Edit" :size="14" />
+                    <Edit :size="14" />
                     {{ t('common.edit') }}
                   </el-button>
                   <el-button size="small" type="danger" plain @click="handleDelete(selectedMenu)">
-                    <Icon name="Trash2" :size="14" />
+                    <Trash2 :size="14" />
                     {{ t('common.delete') }}
                   </el-button>
                 </div>

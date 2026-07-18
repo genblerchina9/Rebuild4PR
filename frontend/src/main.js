@@ -89,7 +89,7 @@ const app = createApp(App)
 // 注册 Lucide Icons（全局注册常用图标，包含菜单所需的所有图标）
 const commonLucideIcons = [
   // 基础图标
-  'User', 'Users', 'Settings', 'Home', 'Menu', 'X', 'Search', 'Bell',
+  'User', 'Users', 'Settings', 'Home', 'Menu', 'X', 'Search', 'Bell', 'Database',
   'ChevronDown', 'ChevronRight', 'ChevronLeft', 'ChevronUp', 'ChevronsDown', 'ChevronsUp',
   'LogOut', 'LogIn',
   // 文件和文档
@@ -98,7 +98,7 @@ const commonLucideIcons = [
   'BookOpen', 'Code',
   // 操作图标
   'Check', 'CheckCircle', 'XCircle', 'Eye', 'EyeOff', 'Edit', 'Trash2', 'Trash',
-  'Plus', 'PlusCircle', 'Minus', 'RefreshCw', 'RotateCcw', 'Save', 'Copy',
+  'Plus', 'PlusCircle', 'Minus', 'RefreshCw', 'RefreshCcw', 'RotateCcw', 'Save', 'Copy',
   // 导航和布局
   'LayoutDashboard', 'Grid', 'Grid3x3', 'List', 'MoreVertical', 'MoreHorizontal',
   'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'ArrowUpDown', 'ArrowRightLeft',
@@ -116,7 +116,7 @@ const commonLucideIcons = [
   'DollarSign', 'CreditCard', 'Wallet', 'Megaphone', 'Trophy', 'Target', 'Compass', 'Car',
   'GitBranch', 'FileEdit', 'FileSearch', 'Filter', 'SlidersHorizontal',
   'Clipboard', 'ClipboardCheck', 'ClipboardCopy', 'Table',
-  'Maximize', 'Minimize',
+  'Maximize', 'Maximize2', 'Minimize',
   // 工作台扩展图标
   'Store', 'FilePlus', 'Hammer', 'ClipboardList', 'BarChart2',
   'FileCheck', 'ScrollText', 'Receipt',
@@ -139,7 +139,17 @@ const commonLucideIcons = [
   // 商户旅程
   'Route',
   // 报表菜单图标
-  'Square', 'Percent', 'AlertTriangle', 'ArrowUpRight', 'ArrowDownRight'
+  'Square', 'Percent', 'ArrowUpRight', 'ArrowDownRight',
+  // Phase 3-4 报表补充图标
+  'CalendarDays', 'Undo2', 'ShieldCheck', 'DataAnalysis',
+  'ShoppingCart',
+  // 联营管理菜单图标
+  'Users2',
+  // 自营管理 & 其他页面补充图标
+  'Archive', 'AtSign', 'Camera', 'CheckSquare', 'CircleSlash', 'CopyCheck',
+  'CornerUpLeft', 'FileCode', 'FileImage', 'FileUp', 'Forward', 'GripVertical',
+  'Hand', 'ImageOff', 'Link', 'Loader', 'Mail', 'Pause', 'Pencil', 'Rocket',
+  'ThumbsDown', 'ThumbsUp', 'ToggleLeft', 'ToggleRight', 'UserPlus'
 ]
 
 for (const iconName of commonLucideIcons) {

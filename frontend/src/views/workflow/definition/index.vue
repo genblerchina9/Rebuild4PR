@@ -106,28 +106,28 @@
               </el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="edit">
-                      <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                      <Pencil :size="14" style="margin-right: 6px;" />
                       {{ t('common.edit') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="deploy" v-if="row.deployed !== 1">
-                      <Icon name="Rocket" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                      <Rocket :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                       {{ t('workflow.definition.deploy') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="toggleStatus" v-if="row.deployed === 1">
-                      <Icon name="ToggleLeft" :size="14" style="margin-right: 6px;" />
+                      <ToggleLeft :size="14" style="margin-right: 6px;" />
                       {{ row.status === 1 ? t('common.disable') : t('common.enable') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="undeploy" divided v-if="row.deployed === 1">
-                      <Icon name="CornerUpLeft" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                      <CornerUpLeft :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                       {{ t('workflow.definition.undeploy') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" v-if="row.deployed !== 1">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

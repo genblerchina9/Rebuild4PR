@@ -1,0 +1,1 @@
+import{_ as t,l as s,e as _,g as c,f as o,ak as a}from"./index-a9e1e51f.js";const n={},d={class:"joint-payment-page"},p={class:"empty-state"};function r(i,l){const e=a;return s(),_("div",d,[c("div",p,[o(e,{description:"联营付款管理功能开发中"})])])}const m=t(n,[["render",r],["__scopeId","data-v-f31cd403"]]);export{m as default};

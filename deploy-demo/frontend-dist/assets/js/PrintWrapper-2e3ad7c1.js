@@ -1,0 +1,1 @@
+import{l as s,e as l,a_ as r,Q as n}from"./index-a9e1e51f.js";const o={__name:"PrintWrapper",props:{landscape:{type:Boolean,default:!1}},setup(a){return(e,t)=>(s(),l("div",{class:n(["print-page",{landscape:a.landscape}])},[r(e.$slots,"default")],2))}};export{o as _};

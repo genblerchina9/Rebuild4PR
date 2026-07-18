@@ -32,12 +32,49 @@ public class SelfPurchaseContract implements Serializable {
     @TableField("contract_no")
     private String contractNo;
 
+    @TableField("contract_type")
+    private String contractType;
+
+    @TableField("parent_contract_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long parentContractId;
+
+    @TableField("root_contract_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long rootContractId;
+
+    @TableField("version")
+    private Integer version;
+
+    @TableField("termination_reason")
+    private String terminationReason;
+
     @TableField("supplier_id")
     @JsonSerialize(using = ToStringSerializer.class)
     private Long supplierId;
 
     @TableField("supplier_name")
     private String supplierName;
+
+    @TableField("business_type")
+    private String businessType;
+
+    @TableField("category_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long categoryId;
+
+    @TableField("category_name")
+    private String categoryName;
+
+    @TableField("brand_ids")
+    private String brandIds;
+
+    @TableField("main_brand_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long mainBrandId;
+
+    @TableField("main_brand")
+    private String mainBrand;
 
     @TableField("purchase_mode")
     private String purchaseMode;
@@ -69,6 +106,50 @@ public class SelfPurchaseContract implements Serializable {
 
     @TableField("remark")
     private String remark;
+
+    @TableField("manual_no")
+    private String manualNo;
+
+    @TableField("sign_date")
+    private LocalDate signDate;
+
+    @TableField("special_terms")
+    private String specialTerms;
+
+    @TableField("sign_department")
+    private String signDepartment;
+
+    @TableField("sign_user_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long signUserId;
+
+    @TableField("sign_user_name")
+    private String signUserName;
+
+    @TableField("sign_company_ids")
+    private String signCompanyIds;
+
+    @TableField("sign_company")
+    private String signCompany;
+
+    @TableField("dept_ids")
+    private String deptIds;
+
+    @TableField("sale_dept_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long saleDeptId;
+
+    @TableField("sale_dept_name")
+    private String saleDeptName;
+
+    @TableField("shop_ids")
+    private String shopIds;
+
+    @TableField("shop_names")
+    private String shopNames;
+
+    @TableField("total_area")
+    private BigDecimal totalArea;
 
     @TableField(value = "create_by", fill = FieldFill.INSERT)
     private String createBy;

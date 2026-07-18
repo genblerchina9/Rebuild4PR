@@ -14,7 +14,7 @@
       <view v-if="badge" :class="['todo-card__badge', 'todo-card__badge--' + badgeType]">
         <text class="todo-card__badge-text">{{ badge }}</text>
       </view>
-      <text class="todo-card__arrow">&#x203A;</text>
+      <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
     </view>
   </view>
 </template>
@@ -152,9 +152,4 @@ const barColor = computed(() => colorMap[props.color] || props.color)
   .todo-card__badge-text { color: #64748B; }
 }
 
-.todo-card__arrow {
-  font-size: 36rpx;
-  color: #B8B8CC;
-  line-height: 1;
-}
 </style>

@@ -11,7 +11,7 @@
       <!-- 状态卡片 -->
       <view class="status-card" :class="'status-' + (requestDetail.status || 'PENDING').toLowerCase()">
         <view class="status-icon">
-          <text>{{ getStatusIcon(requestDetail.status) }}</text>
+          <AppIcon :name="getStatusIcon(requestDetail.status)" color="#FFFFFF" :size="44" />
         </view>
         <view class="status-info">
           <text class="status-label">{{ getStatusLabel(requestDetail.status) }}</text>
@@ -114,7 +114,7 @@
 
     <!-- 错误状态 -->
     <view v-else class="error-wrap">
-      <text class="error-icon">⚠</text>
+      <AppIcon name="emptyData" color="#C7C7CC" :size="80" />
       <text class="error-text">{{ error || '加载失败' }}</text>
       <button class="retry-btn" @tap="loadDetail">重新加载</button>
     </view>
@@ -135,10 +135,10 @@ export default {
       scrollHeight: 500,
       requestId: null,
       statusMap: {
-        PENDING: { label: '待开票', type: 'pending', icon: '⏳' },
-        PROCESSING: { label: '开票中', type: 'processing', icon: '⏱' },
-        DONE: { label: '已开票', type: 'done', icon: '✓' },
-        FAILED: { label: '开票失败', type: 'failed', icon: '✗' }
+        PENDING: { label: '待开票', type: 'pending', icon: 'hourglass' },
+        PROCESSING: { label: '开票中', type: 'processing', icon: 'clock' },
+        DONE: { label: '已开票', type: 'done', icon: 'check' },
+        FAILED: { label: '开票失败', type: 'failed', icon: 'close' }
       }
     }
   },
@@ -174,7 +174,7 @@ export default {
     },
 
     getStatusIcon(status) {
-      return (this.statusMap[status] || {}).icon || '⏳'
+      return (this.statusMap[status] || {}).icon || 'hourglass'
     },
 
     getInvoiceTypeLabel(type) {

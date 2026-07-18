@@ -1,0 +1,1 @@
+import{a7 as t}from"./index-a9e1e51f.js";function u(){return t({url:"/code-rule/list",method:"get"})}function n(e){return t({url:"/code-rule/update",method:"put",data:e})}function d(e){return t({url:`/code-rule/config/${e}`,method:"get"})}function a(e,o){return t({url:`/code-rule/generate/${e}`,method:"post",data:o||{}})}export{d as a,a as g,u as l,n as u};

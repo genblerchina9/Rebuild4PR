@@ -238,14 +238,14 @@
           <el-table-column v-if="isEditing" :label="t('common.operation')" width="60" align="center" fixed="right">
             <template #default="{ $index }">
               <el-button link type="danger" size="small" @click="handleDeletePeriod($index)">
-                <Icon name="X" :size="14" />
+                <X :size="14" />
               </el-button>
             </template>
           </el-table-column>
         </el-table>
         <div v-if="isEditing" style="padding: 8px 0;">
           <el-button type="primary" link size="small" @click="handleAddPeriod">
-            <Icon name="Plus" :size="14" />
+            <Plus :size="14" />
             {{ t('joint.contract.addPeriod') }}
           </el-button>
         </div>
@@ -384,7 +384,7 @@
           <h4 class="section-title" style="margin-bottom: 0;">{{ t('joint.contract.rateSettings') }}</h4>
           <div>
             <el-button v-if="isEditing" type="primary" link size="small" @click="handleAddRate">
-              <Icon name="Plus" :size="14" />
+              <Plus :size="14" />
               {{ t('joint.contract.addRate') }}
             </el-button>
           </div>
@@ -443,7 +443,7 @@
           <el-table-column v-if="isEditing" :label="t('common.operation')" width="60" fixed="right" align="center">
             <template #default="{ $index }">
               <el-button link type="danger" size="small" @click="handleDeleteRate($index)">
-                <Icon name="X" :size="14" />
+                <X :size="14" />
               </el-button>
             </template>
           </el-table-column>

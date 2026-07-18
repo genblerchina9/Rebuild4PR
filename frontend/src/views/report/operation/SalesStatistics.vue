@@ -14,7 +14,7 @@
     <el-row :gutter="12" class="kpi-row">
       <el-col :span="4">
         <div class="kpi-card sales">
-          <div class="kpi-icon"><Icon name="Banknote" :size="20" /></div>
+          <div class="kpi-icon"><Banknote :size="20" /></div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.monthlySales') }}</div>
             <div class="kpi-value">{{ formatMoney(reportData.monthlySales) }}</div>
@@ -23,7 +23,7 @@
       </el-col>
       <el-col :span="4">
         <div class="kpi-card area">
-          <div class="kpi-icon"><Icon name="TrendingUp" :size="20" /></div>
+          <div class="kpi-icon"><TrendingUp :size="20" /></div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.yearlySales') }}</div>
             <div class="kpi-value">{{ formatMoney(reportData.yearlySales) }}</div>
@@ -54,7 +54,7 @@
       </el-col>
       <el-col :span="4">
         <div class="kpi-card">
-          <div class="kpi-icon"><Icon name="ShoppingBag" :size="20" /></div>
+          <div class="kpi-icon"><ShoppingBag :size="20" /></div>
           <div class="kpi-content">
             <div class="kpi-label">{{ t('report.salesStatistics.reportedShopCount') }}</div>
             <div class="kpi-value">{{ reportData.reportedShopCount ?? '-' }}</div>

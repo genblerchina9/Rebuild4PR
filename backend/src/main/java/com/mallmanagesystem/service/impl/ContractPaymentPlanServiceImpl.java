@@ -1372,6 +1372,135 @@ public class ContractPaymentPlanServiceImpl extends ServiceImpl<ContractPaymentP
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int deleteUnpaidPlansAfterDate(Long contractId, LocalDate startDate) {
+        if (contractId == null || startDate == null) {
+            return 0;
+        }
+        LambdaQueryWrapper<ContractPaymentPlan> wrapper = new LambdaQueryWrapper<>();
+        wrapper.eq(ContractPaymentPlan::getContractId, contractId)
+                .ge(ContractPaymentPlan::getPeriodStart, startDate)
+                .in(ContractPaymentPlan::getStatus, "PENDING", "OVERDUE")
+                .eq(ContractPaymentPlan::getDeleted, 0);
+        List<ContractPaymentPlan> plans = this.list(wrapper);
+        if (plans.isEmpty()) {
+            return 0;
+        }
+        List<Long> ids = new ArrayList<>();
+        for (ContractPaymentPlan p : plans) {
+            ids.add(p.getId());
+        }
+        this.removeByIds(ids);
+        return plans.size();
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean regeneratePlansFromDate(Long contractId, LocalDate startDate) {
+        if (contractId == null || startDate == null) {
+            return false;
+        }
+        // 1. 删除生效日后未支付计划（源头校验已保证该区间无 CONFIRMED/PAID/PARTIAL）
+        int deleted = deleteUnpaidPlansAfterDate(contractId, startDate);
+        log.info("合同变更重算：删除生效日({})后未支付计划 {} 条, contractId={}", startDate, deleted, contractId);
+
+        // 2. 重算生效日后的月度费用（范围生成，保留生效日前已收款数据）
+        monthlyFeeService.generateMonthlyFee(contractId, startDate);
+
+        // 3. 对生效日后的月度费用，按「期数+收费主体」重新汇总生成计划
+        List<Bill> allFees = monthlyFeeService.getByContractId(contractId);
+        if (allFees == null || allFees.isEmpty()) {
+            return true;
+        }
+        List<Bill> targetFees = new ArrayList<>();
+        for (Bill f : allFees) {
+            if (f.getMonthStartDate() != null && !f.getMonthStartDate().isBefore(startDate)) {
+                targetFees.add(f);
+            }
+        }
+        if (targetFees.isEmpty()) {
+            return true;
+        }
+
+        // 合同冗余字段
+        com.mallmanagesystem.vo.ContractDetailVO contractDetail = merchantContractService.getContractDetail(contractId);
+        String assetName = contractDetail != null ? contractDetail.getAssetName() : null;
+        String contractNo = contractDetail != null ? contractDetail.getContractNo() : null;
+        String merchantName = contractDetail != null ? getMerchantNameById(contractDetail.getMerchantId()) : null;
+        String brandName = contractDetail != null ? getBrandNameById(contractDetail.getMainBrandId()) : null;
+
+        // 按 期数+收费主体 分组（与 generatePaymentPlan 一致）
+        Map<String, List<Bill>> feesByPeriodAndCompany = new LinkedHashMap<>();
+        for (Bill f : targetFees) {
+            if (f.getIsFree() != null && f.getIsFree() != 0) {
+                continue;
+            }
+            int pn = f.getPeriodNum() != null ? f.getPeriodNum() : 1;
+            Long scId = f.getSignCompanyId();
+            String key = pn + "_" + (scId != null ? scId : 0);
+            feesByPeriodAndCompany.computeIfAbsent(key, k -> new ArrayList<>()).add(f);
+        }
+
+        List<ContractPaymentPlan> plans = new ArrayList<>();
+        for (Map.Entry<String, List<Bill>> entry : feesByPeriodAndCompany.entrySet()) {
+            List<Bill> groupFees = entry.getValue();
+            if (groupFees.isEmpty()) {
+                continue;
+            }
+            Bill first = groupFees.get(0);
+            int periodNum = first.getPeriodNum() != null ? first.getPeriodNum() : 1;
+            BigDecimal planAmount = BigDecimal.ZERO;
+            for (Bill f : groupFees) {
+                planAmount = planAmount.add(f.getActualAmount() != null ? f.getActualAmount() : BigDecimal.ZERO);
+            }
+            LocalDate billDate = first.getBillDate();
+            LocalDate dueDate = first.getDueDate();
+            LocalDate periodStart = null;
+            LocalDate periodEnd = null;
+            for (Bill f : groupFees) {
+                LocalDate ps = LocalDate.of(
+                        Integer.parseInt(f.getYearMonth().substring(0, 4)),
+                        Integer.parseInt(f.getYearMonth().substring(5, 7)), 1);
+                if (periodStart == null || ps.isBefore(periodStart)) {
+                    periodStart = ps;
+                }
+                LocalDate pe = ps.plusMonths(1).minusDays(1);
+                if (periodEnd == null || pe.isAfter(periodEnd)) {
+                    periodEnd = pe;
+                }
+            }
+
+            ContractPaymentPlan plan = new ContractPaymentPlan();
+            plan.setContractId(contractId);
+            plan.setContractNo(contractNo);
+            plan.setMerchantName(merchantName);
+            plan.setBrandName(brandName);
+            plan.setAssetName(assetName);
+            plan.setPeriodNum(periodNum);
+            plan.setSignCompanyId(first.getSignCompanyId());
+            plan.setSignCompanyName(first.getSignCompanyName());
+            plan.setBillDate(billDate);
+            plan.setPlanDate(billDate != null ? billDate : LocalDate.now());
+            plan.setDueDate(dueDate);
+            plan.setPeriodStart(periodStart);
+            plan.setPeriodEnd(periodEnd);
+            plan.setPlanAmount(planAmount);
+            plan.setPaidAmount(BigDecimal.ZERO);
+            plan.setLateFeeAmount(BigDecimal.ZERO);
+            plan.setStatus("PENDING");
+            plan.setOverdueDays(0);
+            plan.setDeleted(0);
+            plans.add(plan);
+        }
+
+        if (!plans.isEmpty()) {
+            this.saveBatch(plans);
+        }
+        log.info("合同变更重算：重新生成计划 {} 条, contractId={}, startDate={}", plans.size(), contractId, startDate);
+        return true;
+    }
+
+    @Override
     public List<ContractPaymentPlan> getPendingByMerchantId(Long merchantId) {
         return baseMapper.selectPendingByMerchantId(merchantId);
     }

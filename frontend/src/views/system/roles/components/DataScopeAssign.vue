@@ -37,23 +37,23 @@
           </el-radio-group>
           <div class="data-scope-tips">
             <div v-if="formData.dataScope === 1" class="tip-item">
-              <Icon name="Info" :size="16" />
+              <Info :size="16" />
               {{ t('systemMgmt.role.allDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 2" class="tip-item">
-              <Icon name="Info" :size="16" />
+              <Info :size="16" />
               {{ t('systemMgmt.role.customDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 3" class="tip-item">
-              <Icon name="Info" :size="16" />
+              <Info :size="16" />
               {{ t('systemMgmt.role.deptDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 4" class="tip-item">
-              <Icon name="Info" :size="16" />
+              <Info :size="16" />
               {{ t('systemMgmt.role.deptAndChildDataScopeDesc') }}
             </div>
             <div v-if="formData.dataScope === 5" class="tip-item">
-              <Icon name="Info" :size="16" />
+              <Info :size="16" />
               {{ t('systemMgmt.role.selfDataScopeDesc') }}
             </div>
           </div>
@@ -78,7 +78,7 @@
             :props="{ label: 'deptName', value: 'id', children: 'children' }"
           />
           <div class="dept-tips">
-            <Icon name="Info" :size="16" />
+            <Info :size="16" />
             {{ t('systemMgmt.role.deptTip') }}
           </div>
         </el-form-item>

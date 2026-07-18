@@ -44,12 +44,12 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="permissions">
-                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      <Key :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.role.permConfig') }}
                     </el-dropdown-item>
                     <el-dropdown-item :command="row.status == 1 ? 'disable' : 'enable'">
@@ -57,7 +57,7 @@
                       {{ row.status == 1 ? t('systemMgmt.common.disable') : t('systemMgmt.common.enable') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

@@ -35,16 +35,16 @@
               <el-button v-if="row.adjustmentStatus === 'PENDING_APPROVAL'" link type="primary" size="small" @click="handleApprove(row)">{{ $t('plan.adjustment.approve') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="row.adjustmentStatus === 'PENDING_APPROVAL'" command="reject">
-                      <Icon name="XCircle" :size="14" style="margin-right: 6px; color: var(--warning);" />
+                      <XCircle :size="14" style="margin-right: 6px; color: var(--warning);" />
                       {{ $t('plan.adjustment.reject') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.adjustmentStatus === 'DRAFT'" command="delete" divided>
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ $t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

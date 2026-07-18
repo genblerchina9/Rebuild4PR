@@ -12,6 +12,10 @@ public class SelfStockRealtimeVO {
     private Long id;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
+    private String orgName;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+    private String deptName;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long warehouseId;
     private String warehouseName;
@@ -23,6 +27,7 @@ public class SelfStockRealtimeVO {
     private BigDecimal qty;
     private BigDecimal avgCost;
     private BigDecimal totalCost;
+    private BigDecimal retailAmount;
     private Integer safetyStock;
     private String status;
     private String updateTime;

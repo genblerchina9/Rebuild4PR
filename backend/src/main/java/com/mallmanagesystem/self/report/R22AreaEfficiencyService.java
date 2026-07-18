@@ -2,8 +2,14 @@ package com.mallmanagesystem.self.report;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.mallmanagesystem.entity.AssetShop;
+import com.mallmanagesystem.entity.MerchantContract;
+import com.mallmanagesystem.entity.MerchantInfo;
 import com.mallmanagesystem.entity.SalesRecord;
+import com.mallmanagesystem.joint.entity.JointContract;
+import com.mallmanagesystem.joint.mapper.JointContractMapper;
 import com.mallmanagesystem.mapper.AssetShopMapper;
+import com.mallmanagesystem.mapper.MerchantContractMapper;
+import com.mallmanagesystem.mapper.MerchantInfoMapper;
 import com.mallmanagesystem.mapper.SalesRecordMapper;
 import com.mallmanagesystem.self.report.dto.R22QueryDTO;
 import com.mallmanagesystem.self.report.vo.R22AreaEfficiencyVO;
@@ -20,6 +26,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.stream.Collectors;
 
 /**
@@ -33,6 +41,9 @@ public class R22AreaEfficiencyService {
 
     private final AssetShopMapper assetShopMapper;
     private final SalesRecordMapper salesRecordMapper;
+    private final MerchantContractMapper merchantContractMapper;
+    private final MerchantInfoMapper merchantInfoMapper;
+    private final JointContractMapper jointContractMapper;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd");
 
@@ -119,13 +130,77 @@ public class R22AreaEfficiencyService {
             log.info("查询到 {} 条租金销售记录", rentRecords.size());
         }
 
-        // 4. 组装VO数据
+        // 4. 批量查询铺位对应的合同 → 商户名称和经营模式
+        Map<Long, String> shopMerchantNameMap = new HashMap<>();
+        Map<Long, String> shopOperationModeMap = new HashMap<>();
+        if (!shopIds.isEmpty()) {
+            // 查有效合同：asset_id 匹配铺位，合同状态为执行中
+            LambdaQueryWrapper<MerchantContract> contractWrapper = new LambdaQueryWrapper<>();
+            contractWrapper.in(MerchantContract::getAssetId, shopIds)
+                    .eq(MerchantContract::getDeleted, 0)
+                    .in(MerchantContract::getContractStatus, "EXECUTING", "ACTIVE")
+                    .orderByDesc(MerchantContract::getCreateTime);
+            List<MerchantContract> contracts = merchantContractMapper.selectList(contractWrapper);
+
+            // 收集 merchantId 用于批量查商户名
+            Set<Long> merchantIds = new HashSet<>();
+            for (MerchantContract c : contracts) {
+                if (c.getMerchantId() != null) {
+                    merchantIds.add(c.getMerchantId());
+                }
+            }
+            Map<Long, String> merchantNameMap = new HashMap<>();
+            if (!merchantIds.isEmpty()) {
+                List<MerchantInfo> merchants = merchantInfoMapper.selectBatchIds(merchantIds);
+                for (MerchantInfo m : merchants) {
+                    merchantNameMap.put(m.getId(), m.getMerchantName());
+                }
+            }
+
+            // 查联营合同 → 确定经营模式（有联营合同=JOINT，否则=RENTAL）
+            Set<Long> jointMerchantIds = new HashSet<>();
+            if (!merchantIds.isEmpty()) {
+                LambdaQueryWrapper<JointContract> jointWrapper = new LambdaQueryWrapper<>();
+                jointWrapper.in(JointContract::getMerchantId, merchantIds)
+                        .eq(JointContract::getAssetType, "SHOP");
+                List<JointContract> jointContracts = jointContractMapper.selectList(jointWrapper);
+                for (JointContract jc : jointContracts) {
+                    jointMerchantIds.add(jc.getMerchantId());
+                }
+            }
+
+            // 每个铺位取最新合同（第一条匹配的）
+            Set<Long> assigned = new HashSet<>();
+            for (MerchantContract c : contracts) {
+                if (c.getAssetId() != null && !assigned.contains(c.getAssetId())) {
+                    assigned.add(c.getAssetId());
+                    shopMerchantNameMap.put(c.getAssetId(),
+                            merchantNameMap.getOrDefault(c.getMerchantId(), ""));
+                    // 通过是否有关联联营合同判断经营模式
+                    if (c.getMerchantId() != null && jointMerchantIds.contains(c.getMerchantId())) {
+                        shopOperationModeMap.put(c.getAssetId(), "JOINT");
+                    } else {
+                        shopOperationModeMap.put(c.getAssetId(), "RENTAL");
+                    }
+                }
+            }
+        }
+
+        // 5. 组装VO数据
         List<R22AreaEfficiencyVO> voList = new ArrayList<>();
         for (AssetShop shop : shops) {
             // 跳过面积为空或0的铺位
             if (shop.getArea() == null || shop.getArea().compareTo(BigDecimal.ZERO) <= 0) {
-                log.debug("铺位 {} 面积为空或0，跳过", shop.getShopCode());
                 continue;
+            }
+
+            List<SalesRecord> salesRecords = shopSalesMap.get(shop.getId());
+            BigDecimal monthlySales = BigDecimal.ZERO;
+            BigDecimal monthlyRent = shopRentMap.getOrDefault(shop.getId(), BigDecimal.ZERO);
+            if (salesRecords != null && !salesRecords.isEmpty()) {
+                monthlySales = salesRecords.stream()
+                    .map(r -> r.getGrossAmount() != null ? r.getGrossAmount() : BigDecimal.ZERO)
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
             }
 
             R22AreaEfficiencyVO vo = new R22AreaEfficiencyVO();
@@ -134,43 +209,18 @@ public class R22AreaEfficiencyService {
             vo.setShopName(shop.getShopName());
             vo.setArea(shop.getArea());
 
-            // 计算月销售额
-            List<SalesRecord> salesRecords = shopSalesMap.get(shop.getId());
-            BigDecimal monthlySales = BigDecimal.ZERO;
-            String businessType = "RENTAL"; // 默认为租赁
-            String merchantName = "";
-
-            if (salesRecords != null && !salesRecords.isEmpty()) {
-                monthlySales = salesRecords.stream()
-                    .map(SalesRecord::getGrossAmount)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-                // 确定经营模式（取多数）
-                Map<String, Long> businessTypeCount = salesRecords.stream()
-                    .collect(Collectors.groupingBy(SalesRecord::getBusinessType, Collectors.counting()));
-                businessType = businessTypeCount.entrySet().stream()
-                    .max(Map.Entry.comparingByValue())
-                    .map(Map.Entry::getKey)
-                    .orElse("RENTAL");
-
-                // 获取商户名称（取第一条）
-                merchantName = salesRecords.get(0).getMerchantName();
-                if (merchantName == null) {
-                    merchantName = "";
-                }
-            }
+            // 经营模式：从合同→联营合同判断（JOINT/RENTAL）
+            String operationMode = shopOperationModeMap.getOrDefault(shop.getId(), "RENTAL");
 
             // 如果查询指定了经营模式，过滤不匹配的记录
-            if (queryDTO.getBusinessType() != null && !queryDTO.getBusinessType().equals(businessType)) {
+            if (queryDTO.getBusinessType() != null && !queryDTO.getBusinessType().equals(operationMode)) {
                 continue;
             }
 
-            vo.setBusinessType(businessType);
-            vo.setMerchantName(merchantName);
+            vo.setBusinessType(operationMode);
+            vo.setBusinessTypeName(getOperationModeName(operationMode));
+            vo.setMerchantName(shopMerchantNameMap.getOrDefault(shop.getId(), ""));
             vo.setMonthlySales(monthlySales);
-
-            // 计算月租金收入
-            BigDecimal monthlyRent = shopRentMap.getOrDefault(shop.getId(), BigDecimal.ZERO);
             vo.setMonthlyRent(monthlyRent);
 
             // 计算坪效指标
@@ -216,5 +266,15 @@ public class R22AreaEfficiencyService {
         }
 
         return new PageResult<>(pageData, (long) total, (long) pageSize, (long) pageNum);
+    }
+
+    private String getOperationModeName(String operationMode) {
+        if (operationMode == null) return "未知";
+        switch (operationMode) {
+            case "JOINT": return "联营";
+            case "SELF_OPERATED": return "自营";
+            case "RENTAL": return "租赁";
+            default: return operationMode;
+        }
     }
 }

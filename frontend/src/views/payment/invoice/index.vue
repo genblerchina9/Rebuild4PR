@@ -10,7 +10,7 @@
       <el-col :span="4">
         <div class="summary-card">
           <div class="summary-icon pending">
-            <Icon name="Clock" :size="18" />
+            <Clock :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.statusPending') }}</div>
@@ -21,7 +21,7 @@
       <el-col :span="4">
         <div class="summary-card">
           <div class="summary-icon processing">
-            <Icon name="Loader" :size="18" />
+            <Loader :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.statusProcessing') }}</div>
@@ -32,7 +32,7 @@
       <el-col :span="4">
         <div class="summary-card">
           <div class="summary-icon done">
-            <Icon name="CheckCircle" :size="18" />
+            <CheckCircle :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.statusDone') }}</div>
@@ -43,7 +43,7 @@
       <el-col :span="4">
         <div class="summary-card">
           <div class="summary-icon amount">
-            <Icon name="Receipt" :size="18" />
+            <Receipt :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.monthlyTotal') }}</div>
@@ -54,7 +54,7 @@
       <el-col :span="4">
         <div class="summary-card">
           <div class="summary-icon red-invoice">
-            <Icon name="XCircle" :size="18" />
+            <XCircle :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">红票数量</div>
@@ -65,7 +65,7 @@
       <el-col :span="4">
         <div class="summary-card">
           <div class="summary-icon special">
-            <Icon name="FileEdit" :size="18" />
+            <FileEdit :size="18" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.invoice.specialCount') }}</div>
@@ -126,11 +126,11 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="14" />
+            <Search :size="14" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">
-            <Icon name="RefreshCcw" :size="14" />
+            <RefreshCcw :size="14" />
             {{ t('common.reset') }}
           </el-button>
         </el-form-item>
@@ -142,7 +142,7 @@
       <vxe-toolbar ref="toolbarRef" export custom>
         <template #buttons>
           <el-button @click="loadList">
-            <Icon name="RefreshCcw" :size="14" />
+            <RefreshCcw :size="14" />
             {{ t('common.refresh') }}
           </el-button>
         </template>
@@ -199,32 +199,32 @@
               </el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="issue" v-if="row.status === 'PENDING'">
-                      <Icon name="Send" :size="14" style="margin-right:6px;" />
+                      <Send :size="14" style="margin-right:6px;" />
                       {{ t('merchant.invoice.issueInvoice') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="refresh" v-if="!row.invoiceNo || row.status === 'PROCESSING' || row.status === 'RED_INVOICE' || row.status === 'RED_FLUSHED' || row.status === 'PENDING' || row.status === 'FAILED'">
-                      <Icon name="RefreshCcw" :size="14" style="margin-right:6px;" />
+                      <RefreshCcw :size="14" style="margin-right:6px;" />
                       刷新状态
                     </el-dropdown-item>
                     <el-dropdown-item command="ofd" v-if="row.ofdUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
-                      <Icon name="FileText" :size="14" style="margin-right:6px;" />
+                      <FileText :size="14" style="margin-right:6px;" />
                       下载 OFD
                     </el-dropdown-item>
                     <el-dropdown-item command="xml" v-if="row.xmlUrl && (row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE')">
-                      <Icon name="FileCode" :size="14" style="margin-right:6px;" />
+                      <FileCode :size="14" style="margin-right:6px;" />
                       下载 XML
                     </el-dropdown-item>
                     <el-dropdown-item command="deliver" v-if="row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE'">
-                      <Icon name="Mail" :size="14" style="margin-right:6px;" />
+                      <Mail :size="14" style="margin-right:6px;" />
                       补推邮件
                     </el-dropdown-item>
                     <el-dropdown-item command="redFlush" v-if="row.status === 'DONE' || row.status === 'ISSUED' || row.status === 'ACTIVE'" divided>
-                      <Icon name="XCircle" :size="14" style="margin-right:6px;" />
+                      <XCircle :size="14" style="margin-right:6px;" />
                       {{ t('merchant.invoice.redFlush') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

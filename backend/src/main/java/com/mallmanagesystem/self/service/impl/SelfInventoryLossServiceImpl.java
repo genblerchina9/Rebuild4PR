@@ -160,6 +160,7 @@ public class SelfInventoryLossServiceImpl extends ServiceImpl<SelfInventoryLossM
                 // 盘盈：增加库存
                 stockService.increaseStock(
                         entity.getOrgId(),
+                        entity.getDeptId(),
                         entity.getWarehouseId(),
                         entity.getSkuId(),
                         entity.getQty(),
@@ -173,6 +174,7 @@ public class SelfInventoryLossServiceImpl extends ServiceImpl<SelfInventoryLossM
                 // 盘亏：减少库存（取绝对值）
                 stockService.decreaseStock(
                         entity.getOrgId(),
+                        entity.getDeptId(),
                         entity.getWarehouseId(),
                         entity.getSkuId(),
                         Math.abs(entity.getQty()),

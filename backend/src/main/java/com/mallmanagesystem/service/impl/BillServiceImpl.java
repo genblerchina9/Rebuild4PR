@@ -103,12 +103,22 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
     @Override
     @Transactional(rollbackFor = Exception.class)
     public boolean generateMonthlyFee(Long contractId) {
+        return generateMonthlyFee(contractId, null);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean generateMonthlyFee(Long contractId, LocalDate startDate) {
         if (contractId == null) {
             throw BusinessException.badRequest("合同ID不能为空");
         }
 
-        // 删除旧的分解数据
-        deleteByContractId(contractId);
+        // 删除旧的分解数据：全量模式删全部，范围模式只删生效日及之后
+        if (startDate == null) {
+            deleteByContractId(contractId);
+        } else {
+            deleteBillsAfterDate(contractId, startDate);
+        }
 
         // 获取合同信息，取得租赁面积
         MerchantContract contract = merchantContractService.getById(contractId);
@@ -217,12 +227,14 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
                     // 检查是否在免租期内
                     ContractFreePeriod freePeriod = findFreePeriod(freePeriods, monthStart, monthStart);
 
-                    // 生成费用
-                    generateMonthFees(contractId, period, feeItems, freePeriods, freePeriod,
-                            leaseArea, cumulativeIncreaseRate, cumulativeFixedIncrease, globalPeriodNum,
-                            monthStart, monthEnd, yearMonth,
-                            daysInMonth, actualDays, cycleBillDate, cycleDueDate,
-                            salesCache, monthlyFees);
+                    // 生成费用（范围模式下跳过生效日前的月份，但期数与递增累积照常计算）
+                    if (startDate == null || !monthStart.isBefore(startDate)) {
+                        generateMonthFees(contractId, period, feeItems, freePeriods, freePeriod,
+                                leaseArea, cumulativeIncreaseRate, cumulativeFixedIncrease, globalPeriodNum,
+                                monthStart, monthEnd, yearMonth,
+                                daysInMonth, actualDays, cycleBillDate, cycleDueDate,
+                                salesCache, monthlyFees);
+                    }
 
                     // 跳到下一个合同月
                     currentDate = monthEnd.plusDays(1);
@@ -253,12 +265,14 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
                     // 检查是否在免租期内
                     ContractFreePeriod freePeriod = findFreePeriod(freePeriods, currentDate, currentDate);
 
-                    // 生成费用
-                    generateMonthFees(contractId, period, feeItems, freePeriods, freePeriod,
-                            leaseArea, cumulativeIncreaseRate, cumulativeFixedIncrease, globalPeriodNum,
-                            actualMonthStart, actualMonthEnd, yearMonth,
-                            daysInMonth, actualDays, cycleBillDate, cycleDueDate,
-                            salesCache, monthlyFees);
+                    // 生成费用（范围模式下跳过生效日前的月份，但期数与递增累积照常计算）
+                    if (startDate == null || !actualMonthStart.isBefore(startDate)) {
+                        generateMonthFees(contractId, period, feeItems, freePeriods, freePeriod,
+                                leaseArea, cumulativeIncreaseRate, cumulativeFixedIncrease, globalPeriodNum,
+                                actualMonthStart, actualMonthEnd, yearMonth,
+                                daysInMonth, actualDays, cycleBillDate, cycleDueDate,
+                                salesCache, monthlyFees);
+                    }
 
                     // 移动到下个月
                     currentDate = currentDate.plusMonths(1).withDayOfMonth(1);
@@ -451,6 +465,16 @@ public class BillServiceImpl extends ServiceImpl<BillMapper, Bill> implements IB
     public boolean deleteByContractId(Long contractId) {
         // 物理删除：分解表数据是可重新生成的临时数据，无需保留历史
         this.baseMapper.physicalDeleteByContractId(contractId);
+        return true;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean deleteBillsAfterDate(Long contractId, LocalDate startDate) {
+        if (contractId == null || startDate == null) {
+            return false;
+        }
+        this.baseMapper.physicalDeleteAfterDate(contractId, startDate);
         return true;
     }
 

@@ -22,6 +22,7 @@ public interface MerchantProductMapper extends BaseMapper<MerchantProduct> {
             @Param("categoryId") Long categoryId,
             @Param("productType") String productType,
             @Param("status") Integer status,
+            @Param("businessMode") String businessMode,
             @Param("offset") long offset,
             @Param("size") long size
     );
@@ -33,7 +34,8 @@ public interface MerchantProductMapper extends BaseMapper<MerchantProduct> {
             @Param("keyword") String keyword,
             @Param("categoryId") Long categoryId,
             @Param("productType") String productType,
-            @Param("status") Integer status
+            @Param("status") Integer status,
+            @Param("businessMode") String businessMode
     );
 
     /**

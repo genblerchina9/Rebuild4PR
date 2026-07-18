@@ -1,0 +1,1370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Style B · 紧凑列表风 · 原型展示</title>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --primary:#3370FF;--primary-dark:#2855CC;--primary-light:#E8F0FF;
+    --bg:#FFFFFF;--bg-alt:#F5F6F7;
+    --ink:#1F2329;--text:#646A73;--sub:#8F959E;
+    --line:#DEE0E3;--line-light:#EBEDF0;
+    --success:#34C724;--warning:#FF7D00;--danger:#F54A45;--purple:#7B61FF;
+    --radius:4px;--radius-sm:4px;
+  }
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;background:var(--bg-alt);color:var(--ink);-webkit-font-smoothing:antialiased;padding:40px 20px}
+
+  /* ── HOST ── */
+  .host{max-width:1300px;margin:0 auto 48px;background:#fff;border-radius:8px;padding:48px 56px}
+  .host-badge{display:inline-block;background:var(--primary);color:#fff;font-size:12px;font-weight:600;padding:4px 12px;border-radius:20px;margin-bottom:16px;letter-spacing:.5px}
+  .host h1{font-size:36px;font-weight:800;color:var(--ink);margin-bottom:8px;letter-spacing:-.5px}
+  .host .subtitle{font-size:15px;color:var(--sub);margin-bottom:32px}
+  .host-desc{font-size:14px;color:var(--text);line-height:1.8;max-width:800px;margin-bottom:36px}
+  .palette{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:36px}
+  .palette-item{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text);background:var(--bg-alt);padding:6px 12px;border-radius:4px}
+  .palette-dot{width:14px;height:14px;border-radius:3px;border:1px solid rgba(0,0,0,.06)}
+  .section-title{font-size:13px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+
+  /* ── PHONE GRID ── */
+  .phone-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:36px;max-width:1300px;margin:0 auto}
+  @media(max-width:1100px){.phone-grid{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:720px){.phone-grid{grid-template-columns:1fr}}
+
+  .phone-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+  .phone-label{font-size:12px;color:var(--sub);font-weight:600;text-align:center;letter-spacing:.3px}
+  .phone-label span{color:var(--primary);font-weight:700}
+
+  .phone{width:375px;height:812px;border:2px solid #D1D1D6;border-radius:40px;background:#fff;position:relative;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+  .notch{width:160px;height:28px;background:#000;border-radius:0 0 18px 18px;margin:0 auto;position:relative;z-index:10;flex-shrink:0}
+  .screen{flex:1;overflow:hidden;display:flex;flex-direction:column;position:relative}
+
+  /* ── PAGE BASE ── */
+  .page{display:none;flex-direction:column;height:100%;overflow:hidden}
+  .page.active{display:flex}
+  .page-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .page-scroll::-webkit-scrollbar{display:none}
+
+  /* ── STATUS BAR ── */
+  .status-bar{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;font-size:12px;font-weight:600;color:#fff;flex-shrink:0}
+  .status-bar.dark{color:var(--ink)}
+  .status-icons{display:flex;align-items:center;gap:5px}
+  .status-icons svg{width:14px;height:14px;fill:currentColor}
+
+  /* ── TYPOGRAPHY HELPERS ── */
+  .t-b{font-weight:700}.t-m{font-weight:600}.t-r{font-weight:400}
+  .c-ink{color:var(--ink)}.c-text{color:var(--text)}.c-sub{color:var(--sub)}.c-white{color:#fff}.c-primary{color:var(--primary)}.c-success{color:var(--success)}.c-warning{color:var(--warning)}.c-danger{color:var(--danger)}
+  .s12{font-size:11px}.s13{font-size:12px}.s14{font-size:13px}.s15{font-size:14px}.s16{font-size:15px}.s17{font-size:16px}.s18{font-size:17px}.s20{font-size:18px}.s22{font-size:20px}.s24{font-size:22px}
+  .lh1{line-height:1}.lh12{line-height:1.2}.lh13{line-height:1.3}.lh14{line-height:1.4}
+
+  /* ── NAV HEADER ── */
+  .nav-header{height:44px;display:flex;align-items:center;justify-content:center;padding:0 16px;position:relative;flex-shrink:0;border-bottom:0.5px solid var(--line)}
+  .nav-header .back{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+  .nav-header .title{font-size:17px;font-weight:700;color:var(--ink)}
+  .nav-header .action{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--primary)}
+
+  /* ── BLUE HEADER ── */
+  .blue-header{background:var(--primary);padding:12px 16px 14px;flex-shrink:0}
+  .blue-header .greeting{font-size:20px;font-weight:700;color:#fff;margin-bottom:2px}
+  .blue-header .date{font-size:13px;color:rgba(255,255,255,.8)}
+
+  /* ── ROLE TABS ── */
+  .role-tabs{display:flex;gap:0;padding:0 16px;border-bottom:0.5px solid rgba(255,255,255,.2);flex-shrink:0}
+  .role-tab{font-size:14px;font-weight:600;color:rgba(255,255,255,.7);padding:8px 0;margin-right:20px;cursor:pointer;position:relative}
+  .role-tab.active{color:#fff}
+  .role-tab.active::after{content:'';position:absolute;bottom:-0.5px;left:0;right:0;height:2px;background:#fff;border-radius:1px}
+  .role-tab:last-child{margin-right:0}
+
+  /* ── KPI BAR ── */
+  .kpi-bar{display:flex;align-items:center;padding:12px 0;border-bottom:0.5px solid var(--line)}
+  .kpi-item{flex:1;text-align:center;position:relative}
+  .kpi-item:not(:last-child)::after{content:'';position:absolute;right:0;top:4px;bottom:4px;width:.5px;background:var(--line)}
+  .kpi-num{font-size:20px;font-weight:800;color:var(--ink);line-height:1.1}
+  .kpi-label{font-size:11px;color:var(--sub);margin-top:2px}
+  .kpi-badge{display:inline-block;font-size:10px;padding:1px 5px;border-radius:3px;margin-left:3px;vertical-align:middle}
+  .kpi-badge.red{background:#FEF0F0;color:var(--danger)}
+
+  /* ── QUICK ACTIONS ── */
+  .quick-actions{display:flex;flex-wrap:wrap;gap:16px;padding:14px 16px}
+  .qa-item{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:52px}
+  .qa-icon{width:40px;height:40px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:20px;background:var(--bg-alt)}
+  .qa-text{font-size:11px;color:var(--text);white-space:nowrap}
+
+  /* ── UNDERLINE TABS ── */
+  .underline-tabs{display:flex;border-bottom:0.5px solid var(--line);padding:0 16px;flex-shrink:0;gap:0;background:#fff}
+  .utab{font-size:14px;font-weight:600;color:var(--sub);padding:10px 0;margin-right:20px;cursor:pointer;position:relative;white-space:nowrap;border:none;background:none;font-family:inherit}
+  .utab.active{color:var(--primary)}
+  .utab.active::after{content:'';position:absolute;bottom:-0.5px;left:0;right:0;height:2px;background:var(--primary);border-radius:1px}
+  .utab:last-child{margin-right:0}
+  .utab .badge{display:inline-block;font-size:10px;font-weight:700;color:var(--primary);margin-left:3px;vertical-align:middle}
+
+  /* ── SECTION HEADER ── */
+  .section-hd{display:flex;align-items:center;justify-content:space-between;padding:14px 16px 8px;flex-shrink:0}
+  .section-hd .title{font-size:16px;font-weight:700;color:var(--ink)}
+  .section-hd .more{font-size:12px;color:var(--sub)}
+
+  /* ── FLAT LIST ── */
+  .flat-list{}
+  .flat-item{display:flex;align-items:center;padding:12px 16px;border-bottom:.5px solid var(--line);gap:12px;position:relative;cursor:pointer;transition:background .1s}
+  .flat-item:last-child{border-bottom:none}
+  .flat-item:active{background:var(--bg-alt)}
+  .flat-item .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .flat-item .icon-sq{width:36px;height:36px;border-radius:4px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--bg-alt)}
+  .flat-item .icon-sq.big{width:42px;height:42px;border-radius:8px;font-size:20px}
+  .flat-item .body{flex:1;min-width:0}
+  .flat-item .title{font-size:14px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .flat-item .subtitle{font-size:12px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+  .flat-item .right{text-align:right;flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+  .flat-item .right-time{font-size:11px;color:var(--sub);white-space:nowrap}
+  .flat-item .arrow{color:var(--sub);display:flex;align-items:center;flex-shrink:0}
+
+  /* ── BADGES ── */
+  .badge{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:3px;white-space:nowrap;line-height:1.4}
+  .badge.primary{background:var(--primary-light);color:var(--primary)}
+  .badge.success{background:#E8F8E4;color:#1A9F1A}
+  .badge.warning{background:#FFF3E5;color:#E06B00}
+  .badge.danger{background:#FEF0F0;color:var(--danger)}
+  .badge.gray{background:var(--bg-alt);color:var(--sub)}
+  .badge.purple{background:#F0ECFF;color:var(--purple)}
+  .badge.sm{padding:1px 6px;font-size:10px}
+  .badge.text-only{background:none;padding:0}
+
+  /* ── ACTION TEXT ── */
+  .act-link{font-size:13px;color:var(--primary);cursor:pointer;text-decoration:none}
+  .act-link.danger{color:var(--danger)}
+  .act-row{display:flex;gap:12px;margin-top:4px}
+
+  /* ── DIVIDER ── */
+  .divider{height:.5px;background:var(--line);margin:0 16px}
+
+  /* ── INPUT ── */
+  .input{border:.5px solid var(--line);border-radius:var(--radius);padding:0 14px;font-size:15px;color:var(--ink);background:#fff;outline:none;width:100%;height:44px;transition:border-color .15s}
+  .input::placeholder{color:var(--sub)}
+  .input:focus{border-color:var(--primary)}
+
+  /* ── BTN ── */
+  .btn-primary{background:var(--primary);color:#fff;border:none;border-radius:var(--radius);font-size:16px;font-weight:600;padding:0 24px;height:44px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-family:inherit;transition:background .15s}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-block{width:100%}
+
+  /* ── FAB ── */
+  .fab{position:absolute;bottom:80px;right:16px;width:48px;height:48px;background:var(--primary);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:24px;cursor:pointer;box-shadow:0 2px 12px rgba(51,112,255,.35);z-index:5}
+
+  /* ── EMPTY ── */
+  .empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--sub)}
+  .empty-icon{font-size:40px;margin-bottom:12px;opacity:.5}
+  .empty-text{font-size:14px}
+
+  /* ── MISC ── */
+  .avatar{width:36px;height:36px;border-radius:8px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:16px;background:var(--primary-light);color:var(--primary);font-weight:700}
+  .tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:2px 6px;border-radius:3px;flex-shrink:0}
+  .tag.blue{background:var(--primary-light);color:var(--primary)}
+  .tag.orange{background:#FFF3E5;color:#E06B00}
+  .tag.green{background:#E8F8E4;color:#1A9F1A}
+  .tag.red{background:#FEF0F0;color:var(--danger)}
+  .tag.gray{background:var(--bg-alt);color:var(--sub)}
+  .hr{height:.5px;background:var(--line)}
+  .text-center{text-align:center}
+  .flex{display:flex}.flex-1{flex:1}.items-center{align-items:center}.justify-between{justify-content:space-between}.justify-center{justify-content:center}.flex-wrap{flex-wrap:wrap}.gap8{gap:8px}.gap12{gap:12px}.gap16{gap:16px}.gap20{gap:20px}
+  .p16{padding:16px}.p20{padding:20px}
+  .mt8{margin-top:8px}.mt12{margin-top:12px}.mt16{margin-top:16px}.mt20{margin-top:20px}.mb8{margin-bottom:8px}.mb12{margin-bottom:12px}
+  .bg-alt{background:var(--bg-alt)}.bg-white{background:#fff}
+  .bordered-section{border:.5px solid var(--line);border-radius:var(--radius);padding:12px 14px;margin:0 16px}
+  .kv-row{display:flex;justify-content:space-between;padding:5px 0;font-size:13px}
+  .kv-row .k{color:var(--sub)}.kv-row .v{color:var(--ink);font-weight:600}
+
+  /* ── APPROVE PENDING ── */
+  .approve-btns{display:flex;gap:8px}
+  .approve-btns .mini-btn{padding:3px 10px;border-radius:3px;font-size:12px;font-weight:600;cursor:pointer;border:none;font-family:inherit}
+  .mini-btn.blue{background:var(--primary);color:#fff}
+  .mini-btn.red{background:#FEF0F0;color:var(--danger)}
+
+  /* ── BLUE BAR ── */
+  .blue-bar{background:var(--primary);padding:16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+  .blue-bar .big{font-size:20px;font-weight:800;color:#fff}
+  .blue-bar .small{font-size:12px;color:rgba(255,255,255,.8)}
+
+  /* ── GROUPED LIST ── */
+  .group-hd{font-size:12px;font-weight:600;color:var(--sub);padding:12px 16px 6px;background:#fff}
+  .unread-dot{position:absolute;left:0;top:50%;transform:translateY(-50%);width:6px;height:6px;border-radius:50%;background:var(--primary)}
+
+  /* ── TAB BAR ── */
+  .tab-bar{height:64px;background:#fff;border-top:.5px solid var(--line);display:flex;align-items:center;justify-content:space-around;padding:0 8px;flex-shrink:0;position:relative;z-index:2}
+  .tab-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 12px;cursor:pointer;position:relative;color:var(--sub)}
+  .tab-item.active{color:var(--primary)}
+  .tab-item svg{width:22px;height:22px}
+  .tab-item .tab-label{font-size:10px;font-weight:500}
+  .tab-dot{position:absolute;top:3px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--danger)}
+
+  /* ── SCROLLBAR HIDE ── */
+  .page-scroll{scrollbar-width:none}
+  .page-scroll::-webkit-scrollbar{display:none}
+
+  /* ── SVG ICONS ── */
+  .ico{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+  .ico-fill{fill:currentColor;stroke:none}
+
+  /* ── PAGE TITLE ── */
+  .page-title-bar{display:flex;align-items:center;justify-content:center;height:44px;padding:0 16px;border-bottom:.5px solid var(--line);background:#fff;flex-shrink:0;position:relative}
+  .page-title-bar h2{font-size:17px;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- ==================== HOST ==================== -->
+<div class="host">
+  <div class="host-badge">STYLE B</div>
+  <h1>紧凑列表风</h1>
+  <div class="subtitle">Dense List · 参考飞书 / 企业微信的高密度信息展示风格</div>
+  <p class="host-desc">
+    以扁平列表为核心交互模式，最大化信息密度。8px 间距、0.5px 分割线、4px 圆角、无阴影。
+    头部使用品牌色实色背景，标签栏采用下划线激活态，所有操作以行内文本按钮呈现。
+    整体风格如电子表格般清晰高效，适合处理大量业务数据的专业用户。
+  </p>
+
+  <div class="section-title">色彩系统 · CSS VARIABLES</div>
+  <div class="palette">
+    <div class="palette-item"><div class="palette-dot" style="background:#3370FF"></div>#3370FF 主色</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#2855CC"></div>#2855CC 深主色</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#E8F0FF"></div>#E8F0FF 浅主色</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#1F2329"></div>#1F2329 主要文字</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#646A73"></div>#646A73 正文</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#8F959E"></div>#8F959E 辅助文字</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#DEE0E3"></div>#DEE0E3 分割线</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#F5F6F7"></div>#F5F6F7 替代背景</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#34C724"></div>#34C724 成功</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#FF7D00"></div>#FF7D00 警告</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#F54A45"></div>#F54A45 危险</div>
+    <div class="palette-item"><div class="palette-dot" style="background:#7B61FF"></div>#7B61FF 紫色</div>
+  </div>
+
+  <div class="section-title">核心特征</div>
+  <div style="font-size:13px;color:var(--text);line-height:2">
+    ✓ <strong>扁平列表优先</strong> — 列表项仅含 0.5px 底部分割线，无卡片、无阴影<br>
+    ✓ <strong>高信息密度</strong> — 紧凑 8px 间距、小字号、最大数据可见<br>
+    ✓ <strong>锐利边角</strong> — 全局 4px 圆角，无圆角卡片<br>
+    ✓ <strong>下划线标签</strong> — 激活态为品牌色下划线，非胶囊按钮<br>
+    ✓ <strong>纯色头部</strong> — 品牌色实色（非渐变、非白色）<br>
+    ✓ <strong>行内操作</strong> — 小型文本按钮，无大动作栏<br>
+    ✓ <strong>白色背景</strong> — 内容区纯白，非灰色<br>
+    ✓ <strong>极简装饰</strong> — 无阴影、无玻璃效果、无多余元素
+  </div>
+</div>
+
+<!-- ==================== PHONE GRID ==================== -->
+<div class="phone-grid">
+
+<!-- ═══════ PAGE 1: 登录 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P1</span> 登录</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="page-scroll">
+          <div style="padding:48px 28px 0;text-align:center">
+            <!-- Logo -->
+            <div style="width:52px;height:52px;background:var(--primary);border-radius:8px;margin:0 auto 16px;display:flex;align-items:center;justify-content:center">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/></svg>
+            </div>
+            <div style="font-size:22px;font-weight:800;color:var(--ink);margin-bottom:4px">小函云管家</div>
+            <div style="font-size:13px;color:var(--sub)">智慧商业资产管理平台</div>
+          </div>
+
+          <div style="padding:36px 20px 0">
+            <div style="margin-bottom:14px">
+              <label style="font-size:12px;color:var(--sub);display:block;margin-bottom:5px">用户名</label>
+              <input class="input" placeholder="请输入用户名" value="zhangsan">
+            </div>
+            <div style="margin-bottom:10px">
+              <label style="font-size:12px;color:var(--sub);display:block;margin-bottom:5px">密码</label>
+              <input class="input" type="password" placeholder="请输入密码" value="••••••••">
+            </div>
+            <div style="display:flex;justify-content:flex-end;margin-bottom:24px">
+              <span style="font-size:12px;color:var(--primary)">忘记密码</span>
+            </div>
+            <button class="btn-primary btn-block" style="height:44px;border-radius:var(--radius)">登 录</button>
+          </div>
+
+          <div style="text-align:center;padding:24px 0 12px;font-size:12px;color:var(--sub)">其他登录方式</div>
+          <div style="display:flex;justify-content:center;gap:28px;padding-bottom:24px">
+            <div style="width:40px;height:40px;border-radius:50%;border:.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px">📱</div>
+            <div style="width:40px;height:40px;border-radius:50%;border:.5px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px">💬</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 2: 工作台_物业 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P2</span> 工作台 · 物业</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <!-- Status bar white-on-blue -->
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="status-icons">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </div>
+        </div>
+
+        <!-- Blue Header -->
+        <div class="blue-header">
+          <div class="greeting">早上好，张经理</div>
+          <div class="date">2026年7月15日 · 星期二</div>
+          <!-- Role tabs -->
+          <div class="role-tabs">
+            <div class="role-tab active">物业</div>
+            <div class="role-tab">营运</div>
+            <div class="role-tab">财务</div>
+            <div class="role-tab">招商</div>
+          </div>
+        </div>
+
+        <div class="page-scroll">
+          <!-- KPI Bar -->
+          <div class="kpi-bar" style="padding:10px 16px">
+            <div class="kpi-item">
+              <div><span class="kpi-num">12</span><span class="kpi-badge red">↑2</span></div>
+              <div class="kpi-label">工单待处理</div>
+            </div>
+            <div class="kpi-item">
+              <div><span class="kpi-num">3</span></div>
+              <div class="kpi-label">逾期工单</div>
+            </div>
+            <div class="kpi-item">
+              <div><span class="kpi-num">8</span></div>
+              <div class="kpi-label">今日完成</div>
+            </div>
+            <div class="kpi-item">
+              <div><span class="kpi-num">5</span></div>
+              <div class="kpi-label">工单池</div>
+            </div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div style="padding:12px 16px 4px;font-size:14px;font-weight:700;color:var(--ink)">快捷操作</div>
+          <div class="quick-actions">
+            <div class="qa-item"><div class="qa-icon">📝</div><span class="qa-text">新建工单</span></div>
+            <div class="qa-item"><div class="qa-icon">📋</div><span class="qa-text">报修登记</span></div>
+            <div class="qa-item"><div class="qa-icon">🧹</div><span class="qa-text">保洁派单</span></div>
+            <div class="qa-item"><div class="qa-icon">🔒</div><span class="qa-text">门禁审批</span></div>
+            <div class="qa-item"><div class="qa-icon">📄</div><span class="qa-text">合同查询</span></div>
+            <div class="qa-item"><div class="qa-icon">💰</div><span class="qa-text">费用催缴</span></div>
+          </div>
+
+          <!-- Divider -->
+          <div class="divider" style="margin-top:4px"></div>
+
+          <!-- Todo Section -->
+          <div class="section-hd" style="padding-top:12px">
+            <div class="title">待办事项</div>
+            <div class="more">查看全部 ›</div>
+          </div>
+
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#FEF0F0">🔴</div>
+              <div class="body">
+                <div class="title">3号楼空调故障报修</div>
+                <div class="subtitle">商户「星巴克」申请 · 3号楼2层</div>
+              </div>
+              <div class="right">
+                <span class="badge danger sm">紧急</span>
+                <span class="right-time">10:30</span>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#FFF3E5">🟡</div>
+              <div class="body">
+                <div class="title">新商户进场装修验收</div>
+                <div class="subtitle">「瑞幸咖啡」合同 2024-0068</div>
+              </div>
+              <div class="right">
+                <span class="badge warning sm">待处理</span>
+                <span class="right-time">昨天</span>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#E8F0FF">🔵</div>
+              <div class="body">
+                <div class="title">月度物业费催缴通知</div>
+                <div class="subtitle">12 户待缴 · 截止 7月20日</div>
+              </div>
+              <div class="right">
+                <span class="badge primary sm">待发送</span>
+                <span class="right-time">明天</span>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#E8F8E4">🟢</div>
+              <div class="body">
+                <div class="title">停车场月保续签审批</div>
+                <div class="subtitle">商户「海底捞」申请续签1年</div>
+              </div>
+              <div class="right">
+                <span class="badge success sm">进行中</span>
+                <span class="right-time">2天前</span>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#F0ECFF">🟣</div>
+              <div class="body">
+                <div class="title">5号楼消防年检报告</div>
+                <div class="subtitle">检测机构已出报告，待确认</div>
+              </div>
+              <div class="right">
+                <span class="badge purple sm">待审核</span>
+                <span class="right-time">3天前</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Store Overview -->
+          <div class="divider"></div>
+          <div class="section-hd" style="padding-top:12px">
+            <div class="title">项目概况</div>
+          </div>
+          <div class="kpi-bar" style="padding:8px 16px 16px">
+            <div class="kpi-item">
+              <div class="kpi-num" style="font-size:17px">86<span style="font-size:12px;font-weight:400;color:var(--sub)"> 户</span></div>
+              <div class="kpi-label">入驻商户</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-num" style="font-size:17px">94<span style="font-size:12px;font-weight:400;color:var(--sub)">%</span></div>
+              <div class="kpi-label">出租率</div>
+            </div>
+            <div class="kpi-item">
+              <div class="kpi-num" style="font-size:17px">3.2<span style="font-size:12px;font-weight:400;color:var(--sub)">万㎡</span></div>
+              <div class="kpi-label">总建筑面积</div>
+            </div>
+          </div>
+
+          <!-- Bottom spacer for tab bar -->
+          <div style="height:16px"></div>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span class="tab-label">工单</span>
+            <div class="tab-dot"></div>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span class="tab-label">审批</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span class="tab-label">消息</span>
+            <div class="tab-dot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 3: 工作台_商户 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P3</span> 工作台 · 商户</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="status-bar">
+          <span>9:41</span>
+          <div class="status-icons">
+            <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            <svg viewBox="0 0 24 24"><path d="M2 20h.01M7 20v-4M12 20v-8M17 20V8M22 4v16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </div>
+        </div>
+
+        <!-- Blue Header -->
+        <div class="blue-header">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+            <div class="avatar" style="background:#fff;color:var(--primary);font-size:18px;width:42px;height:42px;border-radius:8px">☕</div>
+            <div>
+              <div class="greeting" style="font-size:18px">星巴克咖啡</div>
+              <div style="font-size:12px;color:rgba(255,255,255,.75);margin-top:1px">A区 · A-101 · 120㎡</div>
+            </div>
+          </div>
+          <div class="role-tabs">
+            <div class="role-tab active">概览</div>
+            <div class="role-tab">合同</div>
+            <div class="role-tab">账单</div>
+          </div>
+        </div>
+
+        <div class="page-scroll">
+          <!-- Contract Info -->
+          <div class="section-hd" style="padding-top:14px">
+            <div class="title">合同信息</div>
+            <div class="more">详情 ›</div>
+          </div>
+          <div class="bordered-section">
+            <div class="kv-row"><span class="k">合同编号</span><span class="v">HT-2024-0068</span></div>
+            <div class="hr"></div>
+            <div class="kv-row"><span class="k">签约日期</span><span class="v">2024.01.15</span></div>
+            <div class="hr"></div>
+            <div class="kv-row"><span class="k">租赁期限</span><span class="v">2024.02.01 — 2026.01.31</span></div>
+            <div class="hr"></div>
+            <div class="kv-row"><span class="k">月租金</span><span class="v">¥ 18,500</span></div>
+            <div class="hr"></div>
+            <div class="kv-row"><span class="k">物业费</span><span class="v">¥ 2,760 /月</span></div>
+            <div class="hr"></div>
+            <div class="kv-row"><span class="k">合同状态</span><span class="v"><span class="badge success sm">履行中</span></span></div>
+          </div>
+
+          <!-- Quick Actions -->
+          <div class="section-hd">
+            <div class="title">快捷操作</div>
+          </div>
+          <div class="quick-actions">
+            <div class="qa-item"><div class="qa-icon">💳</div><span class="qa-text">缴纳账单</span></div>
+            <div class="qa-item"><div class="qa-icon">📄</div><span class="qa-text">查看合同</span></div>
+            <div class="qa-item"><div class="qa-icon">🔧</div><span class="qa-text">报修申请</span></div>
+            <div class="qa-item"><div class="qa-icon">📋</div><span class="qa-text">续租申请</span></div>
+            <div class="qa-item"><div class="qa-icon">📊</div><span class="qa-text">销售上报</span></div>
+            <div class="qa-item"><div class="qa-icon">📢</div><span class="qa-text">公告通知</span></div>
+          </div>
+
+          <!-- Divider -->
+          <div class="divider"></div>
+
+          <!-- Notifications -->
+          <div class="section-hd">
+            <div class="title">通知公告</div>
+            <div class="more">全部 ›</div>
+          </div>
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#FEF0F0">📢</div>
+              <div class="body">
+                <div class="title">关于中秋节假期安排的通知</div>
+                <div class="subtitle">2026年9月15日 — 17日放假，请提前安排</div>
+              </div>
+              <span class="right-time">昨天</span>
+              <div class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+            </div>
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#E8F0FF">💰</div>
+              <div class="body">
+                <div class="title">7月账单已生成，请及时缴纳</div>
+                <div class="subtitle">合计 ¥21,260 · 截止 7月25日</div>
+              </div>
+              <span class="right-time">07.12</span>
+              <div class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+            </div>
+            <div class="flat-item">
+              <div class="icon-sq" style="background:#E8F8E4">✅</div>
+              <div class="body">
+                <div class="title">报修申请已受理</div>
+                <div class="subtitle">工单号 WO-2024-1542 · 预计明天上门</div>
+              </div>
+              <span class="right-time">07.10</span>
+              <div class="arrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></div>
+            </div>
+          </div>
+
+          <div style="height:16px"></div>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 3v4M8 3v4"/></svg>
+            <span class="tab-label">账单</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="tab-label">合同</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            <span class="tab-label">我的</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 4: 工单列表 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P4</span> 工单列表</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="page-title-bar">
+          <h2>工单</h2>
+          <div class="action" style="position:absolute;right:16px;font-size:14px;color:var(--primary)">新建</div>
+        </div>
+
+        <!-- Underline Tabs -->
+        <div class="underline-tabs">
+          <button class="utab active">待处理</button>
+          <button class="utab">我创建的</button>
+          <button class="utab">已完成</button>
+          <button class="utab">工单池</button>
+        </div>
+
+        <div class="page-scroll">
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item">
+              <div class="dot" style="background:var(--danger)"></div>
+              <div class="body">
+                <div class="title">3号楼空调故障报修</div>
+                <div class="subtitle">星巴克 · 3号楼2层 · 报修人: 李明</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--danger)"></div>
+              <div class="body">
+                <div class="title">卫生间管道漏水</div>
+                <div class="subtitle">B1层男卫 · 报修人: 王强</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--warning)"></div>
+              <div class="body">
+                <div class="title">电梯维保到期提醒</div>
+                <div class="subtitle">2号客梯 · 下次维保 7月20日</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--primary)"></div>
+              <div class="body">
+                <div class="title">新商户进场装修验收</div>
+                <div class="subtitle">瑞幸咖啡 · A区1层 · 合同: HT-2024-0072</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--primary)"></div>
+              <div class="body">
+                <div class="title">停车场月保续签</div>
+                <div class="subtitle">海底捞 · B2层 · 申请续签1年</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--primary)"></div>
+              <div class="body">
+                <div class="title">门禁权限申请</div>
+                <div class="subtitle">商户「喜茶」申请B1层权限</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--success)"></div>
+              <div class="body">
+                <div class="title">消防通道指示灯更换</div>
+                <div class="subtitle">3号楼3层 · 已完成</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+            <div class="flat-item">
+              <div class="dot" style="background:var(--success)"></div>
+              <div class="body">
+                <div class="title">垃圾桶清运</div>
+                <div class="subtitle">A区公共区域 · 已完成</div>
+              </div>
+              <svg class="arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--sub)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+
+        <!-- FAB -->
+        <div class="fab">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span class="tab-label">工单</span>
+            <div class="tab-dot"></div>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span class="tab-label">审批</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span class="tab-label">消息</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 5: 审批列表 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P5</span> 审批列表</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="page-title-bar">
+          <h2>审批中心</h2>
+        </div>
+
+        <div class="underline-tabs">
+          <button class="utab active">待审批<span class="badge">5</span></button>
+          <button class="utab">已审批<span class="badge">12</span></button>
+        </div>
+
+        <div class="page-scroll">
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item">
+              <div class="tag blue">合同</div>
+              <div class="body">
+                <div class="title">星巴克续租申请</div>
+                <div class="subtitle">申请人: 张三 · 10分钟前</div>
+              </div>
+              <div class="approve-btns">
+                <button class="mini-btn blue">通过</button>
+                <button class="mini-btn red">驳回</button>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="tag green">装修</div>
+              <div class="body">
+                <div class="title">瑞幸咖啡进场装修申请</div>
+                <div class="subtitle">申请人: 李四 · 30分钟前</div>
+              </div>
+              <div class="approve-btns">
+                <button class="mini-btn blue">通过</button>
+                <button class="mini-btn red">驳回</button>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="tag orange">费用</div>
+              <div class="body">
+                <div class="title">7月物业费减免申请</div>
+                <div class="subtitle">申请人: 王五 · 1小时前</div>
+              </div>
+              <div class="approve-btns">
+                <button class="mini-btn blue">通过</button>
+                <button class="mini-btn red">驳回</button>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="tag blue">合同</div>
+              <div class="body">
+                <div class="title">海底捞停车场续租申请</div>
+                <div class="subtitle">申请人: 赵六 · 2小时前</div>
+              </div>
+              <div class="approve-btns">
+                <button class="mini-btn blue">通过</button>
+                <button class="mini-btn red">驳回</button>
+              </div>
+            </div>
+            <div class="flat-item">
+              <div class="tag purple">退出</div>
+              <div class="body">
+                <div class="title">商户「名创优品」撤场申请</div>
+                <div class="subtitle">申请人: 孙七 · 昨天</div>
+              </div>
+              <div class="approve-btns">
+                <button class="mini-btn blue">通过</button>
+                <button class="mini-btn red">驳回</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="height:8px"></div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="tab-label">工单</span>
+          </div>
+          <div class="tab-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span class="tab-label">审批</span>
+            <div class="tab-dot"></div>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span class="tab-label">消息</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 6: 销售列表 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P6</span> 销售列表</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="page-title-bar">
+          <div class="back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </div>
+          <h2>销售填报</h2>
+        </div>
+
+        <!-- Blue Status Bar -->
+        <div class="blue-bar">
+          <div>
+            <div class="big">7月合计 ¥386.5万</div>
+            <div class="small" style="margin-top:2px">已提交 22 笔 · 待审核 2 笔</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:12px;color:rgba(255,255,255,.7)">目标完成率</div>
+            <div style="font-size:17px;font-weight:700;color:#fff">87%</div>
+          </div>
+        </div>
+
+        <div class="underline-tabs" style="margin-top:0">
+          <button class="utab active">全部</button>
+          <button class="utab">待审核<span class="badge">2</span></button>
+          <button class="utab">已通过</button>
+          <button class="utab">已驳回</button>
+        </div>
+
+        <div class="page-scroll">
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.14</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">星巴克咖啡</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 285,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 12%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+                <div class="act-row">
+                  <span class="act-link" style="font-size:11px">修改</span>
+                </div>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.13</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">瑞幸咖啡</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 156,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 8%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.12</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">海底捞火锅</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 420,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 23%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.11</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">优衣库</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 198,500</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比下降 3%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge warning sm">待审核</span>
+                <div class="act-row">
+                  <span class="act-link" style="font-size:11px">修改</span>
+                  <span class="act-link danger" style="font-size:11px">撤回</span>
+                </div>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.10</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">喜茶</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 89,200</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 15%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge danger sm">已驳回</span>
+                <div class="act-row">
+                  <span class="act-link" style="font-size:11px">撤回</span>
+                </div>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.09</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">耐克</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 520,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 31%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.08</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">华为授权店</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 380,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 18%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.07</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">ZARA</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 245,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比增长 5%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+              </div>
+            </div>
+            <div class="flat-item" style="padding:10px 16px">
+              <div style="flex:1">
+                <div style="font-size:14px;font-weight:600;color:var(--ink)">07.06</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">名创优品</div>
+              </div>
+              <div style="text-align:right;min-width:80px">
+                <div style="font-size:16px;font-weight:700;color:var(--ink)">¥ 112,000</div>
+                <div style="font-size:11px;color:var(--sub);margin-top:1px">同比下降 7%</div>
+              </div>
+              <div style="margin-left:10px">
+                <span class="badge success sm">已通过</span>
+              </div>
+            </div>
+          </div>
+          <div style="height:16px"></div>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="tab-label">工单</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span class="tab-label">审批</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span class="tab-label">消息</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 7: 收付概览 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P7</span> 收付概览</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="page-title-bar">
+          <div class="back">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </div>
+          <h2>收付管理</h2>
+        </div>
+
+        <div class="page-scroll">
+          <!-- Blue KPI Bar -->
+          <div class="blue-bar" style="padding:18px 16px">
+            <div>
+              <div style="font-size:10px;color:rgba(255,255,255,.7);margin-bottom:4px">本月应收</div>
+              <div style="font-size:24px;font-weight:800;color:#fff;letter-spacing:-.5px">¥ 386.5万</div>
+              <div style="font-size:12px;color:rgba(255,255,255,.7);margin-top:4px">98 笔账单</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:26px;font-weight:800;color:#fff;line-height:1">98%</div>
+              <div style="font-size:11px;color:rgba(255,255,255,.75);margin-top:3px">收缴率</div>
+            </div>
+          </div>
+
+          <!-- Stats Row -->
+          <div style="display:flex;border-bottom:.5px solid var(--line)">
+            <div style="flex:1;text-align:center;padding:10px 0">
+              <div style="font-size:12px;color:var(--sub)">已收</div>
+              <div style="font-size:17px;font-weight:800;color:var(--success);margin-top:2px">¥ 312.8万</div>
+            </div>
+            <div style="width:.5px;background:var(--line)"></div>
+            <div style="flex:1;text-align:center;padding:10px 0">
+              <div style="font-size:12px;color:var(--sub)">逾期</div>
+              <div style="font-size:17px;font-weight:800;color:var(--danger);margin-top:2px">¥ 45.2万</div>
+            </div>
+            <div style="width:.5px;background:var(--line)"></div>
+            <div style="flex:1;text-align:center;padding:10px 0">
+              <div style="font-size:12px;color:var(--sub)">未收</div>
+              <div style="font-size:17px;font-weight:800;color:var(--warning);margin-top:2px">¥ 28.5万</div>
+            </div>
+          </div>
+
+          <!-- Underline Tabs -->
+          <div class="underline-tabs" style="margin-top:0">
+            <button class="utab active">全部</button>
+            <button class="utab">待收款</button>
+            <button class="utab">已逾期</button>
+            <button class="utab">已完成</button>
+          </div>
+
+          <div class="page-scroll">
+            <div style="border-top:.5px solid var(--line)">
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">星巴克咖啡</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 21,260</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0068 · 7月租金+物业费</div>
+                    <span class="badge success sm">已缴</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.25</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">瑞幸咖啡</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 15,800</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0072 · 7月租金</div>
+                    <span class="badge danger sm">逾期</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">逾期 5 天</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">海底捞火锅</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 38,500</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0055 · 7月租金+物业费</div>
+                    <span class="badge success sm">已缴</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.25</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">优衣库</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 28,900</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0089 · 7月租金</div>
+                    <span class="badge warning sm">待缴</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.25 · 剩余 10 天</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">喜茶</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 12,600</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0095 · 7月租金</div>
+                    <span class="badge success sm">已缴</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.25</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">华为授权体验店</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 45,000</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0101 · 7月租金</div>
+                    <span class="badge success sm">已缴</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.25</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">ZARA</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--ink)">¥ 56,000</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0112 · 7月租金+物业费</div>
+                    <span class="badge warning sm">待缴</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.30</div>
+                </div>
+              </div>
+              <div class="flat-item">
+                <div class="body" style="flex:1">
+                  <div style="display:flex;justify-content:space-between;align-items:center">
+                    <div class="title">名创优品</div>
+                    <div style="font-size:15px;font-weight:700;color:var(--danger)">¥ 32,400</div>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+                    <div class="subtitle">HT-2024-0098 · 6月欠费</div>
+                    <span class="badge danger sm">逾期12天</span>
+                  </div>
+                  <div style="font-size:11px;color:var(--sub);margin-top:2px">截止: 07.05</div>
+                </div>
+              </div>
+            </div>
+            <div style="height:16px"></div>
+          </div>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="tab-label">工单</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span class="tab-label">审批</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span class="tab-label">消息</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ PAGE 8: 消息中心 ═══════ -->
+<div class="phone-wrap">
+  <div class="phone-label"><span>P8</span> 消息中心</div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="screen">
+      <div class="page active" style="height:100%">
+        <div class="page-title-bar">
+          <h2>消息中心</h2>
+          <div class="action">全部已读</div>
+        </div>
+
+        <div class="page-scroll">
+          <!-- Today -->
+          <div class="group-hd">今天</div>
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item" style="position:relative;padding-left:24px">
+              <div class="unread-dot"></div>
+              <div class="icon-sq" style="background:#E8F0FF">🔔</div>
+              <div class="body">
+                <div class="title">星巴克续租申请已通过</div>
+                <div class="subtitle">合同 HT-2024-0068 续租申请审批通过，合同有效期延至 2028.01.31</div>
+              </div>
+              <div class="right-time">14:30</div>
+            </div>
+            <div class="flat-item" style="position:relative;padding-left:24px">
+              <div class="unread-dot"></div>
+              <div class="icon-sq" style="background:#FEF0F0">⚠️</div>
+              <div class="body">
+                <div class="title">逾期账单提醒</div>
+                <div class="subtitle">瑞幸咖啡 7月账单 ¥15,800 已逾期 5 天，请及时跟进</div>
+              </div>
+              <div class="right-time">10:15</div>
+            </div>
+            <div class="flat-item" style="position:relative;padding-left:24px">
+              <div class="unread-dot"></div>
+              <div class="icon-sq" style="background:#E8F8E4">✅</div>
+              <div class="body">
+                <div class="title">工单已完成</div>
+                <div class="subtitle">3号楼空调故障报修（WO-2024-0891）已处理完成</div>
+              </div>
+              <div class="right-time">09:00</div>
+            </div>
+          </div>
+
+          <!-- Yesterday -->
+          <div class="group-hd">昨天</div>
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:#FFF3E5">🔔</div>
+              <div class="body">
+                <div class="title">新商户入驻通知</div>
+                <div class="subtitle">「瑞幸咖啡」已完成装修验收，将于 8月1日正式开业</div>
+              </div>
+              <div class="right-time">昨天</div>
+            </div>
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:#F0ECFF">📋</div>
+              <div class="body">
+                <div class="title">系统维护通知</div>
+                <div class="subtitle">系统将于 7月20日凌晨 2:00-4:00 进行升级维护</div>
+              </div>
+              <div class="right-time">昨天</div>
+            </div>
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:var(--bg-alt)">📄</div>
+              <div class="body">
+                <div class="title">合同即将到期提醒</div>
+                <div class="subtitle">「喜茶」合同 HT-2024-0085 将于 30 天后到期</div>
+              </div>
+              <div class="right-time">昨天</div>
+            </div>
+          </div>
+
+          <!-- Earlier -->
+          <div class="group-hd">更早</div>
+          <div style="border-top:.5px solid var(--line)">
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:#E8F8E4">✅</div>
+              <div class="body">
+                <div class="title">7月账单已生成</div>
+                <div class="subtitle">本月共 98 笔账单已生成，总计 ¥386.5万</div>
+              </div>
+              <div class="right-time">07.01</div>
+            </div>
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:var(--bg-alt)">📢</div>
+              <div class="body">
+                <div class="title">端午节假期安排</div>
+                <div class="subtitle">6月8日 — 6月10日放假，值班安排已发布</div>
+              </div>
+              <div class="right-time">06.05</div>
+            </div>
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:#E8F0FF">💰</div>
+              <div class="body">
+                <div class="title">6月收缴率报表</div>
+                <div class="subtitle">6月收缴率 96.3%，环比提升 2.1 个百分点</div>
+              </div>
+              <div class="right-time">07.02</div>
+            </div>
+            <div class="flat-item" style="padding-left:16px">
+              <div class="icon-sq" style="background:#FFF3E5">🔧</div>
+              <div class="body">
+                <div class="title">电梯维保完成通知</div>
+                <div class="subtitle">1号客梯月度维保已完成，下次维保: 8月15日</div>
+              </div>
+              <div class="right-time">07.15</div>
+            </div>
+          </div>
+
+          <div style="height:16px"></div>
+        </div>
+
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="tab-label">工作台</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            <span class="tab-label">工单</span>
+          </div>
+          <div class="tab-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+            <span class="tab-label">审批</span>
+          </div>
+          <div class="tab-item active">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+            <span class="tab-label">消息</span>
+            <div class="tab-dot"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- end phone-grid -->
+
+<script>
+// Minimal JS: role tab switching on P2
+document.querySelectorAll('.role-tab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    this.parentElement.querySelectorAll('.role-tab').forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+
+// Minimal JS: underline tab switching
+document.querySelectorAll('.utab').forEach(tab => {
+  tab.addEventListener('click', function() {
+    const siblings = this.parentElement.querySelectorAll('.utab');
+    siblings.forEach(t => t.classList.remove('active'));
+    this.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

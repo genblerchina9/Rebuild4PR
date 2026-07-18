@@ -72,7 +72,7 @@
 
         <!-- 导出按钮 -->
         <el-button type="primary" plain @click="handleExport">
-          <Icon name="Download" :size="14" />
+          <Download :size="14" />
           {{ t('report.kpi.export') }}
         </el-button>
       </div>

@@ -52,15 +52,15 @@
           <!-- Action Buttons -->
           <div class="action-bar" style="display:grid;grid-template-columns:1fr;gap:10px">
             <el-button type="primary" :loading="previewLoading" @click="handlePreview">
-              <Icon name="Eye" :size="16" style="margin-right: 4px" />
+              <Eye :size="16" style="margin-right: 4px" />
               预览
             </el-button>
             <el-button type="success" :loading="generateLoading" @click="handleGenerate(false)">
-              <Icon name="FileText" :size="16" style="margin-right: 4px" />
+              <FileText :size="16" style="margin-right: 4px" />
               生成凭证
             </el-button>
             <el-button type="warning" :loading="generateLoading" @click="handleGenerate(true)">
-              <Icon name="Upload" :size="16" style="margin-right: 4px" />
+              <Upload :size="16" style="margin-right: 4px" />
               生成并上传
             </el-button>
             <el-button
@@ -68,11 +68,11 @@
               :loading="uploadLoading"
               @click="handleUploadToErp"
             >
-              <Icon name="Upload" :size="16" style="margin-right: 4px" />
+              <Upload :size="16" style="margin-right: 4px" />
               上传至ERP
             </el-button>
             <el-button :disabled="!voucherData" @click="handleDownloadXml">
-              <Icon name="Download" :size="16" style="margin-right: 4px" />
+              <Download :size="16" style="margin-right: 4px" />
               下载XML
             </el-button>
           </div>

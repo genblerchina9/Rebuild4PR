@@ -87,10 +87,141 @@ export const constantRoutes = [
       }
     ]
   },
-  // 账单详情页面（重定向到账单管理列表+详情模式）
+  // ==================== 工作流通知统一跳转路由 ====================
+  // 所有工作流通知使用稳定的业务路径（/业务/detail/{id}），
+  // 直接加载组件，不依赖动态路由是否注册，确保任何有通知的用户都能访问。
+  // beforeEnter 将 :id 参数转为 ?id= 查询参数，兼容页面组件的读取方式。
+  // 新接入工作流的业务必须在此注册。
+
+  // 账单详情
   {
     path: '/bill/detail/:id',
-    redirect: to => ({ path: '/payment/billing', query: { id: to.params.id } })
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/payment/bill/detail.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '账单详情', hidden: true }
+    }]
+  },
+  // 租赁合同详情（支持 tab 参数，如终止审批跳转到终止 tab）
+  {
+    path: '/contract/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/merchant/contract/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          const query = { ...to.query, id: to.params.id }
+          if (to.query.tab) query.tab = to.query.tab
+          next({ path: to.path, query })
+        } else { next() }
+      },
+      meta: { title: '合同详情', hidden: true }
+    }]
+  },
+  // 联营合同详情
+  {
+    path: '/joint-contract/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/joint/contract/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '联营合同详情', hidden: true }
+    }]
+  },
+  // 联营结算详情
+  {
+    path: '/settlement/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/joint/settlement/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '联营结算详情', hidden: true }
+    }]
+  },
+  // 采购合同详情
+  {
+    path: '/purchase-contract/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/self/purchase/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '采购合同详情', hidden: true }
+    }]
+  },
+  // 意向详情
+  {
+    path: '/intention/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/merchant/intention/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '意向详情', hidden: true }
+    }]
+  },
+  // 装修详情
+  {
+    path: '/renovation/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/operation/renovation/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '装修详情', hidden: true }
+    }]
+  },
+  // 退出详情
+  {
+    path: '/termination/detail/:id',
+    component: Layout,
+    meta: { hidden: true },
+    children: [{
+      path: '',
+      component: () => import('@/views/operation/termination/index.vue'),
+      beforeEnter: (to, from, next) => {
+        if (to.params.id && !to.query.id) {
+          next({ path: to.path, query: { ...to.query, id: to.params.id } })
+        } else { next() }
+      },
+      meta: { title: '退出详情', hidden: true }
+    }]
   },
   // 收款登记页面（列表+新增）
   {

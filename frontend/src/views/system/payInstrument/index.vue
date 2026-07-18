@@ -12,7 +12,7 @@
           @click="handleAdd"
           v-hasPermi="['base:payInstrument:add']"
         >
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.payInstrument.addItem') }}
         </el-button>
       </div>
@@ -43,7 +43,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">{{ t('common.reset') }}</el-button>

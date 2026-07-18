@@ -57,11 +57,11 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="14" />
+            <Search :size="14" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">
-            <Icon name="RefreshCcw" :size="14" />
+            <RefreshCcw :size="14" />
             {{ t('common.reset') }}
           </el-button>
         </el-form-item>
@@ -73,7 +73,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon total">
-            <Icon name="Receipt" :size="20" />
+            <Receipt :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.totalPlan') }}</div>
@@ -84,7 +84,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon paid">
-            <Icon name="CheckCircle" :size="20" />
+            <CheckCircle :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.totalPaid') }}</div>
@@ -95,7 +95,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon remaining">
-            <Icon name="Clock" :size="20" />
+            <Clock :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.remaining') }}</div>
@@ -106,7 +106,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon overdue">
-            <Icon name="AlertCircle" :size="20" />
+            <AlertCircle :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.totalOverdue') }}</div>
@@ -123,11 +123,11 @@
     <vxe-toolbar ref="toolbarRef" export print custom>
       <template #buttons>
         <el-button type="success" @click="manualGenerateVisible = true">
-          <Icon name="FilePlus" :size="14" />
+          <FilePlus :size="14" />
           {{ t('merchant.billing.manualGenerate') }}
         </el-button>
         <el-button type="primary" :loading="refreshingOverdue" @click="handleRefreshOverdue">
-          <Icon name="RefreshCcw" :size="14" />
+          <RefreshCcw :size="14" />
           {{ t('merchant.paymentPlan.refreshOverdue') }}
         </el-button>
       </template>
@@ -215,42 +215,42 @@
               </el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleMoreCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <!-- 计划记录：生成账单 -->
                     <el-dropdown-item v-if="!row.billNo" command="generateBill">
-                      <Icon name="FileText" :size="14" style="margin-right: 6px;" />
+                      <FileText :size="14" style="margin-right: 6px;" />
                       {{ t('merchant.billing.generateBill') }}
                     </el-dropdown-item>
                     <!-- 正式账单操作 -->
                     <template v-if="row.billNo">
                       <el-dropdown-item v-if="row.status === 'CONFIRMED' || row.status === 'PARTIAL'" command="pay">
-                        <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
+                        <DollarSign :size="14" style="margin-right: 6px;" />
                         {{ t('merchant.paymentPlan.registerPay') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status === 'PENDING' || row.status === 'OVERDUE'" command="regenerate">
-                        <Icon name="RefreshCw" :size="14" style="margin-right: 6px;" />
+                        <RefreshCw :size="14" style="margin-right: 6px;" />
                         {{ t('merchant.billing.regenerateBill') }}
                       </el-dropdown-item>
                       <!-- 提交审批按钮：PENDING/OVERDUE 状态可用 -->
                       <el-dropdown-item v-if="row.status === 'PENDING' || row.status === 'OVERDUE'" command="submitApproval">
-                        <Icon name="Send" :size="14" style="margin-right: 6px; color: var(--primary);" />
+                        <Send :size="14" style="margin-right: 6px; color: var(--primary);" />
                         {{ t('merchant.billing.submitApproval') }}
                       </el-dropdown-item>
                       <!-- 查看审批进度：REVIEWING 状态可用 -->
                       <el-dropdown-item v-if="row.status === 'REVIEWING'" command="viewApproval">
-                        <Icon name="GitBranch" :size="14" style="margin-right: 6px; color: var(--warning);" />
+                        <GitBranch :size="14" style="margin-right: 6px; color: var(--warning);" />
                         {{ t('merchant.billing.viewApprovalProgress') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status === 'OVERDUE'" command="collection" divided>
-                        <Icon name="Bell" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                        <Bell :size="14" style="margin-right: 6px; color: var(--danger);" />
                         催缴通知
                       </el-dropdown-item>
                     </template>
                     <el-dropdown-item command="print" :divided="!!row.billNo">
-                      <Icon name="Printer" :size="14" style="margin-right: 6px;" />
+                      <Printer :size="14" style="margin-right: 6px;" />
                       {{ t('merchant.billing.printSingle') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>
@@ -279,7 +279,7 @@
       <div class="detail-header">
         <div class="header-left">
           <el-button @click="handleBackToList">
-            <Icon name="ArrowLeft" :size="14" />
+            <ArrowLeft :size="14" />
             {{ t('common.back') }}
           </el-button>
           <span class="bill-no">{{ detailBill?.billNo || '加载中...' }}</span>
@@ -289,15 +289,15 @@
         </div>
         <div class="header-actions">
           <el-button @click="handleDetailPrint">
-            <Icon name="Printer" :size="14" />
+            <Printer :size="14" />
             {{ t('merchant.billing.printSingle') }}
           </el-button>
           <el-button v-if="detailShowApprovalBtn" type="primary" @click="detailApprovalDialogVisible = true">
-            <Icon name="CheckCircle" :size="14" />
+            <CheckCircle :size="14" />
             审批
           </el-button>
           <el-button v-if="detailShowResubmitBtn" type="primary" @click="handleDetailResubmitApproval">
-            <Icon name="RefreshCw" :size="14" />
+            <RefreshCw :size="14" />
             提交审批
           </el-button>
         </div>
@@ -307,7 +307,7 @@
       <div class="info-card card">
         <div class="card-header">
           <span class="card-title">
-            <Icon name="FileText" :size="16" />
+            <FileText :size="16" />
             基本信息
           </span>
           <!-- 审批状态 -->
@@ -315,7 +315,7 @@
             <button class="approval-status-btn" :class="{ expanded: detailApprovalPopoverVisible }" @click="detailApprovalPopoverVisible = !detailApprovalPopoverVisible">
               <span class="dot" :class="{ pending: detailBill?.approvalStatus === 'APPROVING' }"></span>
               <span>{{ detailApprovalStatusText }}</span>
-              <Icon name="ChevronDown" :size="14" class="arrow" />
+              <ChevronDown :size="14" class="arrow" />
             </button>
             <div v-show="detailApprovalPopoverVisible" class="approval-detail-popover">
               <div class="popover-header">审批进度</div>
@@ -420,7 +420,7 @@
       <div class="fee-section card">
         <div class="card-header">
           <span class="card-title">
-            <Icon name="List" :size="16" />
+            <List :size="16" />
             费用明细
           </span>
           <span class="fee-count">共 {{ detailFeeList.length }} 项 · 滚动查看 ↓</span>
@@ -499,9 +499,9 @@
       <!-- 底部信息栏 -->
       <div class="detail-footer">
         <div class="footer-info">
-          <span><Icon name="Clock" :size="14" /> 创建于 {{ detailBill?.createTime || '-' }}</span>
-          <span><Icon name="User" :size="14" /> 创建人：{{ detailBill?.createBy || '-' }}</span>
-          <span><Icon name="Edit3" :size="14" /> 最后更新：{{ detailBill?.updateTime || '-' }}</span>
+          <span><Clock :size="14" /> 创建于 {{ detailBill?.createTime || '-' }}</span>
+          <span><User :size="14" /> 创建人：{{ detailBill?.createBy || '-' }}</span>
+          <span><Edit :size="14" /> 最后更新：{{ detailBill?.updateTime || '-' }}</span>
         </div>
       </div>
 

@@ -7,6 +7,7 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.self.dto.SelfWarehouseDTO;
 import com.mallmanagesystem.self.entity.SelfWarehouse;
 import com.mallmanagesystem.self.entity.SelfWarehouseLocation;
+import com.mallmanagesystem.mapper.SysDeptMapper;
 import com.mallmanagesystem.self.mapper.SelfWarehouseLocationMapper;
 import com.mallmanagesystem.self.mapper.SelfWarehouseMapper;
 import com.mallmanagesystem.self.service.impl.SelfWarehouseServiceImpl;
@@ -30,15 +31,16 @@ public class SelfWarehouseServiceTest {
 
     private SelfWarehouseMapper warehouseMapper;
     private SelfWarehouseLocationMapper locationMapper;
+    private SysDeptMapper deptMapper;
     private SelfWarehouseServiceImpl service;
 
     @Before
     public void setUp() throws Exception {
         warehouseMapper = mock(SelfWarehouseMapper.class);
         locationMapper = mock(SelfWarehouseLocationMapper.class);
+        deptMapper = mock(SysDeptMapper.class);
 
-        // Create service with constructor injection for locationMapper
-        service = new SelfWarehouseServiceImpl(locationMapper);
+        service = new SelfWarehouseServiceImpl(locationMapper, deptMapper);
 
         // Inject baseMapper via reflection (ServiceImpl field)
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");
@@ -73,7 +75,6 @@ public class SelfWarehouseServiceTest {
         SelfWarehouseDTO dto = new SelfWarehouseDTO();
         dto.setWarehouseCode("WH001");
         dto.setWarehouseName("中央仓库");
-        dto.setWarehouseType("CENTRAL");
 
         Result<Long> result = service.create(dto);
 
@@ -90,7 +91,6 @@ public class SelfWarehouseServiceTest {
         SelfWarehouseDTO dto = new SelfWarehouseDTO();
         dto.setWarehouseCode("WH001");
         dto.setWarehouseName("重复仓库");
-        dto.setWarehouseType("CENTRAL");
 
         Result<Long> result = service.create(dto);
 

@@ -7,7 +7,7 @@
       </div>
       <div class="page-header-right">
         <el-button type="primary" @click="$router.push('/payment/register/add')">
-          <Icon name="Plus" :size="16" style="margin-right: 4px" />
+          <Plus :size="16" style="margin-right: 4px" />
           新增收款
         </el-button>
       </div>
@@ -66,7 +66,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="loadData">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             查询
           </el-button>
           <el-button @click="resetFilters">重置</el-button>
@@ -118,16 +118,16 @@
               <el-button type="primary" size="small" link @click="handleEdit(row)">编辑</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button type="info" size="small" link class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="row.status === 'PENDING'" command="confirm">
-                      <Icon name="Check" :size="14" style="margin-right: 6px;" />
+                      <Check :size="14" style="margin-right: 6px;" />
                       确认
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.status !== 'CONFIRMED'" command="delete">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px;" />
+                      <Trash2 :size="14" style="margin-right: 6px;" />
                       删除
                     </el-dropdown-item>
                   </el-dropdown-menu>

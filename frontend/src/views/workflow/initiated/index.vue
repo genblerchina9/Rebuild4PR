@@ -79,20 +79,20 @@
             </el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="detail">
-                    <Icon name="FileText" :size="14" style="margin-right: 6px;" />
+                    <FileText :size="14" style="margin-right: 6px;" />
                     {{ t('common.detail') }}
                   </el-dropdown-item>
                   <el-dropdown-item v-if="(row.instanceStatus === 'REJECTED' || row.instanceStatus === 'CANCELLED') && isLatestResumable(row)" command="continue" divided>
-                    <Icon name="RefreshCw" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <RefreshCw :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     继续发起
                   </el-dropdown-item>
                   <el-dropdown-item v-if="row.instanceStatus === 'RUNNING'" command="withdraw">
-                    <Icon name="Undo2" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <Undo2 :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('workflow.initiated.withdraw') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -122,6 +122,7 @@
       v-model="progressVisible"
       width="700px"
       append-to-body
+      class="progress-dialog"
     >
       <ApprovalHistory :records="approvalRecords" :process-instance-id="currentProcessInstanceId" />
     </el-dialog>
@@ -349,5 +350,22 @@ onMounted(() => {
   font-family: monospace;
   font-size: 12px;
   color: var(--text-secondary);
+}
+</style>
+
+<!-- append-to-body 的 dialog 需要非 scoped 样式 -->
+<style lang="scss">
+.progress-dialog {
+  .el-dialog {
+    max-height: 80vh !important;
+    margin-top: 10vh !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .el-dialog__body {
+    max-height: calc(80vh - 120px) !important;
+    overflow-y: auto !important;
+    flex: 1;
+  }
 }
 </style>

@@ -69,6 +69,12 @@ public class SelfWarehouseController {
         return warehouseService.listAll();
     }
 
+    @GetMapping("/list-by-dept")
+    @PreAuthorize("hasAuthority('self:warehouse:list')")
+    public Result<List<SelfWarehouseVO>> listByDept(@RequestParam Long deptId) {
+        return warehouseService.listByDept(deptId);
+    }
+
     @PutMapping("/{id}/status")
     @PreAuthorize("hasAuthority('self:warehouse:edit')")
     @Log(module = "仓库管理", function = "更新状态", description = "更新仓库状态",

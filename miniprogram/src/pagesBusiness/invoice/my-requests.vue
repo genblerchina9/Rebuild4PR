@@ -72,7 +72,7 @@
           <view class="action-buttons">
             <!-- 查看详情按钮 -->
             <view class="action-btn btn-detail" @tap="goDetail(item)">
-              <text class="btn-icon">&#128065;</text>
+              <AppIcon name="eye" color="#2563EB" :size="28" />
               <text>查看详情</text>
             </view>
             <!-- 失败：重新开票 -->
@@ -81,7 +81,7 @@
               class="action-btn btn-warning"
               @tap="retryInvoice(item)"
             >
-              <text class="btn-icon">&#8635;</text>
+              <AppIcon name="reload" color="#FA8C16" :size="28" />
               <text>重新开票</text>
             </view>
           </view>
@@ -98,7 +98,7 @@
       </view>
       <view v-if="!loading && requestList.length === 0" class="empty-state">
         <view class="empty-icon-wrap">
-          <text class="empty-icon">&#128196;</text>
+          <AppIcon name="invoice" color="#C7C7CC" :size="80" />
         </view>
         <text class="empty-title">暂无开票记录</text>
         <text class="empty-desc">您还没有申请过开票</text>

@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=375, initial-scale=1.0">
+<title>小函云管家 - 工作台(物业)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #1a1a2e;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100vh;
+    padding: 20px;
+  }
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: #F5F6FA;
+    border-radius: 40px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+  }
+  .page-label {
+    position: absolute;
+    top: 8px;
+    right: 12px;
+    background: rgba(255,255,255,0.2);
+    color: white;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    z-index: 100;
+    font-weight: 500;
+  }
+  /* Status Bar */
+  .status-bar {
+    height: 44px;
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 24px;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  /* Notch */
+  .notch {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 150px;
+    height: 30px;
+    background: #1a1a2e;
+    border-radius: 0 0 20px 20px;
+    z-index: 200;
+  }
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #2563EB, #3B82F6);
+    padding: 16px 20px 20px;
+    color: white;
+    position: relative;
+    z-index: 1;
+  }
+  .header-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 12px;
+  }
+  .header-greeting h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+  .header-date {
+    font-size: 12px;
+    opacity: 0.8;
+  }
+  .header-icon {
+    width: 36px;
+    height: 36px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+  .header-icon:active { opacity: 0.7; }
+  /* Role Capsules */
+  .role-capsules {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 2px 0;
+    scrollbar-width: none;
+  }
+  .role-capsules::-webkit-scrollbar { display: none; }
+  .role-capsule {
+    flex-shrink: 0;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1.5px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.1);
+    color: white;
+  }
+  .role-capsule.active {
+    background: white;
+    color: #2563EB;
+    border-color: white;
+    font-weight: 600;
+  }
+  .role-capsule:active { transform: scale(0.95); }
+  /* Content */
+  .content {
+    height: calc(100% - 44px - 60px - 64px);
+    overflow-y: auto;
+    padding: 16px;
+    padding-bottom: 80px;
+    scrollbar-width: none;
+  }
+  .content::-webkit-scrollbar { display: none; }
+  /* KPI Section */
+  .section-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1A1A2E;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .kpi-card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .kpi-card:active { transform: scale(0.98); }
+  .kpi-label {
+    font-size: 12px;
+    color: #8C8CA1;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .kpi-value {
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .kpi-trend {
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .trend-up { color: #EF4444; }
+  .trend-down { color: #10B981; }
+  .trend-neutral { color: #06B6D4; }
+  /* Quick Actions */
+  .quick-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .quick-item {
+    background: white;
+    border-radius: 12px;
+    padding: 14px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .quick-item:active { transform: scale(0.95); background: #f0f4ff; }
+  .quick-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+  }
+  .quick-label {
+    font-size: 12px;
+    color: #1A1A2E;
+    text-align: center;
+    font-weight: 500;
+  }
+  /* Todo Section */
+  .todo-section {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+    margin-bottom: 16px;
+  }
+  .todo-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .todo-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .todo-tabs::-webkit-scrollbar { display: none; }
+  .todo-tab {
+    flex-shrink: 0;
+    padding: 4px 12px;
+    border-radius: 14px;
+    font-size: 12px;
+    cursor: pointer;
+    background: #F5F6FA;
+    color: #5A5A72;
+    border: none;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+  .todo-tab.active {
+    background: #2563EB;
+    color: white;
+  }
+  .todo-tab:active { opacity: 0.8; }
+  .todo-item {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #F5F6FA;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .todo-item:last-child { border-bottom: none; }
+  .todo-item:active { background: #f8f9ff; }
+  .todo-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+  .todo-content { flex: 1; }
+  .todo-title {
+    font-size: 14px;
+    color: #1A1A2E;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+  .todo-desc {
+    font-size: 12px;
+    color: #8C8CA1;
+  }
+  .todo-badge {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 500;
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  /* Store Overview */
+  .store-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .store-card {
+    background: white;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 2px 12px rgba(37,99,235,0.08);
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+  .store-card:active { transform: scale(0.98); }
+  .store-label {
+    font-size: 12px;
+    color: #8C8CA1;
+    margin-bottom: 6px;
+  }
+  .store-value {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 2px;
+  }
+  .store-unit {
+    font-size: 12px;
+    color: #8C8CA1;
+  }
+  /* Tab Bar */
+  .tab-bar {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 64px;
+    background: white;
+    border-top: 1px solid #E8E8F0;
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    z-index: 100;
+  }
+  .tab-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 12px;
+    cursor: pointer;
+    position: relative;
+    transition: opacity 0.2s;
+  }
+  .tab-item:active { opacity: 0.7; }
+  .tab-icon {
+    font-size: 22px;
+    line-height: 1;
+  }
+  .tab-label {
+    font-size: 10px;
+    color: #8C8CA1;
+    font-weight: 500;
+  }
+  .tab-item.active .tab-label { color: #2563EB; }
+  .tab-badge {
+    position: absolute;
+    top: 2px;
+    right: 4px;
+    background: #EF4444;
+    color: white;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 10px;
+    font-weight: 600;
+    min-width: 16px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="notch"></div>
+  <div class="page-label">工作台_物业</div>
+  <div class="status-bar">
+    <span>9:41</span>
+    <span>●●●●○ WiFi 🔋</span>
+  </div>
+
+  <div class="header">
+    <div class="header-top">
+      <div class="header-greeting">
+        <h2>👋 早上好，张经理</h2>
+        <div class="header-date">2026年7月14日 星期一 · 晴 26°C</div>
+      </div>
+      <div class="header-icon">🔔</div>
+    </div>
+    <div class="role-capsules">
+      <div class="role-capsule active">🏢 物业</div>
+      <div class="role-capsule">📊 营运</div>
+      <div class="role-capsule">💰 财务</div>
+      <div class="role-capsule">🤝 招商</div>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- KPI -->
+    <div class="section-title">📊 今日概览</div>
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">📋 工单待处理</div>
+        <div class="kpi-value" style="color:#F97316">12</div>
+        <div class="kpi-trend trend-up">↑ 3 较昨日</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">⚠️ 逾期工单</div>
+        <div class="kpi-value" style="color:#EF4444">3</div>
+        <div class="kpi-trend trend-down">↓ 1 较昨日</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">✅ 今日完成</div>
+        <div class="kpi-value" style="color:#10B981">8</div>
+        <div class="kpi-trend trend-neutral">✓ 完成率67%</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">📦 工单池</div>
+        <div class="kpi-value" style="color:#06B6D4">5</div>
+        <div class="kpi-trend trend-neutral">- 待分配</div>
+      </div>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="section-title">⚡ 快捷操作</div>
+    <div class="quick-grid">
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#FFF3E0">➕</div>
+        <div class="quick-label">创建工单</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#FCE4EC">📋</div>
+        <div class="quick-label">审批任务</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#E3F2FD">📊</div>
+        <div class="quick-label">工单池</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#F3E5F5">🏪</div>
+        <div class="quick-label">门店概况</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#E8F5E9">📢</div>
+        <div class="quick-label">发布通知</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#FFF8E1">📈</div>
+        <div class="quick-label">工单统计</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#FCE4EC">📅</div>
+        <div class="quick-label">排班管理</div>
+      </div>
+      <div class="quick-item">
+        <div class="quick-icon" style="background:#F5F5F5">⋯</div>
+        <div class="quick-label">更多</div>
+      </div>
+    </div>
+
+    <!-- Todo -->
+    <div class="todo-section">
+      <div class="todo-header">
+        <div class="section-title" style="margin:0">📝 待办事项</div>
+        <span style="font-size:12px;color:#8B5CF6;cursor:pointer;">查看全部 ›</span>
+      </div>
+      <div class="todo-tabs">
+        <div class="todo-tab active">全部(23)</div>
+        <div class="todo-tab">逾期(3)</div>
+        <div class="todo-tab">审批(5)</div>
+        <div class="todo-tab">任务(15)</div>
+      </div>
+      <div class="todo-item">
+        <div class="todo-dot" style="background:#EF4444"></div>
+        <div class="todo-content">
+          <div class="todo-title">紧急消防报修</div>
+          <div class="todo-desc">A栋3层 · 报修人：张三</div>
+        </div>
+        <span class="todo-badge" style="background:#FEE2E2;color:#EF4444">逾期</span>
+      </div>
+      <div class="todo-item">
+        <div class="todo-dot" style="background:#F97316"></div>
+        <div class="todo-content">
+          <div class="todo-title">合同审批</div>
+          <div class="todo-desc">Nike 续约合同 · 金额¥86,400</div>
+        </div>
+        <span class="todo-badge" style="background:#FFF3E0;color:#F97316">待审批</span>
+      </div>
+      <div class="todo-item">
+        <div class="todo-dot" style="background:#2563EB"></div>
+        <div class="todo-content">
+          <div class="todo-title">设备维护</div>
+          <div class="todo-desc">中央空调年度检修 · B栋</div>
+        </div>
+        <span class="todo-badge" style="background:#E3F2FD;color:#2563EB">待处理</span>
+      </div>
+    </div>
+
+    <!-- Store Overview -->
+    <div class="section-title">🏪 门店概况</div>
+    <div class="store-grid">
+      <div class="store-card">
+        <div class="store-label">📊 出租率</div>
+        <div class="store-value" style="color:#2563EB">92<span style="font-size:14px">%</span></div>
+      </div>
+      <div class="store-card">
+        <div class="store-label">✅ 营业中</div>
+        <div class="store-value" style="color:#10B981">86</div>
+      </div>
+      <div class="store-card">
+        <div class="store-label">🔨 装修中</div>
+        <div class="store-value" style="color:#F59E0B">7</div>
+      </div>
+      <div class="store-card">
+        <div class="store-label">🏚️ 空置</div>
+        <div class="store-value" style="color:#06B6D4">5</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tab Bar -->
+  <div class="tab-bar">
+    <div class="tab-item active">
+      <div class="tab-icon">🏠</div>
+      <div class="tab-label">工作台</div>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">📋</div>
+      <div class="tab-label">工单</div>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">💬</div>
+      <div class="tab-label">消息</div>
+      <div class="tab-badge">3</div>
+    </div>
+    <div class="tab-item">
+      <div class="tab-icon">👤</div>
+      <div class="tab-label">我的</div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

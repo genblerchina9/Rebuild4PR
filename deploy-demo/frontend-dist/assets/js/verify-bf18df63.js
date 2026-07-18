@@ -1,0 +1,1 @@
+import{_ as t,l as s,e as c,g as _,f as o,ak as a}from"./index-a9e1e51f.js";const n={},r={class:"joint-invoice-verify-page"},i={class:"empty-state"};function d(p,l){const e=a;return s(),c("div",r,[_("div",i,[o(e,{description:"联营发票核验功能开发中"})])])}const v=t(n,[["render",d],["__scopeId","data-v-5c508581"]]);export{v as default};

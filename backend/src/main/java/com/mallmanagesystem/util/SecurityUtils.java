@@ -391,7 +391,7 @@ public class SecurityUtils {
                 }
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("异常堆栈", e);
             log.error("获取当前用户组织权限范围失败: {}", e.getMessage());
         }
         return new ArrayList<>();

@@ -202,7 +202,7 @@ public class AssetVisualizationController {
             return Result.success(result);
         } catch (Exception e) {
             log.error("获取楼层资产可视化数据失败, floorId: {}, 错误: {}", floorId, e.getMessage(), e);
-            e.printStackTrace(); // 临时打印完整堆栈
+            log.error("异常堆栈", e); // 临时打印完整堆栈
             return Result.error("获取资产数据失败: " + e.getMessage());
         }
     }

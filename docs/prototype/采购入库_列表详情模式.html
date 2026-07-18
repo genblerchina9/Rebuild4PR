@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>采购入库 — 列表+详情页模式原型</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif; font-size: 14px; color: #4A5568; background: #F7F8FA; }
+
+/* ========== Buttons ========== */
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 0 16px; height: 32px; border-radius: 4px; font-size: 13px; cursor: pointer; border: 1px solid transparent; transition: all .15s; white-space: nowrap; }
+.btn-primary { background: #1A365D; color: #fff; } .btn-primary:hover { background: #2A4A7F; }
+.btn-success { background: #2D8A56; color: #fff; } .btn-success:hover { background: #38A169; }
+.btn-warning { background: #D4840A; color: #fff; }
+.btn-danger { background: #fff; color: #C53030; border-color: #C53030; } .btn-danger:hover { background: #FFF5F5; }
+.btn-default { background: #fff; color: #4A5568; border-color: #DCDFE6; } .btn-default:hover { color: #1A365D; border-color: #1A365D; }
+.btn-text { background: none; border: none; color: #1A365D; padding: 0 4px; height: auto; cursor: pointer; font-size: 13px; }
+.btn-text:hover { color: #2A4A7F; }
+.btn-text.danger { color: #C53030; }
+.btn-text.success { color: #2D8A56; }
+
+/* ========== Page Container ========== */
+.page-container { padding: 16px; max-width: 1600px; margin: 0 auto; }
+
+/* ========== List Mode ========== */
+.page-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.page-title { font-size: 18px; font-weight: 600; color: #1A202C; }
+.page-subtitle { font-size: 13px; color: #A0AEC0; }
+
+.card { background: #fff; border-radius: 8px; border: 1px solid #E2E8F0; margin-bottom: 12px; }
+.card-header { padding: 12px 16px; border-bottom: 1px solid #F0F0F0; display: flex; align-items: center; justify-content: space-between; }
+.card-body { padding: 16px; }
+
+/* Filter */
+.filter-row { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.filter-item { display: flex; align-items: center; gap: 6px; }
+.filter-item label { font-size: 13px; color: #4A5568; white-space: nowrap; }
+.filter-item .input, .filter-item .select { height: 32px; border: 1px solid #DCDFE6; border-radius: 4px; padding: 0 10px; font-size: 13px; outline: none; }
+.filter-item .input:focus, .filter-item .select:focus { border-color: #1A365D; }
+.filter-item .select { padding-right: 24px; appearance: none; min-width: 120px; }
+
+/* Table */
+table.dt { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.dt th { background: #F7F8FA; color: #718096; font-weight: 600; font-size: 12px; padding: 10px 10px; text-align: left; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+table.dt td { padding: 9px 10px; border-bottom: 1px solid #F0F0F0; }
+table.dt tr:hover td { background: rgba(26,54,93,.03); }
+.r { text-align: right; } .c { text-align: center; }
+.code { font-family: 'SF Mono','Menlo','Consolas',monospace; color: #718096; font-size: 12px; }
+.money { font-variant-numeric: tabular-nums; }
+
+/* Tag */
+.tag { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 4px; font-size: 12px; font-weight: 500; border: 1px solid; }
+.tag-info { background: #F0F4F8; color: #64748B; border-color: #E2E8F0; }
+.tag-success { background: #F0FFF4; color: #2D8A56; border-color: #C6F6D5; }
+.tag-warning { background: #FFFAF0; color: #D4840A; border-color: #FEEBC8; }
+.tag-danger { background: #FFF5F5; color: #C53030; border-color: #FED7D7; }
+
+.pagination { display: flex; justify-content: flex-end; align-items: center; padding: 12px 0 4px; font-size: 13px; color: #718096; gap: 8px; }
+.page-btn { width: 30px; height: 30px; border: 1px solid #DCDFE6; border-radius: 4px; background: #fff; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; }
+.page-btn.active { background: #1A365D; color: #fff; border-color: #1A365D; }
+
+/* ========== Detail/Form Mode ========== */
+.form-page .form-card { background: #fff; border-radius: 8px; border: 1px solid #E2E8F0; }
+.form-header { display: flex; align-items: center; justify-content: space-between; padding: 12px 20px; border-bottom: 1px solid #E2E8F0; }
+.form-header-left { display: flex; align-items: center; gap: 12px; }
+.form-header-left .record-code { font-size: 16px; font-weight: 600; color: #1A202C; }
+.form-header-left .record-status { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.form-header-left .record-status .dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot-info { background: #64748B; }
+.dot-success { background: #2D8A56; }
+.dot-warning { background: #D4840A; }
+.form-header-right { display: flex; align-items: center; gap: 8px; }
+.mode-tag { font-size: 12px; padding: 2px 10px; border-radius: 4px; background: rgba(196,154,108,.12); color: #A67D4F; }
+.mode-tag.view { background: #F0F4F8; color: #64748B; }
+
+.form-body { padding: 20px; }
+
+/* Tabs */
+.tab-nav { display: flex; border-bottom: 2px solid #E2E8F0; margin-bottom: 20px; }
+.tab-item { padding: 10px 20px; font-size: 14px; color: #718096; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.tab-item:hover { color: #1A365D; }
+.tab-item.active { color: #1A365D; font-weight: 600; border-bottom-color: #1A365D; }
+
+/* Form sections */
+.form-section { margin-bottom: 20px; }
+.form-section-title { font-size: 14px; font-weight: 600; color: #1A202C; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px solid #E2E8F0; display: flex; align-items: center; gap: 8px; }
+.form-section-title .dot-bar { width: 4px; height: 16px; background: #1A365D; border-radius: 2px; }
+
+.form-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px 20px; }
+.form-group { display: flex; align-items: center; gap: 8px; }
+.form-group label { font-size: 13px; color: #4A5568; white-space: nowrap; min-width: 70px; text-align: right; }
+.form-group .req { color: #C53030; }
+.form-group .f-input { flex: 1; height: 32px; border: 1px solid #DCDFE6; border-radius: 4px; padding: 0 10px; font-size: 13px; outline: none; min-width: 0; }
+.form-group .f-input:focus { border-color: #1A365D; }
+.form-group .f-input:read-only { background: #F7F8FA; color: #718096; }
+.form-group .f-select { flex: 1; height: 32px; border: 1px solid #DCDFE6; border-radius: 4px; padding: 0 28px 0 10px; font-size: 13px; outline: none; appearance: none; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center; cursor: pointer; min-width: 0; }
+.form-group.double { grid-column: span 2; }
+
+/* Summary bar */
+.summary-bar { display: flex; align-items: center; gap: 24px; padding: 10px 16px; background: #F7F8FA; border-radius: 6px; border: 1px solid #E2E8F0; margin-bottom: 12px; }
+.summary-item { font-size: 13px; color: #4A5568; }
+.summary-item .val { font-weight: 700; color: #1A202C; font-size: 15px; margin-left: 4px; }
+.summary-item .val.red { color: #C53030; }
+.summary-bar .divider { width: 1px; height: 20px; background: #E2E8F0; }
+
+/* Item table */
+.item-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.item-toolbar-left { display: flex; gap: 8px; }
+table.et { width: 100%; border-collapse: collapse; font-size: 12px; }
+table.et th { background: #1A365D; color: #fff; font-weight: 500; padding: 8px 6px; text-align: center; white-space: nowrap; }
+table.et td { padding: 4px 6px; border-bottom: 1px solid #F0F0F0; text-align: center; font-size: 12px; }
+table.et tr:hover td { background: rgba(26,54,93,.03); }
+table.et .name-cell { text-align: left; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.add-row-bar { padding: 6px 12px; border-top: 1px dashed #E2E8F0; background: #FAFBFC; }
+
+.watermark { position: fixed; bottom: 12px; right: 12px; font-size: 11px; color: rgba(0,0,0,.15); pointer-events: none; }
+</style>
+</head>
+<body>
+
+<!-- ==================== 列表模式 ==================== -->
+<div id="listMode" class="page-container">
+  <div class="page-header">
+    <span class="page-title">采购入库</span>
+    <span class="page-subtitle">共 5 条</span>
+  </div>
+
+  <!-- 搜索区 -->
+  <div class="card">
+    <div class="card-body">
+      <div class="filter-row">
+        <div class="filter-item">
+          <label>入库单号</label>
+          <input class="input" style="width:160px" placeholder="入库单号/供应商">
+        </div>
+        <div class="filter-item">
+          <label>订单类型</label>
+          <select class="select" style="width:120px"><option value="">全部</option><option>普通订单</option><option>紧急订单</option><option>退货入库</option></select>
+        </div>
+        <div class="filter-item">
+          <label>供应商</label>
+          <select class="select" style="width:170px"><option value="">全部</option><option>欧莱雅</option><option>雅诗兰黛</option></select>
+        </div>
+        <div class="filter-item">
+          <label>状态</label>
+          <select class="select" style="width:100px"><option value="">全部</option><option>草稿</option><option>已审核</option><option>已收货</option><option>已取消</option></select>
+        </div>
+        <div class="filter-item">
+          <button class="btn btn-primary">搜索</button>
+          <button class="btn btn-default">重置</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工具栏 + 表格 -->
+  <div class="card">
+    <div class="card-header">
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" onclick="showDetail('new')">+ 新增</button>
+        <button class="btn btn-danger" disabled>批量删除</button>
+      </div>
+    </div>
+    <div class="card-body" style="padding:0">
+      <table class="dt">
+        <thead>
+          <tr>
+            <th style="width:36px"><input type="checkbox"></th>
+            <th>入库单号</th>
+            <th>订单类型</th>
+            <th>采购订单号</th>
+            <th>供应商</th>
+            <th>门店</th>
+            <th>库位</th>
+            <th class="r">总数量</th>
+            <th class="r">价税合计</th>
+            <th class="r">零售合计</th>
+            <th class="c">状态</th>
+            <th class="c">入库日期</th>
+            <th class="c">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="c"><input type="checkbox"></td>
+            <td><span class="code">INB202605060001</span></td>
+            <td>普通订单</td>
+            <td><span class="code">POD202605030012</span></td>
+            <td>欧莱雅（中国）有限公司</td>
+            <td>西城红场</td>
+            <td>销售地点</td>
+            <td class="r">300</td>
+            <td class="r money">168,909.00</td>
+            <td class="r money">216,550.00</td>
+            <td class="c"><span class="tag tag-success">已收货</span></td>
+            <td class="c">2026-01-07</td>
+            <td class="c"><button class="btn-text" onclick="showDetail('view')">查看</button></td>
+          </tr>
+          <tr>
+            <td class="c"><input type="checkbox"></td>
+            <td><span class="code">INB202605050002</span></td>
+            <td>紧急订单</td>
+            <td><span class="code">POD202605010008</span></td>
+            <td>雅诗兰黛集团</td>
+            <td>东城蓝场</td>
+            <td>主仓库</td>
+            <td class="r">150</td>
+            <td class="r money">89,500.00</td>
+            <td class="r money">128,000.00</td>
+            <td class="c"><span class="tag tag-warning">已审核</span></td>
+            <td class="c">2026-05-05</td>
+            <td class="c">
+              <button class="btn-text" onclick="showDetail('view')">查看</button>
+              <button class="btn-text success" onclick="showDetail('view')">收货</button>
+            </td>
+          </tr>
+          <tr>
+            <td class="c"><input type="checkbox"></td>
+            <td><span class="code">INB202605040003</span></td>
+            <td>普通订单</td>
+            <td><span class="code">-</span></td>
+            <td>资生堂集团</td>
+            <td>西城红场</td>
+            <td>销售地点</td>
+            <td class="r">80</td>
+            <td class="r money">45,600.00</td>
+            <td class="r money">68,200.00</td>
+            <td class="c"><span class="tag tag-info">草稿</span></td>
+            <td class="c">2026-05-04</td>
+            <td class="c">
+              <button class="btn-text" onclick="showDetail('edit')">编辑</button>
+              <button class="btn-text success" onclick="showDetail('view')">提交审核</button>
+              <button class="btn-text danger">删除</button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-body">
+      <div class="pagination">
+        <span>共 3 条</span>
+        <button class="page-btn active">1</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== 详情/编辑模式 ==================== -->
+<div id="detailMode" class="page-container form-page" style="display:none">
+  <div class="form-card">
+    <!-- 头部：返回+单号+状态+操作 -->
+    <div class="form-header">
+      <div class="form-header-left">
+        <button class="btn btn-default" onclick="showList()">← 返回列表</button>
+        <span class="record-code" id="detailCode">INB202605040003</span>
+        <span class="record-status">
+          <span class="dot dot-info" id="detailDot"></span>
+          <span id="detailStatus">草稿</span>
+        </span>
+      </div>
+      <div class="form-header-right">
+        <span class="mode-tag" id="detailModeTag">编辑模式</span>
+        <button class="btn btn-default" id="btnCancel" onclick="showList()">取消</button>
+        <button class="btn btn-default" id="btnSubmit">提交审核</button>
+        <button class="btn btn-primary" id="btnSave" onclick="showToast('保存成功')">保存</button>
+      </div>
+    </div>
+
+    <!-- Tab + 表单内容 -->
+    <div class="form-body">
+      <div class="tab-nav">
+        <div class="tab-item active">基本信息</div>
+        <div class="tab-item">操作日志</div>
+      </div>
+
+      <!-- 单据信息 -->
+      <div class="form-section">
+        <div class="form-section-title"><span class="dot-bar"></span>单据信息</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>入库单号</label>
+            <input class="f-input" value="自动生成" readonly>
+          </div>
+          <div class="form-group">
+            <label><span class="req">*</span>订单类型</label>
+            <select class="f-select">
+              <option selected>普通订单</option>
+              <option>紧急订单</option>
+              <option>退货入库</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>经营方式</label>
+            <select class="f-select">
+              <option selected>经销</option>
+              <option>代销</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>原始单号</label>
+            <input class="f-input" placeholder="供应商送货单号">
+          </div>
+        </div>
+      </div>
+
+      <!-- 供应商与关联 -->
+      <div class="form-section">
+        <div class="form-section-title"><span class="dot-bar"></span>供应商与关联信息</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label><span class="req">*</span>供应商</label>
+            <input class="f-input" value="欧莱雅（中国）有限公司">
+          </div>
+          <div class="form-group">
+            <label>采购订单号</label>
+            <input class="f-input" value="POD202605030012">
+          </div>
+          <div class="form-group">
+            <label>合同号</label>
+            <input class="f-input" value="HT2026010001">
+          </div>
+          <div class="form-group">
+            <label>买手</label>
+            <input class="f-input" value="张三">
+          </div>
+        </div>
+      </div>
+
+      <!-- 入库信息 -->
+      <div class="form-section">
+        <div class="form-section-title"><span class="dot-bar"></span>入库信息</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label><span class="req">*</span>门店</label>
+            <select class="f-select"><option selected>西城红场</option></select>
+          </div>
+          <div class="form-group">
+            <label><span class="req">*</span>库位</label>
+            <select class="f-select"><option selected>销售地点</option></select>
+          </div>
+          <div class="form-group">
+            <label><span class="req">*</span>入库日期</label>
+            <input type="date" class="f-input" value="2026-05-06">
+          </div>
+          <div class="form-group">
+            <label>有效期起</label>
+            <input type="date" class="f-input" value="2026-01-07">
+          </div>
+          <div class="form-group">
+            <label>有效期止</label>
+            <input type="date" class="f-input" value="2026-02-06">
+          </div>
+          <div class="form-group double">
+            <label>备注</label>
+            <input class="f-input" placeholder="请输入备注">
+          </div>
+        </div>
+      </div>
+
+      <!-- 汇总栏 -->
+      <div class="summary-bar">
+        <span class="summary-item">入货总数量：<span class="val">300</span></span>
+        <span class="divider"></span>
+        <span class="summary-item">价税合计：<span class="val red">¥168,909.00</span></span>
+        <span class="divider"></span>
+        <span class="summary-item">零售合计：<span class="val red">¥216,550.00</span></span>
+        <span class="divider"></span>
+        <span class="summary-item">税额合计：<span class="val">¥24,449.91</span></span>
+      </div>
+
+      <!-- 明细工具栏 -->
+      <div class="item-toolbar">
+        <div class="item-toolbar-left">
+          <button class="btn btn-primary" style="height:28px;font-size:12px">选择商品</button>
+          <button class="btn btn-default" style="height:28px;font-size:12px">导入Excel</button>
+        </div>
+        <span style="font-size:12px;color:#A0AEC0">共 5 条明细</span>
+      </div>
+
+      <!-- 明细表 -->
+      <table class="et">
+        <thead>
+          <tr>
+            <th style="width:80px">SKU代码</th>
+            <th style="width:120px">SKU条码</th>
+            <th style="min-width:140px">SKU名称</th>
+            <th style="width:70px">订货件数</th>
+            <th style="width:70px">收货件数</th>
+            <th style="width:90px">含税进价</th>
+            <th style="width:90px">不含税进价</th>
+            <th style="width:80px">零售价</th>
+            <th style="width:50px">税率%</th>
+            <th style="width:90px">价税合计</th>
+            <th style="width:40px">操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>041028</td>
+            <td style="font-size:11px;color:#718096">3614273987806</td>
+            <td class="name-cell">阿玛尼贵族香氛白日金蟾</td>
+            <td>3</td>
+            <td style="font-weight:600;color:#1A202C">3</td>
+            <td class="r" style="padding-right:6px">2,558.40</td>
+            <td class="r" style="padding-right:6px">2,264.07</td>
+            <td class="r" style="padding-right:6px">3,200.00</td>
+            <td>13</td>
+            <td style="font-weight:600;color:#1A202C">7,675.20</td>
+            <td><button class="btn-text danger" style="font-size:14px">&times;</button></td>
+          </tr>
+          <tr>
+            <td>041044</td>
+            <td style="font-size:11px;color:#718096">3614272650961</td>
+            <td class="name-cell">阿玛尼贵族清新香氛（米兰玫瑰）</td>
+            <td>1</td>
+            <td style="font-weight:600;color:#1A202C">1</td>
+            <td class="r" style="padding-right:6px">1,544.40</td>
+            <td class="r" style="padding-right:6px">1,366.73</td>
+            <td class="r" style="padding-right:6px">2,100.00</td>
+            <td>13</td>
+            <td style="font-weight:600;color:#1A202C">1,544.40</td>
+            <td><button class="btn-text danger" style="font-size:14px">&times;</button></td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="add-row-bar">
+        <button class="btn btn-default" style="height:26px;font-size:12px">+ 增行</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" style="position:fixed;top:20px;right:20px;z-index:9999;display:none">
+  <div style="background:#1A365D;color:#fff;padding:12px 20px;border-radius:6px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.15)">
+    <span id="toastMsg"></span>
+  </div>
+</div>
+<div class="watermark">UI Prototype v2.0 — 列表+详情页模式</div>
+
+<script>
+function showDetail(mode) {
+  document.getElementById('listMode').style.display = 'none';
+  document.getElementById('detailMode').style.display = 'block';
+  var mt = document.getElementById('detailModeTag');
+  if (mode === 'new') {
+    document.getElementById('detailCode').textContent = '自动生成';
+    document.getElementById('detailStatus').textContent = '新建';
+    mt.textContent = '新增模式'; mt.className = 'mode-tag';
+    document.getElementById('btnSave').style.display = '';
+    document.getElementById('btnSubmit').style.display = '';
+    document.getElementById('btnCancel').textContent = '取消';
+  } else if (mode === 'edit') {
+    document.getElementById('detailCode').textContent = 'INB202605040003';
+    document.getElementById('detailStatus').textContent = '草稿';
+    mt.textContent = '编辑模式'; mt.className = 'mode-tag';
+    document.getElementById('btnSave').style.display = '';
+    document.getElementById('btnSubmit').style.display = '';
+    document.getElementById('btnCancel').textContent = '取消';
+  } else {
+    document.getElementById('detailCode').textContent = 'INB202605060001';
+    document.getElementById('detailStatus').textContent = '已收货';
+    mt.textContent = '查看模式'; mt.className = 'mode-tag view';
+    document.getElementById('btnSave').style.display = 'none';
+    document.getElementById('btnSubmit').style.display = 'none';
+    document.getElementById('btnCancel').textContent = '返回';
+  }
+}
+function showList() {
+  document.getElementById('listMode').style.display = 'block';
+  document.getElementById('detailMode').style.display = 'none';
+}
+let tt;
+function showToast(msg) {
+  document.getElementById('toastMsg').textContent = msg;
+  document.getElementById('toast').style.display = 'block';
+  clearTimeout(tt);
+  tt = setTimeout(() => { document.getElementById('toast').style.display = 'none'; }, 2000);
+}
+</script>
+</body>
+</html>

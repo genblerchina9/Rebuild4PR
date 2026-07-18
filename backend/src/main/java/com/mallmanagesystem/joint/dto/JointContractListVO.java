@@ -50,6 +50,8 @@ public class JointContractListVO implements Serializable {
     private LocalDate startDate;
     /** 合同结束日期 */
     private LocalDate endDate;
+    /** 门店名称 */
+    private String orgName;
     /** 状态：DRAFT/PENDING/EFFECTIVE/EXPIRED/TERMINATED */
     private String status;
     /** 合同类型：NEW/RENEW/CHANGE */

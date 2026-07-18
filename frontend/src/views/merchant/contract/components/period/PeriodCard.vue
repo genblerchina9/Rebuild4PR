@@ -24,10 +24,10 @@
       </div>
       <div class="period-actions" @click.stop>
         <el-button link type="primary" @click="handleCopy" :disabled="!isEditing">
-          <Icon name="Copy" :size="14" />
+          <Copy :size="14" />
         </el-button>
         <el-button link type="danger" @click="handleDelete" :disabled="!isEditing">
-          <Icon name="Trash2" :size="14" />
+          <Trash2 :size="14" />
         </el-button>
         <span class="expand-icon">
           <Icon :name="isExpanded ? 'ChevronUp' : 'ChevronDown'" :size="16" />
@@ -226,7 +226,7 @@
                       :disabled="!isEditing"
                       @click="removeCommissionTier($index)"
                     >
-                      <Icon name="X" :size="14" />
+                      <X :size="14" />
                     </el-button>
                   </template>
                 </el-table-column>
@@ -239,7 +239,7 @@
                 @click="addCommissionTier"
                 style="margin-top: 8px"
               >
-                <Icon name="Plus" :size="14" />
+                <Plus :size="14" />
                 {{ t('merchant.contract.period.addCommissionTier') }}
               </el-button>
             </div>
@@ -273,13 +273,13 @@
             </el-col>
             <el-col :span="12" v-if="isLast">
               <div class="increase-disabled-hint">
-                <Icon name="Info" :size="14" />
+                <Info :size="14" />
                 {{ t('merchant.contract.period.increaseLastHint') }}
               </div>
             </el-col>
             <el-col :span="12" v-else-if="localPeriod.increaseType && localPeriod.increaseType !== 'NONE'">
               <div class="increase-hint">
-                <Icon name="Info" :size="14" />
+                <Info :size="14" />
                 {{ t('merchant.contract.period.increaseHint') }}
               </div>
             </el-col>
@@ -410,7 +410,7 @@
                   :disabled="!isEditing"
                   @click="removeFee($index)"
                 >
-                  <Icon name="X" :size="14" />
+                  <X :size="14" />
                 </el-button>
               </template>
             </el-table-column>
@@ -438,7 +438,7 @@
               :disabled="pendingFeeItemIds.length === 0"
               @click="addSelectedFees"
             >
-              <Icon name="Plus" :size="14" />
+              <Plus :size="14" />
               {{ t('merchant.contract.period.addFee') }}
             </el-button>
           </div>
@@ -488,7 +488,7 @@
                 </el-checkbox>
               </div>
               <el-button link type="danger" :disabled="!isEditing" @click="removeFreeRent(idx)">
-                <Icon name="X" :size="14" />
+                <X :size="14" />
               </el-button>
             </div>
           </template>
@@ -500,7 +500,7 @@
             @click="addFreeRent"
             style="margin-top: 8px"
           >
-            <Icon name="Plus" :size="14" />
+            <Plus :size="14" />
             {{ t('merchant.contract.period.addFreeRent') }}
           </el-button>
         </div>

@@ -11,7 +11,7 @@
           @click="handleAdd"
           v-if="hasPermission('system:role:add')"
         >
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.role.addRole') }}
         </el-button>
       </div>
@@ -47,7 +47,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
@@ -66,7 +66,7 @@
             :disabled="!selectedRoles.length"
             v-if="hasPermission('system:role:remove')"
           >
-            <Icon name="Trash2" :size="14" />
+            <Trash2 :size="14" />
             {{ t('common.batchDelete') }}
           </el-button>
           <el-button
@@ -75,7 +75,7 @@
             @click="handleExport"
             v-if="hasPermission('system:role:export')"
           >
-            <Icon name="Download" :size="14" />
+            <Download :size="14" />
             {{ t('common.export') }}
           </el-button>
         </div>
@@ -123,20 +123,20 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:role:edit')">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item command="permissions" v-if="hasPermission('system:role:permissions')">
-                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      <Key :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.role.permAssign') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="dataScope" v-if="hasPermission('system:role:dataScope')">
-                      <Icon name="Lock" :size="14" style="margin-right: 6px;" />
+                      <Lock :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.role.dataScope') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" v-if="hasPermission('system:role:remove')">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

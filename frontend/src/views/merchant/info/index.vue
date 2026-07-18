@@ -122,16 +122,16 @@
             <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['merchant:info:query']">{{ t('common.detail') }}</el-button>
             <el-dropdown trigger="click" @command="(command) => handleCommand(command, scope.row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item command="edit" v-if="hasAnyPermission(['merchant:info:edit'])">
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="delete" v-if="hasAnyPermission(['merchant:info:remove'])">
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                   <el-dropdown-item command="enable" v-if="scope.row.status === 0" divided>{{ t('common.enable') }}</el-dropdown-item>

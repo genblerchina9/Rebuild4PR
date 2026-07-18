@@ -122,6 +122,6 @@ public class SettlementWorkflowCallback implements WorkflowBusinessCallback {
 
     @Override
     public String getBusinessUrl(Long businessId) {
-        return "/payment/joint-settlement?id=" + businessId;
+        return "/settlement/detail/" + businessId;
     }
 }

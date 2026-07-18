@@ -7,6 +7,7 @@ import com.mallmanagesystem.common.Result;
 import com.mallmanagesystem.self.dto.SelfCostingConfigDTO;
 import com.mallmanagesystem.self.entity.SelfCostingConfig;
 import com.mallmanagesystem.self.mapper.SelfCostingConfigMapper;
+import com.mallmanagesystem.mapper.MerchantProductMapper;
 import com.mallmanagesystem.self.service.impl.SelfCostingConfigServiceImpl;
 import org.apache.ibatis.builder.MapperBuilderAssistant;
 import org.junit.Before;
@@ -33,7 +34,7 @@ public class SelfCostingConfigServiceTest {
     public void setUp() throws Exception {
         costingConfigMapper = mock(SelfCostingConfigMapper.class);
 
-        service = new SelfCostingConfigServiceImpl();
+        service = new SelfCostingConfigServiceImpl(mock(MerchantProductMapper.class));
 
         // Inject baseMapper via reflection
         Field baseMapperField = ServiceImpl.class.getDeclaredField("baseMapper");

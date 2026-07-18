@@ -171,7 +171,7 @@
             <el-button link type="primary" size="small" @click="handleView(scope.row)" v-hasPermi="['operation:renovation:query']">{{ t('common.detail') }}</el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, scope.row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
@@ -179,56 +179,56 @@
                     v-if="(scope.row.status === 'PENDING_ENTRY' || scope.row.status === 'REVIEW_REJECTED') && checkPermi(['operation:renovation:edit'])"
                     command="edit"
                   >
-                    <Icon name="Pencil" :size="14" style="margin-right: 6px;" />
+                    <Pencil :size="14" style="margin-right: 6px;" />
                     {{ t('common.edit') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="(scope.row.status === 'PENDING_ENTRY' || scope.row.status === 'REVIEW_REJECTED') && checkPermi(['operation:renovation:blueprint:submit'])"
                     command="submitBlueprint"
                   >
-                    <Icon name="FileUp" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <FileUp :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ scope.row.status === 'REVIEW_REJECTED' ? t('operation.renovation.resubmitBlueprint') : t('operation.renovation.submitBlueprint') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="scope.row.status === 'PENDING_REVIEW' && checkPermi(['operation:renovation:blueprint:review'])"
                     command="reviewBlueprint"
                   >
-                    <Icon name="FileSearch" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <FileSearch :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('operation.renovation.reviewBlueprint') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="scope.row.status === 'REVIEW_APPROVED' && checkPermi(['operation:renovation:entry'])"
                     command="approveEntry"
                   >
-                    <Icon name="ShieldCheck" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <ShieldCheck :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('operation.renovation.approveEntry') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="scope.row.status === 'RENOVATING' && checkPermi(['operation:renovation:edit'])"
                     command="updateProgress"
                   >
-                    <Icon name="Activity" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <Activity :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('operation.renovation.progressUpdate') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="scope.row.status === 'RENOVATING' && checkPermi(['operation:renovation:edit'])"
                     command="sendRectification"
                   >
-                    <Icon name="AlertTriangle" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <AlertTriangle :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('operation.renovation.rectificationSend') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="scope.row.status === 'RENOVATING' && checkPermi(['operation:renovation:accept'])"
                     command="completeAccept"
                   >
-                    <Icon name="ClipboardCheck" :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
+                    <ClipboardCheck :size="14" style="margin-right: 6px; color: var(--el-color-success);" />
                     {{ t('operation.renovation.completeAccept') }}
                   </el-dropdown-item>
                   <el-dropdown-item
                     v-if="scope.row.status === 'PENDING_OPENING' && checkPermi(['operation:renovation:opening'])"
                     command="confirmOpening"
                   >
-                    <Icon name="Store" :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
+                    <Store :size="14" style="margin-right: 6px; color: var(--el-color-primary);" />
                     {{ t('operation.renovation.confirmOpening') }}
                   </el-dropdown-item>
                   <el-dropdown-item
@@ -243,7 +243,7 @@
                     command="delete"
                     divided
                   >
-                    <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
+                    <Trash2 :size="14" style="margin-right: 6px; color: var(--el-color-danger);" />
                     {{ t('common.delete') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -440,7 +440,7 @@
             <el-table-column :label="t('common.delete')" width="60" align="center">
               <template #default="{ $index }">
                 <el-button link type="danger" size="small" @click="entryFees.splice($index, 1)">
-                  <Icon name="Trash2" :size="14" />
+                  <Trash2 :size="14" />
                 </el-button>
               </template>
             </el-table-column>
@@ -641,7 +641,7 @@
             :before-upload="(file) => { if (file.size > 50 * 1024 * 1024) { ElMessage.warning('文件不能超过50MB'); return false; } return true; }"
             multiple
           >
-            <el-button type="primary" plain><Icon name="Upload" :size="14" style="margin-right: 4px;" />{{ t('common.upload') || '上传文件' }}</el-button>
+            <el-button type="primary" plain><Upload :size="14" style="margin-right: 4px;" />{{ t('common.upload') || '上传文件' }}</el-button>
             <template #tip>
               <div class="el-upload__tip">{{ t('operation.renovation.blueprintAttachmentsTip') }}</div>
             </template>
@@ -664,7 +664,7 @@
       <div v-if="blueprintReviewRow.blueprintAttachments" class="blueprint-files-section" style="margin-bottom: 16px;">
         <h4 style="margin: 0 0 8px 0; font-size: 14px;">{{ t('operation.renovation.blueprintViewFiles') }}</h4>
         <div v-for="(file, idx) in parseBlueprintFiles(blueprintReviewRow.blueprintAttachments)" :key="idx" class="blueprint-file-item">
-          <Icon name="FileText" :size="14" style="margin-right: 6px;" />
+          <FileText :size="14" style="margin-right: 6px;" />
           <a :href="'/api' + file.url" target="_blank" class="blueprint-file-link">{{ file.name }}</a>
           <span v-if="file.size" style="color: var(--el-text-color-secondary); font-size: 12px; margin-left: 8px;">{{ formatFileSize(file.size) }}</span>
         </div>
@@ -849,7 +849,7 @@
           <el-descriptions-item :label="t('operation.renovation.blueprintAttachments')" :span="2">
             <template v-if="detailData.blueprintAttachments">
               <div v-for="(file, idx) in parseBlueprintFiles(detailData.blueprintAttachments)" :key="idx" class="blueprint-file-item">
-                <Icon name="FileText" :size="14" style="margin-right: 4px;" />
+                <FileText :size="14" style="margin-right: 4px;" />
                 <a :href="'/api' + file.url" target="_blank" class="blueprint-file-link">{{ file.name }}</a>
               </div>
             </template>
@@ -973,6 +973,7 @@
 
 <script setup name="OperationRenovation">
 import { ref, reactive, toRefs, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
@@ -1005,8 +1006,7 @@ import { getActiveFeeItems } from '@/api/system/feeItem'
 import { checkPermi } from '@/directives/hasPermi'
 
 const { t } = useI18n()
-
-// Refs
+const route = useRoute()
 const formRef = ref(null)
 const queryFormRef = ref(null)
 const blueprintFormRef = ref(null)
@@ -1931,6 +1931,10 @@ function submitOpening() {
 // --- Init ---
 
 onMounted(() => {
+  const id = route.query.id
+  if (id) {
+    handleView({ id })
+  }
   getList()
   loadStatistics()
   loadActiveContracts()

@@ -203,6 +203,27 @@ public interface IContractPaymentPlanService extends IService<ContractPaymentPla
     List<Long> getLockedPeriodIds(Long contractId);
 
     /**
+     * 删除合同在指定日期及之后的未支付收付计划（用于合同变更重算）。
+     * <p>仅删除状态为 PENDING/OVERDUE 的计划，CONFIRMED/PAID/PARTIAL 不动。</p>
+     *
+     * @param contractId 合同ID
+     * @param startDate  起始日期（含）
+     * @return 删除的记录数
+     */
+    int deleteUnpaidPlansAfterDate(Long contractId, java.time.LocalDate startDate);
+
+    /**
+     * 从指定日期重新生成收付计划（合同变更应用后调用）。
+     * <p>流程：删除生效日后未支付计划 → 重算该区间月度费用 → 按期数+收费主体重新汇总生成计划。
+     * 源头校验已保证该区间无 CONFIRMED/PAID 账单。</p>
+     *
+     * @param contractId 合同ID
+     * @param startDate  生效日期（含）
+     * @return 是否成功
+     */
+    boolean regeneratePlansFromDate(Long contractId, java.time.LocalDate startDate);
+
+    /**
      * 批量收款登记
      *
      * @param dto 批量收款登记DTO

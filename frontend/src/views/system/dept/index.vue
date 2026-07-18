@@ -32,7 +32,7 @@
           @click="handleAdd"
           v-if="hasPermission('system:dept:add')"
         >
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.dept.addDept') }}
         </el-button>
       </div>
@@ -50,7 +50,7 @@
             size="default"
           >
             <template #prefix>
-              <Icon name="Search" :size="16" />
+              <Search :size="16" />
             </template>
           </el-input>
         </div>
@@ -81,11 +81,11 @@
         </div>
         <div class="tree-footer">
           <el-button text size="small" @click="handleExpandAll">
-            <Icon name="ChevronsDown" :size="14" />
+            <ChevronsDown :size="14" />
             {{ t('systemMgmt.dept.expandAll') }}
           </el-button>
           <el-button text size="small" @click="handleCollapseAll">
-            <Icon name="ChevronsUp" :size="14" />
+            <ChevronsUp :size="14" />
             {{ t('systemMgmt.dept.collapseAll') }}
           </el-button>
         </div>
@@ -96,7 +96,7 @@
         <!-- 空状态 -->
         <el-card v-if="!selectedDept" key="empty" class="empty-state">
           <div class="empty-content">
-            <Icon name="Building2" :size="48" class="empty-icon" />
+            <Building2 :size="48" class="empty-icon" />
             <p class="empty-text">{{ t('systemMgmt.dept.selectNodeTip') || '请从左侧选择一个部门' }}</p>
           </div>
         </el-card>
@@ -118,19 +118,19 @@
                 </div>
                 <div class="detail-actions">
                   <el-button size="small" @click="handleViewUsers(selectedDept)">
-                    <Icon name="Users" :size="14" />
+                    <Users :size="14" />
                     {{ t('systemMgmt.dept.deptUsers') }}
                   </el-button>
                   <el-button size="small" type="primary" @click="handleAddChild" v-if="hasPermission('system:dept:add') && selectedDept.isLeaf !== 1">
-                    <Icon name="Plus" :size="14" />
+                    <Plus :size="14" />
                     {{ t('systemMgmt.dept.addDept') }}
                   </el-button>
                   <el-button size="small" @click="handleEdit(selectedDept)" v-if="hasPermission('system:dept:edit')">
-                    <Icon name="Edit3" :size="14" />
+                    <Pencil :size="14" />
                     {{ t('common.edit') }}
                   </el-button>
                   <el-button size="small" type="danger" plain @click="handleDelete(selectedDept)" v-if="hasPermission('system:dept:remove')">
-                    <Icon name="Trash2" :size="14" />
+                    <Trash2 :size="14" />
                     {{ t('common.delete') }}
                   </el-button>
                 </div>
@@ -237,6 +237,49 @@
               </el-table-column>
             </el-table>
           </el-card>
+
+          <!-- 库存地点绑定 -->
+          <el-card v-if="isLocationBindingDept" class="location-card">
+            <template #header>
+              <div class="children-header">
+                <span class="children-title">库存地点（{{ deptLocations.length }}）</span>
+                <el-button size="small" type="primary" link @click="handleAddLocation" v-if="hasPermission('self:warehouse:create')">
+                  <Plus :size="14" />
+                  添加地点
+                </el-button>
+              </div>
+            </template>
+            <el-table v-loading="locationLoading" :data="deptLocations" size="default" border style="width: 100%">
+              <el-table-column prop="warehouseCode" label="地点编码" min-width="130" show-overflow-tooltip />
+              <el-table-column prop="warehouseName" label="地点名称" min-width="160" show-overflow-tooltip />
+              <el-table-column prop="locationType" label="类型" width="120" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="locationTypeTag(row.locationType)">
+                    {{ row.locationTypeLabel || row.locationType }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="allowSales" label="允许销售" width="90" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.allowSales === 1 ? 'success' : 'info'" effect="light">
+                    {{ row.allowSales === 1 ? '是' : '否' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column prop="status" label="状态" width="70" align="center">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.status === 1 ? 'success' : 'info'">
+                    {{ row.status === 1 ? '启用' : '停用' }}
+                  </el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="80" align="center">
+                <template #default="{ row }">
+                  <el-button link type="danger" size="small" @click="handleRemoveLocation(row)" v-if="hasPermission('self:warehouse:delete')">移除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+          </el-card>
         </template>
       </div>
     </div>
@@ -254,11 +297,43 @@
       v-model="usersDialogVisible"
       :dept="currentDept"
     />
+
+    <!-- 添加库存地点对话框 -->
+    <el-dialog
+      v-model="locationDialogVisible"
+      title="添加库存地点"
+      width="500px"
+      :close-on-click-modal="false"
+      destroy-on-close
+    >
+      <el-form ref="locationFormRef" :model="locationForm" :rules="locationFormRules" label-width="90px">
+        <el-form-item label="地点编码" prop="warehouseCode">
+          <el-input v-model="locationForm.warehouseCode" placeholder="如 WH-001、CTR-DIOR-01" />
+        </el-form-item>
+        <el-form-item label="地点名称" prop="warehouseName">
+          <el-input v-model="locationForm.warehouseName" placeholder="如 中央仓库、Dior专柜" />
+        </el-form-item>
+        <el-form-item label="地点类型" prop="locationType">
+          <el-select v-model="locationForm.locationType" placeholder="请选择" style="width: 100%" :teleported="false">
+            <el-option label="仓库" value="WAREHOUSE" />
+            <el-option label="柜台" value="COUNTER" />
+            <el-option label="采配中心" value="DISTRIBUTION_CENTER" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="允许销售">
+          <el-switch v-model="locationForm.allowSales" :active-value="1" :inactive-value="0" active-text="是" inactive-text="否" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="locationDialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="locationSubmitting" @click="handleSubmitLocation">确认添加</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, reactive, computed, watch, onMounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon/index.vue'
@@ -268,6 +343,7 @@ import { useUserStore } from '@/stores/user'
 import DeptForm from './components/DeptForm.vue'
 
 import DeptUsers from './components/DeptUsers.vue'
+import { getLocationByDept, createWarehouse, deleteWarehouse } from '@/api/self/index'
 
 const { t } = useI18n()
 const userStore = useUserStore()
@@ -307,6 +383,112 @@ const selectedDeptChildren = computed(() => {
   if (!selectedDept.value?.children) return []
   return selectedDept.value.children
 })
+
+// 库存地点绑定
+const LOCATION_BINDING_CATEGORIES = ['SALES', 'PURCHASE', 'WAREHOUSE']
+const isLocationBindingDept = computed(() => {
+  return selectedDept.value && selectedDept.value.isLeaf === 1 && LOCATION_BINDING_CATEGORIES.includes(selectedDept.value.deptCategory)
+})
+const deptLocations = ref([])
+const locationLoading = ref(false)
+
+const locationTypeTag = (type) => {
+  const map = { WAREHOUSE: 'success', COUNTER: 'primary', DISTRIBUTION_CENTER: 'warning' }
+  return map[type] || 'info'
+}
+
+const loadDeptLocations = async () => {
+  if (!selectedDept.value?.id || !isLocationBindingDept.value) {
+    deptLocations.value = []
+    return
+  }
+  locationLoading.value = true
+  try {
+    const res = await getLocationByDept(selectedDept.value.id)
+    if (res.code === 200) {
+      deptLocations.value = res.data || []
+    }
+  } catch (e) {
+    console.error('Load dept locations failed:', e)
+  } finally {
+    locationLoading.value = false
+  }
+}
+
+const handleAddLocation = () => {
+  locationForm.warehouseCode = ''
+  locationForm.warehouseName = ''
+  locationForm.locationType = 'WAREHOUSE'
+  locationForm.allowSales = 0
+  locationDialogVisible.value = true
+}
+
+// 库存地点添加弹窗
+const locationDialogVisible = ref(false)
+const locationSubmitting = ref(false)
+const locationFormRef = ref(null)
+const locationForm = reactive({
+  warehouseCode: '',
+  warehouseName: '',
+  locationType: 'WAREHOUSE',
+  allowSales: 0
+})
+const locationFormRules = {
+  warehouseCode: [{ required: true, message: '请输入地点编码', trigger: 'blur' }],
+  warehouseName: [{ required: true, message: '请输入地点名称', trigger: 'blur' }],
+  locationType: [{ required: true, message: '请选择地点类型', trigger: 'change' }]
+}
+
+const handleSubmitLocation = async () => {
+  if (!locationFormRef.value) return
+  try { await locationFormRef.value.validate() } catch { return }
+
+  locationSubmitting.value = true
+  try {
+    const res = await createWarehouse({
+      warehouseCode: locationForm.warehouseCode,
+      warehouseName: locationForm.warehouseName,
+      locationType: locationForm.locationType,
+      allowSales: locationForm.allowSales,
+      deptId: selectedDept.value.id,
+      orgId: selectedDept.value.orgId,
+      status: 1
+    })
+    if (res.code === 200) {
+      ElMessage.success('添加成功')
+      locationDialogVisible.value = false
+      loadDeptLocations()
+    } else {
+      ElMessage.error(res.message || '添加失败')
+    }
+  } catch (e) {
+    console.error('Create location failed:', e)
+    ElMessage.error('添加失败')
+  } finally {
+    locationSubmitting.value = false
+  }
+}
+
+const handleRemoveLocation = (row) => {
+  ElMessageBox.confirm(
+    `确认移除库存地点「${row.warehouseName}」？移除后该地点将从当前部门解绑。`,
+    '移除确认',
+    { confirmButtonText: '确认', cancelButtonText: '取消', type: 'warning' }
+  ).then(async () => {
+    try {
+      const res = await deleteWarehouse(row.id)
+      if (res.code === 200) {
+        ElMessage.success('移除成功')
+        loadDeptLocations()
+      } else {
+        ElMessage.error(res.message || '移除失败')
+      }
+    } catch (e) {
+      console.error('Remove location failed:', e)
+      ElMessage.error('移除失败')
+    }
+  }).catch(() => {})
+}
 
 // 获取部门图标
 const getDeptIcon = (row) => {
@@ -376,6 +558,7 @@ watch(filterText, (val) => {
 // 树节点点击
 const handleNodeClick = (data) => {
   selectedDept.value = data
+  loadDeptLocations()
 }
 
 // 展开/收起
@@ -822,5 +1005,29 @@ onMounted(async () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+}
+
+// 库存地点绑定卡片（与子部门列表卡片样式一致）
+.location-card {
+  :deep(.el-card__header) {
+    padding: var(--space-sm) var(--space-md);
+    flex-shrink: 0;
+  }
+
+  :deep(.el-card__body) {
+    padding: 0;
+  }
+
+  :deep(.el-table__header),
+  :deep(.el-table__body) {
+    width: 100% !important;
+  }
+
+  :deep(.el-table__header-wrapper) {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--bg-card, #fff);
+  }
 }
 </style>

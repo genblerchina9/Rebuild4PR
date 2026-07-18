@@ -20,11 +20,11 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="12" />
+            <Search :size="12" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">
-            <Icon name="RefreshCcw" :size="12" />
+            <RefreshCcw :size="12" />
             {{ t('common.reset') }}
           </el-button>
         </el-form-item>

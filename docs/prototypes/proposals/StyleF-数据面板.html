@@ -1,0 +1,1979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Style F · 数据面板</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #2563EB;
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --ink: #0F172A;
+    --text: #475569;
+    --sub: #94A3B8;
+    --line: #E2E8F0;
+    --success: #10B981;
+    --warning: #F59E0B;
+    --danger: #EF4444;
+    --purple: #8B5CF6;
+    --radius: 8px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    background: #F1F5F9;
+    color: var(--ink);
+    padding: 40px 20px;
+    line-height: 1.5;
+  }
+
+  /* ===== HOST PAGE ===== */
+  .host {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  .host-header {
+    margin-bottom: 48px;
+  }
+  .host-header h1 {
+    font-size: 36px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 8px;
+  }
+  .host-header .subtitle {
+    font-size: 16px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .host-header .desc {
+    font-size: 14px;
+    color: var(--sub);
+  }
+
+  .host-section {
+    margin-bottom: 48px;
+  }
+  .host-section h2 {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+  .host-section p {
+    font-size: 14px;
+    color: var(--text);
+    margin-bottom: 20px;
+    line-height: 1.7;
+  }
+
+  .tokens {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .tokens-title {
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--sub);
+    margin-bottom: 12px;
+  }
+  .token-row {
+    display: flex;
+    align-items: center;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+  }
+  .token-row:last-child { border-bottom: none; }
+  .token-name {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    color: var(--text);
+    width: 200px;
+    flex-shrink: 0;
+  }
+  .token-swatch {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+    margin-right: 10px;
+    border: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .token-val {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    color: var(--sub);
+    font-size: 12px;
+  }
+
+  .palette {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .palette-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    font-size: 12px;
+  }
+  .palette-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+  }
+  .palette-label { color: var(--text); }
+  .palette-hex {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    color: var(--sub);
+    font-size: 11px;
+  }
+
+  .phones-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 32px;
+    justify-items: center;
+  }
+  @media (max-width: 1600px) {
+    .phones-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (max-width: 1200px) {
+    .phones-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 800px) {
+    .phones-grid { grid-template-columns: 1fr; }
+  }
+
+  .phone-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+  .phone-label {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .phone-label span {
+    color: var(--sub);
+    font-size: 11px;
+    margin-left: 6px;
+  }
+
+  .phone {
+    width: 375px;
+    height: 812px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 32px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08), 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+
+  /* ===== INNER PHONE ===== */
+  .screen {
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+  }
+  .screen::-webkit-scrollbar { display: none; }
+
+  /* Status Bar */
+  .status-bar {
+    height: 48px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    padding: 0 28px 8px;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+    background: var(--surface);
+  }
+  .status-bar .time { letter-spacing: 0.02em; }
+  .status-icons { display: flex; gap: 5px; align-items: center; }
+  .status-icons svg { width: 14px; height: 14px; }
+
+  /* Header */
+  .header {
+    background: var(--surface);
+    padding: 14px 20px;
+    border-bottom: 0.5px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .header-left h1 {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  .header-left .sub {
+    font-size: 11px;
+    color: var(--sub);
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    border: none;
+    cursor: pointer;
+    position: relative;
+  }
+  .icon-btn svg { width: 18px; height: 18px; color: var(--text); }
+  .badge-dot {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 8px;
+    height: 8px;
+    background: var(--danger);
+    border-radius: 50%;
+    border: 1.5px solid var(--surface);
+  }
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), #3B82F6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    padding: 0 20px;
+    border-bottom: 0.5px solid var(--line);
+    flex-shrink: 0;
+  }
+  .tab {
+    padding: 12px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--sub);
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    margin-bottom: -0.5px;
+  }
+  .tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+  }
+
+  /* Content */
+  .content { padding: 0; }
+
+  /* Section Header */
+  .section-header {
+    padding: 16px 20px 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .section-header .more {
+    font-size: 11px;
+    color: var(--sub);
+    font-weight: 400;
+  }
+
+  /* ===== METRICS ROW ===== */
+  .metrics-row {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--line);
+    flex-shrink: 0;
+  }
+  .metric-item {
+    flex: 1;
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .metric-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 12px;
+    bottom: 12px;
+    width: 0.5px;
+    background: var(--line);
+  }
+  .metric-label {
+    font-size: 10px;
+    color: var(--sub);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  .metric-value {
+    font-size: 19px;
+    font-weight: 700;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    letter-spacing: -0.02em;
+  }
+  .metric-spark {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
+    height: 16px;
+    margin-top: 4px;
+  }
+  .spark-bar {
+    width: 4px;
+    border-radius: 1px;
+    background: var(--primary);
+    opacity: 0.35;
+  }
+  .metric-value.blue { color: var(--primary); }
+  .metric-value.green { color: var(--success); }
+  .metric-value.red { color: var(--danger); }
+  .metric-value.orange { color: var(--warning); }
+  .metric-value.purple { color: var(--purple); }
+
+  /* ===== MINI BAR CHART ===== */
+  .mini-chart {
+    background: var(--surface);
+    padding: 12px 20px 16px;
+    border-bottom: 0.5px solid var(--line);
+    flex-shrink: 0;
+  }
+  .mini-chart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .mini-chart-title {
+    font-size: 11px;
+    color: var(--sub);
+    font-weight: 500;
+  }
+  .mini-chart-legend {
+    font-size: 10px;
+    color: var(--sub);
+  }
+  .mini-chart-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 48px;
+  }
+  .mini-chart-bar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .mini-chart-bar {
+    width: 100%;
+    max-width: 28px;
+    border-radius: 4px 4px 1px 1px;
+    background: linear-gradient(to top, var(--primary), #3B82F6);
+    min-height: 4px;
+  }
+  .mini-chart-label {
+    font-size: 9px;
+    color: var(--sub);
+  }
+
+  /* ===== DATA TABLE ===== */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .data-table thead th {
+    padding: 8px 12px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--sub);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    border-bottom: 0.5px solid var(--line);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+  .data-table thead th.right { text-align: right; }
+  .data-table thead th.center { text-align: center; }
+  .data-table tbody td {
+    padding: 10px 12px;
+    border-bottom: 0.5px solid var(--line);
+    white-space: nowrap;
+  }
+  .data-table tbody tr:nth-child(even) {
+    background: var(--bg);
+  }
+  .data-table tbody tr:hover {
+    background: #F1F5F9;
+  }
+  .data-table .td-right { text-align: right; }
+  .data-table .td-center { text-align: center; }
+  .data-table .mono {
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+    font-size: 12px;
+  }
+
+  /* Status badges */
+  .status {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-green { color: var(--success); }
+  .status-green .status-dot { background: var(--success); }
+  .status-red { color: var(--danger); }
+  .status-red .status-dot { background: var(--danger); }
+  .status-yellow { color: var(--warning); }
+  .status-yellow .status-dot { background: var(--warning); }
+  .status-blue { color: var(--primary); }
+  .status-blue .status-dot { background: var(--primary); }
+  .status-gray { color: var(--sub); }
+  .status-gray .status-dot { background: var(--sub); }
+  .status-purple { color: var(--purple); }
+  .status-purple .status-dot { background: var(--purple); }
+
+  /* Action buttons in tables */
+  .table-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .table-actions .act-link {
+    font-size: 12px;
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 500;
+  }
+  .table-actions .act-link.red { color: var(--danger); }
+
+  /* ===== APPROVAL QUEUE ===== */
+  .approval-item {
+    display: flex;
+    align-items: center;
+    padding: 10px 20px;
+    border-bottom: 0.5px solid var(--line);
+    gap: 10px;
+    background: var(--surface);
+  }
+  .approval-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+  }
+  .approval-icon.blue { background: #EFF6FF; color: var(--primary); }
+  .approval-icon.green { background: #ECFDF5; color: var(--success); }
+  .approval-icon.orange { background: #FFFBEB; color: var(--warning); }
+  .approval-icon.purple { background: #F5F3FF; color: var(--purple); }
+  .approval-body { flex: 1; min-width: 0; }
+  .approval-title {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .approval-meta {
+    font-size: 10px;
+    color: var(--sub);
+    margin-top: 1px;
+  }
+  .approval-actions {
+    display: flex;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .approval-btn {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    border: none;
+    cursor: pointer;
+  }
+  .approval-btn.approve {
+    background: var(--primary);
+    color: white;
+  }
+  .approval-btn.reject {
+    background: var(--bg);
+    color: var(--text);
+    border: 0.5px solid var(--line);
+  }
+
+  /* Bottom Stats Bar */
+  .bottom-bar {
+    display: flex;
+    background: var(--ink);
+    padding: 10px 20px;
+    gap: 0;
+    position: sticky;
+    bottom: 0;
+  }
+  .bottom-stat {
+    flex: 1;
+    text-align: center;
+    position: relative;
+  }
+  .bottom-stat:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 4px;
+    bottom: 4px;
+    width: 0.5px;
+    background: rgba(255,255,255,0.12);
+  }
+  .bottom-stat .num {
+    font-size: 18px;
+    font-weight: 700;
+    color: white;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  .bottom-stat .lbl {
+    font-size: 10px;
+    color: rgba(255,255,255,0.5);
+    margin-top: 2px;
+  }
+
+  /* ===== FAB ===== */
+  .fab {
+    position: absolute;
+    bottom: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 12px rgba(37, 99, 235, 0.35);
+    cursor: pointer;
+    z-index: 10;
+  }
+  .fab svg { width: 20px; height: 20px; }
+
+  /* ===== LOGIN PAGE ===== */
+  .login-page {
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    padding: 40px 32px;
+  }
+  .login-logo {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, var(--primary), #3B82F6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 16px;
+    box-shadow: 0 8px 24px rgba(37, 99, 235, 0.2);
+  }
+  .login-logo svg { width: 36px; height: 36px; color: white; }
+  .login-title {
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .login-subtitle {
+    font-size: 13px;
+    color: var(--sub);
+    margin-bottom: 40px;
+  }
+  .login-form { width: 100%; }
+  .login-field {
+    margin-bottom: 14px;
+  }
+  .login-field label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 5px;
+  }
+  .login-field input {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--ink);
+    background: var(--surface);
+    outline: none;
+  }
+  .login-field input:focus {
+    border-color: var(--primary);
+  }
+  .login-field input::placeholder {
+    color: var(--sub);
+  }
+  .login-btn {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--primary), #3B82F6);
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 8px;
+  }
+
+  /* ===== BLUE STRIP (KPI bar) ===== */
+  .kpi-strip {
+    background: linear-gradient(135deg, var(--primary), #3B82F6);
+    color: white;
+    padding: 14px 20px;
+    flex-shrink: 0;
+  }
+  .kpi-strip .kpi-label {
+    font-size: 10px;
+    opacity: 0.75;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 4px;
+  }
+  .kpi-strip .kpi-value {
+    font-size: 26px;
+    font-weight: 700;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  .kpi-strip .kpi-sub {
+    font-size: 11px;
+    opacity: 0.85;
+    margin-top: 2px;
+  }
+  .kpi-strip-row {
+    display: flex;
+    gap: 20px;
+  }
+  .kpi-strip-item { flex: 1; }
+  .kpi-strip-item .kpi-val-sm {
+    font-size: 18px;
+    font-weight: 700;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+
+  /* ===== FILTER BAR ===== */
+  .filter-bar {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--line);
+    padding: 0 16px;
+    flex-shrink: 0;
+  }
+  .filter-btn {
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--sub);
+    border: none;
+    background: none;
+    border-bottom: 2px solid transparent;
+    cursor: pointer;
+    font-weight: 500;
+    position: relative;
+    margin-bottom: -0.5px;
+    white-space: nowrap;
+  }
+  .filter-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+    font-weight: 600;
+  }
+  .filter-btn .count {
+    font-size: 10px;
+    background: var(--danger);
+    color: white;
+    border-radius: 10px;
+    padding: 0px 6px;
+    margin-left: 4px;
+    vertical-align: super;
+  }
+
+  /* ===== PRIORITY INDICATOR ===== */
+  .priority-bar {
+    width: 3px;
+    height: 28px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .priority-high { background: var(--danger); }
+  .priority-mid { background: var(--warning); }
+  .priority-low { background: var(--success); }
+
+  /* ===== CARD STRIP (merchant) ===== */
+  .card-strip {
+    background: linear-gradient(135deg, var(--primary), #3B82F6);
+    color: white;
+    padding: 16px 20px;
+    flex-shrink: 0;
+  }
+  .card-strip-row1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+  }
+  .card-strip-title {
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .card-strip-sub {
+    font-size: 11px;
+    opacity: 0.75;
+    margin-top: 2px;
+  }
+  .card-strip-badge {
+    font-size: 11px;
+    background: rgba(255,255,255,0.2);
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-weight: 500;
+  }
+  .card-strip-details {
+    display: flex;
+    gap: 16px;
+    font-size: 11px;
+    opacity: 0.9;
+  }
+  .card-strip-details span { opacity: 0.7; }
+
+  /* ===== WORK ORDER ROW ===== */
+  .wo-row {
+    display: flex;
+    align-items: center;
+    padding: 11px 20px;
+    border-bottom: 0.5px solid var(--line);
+    gap: 10px;
+    background: var(--surface);
+  }
+  .wo-body { flex: 1; min-width: 0; }
+  .wo-title {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .wo-meta {
+    font-size: 10px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+
+  /* ===== TEXT BUTTONS ===== */
+  .text-btns {
+    display: flex;
+    gap: 12px;
+    padding: 14px 20px;
+    background: var(--surface);
+    border-top: 0.5px solid var(--line);
+    position: sticky;
+    bottom: 0;
+  }
+  .text-btn {
+    flex: 1;
+    padding: 10px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: var(--radius);
+    cursor: pointer;
+    border: none;
+  }
+  .text-btn.primary {
+    background: var(--primary);
+    color: white;
+  }
+  .text-btn.secondary {
+    background: var(--bg);
+    color: var(--primary);
+    border: 1px solid var(--line);
+  }
+
+  /* ===== MESSAGE ROW ===== */
+  .msg-row {
+    display: flex;
+    gap: 10px;
+    padding: 12px 20px;
+    border-bottom: 0.5px solid var(--line);
+    background: var(--surface);
+    align-items: flex-start;
+  }
+  .msg-row.unread {
+    background: #EFF6FF;
+  }
+  .msg-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 14px;
+    margin-top: 1px;
+  }
+  .msg-icon.blue { background: #EFF6FF; color: var(--primary); }
+  .msg-icon.green { background: #ECFDF5; color: var(--success); }
+  .msg-icon.orange { background: #FFFBEB; color: var(--warning); }
+  .msg-icon.purple { background: #F5F3FF; color: var(--purple); }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+  }
+  .msg-title {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .msg-time {
+    font-size: 10px;
+    color: var(--sub);
+    flex-shrink: 0;
+    margin-left: 8px;
+  }
+  .msg-desc {
+    font-size: 11px;
+    color: var(--sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .msg-unread {
+    width: 8px;
+    height: 8px;
+    background: var(--primary);
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+
+  /* ===== DATE GROUP ===== */
+  .date-group-header {
+    padding: 10px 20px;
+    font-size: 11px;
+    color: var(--sub);
+    background: var(--bg);
+    font-weight: 500;
+    border-bottom: 0.5px solid var(--line);
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  /* ===== EMPTY STATE ===== */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--sub);
+    font-size: 13px;
+  }
+
+  /* Scrollbar */
+  .screen { scrollbar-width: none; }
+
+  /* ===== SVG ICONS ===== */
+  svg { display: block; }
+
+  /* Sales tab filter strip */
+  .sales-strip {
+    background: linear-gradient(135deg, #3B82F6, #2563EB);
+    padding: 12px 20px;
+    flex-shrink: 0;
+  }
+  .sales-strip-row {
+    display: flex;
+    justify-content: space-between;
+    color: white;
+  }
+  .sales-strip-label {
+    font-size: 10px;
+    opacity: 0.75;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .sales-strip-value {
+    font-size: 11px;
+    font-weight: 500;
+  }
+  .sales-strip-title {
+    font-size: 15px;
+    font-weight: 600;
+    margin-top: 4px;
+  }
+
+  /* Stats row */
+  .stats-row {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 0.5px solid var(--line);
+    flex-shrink: 0;
+  }
+  .stat-item {
+    flex: 1;
+    padding: 12px 8px;
+    text-align: center;
+    position: relative;
+  }
+  .stat-item:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 10px;
+    bottom: 10px;
+    width: 0.5px;
+    background: var(--line);
+  }
+  .stat-value {
+    font-size: 17px;
+    font-weight: 700;
+    font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: var(--sub);
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+
+<div class="host">
+  <!-- HOST HEADER -->
+  <div class="host-header">
+    <h1>Style F · 数据面板</h1>
+    <div class="subtitle">Data Dashboard — 面向财务 / 数据分析场景的数据优先设计</div>
+    <div class="desc">8 screens · 375×812 · 信息密度最大化 · 无装饰卡片 · 数据表格优先</div>
+  </div>
+
+  <!-- DESIGN TOKENS -->
+  <div class="host-section">
+    <h2>Design Tokens</h2>
+    <p>紧凑排版、数字优先、去装饰化的财务/数据分析风格。</p>
+    <div class="tokens">
+      <div class="tokens-title">Color Tokens</div>
+      <div class="token-row">
+        <div class="token-name">--primary</div>
+        <div class="token-swatch" style="background:#2563EB"></div>
+        <div class="token-val">#2563EB</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--bg</div>
+        <div class="token-swatch" style="background:#F8FAFC"></div>
+        <div class="token-val">#F8FAFC</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--surface</div>
+        <div class="token-swatch" style="background:#FFFFFF;border-color:#ddd"></div>
+        <div class="token-val">#FFFFFF</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--ink</div>
+        <div class="token-swatch" style="background:#0F172A"></div>
+        <div class="token-val">#0F172A</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--text</div>
+        <div class="token-swatch" style="background:#475569"></div>
+        <div class="token-val">#475569</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--sub</div>
+        <div class="token-swatch" style="background:#94A3B8"></div>
+        <div class="token-val">#94A3B8</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--line</div>
+        <div class="token-swatch" style="background:#E2E8F0"></div>
+        <div class="token-val">#E2E8F0</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--success</div>
+        <div class="token-swatch" style="background:#10B981"></div>
+        <div class="token-val">#10B981</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--warning</div>
+        <div class="token-swatch" style="background:#F59E0B"></div>
+        <div class="token-val">#F59E0B</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--danger</div>
+        <div class="token-swatch" style="background:#EF4444"></div>
+        <div class="token-val">#EF4444</div>
+      </div>
+      <div class="token-row">
+        <div class="token-name">--purple</div>
+        <div class="token-swatch" style="background:#8B5CF6"></div>
+        <div class="token-val">#8B5CF6</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- COLOR PALETTE -->
+  <div class="host-section">
+    <h2>Data Visualization Palette</h2>
+    <p>通过文字颜色传达数据含义，避免背景色干扰。</p>
+    <div class="palette">
+      <div class="palette-chip"><div class="palette-dot" style="background:#2563EB"></div><div class="palette-label">Primary</div><div class="palette-hex">#2563EB</div></div>
+      <div class="palette-chip"><div class="palette-dot" style="background:#10B981"></div><div class="palette-label">Success</div><div class="palette-hex">#10B981</div></div>
+      <div class="palette-chip"><div class="palette-dot" style="background:#F59E0B"></div><div class="palette-label">Warning</div><div class="palette-hex">#F59E0B</div></div>
+      <div class="palette-chip"><div class="palette-dot" style="background:#EF4444"></div><div class="palette-label">Danger</div><div class="palette-hex">#EF4444</div></div>
+      <div class="palette-chip"><div class="palette-dot" style="background:#8B5CF6"></div><div class="palette-label">Purple</div><div class="palette-hex">#8B5CF6</div></div>
+      <div class="palette-chip"><div class="palette-dot" style="background:#0F172A"></div><div class="palette-label">Ink</div><div class="palette-hex">#0F172A</div></div>
+      <div class="palette-chip"><div class="palette-dot" style="background:#94A3B8"></div><div class="palette-label">Muted</div><div class="palette-hex">#94A3B8</div></div>
+    </div>
+  </div>
+
+  <!-- PHONES GRID -->
+  <div class="host-section">
+    <h2>8 Screens</h2>
+    <p>375×812px · 财务/商户双角色 · 数据表格为主 · 极简装饰</p>
+    <div class="phones-grid">
+
+      <!-- ==================== PAGE 1: 登录 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P1 · 登录<span>Login</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="login-page">
+              <div class="login-logo">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </div>
+              <div class="login-title">小函云管家</div>
+              <div class="login-subtitle">物业运营管理平台</div>
+              <div class="login-form">
+                <div class="login-field">
+                  <label>用户名</label>
+                  <input type="text" placeholder="请输入用户名" value="">
+                </div>
+                <div class="login-field">
+                  <label>密码</label>
+                  <input type="password" placeholder="请输入密码" value="">
+                </div>
+                <button class="login-btn">登 录</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 2: 工作台_财务 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P2 · 工作台_财务<span>Finance Dashboard</span></div>
+        <div class="phone">
+          <div class="screen">
+            <!-- Status Bar -->
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+
+            <!-- Header -->
+            <div class="header">
+              <div class="header-left">
+                <h1>李财务</h1>
+                <div class="sub">财务经理 · 招商中心</div>
+              </div>
+              <div class="header-right">
+                <button class="icon-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                  <div class="badge-dot"></div>
+                </button>
+                <div class="avatar">李</div>
+              </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+              <div class="tab">物业</div>
+              <div class="tab">营运</div>
+              <div class="tab active">财务</div>
+              <div class="tab">招商</div>
+            </div>
+
+            <div class="content">
+              <!-- Metrics Row -->
+              <div class="metrics-row">
+                <div class="metric-item">
+                  <div class="metric-label">本月应收</div>
+                  <div class="metric-value blue">¥386.5万</div>
+                  <div class="metric-spark">
+                    <div class="spark-bar" style="height:40%"></div>
+                    <div class="spark-bar" style="height:60%"></div>
+                    <div class="spark-bar" style="height:35%"></div>
+                    <div class="spark-bar" style="height:55%"></div>
+                    <div class="spark-bar" style="height:70%"></div>
+                  </div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">本月已收</div>
+                  <div class="metric-value green">¥312.8万</div>
+                  <div class="metric-spark">
+                    <div class="spark-bar" style="height:70%"></div>
+                    <div class="spark-bar" style="height:85%"></div>
+                    <div class="spark-bar" style="height:65%"></div>
+                    <div class="spark-bar" style="height:90%"></div>
+                    <div class="spark-bar" style="height:95%"></div>
+                  </div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">逾期</div>
+                  <div class="metric-value red">¥45.2万</div>
+                  <div class="metric-spark">
+                    <div class="spark-bar" style="height:20%"></div>
+                    <div class="spark-bar" style="height:15%"></div>
+                    <div class="spark-bar" style="height:25%"></div>
+                    <div class="spark-bar" style="height:18%"></div>
+                    <div class="spark-bar" style="height:12%"></div>
+                  </div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">收缴率</div>
+                  <div class="metric-value orange">81%</div>
+                  <div class="metric-spark">
+                    <div class="spark-bar" style="height:60%"></div>
+                    <div class="spark-bar" style="height:75%"></div>
+                    <div class="spark-bar" style="height:81%"></div>
+                    <div class="spark-bar" style="height:78%"></div>
+                    <div class="spark-bar" style="height:82%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Mini Bar Chart -->
+              <div class="mini-chart">
+                <div class="mini-chart-header">
+                  <div class="mini-chart-title">月度收款趋势</div>
+                  <div class="mini-chart-legend">单位：万元</div>
+                </div>
+                <div class="mini-chart-bars">
+                  <div class="mini-chart-bar-wrap">
+                    <div class="mini-chart-bar" style="height:60%"></div>
+                    <div class="mini-chart-label">2月</div>
+                  </div>
+                  <div class="mini-chart-bar-wrap">
+                    <div class="mini-chart-bar" style="height:75%"></div>
+                    <div class="mini-chart-label">3月</div>
+                  </div>
+                  <div class="mini-chart-bar-wrap">
+                    <div class="mini-chart-bar" style="height:45%"></div>
+                    <div class="mini-chart-label">4月</div>
+                  </div>
+                  <div class="mini-chart-bar-wrap">
+                    <div class="mini-chart-bar" style="height:90%"></div>
+                    <div class="mini-chart-label">5月</div>
+                  </div>
+                  <div class="mini-chart-bar-wrap">
+                    <div class="mini-chart-bar" style="height:80%"></div>
+                    <div class="mini-chart-label">6月</div>
+                  </div>
+                  <div class="mini-chart-bar-wrap">
+                    <div class="mini-chart-bar" style="height:95%"></div>
+                    <div class="mini-chart-label">7月</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Data Table -->
+              <div class="section-header">
+                本月账单
+                <span class="more">查看全部 →</span>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>商户</th>
+                    <th>合同号</th>
+                    <th class="right">金额</th>
+                    <th class="center">状态</th>
+                    <th class="center">到期日</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>星巴克</td>
+                    <td class="mono">HT-0086</td>
+                    <td class="td-right mono">¥86,400</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待支付</span></td>
+                    <td class="td-center">07-31</td>
+                  </tr>
+                  <tr>
+                    <td>Nike</td>
+                    <td class="mono">HT-0012</td>
+                    <td class="td-right mono">¥156,000</td>
+                    <td class="td-center"><span class="status status-red"><span class="status-dot"></span>逾期15天</span></td>
+                    <td class="td-center">06-15</td>
+                  </tr>
+                  <tr>
+                    <td>ZARA</td>
+                    <td class="mono">HT-0025</td>
+                    <td class="td-right mono">¥92,300</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center">06-30</td>
+                  </tr>
+                  <tr>
+                    <td>H&M</td>
+                    <td class="mono">HT-0033</td>
+                    <td class="td-right mono">¥78,500</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待支付</span></td>
+                    <td class="td-center">07-15</td>
+                  </tr>
+                  <tr>
+                    <td>优衣库</td>
+                    <td class="mono">HT-0092</td>
+                    <td class="td-right mono">¥120,000</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center">06-20</td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- Approval Queue -->
+              <div class="section-header">
+                待审批
+                <span class="more">5 条待处理 →</span>
+              </div>
+              <div class="approval-item">
+                <div class="approval-icon blue">📋</div>
+                <div class="approval-body">
+                  <div class="approval-title">合同续约申请 - 星巴克</div>
+                  <div class="approval-meta">招商部 · 张经理 · 5分钟前</div>
+                </div>
+                <div class="approval-actions">
+                  <button class="approval-btn approve">通过</button>
+                  <button class="approval-btn reject">驳回</button>
+                </div>
+              </div>
+              <div class="approval-item">
+                <div class="approval-icon green">💰</div>
+                <div class="approval-body">
+                  <div class="approval-title">账单调整申请 - Nike</div>
+                  <div class="approval-meta">财务部 · 王会计 · 1小时前</div>
+                </div>
+                <div class="approval-actions">
+                  <button class="approval-btn approve">通过</button>
+                  <button class="approval-btn reject">驳回</button>
+                </div>
+              </div>
+              <div class="approval-item">
+                <div class="approval-icon orange">🔧</div>
+                <div class="approval-body">
+                  <div class="approval-title">装修验收申请 - ZARA 2F</div>
+                  <div class="approval-meta">营运部 · 刘主管 · 3小时前</div>
+                </div>
+                <div class="approval-actions">
+                  <button class="approval-btn approve">通过</button>
+                  <button class="approval-btn reject">驳回</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Stats Bar -->
+            <div class="bottom-bar">
+              <div class="bottom-stat">
+                <div class="num">8</div>
+                <div class="lbl">待审批</div>
+              </div>
+              <div class="bottom-stat">
+                <div class="num" style="color:#EF4444">12</div>
+                <div class="lbl">逾期</div>
+              </div>
+              <div class="bottom-stat">
+                <div class="num" style="color:#10B981">3</div>
+                <div class="lbl">今日新增</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 3: 工作台_商户 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P3 · 工作台_商户<span>Merchant Dashboard</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+            <div class="header">
+              <div class="header-left">
+                <h1>星巴克咖啡</h1>
+                <div class="sub">A座 1F-101 · 面积 120㎡</div>
+              </div>
+              <div class="header-right">
+                <button class="icon-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+                </button>
+                <div class="avatar">星</div>
+              </div>
+            </div>
+            <div class="content">
+              <!-- Contract Strip -->
+              <div class="card-strip">
+                <div class="card-strip-row1">
+                  <div>
+                    <div class="card-strip-title">合同 HT-0086</div>
+                    <div class="card-strip-sub">2024.01.01 — 2026.12.31</div>
+                  </div>
+                  <div class="card-strip-badge">履约中</div>
+                </div>
+                <div class="card-strip-details">
+                  <div>月租 <span>¥86,400</span></div>
+                  <div>物业费 <span>¥8,640</span></div>
+                  <div>递增率 <span>3%/年</span></div>
+                </div>
+              </div>
+
+              <!-- Metrics -->
+              <div class="metrics-row">
+                <div class="metric-item">
+                  <div class="metric-label">合同剩余</div>
+                  <div class="metric-value purple">167天</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">保证金</div>
+                  <div class="metric-value blue">¥52,800</div>
+                </div>
+                <div class="metric-item">
+                  <div class="metric-label">本月账单</div>
+                  <div class="metric-value orange">¥86,400</div>
+                </div>
+              </div>
+
+              <!-- Bills Table -->
+              <div class="section-header">
+                近期账单
+                <span class="more">查看全部 →</span>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>月份</th>
+                    <th class="right">金额</th>
+                    <th class="center">状态</th>
+                    <th class="center">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024年7月</td>
+                    <td class="td-right mono">¥86,400</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待支付</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024年6月</td>
+                    <td class="td-right mono">¥86,400</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024年5月</td>
+                    <td class="td-right mono">¥86,400</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024年4月</td>
+                    <td class="td-right mono">¥86,400</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <!-- Bottom Actions -->
+              <div class="text-btns">
+                <button class="text-btn primary">填报销售</button>
+                <button class="text-btn secondary">申请开票</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 4: 工单列表 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P4 · 工单列表<span>Work Orders</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+            <div class="header">
+              <div class="header-left"><h1>工单</h1></div>
+              <div class="header-right">
+                <button class="icon-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <button class="filter-btn active">待处理</button>
+              <button class="filter-btn">我创建的</button>
+              <button class="filter-btn">已完成</button>
+              <button class="filter-btn">工单池</button>
+            </div>
+            <div class="content">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>优先级</th>
+                    <th>标题</th>
+                    <th>类型</th>
+                    <th class="center">状态</th>
+                    <th class="center">时间</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><span class="status status-red"><span class="status-dot"></span>紧急</span></td>
+                    <td>A座 3F 空调故障报修</td>
+                    <td>报修</td>
+                    <td class="td-center"><span class="status status-blue"><span class="status-dot"></span>处理中</span></td>
+                    <td class="td-center">14:32</td>
+                  </tr>
+                  <tr>
+                    <td><span class="status status-red"><span class="status-dot"></span>高</span></td>
+                    <td>B座 1F 消防设备年检</td>
+                    <td>巡检</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待派单</span></td>
+                    <td class="td-center">13:15</td>
+                  </tr>
+                  <tr>
+                    <td><span class="status status-yellow"><span class="status-dot"></span>中</span></td>
+                    <td>C座 停车场照明维修</td>
+                    <td>维修</td>
+                    <td class="td-center"><span class="status status-blue"><span class="status-dot"></span>处理中</span></td>
+                    <td class="td-center">11:48</td>
+                  </tr>
+                  <tr>
+                    <td><span class="status status-green"><span class="status-dot"></span>低</span></td>
+                    <td>A座 2F 卫生间补货</td>
+                    <td>保洁</td>
+                    <td class="td-center"><span class="status status-gray"><span class="status-dot"></span>待接单</span></td>
+                    <td class="td-center">10:22</td>
+                  </tr>
+                  <tr>
+                    <td><span class="status status-yellow"><span class="status-dot"></span>中</span></td>
+                    <td>B座 2F 电梯异响检查</td>
+                    <td>报修</td>
+                    <td class="td-center"><span class="status status-blue"><span class="status-dot"></span>处理中</span></td>
+                    <td class="td-center">09:05</td>
+                  </tr>
+                  <tr>
+                    <td><span class="status status-green"><span class="status-dot"></span>低</span></td>
+                    <td>公共区域绿植养护</td>
+                    <td>绿化</td>
+                    <td class="td-center"><span class="status status-gray"><span class="status-dot"></span>待接单</span></td>
+                    <td class="td-center">昨天</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <button class="fab">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 5: 审批列表 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P5 · 审批中心<span>Approval Center</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+            <div class="header">
+              <div class="header-left"><h1>审批中心</h1></div>
+              <div class="header-right">
+                <div class="avatar">李</div>
+              </div>
+            </div>
+            <div class="filter-bar">
+              <button class="filter-btn active">待审批<span class="count">5</span></button>
+              <button class="filter-btn">已审批</button>
+            </div>
+            <div class="content">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>类型</th>
+                    <th>标题</th>
+                    <th>提交人</th>
+                    <th class="center">时间</th>
+                    <th class="center">状态</th>
+                    <th class="center">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>合同</td>
+                    <td>星巴克续约申请</td>
+                    <td>张经理</td>
+                    <td class="td-center">5分钟前</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待审批</span></td>
+                    <td class="td-center">
+                      <span class="table-actions">
+                        <span class="act-link">通过</span>
+                        <span class="act-link red">驳回</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>账单</td>
+                    <td>Nike 账单调整</td>
+                    <td>王会计</td>
+                    <td class="td-center">1小时前</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待审批</span></td>
+                    <td class="td-center">
+                      <span class="table-actions">
+                        <span class="act-link">通过</span>
+                        <span class="act-link red">驳回</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>装修</td>
+                    <td>ZARA 2F 进场验收</td>
+                    <td>刘主管</td>
+                    <td class="td-center">3小时前</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待审批</span></td>
+                    <td class="td-center">
+                      <span class="table-actions">
+                        <span class="act-link">通过</span>
+                        <span class="act-link red">驳回</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>意向</td>
+                    <td>优衣库续约意向</td>
+                    <td>赵总监</td>
+                    <td class="td-center">昨天</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待审批</span></td>
+                    <td class="td-center">
+                      <span class="table-actions">
+                        <span class="act-link">通过</span>
+                        <span class="act-link red">驳回</span>
+                      </span>
+                    </td>
+                  </tr>
+                  <tr>
+                    <td>账单</td>
+                    <td>H&M 滞纳金减免</td>
+                    <td>王会计</td>
+                    <td class="td-center">昨天</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待审批</span></td>
+                    <td class="td-center">
+                      <span class="table-actions">
+                        <span class="act-link">通过</span>
+                        <span class="act-link red">驳回</span>
+                      </span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 6: 销售列表 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P6 · 销售填报<span>Sales Reports</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+            <div class="header">
+              <div class="header-left"><h1>销售填报</h1></div>
+              <div class="header-right">
+                <button class="icon-btn">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="sales-strip">
+              <div class="sales-strip-row">
+                <div class="sales-strip-label">本月已报</div>
+                <div class="sales-strip-value">3/5 笔</div>
+              </div>
+              <div class="sales-strip-title">¥2,458,600</div>
+            </div>
+            <div class="filter-bar">
+              <button class="filter-btn active">全部</button>
+              <button class="filter-btn">待审核</button>
+              <button class="filter-btn">已通过</button>
+              <button class="filter-btn">已驳回</button>
+            </div>
+            <div class="content">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>日期</th>
+                    <th class="right">金额</th>
+                    <th>类型</th>
+                    <th class="center">状态</th>
+                    <th class="center">操作</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>2024-07-10</td>
+                    <td class="td-right mono">¥1,245,800</td>
+                    <td>月度销售</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已通过</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024-07-08</td>
+                    <td class="td-right mono">¥856,200</td>
+                    <td>月度销售</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待审核</span></td>
+                    <td class="td-center"><span class="act-link">编辑</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024-07-01</td>
+                    <td class="td-right mono">¥356,600</td>
+                    <td>月度销售</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已通过</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024-06-28</td>
+                    <td class="td-right mono">¥1,189,400</td>
+                    <td>月度销售</td>
+                    <td class="td-center"><span class="status status-red"><span class="status-dot"></span>已驳回</span></td>
+                    <td class="td-center"><span class="act-link">重新填报</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024-06-15</td>
+                    <td class="td-right mono">¥972,300</td>
+                    <td>月度销售</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已通过</span></td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                  <tr>
+                    <td>2024-06-01</td>
+                    <td class="td-right mono">¥1,034,500</td>
+                    <td>月度销售</td>
+                    <td class="status status-green" style="padding-left:12px"><span class="status-dot"></span>已通过</td>
+                    <td class="td-center"><span class="act-link">查看</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 7: 收付概览 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P7 · 收付管理<span>Payment Overview</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+            <div class="header">
+              <div class="header-left"><h1>收付管理</h1></div>
+              <div class="header-right">
+                <div class="avatar">李</div>
+              </div>
+            </div>
+            <div class="content">
+              <!-- KPI Strip -->
+              <div class="kpi-strip">
+                <div class="kpi-strip-row">
+                  <div class="kpi-strip-item">
+                    <div class="kpi-label">本月收款</div>
+                    <div class="kpi-value">¥312.8万</div>
+                    <div class="kpi-sub">↑ 12.3% 环比</div>
+                  </div>
+                  <div class="kpi-strip-item">
+                    <div class="kpi-label">本月付款</div>
+                    <div class="kpi-val-sm">¥185.4万</div>
+                    <div class="kpi-sub" style="opacity:0.7">↓ 3.1% 环比</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Stats Row -->
+              <div class="stats-row">
+                <div class="stat-item">
+                  <div class="stat-value green">¥312.8万</div>
+                  <div class="stat-label">已收</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value red">¥73.7万</div>
+                  <div class="stat-label">未收</div>
+                </div>
+                <div class="stat-item">
+                  <div class="stat-value" style="color:var(--purple)">89笔</div>
+                  <div class="stat-label">笔数</div>
+                </div>
+              </div>
+
+              <!-- Bills Table -->
+              <div class="section-header">
+                近期账单
+                <span class="more">查看全部 →</span>
+              </div>
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>商户</th>
+                    <th>合同号</th>
+                    <th class="right">金额</th>
+                    <th class="center">状态</th>
+                    <th class="center">到期日</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>星巴克</td>
+                    <td class="mono">HT-0086</td>
+                    <td class="td-right mono">¥86,400</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待支付</span></td>
+                    <td class="td-center">07-31</td>
+                  </tr>
+                  <tr>
+                    <td>Nike</td>
+                    <td class="mono">HT-0012</td>
+                    <td class="td-right mono">¥156,000</td>
+                    <td class="td-center"><span class="status status-red"><span class="status-dot"></span>逾期15天</span></td>
+                    <td class="td-center">06-15</td>
+                  </tr>
+                  <tr>
+                    <td>ZARA</td>
+                    <td class="mono">HT-0025</td>
+                    <td class="td-right mono">¥92,300</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center">06-30</td>
+                  </tr>
+                  <tr>
+                    <td>H&M</td>
+                    <td class="mono">HT-0033</td>
+                    <td class="td-right mono">¥78,500</td>
+                    <td class="td-center"><span class="status status-yellow"><span class="status-dot"></span>待支付</span></td>
+                    <td class="td-center">07-15</td>
+                  </tr>
+                  <tr>
+                    <td>优衣库</td>
+                    <td class="mono">HT-0092</td>
+                    <td class="td-right mono">¥120,000</td>
+                    <td class="td-center"><span class="status status-green"><span class="status-dot"></span>已支付</span></td>
+                    <td class="td-center">06-20</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== PAGE 8: 消息中心 ==================== -->
+      <div class="phone-wrapper">
+        <div class="phone-label">P8 · 消息中心<span>Message Center</span></div>
+        <div class="phone">
+          <div class="screen">
+            <div class="status-bar">
+              <div class="time">9:41</div>
+              <div class="status-icons">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.35-.9 4.47-2.36 6.13z"/></svg>
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M15.67 4H14V2h-4v2H8.33C7.6 4 7 4.6 7 5.33v15.33C7 21.4 7.6 22 8.33 22h7.33c.74 0 1.33-.6 1.33-1.33V5.33C17 4.6 16.4 4 15.67 4z"/></svg>
+              </div>
+            </div>
+            <div class="header">
+              <div class="header-left"><h1>消息中心</h1></div>
+              <div class="header-right">
+                <button class="icon-btn" style="background:none;border:none;width:auto;height:auto;font-size:13px;color:var(--primary);font-weight:500;">全部已读</button>
+              </div>
+            </div>
+            <div class="content">
+              <!-- Today -->
+              <div class="date-group-header">今天</div>
+              <div class="msg-row unread">
+                <div class="msg-icon blue">✅</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">合同审批通过</div>
+                    <div class="msg-time">14:30</div>
+                  </div>
+                  <div class="msg-desc">星巴克续约合同已审批通过，请查看</div>
+                </div>
+                <div class="msg-unread"></div>
+              </div>
+              <div class="msg-row unread">
+                <div class="msg-icon orange">⚠️</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">账单逾期提醒</div>
+                    <div class="msg-time">11:20</div>
+                  </div>
+                  <div class="msg-desc">Nike 账单已逾期15天，金额 ¥156,000</div>
+                </div>
+                <div class="msg-unread"></div>
+              </div>
+              <div class="msg-row">
+                <div class="msg-icon green">📋</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">新工单分配</div>
+                    <div class="msg-time">09:45</div>
+                  </div>
+                  <div class="msg-desc">A座3F空调故障报修 · 紧急</div>
+                </div>
+              </div>
+
+              <!-- Yesterday -->
+              <div class="date-group-header">昨天</div>
+              <div class="msg-row">
+                <div class="msg-icon purple">📊</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">月度报表已生成</div>
+                    <div class="msg-time">18:00</div>
+                  </div>
+                  <div class="msg-desc">2024年6月财务月报已生成，请查阅</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="msg-icon blue">💬</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">合同到期提醒</div>
+                    <div class="msg-time">16:30</div>
+                  </div>
+                  <div class="msg-desc">ZARA 合同将于30天后到期</div>
+                </div>
+              </div>
+
+              <!-- Jul 12 -->
+              <div class="date-group-header">7月12日</div>
+              <div class="msg-row">
+                <div class="msg-icon green">💰</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">收款确认</div>
+                    <div class="msg-time">10:15</div>
+                  </div>
+                  <div class="msg-desc">优衣库 ¥120,000 已到账确认</div>
+                </div>
+              </div>
+              <div class="msg-row">
+                <div class="msg-icon purple">🔔</div>
+                <div class="msg-body">
+                  <div class="msg-title-row">
+                    <div class="msg-title">系统通知</div>
+                    <div class="msg-time">08:00</div>
+                  </div>
+                  <div class="msg-desc">平台版本更新至 v2.3.1</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

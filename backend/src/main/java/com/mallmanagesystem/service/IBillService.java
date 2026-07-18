@@ -57,12 +57,32 @@ public interface IBillService extends IService<Bill> {
     List<Bill> getByPeriodId(Long periodId);
 
     /**
-     * 生成月度费用分解表
+     * 生成月度费用分解表（全量）
      *
      * @param contractId 合同ID
      * @return 是否成功
      */
     boolean generateMonthlyFee(Long contractId);
+
+    /**
+     * 生成月度费用分解表（从指定日期开始，用于合同变更重算）。
+     * <p>递增累积与期数仍从头计算（保证 periodNum 与已存在账单接续），
+     * 仅对 monthStart &gt;= startDate 的月份生成费用；startDate 之前的旧数据保持不变。</p>
+     *
+     * @param contractId 合同ID
+     * @param startDate  生效日期（含），仅生成该日期及之后的月份
+     * @return 是否成功
+     */
+    boolean generateMonthlyFee(Long contractId, java.time.LocalDate startDate);
+
+    /**
+     * 删除合同在指定日期及之后的月度费用（物理删除，变更重算前置清理）
+     *
+     * @param contractId 合同ID
+     * @param startDate  起始日期（含）
+     * @return 是否成功
+     */
+    boolean deleteBillsAfterDate(Long contractId, java.time.LocalDate startDate);
 
     /**
      * 删除合同的月度费用分解表

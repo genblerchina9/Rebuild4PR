@@ -5,7 +5,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon total">
-            <Icon name="Receipt" :size="20" />
+            <Receipt :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.totalPlan') }}</div>
@@ -16,7 +16,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon paid">
-            <Icon name="CheckCircle" :size="20" />
+            <CheckCircle :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.totalPaid') }}</div>
@@ -27,7 +27,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon remaining">
-            <Icon name="Clock" :size="20" />
+            <Clock :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.remaining') }}</div>
@@ -38,7 +38,7 @@
       <el-col :span="6">
         <div class="summary-card">
           <div class="summary-icon overdue">
-            <Icon name="AlertCircle" :size="20" />
+            <AlertCircle :size="20" />
           </div>
           <div class="summary-content">
             <div class="summary-label">{{ t('merchant.billing.totalOverdue') }}</div>
@@ -61,11 +61,11 @@
       </div>
       <div class="toolbar-right">
         <el-button type="primary" :loading="generating" :disabled="!contractId" @click="handleGenerate">
-          <Icon name="RefreshCw" :size="14" />
+          <RefreshCw :size="14" />
           {{ t('merchant.paymentPlan.generatePlan') }}
         </el-button>
         <el-button :disabled="!hasData" @click="handleExport">
-          <Icon name="Download" :size="14" />
+          <Download :size="14" />
           {{ t('common.export') }}
         </el-button>
       </div>

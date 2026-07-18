@@ -1,0 +1,36 @@
+# ============================================================
+# Mall Manage System Demo - systemd 服务单元
+# 安装: sudo cp config/mall-demo.service /etc/systemd/system/
+# 启动: sudo systemctl daemon-reload && sudo systemctl enable --now mall-demo
+# ============================================================
+[Unit]
+Description=Mall Manage System Demo Backend (Spring Boot)
+Documentation=file:///opt/mall-demo/README.md
+After=network.target mysql.service redis-server.service
+Wants=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/mall-demo
+
+# 从 .env 加载环境变量（DB/Redis/JWT 等）
+EnvironmentFile=/opt/mall-demo/config/.env
+
+# Java 8 (Eclipse Temurin 8) 启动；激活 prod profile + 外部配置目录
+# Ubuntu 24.04 无 openjdk-8，采用 Adoptium Temurin 8（路径见上）
+ExecStart=/usr/lib/jvm/temurin-8-jdk-amd64/bin/java \
+    -Xms512m -Xmx768m \
+    -XX:+UseG1GC \
+    -Dfile.encoding=UTF-8 \
+    -Dspring.profiles.active=prod \
+    -Dspring.config.additional-location=file:/opt/mall-demo/config/ \
+    -jar /opt/mall-demo/mall-manage-system-1.0.0.jar
+
+Restart=always
+RestartSec=10
+StandardOutput=append:/var/log/mall-demo/systemd-stdout.log
+StandardError=append:/var/log/mall-demo/systemd-stderr.log
+
+[Install]
+WantedBy=multi-user.target

@@ -12,6 +12,10 @@ public class SelfStockBatchVO {
     private Long id;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long orgId;
+    private String orgName;
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long deptId;
+    private String deptName;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long warehouseId;
     private String warehouseName;
@@ -22,12 +26,15 @@ public class SelfStockBatchVO {
     private String batchNo;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long inboundId;
+    private String inboundNo;
     @JsonSerialize(using = ToStringSerializer.class)
     private Long inboundItemId;
     private String inboundDate;
     private Integer originalQty;
     private Integer remainingQty;
     private BigDecimal unitCost;
+    private BigDecimal taxRate;
+    private BigDecimal totalCost;
     private Integer isEstimated;
     private String status;
     private String createBy;

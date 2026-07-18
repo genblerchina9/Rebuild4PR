@@ -19,11 +19,17 @@ public class SelfPurchaseReturnItemVO {
     private String skuCode;
     private String skuName;
     private String specValues;
+    private String skuBarcode;
     private Integer qty;
-    private BigDecimal unitPrice;
+    private BigDecimal taxInclusivePrice;
+    private BigDecimal taxExclusivePrice;
     private BigDecimal taxRate;
     private BigDecimal grossAmount;
     private BigDecimal taxAmount;
     private BigDecimal netAmount;
     private String batchNo;
+    private String inboundNo;
+    private String inboundDate;
+    private String deptName;
+    private String warehouseName;
 }

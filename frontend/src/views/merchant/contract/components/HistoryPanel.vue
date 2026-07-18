@@ -3,7 +3,7 @@
     <!-- 合同链路 -->
     <div v-if="chainData?.chain?.length > 1" class="chain-section">
       <div class="section-title">
-        <Icon name="GitBranch" :size="16" style="margin-right: 6px;" />
+        <GitBranch :size="16" style="margin-right: 6px;" />
         {{ t('merchant.contract.contractChain') }}
       </div>
       <div class="chain-timeline">
@@ -37,7 +37,7 @@
     <!-- 历史版本时间线 -->
     <div class="history-section">
       <div class="section-title">
-        <Icon name="Clock" :size="16" style="margin-right: 6px;" />
+        <Clock :size="16" style="margin-right: 6px;" />
         {{ t('merchant.contract.versionTimeline') }}
       </div>
 
@@ -60,7 +60,7 @@
               </el-tag>
               <span class="version-badge" v-if="item.version">v{{ item.version }}</span>
               <span class="operator" v-if="item.operator">
-                <Icon name="User" :size="12" style="margin-right: 2px;" />
+                <User :size="12" style="margin-right: 2px;" />
                 {{ item.operator }}
               </span>
             </div>
@@ -69,7 +69,7 @@
             </div>
             <div class="history-actions">
               <el-button link type="primary" size="small" @click="handleViewSnapshot(item)">
-                <Icon name="Eye" :size="12" style="margin-right: 4px;" />
+                <Eye :size="12" style="margin-right: 4px;" />
                 {{ t('merchant.contract.viewSnapshot') }}
               </el-button>
             </div>

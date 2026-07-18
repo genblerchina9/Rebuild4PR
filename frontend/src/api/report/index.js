@@ -422,3 +422,151 @@ export function getOverdueDetail(params) {
     params
   })
 }
+
+// ==================== Phase 3: 销售分析报表 ====================
+
+/**
+ * R1 销售日报
+ */
+export function getR1Daily(params) {
+  return request({ url: '/report/sales-analysis/r1-daily', method: 'get', params })
+}
+
+/**
+ * R2 销售月报
+ */
+export function getR2Monthly(params) {
+  return request({ url: '/report/sales-analysis/r2-monthly', method: 'get', params })
+}
+
+/**
+ * R3 销售明细
+ */
+export function getR3Detail(params) {
+  return request({ url: '/report/sales-analysis/r3-detail', method: 'get', params })
+}
+
+/**
+ * R4 销售排行
+ */
+export function getR4Ranking(params) {
+  return request({ url: '/report/sales-analysis/r4-ranking', method: 'get', params })
+}
+
+/**
+ * R5 销售结构
+ */
+export function getR5Structure(params) {
+  return request({ url: '/report/sales-analysis/r5-structure', method: 'get', params })
+}
+
+/**
+ * R6 客单分析
+ */
+export function getR6Customer(params) {
+  return request({ url: '/report/sales-analysis/r6-customer', method: 'get', params })
+}
+
+/**
+ * R7 退货分析
+ */
+export function getR7Return(params) {
+  return request({ url: '/report/sales-analysis/r7-return', method: 'get', params })
+}
+
+/**
+ * R8 销售趋势
+ */
+export function getR8Trend(params) {
+  return request({ url: '/report/sales-analysis/r8-trend', method: 'get', params })
+}
+
+// ==================== Phase 3: 联营分析报表 ====================
+
+/**
+ * R9 佣金点数分析
+ */
+export function getR9Commission(params) {
+  return request({ url: '/report/joint-analysis/r9-commission', method: 'get', params })
+}
+
+/**
+ * R10 履约保函跟踪
+ */
+export function getR10Guarantee(params) {
+  return request({ url: '/report/joint-analysis/r10-guarantee', method: 'get', params })
+}
+
+/**
+ * R11 月结算款监控
+ */
+export function getR11Settlement(params) {
+  return request({ url: '/report/joint-analysis/r11-settlement', method: 'get', params })
+}
+
+/**
+ * R12 商户经营驾驶舱
+ */
+export function getR12Dashboard(params) {
+  return request({ url: '/report/joint-analysis/r12-dashboard', method: 'get', params })
+}
+
+// ==================== Phase 3C: 自营收支报表 ====================
+
+export function getR13Stock(params) {
+  return request({ url: '/self/report/r13', method: 'get', params })
+}
+
+export function getR14StockDetail(params) {
+  return request({ url: '/self/report/r14', method: 'get', params })
+}
+
+export function getR15Purchase(params) {
+  return request({ url: '/self/report/r15', method: 'get', params })
+}
+
+export function getR16PurchaseDetail(params) {
+  return request({ url: '/self/report/r16', method: 'get', params })
+}
+
+export function getR17Sales(params) {
+  return request({ url: '/self/report/r17', method: 'get', params })
+}
+
+export function getR18SalesDetail(params) {
+  return request({ url: '/self/report/r18', method: 'get', params })
+}
+
+export function getR19Profit(params) {
+  return request({ url: '/self/report/r19', method: 'get', params })
+}
+
+// ==================== Phase 4A: 综合报表 ====================
+
+/**
+ * R20 商场总销售对比
+ */
+export function getR20SalesComparison(params) {
+  return request({ url: '/self/report/r20', method: 'get', params })
+}
+
+/**
+ * R21 业务结构占比
+ */
+export function getR21BusinessStructure(params) {
+  return request({ url: '/self/report/r21', method: 'get', params })
+}
+
+/**
+ * R22 坪效综合分析
+ */
+export function getR22AreaEfficiency(params) {
+  return request({ url: '/self/report/r22', method: 'get', params })
+}
+
+/**
+ * R23 经营驾驶舱
+ */
+export function getR23ExecutiveDashboard(params) {
+  return request({ url: '/self/report/r23', method: 'get', params })
+}

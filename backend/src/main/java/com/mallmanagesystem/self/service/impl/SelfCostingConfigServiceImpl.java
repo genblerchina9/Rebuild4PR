@@ -8,6 +8,8 @@ import com.mallmanagesystem.self.entity.SelfCostingConfig;
 import com.mallmanagesystem.self.mapper.SelfCostingConfigMapper;
 import com.mallmanagesystem.self.service.ISelfCostingConfigService;
 import com.mallmanagesystem.self.vo.SelfCostingConfigVO;
+import com.mallmanagesystem.entity.MerchantProduct;
+import com.mallmanagesystem.mapper.MerchantProductMapper;
 import com.mallmanagesystem.util.SecurityUtils;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,6 +37,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class SelfCostingConfigServiceImpl extends ServiceImpl<SelfCostingConfigMapper, SelfCostingConfig>
         implements ISelfCostingConfigService {
+
+    private final MerchantProductMapper productMapper;
 
     private static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
@@ -219,6 +223,15 @@ public class SelfCostingConfigServiceImpl extends ServiceImpl<SelfCostingConfigM
         BeanUtils.copyProperties(config, vo);
         // 配置类型标签
         vo.setConfigTypeLabel(CONFIG_TYPE_LABELS.get(config.getConfigType()));
+        // 目标名称
+        if ("GLOBAL".equals(config.getConfigType())) {
+            vo.setTargetName("全部商品");
+        } else if (config.getTargetId() != null) {
+            MerchantProduct product = productMapper.selectById(config.getTargetId());
+            if (product != null) {
+                vo.setTargetName(product.getProductName());
+            }
+        }
         // 格式化生效日期
         if (config.getEffectiveDate() != null) {
             vo.setEffectiveDate(config.getEffectiveDate().toString());

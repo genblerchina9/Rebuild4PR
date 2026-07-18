@@ -50,4 +50,9 @@ public interface ISelfWarehouseService {
      * 更新仓库状态
      */
     Result<Void> updateStatus(Long id, Integer status);
+
+    /**
+     * 根据部门ID查询库存地点列表
+     */
+    Result<List<SelfWarehouseVO>> listByDept(Long deptId);
 }

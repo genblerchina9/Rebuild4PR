@@ -40,6 +40,10 @@ public class MerchantProductContract implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long contractId;
 
+    /** 合同类型（JOINT=联营合同 / SELF=自营采购合同） */
+    @TableField("contract_type")
+    private String contractType;
+
     /** 关联商户ID */
     @TableField("merchant_id")
     @JsonSerialize(using = ToStringSerializer.class)
@@ -135,4 +139,8 @@ public class MerchantProductContract implements Serializable {
     /** 销售部门名称（联营合同） */
     @TableField(exist = false)
     private String salesDeptName;
+
+    /** 门店名称 */
+    @TableField(exist = false)
+    private String orgName;
 }

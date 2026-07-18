@@ -76,6 +76,7 @@ public class SelfTransferServiceImpl extends ServiceImpl<SelfTransferMapper, Sel
         // 生成调拨单号: TRF + yyyyMMdd + 4位序号
         entity.setTransferNo(generateTransferNo());
         entity.setStatus("DRAFT");
+        entity.setOrgId(SecurityUtils.getCurrentOrgId());
         entity.setCreateBy(SecurityUtils.getCurrentUsername());
         entity.setUpdateBy(SecurityUtils.getCurrentUsername());
 
@@ -255,6 +256,7 @@ public class SelfTransferServiceImpl extends ServiceImpl<SelfTransferMapper, Sel
             // 减少调出仓库库存
             stockService.decreaseStock(
                     transfer.getOrgId(),
+                    transfer.getDeptId(),
                     transfer.getSourceWarehouseId(),
                     item.getSkuId(),
                     item.getQty(),
@@ -315,6 +317,7 @@ public class SelfTransferServiceImpl extends ServiceImpl<SelfTransferMapper, Sel
             // 增加调入仓库库存
             stockService.increaseStock(
                     transfer.getOrgId(),
+                    transfer.getDeptId(),
                     transfer.getTargetWarehouseId(),
                     item.getSkuId(),
                     item.getQty(),
@@ -351,6 +354,7 @@ public class SelfTransferServiceImpl extends ServiceImpl<SelfTransferMapper, Sel
                 // 增加调出仓库库存（回滚之前的减少）
                 stockService.increaseStock(
                         transfer.getOrgId(),
+                        transfer.getDeptId(),
                         transfer.getSourceWarehouseId(),
                         item.getSkuId(),
                         item.getQty(),

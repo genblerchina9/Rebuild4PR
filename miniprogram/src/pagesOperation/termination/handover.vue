@@ -3,7 +3,7 @@
     <scroll-view scroll-y class="handover-scroll" :style="{ height: scrollHeight + 'px' }">
       <!-- 说明 -->
       <view class="tip-card">
-        <text class="tip-icon">&#x1F4E6;</text>
+        <AppIcon name="shop" color="#2563EB" :size="36" />
         <view class="tip-content">
           <text class="tip-title">物品交还确认</text>
           <text class="tip-desc">请确认已将铺位内所有物品清理完毕，并拍照留存。此操作作为辅助凭证记录，不影响退场审批主流程。</text>
@@ -20,11 +20,11 @@
           <view v-for="(img, idx) in imageList" :key="idx" class="image-item" @tap="previewImage(idx)">
             <image :src="img" mode="aspectFill" class="image-thumb"></image>
             <view class="image-remove" @tap.stop="removeImage(idx)">
-              <text>&#x2716;</text>
+              <AppIcon name="close" color="#FFFFFF" :size="28" />
             </view>
           </view>
           <view v-if="imageList.length < 9" class="image-add" @tap="chooseImage">
-            <text class="image-add-icon">&#x2795;</text>
+            <AppIcon name="plus" color="#9AA3B2" :size="56" />
             <text class="image-add-text">添加照片</text>
           </view>
         </view>

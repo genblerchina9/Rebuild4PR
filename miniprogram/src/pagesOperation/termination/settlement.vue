@@ -32,7 +32,7 @@
       <!-- 应付费用明细 -->
       <view v-if="payableItems.length > 0" class="section-card">
         <view class="section-header">
-          <text class="section-icon">&#x1F4B8;</text>
+          <AppIcon name="finance" color="#2563EB" :size="32" />
           <text class="section-title">应付费用</text>
         </view>
         <view class="fee-list">
@@ -49,7 +49,7 @@
       <!-- 应退费用明细 -->
       <view v-if="refundableItems.length > 0" class="section-card">
         <view class="section-header">
-          <text class="section-icon">&#x1F4B0;</text>
+          <AppIcon name="deposit" color="#2563EB" :size="32" />
           <text class="section-title">应退费用</text>
         </view>
         <view class="fee-list">
@@ -65,7 +65,7 @@
 
       <!-- 无费用 -->
       <view v-if="payableItems.length === 0 && refundableItems.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F4CB;</text>
+        <AppIcon name="list" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无结算费用</text>
       </view>
 

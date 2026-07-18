@@ -103,6 +103,26 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 处理路径/参数类型转换异常（如 /{id} 传入非数字）→ 返回 400 而非 500
+     */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleTypeMismatchException(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException e, HttpServletRequest request) {
+        log.warn("参数类型错误 URL: {}, 参数: {}, 值: {}", request.getRequestURI(), e.getName(), e.getValue());
+        return Result.validateFailed("参数格式错误，请检查请求参数");
+    }
+
+    /**
+     * 处理数字格式异常
+     */
+    @ExceptionHandler(java.lang.NumberFormatException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Result<Void> handleNumberFormatException(java.lang.NumberFormatException e, HttpServletRequest request) {
+        log.warn("数字格式错误 URL: {}, 错误: {}", request.getRequestURI(), e.getMessage());
+        return Result.validateFailed("数字参数格式错误");
+    }
+
+    /**
      * 处理空指针异常
      */
     @ExceptionHandler(NullPointerException.class)

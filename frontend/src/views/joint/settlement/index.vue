@@ -33,11 +33,11 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleQuery">
-              <Icon name="Search" :size="14" />
+              <Search :size="14" />
               {{ t('common.search') }}
             </el-button>
             <el-button @click="resetQuery">
-              <Icon name="RefreshCcw" :size="14" />
+              <RefreshCcw :size="14" />
               {{ t('common.reset') }}
             </el-button>
           </el-form-item>
@@ -48,7 +48,7 @@
       <vxe-toolbar ref="toolbarRef" export print custom>
         <template #buttons>
           <el-button type="primary" @click="handleGenerate" v-hasPermi="['joint:settlement:generate']">
-            <Icon name="Plus" :size="14" />
+            <Plus :size="14" />
             {{ t('joint.settlement.generateMonthly') }}
           </el-button>
         </template>
@@ -124,20 +124,20 @@
                 <el-button link type="primary" size="small" @click="handleDetail(row)">{{ t('joint.settlement.detail') }}</el-button>
                 <el-dropdown trigger="click" @command="(cmd) => handleMoreCommand(cmd, row)">
                   <el-button link type="info" size="small" class="op-more">
-                    <Icon name="MoreVertical" :size="14" />
+                    <MoreVertical :size="14" />
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item v-if="row.status === 'DRAFT' && checkPermi(['joint:settlement:confirm'])" command="submitApproval">
-                        <Icon name="Send" :size="14" style="margin-right: 6px;" />
+                        <Send :size="14" style="margin-right: 6px;" />
                         提交审批
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status === 'CONFIRMED' && checkPermi(['joint:settlement:settle'])" command="settle">
-                        <Icon name="Calculator" :size="14" style="margin-right: 6px;" />
+                        <Calculator :size="14" style="margin-right: 6px;" />
                         {{ t('joint.settlement.settle') }}
                       </el-dropdown-item>
                       <el-dropdown-item v-if="row.status === 'SETTLED' && checkPermi(['joint:settlement:pay'])" command="pay">
-                        <Icon name="DollarSign" :size="14" style="margin-right: 6px;" />
+                        <DollarSign :size="14" style="margin-right: 6px;" />
                         {{ t('joint.settlement.pay') }}
                       </el-dropdown-item>
                     </el-dropdown-menu>
@@ -221,7 +221,7 @@
       <div class="detail-page-header">
         <div class="header-left">
           <el-button link @click="handleBack" class="back-btn">
-            <Icon name="ArrowLeft" :size="16" />
+            <ArrowLeft :size="16" />
             {{ t('common.back') }}
           </el-button>
           <span class="bill-no">{{ detailData.settlementNo || '' }}</span>
@@ -229,15 +229,15 @@
         </div>
         <div class="header-actions">
           <el-button @click="handlePrint">
-            <Icon name="Printer" :size="14" />
+            <Printer :size="14" />
             {{ t('joint.settlement.print') || '打印' }}
           </el-button>
           <el-button v-if="showSubmitApprovalBtn" type="primary" @click="handleSubmitApproval" v-hasPermi="['joint:settlement:confirm']">
-            <Icon name="Send" :size="14" />
+            <Send :size="14" />
             提交审批
           </el-button>
           <el-button v-if="showApprovalBtn" type="primary" @click="approvalDialogVisible = true">
-            <Icon name="CheckCircle" :size="14" />
+            <CheckCircle :size="14" />
             审批
           </el-button>
           <el-button v-if="detailData.status === 'CONFIRMED'" type="success" @click="handleSettleDetail" v-hasPermi="['joint:settlement:settle']">{{ t('joint.settlement.executeSettle') }}</el-button>
@@ -248,7 +248,7 @@
       <!-- 基本信息 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="card-title"><Icon name="FileText" :size="16" /> {{ t('joint.settlement.basicInfo') || '基本信息' }}</span>
+          <span class="card-title"><FileText :size="16" /> {{ t('joint.settlement.basicInfo') || '基本信息' }}</span>
         </template>
         <div class="info-grid">
           <div class="info-col">
@@ -313,7 +313,7 @@
       <!-- 金额汇总 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="card-title"><Icon name="Calculator" :size="16" /> {{ t('joint.settlement.amountSummary') }}</span>
+          <span class="card-title"><Calculator :size="16" /> {{ t('joint.settlement.amountSummary') }}</span>
         </template>
         <div class="info-grid">
           <div class="info-col">
@@ -362,7 +362,7 @@
       <!-- 商品销售明细 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="card-title"><Icon name="ShoppingCart" :size="16" /> {{ t('joint.settlement.productSalesDetail') }}</span>
+          <span class="card-title"><ShoppingCart :size="16" /> {{ t('joint.settlement.productSalesDetail') }}</span>
         </template>
         <el-table
           v-if="(detailData.items || []).length > 0"
@@ -412,7 +412,7 @@
       <!-- 费用明细 -->
       <el-card shadow="never" class="detail-card">
         <template #header>
-          <span class="card-title"><Icon name="List" :size="16" /> {{ t('joint.settlement.feeDetail') }}</span>
+          <span class="card-title"><List :size="16" /> {{ t('joint.settlement.feeDetail') }}</span>
         </template>
         <el-table
           v-if="(detailData.fees || []).length > 0"
@@ -457,7 +457,7 @@
       <!-- 清算操作表单 (仅CONFIRMED状态显示) -->
       <el-card v-if="detailData.status === 'CONFIRMED'" shadow="never" class="detail-card">
         <template #header>
-          <span class="card-title"><Icon name="Settings" :size="16" /> {{ t('joint.settlement.settleAction') }}</span>
+          <span class="card-title"><Settings :size="16" /> {{ t('joint.settlement.settleAction') }}</span>
         </template>
         <el-form :model="settleForm" label-width="100px" size="default">
           <el-row :gutter="20">
@@ -478,9 +478,9 @@
       <!-- 底部信息栏 -->
       <div class="detail-footer">
         <div class="footer-info">
-          <span><Icon name="Clock" :size="14" /> {{ t('common.createTime') }}：{{ detailData.createTime || '-' }}</span>
-          <span><Icon name="User" :size="14" /> {{ t('common.creator') }}：{{ detailData.createBy || '-' }}</span>
-          <span><Icon name="Edit3" :size="14" /> {{ t('common.lastUpdate') }}：{{ detailData.updateTime || '-' }}</span>
+          <span><Clock :size="14" /> {{ t('common.createTime') }}：{{ detailData.createTime || '-' }}</span>
+          <span><User :size="14" /> {{ t('common.creator') }}：{{ detailData.createBy || '-' }}</span>
+          <span><Edit :size="14" /> {{ t('common.lastUpdate') }}：{{ detailData.updateTime || '-' }}</span>
         </div>
       </div>
 
@@ -510,6 +510,7 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
@@ -531,6 +532,7 @@ import JointSettlementPrintTemplate from '@/components/PrintPreview/templates/Jo
 import ApprovalForm from '@/components/workflow/ApprovalForm.vue'
 
 const { t } = useI18n()
+const route = useRoute()
 const userStore = useUserStore()
 
 // ========== 列表相关 ==========
@@ -892,6 +894,10 @@ const getSettlementModeLabel = (mode) => {
 }
 
 onMounted(() => {
+  const id = route.query.id
+  if (id) {
+    handleDetail({ id })
+  }
   nextTick(() => {
     if (tableRef.value && toolbarRef.value) {
       tableRef.value.connect(toolbarRef.value)

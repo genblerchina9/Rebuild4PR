@@ -11,7 +11,9 @@ public class SelfWarehouseDTO {
     private Long deptId;
     private String warehouseCode;
     private String warehouseName;
-    private String warehouseType;
+    private String locationType;
+    private Integer allowSales;
+    private Long shopId;
     private Long managerId;
     private String managerName;
     private String address;

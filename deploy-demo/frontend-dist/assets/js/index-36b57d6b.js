@@ -1,0 +1,1 @@
+import{_,l as o,e as c,f as t,w as n,g as d,ak as r,ac as l}from"./index-a9e1e51f.js";const p={},i={class:"page-container"};function f(m,e){const a=r,s=l;return o(),c("div",i,[t(s,null,{header:n(()=>[...e[0]||(e[0]=[d("span",null,"商场概览",-1)])]),default:n(()=>[t(a,{description:"功能开发中..."})]),_:1})])}const x=_(p,[["render",f],["__scopeId","data-v-be60d262"]]);export{x as default};

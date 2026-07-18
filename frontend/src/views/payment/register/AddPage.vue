@@ -4,7 +4,7 @@
     <div class="page-header">
       <div class="page-header-left">
         <el-button link @click="$router.back()" class="back-btn">
-          <Icon name="ArrowLeft" :size="18" />
+          <ArrowLeft :size="18" />
           返回
         </el-button>
         <h1 class="page-title">{{ t('paymentMgmt.register.title') }}</h1>
@@ -47,7 +47,7 @@
               </el-select>
             </div>
             <div v-else class="merchant-locked">
-              <Icon name="Lock" :size="14" class="lock-icon" />
+              <Lock :size="14" class="lock-icon" />
               <span class="merchant-name">{{ merchantName }}</span>
               <span class="change-btn" @click="unlockMerchant">
                 {{ t('paymentMgmt.register.changeMerchant') }}
@@ -153,7 +153,7 @@
                 size="small"
                 @click="removeBill($index)"
               >
-                <Icon name="X" :size="14" />
+                <X :size="14" />
               </el-button>
             </template>
           </el-table-column>
@@ -279,7 +279,7 @@
       <div class="collapse-trigger" @click="toggleCollapse('offset')">
         <div class="collapse-trigger-left">
           <span :class="['collapse-arrow', { open: collapseActiveNames.includes('offset') }]">
-            <Icon name="ChevronRight" :size="12" />
+            <ChevronRight :size="12" />
           </span>
           <span class="pr-card-head-icon" style="width: 22px; height: 22px; font-size: 12px">抵</span>
           {{ t('paymentMgmt.register.prepaymentOffset') }}
@@ -364,7 +364,7 @@
       <div class="collapse-trigger" @click="toggleCollapse('docs')">
         <div class="collapse-trigger-left">
           <span :class="['collapse-arrow', { open: collapseActiveNames.includes('docs') }]">
-            <Icon name="ChevronRight" :size="12" />
+            <ChevronRight :size="12" />
           </span>
           <span class="pr-card-head-icon" style="width: 22px; height: 22px; font-size: 12px">证</span>
           {{ t('paymentMgmt.register.voucherAndInvoice') }}
@@ -416,7 +416,7 @@
               <template v-if="invoices.length > 0">
                 <div v-for="inv in invoices" :key="inv.id" class="file-card">
                   <div class="file-icon invoice-icon">
-                    <Icon name="Receipt" :size="18" />
+                    <Receipt :size="18" />
                   </div>
                   <div class="file-info">
                     <div class="file-name">{{ inv.invoiceNo || inv.requestNo || '发票' }}</div>
@@ -485,7 +485,7 @@
           style="flex: 1"
         >
           <template #prefix>
-            <Icon name="Search" :size="14" />
+            <Search :size="14" />
           </template>
         </el-input>
         <el-select

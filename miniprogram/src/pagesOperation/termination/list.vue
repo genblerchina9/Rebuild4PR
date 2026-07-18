@@ -1,22 +1,30 @@
-<template>
-  <view class="termination-page">
-    <!-- 状态筛选 -->
-    <scroll-view scroll-x class="filter-tabs">
-      <view
-        v-for="tab in statusTabs"
-        :key="tab.key"
-        class="filter-tab"
-        :class="{ active: activeStatus === tab.key }"
-        @tap="switchStatus(tab.key)"
-      >
-        <text>{{ tab.label }}</text>
+﻿<template>
+  <view class="tm-page">
+    <!-- 渐变标题头（蓝） -->
+    <view class="grad-head">
+      <view class="decor"></view>
+      <view class="g-title">退场管理</view>
+      <view class="g-sub">共 {{ list.length }} 条退场记录</view>
+    </view>
+
+    <!-- 胶囊筛选 -->
+    <scroll-view scroll-x class="filters" :show-scrollbar="false">
+      <view class="filters-inner">
+        <view
+          v-for="tab in statusTabs"
+          :key="tab.key"
+          :class="['filter', { on: activeStatus === tab.key }]"
+          @tap="switchStatus(tab.key)"
+        >
+          <text>{{ tab.label }}</text>
+        </view>
       </view>
     </scroll-view>
 
     <!-- 列表 -->
     <scroll-view
       scroll-y
-      class="list-scroll"
+      class="tm-scroll"
       :style="{ height: scrollHeight + 'px' }"
       @scrolltolower="loadMore"
       refresher-enabled
@@ -24,73 +32,44 @@
       @refresherrefresh="onRefresh"
     >
       <!-- 空状态 -->
-      <view v-if="!loading && list.length === 0" class="page-empty">
-        <text class="empty-icon">&#x1F6AA;</text>
+      <view v-if="!loading && list.length === 0" class="empty">
+        <AppIcon name="termination" color="#C7C7CC" :size="80" />
         <text class="empty-text">暂无退场记录</text>
       </view>
 
-      <!-- 退场卡片 -->
-      <view
-        v-for="item in list"
-        :key="item.id"
-        class="card"
-        @tap="goDetail(item.id)"
-      >
-        <!-- 头部: 退场编号 + 状态 -->
-        <view class="card-header">
-          <view class="card-title-wrap">
-            <text class="card-title">{{ item.terminationNo || '-' }}</text>
-            <text class="card-sub">{{ item.merchantName || '-' }}</text>
+      <!-- 退场卡列表 -->
+      <view class="list-card" v-if="list.length > 0">
+        <view
+          v-for="item in list"
+          :key="item.id"
+          class="li-item"
+          @tap="goDetail(item.id)"
+        >
+          <view class="li-ico" :style="{ background: iconBg(item.status) }">
+            <AppIcon name="termination" color="#1C1C1E" :size="36" />
           </view>
-          <view class="status-badge" :class="'status-' + getStatusType(item.status)">
-            <text>{{ getStatusLabel(item.status) }}</text>
+          <view class="li-txt">
+            <text class="li-t">{{ item.merchantName || '-' }}</text>
+            <text class="li-s">{{ item.terminationNo || '-' }} · {{ item.shopName || '-' }}</text>
+            <text class="li-s2">{{ getTypeLabel(item.terminationType) }} · 退场 {{ formatDate(item.exitDate) }}</text>
           </view>
-        </view>
-
-        <!-- 信息行 -->
-        <view class="card-body">
-          <view class="info-row">
-            <view class="info-item">
-              <text class="info-label">铺位</text>
-              <text class="info-value">{{ item.shopName || '-' }}</text>
+          <view class="li-right">
+            <view :class="['badge', 'badge--' + getStatusType(item.status)]">
+              <text>{{ getStatusLabel(item.status) }}</text>
             </view>
-            <view class="info-item">
-              <text class="info-label">退场类型</text>
-              <text class="info-value">{{ getTypeLabel(item.terminationType) }}</text>
+            <view class="step-dots">
+              <view v-for="(step, idx) in steps" :key="idx"
+                class="step-dot"
+                :class="{ done: idx < getStepIndex(item), current: idx === getStepIndex(item) }">
+              </view>
             </view>
+            <text class="li-time">{{ getStepLabel(item) }}</text>
           </view>
-          <view class="info-row">
-            <view class="info-item">
-              <text class="info-label">退场日期</text>
-              <text class="info-value">{{ formatDate(item.exitDate) }}</text>
-            </view>
-            <view class="info-item">
-              <text class="info-label">合同编号</text>
-              <text class="info-value">{{ item.contractNo || '-' }}</text>
-            </view>
-          </view>
-        </view>
-
-        <!-- 底部：进度指示 -->
-        <view class="card-footer">
-          <view class="step-dots">
-            <view v-for="(step, idx) in steps" :key="idx"
-              class="step-dot"
-              :class="{ done: idx < getStepIndex(item), current: idx === getStepIndex(item) }">
-            </view>
-          </view>
-          <text class="step-label">{{ getStepLabel(item) }}</text>
-          <text class="card-arrow">&#x203A;</text>
         </view>
       </view>
 
-      <!-- 加载更多 -->
-      <view v-if="loading" class="loading-more">
-        <text>加载中...</text>
-      </view>
-      <view v-if="!loading && noMore && list.length > 0" class="loading-more">
-        <text>没有更多了</text>
-      </view>
+      <view v-if="loading" class="loading-more"><text>加载中...</text></view>
+      <view v-if="!loading && noMore && list.length > 0" class="loading-more"><text>没有更多了</text></view>
     </scroll-view>
   </view>
 </template>
@@ -161,9 +140,17 @@ function getStepLabel(item) {
   return ''
 }
 
+// 图标软背景（按状态）
+function iconBg(s) {
+  if (s === 'COMPLETED') return '#EAFBEF'
+  if (s === 'CANCELLED') return '#FFEEEE'
+  if (s === 'PENDING' || s === 'TERMINATING') return '#FFF1E0'
+  return '#EBF3FF'
+}
+
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  scrollHeight.value = sysInfo.windowHeight - 88
+  scrollHeight.value = sysInfo.windowHeight - 200
   loadData()
 })
 
@@ -232,72 +219,201 @@ function goDetail(id) {
 </script>
 
 <style lang="scss" scoped>
-.termination-page {
+.tm-page {
   min-height: 100vh;
-  background-color: $bg-page;
+  background: #F4F6FB;
   display: flex;
   flex-direction: column;
 }
 
-.filter-tabs {
-  white-space: nowrap; padding: 16rpx 32rpx; background: $bg-card; flex-shrink: 0;
+/* 渐变标题头（蓝） */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 32rpx 36rpx 40rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
+}
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
 }
 
-.filter-tab {
-  display: inline-block; padding: 12rpx 28rpx; border-radius: 40rpx;
-  font-size: 26rpx; font-weight: 500; color: $text-secondary;
-  background: $bg-page; border: 2rpx solid $border-color; margin-right: 16rpx;
-  &.active { background: $brand-primary; color: #fff; border-color: $brand-primary; }
+/* 胶囊筛选 */
+.filters {
+  white-space: nowrap;
+  padding: 24rpx 28rpx 16rpx;
+  flex-shrink: 0;
+}
+.filters-inner {
+  display: inline-flex;
+  gap: 18rpx;
+}
+.filter {
+  display: inline-flex;
+  align-items: center;
+  padding: 14rpx 34rpx;
+  border-radius: 36rpx;
+  font-size: 26rpx;
+  color: #6E7585;
+  background: #fff;
+  box-shadow: 0 4rpx 12rpx rgba(28,34,48,0.05);
+  flex-shrink: 0;
+}
+.filter.on {
+  background: #3B6FE0;
+  color: #fff;
+  font-weight: 600;
 }
 
-.list-scroll { flex: 1; padding-bottom: 32rpx; }
-
-.card {
-  background: $bg-card; border-radius: $radius-md;
-  margin: 16rpx 32rpx; padding: 28rpx; box-shadow: $shadow-card;
-  &:active { transform: scale(0.985); }
+.tm-scroll {
+  flex: 1;
 }
 
-.card-header {
-  display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20rpx;
+/* 白卡列表 */
+.list-card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 0 28rpx 28rpx;
+  padding: 8rpx 28rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.li-item {
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #F2F4F8;
+}
+.li-item:last-child {
+  border-bottom: none;
+}
+.li-ico {
+  width: 76rpx; height: 76rpx;
+  border-radius: 22rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.li-emoji {
+  font-size: 36rpx;
+}
+.li-txt {
+  flex: 1;
+  min-width: 0;
+}
+.li-t {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1A1F36;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-top: 6rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-s2 {
+  display: block;
+  font-size: 22rpx;
+  color: #B8BFCC;
+  margin-top: 4rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.li-right {
+  text-align: right;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8rpx;
+}
+.li-time {
+  font-size: 22rpx;
+  color: #B8BFCC;
 }
 
-.card-title-wrap { flex: 1; min-width: 0; }
-
-.card-title {
-  display: block; font-size: 28rpx; font-weight: 600; color: $text-primary;
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+/* 进度点 */
+.step-dots {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
 }
-
-.card-sub { display: block; font-size: 22rpx; color: $text-muted; margin-top: 4rpx; }
-
-.status-badge {
-  display: inline-flex; align-items: center; padding: 6rpx 16rpx;
-  border-radius: 8rpx; font-size: 22rpx; font-weight: 600; flex-shrink: 0; margin-left: 16rpx;
-}
-.status-success { background: #E6FFF5; color: $color-success; }
-.status-primary { background: #E8EEFF; color: $brand-primary; }
-.status-warning { background: #FFF8E6; color: #D49800; }
-.status-info { background: #F0F2F5; color: $color-info; }
-.status-danger { background: #FFF0F0; color: $color-danger; }
-
-.card-body { margin-bottom: 16rpx; }
-.info-row { display: flex; gap: 24rpx; margin-bottom: 8rpx; }
-.info-item { flex: 1; }
-.info-label { font-size: 22rpx; color: $text-muted; display: block; }
-.info-value { font-size: 24rpx; color: $text-primary; font-weight: 500; display: block; margin-top: 4rpx; }
-
-.card-footer {
-  display: flex; align-items: center; padding-top: 16rpx; border-top: 2rpx solid $bg-page;
-}
-.step-dots { display: flex; align-items: center; gap: 8rpx; }
 .step-dot {
-  width: 12rpx; height: 12rpx; border-radius: 50%; background: $border-color;
-  &.done { background: $color-success; }
-  &.current { background: $brand-primary; width: 20rpx; border-radius: 6rpx; }
+  width: 12rpx; height: 12rpx;
+  border-radius: 50%;
+  background: #E4E8F0;
 }
-.step-label { flex: 1; font-size: 22rpx; color: $text-muted; margin-left: 12rpx; }
-.card-arrow { font-size: 32rpx; color: $text-muted; }
+.step-dot.done {
+  background: #33A45E;
+}
+.step-dot.current {
+  background: #3B6FE0;
+  width: 20rpx;
+  border-radius: 6rpx;
+}
 
-.loading-more { text-align: center; padding: 24rpx; font-size: 24rpx; color: $text-muted; }
+/* 状态徽章 */
+.badge {
+  display: inline-block;
+  padding: 5rpx 18rpx;
+  border-radius: 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.badge--primary { background: #EBF3FF; color: #3B6FE0; }
+.badge--success { background: #EAFBEF; color: #33A45E; }
+.badge--warning { background: #FFF1E0; color: #FA8C16; }
+.badge--danger { background: #FFEEEE; color: #F5483B; }
+.badge--info { background: #F2F4F8; color: #6E7585; }
+
+/* 空状态 */
+.empty {
+  text-align: center;
+  padding: 140rpx 0;
+}
+.empty-icon {
+  font-size: 96rpx;
+  display: block;
+}
+.empty-text {
+  font-size: 28rpx;
+  color: #9AA3B2;
+  display: block;
+  margin-top: 20rpx;
+}
+
+.loading-more {
+  text-align: center;
+  padding: 28rpx;
+  font-size: 24rpx;
+  color: #B8BFCC;
+}
 </style>

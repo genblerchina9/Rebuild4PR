@@ -1,0 +1,1 @@
+import{a7 as t}from"./index-a9e1e51f.js";function n(e){return t.get(`/merchant/payment-voucher/plan/${e}`)}function o(e,r){return t.put(`/merchant/payment-voucher/process/${e}`,r)}function u(e,r){return t.put(`/merchant/payment-voucher/reject/${e}`,r)}export{n as g,o as p,u as r};

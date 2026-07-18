@@ -1,0 +1,1 @@
+import{_,l as c,e as o,f as t,w as a,g as d,ak as r,ac as l}from"./index-a9e1e51f.js";const p={},i={class:"page-container"};function f(m,e){const n=r,s=l;return c(),o("div",i,[t(s,null,{header:a(()=>[...e[0]||(e[0]=[d("span",null,"客流报表",-1)])]),default:a(()=>[t(n,{description:"功能开发中..."})]),_:1})])}const x=_(p,[["render",f],["__scopeId","data-v-d7b1cdea"]]);export{x as default};

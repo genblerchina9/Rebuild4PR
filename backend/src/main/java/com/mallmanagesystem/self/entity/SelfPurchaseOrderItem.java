@@ -27,6 +27,24 @@ public class SelfPurchaseOrderItem implements Serializable {
     @JsonSerialize(using = ToStringSerializer.class)
     private Long skuId;
 
+    @TableField("purchase_uom")
+    private String purchaseUom;
+
+    @TableField("conversion_rate")
+    private BigDecimal conversionRate;
+
+    @TableField("base_qty")
+    private Integer baseQty;
+
+    @TableField("is_gift")
+    private Integer isGift;
+
+    @TableField("product_code")
+    private String productCode;
+
+    @TableField("retail_price")
+    private BigDecimal retailPrice;
+
     @TableField("sku_code")
     private String skuCode;
 
@@ -39,8 +57,11 @@ public class SelfPurchaseOrderItem implements Serializable {
     @TableField("qty")
     private Integer qty;
 
-    @TableField("unit_price")
-    private BigDecimal unitPrice;
+    @TableField("tax_inclusive_price")
+    private BigDecimal taxInclusivePrice;
+
+    @TableField("tax_exclusive_price")
+    private BigDecimal taxExclusivePrice;
 
     @TableField("tax_rate")
     private BigDecimal taxRate;

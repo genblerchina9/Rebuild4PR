@@ -9,6 +9,9 @@ public class SelfInboundQueryDTO {
     private String keyword;
     private Long supplierId;
     private Long warehouseId;
+    private Long storeId;
+    private Long deptId;
+    private String orderType;
     private String status;
     private String startDate;
     private String endDate;

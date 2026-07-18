@@ -10,7 +10,7 @@
         </div>
         <div class="page-header-right">
           <el-button type="primary" @click="handleAdd">
-            <Icon name="Plus" :size="16" style="margin-right: 4px" />
+            <Plus :size="16" style="margin-right: 4px" />
             新增凭证
           </el-button>
         </div>
@@ -37,7 +37,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="loadData">
-              <Icon name="Search" :size="16" />
+              <Search :size="16" />
               查询
             </el-button>
             <el-button @click="resetFilters">重置</el-button>
@@ -118,7 +118,7 @@
       <div class="edit-topbar">
         <div class="edit-topbar-left">
           <el-button @click="handleBack">
-            <Icon name="ArrowLeft" :size="16" style="margin-right: 4px" />
+            <ArrowLeft :size="16" style="margin-right: 4px" />
             返回列表
           </el-button>
           <h2 class="edit-title">{{ isEdit ? '编辑凭证' : '新增凭证' }}</h2>
@@ -126,7 +126,7 @@
         <div class="edit-topbar-right">
           <el-button @click="handleBack">取消</el-button>
           <el-button type="primary" :loading="submitLoading" @click="handleSubmit">
-            <Icon name="Save" :size="16" style="margin-right: 4px" />
+            <Save :size="16" style="margin-right: 4px" />
             保存
           </el-button>
         </div>
@@ -222,13 +222,13 @@
             <div class="section-header">
               <h4 class="section-title">分录定义</h4>
               <el-button type="primary" size="small" @click="addEntry">
-                <Icon name="Plus" :size="14" style="margin-right: 4px" />
+                <Plus :size="14" style="margin-right: 4px" />
                 添加分录
               </el-button>
             </div>
             <div class="section-body" style="padding: 0;">
               <div v-if="form.entries.length === 0" class="entry-empty">
-                <Icon name="FileText" :size="32" style="color: var(--text-quaternary)" />
+                <FileText :size="32" style="color: var(--text-quaternary)" />
                 <p>暂无分录，请点击上方按钮添加</p>
               </div>
 
@@ -266,7 +266,7 @@
                     >
                       <td style="text-align:center" class="drag-cell">
                         <span class="drag-handle" title="拖拽排序">
-                          <Icon name="GripVertical" :size="16" />
+                          <GripVertical :size="16" />
                         </span>
                       </td>
                       <td style="text-align:center">{{ index + 1 }}</td>
@@ -306,7 +306,7 @@
                       </td>
                       <td style="text-align:center">
                         <el-button type="danger" size="small" link @click="removeEntry(index)">
-                          <Icon name="Trash2" :size="14" />
+                          <Trash2 :size="14" />
                         </el-button>
                       </td>
                     </tr>
@@ -320,7 +320,7 @@
                             </span>
                             <div class="sql-expand-actions">
                               <el-button size="small" @click="openSqlMaximize(index)">
-                                <Icon name="Maximize2" :size="14" style="margin-right: 4px" />
+                                <Maximize2 :size="14" style="margin-right: 4px" />
                                 放大编辑
                               </el-button>
                               <el-button size="small" @click="expandedEntryIndex = -1">收起</el-button>
@@ -344,16 +344,16 @@
               <!-- 拖拽排序 - 移动上下按钮 -->
               <div v-if="form.entries.length > 1" class="drag-hint">
                 <span class="drag-hint-text">
-                  <Icon name="GripVertical" :size="14" style="margin-right: 4px" />
+                  <GripVertical :size="14" style="margin-right: 4px" />
                   拖拽左侧手柄可调整分录顺序，也可使用上下移动：
                 </span>
                 <template v-for="(entry, idx) in form.entries" :key="'move-' + entry.entryInx">
                   <span v-if="form.entries.length > 1" class="drag-move-btns">
                     <el-button size="small" :disabled="idx === 0" @click="moveEntry(idx, -1)">
-                      <Icon name="ArrowUp" :size="12" />
+                      <ArrowUp :size="12" />
                     </el-button>
                     <el-button size="small" :disabled="idx === form.entries.length - 1" @click="moveEntry(idx, 1)">
-                      <Icon name="ArrowDown" :size="12" />
+                      <ArrowDown :size="12" />
                     </el-button>
                     <span class="drag-move-label">{{ entry.entryName || '分录#' + (idx + 1) }}</span>
                   </span>
@@ -400,7 +400,7 @@
       </div>
       <div class="auth-toolbar">
         <el-button type="primary" size="small" @click="showUserSelector = true">
-          <Icon name="UserPlus" :size="14" style="margin-right: 4px" />
+          <UserPlus :size="14" style="margin-right: 4px" />
           添加用户
         </el-button>
       </div>
@@ -411,7 +411,7 @@
         <el-table-column label="操作" width="70" align="center">
           <template #default="{ $index }">
             <el-button type="danger" size="small" link @click="removeAuthUser($index)">
-              <Icon name="Trash2" :size="14" />
+              <Trash2 :size="14" />
             </el-button>
           </template>
         </el-table-column>

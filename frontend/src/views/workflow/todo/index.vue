@@ -60,12 +60,12 @@
             </el-button>
             <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
               <el-button link type="info" size="small" class="op-more">
-                <Icon name="MoreVertical" :size="14" />
+                <MoreVertical :size="14" />
               </el-button>
               <template #dropdown>
                 <el-dropdown-menu>
                   <el-dropdown-item v-if="row.allowTransfer" command="transfer">
-                    <Icon name="Forward" :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
+                    <Forward :size="14" style="margin-right: 6px; color: var(--el-color-warning);" />
                     {{ t('workflow.todo.transfer') }}
                   </el-dropdown-item>
                 </el-dropdown-menu>

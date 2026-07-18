@@ -7,7 +7,7 @@
         <p class="page-subtitle">{{ t('systemMgmt.sysConfig.subtitle') }}</p>
       </div>
       <el-button type="primary" :loading="saving" @click="handleSave">
-        <Icon name="Save" :size="16" />
+        <Save :size="16" />
         <span style="margin-left: 6px;">{{ t('common.save') }}</span>
       </el-button>
     </div>

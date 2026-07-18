@@ -13,7 +13,7 @@
       <div class="brand-content">
         <!-- 品牌图标 -->
         <div class="brand-icon">
-          <Icon name="Building2" :size="48" color="#C49A6C" />
+          <Building2 :size="48" color="#C49A6C" />
         </div>
 
         <!-- 品牌标题 -->
@@ -23,15 +23,15 @@
         <!-- 功能特性列表 -->
         <div class="features-list">
           <div class="feature-item">
-            <Icon name="Shield" :size="20" color="#E8D5BC" />
+            <Shield :size="20" color="#E8D5BC" />
             <span>{{ t('login.featureSecurity') }}</span>
           </div>
           <div class="feature-item">
-            <Icon name="Zap" :size="20" color="#E8D5BC" />
+            <Zap :size="20" color="#E8D5BC" />
             <span>{{ t('login.featureEfficiency') }}</span>
           </div>
           <div class="feature-item">
-            <Icon name="BarChart3" :size="20" color="#E8D5BC" />
+            <BarChart3 :size="20" color="#E8D5BC" />
             <span>{{ t('login.featureInsight') }}</span>
           </div>
         </div>
@@ -68,7 +68,7 @@
               @keyup.enter="handleLogin"
             >
               <template #prefix>
-                <Icon name="User" :size="18" />
+                <User :size="18" />
               </template>
             </el-input>
           </el-form-item>
@@ -84,7 +84,7 @@
               @keyup.enter="handleLogin"
             >
               <template #prefix>
-                <Icon name="Lock" :size="18" />
+                <Lock :size="18" />
               </template>
             </el-input>
           </el-form-item>
@@ -99,7 +99,7 @@
               @keyup.enter="handleLogin"
             >
               <template #prefix>
-                <Icon name="Building" :size="18" />
+                <Building :size="18" />
               </template>
               <el-option
                 v-for="org in organizations"
@@ -126,7 +126,7 @@
                 style="flex: 1"
               >
                 <template #prefix>
-                  <Icon name="Key" :size="18" />
+                  <Key :size="18" />
                 </template>
               </el-input>
               <div class="captcha-image" @click="getCaptcha">

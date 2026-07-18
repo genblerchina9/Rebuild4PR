@@ -1,62 +1,69 @@
 <template>
   <view class="form-page">
+    <!-- ========== 渐变标题头 ========== -->
+    <view class="grad-head" :style="{ paddingTop: (statusBarPx + 12) + 'px' }">
+      <view class="decor"></view>
+      <view class="head-back" @tap="goBack">
+        <AppIcon name="arrowLeft" color="#FFFFFF" :size="40" />
+      </view>
+      <view class="g-title">{{ isEdit ? '修改销售数据' : '填报今日销售' }}</view>
+      <view class="g-sub">准确填报营业数据，助力运营分析</view>
+    </view>
+
     <scroll-view scroll-y class="form-scroll" :style="{ height: scrollHeight + 'px' }">
 
-      <!-- 基本信息 -->
-      <view class="section-card">
-        <view class="section-header">
-          <text class="section-title">{{ isEdit ? '修改销售数据' : '填报今日销售' }}</text>
-        </view>
+      <!-- ========== 基本信息 ========== -->
+      <view class="card">
+        <view class="card-title">基本信息</view>
 
         <!-- 商户选择 -->
         <view v-if="showMerchantSelect" class="form-item">
-          <text class="form-label">商户</text>
+          <text class="form-label">商户 <text class="req">*</text></text>
           <view class="form-picker" @click="showMerchantPicker">
-            <text :class="{ placeholder: !form.merchantName }">{{ form.merchantName || '请选择商户' }}</text>
-            <text class="picker-arrow">&#x203A;</text>
+            <text :class="{ ph: !form.merchantName }">{{ form.merchantName || '请选择商户' }}</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
 
         <!-- 合同选择 -->
         <view v-if="showContractSelect" class="form-item">
-          <text class="form-label">合同</text>
+          <text class="form-label">合同 <text class="req">*</text></text>
           <view class="form-picker" @click="showContractPicker">
-            <text :class="{ placeholder: !form.contractNo }">{{ form.contractNo || '请选择合同' }}</text>
-            <text class="picker-arrow">&#x203A;</text>
+            <text :class="{ ph: !form.contractNo }">{{ form.contractNo || '请选择合同' }}</text>
+            <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
           </view>
         </view>
 
         <!-- 日期 -->
         <view class="form-item">
-          <text class="form-label">上报日期</text>
+          <text class="form-label">上报日期 <text class="req">*</text></text>
           <picker v-if="!isEdit" mode="date" :value="form.reportDate" @change="onDateChange">
             <view class="form-picker">
-              <text :class="{ placeholder: !form.reportDate }">{{ form.reportDate || '请选择日期' }}</text>
-              <text class="picker-arrow">&#x203A;</text>
+              <text :class="{ ph: !form.reportDate }">{{ form.reportDate || '请选择日期' }}</text>
+              <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
             </view>
           </picker>
-          <view v-else class="form-value-static"><text>{{ form.reportDate }}</text></view>
+          <view v-else class="form-value-static">
+            <text>{{ form.reportDate }}</text>
+          </view>
         </view>
 
         <!-- 终端号 -->
         <view class="form-item">
           <text class="form-label">终端号</text>
-          <input :value="form.terminalNo" class="text-input text-input-readonly" placeholder="自动生成" disabled />
+          <input :value="form.terminalNo" class="form-input readonly" placeholder="自动生成" placeholder-class="ph" disabled />
         </view>
       </view>
 
-      <!-- 销售明细（按行） -->
-      <view class="section-card">
-        <view class="section-header">
-          <text class="section-title">销售明细</text>
-        </view>
+      <!-- ========== 销售明细 ========== -->
+      <view class="card">
+        <view class="card-title">销售明细</view>
         <view v-for="(item, index) in form.items" :key="index" class="sales-row">
           <view class="sales-row-top">
             <view class="sales-type-btn" @click="openTypePicker(index)">
-              <text :class="{ placeholder: !item.salesType }">{{ getSalesTypeLabel(item.salesType) || '选择类型' }}</text>
-              <text class="picker-arrow">›</text>
+              <text :class="{ ph: !item.salesType }">{{ getSalesTypeLabel(item.salesType) || '选择类型' }}</text>
+              <AppIcon name="arrowRight" color="#C7C7CC" :size="28" />
             </view>
-            <!-- 删除 -->
             <view v-if="form.items.length > 1" class="row-delete" @click="removeItemRow(index)">
               <text class="delete-text">删除</text>
             </view>
@@ -64,41 +71,39 @@
           <view class="sales-row-bottom">
             <view class="field-group">
               <text class="field-label">数量</text>
-              <input v-model="item.quantity" type="number" class="field-input" placeholder="1" @input="calcRowSubtotal(item)" />
+              <input v-model="item.quantity" type="number" class="field-input" placeholder="1" placeholder-class="ph" @input="calcRowSubtotal(item)" />
             </view>
             <view class="field-group">
               <text class="field-label">金额(元)</text>
-              <input v-model="item.amount" type="digit" class="field-input" placeholder="0.00" @input="calcRowSubtotal(item)" />
+              <input v-model="item.amount" type="digit" class="field-input" placeholder="0.00" placeholder-class="ph" @input="calcRowSubtotal(item)" />
             </view>
           </view>
         </view>
-        <!-- 添加行 -->
         <view class="add-row-btn" @click="addItemRow">
-          <text class="add-row-text">＋ 添加一行</text>
+          <AppIcon name="plus" color="#2563EB" :size="32" />
+          <text class="add-row-text">添加一行</text>
         </view>
-        <!-- 合计 -->
         <view class="total-bar">
           <text class="total-label">合计：</text>
           <text class="total-value">¥ {{ totalAmount }}</text>
         </view>
       </view>
 
-      <!-- 支付方式 -->
-      <view class="section-card">
-        <view class="section-header">
-          <text class="section-title">支付方式</text>
-        </view>
+      <!-- ========== 支付方式 ========== -->
+      <view class="card">
+        <view class="card-title">支付方式</view>
         <view v-for="(pm, pidx) in form.payments" :key="pm.code" class="payment-row">
           <text class="payment-name">{{ pm.name }}</text>
           <view class="payment-right">
-            <input v-model="pm.amount" type="digit" class="payment-input" placeholder="0.00" />
+            <input v-model="pm.amount" type="digit" class="payment-input" placeholder="0.00" placeholder-class="ph" />
             <view class="payment-remove" @click="removePayment(pidx)">
-              <text class="delete-text">×</text>
+              <AppIcon name="close" color="#9AA3B2" :size="32" />
             </view>
           </view>
         </view>
         <view class="add-row-btn" @click="addPayment">
-          <text class="add-row-text">＋ 添加支付方式</text>
+          <AppIcon name="plus" color="#2563EB" :size="32" />
+          <text class="add-row-text">添加支付方式</text>
         </view>
         <view v-if="form.payments.length > 0" class="total-bar">
           <text class="total-label">支付合计：</text>
@@ -106,53 +111,50 @@
         </view>
       </view>
 
-      <!-- 小票上传 -->
-      <view class="section-card">
-        <view class="section-header">
-          <text class="section-title">小票上传 <text class="optional">(选填，最多5张)</text></text>
-        </view>
+      <!-- ========== 小票上传 ========== -->
+      <view class="card">
+        <view class="card-title">小票上传 <text class="optional">(选填，最多5张)</text></view>
         <view class="upload-area">
           <view v-for="(att, idx) in form.attachments" :key="idx" class="upload-item">
             <image :src="resolveImageUrl(att.url)" class="upload-img" mode="aspectFill" @click="previewImage(att.url)" />
             <view class="upload-remove" @click="removeAttachment(idx)">
-              <text class="remove-x">×</text>
+              <AppIcon name="close" color="#FFFFFF" :size="28" />
             </view>
           </view>
           <view v-if="form.attachments.length < 5" class="upload-add" @click="chooseReceipt">
-            <text class="upload-plus">＋</text>
+            <AppIcon name="plus" color="#9AA3B2" :size="56" />
           </view>
         </view>
       </view>
 
-      <!-- 备注 -->
-      <view class="section-card">
-        <view class="section-header">
-          <text class="section-title">备注 <text class="optional">(选填)</text></text>
-        </view>
-        <textarea v-model="form.remark" class="remark-input" placeholder="请输入备注信息" :maxlength="500" auto-height></textarea>
+      <!-- ========== 备注 ========== -->
+      <view class="card">
+        <view class="card-title">备注 <text class="optional">(选填)</text></view>
+        <textarea v-model="form.remark" class="remark-input" placeholder="请输入备注信息" placeholder-class="ph" :maxlength="500" auto-height></textarea>
       </view>
 
-      <!-- 提交 -->
-      <view class="submit-bar">
-        <view class="submit-btn" :class="{ disabled: !canSubmit || submitting }" @tap="handleSubmit">
-          <text>{{ submitting ? '提交中...' : (isEdit ? '保存修改' : '提交填报') }}</text>
-        </view>
-      </view>
       <view class="bottom-spacer"></view>
     </scroll-view>
 
-    <!-- 自定义销售类型选择弹窗 -->
+    <!-- ========== 底部提交 ========== -->
+    <view class="bottom-bar">
+      <view class="submit-btn" :class="{ disabled: !canSubmit || submitting }" @tap="handleSubmit">
+        <text>{{ submitting ? '提交中...' : (isEdit ? '保存修改' : '提交填报') }}</text>
+      </view>
+    </view>
+
+    <!-- ========== 自定义销售类型选择弹窗 ========== -->
     <view v-if="showTypePicker" class="picker-mask" @click="closeTypePicker">
       <view class="picker-sheet" @click.stop>
         <view class="picker-sheet-header">
           <text class="picker-sheet-title">选择销售类型</text>
           <view class="picker-sheet-close" @click="closeTypePicker">
-            <text class="close-x">✕</text>
+            <AppIcon name="close" color="#3C3C43" :size="32" />
           </view>
         </view>
         <view v-for="opt in getAvailableTypes(pickingIndex)" :key="opt.value" class="picker-sheet-item" @click="onTypePickedFromSheet(opt.value)">
           <text class="picker-sheet-label">{{ opt.label }}</text>
-          <text v-if="form.items[pickingIndex] && form.items[pickingIndex].salesType === opt.value" class="picker-check">✓</text>
+          <AppIcon v-if="form.items[pickingIndex] && form.items[pickingIndex].salesType === opt.value" name="check" color="#2563EB" :size="32" />
         </view>
       </view>
     </view>
@@ -168,6 +170,7 @@ import { BASE_URL } from '@/utils/request'
 
 var userStore = useUserStore()
 
+var statusBarPx = ref(0)
 var scrollHeight = ref(500)
 var submitting = ref(false)
 var isEdit = ref(false)
@@ -257,7 +260,11 @@ onLoad(function(options) {
 
 onMounted(function() {
   var sysInfo = uni.getSystemInfoSync()
-  scrollHeight.value = sysInfo.windowHeight
+  statusBarPx.value = sysInfo.statusBarHeight || 0
+  // 头部高度 + 底部操作栏
+  var headH = statusBarPx.value + 130
+  var bottomH = 92 + 40
+  scrollHeight.value = sysInfo.windowHeight - headH - bottomH
 
   // 自动生成终端号
   form.terminalNo = '999' + String(Date.now()).slice(-6)
@@ -274,6 +281,10 @@ onMounted(function() {
     loadEditData()
   }
 })
+
+function goBack() {
+  uni.navigateBack()
+}
 
 function initMerchantInfo() {
   var merchant = userStore.currentMerchant
@@ -560,153 +571,425 @@ async function handleSubmit() {
 <style lang="scss" scoped>
 .form-page {
   min-height: 100vh;
-  background: $bg-page;
+  background: #F4F6FB;
 }
 
-.section-card {
-  background: $bg-card; border-radius: $radius-md;
-  margin: 16rpx 32rpx; padding: 28rpx; box-shadow: $shadow-card;
+/* ========== 渐变标题头 ========== */
+.grad-head {
+  position: relative;
+  background: linear-gradient(160deg, #5B8DEF 0%, #3B6FE0 55%, #2F5BC9 100%);
+  padding: 16rpx 36rpx 48rpx;
+  border-radius: 0 0 52rpx 52rpx;
+  overflow: hidden;
 }
-.section-header { margin-bottom: 24rpx; }
-.section-title { font-size: 30rpx; font-weight: 600; color: $text-primary; }
-.optional { color: $text-muted; font-weight: 400; font-size: 24rpx; }
+.decor {
+  position: absolute;
+  top: -120rpx; right: -80rpx;
+  width: 320rpx; height: 320rpx;
+  background: radial-gradient(circle, rgba(255,255,255,0.16), transparent 70%);
+  border-radius: 50%;
+}
+.head-back {
+  position: relative;
+  z-index: 2;
+  width: 64rpx; height: 64rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.back-arrow {
+  font-size: 56rpx;
+  color: #fff;
+  font-weight: 300;
+  line-height: 1;
+}
+.g-title {
+  font-size: 42rpx;
+  font-weight: 800;
+  color: #fff;
+  position: relative;
+  z-index: 2;
+  margin-top: 8rpx;
+}
+.g-sub {
+  font-size: 24rpx;
+  color: rgba(255,255,255,0.85);
+  margin-top: 10rpx;
+  position: relative;
+  z-index: 2;
+}
 
-/* Form items */
+.form-scroll {
+  flex: 1;
+}
+
+/* ========== 分组卡片 ========== */
+.card {
+  background: #fff;
+  border-radius: 32rpx;
+  margin: 24rpx 28rpx;
+  padding: 32rpx;
+  box-shadow: 0 8rpx 28rpx rgba(28,34,48,0.05);
+}
+.card-title {
+  font-size: 30rpx;
+  font-weight: 700;
+  color: #1A1F36;
+  margin-bottom: 24rpx;
+  display: flex;
+  align-items: center;
+}
+.card-title::before {
+  content: '';
+  width: 8rpx; height: 28rpx;
+  background: #3B6FE0;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+}
+.optional {
+  color: #B8BFCC;
+  font-weight: 400;
+  font-size: 24rpx;
+}
+
+/* ========== 表单项 ========== */
 .form-item {
   margin-bottom: 28rpx;
-  &:last-child { margin-bottom: 0; }
+}
+.form-item:last-child {
+  margin-bottom: 0;
 }
 .form-label {
-  display: block; font-size: 26rpx; font-weight: 500; color: $text-primary; margin-bottom: 12rpx;
+  display: block;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: #5A6273;
+  margin-bottom: 14rpx;
 }
-.form-picker {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 16rpx 20rpx; background: $bg-page; border-radius: 8rpx;
-  font-size: 28rpx; color: $text-primary;
+.req {
+  color: #F5483B;
 }
-.placeholder { color: $text-muted; }
-.picker-arrow { font-size: 28rpx; color: $text-muted; }
-.form-value-static {
-  padding: 16rpx 20rpx; background: $bg-page; border-radius: 8rpx;
-  font-size: 28rpx; color: $text-secondary;
+.ph {
+  color: #B8BFCC;
+  font-size: 28rpx;
 }
-.text-input {
-  padding: 16rpx 20rpx; background: $bg-page; border-radius: 8rpx;
-  font-size: 28rpx; border: 2rpx solid $border-color;
-}
-.text-input-readonly { opacity: 0.6; color: $text-muted; }
 
-/* Sales rows */
+.form-input {
+  width: 100%;
+  height: 88rpx;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  font-size: 28rpx;
+  color: #1A1F36;
+  background: #FAFBFC;
+  box-sizing: border-box;
+}
+.form-input.readonly {
+  opacity: 0.6;
+  color: #B8BFCC;
+}
+
+.form-picker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 88rpx;
+  padding: 0 24rpx;
+  background: #FAFBFC;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #1A1F36;
+}
+.picker-arrow {
+  font-size: 32rpx;
+  color: #B8BFCC;
+}
+.form-value-static {
+  padding: 0 24rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  background: #FAFBFC;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #5A6273;
+}
+
+/* ========== 销售明细行 ========== */
 .sales-row {
-  background: $bg-page; border-radius: 8rpx; padding: 20rpx; margin-bottom: 16rpx;
+  background: #FAFBFC;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
+  padding: 20rpx;
+  margin-bottom: 16rpx;
 }
 .sales-row-top {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 16rpx;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16rpx;
 }
 .sales-type-btn {
-  display: flex; align-items: center; gap: 8rpx;
-  padding: 12rpx 24rpx; background: #fff; border-radius: 8rpx;
-  border: 2rpx solid $border-color; font-size: 28rpx;
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+  padding: 14rpx 28rpx;
+  background: #fff;
+  border-radius: 12rpx;
+  border: 1.5rpx solid #E5E8EE;
+  font-size: 28rpx;
+  color: #1A1F36;
 }
-.row-delete { padding: 8rpx 16rpx; }
-.delete-text { font-size: 26rpx; color: #f56c6c; }
+.row-delete {
+  padding: 8rpx 16rpx;
+}
+.delete-text {
+  font-size: 26rpx;
+  color: #F5483B;
+}
 .sales-row-bottom {
-  display: flex; gap: 20rpx;
+  display: flex;
+  gap: 20rpx;
 }
-.field-group { flex: 1; }
-.field-label { display: block; font-size: 24rpx; color: $text-muted; margin-bottom: 8rpx; }
+.field-group {
+  flex: 1;
+}
+.field-label {
+  display: block;
+  font-size: 24rpx;
+  color: #9AA3B2;
+  margin-bottom: 10rpx;
+}
 .field-input {
-  padding: 12rpx 16rpx; background: #fff; border-radius: 8rpx;
-  border: 2rpx solid $border-color; font-size: 28rpx;
+  width: 100%;
+  height: 80rpx;
+  padding: 0 20rpx;
+  background: #fff;
+  border-radius: 12rpx;
+  border: 1.5rpx solid #E5E8EE;
+  font-size: 28rpx;
+  color: #1A1F36;
+  box-sizing: border-box;
 }
 .add-row-btn {
-  text-align: center; padding: 20rpx; margin-top: 8rpx;
-  border: 2rpx dashed $border-color; border-radius: 8rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8rpx;
+  text-align: center;
+  padding: 20rpx;
+  margin-top: 8rpx;
+  border: 1.5rpx dashed #C5CBD6;
+  border-radius: 12rpx;
+  background: #FAFBFC;
 }
-.add-row-text { font-size: 28rpx; color: $brand-primary; }
+.add-row-text {
+  font-size: 28rpx;
+  color: #3B6FE0;
+  font-weight: 500;
+}
 .total-bar {
-  display: flex; justify-content: flex-end; align-items: center;
-  margin-top: 20rpx; padding-top: 16rpx; border-top: 2rpx solid $border-color;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin-top: 20rpx;
+  padding-top: 20rpx;
+  border-top: 1.5rpx solid #F2F4F8;
 }
-.total-label { font-size: 28rpx; color: $text-secondary; }
-.total-value { font-size: 34rpx; font-weight: 700; color: $text-primary; margin-left: 8rpx; }
+.total-label {
+  font-size: 28rpx;
+  color: #5A6273;
+}
+.total-value {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #3B6FE0;
+  margin-left: 8rpx;
+}
 
-/* Payment */
+/* ========== 支付方式 ========== */
 .payment-row {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 12rpx 0; border-bottom: 2rpx solid $border-color;
-  &:last-child { border-bottom: none; }
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16rpx 0;
+  border-bottom: 1.5rpx solid #F2F4F8;
 }
-.payment-name { font-size: 28rpx; color: $text-primary; }
-.payment-right { display: flex; align-items: center; gap: 12rpx; }
+.payment-row:last-of-type {
+  border-bottom: none;
+}
+.payment-name {
+  font-size: 28rpx;
+  color: #1A1F36;
+}
+.payment-right {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+}
 .payment-input {
-  width: 200rpx; text-align: right; font-size: 28rpx;
-  padding: 8rpx 16rpx; background: #fff; border-radius: 8rpx;
-  border: 2rpx solid $border-color;
+  width: 220rpx;
+  text-align: right;
+  font-size: 28rpx;
+  height: 72rpx;
+  padding: 0 20rpx;
+  background: #FAFBFC;
+  border-radius: 12rpx;
+  border: 1.5rpx solid #E5E8EE;
+  color: #1A1F36;
+  box-sizing: border-box;
 }
 .payment-remove {
-  width: 48rpx; height: 48rpx; display: flex; align-items: center; justify-content: center;
+  width: 48rpx; height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.payment-remove .delete-text { font-size: 32rpx; color: #f56c6c; }
+.payment-remove .delete-text {
+  font-size: 36rpx;
+}
 
-/* Upload */
+/* ========== 上传 ========== */
 .upload-area {
-  display: flex; flex-wrap: wrap; gap: 16rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16rpx;
 }
 .upload-item {
-  width: 160rpx; height: 160rpx; position: relative; border-radius: 8rpx; overflow: hidden;
+  width: 160rpx; height: 160rpx;
+  position: relative;
+  border-radius: 12rpx;
+  overflow: hidden;
 }
-.upload-img { width: 100%; height: 100%; }
+.upload-img {
+  width: 100%; height: 100%;
+}
 .upload-remove {
-  position: absolute; top: 0; right: 0; width: 40rpx; height: 40rpx;
-  background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center;
+  position: absolute;
+  top: 0; right: 0;
+  width: 40rpx; height: 40rpx;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.remove-x { color: #fff; font-size: 28rpx; }
+.remove-x {
+  color: #fff;
+  font-size: 28rpx;
+}
 .upload-add {
-  width: 160rpx; height: 160rpx; border: 2rpx dashed $border-color;
-  border-radius: 8rpx; display: flex; align-items: center; justify-content: center;
+  width: 160rpx; height: 160rpx;
+  border: 1.5rpx dashed #C5CBD6;
+  border-radius: 12rpx;
+  background: #FAFBFC;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.upload-plus { font-size: 56rpx; color: $text-muted; }
+.upload-plus {
+  font-size: 56rpx;
+  color: #B8BFCC;
+  font-weight: 300;
+}
 
-/* Remark */
+/* ========== 备注 ========== */
 .remark-input {
-  width: 100%; min-height: 120rpx; font-size: 26rpx; color: $text-primary;
-  padding: 16rpx; box-sizing: border-box; background: $bg-page; border-radius: 8rpx;
+  width: 100%;
+  min-height: 120rpx;
+  font-size: 26rpx;
+  color: #1A1F36;
+  padding: 20rpx 24rpx;
+  box-sizing: border-box;
+  background: #FAFBFC;
+  border: 1.5rpx solid #E5E8EE;
+  border-radius: 12rpx;
 }
 
-/* Submit */
-.submit-bar { padding: 24rpx 32rpx; }
+.bottom-spacer {
+  height: 40rpx;
+}
+
+/* ========== 底部操作栏 ========== */
+.bottom-bar {
+  position: fixed;
+  bottom: 0; left: 0; right: 0;
+  background: #fff;
+  padding: 20rpx 36rpx;
+  padding-bottom: calc(20rpx + env(safe-area-inset-bottom));
+  box-shadow: 0 -4rpx 24rpx rgba(0,0,0,0.06);
+  z-index: 49;
+}
 .submit-btn {
-  text-align: center; padding: 24rpx; border-radius: $radius-md;
-  background: $brand-primary; color: #fff; font-size: 30rpx; font-weight: 600;
-  &:active { opacity: 0.85; }
-  &.disabled { opacity: 0.5; }
+  width: 100%;
+  height: 92rpx;
+  background: linear-gradient(135deg, #5B8DEF, #3B6FE0);
+  border-radius: 14rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 30rpx;
+  font-weight: 600;
+  box-shadow: 0 8rpx 20rpx rgba(59,111,224,0.28);
 }
-.bottom-spacer { height: 32rpx; }
+.submit-btn.disabled {
+  opacity: 0.5;
+}
 
-/* Custom type picker sheet */
+/* ========== 类型选择弹窗 ========== */
 .picker-mask {
-  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-  background: rgba(0,0,0,0.5); z-index: 999;
-  display: flex; align-items: flex-end; justify-content: center;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 999;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
 }
 .picker-sheet {
-  width: 100%; background: #fff; border-radius: 24rpx 24rpx 0 0;
+  width: 100%;
+  background: #fff;
+  border-radius: 32rpx 32rpx 0 0;
   padding-bottom: env(safe-area-inset-bottom);
 }
 .picker-sheet-header {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 28rpx 32rpx; border-bottom: 2rpx solid #f0f0f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 36rpx;
+  border-bottom: 1.5rpx solid #F2F4F8;
 }
-.picker-sheet-title { font-size: 32rpx; font-weight: 600; color: $text-primary; }
-.picker-sheet-close { padding: 8rpx; }
-.close-x { font-size: 32rpx; color: $text-muted; }
+.picker-sheet-title {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1A1F36;
+}
+.picker-sheet-close {
+  padding: 8rpx;
+}
+.close-x {
+  font-size: 32rpx;
+  color: #9AA3B2;
+}
 .picker-sheet-item {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 28rpx 32rpx; border-bottom: 2rpx solid #f5f5f5;
-  &:active { background: #f5f5f5; }
-  &:last-child { border-bottom: none; }
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 32rpx 36rpx;
+  border-bottom: 1.5rpx solid #F5F7FA;
 }
-.picker-sheet-label { font-size: 34rpx; color: $text-primary; }
-.picker-check { font-size: 34rpx; color: $brand-primary; font-weight: 600; }
+.picker-sheet-item:last-child {
+  border-bottom: none;
+}
+.picker-sheet-label {
+  font-size: 32rpx;
+  color: #1A1F36;
+}
+.picker-check {
+  font-size: 34rpx;
+  color: #3B6FE0;
+  font-weight: 700;
+}
 </style>

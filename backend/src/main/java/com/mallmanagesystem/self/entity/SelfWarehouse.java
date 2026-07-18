@@ -34,8 +34,15 @@ public class SelfWarehouse implements Serializable {
     @TableField("warehouse_name")
     private String warehouseName;
 
-    @TableField("warehouse_type")
-    private String warehouseType;
+    @TableField("location_type")
+    private String locationType;
+
+    @TableField("allow_sales")
+    private Integer allowSales;
+
+    @TableField("shop_id")
+    @JsonSerialize(using = ToStringSerializer.class)
+    private Long shopId;
 
     @TableField("manager_id")
     @JsonSerialize(using = ToStringSerializer.class)

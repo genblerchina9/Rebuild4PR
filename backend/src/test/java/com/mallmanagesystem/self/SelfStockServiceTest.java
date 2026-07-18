@@ -8,6 +8,7 @@ import com.mallmanagesystem.self.entity.SelfStock;
 import com.mallmanagesystem.self.entity.SelfStockBatch;
 import com.mallmanagesystem.self.mapper.SelfStockBatchMapper;
 import com.mallmanagesystem.self.mapper.SelfStockMapper;
+import com.mallmanagesystem.self.mapper.SelfWarehouseMapper;
 import com.mallmanagesystem.self.service.ISelfStockService;
 import com.mallmanagesystem.self.service.impl.SelfStockServiceImpl;
 import com.mallmanagesystem.voucher.core.service.VoucherDraftHelper;
@@ -43,7 +44,7 @@ public class SelfStockServiceTest {
         stockMapper = mock(SelfStockMapper.class);
         batchMapper = mock(SelfStockBatchMapper.class);
 
-        service = new SelfStockServiceImpl(stockMapper, batchMapper, mock(VoucherDraftHelper.class));
+        service = new SelfStockServiceImpl(stockMapper, batchMapper, mock(SelfWarehouseMapper.class), mock(com.mallmanagesystem.mapper.MerchantProductMapper.class), mock(com.mallmanagesystem.mapper.MerchantProductSkuMapper.class), mock(com.mallmanagesystem.mapper.SysOrganizationMapper.class), mock(com.mallmanagesystem.mapper.SysDeptMapper.class), mock(com.mallmanagesystem.self.mapper.SelfInboundMapper.class), mock(VoucherDraftHelper.class));
 
         // Initialize TableInfoHelper cache for LambdaQueryWrapper
         MybatisConfiguration configuration = new MybatisConfiguration();
@@ -71,7 +72,7 @@ public class SelfStockServiceTest {
         });
         when(batchMapper.insert(any(SelfStockBatch.class))).thenReturn(1);
 
-        service.increaseStock(1L, 1L, 1L, 10, BigDecimal.valueOf(100.00),
+        service.increaseStock(1L, null, 1L, 1L, 10, BigDecimal.valueOf(100.00),
                 "BATCH001", 1L, 1L, LocalDate.now());
 
         verify(stockMapper).insert(any(SelfStock.class));
@@ -90,7 +91,7 @@ public class SelfStockServiceTest {
         when(stockMapper.updateById(any(SelfStock.class))).thenReturn(1);
         when(batchMapper.insert(any(SelfStockBatch.class))).thenReturn(1);
 
-        service.increaseStock(1L, 1L, 1L, 10, BigDecimal.valueOf(100.00),
+        service.increaseStock(1L, null, 1L, 1L, 10, BigDecimal.valueOf(100.00),
                 "BATCH001", 1L, 1L, LocalDate.now());
 
         verify(stockMapper).updateById(any(SelfStock.class));
@@ -111,7 +112,7 @@ public class SelfStockServiceTest {
         when(stockMapper.updateById(any(SelfStock.class))).thenReturn(1);
         when(batchMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
 
-        service.decreaseStock(1L, 1L, 1L, 10, BigDecimal.valueOf(90.00), null);
+        service.decreaseStock(1L, null, 1L, 1L, 10, BigDecimal.valueOf(90.00), null);
 
         verify(stockMapper).updateById(any(SelfStock.class));
     }
@@ -134,7 +135,7 @@ public class SelfStockServiceTest {
         when(batchMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(batch);
         when(batchMapper.updateById(any(SelfStockBatch.class))).thenReturn(1);
 
-        service.decreaseStock(1L, 1L, 1L, 10, BigDecimal.valueOf(90.00), "BATCH001");
+        service.decreaseStock(1L, null, 1L, 1L, 10, BigDecimal.valueOf(90.00), "BATCH001");
 
         verify(batchMapper).updateById(any(SelfStockBatch.class));
     }
@@ -144,6 +145,6 @@ public class SelfStockServiceTest {
         // Mock: no existing stock
         when(stockMapper.selectOne(any(LambdaQueryWrapper.class))).thenReturn(null);
 
-        service.decreaseStock(1L, 1L, 1L, 10, BigDecimal.valueOf(90.00), null);
+        service.decreaseStock(1L, null, 1L, 1L, 10, BigDecimal.valueOf(90.00), null);
     }
 }

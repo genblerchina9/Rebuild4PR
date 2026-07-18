@@ -10,7 +10,7 @@
         </div>
         <div class="page-actions">
           <el-button v-if="hasPermission('plan:annual:create')" type="primary" @click="handleCreate">
-            <Icon name="Plus" :size="16" />
+            <Plus :size="16" />
             {{ $t('plan.annual.create') }}
           </el-button>
         </div>
@@ -29,7 +29,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleQuery">
-              <Icon name="Search" :size="16" />
+              <Search :size="16" />
               {{ $t('common.search') }}
             </el-button>
             <el-button @click="resetQuery">{{ $t('common.reset') }}</el-button>
@@ -62,24 +62,24 @@
                 <el-button link type="primary" size="small" @click="handleView(row)">{{ $t('common.view') }}</el-button>
                 <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                   <el-button link type="info" size="small" class="op-more">
-                    <Icon name="MoreVertical" :size="14" />
+                    <MoreVertical :size="14" />
                   </el-button>
                   <template #dropdown>
                     <el-dropdown-menu>
                       <el-dropdown-item command="edit" v-if="row.planStatus === 'DRAFT' && hasPermission('plan:annual:update')">
-                        <Icon name="Edit" :size="14" style="margin-right: 6px;" />
+                        <Edit :size="14" style="margin-right: 6px;" />
                         {{ $t('common.edit') }}
                       </el-dropdown-item>
                       <el-dropdown-item command="submit" v-if="row.planStatus === 'DRAFT' && hasPermission('plan:annual:approve')">
-                        <Icon name="Send" :size="14" style="margin-right: 6px; color: var(--warning);" />
+                        <Send :size="14" style="margin-right: 6px; color: var(--warning);" />
                         {{ $t('plan.annual.submit') }}
                       </el-dropdown-item>
                       <el-dropdown-item command="activate" v-if="row.planStatus === 'APPROVED' && hasPermission('plan:annual:approve')">
-                        <Icon name="Play" :size="14" style="margin-right: 6px; color: var(--success);" />
+                        <Play :size="14" style="margin-right: 6px; color: var(--success);" />
                         {{ $t('plan.annual.activate') }}
                       </el-dropdown-item>
                       <el-dropdown-item command="delete" v-if="row.planStatus === 'DRAFT' && hasPermission('plan:annual:delete')" divided>
-                        <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                        <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                         {{ $t('common.delete') }}
                       </el-dropdown-item>
                     </el-dropdown-menu>

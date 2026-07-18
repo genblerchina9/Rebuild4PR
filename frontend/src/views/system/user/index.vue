@@ -8,7 +8,7 @@
       </div>
       <div class="page-actions">
         <el-button type="primary" @click="handleAdd">
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.user.addUser') }}
         </el-button>
       </div>
@@ -26,13 +26,13 @@
             style="width: 280px"
           >
             <template #prefix>
-              <Icon name="Search" :size="16" />
+              <Search :size="16" />
             </template>
           </el-input>
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
@@ -50,7 +50,7 @@
           :disabled="!selectedUsers.length"
           plain
         >
-          <Icon name="Trash2" :size="16" />
+          <Trash2 :size="16" />
           {{ t('common.batchDelete') }} <span v-if="selectedUsers.length">({{ selectedUsers.length }})</span>
         </el-button>
       </div>
@@ -111,12 +111,12 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
                     <el-dropdown-item v-if="row.username !== 'admin'" command="resetPassword">
-                      <Icon name="Key" :size="14" style="margin-right: 6px;" />
+                      <Key :size="14" style="margin-right: 6px;" />
                       {{ t('systemMgmt.user.resetPassword') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.username !== 'admin'" :command="row.status === 1 ? 'disable' : 'enable'">
@@ -128,11 +128,11 @@
                       {{ row.status === 1 ? t('systemMgmt.common.disable') : t('systemMgmt.common.enable') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.username !== 'admin'" command="delete">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                     <el-dropdown-item v-if="row.username === 'admin'" disabled>
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--disabled);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--disabled);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

@@ -76,12 +76,12 @@
             multiple
           >
             <el-button type="primary" plain>
-              <Icon name="Upload" :size="14" style="margin-right: 6px" />
+              <Upload :size="14" style="margin-right: 6px" />
               上传凭证
             </el-button>
           </el-upload>
           <div class="voucher-tip">
-            <Icon name="Info" :size="14" />
+            <Info :size="14" />
             扣款凭证：合同条款截图、欠费记录、违约照片、赔付凭证等
           </div>
         </div>

@@ -2762,6 +2762,8 @@ export default {
       keywordSearch: 'Keyword',
       keywordPlaceholder: 'Product name / Code / Barcode / SKU',
       codeAutoGenerate: 'Auto generated, editable',
+      codeManualInput: 'Please enter product code',
+      productCodeRequired: 'Please enter product code',
       productNamePlaceholder: 'Enter product name',
       fullNamePlaceholder: 'Full product name',
       pinyinCodePlaceholder: 'Auto generated from name',
@@ -2802,6 +2804,16 @@ export default {
       exportData: 'Export',
       exportTip: 'Export feature coming soon',
       autoGenerate: '(Auto generate)',
+      // Approval workflow
+      approvalStatus: 'Approval Status',
+      approvalDraft: 'Draft',
+      approvalApproved: 'Approved',
+      approve: 'Approve',
+      approveConfirm: 'Confirm to approve this product? Core data and prices cannot be modified after approval.',
+      approveSuccess: 'Approved successfully',
+      skuRequired: 'Product must have at least one SKU record, please add SKU first',
+      copyProduct: 'Copy',
+      copySuccess: 'Product info copied. Edit and save to create a new product',
     },
 
     // ==================== Contract Termination ====================

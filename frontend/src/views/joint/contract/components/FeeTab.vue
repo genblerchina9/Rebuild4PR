@@ -12,6 +12,28 @@
             <span v-else>{{ formatMoney(row.amount) }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="收费主体" min-width="150">
+          <template #default="{ row }">
+            <el-select
+              v-if="isEditing"
+              v-model="row.signCompanyId"
+              size="small"
+              filterable
+              placeholder="请选择"
+              style="width: 100%"
+              popper-class="table-inner-popper"
+              @change="(val) => onSignCompanyChange(val, row)"
+            >
+              <el-option
+                v-for="company in props.signCompanyOptions"
+                :key="company.id"
+                :label="company.companyName || company.orgName"
+                :value="company.id"
+              />
+            </el-select>
+            <span v-else>{{ row.signCompanyName || '-' }}</span>
+          </template>
+        </el-table-column>
         <el-table-column :label="t('joint.contract.receivedStatus')" width="100" align="center">
           <template #default="{ row }">
             <el-tag :type="row.received ? 'success' : 'warning'" size="small">
@@ -22,7 +44,7 @@
         <el-table-column v-if="isEditing" :label="t('common.operation')" width="60" align="center">
           <template #default="{ $index }">
             <el-button link type="danger" size="small" @click="depositData.splice($index, 1)">
-              <Icon name="X" :size="14" />
+              <X :size="14" />
             </el-button>
           </template>
         </el-table-column>
@@ -34,7 +56,7 @@
           <el-option label="质量保证金" value="质量保证金" />
         </el-select>
         <el-button type="primary" link size="small" :disabled="!pendingDepositTypes.length" @click="handleAddDeposits">
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('joint.contract.addDeposit') }}
         </el-button>
       </div>
@@ -82,6 +104,7 @@
         <el-table-column :label="t('joint.contract.chargeMethod')" min-width="150" align="center">
           <template #default="{ row }">
             <el-select v-if="isEditing" v-model="row.chargeMethod" size="small" popper-class="table-inner-popper" style="width: 100%">
+              <el-option :label="t('joint.contract.sqmMonthly')" value="SQM_MONTHLY" />
               <el-option :label="t('joint.contract.monthlyFixed')" value="FIXED_MONTHLY" />
               <el-option :label="t('joint.contract.dailyFixed')" value="FIXED_DAILY" />
               <el-option :label="t('joint.contract.oneTimeFixed')" value="FIXED_ONE_TIME" />
@@ -117,7 +140,7 @@
         <el-table-column v-if="isEditing" :label="t('common.operation')" width="60" align="center" fixed="right">
           <template #default="{ $index }">
             <el-button link type="danger" size="small" @click="handleDeleteFee($index)">
-              <Icon name="X" :size="14" />
+              <X :size="14" />
             </el-button>
           </template>
         </el-table-column>
@@ -132,7 +155,7 @@
           <el-option :label="t('joint.contract.other')" value="其他" />
         </el-select>
         <el-button type="primary" link size="small" :disabled="!pendingFeeNames.length" @click="handleAddFees">
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('joint.contract.addFeeItem') }}
         </el-button>
       </div>
@@ -147,6 +170,28 @@
             <el-select v-model="row.paymentMethod" :placeholder="t('joint.contract.selectPaymentMethod')" :disabled="!isEditing" size="small" popper-class="table-inner-popper" style="width: 100%">
               <el-option v-for="item in payInstrumentOptions" :key="item.instrumentCode" :label="item.instrumentName" :value="item.instrumentCode" />
             </el-select>
+          </template>
+        </el-table-column>
+        <el-table-column label="收费主体" min-width="150">
+          <template #default="{ row }">
+            <el-select
+              v-if="isEditing"
+              v-model="row.signCompanyId"
+              size="small"
+              filterable
+              placeholder="请选择"
+              style="width: 100%"
+              popper-class="table-inner-popper"
+              @change="(val) => onSignCompanyChange(val, row)"
+            >
+              <el-option
+                v-for="company in props.signCompanyOptions"
+                :key="company.id"
+                :label="company.companyName || company.orgName"
+                :value="company.id"
+              />
+            </el-select>
+            <span v-else>{{ row.signCompanyName || '-' }}</span>
           </template>
         </el-table-column>
         <el-table-column :label="t('joint.contract.feeRateLabel') + ' (%)'" min-width="140" align="center">
@@ -170,7 +215,7 @@
         <el-table-column v-if="isEditing" :label="t('common.operation')" width="60" fixed="right" align="center">
           <template #default="{ $index }">
             <el-button link type="danger" size="small" @click="handleDeletePaymentFee($index)">
-              <Icon name="X" :size="14" />
+              <X :size="14" />
             </el-button>
           </template>
         </el-table-column>
@@ -180,7 +225,7 @@
           <el-option v-for="item in payInstrumentOptions" :key="item.instrumentCode" :label="item.instrumentName" :value="item.instrumentCode" />
         </el-select>
         <el-button type="primary" link size="small" :disabled="!pendingPaymentMethods.length" @click="handleAddPaymentFees">
-          <Icon name="Plus" :size="14" />
+          <Plus :size="14" />
           {{ t('joint.contract.addPaymentMethod') }}
         </el-button>
       </div>
@@ -304,6 +349,7 @@ watch(() => paymentFeeData.value, () => {
 // 收费方式映射
 const getChargeMethodLabel = (method) => {
   const map = {
+    SQM_MONTHLY: t('joint.contract.sqmMonthly'),
     FIXED_MONTHLY: t('joint.contract.monthlyFixed'),
     FIXED_DAILY: t('joint.contract.dailyFixed'),
     FIXED_ONE_TIME: t('joint.contract.oneTimeFixed'),
@@ -320,11 +366,14 @@ const getAmountLabel = () => {
 // 保证金 - 批量添加
 const handleAddDeposits = () => {
   pendingDepositTypes.value.forEach(type => {
+    const defaultSignCompanyId = props.signCompanyOptions.length > 0 ? props.signCompanyOptions[0].id : null
     depositData.value.push({
       depositType: type,
       feeName: type,
       amount: 0,
-      received: false
+      received: false,
+      signCompanyId: defaultSignCompanyId,
+      signCompanyName: getSignCompanyName(defaultSignCompanyId)
     })
   })
   pendingDepositTypes.value = []
@@ -402,8 +451,12 @@ const handleDeleteFee = (index) => {
 // 手续费 - 批量添加
 const handleAddPaymentFees = () => {
   pendingPaymentMethods.value.forEach(method => {
+    const defaultSignCompanyId = props.signCompanyOptions.length > 0 ? props.signCompanyOptions[0].id : null
     paymentFeeData.value.push({
       paymentMethod: method,
+      feeName: method,
+      signCompanyId: defaultSignCompanyId,
+      signCompanyName: getSignCompanyName(defaultSignCompanyId),
       feeRate: 0,
       feeBearer: 'MERCHANT',
       bearerRatio: 100

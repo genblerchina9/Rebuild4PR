@@ -1,0 +1,1287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>采购入库 — UI原型 (自营管理)</title>
+<!-- Element Plus CDN -->
+<link rel="stylesheet" href="https://unpkg.com/element-plus/dist/index.css">
+<link rel="stylesheet" href="https://unpkg.com/element-plus/theme-chalk/dark/css-vars.css">
+<style>
+/* ========== Reset & Base ========== */
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-size: 14px;
+  color: #4A5568;
+  background: #F7F8FA;
+  min-height: 100vh;
+}
+
+/* ========== Layout ========== */
+.layout { display: flex; min-height: 100vh; }
+.sidebar {
+  width: 220px;
+  background: #0F2440;
+  color: #fff;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar-logo {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  border-bottom: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-logo span {
+  font-size: 16px;
+  font-weight: 600;
+  color: #C49A6C;
+  letter-spacing: 2px;
+}
+.sidebar-menu { padding: 8px 0; flex: 1; }
+.menu-group-title {
+  font-size: 12px;
+  color: rgba(255,255,255,.35);
+  padding: 16px 20px 6px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+.menu-item {
+  display: flex;
+  align-items: center;
+  padding: 10px 20px;
+  color: rgba(255,255,255,.7);
+  cursor: pointer;
+  transition: all .2s;
+  font-size: 13px;
+}
+.menu-item:hover { background: rgba(255,255,255,.06); color: #fff; }
+.menu-item.active {
+  background: rgba(196,154,108,.15);
+  color: #C49A6C;
+  border-right: 3px solid #C49A6C;
+}
+.menu-item .icon { width: 18px; margin-right: 10px; opacity: .7; }
+
+.main-content { flex: 1; display: flex; flex-direction: column; }
+.top-bar {
+  height: 56px;
+  background: #fff;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+}
+.breadcrumb { font-size: 13px; color: #718096; }
+.breadcrumb b { color: #1A202C; font-weight: 600; }
+.top-bar-right { display: flex; align-items: center; gap: 16px; }
+.top-bar-right .user-info {
+  font-size: 13px;
+  color: #4A5568;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  background: #1A365D;
+  color: #C49A6C;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.content-area { flex: 1; padding: 16px; overflow-y: auto; }
+
+/* ========== Page Components ========== */
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.page-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: #1A202C;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.page-title .badge {
+  font-size: 11px;
+  background: rgba(196,154,108,.15);
+  color: #A67D4F;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+/* Filter Section */
+.filter-section {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  padding: 16px 20px 4px;
+  margin-bottom: 12px;
+}
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.filter-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.filter-item label {
+  font-size: 13px;
+  color: #4A5568;
+  white-space: nowrap;
+  min-width: 56px;
+  text-align: right;
+}
+.filter-item .input {
+  height: 32px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  transition: border .2s;
+  background: #fff;
+}
+.filter-item .input:focus { border-color: #1A365D; }
+.filter-item .select {
+  height: 32px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  padding: 0 28px 0 10px;
+  font-size: 13px;
+  outline: none;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;
+  cursor: pointer;
+  min-width: 140px;
+}
+.filter-item .date-input {
+  height: 32px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  color: #4A5568;
+  min-width: 140px;
+}
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 16px;
+  height: 32px;
+  border-radius: 4px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.btn-primary { background: #1A365D; color: #fff; border-color: #1A365D; }
+.btn-primary:hover { background: #2A4A7F; }
+.btn-success { background: #2D8A56; color: #fff; border-color: #2D8A56; }
+.btn-success:hover { background: #38A169; }
+.btn-warning { background: #D4840A; color: #fff; border-color: #D4840A; }
+.btn-warning:hover { background: #E6930B; }
+.btn-danger { background: #fff; color: #C53030; border-color: #C53030; }
+.btn-danger:hover { background: #FFF5F5; }
+.btn-default { background: #fff; color: #4A5568; border-color: #DCDFE6; }
+.btn-default:hover { color: #1A365D; border-color: #1A365D; }
+.btn-text { background: none; border: none; color: #1A365D; padding: 0 4px; height: auto; }
+.btn-text:hover { color: #2A4A7F; }
+.btn-text.danger { color: #C53030; }
+.btn-text.danger:hover { color: #E53E3E; }
+.btn-text.success { color: #2D8A56; }
+.btn-sm { height: 28px; padding: 0 10px; font-size: 12px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; }
+
+/* Toolbar */
+.toolbar-section {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  padding: 10px 16px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.toolbar-left { display: flex; gap: 8px; align-items: center; }
+.toolbar-right { display: flex; gap: 8px; align-items: center; }
+
+/* Table */
+.table-wrapper {
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #E2E8F0;
+  overflow: hidden;
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+table.data-table th {
+  background: #F7F8FA;
+  color: #718096;
+  font-weight: 600;
+  font-size: 12px;
+  padding: 10px 12px;
+  text-align: left;
+  border-bottom: 1px solid #E2E8F0;
+  white-space: nowrap;
+}
+table.data-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #F0F0F0;
+  color: #4A5568;
+}
+table.data-table tr:hover td { background: rgba(26,54,93,.03); }
+table.data-table .align-right { text-align: right; }
+table.data-table .align-center { text-align: center; }
+table.data-table .code-col {
+  font-family: 'SF Mono','Menlo','Consolas',monospace;
+  color: #718096;
+  font-size: 12px;
+}
+table.data-table .money { font-variant-numeric: tabular-nums; }
+
+/* Status Tags */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid;
+}
+.tag-info { background: #F0F4F8; color: #64748B; border-color: #E2E8F0; }
+.tag-success { background: #F0FFF4; color: #2D8A56; border-color: #C6F6D5; }
+.tag-warning { background: #FFFAF0; color: #D4840A; border-color: #FEEBC8; }
+.tag-danger { background: #FFF5F5; color: #C53030; border-color: #FED7D7; }
+
+/* Pagination */
+.pagination-section {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 0 4px;
+  font-size: 13px;
+  color: #718096;
+}
+.pagination-section .page-info { margin-right: 8px; }
+.page-btn {
+  width: 32px; height: 32px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  background: #fff;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #4A5568;
+}
+.page-btn.active { background: #1A365D; color: #fff; border-color: #1A365D; }
+
+/* ========== Dialog / Form Overlay ========== */
+.overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,.45);
+  z-index: 1000;
+  display: none;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 40px 20px;
+  overflow-y: auto;
+}
+.overlay.active { display: flex; }
+
+.dialog {
+  background: #fff;
+  border-radius: 8px;
+  width: 1100px;
+  max-width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2);
+  animation: slideIn .25s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #E2E8F0;
+}
+.dialog-header h3 {
+  font-size: 16px;
+  font-weight: 600;
+  color: #1A202C;
+}
+.dialog-header .close-btn {
+  width: 32px; height: 32px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 20px;
+  color: #A0AEC0;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dialog-header .close-btn:hover { background: #F7F8FA; color: #4A5568; }
+.dialog-body { padding: 20px; }
+.dialog-footer {
+  padding: 12px 20px;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* ========== Form Styles ========== */
+.form-section {
+  background: #F7F8FA;
+  border-radius: 6px;
+  padding: 16px;
+  margin-bottom: 16px;
+  border: 1px solid #E2E8F0;
+}
+.form-section-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1A202C;
+  margin-bottom: 14px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.form-section-title .dot {
+  width: 4px; height: 16px;
+  background: #1A365D;
+  border-radius: 2px;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 20px;
+}
+.form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 20px;
+}
+.form-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.form-group label {
+  font-size: 13px;
+  color: #4A5568;
+  white-space: nowrap;
+  min-width: 70px;
+  text-align: right;
+}
+.form-group label .req {
+  color: #C53030;
+  margin-left: 2px;
+}
+.form-group .form-input {
+  flex: 1;
+  height: 32px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  padding: 0 10px;
+  font-size: 13px;
+  outline: none;
+  color: #4A5568;
+  min-width: 0;
+}
+.form-group .form-input:focus { border-color: #1A365D; }
+.form-group .form-input:read-only {
+  background: #F7F8FA;
+  color: #718096;
+  cursor: default;
+}
+.form-group .form-select {
+  flex: 1;
+  height: 32px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  padding: 0 28px 0 10px;
+  font-size: 13px;
+  outline: none;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center;
+  cursor: pointer;
+  min-width: 0;
+}
+.form-group .form-select:focus { border-color: #1A365D; }
+.form-group.full-width { grid-column: 1 / -1; }
+.form-group.double-col { grid-column: span 2; }
+
+/* ========== Summary Bar ========== */
+.summary-bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 10px 16px;
+  background: linear-gradient(135deg, #F7F8FA, #EDF2F7);
+  border-radius: 6px;
+  margin-bottom: 12px;
+  border: 1px solid #E2E8F0;
+}
+.summary-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: #4A5568;
+}
+.summary-item .val {
+  font-weight: 700;
+  color: #1A202C;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.summary-item .val.money { color: #C53030; }
+.summary-bar .divider {
+  width: 1px;
+  height: 20px;
+  background: #E2E8F0;
+}
+.summary-bar .sku-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.summary-bar .sku-search input {
+  height: 28px;
+  border: 1px solid #DCDFE6;
+  border-radius: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  outline: none;
+  width: 160px;
+}
+
+/* ========== Item Table (editable) ========== */
+.item-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.item-toolbar-left { display: flex; gap: 8px; }
+.item-table-wrap {
+  border: 1px solid #E2E8F0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+table.edit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+table.edit-table th {
+  background: #1A365D;
+  color: #fff;
+  font-weight: 500;
+  font-size: 12px;
+  padding: 8px 8px;
+  text-align: center;
+  white-space: nowrap;
+  border-right: 1px solid rgba(255,255,255,.1);
+}
+table.edit-table th:last-child { border-right: none; }
+table.edit-table td {
+  padding: 4px 6px;
+  border-bottom: 1px solid #F0F0F0;
+  border-right: 1px solid #F0F0F0;
+  text-align: center;
+  vertical-align: middle;
+}
+table.edit-table td:last-child { border-right: none; }
+table.edit-table tr:last-child td { border-bottom: none; }
+table.edit-table tr:hover td { background: rgba(26,54,93,.03); }
+table.edit-table .cell-input {
+  width: 100%;
+  height: 28px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 0 6px;
+  font-size: 12px;
+  outline: none;
+  text-align: inherit;
+  background: transparent;
+}
+table.edit-table .cell-input:focus {
+  border-color: #1A365D;
+  background: #fff;
+}
+table.edit-table .cell-input.qty {
+  text-align: center;
+  width: 70px;
+}
+table.edit-table .cell-input.price {
+  text-align: right;
+  width: 100px;
+}
+table.edit-table .cell-input.code {
+  text-align: left;
+}
+table.edit-table .name-cell {
+  text-align: left;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #4A5568;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+table.edit-table .readonly-cell {
+  color: #718096;
+  background: #FAFAFA;
+}
+.add-row-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-top: 1px dashed #E2E8F0;
+  background: #FAFBFC;
+}
+.add-row-bar .btn { font-size: 12px; }
+
+/* ========== Tab Nav ========== */
+.tab-nav {
+  display: flex;
+  border-bottom: 2px solid #E2E8F0;
+  margin-bottom: 16px;
+  gap: 0;
+}
+.tab-item {
+  padding: 10px 20px;
+  font-size: 14px;
+  color: #718096;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  transition: all .2s;
+  white-space: nowrap;
+}
+.tab-item:hover { color: #1A365D; }
+.tab-item.active {
+  color: #1A365D;
+  font-weight: 600;
+  border-bottom-color: #1A365D;
+}
+
+/* ========== View specific ========== */
+.view-mode .form-input,
+.view-mode .form-select {
+  border: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+  appearance: none !important;
+  cursor: default !important;
+  color: #1A202C !important;
+  height: auto !important;
+}
+.view-mode .form-group label { color: #718096; }
+
+/* ========== Responsive hint ========== */
+.watermark {
+  position: fixed;
+  bottom: 12px;
+  right: 12px;
+  font-size: 11px;
+  color: rgba(0,0,0,.15);
+  pointer-events: none;
+  z-index: 9999;
+}
+
+/* ========== Status header in dialog ========== */
+.status-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.status-header .tag { font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- Sidebar (简化示意) -->
+  <div class="sidebar">
+    <div class="sidebar-logo">
+      <span>Mall System</span>
+    </div>
+    <div class="sidebar-menu">
+      <div class="menu-group-title">自营管理</div>
+      <div class="menu-item">
+        <span class="icon">&#128230;</span> 采购订单
+      </div>
+      <div class="menu-item active">
+        <span class="icon">&#128230;</span> 采购入库
+      </div>
+      <div class="menu-item">
+        <span class="icon">&#128230;</span> 销售出库
+      </div>
+      <div class="menu-item">
+        <span class="icon">&#128230;</span> 库存管理
+      </div>
+      <div class="menu-group-title">联营管理</div>
+      <div class="menu-item">
+        <span class="icon">&#128196;</span> 合同管理
+      </div>
+      <div class="menu-group-title">系统管理</div>
+      <div class="menu-item">
+        <span class="icon">&#9881;</span> 用户管理
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <div class="main-content">
+    <div class="top-bar">
+      <div class="breadcrumb">自营管理 / <b>采购入库</b></div>
+      <div class="top-bar-right">
+        <div class="user-info">
+          <div class="avatar">A</div>
+          Admin
+        </div>
+      </div>
+    </div>
+
+    <div class="content-area">
+      <!-- ========== LIST VIEW ========== -->
+      <div id="listView">
+        <!-- Page Header -->
+        <div class="page-header">
+          <div class="page-title">
+            采购入库
+            <span class="badge">自营管理</span>
+          </div>
+        </div>
+
+        <!-- Search Filters -->
+        <div class="filter-section">
+          <div class="filter-row">
+            <div class="filter-item">
+              <label>入库单号</label>
+              <input class="input" style="width:160px" placeholder="请输入入库单号">
+            </div>
+            <div class="filter-item">
+              <label>订单类型</label>
+              <select class="select" style="width:130px">
+                <option value="">全部</option>
+                <option>普通订单</option>
+                <option>紧急订单</option>
+                <option>退货入库</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>供应商</label>
+              <select class="select" style="width:180px">
+                <option value="">全部</option>
+                <option>欧莱雅（中国）有限公司</option>
+                <option>雅诗兰黛集团</option>
+                <option>资生堂集团</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>门店</label>
+              <select class="select" style="width:160px">
+                <option value="">全部</option>
+                <option>西城红场</option>
+                <option>东城蓝场</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>库位</label>
+              <select class="select" style="width:140px">
+                <option value="">全部</option>
+                <option>销售地点</option>
+                <option>主仓库</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>状态</label>
+              <select class="select" style="width:110px">
+                <option value="">全部</option>
+                <option>草稿</option>
+                <option>已审核</option>
+                <option>已收货</option>
+                <option>已取消</option>
+              </select>
+            </div>
+            <div class="filter-item">
+              <label>入库日期</label>
+              <input type="date" class="date-input" style="width:140px" value="">
+              <span style="color:#A0AEC0">~</span>
+              <input type="date" class="date-input" style="width:140px" value="">
+            </div>
+          </div>
+          <div class="filter-actions" style="padding-bottom:4px">
+            <button class="btn btn-primary" onclick="showToast('搜索功能')">&#128269; 搜索</button>
+            <button class="btn btn-default">&#128260; 重置</button>
+          </div>
+        </div>
+
+        <!-- Toolbar -->
+        <div class="toolbar-section">
+          <div class="toolbar-left">
+            <button class="btn btn-primary" onclick="openForm('new')">&#10010; 新增</button>
+            <button class="btn btn-danger" disabled>&#128465; 删除</button>
+            <button class="btn btn-default">&#128229; 导出</button>
+          </div>
+          <div class="toolbar-right">
+            <span style="font-size:12px;color:#A0AEC0">共 5 条记录</span>
+          </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-wrapper">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:40px;text-align:center"><input type="checkbox"></th>
+                <th>入库单号</th>
+                <th>订单类型</th>
+                <th>采购订单号</th>
+                <th>供应商</th>
+                <th>门店</th>
+                <th>库位</th>
+                <th style="text-align:right">总数量</th>
+                <th style="text-align:right">价税合计</th>
+                <th style="text-align:right">零售合计</th>
+                <th style="text-align:center">状态</th>
+                <th style="text-align:center">入库日期</th>
+                <th style="text-align:center;width:180px">操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="text-align:center"><input type="checkbox"></td>
+                <td><span class="code-col">INB202605060001</span></td>
+                <td>普通订单</td>
+                <td><span class="code-col">POD202605030012</span></td>
+                <td>欧莱雅（中国）有限公司</td>
+                <td>西城红场</td>
+                <td>销售地点</td>
+                <td class="align-right">300</td>
+                <td class="align-right money">168,909.00</td>
+                <td class="align-right money">216,550.00</td>
+                <td class="align-center"><span class="tag tag-success">已收货</span></td>
+                <td class="align-center">2026-01-07</td>
+                <td class="align-center">
+                  <button class="btn-text" onclick="openForm('view')">查看</button>
+                  <button class="btn-text" onclick="showToast('编辑')">编辑</button>
+                  <button class="btn-text danger">删除</button>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align:center"><input type="checkbox"></td>
+                <td><span class="code-col">INB202605050002</span></td>
+                <td>紧急订单</td>
+                <td><span class="code-col">POD202605010008</span></td>
+                <td>雅诗兰黛集团</td>
+                <td>东城蓝场</td>
+                <td>主仓库</td>
+                <td class="align-right">150</td>
+                <td class="align-right money">89,500.00</td>
+                <td class="align-right money">128,000.00</td>
+                <td class="align-center"><span class="tag tag-warning">已审核</span></td>
+                <td class="align-center">2026-05-05</td>
+                <td class="align-center">
+                  <button class="btn-text" onclick="openForm('view')">查看</button>
+                  <button class="btn-text" onclick="showToast('收货')">收货</button>
+                  <button class="btn-text danger">取消</button>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align:center"><input type="checkbox"></td>
+                <td><span class="code-col">INB202605040003</span></td>
+                <td>普通订单</td>
+                <td><span class="code-col">-</span></td>
+                <td>资生堂集团</td>
+                <td>西城红场</td>
+                <td>销售地点</td>
+                <td class="align-right">80</td>
+                <td class="align-right money">45,600.00</td>
+                <td class="align-right money">68,200.00</td>
+                <td class="align-center"><span class="tag tag-info">草稿</span></td>
+                <td class="align-center">2026-05-04</td>
+                <td class="align-center">
+                  <button class="btn-text" onclick="openForm('view')">查看</button>
+                  <button class="btn-text" onclick="openForm('edit')">编辑</button>
+                  <button class="btn-text success" onclick="showToast('提交审核')">提交审核</button>
+                  <button class="btn-text danger">删除</button>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align:center"><input type="checkbox"></td>
+                <td><span class="code-col">INB202605030004</span></td>
+                <td>退货入库</td>
+                <td><span class="code-col">-</span></td>
+                <td>欧莱雅（中国）有限公司</td>
+                <td>西城红场</td>
+                <td>主仓库</td>
+                <td class="align-right">12</td>
+                <td class="align-right money">5,880.00</td>
+                <td class="align-right money">8,640.00</td>
+                <td class="align-center"><span class="tag tag-danger">已取消</span></td>
+                <td class="align-center">2026-05-03</td>
+                <td class="align-center">
+                  <button class="btn-text" onclick="openForm('view')">查看</button>
+                </td>
+              </tr>
+              <tr>
+                <td style="text-align:center"><input type="checkbox"></td>
+                <td><span class="code-col">INB202605020005</span></td>
+                <td>普通订单</td>
+                <td><span class="code-col">POD202604280015</span></td>
+                <td>雅诗兰黛集团</td>
+                <td>西城红场</td>
+                <td>销售地点</td>
+                <td class="align-right">200</td>
+                <td class="align-right money">125,800.00</td>
+                <td class="align-right money">186,000.00</td>
+                <td class="align-center"><span class="tag tag-success">已收货</span></td>
+                <td class="align-center">2026-05-02</td>
+                <td class="align-center">
+                  <button class="btn-text" onclick="openForm('view')">查看</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-section">
+          <span class="page-info">共 5 条</span>
+          <button class="page-btn" disabled>&lt;</button>
+          <button class="page-btn active">1</button>
+          <button class="page-btn" disabled>&gt;</button>
+        </div>
+      </div>
+
+      <!-- ========== FORM / DETAIL DIALOG ========== -->
+      <div class="overlay" id="formOverlay">
+        <div class="dialog">
+          <div class="dialog-header">
+            <div class="status-header">
+              <h3 id="formTitle">新增采购入库单</h3>
+              <span class="tag tag-info" id="formStatus">草稿</span>
+            </div>
+            <button class="close-btn" onclick="closeForm()">&times;</button>
+          </div>
+
+          <div class="dialog-body">
+            <!-- Tab Navigation -->
+            <div class="tab-nav">
+              <div class="tab-item active">基本信息</div>
+              <div class="tab-item">操作日志</div>
+            </div>
+
+            <!-- Section 1: 单据信息 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <span class="dot"></span>
+                单据信息
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label>入库单号</label>
+                  <input class="form-input" id="f_inboundNo" value="自动生成" readonly>
+                </div>
+                <div class="form-group">
+                  <label><span class="req">*</span>订单类型</label>
+                  <select class="form-select" id="f_orderType">
+                    <option value="">请选择</option>
+                    <option selected>普通订单</option>
+                    <option>紧急订单</option>
+                    <option>退货入库</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>经营方式</label>
+                  <select class="form-select" id="f_bizMode">
+                    <option value="">请选择</option>
+                    <option selected>经销</option>
+                    <option>代销</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>原始单号</label>
+                  <input class="form-input" placeholder="供应商送货单号">
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 2: 供应商 & 关联信息 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <span class="dot"></span>
+                供应商与关联信息
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label><span class="req">*</span>供应商</label>
+                  <input class="form-input" placeholder="搜索供应商" value="欧莱雅（中国）有限公司">
+                </div>
+                <div class="form-group">
+                  <label>采购订单号</label>
+                  <input class="form-input" placeholder="搜索关联采购订单" value="POD202605030012">
+                </div>
+                <div class="form-group">
+                  <label>合同号</label>
+                  <input class="form-input" placeholder="搜索关联合同" value="HT2026010001">
+                </div>
+                <div class="form-group">
+                  <label>买手/采购员</label>
+                  <input class="form-input" placeholder="选择采购员" value="张三">
+                </div>
+              </div>
+            </div>
+
+            <!-- Section 3: 入库信息 -->
+            <div class="form-section">
+              <div class="form-section-title">
+                <span class="dot"></span>
+                入库信息
+              </div>
+              <div class="form-grid">
+                <div class="form-group">
+                  <label><span class="req">*</span>门店</label>
+                  <select class="form-select" id="f_store">
+                    <option value="">请选择门店</option>
+                    <option selected>西城红场</option>
+                    <option>东城蓝场</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label><span class="req">*</span>库位</label>
+                  <select class="form-select" id="f_warehouse">
+                    <option value="">请选择库位</option>
+                    <option selected>销售地点</option>
+                    <option>主仓库</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label><span class="req">*</span>入库日期</label>
+                  <input type="date" class="form-input" value="2026-05-06">
+                </div>
+                <div class="form-group">
+                  <label>订货部门</label>
+                  <input class="form-input" value="自营采购部" readonly style="background:#F7F8FA">
+                </div>
+              </div>
+              <div class="form-grid" style="margin-top:12px">
+                <div class="form-group">
+                  <label>有效期起</label>
+                  <input type="date" class="form-input" value="2026-01-07">
+                </div>
+                <div class="form-group">
+                  <label>有效期止</label>
+                  <input type="date" class="form-input" value="2026-02-06">
+                </div>
+                <div class="form-group double-col">
+                  <label>备注</label>
+                  <input class="form-input" placeholder="请输入备注信息">
+                </div>
+              </div>
+            </div>
+
+            <!-- Summary Bar -->
+            <div class="summary-bar">
+              <div class="summary-item">
+                入货总数量：<span class="val">300</span>
+              </div>
+              <div class="divider"></div>
+              <div class="summary-item">
+                进货价税合计：<span class="val money">¥168,909.00</span>
+              </div>
+              <div class="divider"></div>
+              <div class="summary-item">
+                零售合计：<span class="val money">¥216,550.00</span>
+              </div>
+              <div class="divider"></div>
+              <div class="summary-item">
+                税额合计：<span class="val">¥24,449.91</span>
+              </div>
+              <div class="sku-search">
+                <label style="font-size:12px;color:#718096;white-space:nowrap">SKU代码定位</label>
+                <input placeholder="输入SKU代码">
+              </div>
+            </div>
+
+            <!-- Item Toolbar -->
+            <div class="item-toolbar">
+              <div class="item-toolbar-left">
+                <button class="btn btn-sm btn-primary" onclick="showToast('选择商品')">&#10010; 选择商品</button>
+                <button class="btn btn-sm btn-default" onclick="showToast('导入Excel')">&#128229; 导入Excel</button>
+                <button class="btn btn-sm btn-default">&#128196; 导出空表格式</button>
+              </div>
+              <div>
+                <span style="font-size:12px;color:#A0AEC0">显示字段：SKU代码, SKU条码, SKU名称, 订货件数, 收货件数, 含税进价, 不含税进价, 税率</span>
+              </div>
+            </div>
+
+            <!-- Items Table -->
+            <div class="item-table-wrap">
+              <table class="edit-table" id="itemsTable">
+                <thead>
+                  <tr>
+                    <th style="width:36px"><input type="checkbox"></th>
+                    <th style="width:90px">SKU代码</th>
+                    <th style="width:130px">SKU条码</th>
+                    <th style="min-width:160px">SKU名称</th>
+                    <th style="width:72px">订货件数</th>
+                    <th style="width:72px">订货细数</th>
+                    <th style="width:72px">收货件数</th>
+                    <th style="width:72px">收货细数</th>
+                    <th style="width:100px">含税进价</th>
+                    <th style="width:100px">不含税进价</th>
+                    <th style="width:90px">零售价</th>
+                    <th style="width:60px">税率%</th>
+                    <th style="width:100px">价税合计</th>
+                    <th style="width:40px">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="itemsBody">
+                  <!-- Row 1 -->
+                  <tr>
+                    <td><input type="checkbox"></td>
+                    <td><input class="cell-input code" value="041028" readonly></td>
+                    <td><input class="cell-input code" value="3614273987806" readonly></td>
+                    <td class="name-cell">阿玛尼贵族香氛白日金蟾</td>
+                    <td><input class="cell-input qty" value="3" readonly></td>
+                    <td><input class="cell-input qty" value="3" readonly></td>
+                    <td><input class="cell-input qty" value="3" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input qty" value="3" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input price" value="2,558.40" readonly></td>
+                    <td><input class="cell-input price" value="2,264.07" readonly></td>
+                    <td><input class="cell-input price" value="3,200.00" readonly></td>
+                    <td><input class="cell-input qty" value="13" readonly></td>
+                    <td class="align-right" style="font-weight:600;color:#1A202C;font-variant-numeric:tabular-nums">7,675.20</td>
+                    <td>
+                      <button class="btn-text danger" style="font-size:14px" title="删除">&times;</button>
+                    </td>
+                  </tr>
+                  <!-- Row 2 -->
+                  <tr>
+                    <td><input type="checkbox"></td>
+                    <td><input class="cell-input code" value="041044" readonly></td>
+                    <td><input class="cell-input code" value="3614272650961" readonly></td>
+                    <td class="name-cell">阿玛尼贵族清新香氛（米兰玫瑰）</td>
+                    <td><input class="cell-input qty" value="1" readonly></td>
+                    <td><input class="cell-input qty" value="1" readonly></td>
+                    <td><input class="cell-input qty" value="1" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input qty" value="1" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input price" value="1,544.40" readonly></td>
+                    <td><input class="cell-input price" value="1,366.73" readonly></td>
+                    <td><input class="cell-input price" value="2,100.00" readonly></td>
+                    <td><input class="cell-input qty" value="13" readonly></td>
+                    <td class="align-right" style="font-weight:600;color:#1A202C;font-variant-numeric:tabular-nums">1,544.40</td>
+                    <td>
+                      <button class="btn-text danger" style="font-size:14px" title="删除">&times;</button>
+                    </td>
+                  </tr>
+                  <!-- Row 3 -->
+                  <tr>
+                    <td><input type="checkbox"></td>
+                    <td><input class="cell-input code" value="041026" readonly></td>
+                    <td><input class="cell-input code" value="3614273235341" readonly></td>
+                    <td class="name-cell">阿玛尼贵族香氛（洋红坦桑石）</td>
+                    <td><input class="cell-input qty" value="1" readonly></td>
+                    <td><input class="cell-input qty" value="1" readonly></td>
+                    <td><input class="cell-input qty" value="1" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input qty" value="1" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input price" value="2,558.40" readonly></td>
+                    <td><input class="cell-input price" value="2,264.07" readonly></td>
+                    <td><input class="cell-input price" value="3,200.00" readonly></td>
+                    <td><input class="cell-input qty" value="13" readonly></td>
+                    <td class="align-right" style="font-weight:600;color:#1A202C;font-variant-numeric:tabular-nums">2,558.40</td>
+                    <td>
+                      <button class="btn-text danger" style="font-size:14px" title="删除">&times;</button>
+                    </td>
+                  </tr>
+                  <!-- Row 4 -->
+                  <tr>
+                    <td><input type="checkbox"></td>
+                    <td><input class="cell-input code" value="041106" readonly></td>
+                    <td><input class="cell-input code" value="3614273517812" readonly></td>
+                    <td class="name-cell">阿玛尼无暇持妆定妆粉饼1</td>
+                    <td><input class="cell-input qty" value="5" readonly></td>
+                    <td><input class="cell-input qty" value="5" readonly></td>
+                    <td><input class="cell-input qty" value="5" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input qty" value="5" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input price" value="522.60" readonly></td>
+                    <td><input class="cell-input price" value="462.48" readonly></td>
+                    <td><input class="cell-input price" value="780.00" readonly></td>
+                    <td><input class="cell-input qty" value="13" readonly></td>
+                    <td class="align-right" style="font-weight:600;color:#1A202C;font-variant-numeric:tabular-nums">2,613.00</td>
+                    <td>
+                      <button class="btn-text danger" style="font-size:14px" title="删除">&times;</button>
+                    </td>
+                  </tr>
+                  <!-- Row 5 -->
+                  <tr>
+                    <td><input type="checkbox"></td>
+                    <td><input class="cell-input code" value="041070" readonly></td>
+                    <td><input class="cell-input code" value="3614272907676" readonly></td>
+                    <td class="name-cell">阿玛尼自我无界香水 50ml</td>
+                    <td><input class="cell-input qty" value="10" readonly></td>
+                    <td><input class="cell-input qty" value="10" readonly></td>
+                    <td><input class="cell-input qty" value="10" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input qty" value="10" style="font-weight:600;color:#1A202C"></td>
+                    <td><input class="cell-input price" value="951.60" readonly></td>
+                    <td><input class="cell-input price" value="842.30" readonly></td>
+                    <td><input class="cell-input price" value="1,280.00" readonly></td>
+                    <td><input class="cell-input qty" value="13" readonly></td>
+                    <td class="align-right" style="font-weight:600;color:#1A202C;font-variant-numeric:tabular-nums">9,516.00</td>
+                    <td>
+                      <button class="btn-text danger" style="font-size:14px" title="删除">&times;</button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+              <div class="add-row-bar">
+                <button class="btn btn-sm btn-default" onclick="showToast('增行')">&#10010; 增行</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dialog Footer -->
+          <div class="dialog-footer" id="formFooter">
+            <!-- 动态按钮根据模式切换 -->
+            <button class="btn btn-default" onclick="closeForm()">取消</button>
+            <button class="btn btn-default" onclick="showToast('保存草稿')">保存草稿</button>
+            <button class="btn btn-primary" onclick="showToast('提交审核')">提交审核</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" style="position:fixed;top:20px;right:20px;z-index:9999;display:none;">
+  <div style="background:#1A365D;color:#fff;padding:12px 20px;border-radius:6px;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.15);">
+    <span id="toastMsg"></span>
+  </div>
+</div>
+
+<div class="watermark">UI Prototype v1.0 — 采购入库</div>
+
+<script>
+// ---- Form dialog control ----
+function openForm(mode) {
+  const overlay = document.getElementById('formOverlay');
+  const title = document.getElementById('formTitle');
+  const status = document.getElementById('formStatus');
+  const footer = document.getElementById('formFooter');
+  const inboundNo = document.getElementById('f_inboundNo');
+
+  overlay.classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  if (mode === 'new') {
+    title.textContent = '新增采购入库单';
+    status.textContent = '草稿';
+    status.className = 'tag tag-info';
+    inboundNo.value = '自动生成';
+    footer.innerHTML = `
+      <button class="btn btn-default" onclick="closeForm()">取消</button>
+      <button class="btn btn-default" onclick="showToast('保存草稿')">保存草稿</button>
+      <button class="btn btn-primary" onclick="showToast('提交审核')">提交审核</button>
+    `;
+  } else if (mode === 'edit') {
+    title.textContent = '编辑采购入库单';
+    status.textContent = '草稿';
+    status.className = 'tag tag-info';
+    inboundNo.value = 'INB202605040003';
+    footer.innerHTML = `
+      <button class="btn btn-default" onclick="closeForm()">取消</button>
+      <button class="btn btn-default" onclick="showToast('保存草稿')">保存草稿</button>
+      <button class="btn btn-primary" onclick="showToast('提交审核')">提交审核</button>
+    `;
+  } else if (mode === 'view') {
+    title.textContent = '采购入库单详情';
+    status.textContent = '已收货';
+    status.className = 'tag tag-success';
+    inboundNo.value = 'INB202605060001';
+    footer.innerHTML = `
+      <button class="btn btn-default" onclick="closeForm()">关闭</button>
+    `;
+  }
+}
+
+function closeForm() {
+  document.getElementById('formOverlay').classList.remove('active');
+  document.body.style.overflow = '';
+}
+
+// Close on overlay click (not dialog)
+document.getElementById('formOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeForm();
+});
+
+// ---- Toast ----
+let toastTimer;
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg + '（原型演示）';
+  el.style.display = 'block';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2000);
+}
+
+// ---- ESC close ----
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') closeForm();
+});
+</script>
+</body>
+</html>

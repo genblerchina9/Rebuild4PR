@@ -95,7 +95,7 @@ public class DataImportController {
                     String error = String.format("创建铺位异常: %s, 错误: %s", shop.getShopCode(), e.getMessage());
                     log.error(error, e);
                     errorMessages.add(error);
-                    e.printStackTrace(); // 打印完整堆栈跟踪
+                    log.error("异常堆栈", e); // 打印完整堆栈跟踪
                 }
             }
 

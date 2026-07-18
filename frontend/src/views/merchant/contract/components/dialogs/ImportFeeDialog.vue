@@ -16,10 +16,10 @@
     <!-- 步骤1: 下载模板 -->
     <div v-show="currentStep === 0" class="step-content">
       <div class="download-section">
-        <Icon name="FileSpreadsheet" :size="48" class="file-icon" />
+        <FileSpreadsheet :size="48" class="file-icon" />
         <p>{{ t('merchant.contract.monthlyFee.downloadTemplate') }}</p>
         <el-button type="primary" @click="handleDownloadTemplate">
-          <Icon name="Download" :size="14" />
+          <Download :size="14" />
           {{ t('merchant.contract.monthlyFee.downloadTemplate') }}
         </el-button>
       </div>
@@ -38,7 +38,7 @@
         :on-change="handleFileChange"
         :on-remove="handleFileRemove"
       >
-        <Icon name="Upload" :size="48" class="upload-icon" />
+        <Upload :size="48" class="upload-icon" />
         <div class="el-upload__text">
           {{ t('merchant.contract.monthlyFee.selectFile') }}
         </div>

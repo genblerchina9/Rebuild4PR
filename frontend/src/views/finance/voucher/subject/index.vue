@@ -26,11 +26,11 @@
               </el-form-item>
               <el-form-item>
                 <el-button type="primary" @click="loadData('FEE_ITEM')">
-                  <Icon name="Search" :size="16" />
+                  <Search :size="16" />
                   查询
                 </el-button>
                 <el-button type="primary" @click="handleAdd('FEE_ITEM')">
-                  <Icon name="Plus" :size="16" />
+                  <Plus :size="16" />
                   新增
                 </el-button>
               </el-form-item>
@@ -74,11 +74,11 @@
               </el-form-item>
               <el-form-item>
                 <el-button type="primary" @click="loadData('SUPPLIER_CHANNEL')">
-                  <Icon name="Search" :size="16" />
+                  <Search :size="16" />
                   查询
                 </el-button>
                 <el-button type="primary" @click="handleAdd('SUPPLIER_CHANNEL')">
-                  <Icon name="Plus" :size="16" />
+                  <Plus :size="16" />
                   新增
                 </el-button>
               </el-form-item>
@@ -124,11 +124,11 @@
               </el-form-item>
               <el-form-item>
                 <el-button type="primary" @click="loadData('DEPARTMENT')">
-                  <Icon name="Search" :size="16" />
+                  <Search :size="16" />
                   查询
                 </el-button>
                 <el-button type="primary" @click="handleAdd('DEPARTMENT')">
-                  <Icon name="Plus" :size="16" />
+                  <Plus :size="16" />
                   新增
                 </el-button>
               </el-form-item>

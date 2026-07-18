@@ -36,7 +36,7 @@
           <div class="form-header">
             <div class="header-left">
               <el-button @click="handleBack">
-                <Icon name="ArrowLeft" :size="14" />
+                <ArrowLeft :size="14" />
                 {{ t('joint.contract.backToList') }}
               </el-button>
               <span class="contract-no" v-if="formData.contractNo">{{ formData.contractNo }}</span>
@@ -50,22 +50,22 @@
             <div class="header-actions">
               <template v-if="!isEditing">
                 <el-button type="primary" @click="isEditing = true" v-if="formData.status === 'DRAFT'" v-hasPermi="['joint:contract:edit']">
-                  <Icon name="Pencil" :size="14" />
+                  <Pencil :size="14" />
                   {{ t('joint.contract.edit') }}
                 </el-button>
                 <el-button type="success" @click="handleSubmitApproval(formData)" v-if="formData.status === 'DRAFT'" v-hasPermi="['joint:contract:submit']">
-                  <Icon name="Send" :size="14" />
+                  <Send :size="14" />
                   {{ t('joint.contract.submitApproval') }}
                 </el-button>
                 <el-button type="success" @click="showApprovalDialog = true" v-if="approvalTaskId && formData.status === 'PENDING'">
-                  <Icon name="CheckCircle" :size="14" />
+                  <CheckCircle :size="14" />
                   {{ t('joint.contract.approve') }}
                 </el-button>
               </template>
               <template v-else>
                 <el-button @click="handleCancelEdit">{{ t('joint.contract.cancel') }}</el-button>
                 <el-button type="primary" @click="handleSave" :loading="saving">
-                  <Icon name="Save" :size="14" />
+                  <Save :size="14" />
                   {{ t('joint.contract.save') }}
                 </el-button>
               </template>
@@ -110,6 +110,14 @@
           </el-tab-pane>
           <el-tab-pane :label="t('joint.contract.tabTerms')" name="terms">
             <ContractTermsTab
+              :form-data="formData"
+              :is-editing="isEditing"
+            />
+          </el-tab-pane>
+          <el-tab-pane :label="t('joint.contract.tabProduct')" name="product">
+            <ProductBindingTab
+              ref="productBindingRef"
+              :contract-id="formData.id"
               :form-data="formData"
               :is-editing="isEditing"
             />
@@ -159,6 +167,7 @@ import BasicInfoTab from './components/BasicInfoTab.vue'
 import SettlementTab from './components/SettlementTab.vue'
 import FeeTab from './components/FeeTab.vue'
 import ContractTermsTab from './components/ContractTermsTab.vue'
+import ProductBindingTab from './components/ProductBindingTab.vue'
 
 const route = useRoute()
 const { t } = useI18n()
@@ -315,6 +324,7 @@ const formTitle = computed(() => {
 const settlementRef = ref(null)
 const feeRef = ref(null)
 const basicInfoRef = ref(null)
+const productBindingRef = ref(null)
 
 const handleAdd = async () => {
   formData.value = defaultFormData()

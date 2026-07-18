@@ -12,7 +12,7 @@
           @click="handleAdd"
           v-if="hasPermission('system:org:add')"
         >
-          <Icon name="Plus" :size="16" />
+          <Plus :size="16" />
           {{ t('systemMgmt.org.addOrg') }}
         </el-button>
       </div>
@@ -31,7 +31,7 @@
         </el-form-item>
         <el-form-item>
           <el-button type="primary" @click="handleSearch">
-            <Icon name="Search" :size="16" />
+            <Search :size="16" />
             {{ t('common.search') }}
           </el-button>
           <el-button @click="handleReset">{{ t('common.reset') }}</el-button>
@@ -45,11 +45,11 @@
         <h3 class="table-title">{{ t('systemMgmt.org.orgList') }}</h3>
         <div class="table-actions">
           <el-button type="success" plain @click="handleExpandAll">
-            <Icon name="ChevronsDown" :size="14" />
+            <ChevronsDown :size="14" />
             {{ t('systemMgmt.role.expandAll') }}
           </el-button>
           <el-button type="info" plain @click="handleCollapseAll">
-            <Icon name="ChevronsUp" :size="14" />
+            <ChevronsUp :size="14" />
             {{ t('systemMgmt.role.collapseAll') }}
           </el-button>
         </div>
@@ -90,7 +90,7 @@
         <el-table-column prop="leader" :label="t('systemMgmt.org.leader')" width="120" show-overflow-tooltip>
           <template #default="{ row }">
             <div v-if="row.leader" class="leader-info">
-              <Icon name="User" :size="14" />
+              <User :size="14" />
               <span>{{ row.leader }}</span>
             </div>
             <el-text v-else type="info">{{ t('systemMgmt.dept.notSet') }}</el-text>
@@ -117,7 +117,7 @@
               <el-button link type="primary" size="small" @click="handleEdit(row)" v-if="hasPermission('system:org:edit')">{{ t('common.edit') }}</el-button>
               <el-dropdown trigger="click" @command="(cmd) => handleCommand(cmd, row)">
                 <el-button link type="info" size="small" class="op-more">
-                  <Icon name="MoreVertical" :size="14" />
+                  <MoreVertical :size="14" />
                 </el-button>
                 <template #dropdown>
                   <el-dropdown-menu>
@@ -125,11 +125,11 @@
                       command="signCompany"
                       v-if="(row.orgLevel === 1 || row.orgLevel === 2) && hasPermission('system:org:list')"
                     >
-                      <Icon name="Building" :size="14" style="margin-right: 6px; color: var(--primary);" />
+                      <Building :size="14" style="margin-right: 6px; color: var(--primary);" />
                       {{ t('systemMgmt.signCompany.title') }}
                     </el-dropdown-item>
                     <el-dropdown-item command="delete" v-if="hasPermission('system:org:remove') && !row.children?.length">
-                      <Icon name="Trash2" :size="14" style="margin-right: 6px; color: var(--danger);" />
+                      <Trash2 :size="14" style="margin-right: 6px; color: var(--danger);" />
                       {{ t('common.delete') }}
                     </el-dropdown-item>
                   </el-dropdown-menu>

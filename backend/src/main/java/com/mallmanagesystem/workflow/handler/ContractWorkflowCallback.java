@@ -324,6 +324,6 @@ public class ContractWorkflowCallback implements WorkflowBusinessCallback {
 
     @Override
     public String getBusinessUrl(Long businessId) {
-        return "/contract/rent?id=" + businessId;
+        return "/contract/detail/" + businessId;
     }
 }

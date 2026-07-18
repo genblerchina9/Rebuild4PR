@@ -4,7 +4,7 @@
     <div class="page-header">
       <div>
         <button class="back-btn" @click="handleBack">
-          <Icon name="ArrowLeft" :size="16" />
+          <ArrowLeft :size="16" />
           {{ $t('common.back') }}
         </button>
         <span class="page-title-text">{{ plan?.planName || $t('plan.annual.title') }}</span>
@@ -18,7 +18,7 @@
           type="warning"
           @click="handleSubmitApproval"
         >
-          <Icon name="Send" :size="16" />
+          <Send :size="16" />
           {{ $t('plan.annual.submit') }}
         </el-button>
         <el-button
@@ -26,7 +26,7 @@
           type="success"
           @click="handleActivate"
         >
-          <Icon name="Play" :size="16" />
+          <Play :size="16" />
           {{ $t('plan.annual.activate') }}
         </el-button>
       </div>
@@ -102,7 +102,7 @@
             </div>
           </div>
           <div v-else-if="summarySources && !summarySources.hasData" class="summary-empty">
-            <Icon name="Info" :size="16" />
+            <Info :size="16" />
             <span>{{ $t('plan.annual.summarySource.noTargetHint') }}</span>
           </div>
         </div>
@@ -145,7 +145,7 @@
             </div>
             <div class="table-header-right">
               <el-button type="primary" size="small" @click="handleInitTargets" :loading="initLoading">
-                <Icon name="Plus" :size="14" />
+                <Plus :size="14" />
                 {{ $t('plan.deptTarget.initTargets') }}
               </el-button>
               <el-button size="small" @click="handleDecompose" :loading="decomposeLoading">
@@ -206,11 +206,11 @@
                 <div v-if="q.keyTasks" style="margin-top: 8px; font-size: 12px; color: var(--text-secondary); white-space: pre-line">{{ q.keyTasks }}</div>
                 <div style="margin-top: 12px; text-align: center">
                   <el-button v-if="q.quarterStatus === 'DRAFT'" size="small" type="primary" @click="handleActivateQuarterly(q)">
-                    <Icon name="Play" :size="14" />
+                    <Play :size="14" />
                     {{ $t('plan.quarterly.activateBtn') }}
                   </el-button>
                   <el-button v-if="q.quarterStatus === 'ACTIVE'" size="small" type="success" @click="handleCompleteQuarterly(q)">
-                    <Icon name="CheckCircle" :size="14" />
+                    <CheckCircle :size="14" />
                     {{ $t('plan.quarterly.completeBtn') }}
                   </el-button>
                 </div>
@@ -258,7 +258,7 @@
         <div class="tab-content">
           <div style="margin-bottom: 12px; text-align: right">
             <el-button type="primary" size="small" @click="handleCaptureKpi" :loading="kpiCapturing">
-              <Icon name="RefreshCw" :size="14" />
+              <RefreshCw :size="14" />
               {{ $t('plan.kpi.refresh') }}
             </el-button>
           </div>
